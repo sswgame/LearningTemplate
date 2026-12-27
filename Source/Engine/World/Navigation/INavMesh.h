@@ -143,8 +143,8 @@ namespace sw
         virtual const NavTileGrid& getTileGrid() const = 0;
         /** @brief 베이크하는 에이전트 종류입니다. */
         virtual const NavAgentTypeDef& getAgentType() const = 0;
-        /** @brief XZ 상자에 닿는 타일 위치를 @p outListTile 에 채웁니다(바깥 기하가 그 타일 가장자리를 바꾸므로 베이크 테두리만큼 넓힙니다). */
-        virtual void collectTilesOverlapping( const AABB& bounds, vector<int2>& outListTile ) const = 0;
+        /** @brief XZ 상자에 닿는 타일 위치를 @p outTiles 에 채웁니다(바깥 기하가 그 타일 가장자리를 바꾸므로 베이크 테두리만큼 넓힙니다). */
+        virtual void collectTilesOverlapping( const AABB& bounds, vector<int2>& outTiles ) const = 0;
         /** @brief 타일 하나의 베이크가 읽는 XZ 영역입니다(타일 상자 + 베이크 테두리, Y 는 끝없음). 그 타일의 입력 해시(`NavMeshGeometry::computeRegionHash`)를 이 영역으로 잰다. */
         virtual AABB computeTileBakeRegion( int32 tileX, int32 tileZ ) const = 0;
         /**
@@ -158,7 +158,7 @@ namespace sw
         /** @brief 타일을 바꿔 끼웁니다(바이트가 비면 그 타일을 뺀다). 게임 스레드에서, 질의가 없는 동안만 부릅니다. 옛 폴리곤 참조는 무효가 됩니다. */
         [[nodiscard]] virtual bool replaceTile( const NavTileData& tile ) = 0;
         /** @brief 든 타일을 모두 베껴 냅니다(쿠킹). */
-        virtual void collectTiles( vector<NavTileData>& outListTile ) const = 0;
+        virtual void collectTiles( vector<NavTileData>& outTiles ) const = 0;
         /**
          * @brief 든 타일에서 대략 그래프(`NavClusterGraph`: 타일 안 이어진 덩어리 · 타일 경계와 오프 메시 링크의 이음)를 짓습니다(쿠킹, 모든 타일을 끼운 뒤).
          * @details 끼우지 않은 타일 쪽 이음은 없다. 스트리밍 런타임이 아니라 다 끼운 쿠킹이 부른다.
@@ -215,10 +215,10 @@ namespace sw
         /** @brief 폴리곤 테두리와 오프 메시 링크(활 모양, 막힌 링크는 빨강)를 선으로 냅니다. */
         virtual void drawDebug( IPhysicsDebugRenderer& renderer, const float4& color ) const = 0;
         /**
-         * @brief 걷는 면을 삼각형으로 냅니다(높이 디테일까지 반영하므로 바닥에 붙습니다). 삼각형마다 점 셋을 @p outListCorner 에, 그 폴리곤의 영역 번호를
-         *        @p outListArea 에 하나씩 추가합니다. 그리는 쪽(디버그 메시)이 색을 고릅니다.
+         * @brief 걷는 면을 삼각형으로 냅니다(높이 디테일까지 반영하므로 바닥에 붙습니다). 삼각형마다 점 셋을 @p outCorners 에, 그 폴리곤의 영역 번호를
+         *        @p outAreas 에 하나씩 추가합니다. 그리는 쪽(디버그 메시)이 색을 고릅니다.
          */
-        virtual void collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const = 0;
+        virtual void collectDebugTriangles( vector<float3>& outCorners, vector<uint8>& outAreas ) const = 0;
     };
 
     /** @brief 쓰는 백엔드를 고르는 곳입니다. 바꾸려면 여기 한 줄을 바꿉니다. */

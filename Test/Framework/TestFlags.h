@@ -23,10 +23,10 @@ namespace sw::test
         return declared.has_value() ? declared->_name : FlagName{};
     }
 
-    /** @brief @p listName 의 플래그를 선언합니다. */
-    inline void declareTestFlags( std::initializer_list<const utf8*> listName )
+    /** @brief @p names 의 플래그를 선언합니다. */
+    inline void declareTestFlags( std::initializer_list<const utf8*> names )
     {
-        for ( const utf8* pName : listName )
+        for ( const utf8* pName : names )
         {
             (void)declareTestFlag( pName );
         }

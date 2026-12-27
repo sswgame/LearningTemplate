@@ -51,7 +51,7 @@ namespace sw
 
     private:
         string           _channelID;
-        WeakRef<ChatLog> _model;       ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
-        vector<string>   _listRowText; ///< 이 채널 줄의 글(판마다 다시 만든다) — 목록의 줄 위젯이 묶일 때 읽는다
+        WeakRef<ChatLog> _model;    ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
+        vector<string>   _rowTexts; ///< 이 채널 줄의 글(판마다 다시 만든다) — 목록의 줄 위젯이 묶일 때 읽는다
     };
 } // namespace sw

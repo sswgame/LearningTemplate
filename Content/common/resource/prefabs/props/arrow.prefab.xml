@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="NockedArrow">
 	<GameObject _schemaVersion="0" _name="NockedArrow" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -34,6 +34,6 @@
 			                          _pairedAnimationPath="guid:5d70fdf422cb3d7ef5f7b413a2b3a113"
 			                          _role="Arrow"
 			                          _bStartOnPlay="false" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

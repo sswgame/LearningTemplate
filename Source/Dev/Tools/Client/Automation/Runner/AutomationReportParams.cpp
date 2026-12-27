@@ -44,7 +44,7 @@ namespace sw
         PROPERTY()
         string _reason{};
         PROPERTY( Name = "records", Required )
-        vector<AutomationRecord> _listRecord{};
+        vector<AutomationRecord> _records{};
     };
 
     /** @brief 단계 보고 파일의 뿌리입니다. 키의 정본은 `Config/Dev/AutomationReportKeys.json` 이고, 쓰기와 어긋나면 `AutomationReportTest.WrittenReportReadsBack` 이 진다. */
@@ -58,19 +58,19 @@ namespace sw
         PROPERTY( Required )
         AutomationReportFileRun _run{};
         PROPERTY( Name = "items", Required )
-        vector<AutomationReportFileItem> _listItem{};
+        vector<AutomationReportFileItem> _itemList{};
     };
 
     namespace
     {
-        /** @brief `"key": [ "a", "b" ]` 한 멤버를 씁니다. @p pListText 가 없거나 비어 있으면 `[]` 입니다. */
-        void writeAutomationReportList( JSONWriter& writer, string_view key, const vector<string>* pListText )
+        /** @brief `"key": [ "a", "b" ]` 한 멤버를 씁니다. @p pTexts 가 없거나 비어 있으면 `[]` 입니다. */
+        void writeAutomationReportList( JSONWriter& writer, string_view key, const vector<string>* pTexts )
         {
             writer.key( key );
             writer.beginArray();
-            if ( pListText != nullptr )
+            if ( pTexts != nullptr )
             {
-                for ( const string& text : *pListText )
+                for ( const string& text : *pTexts )
                 {
                     writer.valueString( text );
                 }
@@ -79,13 +79,13 @@ namespace sw
         }
 
         /** @brief `"goldenSamples": [ { golden, 측정값 셋, 상한 셋 } ]` 을 씁니다. 읽는 쪽은 `Scripts/verify/scenario_bisect.py --golden-margins` 다(키 이름을 바꾸지 않는다). */
-        void writeAutomationGoldenSamples( JSONWriter& writer, const vector<AutomationGoldenSample>* pListSample )
+        void writeAutomationGoldenSamples( JSONWriter& writer, const vector<AutomationGoldenSample>* pSamples )
         {
             writer.key( AutomationReportKey::kGoldenSamples );
             writer.beginArray();
-            for ( size_t index = 0; pListSample != nullptr && index < pListSample->size(); ++index )
+            for ( size_t index = 0; pSamples != nullptr && index < pSamples->size(); ++index )
             {
-                const AutomationGoldenSample& sample = ( *pListSample )[index];
+                const AutomationGoldenSample& sample = ( *pSamples )[index];
                 writer.beginObject();
                 writer.key( AutomationReportKey::kGolden );
                 writer.valueString( sample._goldenID );
@@ -197,17 +197,17 @@ namespace sw
         writer.valueString( _lastStep );
         if ( _pTimeline != nullptr )
             writeAutomationTimeline( writer, *_pTimeline );
-        writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, _pListUpdatedGolden );
-        writeAutomationReportList( writer, AutomationReportKey::kNearLimitGoldens, _pListNearLimitGolden );
-        writeAutomationGoldenSamples( writer, _pListGoldenSample );
-        writeAutomationReportList( writer, AutomationReportKey::kUnhandledLogs, _pListUnhandledLog );
-        writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, _pListAllowedLog );
-        writeAutomationReportList( writer, AutomationReportKey::kMetrics, _pListMetric );
+        writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, _pUpdatedGoldenList );
+        writeAutomationReportList( writer, AutomationReportKey::kNearLimitGoldens, _pNearLimitGoldenList );
+        writeAutomationGoldenSamples( writer, _pGoldenSamples );
+        writeAutomationReportList( writer, AutomationReportKey::kUnhandledLogs, _pUnhandledLogs );
+        writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, _pAllowedLogs );
+        writeAutomationReportList( writer, AutomationReportKey::kMetrics, _pMetrics );
         writer.key( AutomationReportKey::kRecords );
         writer.beginArray();
-        for ( size_t index = 0; _pListRecord != nullptr && index < _pListRecord->size(); ++index )
+        for ( size_t index = 0; _pRecords != nullptr && index < _pRecords->size(); ++index )
         {
-            const AutomationRecord& record = ( *_pListRecord )[index];
+            const AutomationRecord& record = ( *_pRecords )[index];
             writer.beginObject();
             writer.key( AutomationReportKey::kFrame );
             writer.valueUint( record._frame );
@@ -235,7 +235,7 @@ namespace sw
         SW_ASSERT( _pRunResult != nullptr );
         const AutomationRunResult& runResult = *_pRunResult;
         // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(), _wallMilliseconds, _pListFailure } );
+        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(), _wallMilliseconds, _pFailures } );
         writeItemTail( writer, runResult.getStepLocation() );
         report.endItem();
         report.finish();
@@ -254,13 +254,13 @@ namespace sw
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, reportPath.str() ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
-        vector<string> listIgnoredKey;
-        auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), listIgnoredKey );
-        const bool bScenarioRun = bRead && file._kind == TestReportWriter::getKindName( TestReportKind::Scenario ) && file._listItem.size() == 1;
+        vector<string> ignoredKeys;
+        auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), ignoredKeys );
+        const bool bScenarioRun = bRead && file._kind == TestReportWriter::getKindName( TestReportKind::Scenario ) && file._itemList.size() == 1;
         if ( bScenarioRun == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
-        AutomationReportFileItem& item = file._listItem.front();
-        return AutomationStageReport{ std::move( item._name ), std::move( item._failureKind ), std::move( item._reason ), std::move( item._listRecord ), file._run._exitCode };
+        AutomationReportFileItem& item = file._itemList.front();
+        return AutomationStageReport{ std::move( item._name ), std::move( item._failureKind ), std::move( item._reason ), std::move( item._records ), file._run._exitCode };
     }
 } // namespace sw
 

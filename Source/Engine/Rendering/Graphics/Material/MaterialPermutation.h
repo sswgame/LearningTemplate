@@ -115,8 +115,8 @@ namespace sw
 
         /** @brief 거르지 않는 조건(모든 배치를 그린다)이면 true 입니다. */
         [[nodiscard]] bool isEmpty() const { return _requiredDefine.empty() && _excludedDefine.empty(); }
-        /** @brief 이 조건의 패스가 define 목록 @p pListMaterialDefine 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). 후처리 영역 머티리얼은 조건과 상관없이 false 입니다. */
-        [[nodiscard]] SW_API bool shouldDraw( const vector<string>* pListMaterialDefine ) const;
+        /** @brief 이 조건의 패스가 define 목록 @p pMaterialDefines 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). 후처리 영역 머티리얼은 조건과 상관없이 false 입니다. */
+        [[nodiscard]] SW_API bool shouldDraw( const vector<string>* pMaterialDefines ) const;
         [[nodiscard]] bool        operator==( const MaterialPassFilter& other ) const { return _requiredDefine == other._requiredDefine && _excludedDefine == other._excludedDefine; }
         [[nodiscard]] bool        operator!=( const MaterialPassFilter& other ) const { return ( *this == other ) == false; }
     };
@@ -157,7 +157,7 @@ namespace sw
         PROPERTY()
         string _selected{};
         PROPERTY( ChildElement, ExternalKey = "_options" )
-        vector<string> _listOption{};
+        vector<string> _optionList{};
     };
 
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */
@@ -180,50 +180,50 @@ namespace sw
         static void recordPermutationChange( const void* pOwner );
 
         /**
-         * @brief define 목록 @p listDefine(머티리얼이 낼 수 있는 조합 하나)이 그려질 수 있는 조합이면 true 입니다. 아니면 이유와 함께 오류(`Material.UnsupportedFeature`)를 남기고 false 입니다.
+         * @brief define 목록 @p defines(머티리얼이 낼 수 있는 조합 하나)이 그려질 수 있는 조합이면 true 입니다. 아니면 이유와 함께 오류(`Material.UnsupportedFeature`)를 남기고 false 입니다.
          * @details 기능 define 마다의 조건(받는 알파 모드 · 함께 쓸 수 없는 기능 · 필수 프로퍼티)은 `MaterialPermutation.cpp` 의 표 하나다. 예전에는 조건이 패스 종류 표와 셰이더 `#error` 에
          *          흩어져, 불투명 왜곡 · 반투명 외곽선처럼 어느 패스도 그리지 않는 조합이 조용히 읽히고 쿠킹됐다. 머티리얼 읽기(`Material::loadComposed`)가 낼 수 있는 조합 모두에 부르므로
          *          쿠킹도 그 파일에서 멈춘다(`ShaderCookRequestCollector`).
          */
-        [[nodiscard]] static bool validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const vector<string>& listDefine, string_view sourceLabel );
+        [[nodiscard]] static bool validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& properties, const vector<string>& defines, string_view sourceLabel );
 
-        static void appendUniqueDefine( vector<string>& outListDefine, string_view define );
+        static void appendUniqueDefine( vector<string>& outDefines, string_view define );
 
         /**
          * @brief 변형 define 을 바탕 목록에 얹습니다 — 같은 이름(`=` 앞)이 있으면 그 자리의 값을 바꾸고, 없으면 뒤에 붙입니다.
          * @details 패스 PSO 는 머티리얼 없는 배치를 위해 `MATERIAL_TEXTURE_COUNT=0` 을 갖고, 머티리얼 변형은 같은 이름을 자기 칸 수로 바꾼다 — 같은 이름이 둘이면
          *          셰이더 컴파일이 재정의로 갈린다. 런타임 PSO 변형(FramePSOManager)과 쿠커(ShaderCookRequestCollector)가 이 함수 하나로 합쳐 같은 목록 · 같은 차례가 된다.
          */
-        static void mergeDefine( vector<string>& inoutListDefine, string_view define );
+        static void mergeDefine( vector<string>& inoutDefines, string_view define );
 
         /** @brief define 목록에 이름 @p name 의 define(`NAME` 또는 `NAME=VALUE` — `mergeDefine` 과 같은 이름 규칙)이 있으면 true 입니다. */
-        [[nodiscard]] static bool hasDefineName( const vector<string>& listDefine, string_view name );
+        [[nodiscard]] static bool hasDefineName( const vector<string>& defines, string_view name );
         /** @brief define 의 이름 부분(`NAME=VALUE` 의 `=` 앞, `=` 가 없으면 통째)입니다. 같은 이름 규칙을 쓰는 곳은 이것만 부른다. */
         [[nodiscard]] static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
         /** @brief `MATERIAL_TEXTURE_COUNT=<count>` define 입니다(`kMaterialTextureCountDefine`). */
         static string makeTextureCountDefine( uint32 count );
 
-        static void appendUsageDefines( MaterialUsageFlags usage, vector<string>& outListDefine );
+        static void appendUsageDefines( MaterialUsageFlags usage, vector<string>& outDefines );
 
         /**
          * @brief 품질 define(`MATERIAL_QUALITY=<n>` · `MATERIAL_QUALITY_<이름>`)을 더합니다. 값은 에셋 품질 @p assetQuality 와 플랫폼 · 품질 단계 상한 @p platformQuality 중 낮은 쪽입니다.
          * @details 언리얼 Material Quality Level(장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel`) 자리다. 셰이더는 `MATERIAL_QUALITY` 로 비싼 갈래(시차 걸음 수 등)를 줄인다.
          *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다). 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)에만 부른다.
          */
-        static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine );
+        static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outDefines );
         /** @brief 셰이더 LOD 상한이 없음을 뜻하는 값입니다(캐시 밖 머티리얼 — 도구 · 테스트는 에셋 값 그대로). */
         static constexpr uint32 kNoShaderLODCap = ~0u;
         /**
          * @brief `SHADER_LOD=<n>` define 을 더합니다. 값은 에셋 값 @p assetLOD 와 플랫폼 · 품질 단계 상한 @p maxLOD 중 낮은 쪽입니다(`appendQualityDefines` 와 같은 꼴).
          * @details 유니티 `Shader.globalMaximumLOD` 자리다. 상한이 에셋 값보다 높아도 올리지 않는다.
          */
-        static void appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outListDefine );
+        static void appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outDefines );
         /**
          * @brief 표면 모델의 define `MATERIAL_SURFACE_MODEL_<이름>` 을, 포워드 전용 모델이면 `MATERIAL_FORWARD_ONLY` 도 더합니다.
          * @details 셰이더 뼈대(material_shader.hlsli)가 모델 define 과 조명 훅을 맞춰 보고, G버퍼 패스는 포워드 전용 배치를 뺀다(`RenderPassKindInfo` G버퍼 줄).
          */
-        static void appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outListDefine );
+        static void appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outDefines );
         /** @brief G버퍼에 칸이 없어 포워드로만 그리는 표면 모델이면 true 입니다(`Toon` · `Hair` · `CustomLit`). */
         [[nodiscard]] static bool isForwardOnlySurfaceModel( MaterialSurfaceModel model );
     };
@@ -235,7 +235,7 @@ namespace sw
      */
     struct MaterialDefineCache
     {
-        vector<string> _listDefine;
+        vector<string> _defines;
         uint64         _hash{ 0 };
         uint64         _previousHash{ 0 }; ///< 다시 만들기 직전의 `_hash`. 처음 만들 때는 0 이다(직전 변형이 없다)
         bool           _bDirty{ true };
@@ -247,14 +247,14 @@ namespace sw
             MaterialPermutation::recordPermutationChange( pOwner );
         }
 
-        /** @brief 더러우면 @p build 로 목록을 다시 채우고 그 해시를 받습니다(`uint64 build( vector<string>& outListDefine )`). */
+        /** @brief 더러우면 @p build 로 목록을 다시 채우고 그 해시를 받습니다(`uint64 build( vector<string>& outDefines )`). */
         template <typename TBuild>
         void refresh( TBuild&& build )
         {
             if ( _bDirty == false )
                 return;
             _previousHash = _hash;
-            _hash         = build( _listDefine );
+            _hash         = build( _defines );
             _bDirty       = false;
         }
     };

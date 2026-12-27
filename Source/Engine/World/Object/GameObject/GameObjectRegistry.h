@@ -58,13 +58,13 @@ namespace sw
         /** @brief 오브젝트 · 컴포넌트 풀의 청크를 세는 용도입니다(`GameObjectRegistry` 의 오브젝트 풀도 이 값). 청크는 스폰한 쪽(게임 · 에디터 · 씬 로드)이 함께 쓴다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
 
-        PoolAllocator      _pool;          ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
-        vector<Component*> _listComponent; ///< 버킷이다. 저장소 `_mutex` 아래에서만 바뀐다. 순서는 약속하지 않는다(제거가 마지막 원소를 빈 자리로 옮긴다)
-        const TypeInfo*    _pType;         ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
+        PoolAllocator      _pool;       ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
+        vector<Component*> _components; ///< 버킷이다. 저장소 `_mutex` 아래에서만 바뀐다. 순서는 약속하지 않는다(제거가 마지막 원소를 빈 자리로 옮긴다)
+        const TypeInfo*    _pType;      ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
         /** @brief 블록 크기 @p typeSize · 정렬 @p alignment 의 풀로 만듭니다(`alignas( 32 )` 컴포넌트가 어긋난 주소에 지어지지 않게). 버킷은 비어 있습니다. */
         ComponentPoolEntry( size_t typeSize, size_t alignment )
             : _pool{ typeSize, kMemoryTag, 64u, alignment }
-            , _listComponent{}
+            , _components{}
             , _pType{ nullptr }
         {
         }
@@ -100,17 +100,17 @@ namespace sw
         /** @brief 버킷에 든 컴포넌트를 뺍니다(마지막 원소를 빈 자리로 옮긴다). 버킷이 비면 `_pType` 을 놓아 언로드된 모듈의 `TypeInfo` 를 가리키지 않게 합니다. */
         void removeFromBucket( Component* pComp );
         /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`visitComponentsOfType`)가 이 목록을 돈다. */
-        const vector<ComponentPoolEntry*>& getEntries() const { return _listEntry; }
+        const vector<ComponentPoolEntry*>& getEntries() const { return _entryList; }
 #if defined( SW_DO_CHECKS )
-        /** @brief 타입(FQN)마다 풀 사용량을 @p outListUsage 뒤에 더합니다. */
-        void appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
+        /** @brief 타입(FQN)마다 풀 사용량을 @p outUsages 뒤에 더합니다. */
+        void appendPoolUsage( vector<ObjectPoolUsage>& outUsages ) const;
 #endif
         /** @brief 모든 항목의 풀을 비웁니다. 항목 · 버킷 용량은 남긴다(같은 타입을 다시 스폰할 때 할당하지 않게). 버킷은 이미 비어 있어야 합니다. */
         void clearPools();
 
     private:
-        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _mapEntry;  ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
-        vector<ComponentPoolEntry*>                                  _listEntry; ///< 항목을 처음 나온 순서로 둔다
+        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _entryMap;  ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
+        vector<ComponentPoolEntry*>                                  _entryList; ///< 항목을 처음 나온 순서로 둔다
     };
 
     class GameObjectRegistry;
@@ -143,8 +143,8 @@ namespace sw
     private:
         atomic<bool>                         _bHasBegunPlay{ false };
         mutex                                _mutex;
-        vector<ComponentHandle> _listPending SW_GUARDED_BY( _mutex );
-        vector<ComponentHandle>              _listProcessing; ///< `dispatch` 가 도는 목록이다(게임 스레드만, 할당 재사용)
+        vector<ComponentHandle> _pendingList SW_GUARDED_BY( _mutex );
+        vector<ComponentHandle>              _processingList; ///< `dispatch` 가 도는 목록이다(게임 스레드만, 할당 재사용)
     };
 
     /** @class GameObjectRegistry @brief 씬 하나의 오브젝트 레지스트리입니다. 자세한 내용은 파일 머리말을 참고하십시오. */
@@ -223,18 +223,18 @@ namespace sw
         /** @brief 핸들이 가리키는 컴포넌트를 찾습니다. 파괴됐으면 nullptr 이고, 삭제 대기 중이어도 돌려주므로 호출부가 `isPendingDestroy()` 를 봅니다. */
         Component* resolveComponent( ComponentHandle handle ) const;
         /** @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용). */
-        void getAllGameObjects( vector<GameObject*>& outListGameObject ) const;
+        void getAllGameObjects( vector<GameObject*>& outGameObjects ) const;
         /**
-         * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` · `Tree_7` …)를 @p outListGameObject 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
-         * @details 밑 이름 색인(`_mapBaseNameToObject`)을 찾으므로 비용은 그 밑의 오브젝트 수다 — 씬을 돌지 않는다(틱에서도 부를 수 있는 좁은 질의).
+         * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` · `Tree_7` …)를 @p outGameObjects 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
+         * @details 밑 이름 색인(`_baseNameToObject`)을 찾으므로 비용은 그 밑의 오브젝트 수다 — 씬을 돌지 않는다(틱에서도 부를 수 있는 좁은 질의).
          *          @p TObject 는 `GameObject` 와 `const GameObject` 둘이다(GameObjectRegistry.cpp 에서 명시 인스턴스화).
          */
         template <typename TObject>
-        void findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outListGameObject ) const;
+        void findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outGameObjects ) const;
         /** @brief @p name 의 밑 이름입니다. 끝이 `_` + 0 으로 시작하지 않는 숫자면 그것을 뗀다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). */
         static string_view computeBaseName( string_view name );
         /** @brief 병합된 오브젝트가 하나라도 있으면 true 입니다. 틱이 컴포넌트 단계를 건너뛸지 판단할 때 씁니다(게임 스레드). */
-        bool hasMergedObjects() const { return _listGameObject.empty() == false; }
+        bool hasMergedObjects() const { return _gameObjects.empty() == false; }
 
         /**
          * @brief 구조 세대입니다(`GameObjectManager::getStructureGeneration`). 읽기는 잠금이 없습니다.
@@ -244,8 +244,8 @@ namespace sw
          */
         uint64 getStructureGeneration() const { return _structureGeneration.load( std::memory_order_relaxed ); }
 #if defined( SW_DO_CHECKS )
-        /** @brief 오브젝트 풀과 컴포넌트 타입 풀의 사용량을 @p outListUsage 뒤에 더합니다(`GameObjectManager::collectPoolUsage`). */
-        void appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
+        /** @brief 오브젝트 풀과 컴포넌트 타입 풀의 사용량을 @p outUsages 뒤에 더합니다(`GameObjectManager::collectPoolUsage`). */
+        void appendPoolUsage( vector<ObjectPoolUsage>& outUsages ) const;
 #endif
         /** @brief 구조 세대를 올립니다(`GameObjectManager::notifyStructureChanged`). 어느 스레드에서나 됩니다. */
         void notifyStructureChanged() { _structureGeneration.fetch_add( 1, std::memory_order_relaxed ); }
@@ -272,19 +272,19 @@ namespace sw
         void destroyComponentInstance( Component* pComp );
         /**
          * @brief 지연 삭제 큐에 있는 오브젝트와 컴포넌트를 실제로 해제합니다.
-         * @param outListDestroyedID 놓은 오브젝트 가운데 이제 id 로 찾을 수 없는 것의 id 를 뒤에 붙입니다(같은 id 로 다시 만든 오브젝트는 빠진다). 매니저가 소멸 알림에 쓴다.
+         * @param outDestroyedIDs 놓은 오브젝트 가운데 이제 id 로 찾을 수 없는 것의 id 를 뒤에 붙입니다(같은 id 로 다시 만든 오브젝트는 빠진다). 매니저가 소멸 알림에 쓴다.
          */
-        void processDeferredDestruction( vector<uint64>& outListDestroyedID );
+        void processDeferredDestruction( vector<uint64>& outDestroyedIDs );
         /** @brief 이번 프레임에 추가된 GameObject 를 활성 목록에 합칩니다. */
         void mergePendingAdds();
         /**
-         * @brief 아직 병합되지 않은 오브젝트(@p listObjectID)를 대기 목록에서 빼 드러나지 않게 둡니다(언리얼 레벨 스트리밍의 AddToWorld 중인 액터). 컴포넌트에 `isStaged` 를 켭니다.
+         * @brief 아직 병합되지 않은 오브젝트(@p objectIDs)를 대기 목록에서 빼 드러나지 않게 둡니다(언리얼 레벨 스트리밍의 AddToWorld 중인 액터). 컴포넌트에 `isStaged` 를 켭니다.
          * @details 병합 · 오브젝트 순회 · 틱 · 시작 · 타입별 순회에 들지 않고 id 로만 찾힌다(셀의 배치가 잇는다). 지우면 파괴가 이 목록에서도 빼고, 비우기(`clear`)는 함께 해체한다.
          *          대기 목록에 없는 id(이미 병합됨 · 없음)는 건너뛴다.
          */
-        void stageGameObjects( span<const uint64> listObjectID );
-        /** @brief `stageGameObjects` 로 둔 오브젝트를 대기 목록으로 되돌리고 `isStaged` 를 끕니다. 되돌린 오브젝트를 @p outListObject 에 담습니다(틱 항목을 다시 만들게). */
-        void releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject );
+        void stageGameObjects( span<const uint64> objectIDs );
+        /** @brief `stageGameObjects` 로 둔 오브젝트를 대기 목록으로 되돌리고 `isStaged` 를 끕니다. 되돌린 오브젝트를 @p outObjects 에 담습니다(틱 항목을 다시 만들게). */
+        void releaseStagedGameObjects( span<const uint64> objectIDs, vector<GameObject*>& outObjects );
         /** @brief `clear` 가 다시 거두는 횟수의 상한입니다. 해체가 만든 오브젝트의 해체가 또 만드는 사슬은 이보다 짧아야 한다. */
         static constexpr uint32 kMaxClearRounds = 16;
         /**
@@ -293,8 +293,8 @@ namespace sw
          */
         void clear();
 
-        /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). 그 사이 지연 파괴가 놓은 오브젝트 id 는 @p outListDestroyedID 에 덧붙인다. */
-        uint32 destroyComponentsOfModule( string_view moduleName, vector<uint64>& outListDestroyedID );
+        /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). 그 사이 지연 파괴가 놓은 오브젝트 id 는 @p outDestroyedIDs 에 덧붙인다. */
+        uint32 destroyComponentsOfModule( string_view moduleName, vector<uint64>& outDestroyedIDs );
 
         /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 FQN 이 비었으면 nullptr 입니다. */
         ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
@@ -386,10 +386,10 @@ namespace sw
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
         void removeBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /**
-         * @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutListFrom 에 있는 것을 @p inoutListTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다).
+         * @brief 잠금 안에서 @p objectIDs 의 오브젝트 중 @p inoutFromList 에 있는 것을 @p inoutToList 끝으로 옮기고 옮긴 것을 id 차례로 @p outMovedList 에 담습니다(비우고 채운다).
          *        옮긴 오브젝트의 컴포넌트는 대기 표시(`Component::_bStaged`)를 @p bStaged 로 둡니다.
          */
-        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
+        void moveListedLocked( span<const uint64> objectIDs, vector<GameObject*>& inoutFromList, vector<GameObject*>& inoutToList, bool bStaged, vector<GameObject*>& outMovedList )
             SW_REQUIRES_LOCK( _mutex );
 
     private:
@@ -401,24 +401,24 @@ namespace sw
         TypedPoolAllocator<GameObject>         _poolGameObject;
         ComponentPoolTable _componentPoolTable SW_GUARDED_BY( _mutex );
 
-        vector<GameObject*>                           _listGameObject;
-        unordered_map<hashed_string, NameEntry>       _mapNameToObject;
-        unordered_map<hashed_string, NameSuffixState> _mapNameSuffix; ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
+        vector<GameObject*>                           _gameObjects;
+        unordered_map<hashed_string, NameEntry>       _nameToObject;
+        unordered_map<hashed_string, NameSuffixState> _nameSuffixMap; ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
         /// 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트 → 그 오브젝트의 온 이름(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다.
         /// 목록이 아니라 표인 까닭: 같은 밑 이름(총알 N 개)을 한 프레임에 지우면 목록 빼기가 N² 였다. 집합이 아닌 까닭은 이 다이어트 헤더의 include 상한이다
-        unordered_map<hashed_string, unordered_map<GameObject*, hashed_string>> _mapBaseNameToObject;
+        unordered_map<hashed_string, unordered_map<GameObject*, hashed_string>> _baseNameToObject;
         ObjectIDTable                                                           _objectIDTable; ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
-        vector<GameObject*>                                                     _listPendingAdd;
-        vector<GameObject*>                                                     _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
-        vector<GameObject*> _listPendingDestroyObject                           SW_GUARDED_BY( _mutex );
-        vector<ComponentHandle> _listPendingDestroyComponent                    SW_GUARDED_BY( _mutex ); ///< 핸들로 보관한다(`destroyComponent` 설명 참고)
-        vector<GameObject*>                                                     _listProcessingDestroyObject;
-        vector<ComponentHandle>                                                 _listProcessingDestroyComponent;
+        vector<GameObject*>                                                     _pendingAdds;
+        vector<GameObject*>                                                     _stagedObjects; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
+        vector<GameObject*> _pendingDestroyObjects                              SW_GUARDED_BY( _mutex );
+        vector<ComponentHandle> _pendingDestroyComponents                       SW_GUARDED_BY( _mutex ); ///< 핸들로 보관한다(`destroyComponent` 설명 참고)
+        vector<GameObject*>                                                     _processingDestroyObjects;
+        vector<ComponentHandle>                                                 _processingDestroyComponents;
 
         mutable shared_mutex _mutex;
 
         uint8                   _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
-        vector<GameObject*>     _listPlayIteration;          ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
+        vector<GameObject*>     _playIterations;             ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
         ComponentBeginPlayQueue _beginPlayQueue;
         atomic<uint64>          _structureGeneration; ///< 구조 세대(`getStructureGeneration`)
     };

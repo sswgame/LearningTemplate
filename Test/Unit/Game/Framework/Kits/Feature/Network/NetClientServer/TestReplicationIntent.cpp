@@ -54,26 +54,26 @@ SW_TEST_CASE( ReplicationIntentTest, IntentAndClaimsRoundTrip )
 {
     ReplicationIntentTestRig rig;
     const ControlIntent      sent = ReplicationIntentTestRig::makeIntent();
-    vector<MeleeHitClaim>    listSentClaim;
-    listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
-    listSentClaim.push_back( MeleeHitClaim{ 1, 9 } );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, sent, listSentClaim ) );
+    vector<MeleeHitClaim>    sentClaims;
+    sentClaims.push_back( MeleeHitClaim{ 1, 7 } );
+    sentClaims.push_back( MeleeHitClaim{ 1, 9 } );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, sent, sentClaims ) );
     rig.pollUntilDelivered();
 
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
     ControlIntent expected = sent;
     expected.quantize();
     expected.clampViewTicks( 10.0, 10.0 ); // 지금을 보던 의도다 — 서버 틱 10 이 지금이다
     SW_EXPECT_TRUE( bExact );
     SW_EXPECT_TRUE( received == expected );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
-    SW_EXPECT_EQUAL( 1u, listClaim[0]._step );
-    SW_EXPECT_EQUAL( uint64{ 7 }, listClaim[0]._targetID );
-    SW_EXPECT_EQUAL( uint64{ 9 }, listClaim[1]._targetID );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, claims.size() );
+    SW_EXPECT_EQUAL( 1u, claims[0]._step );
+    SW_EXPECT_EQUAL( uint64{ 7 }, claims[0]._targetID );
+    SW_EXPECT_EQUAL( uint64{ 9 }, claims[1]._targetID );
 }
 
 /** @brief [ReplicationIntentTest] 첫 입력이 오기 전에 꺼내 봐도 창이 밀리지 않는다 — 서버는 입력이 올 때까지 같은 틱을 다시 묻는다. */
@@ -83,12 +83,12 @@ SW_TEST_CASE( ReplicationIntentTest, PopBeforeFirstInputKeepsTheWindow )
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    vector<MeleeHitClaim> claims;
+    SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
 
     SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), {} ) );
     rig.pollUntilDelivered();
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
     SW_EXPECT_TRUE( bExact );
     SW_EXPECT_TRUE( received.wasTriggered( 2 ) );
 }
@@ -109,31 +109,31 @@ SW_TEST_CASE( ReplicationIntentTest, OldestInputTickFollowsTheFirstReceived )
 SW_TEST_CASE( ReplicationIntentTest, RepeatedInputClearsTriggersAndClaims )
 {
     ReplicationIntentTestRig rig;
-    vector<MeleeHitClaim>    listSentClaim;
-    listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    vector<MeleeHitClaim>    sentClaims;
+    sentClaims.push_back( MeleeHitClaim{ 1, 7 } );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), sentClaims ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
 
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, claims ) );
     SW_EXPECT_FALSE( bExact );
     SW_EXPECT_TRUE( received.isDown( 2 ) );
     SW_EXPECT_FALSE( received.wasTriggered( 2 ) );
     SW_EXPECT_NEAR( 0.75f, received._controlYaw, 1e-3f );
-    SW_EXPECT_TRUE( listClaim.empty() );
+    SW_EXPECT_TRUE( claims.empty() );
 }
 
 /** @brief [ReplicationIntentTest] 입력 하나의 주장 상한을 넘으면 보내지 않는다. */
 SW_TEST_CASE( ReplicationIntentTest, TooManyClaimsAreRefused )
 {
     ReplicationIntentTestRig    rig;
-    const vector<MeleeHitClaim> listClaim( static_cast<size_t>( NetClientServerMessage::kMaxClaimsPerIntent + 1 ), MeleeHitClaim{ 1, 7 } );
+    const vector<MeleeHitClaim> claims( static_cast<size_t>( NetClientServerMessage::kMaxClaimsPerIntent + 1 ), MeleeHitClaim{ 1, 7 } );
     SW_EXPECT_LOG( "ReplicationClient.ReplicationClientTooManyClaims" );
-    SW_EXPECT_FALSE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listClaim ) );
+    SW_EXPECT_FALSE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), claims ) );
 }
 
 /**
@@ -148,23 +148,23 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
     const float64 renderTick = rig._client.getRenderTick();
     SW_REQUIRE_TRUE( renderTick > 400.0f ); // 보간 지연만큼 500 의 과거다
 
-    const vector<MeleeHitClaim> listNoClaim;
+    const vector<MeleeHitClaim> noClaims;
     ControlIntent               seen = ReplicationIntentTestRig::makeIntent();
     seen.setViewTick( rig._client.getViewTick() );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, seen, listNoClaim ) );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, seen, listNoClaim ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, seen, noClaims ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, seen, noClaims ) );
     rig.pollUntilDelivered();
 
     rig._server.beginTick( 501 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
     SW_EXPECT_NEAR( renderTick, received._viewTick.getServerTick( 0.0 ), 0.01 );
 
     // 한도보다 오래된 시점은 한도까지만 되감는다(기본 32 틱).
     rig._server.beginTick( 1000 );
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, claims ) );
     SW_EXPECT_NEAR( 968.0, received._viewTick.getServerTick( 0.0 ), 0.01 );
 }
 
@@ -175,11 +175,11 @@ SW_TEST_CASE( ReplicationIntentTest, TriggersKeepTheTickTheySawAndForgedOnesAreC
 {
     ReplicationIntentTestRig rig;
     ControlIntent            first = ReplicationIntentTestRig::makeIntent();
-    first._listTrigger.clear();
+    first._triggers.clear();
     first._viewTick = ControlViewTick::makeSeen( 490.0 );
     first.addTrigger( 2, 0.5f, 0.125f, ControlViewTick::makeSeen( 489.0 ) ); // 한 프레임 앞에서 눌렀다
     ControlIntent second = first;
-    second._listTrigger.clear();
+    second._triggers.clear();
     second._viewTick = ControlViewTick::makeSeen( 492.0 );
     second.addTrigger( 2, 0.6f, 0.125f, ControlViewTick::makeSeen( 491.0 ) );
     second.addTrigger( 2, 0.7f, 0.125f, ControlViewTick::makeSeen( 470.0 ) ); // 앞 입력보다 과거를 봤다고 지어냈다
@@ -190,15 +190,15 @@ SW_TEST_CASE( ReplicationIntentTest, TriggersKeepTheTickTheySawAndForgedOnesAreC
     rig._server.beginTick( 500 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, received._listTrigger.size() );
-    SW_EXPECT_NEAR( 489.0, received._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, listClaim ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, received._listTrigger.size() );
-    SW_EXPECT_NEAR( 491.0, received._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_EXPECT_NEAR( 490.0, received._listTrigger[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_EXPECT_NEAR( 492.0, received._listTrigger[2].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, received._triggers.size() );
+    SW_EXPECT_NEAR( 489.0, received._triggers[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, claims ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, received._triggers.size() );
+    SW_EXPECT_NEAR( 491.0, received._triggers[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    SW_EXPECT_NEAR( 490.0, received._triggers[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    SW_EXPECT_NEAR( 492.0, received._triggers[2].getViewTick().getServerTick( 0.0 ), 1e-6 );
 }
 
 /** @brief [ReplicationIntentTest] 화면 시각은 프레임 안에서 움직이지 않는다 — 월드의 시계가 흘러도 라우터가 다음 프레임을 열 때까지 같은 값이다. */
@@ -224,8 +224,8 @@ SW_TEST_CASE( ReplicationIntentTest, PawnNetObjectTravelsWithTheIntent )
     rig._server.accumulateInputBudget( 1.0f );
     ControlIntent              received;
     uint32                     pawnNetObjectID = 0;
-    vector<MeleeHitClaim>      listClaim;
-    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim );
+    vector<MeleeHitClaim>      claims;
+    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims );
     SW_REQUIRE_TRUE( tick.has_value() );
     SW_EXPECT_EQUAL( 1u, *tick );
     SW_EXPECT_EQUAL( 200001u, pawnNetObjectID );
@@ -244,13 +244,13 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
     rig._server.beginTick( 10 );
     ControlIntent         received;
     uint32                pawnNetObjectID = 0;
-    vector<MeleeHitClaim> listClaim;
-    SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() ); // 시간이 흐르지 않았다
+    vector<MeleeHitClaim> claims;
+    SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims ).has_value() ); // 시간이 흐르지 않았다
 
     const ReplicationServerDesc settings;
     rig._server.accumulateInputBudget( settings._netTickInterval.toSecondsFloat32() * 4.0f ); // 여유 5 % 는 한 틱에 못 미친다
     int32 popCount = 0;
-    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() )
+    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims ).has_value() )
     {
         ++popCount;
     }
@@ -259,7 +259,7 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
 
     rig._server.accumulateInputBudget( 100.0f ); // 오래 멈췄다 와도 몫은 상한까지다
     popCount = 0;
-    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() )
+    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims ).has_value() )
     {
         ++popCount;
     }
@@ -276,17 +276,17 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
     rig._server.accumulateInputBudget( 0.1f );
     ControlIntent         received;
     uint32                pawnNetObjectID = 0;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims ).has_value() );
     for ( uint32 serverTick = 11; serverTick < 60; ++serverTick )
     {
         rig._server.beginTick( serverTick );
         rig._server.accumulateInputBudget( 1.0f / 30.0f );
-        SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() );
+        SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims ).has_value() );
     }
     SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), {} ) );
     rig.pollUntilDelivered();
-    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim );
+    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, claims );
     SW_REQUIRE_TRUE( tick.has_value() );
     SW_EXPECT_EQUAL( 2u, *tick );
 }
@@ -298,22 +298,22 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
 SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
 {
     ReplicationIntentTestRig rig;
-    const uint8              arrGarbage[]{ 0xFF };
+    const uint8              garbageArray[]{ 0xFF };
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
+    vector<MeleeHitClaim> claims;
     SW_EXPECT_LOG( "ReplicationServer.ReplicationServerConnectionSentMalformed" ); // 연결마다 처음 한 번만 남긴다
     SW_EXPECT_LOG( "ReplicationServer.MalformedIntentDisconnect" );
     for ( uint32 tick = 1; tick <= ReplicationServer::kMaxMalformedIntentCount; ++tick )
     {
-        SW_REQUIRE_TRUE( rig._client.sendInput( tick, span<const uint8>{ arrGarbage, sizeof( arrGarbage ) } ) );
+        SW_REQUIRE_TRUE( rig._client.sendInput( tick, span<const uint8>{ garbageArray, sizeof( garbageArray ) } ) );
         rig.pollUntilDelivered();
-        SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, listClaim ) );
+        SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, claims ) );
         if ( tick == 1 )
         {
             // 새 입력이 없는 다음 틱은 깨진 바이트를 되풀이하지 않는다(받은 입력이 없는 것과 같다).
-            SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, listClaim ) );
+            SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, claims ) );
         }
     }
     SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) != NetConnectionState::Connected );
@@ -326,23 +326,23 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
 SW_TEST_CASE( ReplicationIntentTest, ClaimListStorageIsReusedAcrossPops )
 {
     ReplicationIntentTestRig rig;
-    vector<MeleeHitClaim>    listSentClaim;
-    listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
-    listSentClaim.push_back( MeleeHitClaim{ 1, 9 } );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    vector<MeleeHitClaim>    sentClaims;
+    sentClaims.push_back( MeleeHitClaim{ 1, 7 } );
+    sentClaims.push_back( MeleeHitClaim{ 1, 9 } );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), sentClaims ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), sentClaims ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
-    const MeleeHitClaim* const pStorage = listClaim.data();
-    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, listClaim ) );
+    vector<MeleeHitClaim> claims;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, claims.size() );
+    const MeleeHitClaim* const pStorage = claims.data();
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, claims ) );
     SW_EXPECT_TRUE( bExact );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
-    SW_EXPECT_TRUE( listClaim.data() == pStorage );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, claims.size() );
+    SW_EXPECT_TRUE( claims.data() == pStorage );
 }
 
 /** @brief [ReplicationIntentTest] 주장이 중간에 끊긴 입력은 거절하고, 앞서 읽은 주장을 목록에 남기지 않는다. */
@@ -358,11 +358,11 @@ SW_TEST_CASE( ReplicationIntentTest, TruncatedClaimsLeaveNoPartialClaims )
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
-    vector<MeleeHitClaim> listClaim;
-    listClaim.push_back( MeleeHitClaim{ 3, 11 } ); // 지난 틱에 꺼낸 주장
+    vector<MeleeHitClaim> claims;
+    claims.push_back( MeleeHitClaim{ 3, 11 } ); // 지난 틱에 꺼낸 주장
     SW_EXPECT_LOG( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims" );
-    SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
-    SW_EXPECT_TRUE( listClaim.empty() );
+    SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, claims ) );
+    SW_EXPECT_TRUE( claims.empty() );
 }
 
 SW_TEST_FILE_END()

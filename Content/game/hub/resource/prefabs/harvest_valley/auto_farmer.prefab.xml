@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="FarmAutoFarmer">
 	<GameObject _schemaVersion="0" _name="FarmAutoFarmer" _bActive="true">
-		<_listComponent>
+		<_components>
 			<FarmAutoFarmerAIComponent _localID="11352697028849582381" _componentName="FarmAutoFarmerAIComponent"
 			                           _bActive="true"
 			                           _possessAtStart="0"
@@ -8,6 +8,6 @@
 			                           _arriveDistance="0.15"
 			                           _behaviorTree="guid:a21099633f6a37a36569489cc0296c43"
 			                           _cultivateLimit="32" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

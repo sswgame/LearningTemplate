@@ -25,16 +25,16 @@ SW_TEST_CASE( LightCookieAtlasTest, FailedAtlasIsNotRecreatedEveryFrame )
     SW_EXPECT_LOG( "LightCookieAtlas.AtlasNotCreated" );
     FakeBindlessFactory    device;
     LightCookieAtlas       atlas;
-    vector<GPULightCookie> listCookie;
-    listCookie.push_back( GPULightCookie{ 0, hashed_string( "textures/cookie/test.dds" ) } );
-    vector<GPULight> listLight( 1 );
+    vector<GPULightCookie> cookies;
+    cookies.push_back( GPULightCookie{ 0, hashed_string( "textures/cookie/test.dds" ) } );
+    vector<GPULight> lights( 1 );
 
     device._finalStatus = AsyncLoadState::Failed;
-    atlas.assignCells( &device, listCookie, listLight );
+    atlas.assignCells( &device, cookies, lights );
     SW_EXPECT_TRUE( atlas.findAtlas() == nullptr );
 
     device._finalStatus = AsyncLoadState::Ready;
-    atlas.assignCells( &device, listCookie, listLight );
+    atlas.assignCells( &device, cookies, lights );
     SW_EXPECT_TRUE( atlas.findAtlas() == nullptr );
     atlas.release( &device );
 }

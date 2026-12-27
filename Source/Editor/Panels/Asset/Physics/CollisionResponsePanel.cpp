@@ -63,7 +63,7 @@ namespace sw::editor
 
     private:
         CollisionResponseEditModel _model;
-        vector<EditorTableColumn>  _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
+        vector<EditorTableColumn>  _tableColumns;       ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
         uint8                      _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
         [[maybe_unused]] uint8     _reserved       : 7;
     };
@@ -73,7 +73,7 @@ namespace sw::editor
     CollisionResponsePanel::CollisionResponsePanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )
         , _model{}
-        , _listTableColumn{}
+        , _tableColumns{}
         , _bOpenRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -126,30 +126,30 @@ namespace sw::editor
     void CollisionResponsePanel::drawResponseGrid()
     {
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
-        const int32            columnCount     = static_cast<int32>( physicsSettings._listChannel.size() ) + kNameColumnCount;
+        const int32            columnCount     = static_cast<int32>( physicsSettings._channelList.size() ) + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "ResponsesTitle", "Responses by profile and channel" ) );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorCollision", "ResponsesTip",
                                                 "Click a cell to cycle Block, Overlap and Ignore. Two bodies use the weaker of the responses they give each other. Dim cells use the channel default." ) );
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
         if ( columnCount > kMaxTableColumn )
             return;
-        _listTableColumn.clear();
-        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
-        for ( const CollisionChannelDef& channel : physicsSettings._listChannel )
+        _tableColumns.clear();
+        _tableColumns.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        for ( const CollisionChannelDef& channel : physicsSettings._channelList )
         {
-            _listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
+            _tableColumns.push_back( EditorTableColumn{ channel._name.c_str() } );
         }
         {
-            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _listTableColumn, kFlags, EditorSize::inherit() );
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _tableColumns, kFlags, EditorSize::inherit() );
             if ( table.isOpen() == false )
                 return;
             const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
-            for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
+            for ( uint32 profileIndex = 0; profileIndex < physicsSettings._profiles.size(); ++profileIndex )
             {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::TextUnformatted( physicsSettings._listProfile[profileIndex]._name.c_str() );
-                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
+                ImGui::TextUnformatted( physicsSettings._profiles[profileIndex]._name.c_str() );
+                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._channelList.size(); ++channelIndex )
                 {
                     ImGui::TableNextColumn();
                     bool bClicked{};
@@ -189,26 +189,26 @@ namespace sw::editor
     {
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
         const CollisionLayers& layers          = _model.getCollisionLayers();
-        const int32            count           = static_cast<int32>( physicsSettings._listProfile.size() );
+        const int32            count           = static_cast<int32>( physicsSettings._profiles.size() );
         const int32            columns         = count + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "PairsTitle", "Resulting response between profiles" ) );
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
-        if ( physicsSettings._listProfile.empty() || columns > kMaxTableColumn )
+        if ( physicsSettings._profiles.empty() || columns > kMaxTableColumn )
             return;
-        _listTableColumn.clear(); // 응답 격자 표는 그 함수 안에서 닫혔다 — 같은 저장 공간을 다시 쓴다
-        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
-        for ( const CollisionProfileDef& profile : physicsSettings._listProfile )
+        _tableColumns.clear(); // 응답 격자 표는 그 함수 안에서 닫혔다 — 같은 저장 공간을 다시 쓴다
+        _tableColumns.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        for ( const CollisionProfileDef& profile : physicsSettings._profiles )
         {
-            _listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
+            _tableColumns.push_back( EditorTableColumn{ profile._name.c_str() } );
         }
-        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _listTableColumn, kFlags, EditorSize::inherit() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _tableColumns, kFlags, EditorSize::inherit() );
         if ( table.isOpen() == false )
             return;
         for ( int32 row = 0; row < count; ++row )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( physicsSettings._listProfile[static_cast<size_t>( row )]._name.c_str() );
+            ImGui::TextUnformatted( physicsSettings._profiles[static_cast<size_t>( row )]._name.c_str() );
             for ( int32 column = 0; column < count; ++column )
             {
                 ImGui::TableNextColumn();

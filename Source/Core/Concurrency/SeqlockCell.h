@@ -189,13 +189,13 @@ namespace sw
         /** @brief 쓰기가 하나뿐일 때의 seqlock 쓰기입니다. */
         void writeWords( const T& value, uint64 sequence )
         {
-            uint64 arrWord[kWordCount]{};
-            std::memcpy( arrWord, &value, sizeof( T ) );
+            uint64 words[kWordCount]{};
+            std::memcpy( words, &value, sizeof( T ) );
             _sequence.store( kWriting, std::memory_order_relaxed );
             std::atomic_thread_fence( std::memory_order_release );
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
             {
-                _arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
+                _words[wordIndex].store( words[wordIndex], std::memory_order_relaxed );
             }
             _sequence.store( sequence, std::memory_order_release );
         }
@@ -206,20 +206,20 @@ namespace sw
             const uint64 before = _sequence.load( std::memory_order_acquire );
             if ( TGivenSequence ? before != expectedSequence : ( before == 0 || before == kWriting ) )
                 return false;
-            uint64 arrWord[kWordCount];
+            uint64 words[kWordCount];
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
             {
-                arrWord[wordIndex] = _arrWord[wordIndex].load( std::memory_order_relaxed );
+                words[wordIndex] = _words[wordIndex].load( std::memory_order_relaxed );
             }
             std::atomic_thread_fence( std::memory_order_acquire );
             if ( _sequence.load( std::memory_order_relaxed ) != before )
                 return false;
-            std::memcpy( &outValue, arrWord, sizeof( T ) );
+            std::memcpy( &outValue, words, sizeof( T ) );
             return true;
         }
 
     private:
         atomic<uint64> _sequence{ 0 };
-        atomic<uint64> _arrWord[kWordCount]{};
+        atomic<uint64> _words[kWordCount]{};
     };
 } // namespace sw

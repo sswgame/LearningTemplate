@@ -64,22 +64,22 @@ namespace
     /** @brief 미리 만들기 1 · 급한 2 · 미리 만들기 3 · 급한 4 를 부른 스레드 길로 넣습니다(퍼뮤테이션 해시가 넣은 번호다). */
     void submitUrgentAndLowJobs(MaterialPSOBuilder& builder, IRHIDevice& device )
     {
-        const Priority arrPriority[] = { Priority::Low, Priority::High, Priority::Low, Priority::High };
-        for ( uint64 index = 0; index < SW_COUNT_OF( arrPriority ); ++index )
+        const Priority priorities[] = { Priority::Low, Priority::High, Priority::Low, Priority::High };
+        for ( uint64 index = 0; index < SW_COUNT_OF( priorities ); ++index )
         {
-            builder.submit( &device, MaterialPSOBuilder::Job{ makeVariantKey( index + 1 ), makeGraphicsDesc( "shaders/forward.hlsl" ) }, arrPriority[index], TaskExecutionThread::CallingThread );
+            builder.submit( &device, MaterialPSOBuilder::Job{ makeVariantKey( index + 1 ), makeGraphicsDesc( "shaders/forward.hlsl" ) }, priorities[index], TaskExecutionThread::CallingThread );
         }
     }
 
     /** @brief 결과의 퍼뮤테이션 해시를 차례대로 덧붙입니다. 실패 결과라 레이아웃이 없어야 합니다. */
-    void appendResultOrder( MaterialPSOBuilder& builder, vector<uint64>& inoutListOrder )
+    void appendResultOrder( MaterialPSOBuilder& builder, vector<uint64>& inoutOrders )
     {
-        vector<MaterialPSOBuilder::Result> listResult;
-        builder.takeResults( listResult );
-        for ( const MaterialPSOBuilder::Result& result : listResult )
+        vector<MaterialPSOBuilder::Result> results;
+        builder.takeResults( results );
+        for ( const MaterialPSOBuilder::Result& result : results )
         {
             SW_EXPECT_TRUE( result._pLayout == nullptr );
-            inoutListOrder.push_back( result._key._permutationHash );
+            inoutOrders.push_back( result._key._permutationHash );
         }
     }
 
@@ -96,8 +96,8 @@ namespace
         ShaderBufferInfo element{};
         element._name      = pMaterials;
         element._totalSize = elementBytes;
-        element._listVariable.push_back( roughness );
-        reflection._listStructuredElement.push_back( element );
+        element._variables.push_back( roughness );
+        reflection._structuredElements.push_back( element );
         return reflection;
     }
 
@@ -105,9 +105,9 @@ namespace
     ShaderBindingLayout makeMaterialLayout( uint32 elementBytes )
     {
         const ShaderReflectionData                            reflection = makeMaterialReflection( elementBytes );
-        vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
-        listStage.push_back( { ShaderStage::Pixel, &reflection } );
-        return ShaderBindingLayout::make( listStage );
+        vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
+        stages.push_back( { ShaderStage::Pixel, &reflection } );
+        return ShaderBindingLayout::make( stages );
     }
 
     /** @brief 정점은 POSITION 입력을, 픽셀은 원소 `_elementBytes` 의 머티리얼 버퍼를 답하는 공급자입니다. 만든 뒤 바뀌지 않아 작업자가 함께 불러도 된다. */
@@ -137,7 +137,7 @@ namespace
             }
             ShaderVertexInputInfo input{};
             input._semantic = "POSITION";
-            pReflection->_listVertexInput.push_back( input );
+            pReflection->_vertexInputs.push_back( input );
             return pReflection;
         }
 
@@ -178,7 +178,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
 
     // 컴퓨트 셰이더 하나 — 그 PSO 만 칸에서 빼고(아직 놓지 않는다), 실패한 변형 · 만드는 중인 변형은 다시 만들게 지운다. 패스 PSO · 만든 변형은 그대로다.
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine:shaders/blur_cs.hlsl" ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     ComputePipeline found{};
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computePassName, found ) );
     SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( "ForwardOpaque" ) );
@@ -189,15 +189,15 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     // 새 컴퓨트 PSO 가 그 칸에 들어오면 맡아 둔 옛 PSO 를 놓는다 — 그 뒤에는 되돌릴 것이 없다.
     const RHIPipelineStateHandle kNewBlurPSO{ 5 };
     cache.setPipelineComputePSO( &device, computePassName, makePSO( kNewBlurPSO ), ComputeShaderBindings{} );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kBlurPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kBlurPSO } );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restorePipelineComputePSO( computePassName, nullptr ) );
     SW_REQUIRE_TRUE( cache.findPipelineComputePSO( computePassName, found ) );
     SW_EXPECT_EQUAL( kNewBlurPSO, found._pso );
 
     // 포워드 셰이더 — 그 패스 PSO 를 빼고, 변형 키에 패스 PSO 핸들이 들어 있으니 그 위의 만든 변형도 뺀다. 그림자 패스 PSO 는 그대로다.
-    device._listDestroyedPipelineState.clear();
+    device._destroyedPipelineStates.clear();
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "ForwardOpaque" ) );
     SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( "Shadow" ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 100 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
@@ -206,7 +206,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     // 새 포워드 패스 PSO 가 들어오면 옛 패스 PSO 를 놓고 서술도 지운다. 그 위에 맡아 둔 변형은 아직 새 변형이 없어 놓지 않는다.
     const RHIPipelineStateHandle kNewForwardPSO{ 6 };
     cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kNewForwardPSO ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kForwardPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kForwardPSO } );
     SW_EXPECT_EQUAL( kNewForwardPSO, cache.findEnginePSO( "ForwardOpaque" ) );
     SW_EXPECT_FALSE( cache.findDesc( kForwardPSO, desc ) );
     SW_EXPECT_TRUE( cache.findDesc( kVariantPSO, desc ) );
@@ -217,7 +217,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( newVariantKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, newVariantKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( newVariantKey )._pso );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kForwardPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kForwardPSO } );
 }
 
 /**
@@ -238,7 +238,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     cache.setPipelinePassPSO( &device, cascadeName, makePSO( kCascadePSO ) );
     cache.registerDesc( kLocalPSO, makeGraphicsDesc( "shaders/local_shadow.hlsl" ) );
     cache.setPipelinePassPSO( &device, localName, makePSO( kLocalPSO ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     RHIPipelineStateHandle found{ 0 };
     SW_REQUIRE_TRUE( cache.findPipelinePassPSO( cascadeName, found ) );
     SW_EXPECT_EQUAL( kCascadePSO, found );
@@ -252,19 +252,19 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/local_shadow.hlsl" ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() ); // 새 PSO 가 올 때까지 맡아 둔다
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() ); // 새 PSO 가 올 때까지 맡아 둔다
     SW_EXPECT_FALSE( cache.findPipelinePassPSO( localName, found ) );
     SW_EXPECT_TRUE( cache.findPipelinePassPSO( cascadeName, found ) );
     const RHIPipelineStateHandle kNewLocalPSO{ 24 };
     cache.setPipelinePassPSO( &device, localName, makePSO( kNewLocalPSO ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kLocalPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kLocalPSO } );
     SW_REQUIRE_TRUE( cache.findPipelinePassPSO( localName, found ) );
     SW_EXPECT_EQUAL( kNewLocalPSO, found );
     const RHIPipelineStateHandle kNewVariantPSO{ 25 };
     variantKey._passPSO = kNewLocalPSO;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewVariantPSO ) ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kLocalPSO, kVariantPSO } ) );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == ( vector<RHIPipelineStateHandle>{ kLocalPSO, kVariantPSO } ) );
     SW_EXPECT_EQUAL( kNewVariantPSO, cache.findMaterialPSO( variantKey )._pso );
 }
 
@@ -281,17 +281,17 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, OverwriteReleasesThePreviousPSO )
     constexpr uint64             kProgramDescHash = 0x5052'4F47ull; // 서술체 지문 하나(값은 무엇이든 같은 키)
     RenderPSOCache               cache;
     cache.setEnginePSO( &device, "Shadow", makePSO( kOld ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     cache.setEnginePSO( &device, "Shadow", makePSO( kNew ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kOld } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kOld } );
     SW_EXPECT_EQUAL( kNew, cache.findEnginePSO( "Shadow" ) );
 
-    device._listDestroyedPipelineState.clear();
+    device._destroyedPipelineStates.clear();
     cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kOld ) );
     cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kNew ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( kOld ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( RHIPipelineStateHandle{} ) ); // 실패(0)로 덮어도 옛 핸들은 놓는다
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kOld, kOld } ) );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == ( vector<RHIPipelineStateHandle>{ kOld, kOld } ) );
 }
 
 /**
@@ -378,27 +378,27 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
     test::FakeRHIDevice      device;
     ShaderBindingLayoutCache layoutCache;
     MaterialPSOBuilder       builder{ layoutCache };
-    const vector<uint64>     listExpected{ 2, 4, 1, 3 };
+    const vector<uint64>     expectedList{ 2, 4, 1, 3 };
 
     submitUrgentAndLowJobs( builder, device );
     FrameTimeBudget unlimited{};
     SW_EXPECT_EQUAL( 4u, builder.buildOnCaller( unlimited ) );
     SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
-    vector<uint64> listOrder;
-    appendResultOrder( builder, listOrder );
-    SW_EXPECT_TRUE( listOrder == listExpected );
+    vector<uint64> orders;
+    appendResultOrder( builder, orders );
+    SW_EXPECT_TRUE( orders == expectedList );
 
     // 1 us 예산은 부를 때마다 하나 이상 만들고 끊긴다 — 몇 개씩 끊기든 모은 차례는 같아야 한다.
     submitUrgentAndLowJobs( builder, device );
-    listOrder.clear();
-    for ( uint32 call = 0; call < listExpected.size() && builder.getPendingCount() > 0; ++call )
+    orders.clear();
+    for ( uint32 call = 0; call < expectedList.size() && builder.getPendingCount() > 0; ++call )
     {
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1 );
         SW_EXPECT_TRUE( builder.buildOnCaller( budget ) > 0u );
-        appendResultOrder( builder, listOrder );
+        appendResultOrder( builder, orders );
     }
     SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
-    SW_EXPECT_TRUE( listOrder == listExpected );
+    SW_EXPECT_TRUE( orders == expectedList );
 }
 
 /**
@@ -461,13 +461,13 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     SW_EXPECT_EQUAL( kGlobalPSO, found );
     SW_REQUIRE_TRUE( cache.findPipelineComputePSO( computeName, foundCompute ) );
     SW_EXPECT_EQUAL( kComputePSO, foundCompute._pso );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 
     // 고친 셰이더의 다음 리로드: 되돌린 PSO 를 다시 빼고, 이번에는 새 PSO 가 들어와 옛것을 놓는다.
     const RHIPipelineStateHandle kNewEnginePSO{ 36 };
     SW_EXPECT_EQUAL( 5u, cache.invalidatePSOsUsingShader( "shaders/edited.hlsl" ) );
     cache.setEnginePSO( &device, "Shadow", makePSO( kNewEnginePSO ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kEnginePSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kEnginePSO } );
     SW_EXPECT_EQUAL( kNewEnginePSO, cache.findEnginePSO( "Shadow" ) );
 }
 
@@ -501,7 +501,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( variantKey )._pso );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     // 맡아 둔 것이 없는 키의 실패는 그대로 실패다.
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, otherKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Failed );
 
@@ -509,7 +509,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewVariantPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kVariantPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kVariantPSO } );
     SW_EXPECT_EQUAL( kNewVariantPSO, cache.findMaterialPSO( variantKey )._pso );
 }
 
@@ -554,7 +554,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsVariantsOfUnaffectedPasses )
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( editedKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, editedKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_EQUAL( kEditedVariantPSO, cache.findMaterialPSO( editedKey )._pso );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 }
 
 /**
@@ -579,7 +579,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
     const RenderPSOCache::MaterialPSOLookup kept = cache.findMaterialPSO( makeVariantKey( 7 ) );
     SW_EXPECT_TRUE( kept._state == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_EQUAL( kVariantPSO, kept._pso );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 }
 
 /**
@@ -614,7 +614,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsPreviousAsideWhenMaterialStr
     // 구조를 되돌린 다음 리로드에서도 PSO 생성이 졌다 — 맡아 둔 옛 PSO 를 다시 쓸 수 있다.
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( "ForwardOpaque", &sameLayout ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 }
 
 /**
@@ -654,14 +654,14 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
     SW_EXPECT_EQUAL( kSamePSO, cache.findMaterialPSO( makeVariantKey( 1 ) )._pso );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 2 ) )._state == RenderPSOCache::MaterialPSOState::Failed );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 
     // 다음 리로드: 되돌리지 않은 변형의 `Failed` 도 지워져 다시 시작할 수 있고, 새 변형이 서면 맡아 둔 옛 PSO 를 놓는다.
     const RHIPipelineStateHandle kNewPSO{ 93 };
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine/shaders/surface/toon.hlsl" ) );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kChangedPSO } );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates == vector<RHIPipelineStateHandle>{ kChangedPSO } );
 }
 
 /**
@@ -692,12 +692,12 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     const string shaderPath = presentDesc._vertexShaderPath;
 
     // 리로드: 그 셰이더의 PSO 를 빼고 다시 만드는데 생성이 진다 — 예전에는 출력 PSO 가 없어 여기서 멈췄다.
-    device._listDestroyedPipelineState.clear();
+    device._destroyedPipelineStates.clear();
     device._bFailPipelineState = SW_TRUE;
     psoManager.onShaderRecompiled( shaderPath );
     psoManager.createPassPSOs();
     SW_EXPECT_EQUAL( presentPSO, psoManager.findOutputPSO( "Present", targetFormat ) );
-    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
 
     // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다.
     device._bFailPipelineState = SW_FALSE;
@@ -705,7 +705,7 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     psoManager.createPassPSOs();
     const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( "Present", targetFormat );
     SW_EXPECT_TRUE( rebuiltPSO != presentPSO );
-    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, presentPSO ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._destroyedPipelineStates, presentPSO ) );
     psoManager.release();
 }
 

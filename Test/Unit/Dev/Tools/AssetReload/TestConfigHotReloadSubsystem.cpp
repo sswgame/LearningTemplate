@@ -51,9 +51,9 @@ namespace
     /** @brief @p path 의 감시 사건 하나짜리 묶음입니다(감시 폴더는 부모, 이름은 잎 — `FileWatcher::pushChange` 의 모양). */
     vector<FileChangeEvent> makeBatch( FileWatcherAction action, const AbsolutePath& path )
     {
-        vector<FileChangeEvent> listEvent;
-        listEvent.push_back( FileChangeEvent{ action, path.getParent().str(), string( PathUtil::getFileNamePart( path.str() ) ) } );
-        return listEvent;
+        vector<FileChangeEvent> events;
+        events.push_back( FileChangeEvent{ action, path.getParent().str(), string( PathUtil::getFileNamePart( path.str() ) ) } );
+        return events;
     }
 } // namespace
 

@@ -63,10 +63,10 @@ namespace sw::editor
             }
 
             /** @brief 로그 목록에서 레벨별 줄 수를 셉니다. */
-            static OutputLogPanel::LevelCounts countLevels( const deque<OutputLogEntry>& listEntry )
+            static OutputLogPanel::LevelCounts countLevels( const deque<OutputLogEntry>& entries )
             {
                 OutputLogPanel::LevelCounts counts;
-                for ( const OutputLogEntry& entry : listEntry )
+                for ( const OutputLogEntry& entry : entries )
                 {
                     // 테스트가 선언한 줄은 오류 · 경고 수가 아니다(행은 흐리게 그린다)
                     if ( entry._bExpected == false && entry._level < LogLevel::Count )
@@ -106,17 +106,17 @@ namespace sw::editor
                 if ( pData->EventFlag == ImGuiInputTextFlags_CallbackCompletion )
                 {
                     string         line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
-                    vector<string> listCandidate;
-                    if ( pConsole->complete( line, listCandidate ) )
+                    vector<string> candidateList;
+                    if ( pConsole->complete( line, candidateList ) )
                     {
                         pData->DeleteChars( 0, pData->BufTextLen );
                         pData->InsertChars( 0, line.c_str() );
                     }
                     StringUtil::wipeSecret( line );
-                    if ( listCandidate.size() > 1 )
+                    if ( candidateList.size() > 1 )
                     {
                         string candidates;
-                        for ( const string& candidate : listCandidate )
+                        for ( const string& candidate : candidateList )
                         {
                             candidates += candidate;
                             candidates += "  ";
@@ -145,11 +145,11 @@ namespace sw::editor
                                OutputLogPanel, &OutputLogPanel::getRowCount, Simulation );
 
     OutputLogPanel::OutputLogPanel()
-        : _listEntry{}
-        , _listDrawSnapshot{}
-        , _listTagCache{}
-        , _listVisible{}
-        , _listRow{}
+        : _entryList{}
+        , _drawSnapshots{}
+        , _tagCaches{}
+        , _visibleList{}
+        , _rows{}
         , _selection{}
         , _cachedFilter{}
         , _tagFilter{}
@@ -169,8 +169,8 @@ namespace sw::editor
         , _filterBuffer{}
         , _devConsole{}
         , _commandBuffer{}
-        , _arrLevelEnabled{}
-        , _arrCachedLevelEnabled{}
+        , _levelEnabledArray{}
+        , _cachedLevelEnabledArray{}
         , _bHasNewLogs{ true }
         , _bAutoScroll{ SW_TRUE }
         , _bCollapse{ SW_FALSE }
@@ -181,8 +181,8 @@ namespace sw::editor
         , _bRowsChanged{ SW_FALSE }
         , _bSelectDragging{ SW_FALSE }
     {
-        _arrLevelEnabled.fill( true );
-        _arrCachedLevelEnabled.fill( true );
+        _levelEnabledArray.fill( true );
+        _cachedLevelEnabledArray.fill( true );
         // 세션이 없는 실행(자동화 실행기를 짓지 않은 구성 · 에디터 서비스 없이 세운 테스트)은 시나리오 선언이 없다 — 단위 테스트 선언만 본다.
         _pScenarioLogPolicy      = OutputLogViewModel::findScenarioLogPolicy();
         _logListenerSubscription = Logger::registerGlobalListener(
@@ -199,12 +199,12 @@ namespace sw::editor
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         const EditorListFilter filter{ filterString };
 
-        _listVisible.clear();
-        _listVisible.reserve( _listDrawSnapshot.size() );
+        _visibleList.clear();
+        _visibleList.reserve( _drawSnapshots.size() );
 
-        for ( const OutputLogEntry& entry : _listDrawSnapshot )
+        for ( const OutputLogEntry& entry : _drawSnapshots )
         {
-            if ( entry._level >= LogLevel::Count || _arrLevelEnabled[entry._level] == false )
+            if ( entry._level >= LogLevel::Count || _levelEnabledArray[entry._level] == false )
                 continue;
 
             if ( _tagFilter.isTagVisible( getEntryCategory( entry ) ) == false )
@@ -213,16 +213,16 @@ namespace sw::editor
             if ( filter.matchesAny( { entry._message, entry._tag, entry.getCategory(), entry._file } ) == false )
                 continue;
 
-            _listVisible.push_back( &entry );
+            _visibleList.push_back( &entry );
         }
 
-        OutputLogRows::populate( _listVisible, _bCollapse == SW_TRUE, _listRow );
+        OutputLogRows::populate( _visibleList, _bCollapse == SW_TRUE, _rows );
         _bRowsChanged      = SW_TRUE;
         _visibleGeneration = _snapshotGeneration;
 
-        _cachedFilter          = filterString;
-        _cachedTagRevision     = _tagFilter.getRevision();
-        _arrCachedLevelEnabled = _arrLevelEnabled;
+        _cachedFilter            = filterString;
+        _cachedTagRevision       = _tagFilter.getRevision();
+        _cachedLevelEnabledArray = _levelEnabledArray;
     }
 
     void OutputLogPanel::drawContent()
@@ -237,16 +237,16 @@ namespace sw::editor
             {
                 // 새 줄만 덧붙이고 넘친 앞줄을 뺀다. 통째로 다시 담으면 새 로그가 올 때마다 최대 2048 줄(글자열마다 할당)을 복사한다.
                 const uint64 newCount = _entrySerial - _snapshotSerial;
-                if ( newCount >= _listEntry.size() )
+                if ( newCount >= _entryList.size() )
                 {
-                    _listDrawSnapshot.assign( _listEntry.begin(), _listEntry.end() );
+                    _drawSnapshots.assign( _entryList.begin(), _entryList.end() );
                 }
                 else
                 {
-                    _listDrawSnapshot.insert( _listDrawSnapshot.end(), _listEntry.end() - static_cast<ptrdiff_t>( newCount ), _listEntry.end() );
-                    while ( _listDrawSnapshot.size() > _listEntry.size() )
+                    _drawSnapshots.insert( _drawSnapshots.end(), _entryList.end() - static_cast<ptrdiff_t>( newCount ), _entryList.end() );
+                    while ( _drawSnapshots.size() > _entryList.size() )
                     {
-                        _listDrawSnapshot.pop_front();
+                        _drawSnapshots.pop_front();
                     }
                 }
                 _snapshotSerial = _entrySerial;
@@ -269,7 +269,7 @@ namespace sw::editor
         const string filterString{ StringUtil::trim( _filterBuffer.c_str() ) };
 
         // 필터나 레벨 설정이 바뀌었거나 새 로그가 들어왔을 때만 다시 계산한다
-        const bool bLevelChanged = _arrCachedLevelEnabled != _arrLevelEnabled;
+        const bool bLevelChanged = _cachedLevelEnabledArray != _levelEnabledArray;
 
         const bool bFilterChanged = ( filterString != _cachedFilter ) || _cachedTagRevision != _tagFilter.getRevision();
 
@@ -283,10 +283,10 @@ namespace sw::editor
     void OutputLogPanel::drawConsoleToolbar( bool& bNewLogs )
     {
         _uiThread.assertHeld();                                 // 패널을 그리는 UI 스레드에서 불린다
-        SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
+        SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_visibleList` 을 읽는다
         if ( _levelCountGeneration != _snapshotGeneration )
         {
-            _levelCounts          = OutputLogPanelInternal::countLevels( _listDrawSnapshot ); // 최대 2048 줄 순회라 복사본이 바뀐 프레임에만 센다
+            _levelCounts          = OutputLogPanelInternal::countLevels( _drawSnapshots ); // 최대 2048 줄 순회라 복사본이 바뀐 프레임에만 센다
             _levelCountGeneration = _snapshotGeneration;
         }
         const LevelCounts& counts = _levelCounts;
@@ -320,10 +320,10 @@ namespace sw::editor
         // 신호색은 오류 · 경고가 실제로 있을 때 글자에만 — 0 건이면 본문 색이다(빨간 "Error (0)" 은 문제가 있다고 읽힌다).
         const Color* pErrorSignal   = counts[LogLevel::Error] > 0 ? &SW_THEME_COLOR( "Signal", "Error" ) : nullptr;
         const Color* pWarningSignal = counts[LogLevel::Warning] > 0 ? &SW_THEME_COLOR( "Signal", "Warning" ) : nullptr;
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Error], "Error", counts[LogLevel::Error], pErrorSignal, SW_LOCKEY( "EditorConsole", "ShowErrors" ), nullptr );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Warning], "Warning", counts[LogLevel::Warning], pWarningSignal, SW_LOCKEY( "EditorConsole", "ShowWarnings" ), nullptr );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Info], "Info", counts[LogLevel::Info], nullptr, SW_LOCKEY( "EditorConsole", "ShowInfo" ), "console.level.info" );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Trace], "Trace", counts[LogLevel::Trace], nullptr, SW_LOCKEY( "EditorConsole", "ShowTrace" ), nullptr );
+        OutputLogPanelInternal::drawLevelChip( _levelEnabledArray[LogLevel::Error], "Error", counts[LogLevel::Error], pErrorSignal, SW_LOCKEY( "EditorConsole", "ShowErrors" ), nullptr );
+        OutputLogPanelInternal::drawLevelChip( _levelEnabledArray[LogLevel::Warning], "Warning", counts[LogLevel::Warning], pWarningSignal, SW_LOCKEY( "EditorConsole", "ShowWarnings" ), nullptr );
+        OutputLogPanelInternal::drawLevelChip( _levelEnabledArray[LogLevel::Info], "Info", counts[LogLevel::Info], nullptr, SW_LOCKEY( "EditorConsole", "ShowInfo" ), "console.level.info" );
+        OutputLogPanelInternal::drawLevelChip( _levelEnabledArray[LogLevel::Trace], "Trace", counts[LogLevel::Trace], nullptr, SW_LOCKEY( "EditorConsole", "ShowTrace" ), nullptr );
     }
 
     void OutputLogPanel::drawToolbarCommands()
@@ -376,10 +376,10 @@ namespace sw::editor
             _bErrorPause = _bErrorPause == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "ErrorPause" ) );
         ImGui::Separator();
-        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyVisibleLines" ), false, _listVisible.empty() ? "" : nullptr } ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyVisibleLines" ), false, _visibleList.empty() ? "" : nullptr } ) )
         {
             StringBuilder<constant::buffer::kMax8192> allLogs;
-            for ( const LogEntry* pEntry : _listVisible )
+            for ( const LogEntry* pEntry : _visibleList )
             {
                 if ( pEntry != nullptr )
                     allLogs.appendFormat( "%#\n", OutputLogRows::formatEntryLine( *pEntry ) );
@@ -404,10 +404,10 @@ namespace sw::editor
 
             // 0건의 이유를 나눠서 알려 준다. 로그가 아직 없는 것, 검색어가 걸러 낸 것, 레벨을 모두
             // 끈 것은 서로 다른 상황이고 고치는 방법도 다르다.
-            if ( _listVisible.empty() )
+            if ( _visibleList.empty() )
             {
                 const EditorListFilter filter{ _cachedFilter };
-                if ( _listDrawSnapshot.empty() )
+                if ( _drawSnapshots.empty() )
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorConsole", "NoLogOutput" ) );
                 else if ( filter.isActive() )
                     EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -423,7 +423,7 @@ namespace sw::editor
 
             if ( _bRowsChanged == SW_TRUE )
             {
-                _selection.clamp( _listRow.size() );
+                _selection.clamp( _rows.size() );
                 _bRowsChanged = SW_FALSE;
             }
             if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) == false )
@@ -432,7 +432,7 @@ namespace sw::editor
             const bool    bListHovered = ImGui::IsWindowHovered();
             const float32 rowWidth     = ImGui::GetContentRegionAvail().x;
 
-            EditorVirtualList virtualList( static_cast<int32>( _listRow.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( _rows.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
@@ -453,7 +453,7 @@ namespace sw::editor
             _bScrollToEnd = SW_FALSE;
         }
 
-        EditorWidgets::drawCountLabel( static_cast<uint32>( _listRow.size() ), static_cast<uint32>( _listDrawSnapshot.size() ), SW_LOCKEY( "EdWidget", "Lines" ) );
+        EditorWidgets::drawCountLabel( static_cast<uint32>( _rows.size() ), static_cast<uint32>( _drawSnapshots.size() ), SW_LOCKEY( "EdWidget", "Lines" ) );
         ImGui::SameLine();
         drawCommandLine();
     }
@@ -461,7 +461,7 @@ namespace sw::editor
     void OutputLogPanel::drawLogRow( int32 rowIndex, float32 rowWidth, float32 lineHeight, bool bListHovered )
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        const OutputLogRow&   row   = _listRow[static_cast<size_t>( rowIndex )];
+        const OutputLogRow&   row   = _rows[static_cast<size_t>( rowIndex )];
         const OutputLogEntry& entry = *row._pEntry;
         // 테스트가 선언한 줄(`OutputLogEntry::_bExpected`)은 신호색 대신 흐린 색으로 — 진짜 오류와 눈으로 갈린다.
         const Color&         levelColor = entry._bExpected ? SW_THEME_COLOR( "Base", "TextMuted" ) : OutputLogPanelInternal::getLevelColor( entry._level );
@@ -581,13 +581,13 @@ namespace sw::editor
     bool OutputLogPanel::isMessageInSnapshot( string_view message ) const
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        return VectorUtil::containsBy<&LogEntry::_message>( _listDrawSnapshot, message );
+        return VectorUtil::containsBy<&LogEntry::_message>( _drawSnapshots, message );
     }
 
     bool OutputLogPanel::isMessageVisible( string_view message ) const
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        for ( const LogEntry* pEntry : _listVisible )
+        for ( const LogEntry* pEntry : _visibleList )
         {
             if ( pEntry != nullptr && pEntry->_message == message )
                 return true;
@@ -599,10 +599,10 @@ namespace sw::editor
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         ScopedLock<mutex> lock{ _entriesMutex };
-        _listEntry.clear();
-        _listDrawSnapshot.clear();
-        _listVisible.clear();
-        _listRow.clear();
+        _entryList.clear();
+        _drawSnapshots.clear();
+        _visibleList.clear();
+        _rows.clear();
         _selection.clear();
         _bSelectDragging = SW_FALSE;
         _snapshotSerial  = _entrySerial;
@@ -617,12 +617,12 @@ namespace sw::editor
         if ( _selection.isSet() == false )
             return;
         string      text;
-        const int32 rowCount = static_cast<int32>( _listRow.size() );
+        const int32 rowCount = static_cast<int32>( _rows.size() );
         for ( int32 rowIndex = _selection.getFirst(); rowIndex <= _selection.getLast() && rowIndex < rowCount; ++rowIndex )
         {
             if ( _selection.isSelected( rowIndex ) == false )
                 continue;
-            text += OutputLogRows::formatEntryLine( *_listRow[rowIndex]._pEntry );
+            text += OutputLogRows::formatEntryLine( *_rows[rowIndex]._pEntry );
             text += "\n";
         }
         ImGui::SetClipboardText( text.c_str() );
@@ -681,17 +681,17 @@ namespace sw::editor
     const vector<string>& OutputLogPanel::getSnapshotTags()
     {
         if ( _tagCacheGeneration == _snapshotGeneration )
-            return _listTagCache;
+            return _tagCaches;
         // 지금 보관하고 있는 로그에 나온 태그만 보인다.
-        _listTagCache.clear();
-        _listTagCache.reserve( _listDrawSnapshot.size() );
-        for ( const OutputLogEntry& entry : _listDrawSnapshot )
+        _tagCaches.clear();
+        _tagCaches.reserve( _drawSnapshots.size() );
+        for ( const OutputLogEntry& entry : _drawSnapshots )
         {
-            _listTagCache.push_back( string{ getEntryCategory( entry ) } );
+            _tagCaches.push_back( string{ getEntryCategory( entry ) } );
         }
-        VectorUtil::sortUnique( _listTagCache );
+        VectorUtil::sortUnique( _tagCaches );
         _tagCacheGeneration = _snapshotGeneration;
-        return _listTagCache;
+        return _tagCaches;
     }
 
     void OutputLogPanel::openEntryInIDE( const LogEntry& entry )
@@ -718,11 +718,11 @@ namespace sw::editor
         ScopedLock<mutex> lock{ _entriesMutex };
         if ( entry._level == LogLevel::Error && consoleEntry._bExpected == false )
             ++_errorSerial; // 오류 때 멈춤은 진짜 오류에만
-        _listEntry.push_back( std::move( consoleEntry ) );
+        _entryList.push_back( std::move( consoleEntry ) );
         ++_entrySerial;
-        while ( _listEntry.size() > constant::buffer::kMax2048 )
+        while ( _entryList.size() > constant::buffer::kMax2048 )
         {
-            _listEntry.pop_front();
+            _entryList.pop_front();
         }
         _bHasNewLogs = true;
     }

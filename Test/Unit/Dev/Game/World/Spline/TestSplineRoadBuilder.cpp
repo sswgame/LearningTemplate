@@ -60,12 +60,12 @@ namespace
         static string makeRoadObject( const utf8* pName, float32 radius, float32 width )
         {
             StringBuilder<constant::buffer::kMax2048> builder;
-            builder.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>"
+            builder.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components>"
                                   "<SplineComponent _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _samplesPerSegment=\"8\" "
-                                  "_type=\"CatmullRom\" _bClosed=\"true\"><_listControlPoint><item>%#,0,0</item><item>0,0,%#</item><item>-%#,0,0</item><item>0,0,-%#</item></_listControlPoint></SplineComponent>"
+                                  "_type=\"CatmullRom\" _bClosed=\"true\"><_controlPoints><item>%#,0,0</item><item>0,0,%#</item><item>-%#,0,0</item><item>0,0,-%#</item></_controlPoints></SplineComponent>"
                                   "<MeshComponent _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
                                   "<SplineRoadComponent _bActive=\"true\"><_shape _sampleSpacing=\"4\" _uvTileLength=\"4\"><_profile _width=\"%#\" /></_shape></SplineRoadComponent>"
-                                  "</_listComponent></GameObject>",
+                                  "</_components></GameObject>",
                                   pName, radius, radius, radius, radius, width );
             return string( builder.view() );
         }
@@ -88,13 +88,13 @@ namespace
             SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( pSpline->getLocalPath(), pRoad->getShape(), preview ) );
             const MeshSection* const pWhole = findSection( baked, section );
             SW_REQUIRE_NOT_NULL( pWhole );
-            SW_REQUIRE_EQUAL( preview._listIndex.size(), static_cast<size_t>( pWhole->_indexCount ) );
-            const uint32 vertexBase = baked._listIndex[pWhole->_firstIndex] - preview._listIndex[0];
-            for ( size_t index = 0; index < preview._listIndex.size(); index += 97 )
+            SW_REQUIRE_EQUAL( preview._indexList.size(), static_cast<size_t>( pWhole->_indexCount ) );
+            const uint32 vertexBase = baked._indexList[pWhole->_firstIndex] - preview._indexList[0];
+            for ( size_t index = 0; index < preview._indexList.size(); index += 97 )
             {
-                const MeshVertex& bakedVertex = baked._listVertex[baked._listIndex[pWhole->_firstIndex + index]];
-                SW_EXPECT_NEAR( 0.0f, float3::getDistance( bakedVertex.getPosition(), preview._listVertex[preview._listIndex[index]].getPosition() ), 1.0e-3f );
-                SW_EXPECT_EQUAL( vertexBase + preview._listIndex[index], baked._listIndex[pWhole->_firstIndex + index] );
+                const MeshVertex& bakedVertex = baked._vertexList[baked._indexList[pWhole->_firstIndex + index]];
+                SW_EXPECT_NEAR( 0.0f, float3::getDistance( bakedVertex.getPosition(), preview._vertexList[preview._indexList[index]].getPosition() ), 1.0e-3f );
+                SW_EXPECT_EQUAL( vertexBase + preview._indexList[index], baked._indexList[pWhole->_firstIndex + index] );
             }
         }
 
@@ -126,7 +126,7 @@ namespace
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )
         {
-            for ( const MeshSection& section : data._listSection )
+            for ( const MeshSection& section : data._sections )
             {
                 if ( section._name == name )
                     return &section;
@@ -151,28 +151,28 @@ SW_TEST_CASE( SplineRoadTest, MeshVertexCountAndContinuousUV )
 
     const uint32 spanCount = static_cast<uint32>( MathUtil::ceil( path.getLength() / shape._sampleSpacing ) );
     const uint32 ringCount = spanCount + 1;
-    SW_REQUIRE_EQUAL( static_cast<size_t>( ringCount ) * SplineRoadBuilder::kProfileVertexCount, data._listVertex.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( spanCount ) * ( SplineRoadBuilder::kProfileVertexCount / 2 ) * 6, data._listIndex.size() ); // 고리 사이마다 선분 아홉 × 삼각형 둘
+    SW_REQUIRE_EQUAL( static_cast<size_t>( ringCount ) * SplineRoadBuilder::kProfileVertexCount, data._vertexList.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( spanCount ) * ( SplineRoadBuilder::kProfileVertexCount / 2 ) * 6, data._indexList.size() ); // 고리 사이마다 선분 아홉 × 삼각형 둘
 
     const size_t lastRing = static_cast<size_t>( spanCount ) * SplineRoadBuilder::kProfileVertexCount;
     for ( uint32 column = 0; column < SplineRoadBuilder::kProfileVertexCount; ++column )
     {
-        const MeshVertex& first = data._listVertex[column];
-        const MeshVertex& last  = data._listVertex[lastRing + column];
+        const MeshVertex& first = data._vertexList[column];
+        const MeshVertex& last  = data._vertexList[lastRing + column];
         SW_EXPECT_NEAR( 0.0f, float3::getDistance( first.getPosition(), last.getPosition() ), 1.0e-3f ); // 같은 자리
-        SW_EXPECT_NEAR( first._arrUV[0], last._arrUV[0], 1.0e-5f );
-        SW_EXPECT_NEAR( path.getLength() / shape._uvTileLength, last._arrUV[1], 1.0e-3f ); // v 는 되감기지 않는다
+        SW_EXPECT_NEAR( first._uvArray[0], last._uvArray[0], 1.0e-5f );
+        SW_EXPECT_NEAR( path.getLength() / shape._uvTileLength, last._uvArray[1], 1.0e-3f ); // v 는 되감기지 않는다
     }
     // 이웃 고리의 v 차이는 간격 ÷ 타일로 고르다.
     const float32 step = path.getLength() / static_cast<float32>( spanCount );
-    SW_EXPECT_NEAR( step / shape._uvTileLength, data._listVertex[SplineRoadBuilder::kProfileVertexCount]._arrUV[1] - data._listVertex[0]._arrUV[1], 1.0e-4f );
+    SW_EXPECT_NEAR( step / shape._uvTileLength, data._vertexList[SplineRoadBuilder::kProfileVertexCount]._uvArray[1] - data._vertexList[0]._uvArray[1], 1.0e-4f );
 
     // 포장 가운데(선분 4 의 두 끝 사이)는 곡선 위이고 위를 본다.
-    const float3 left  = data._listVertex[8].getPosition();
-    const float3 right = data._listVertex[9].getPosition();
+    const float3 left  = data._vertexList[8].getPosition();
+    const float3 right = data._vertexList[9].getPosition();
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( ( left + right ) * 0.5f, path.sampleAtDistance( 0.0f )._position ), 1.0e-3f );
     SW_EXPECT_NEAR( shape._profile._width, float3::getDistance( left, right ), 1.0e-3f );
-    SW_EXPECT_NEAR( 1.0f, data._listVertex[8]._arrNormal[1], 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, data._vertexList[8]._normalArray[1], 1.0e-4f );
 }
 
 /**
@@ -187,11 +187,11 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     sand._from         = 0.9f;
     sand._to           = 0.1f; // 끝을 넘어 감긴다
     sand._materialSlot = 2;
-    shape._listSection.push_back( sand );
+    shape._sections.push_back( sand );
     SW_EXPECT_EQUAL( 2u, SplineRoadBuilder::findMaterialSlot( shape, 0.95f ) );
     SW_EXPECT_EQUAL( 2u, SplineRoadBuilder::findMaterialSlot( shape, 0.05f ) );
     SW_EXPECT_EQUAL( 0u, SplineRoadBuilder::findMaterialSlot( shape, 0.5f ) );
-    SW_EXPECT_TRUE( shape.findSection( "sand" ) == &shape._listSection[0] );
+    SW_EXPECT_TRUE( shape.findSection( "sand" ) == &shape._sections[0] );
     SW_EXPECT_TRUE( shape.findSection( "ice" ) == nullptr );
 
     SplineRoadBankPoint flat;
@@ -199,28 +199,28 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     SplineRoadBankPoint tilted;
     tilted._at           = 0.75f;
     tilted._angle        = Radians::fromDegrees( 10.0f );
-    shape._listBankPoint = { flat, tilted };
+    shape._bankPoints = { flat, tilted };
     SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilder::computeBankAngle( shape, 0.5f, true ), 1.0e-5f );
     SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilder::computeBankAngle( shape, 0.0f, true ), 1.0e-5f ); // 0.75 → 1.25 사이의 가운데
     SW_EXPECT_NEAR( 0.0f, SplineRoadBuilder::computeBankAngle( shape, 0.0f, false ), 1.0e-5f );                                  // 열린 곡선은 끝 값
 
     MeshAssetData data;
     SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( path, shape, data ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), data._listSection.size() );
-    SW_EXPECT_TRUE( data._listSection[0]._name == hashed_string( "slot0" ) );
-    SW_EXPECT_TRUE( data._listSection[1]._name == hashed_string( "slot2" ) );
-    SW_EXPECT_EQUAL( data._listIndex.size(), static_cast<size_t>( data._listSection[0]._indexCount + data._listSection[1]._indexCount ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), data._sections.size() );
+    SW_EXPECT_TRUE( data._sections[0]._name == hashed_string( "slot0" ) );
+    SW_EXPECT_TRUE( data._sections[1]._name == hashed_string( "slot2" ) );
+    SW_EXPECT_EQUAL( data._indexList.size(), static_cast<size_t>( data._sections[0]._indexCount + data._sections[1]._indexCount ) );
 
     // 0.75 에서 10° 기울면 오른쪽 포장 끝이 왼쪽보다 폭 × sin 10° 만큼 높다.
     const float32 length = path.getLength();
     const uint32  ring   = MathUtil::roundToInt<uint32>( MathUtil::ceil( length / shape._sampleSpacing ) * 0.75f );
-    const float3  left   = data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8].getPosition();
-    const float3  right  = data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9].getPosition();
+    const float3  left   = data._vertexList[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8].getPosition();
+    const float3  right  = data._vertexList[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9].getPosition();
     SW_EXPECT_NEAR( shape._profile._width * MathUtil::sin( Radians::fromDegrees( 10.0f ).radians() ), right._y - left._y, 0.05f );
 
-    shape._listBankPoint = { tilted, flat };
+    shape._bankPoints = { tilted, flat };
     SW_EXPECT_FALSE( SplineRoadBuilder::buildMesh( path, shape, data ) );
-    SW_EXPECT_TRUE( data._listVertex.empty() );
+    SW_EXPECT_TRUE( data._vertexList.empty() );
     SW_EXPECT_FALSE( SplineRoadBuilder::buildMesh( SplinePath{}, SplineRoadShape{}, data ) );
 }
 
@@ -232,10 +232,10 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     constexpr uint32 kResolution = 65;
     HeightfieldAsset asset;
     asset._resolution = kResolution;
-    asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, 65535 ); // 원래 땅은 높이 10
+    asset._heights.assign( static_cast<size_t>( kResolution ) * kResolution, 65535 ); // 원래 땅은 높이 10
     TerrainHeightfield heightfield;
     SW_REQUIRE_TRUE( heightfield.initialize( asset, float3{ -64.0f, 0.0f, -64.0f }, float2{ 128.0f, 128.0f }, 0.0f, 10.0f ) );
-    const vector<float32> listBase = heightfield.getHeightSamples();
+    const vector<float32> bases = heightfield.getHeightSamples();
 
     const SplinePath   path = Util::makeRing( 3.0f );
     SplineRoadShape    shape;
@@ -243,8 +243,8 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     SW_REQUIRE_TRUE( SplineRoadBuilder::buildTerrainLayer( path, shape, 4.0f, heightfield, layer ) );
     SW_EXPECT_FALSE( layer._rect.isEmpty() );
     SW_EXPECT_TRUE( layer._blend == TerrainHeightBlend::Replace );
-    vector<float32> listHeight = listBase;
-    layer.applyTo( listHeight, kResolution, layer._rect );
+    vector<float32> heights = bases;
+    layer.applyTo( heights, kResolution, layer._rect );
 
     // 곡선 위 점 가까이의 샘플은 곡선 높이(3), 가운데(원점)와 모서리는 원래 높이(10)다.
     const float2& cell     = heightfield.getCellSize();
@@ -252,18 +252,18 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     {
         const uint32 sampleX = MathUtil::roundToInt<uint32>( ( worldX + 64.0f ) / cell._x );
         const uint32 sampleZ = MathUtil::roundToInt<uint32>( ( worldZ + 64.0f ) / cell._y );
-        return listHeight[static_cast<size_t>( sampleZ ) * kResolution + sampleX];
+        return heights[static_cast<size_t>( sampleZ ) * kResolution + sampleX];
     };
     SW_EXPECT_NEAR( 3.0f, heightAt( 40.0f, 0.0f ), 1.0e-3f );
     SW_EXPECT_NEAR( 3.0f, heightAt( -40.0f, 0.0f ), 1.0e-3f );
     SW_EXPECT_NEAR( 10.0f, heightAt( 0.0f, 0.0f ), 1.0e-3f );
     SW_EXPECT_NEAR( 10.0f, heightAt( -64.0f, -64.0f ), 1.0e-3f );
-    SW_EXPECT_NEAR( 10.0f, listBase[0], 1.0e-3f );
+    SW_EXPECT_NEAR( 10.0f, bases[0], 1.0e-3f );
 
     // 같은 정의에서 다시 지으면 같은 레이어다(저장된 스플라인 · 단면에서 다시 덮는 길).
     TerrainHeightLayer again;
     SW_REQUIRE_TRUE( SplineRoadBuilder::buildTerrainLayer( path, shape, 4.0f, heightfield, again ) );
-    SW_EXPECT_TRUE( again._listHeight == layer._listHeight && again._listWeight == layer._listWeight );
+    SW_EXPECT_TRUE( again._heights == layer._heights && again._weights == layer._weights );
 
     SW_EXPECT_FALSE( SplineRoadBuilder::buildTerrainLayer( SplinePath{}, shape, 4.0f, heightfield, again ) );
 }
@@ -300,8 +300,8 @@ SW_TEST_CASE( SplineRoadTest, PreviewReportsEachProblemOnce )
 SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 {
     const test::ScopedScratchDomain domain;
-    const string                    otherGameObject = "<node id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                                       "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></node>";
+    const string                    otherGameObject = "<node id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"0,0,0\" "
+                                                       "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_components></GameObject></node>";
     const AbsolutePath              scenePath        = domain.makeDiskPath( "road.scene.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "RoadCook", { Util::makeRoadGameObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadGameObject( "4", "RoadB", 20.0f, 4.0f ), otherGameObject } ) ).has_value() );
 
@@ -316,22 +316,22 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "RoadCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
-    vector<SceneCookObject> listObject;
-    SceneCookProcessor::collectGameObjects( built, doc, listObject );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
+    vector<SceneCookObject> objectList;
+    SceneCookProcessor::collectGameObjects( built, doc, objectList );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, objectList.size() );
 
     // 곁 출력: 길 둘의 메시가 파일 하나에 든다(길마다 전체 구간 + 슬롯 구간).
-    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "road.scene.road.mesh" ) ) == CookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( objectList, domain.makeDiskPath( "road.scene.road.mesh" ) ) == CookOutputResult::Written );
     MeshAssetData baked{};
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     const hashed_string sectionA = SplineRoadBuilder::makeBakedSectionName( 3 );
     const hashed_string sectionB = SplineRoadBuilder::makeBakedSectionName( 4 );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, baked._listSection.size() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, baked._sections.size() );
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road3_slot0" ) ) != nullptr );
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road4_slot0" ) ) != nullptr );
 
     // 오브젝트 고치기: 길에는 구운 메시 · 구간, 스플라인에 붙은 정적 삼각 메시 충돌. 길이 아닌 엔티티는 그대로다.
-    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( objectList, cookedScene ) );
     GameObjectManager&      objects = *built.getObjectManager();
     const GameObject* const pOther  = objects.findGameObjectByName( hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pOther );
@@ -355,8 +355,8 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
         const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
-        SW_REQUIRE_TRUE( geometry._listIndex.empty() == false );
-        SW_EXPECT_TRUE( geometry._listIndex.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
+        SW_REQUIRE_TRUE( geometry._indexList.empty() == false );
+        SW_EXPECT_TRUE( geometry._indexList.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }
 }
 
@@ -371,15 +371,15 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     const test::ScopedScratchDomain domain;
     HeightfieldAsset                flat;
     flat._resolution = kResolution;
-    flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } ); // 0 은 높이 범위의 아래 끝이다
+    flat._heights.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } ); // 0 은 높이 범위의 아래 끝이다
     vector<uint8> bytes;
     flat.saveToMemory( bytes );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
-    terrain.appendFormat( "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
+    terrain.appendFormat( "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_components><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
-                          "_chunkCells=\"32\" /></_listComponent></GameObject></node>",
+                          "_chunkCells=\"32\" /></_components></GameObject></node>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
     string            road     = Util::makeRoadGameObject( "2", "Road", 40.0f, 6.0f );
     const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
@@ -399,11 +399,11 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "Flatten" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
-    vector<SceneCookObject> listObject;
-    SceneCookProcessor::collectGameObjects( built, doc, listObject );
-    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
+    vector<SceneCookObject> objectList;
+    SceneCookProcessor::collectGameObjects( built, doc, objectList );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( objectList, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
 
-    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( objectList, cookedScene ) );
     GameObject* const pGround = built.getObjectManager()->findGameObjectByName( hashed_string( "Ground" ) );
     SW_REQUIRE_NOT_NULL( pGround );
     TerrainComponent* const pTerrain = pGround->getComponent<TerrainComponent>();
@@ -412,10 +412,10 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
 
     // 다시 읽은 지형의 원본(에셋)이 깎인 높이다. 길 가운데(40, 0)는 길 높이 0, 먼 모서리는 원래 땅이다. 저장은 높이 범위를 16 비트로 양자화한다.
     SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
-    const vector<float32>& listBase = pTerrain->getBaseHeights();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kResolution ) * kResolution, listBase.size() );
-    SW_EXPECT_NEAR( 0.0f, listBase[static_cast<size_t>( 32 ) * kResolution + 52], 1.0e-2f );
-    SW_EXPECT_NEAR( kHeightMin, listBase[0], 1.0e-2f );
+    const vector<float32>& bases = pTerrain->getBaseHeights();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kResolution ) * kResolution, bases.size() );
+    SW_EXPECT_NEAR( 0.0f, bases[static_cast<size_t>( 32 ) * kResolution + 52], 1.0e-2f );
+    SW_EXPECT_NEAR( kHeightMin, bases[0], 1.0e-2f );
 }
 
 /**
@@ -443,13 +443,13 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     SW_REQUIRE_NOT_NULL( pStack );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pStack->getLayers().size() );
 
-    vector<SceneCookObject> listObject;
-    SceneCookProcessor::collectGameObjects( built, doc, listObject );
+    vector<SceneCookObject> objectList;
+    SceneCookProcessor::collectGameObjects( built, doc, objectList );
     const SceneCookProcessor* const pRoadCook    = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     const SceneCookProcessor* const pTerrainCook = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_TRUE( pRoadCook != nullptr && pTerrainCook != nullptr );
-    SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == CookOutputResult::Written );
-    SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
+    SW_REQUIRE_TRUE( pRoadCook->_pWrite( objectList, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == CookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTerrainCook->_pWrite( objectList, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
 
     // 길 메시: 디렉터(파일 id 3)의 구간이 미리보기와 같은 정점 · 차례다.
     MeshAssetData baked{};
@@ -461,17 +461,17 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     SW_REQUIRE_TRUE( cooked.loadFromAsset( AssetID{ Util::makeScratchID( "circuit.scene.cooked.heightfield" ) } ) );
     TerrainHeightfield readBack;
     SW_REQUIRE_TRUE( readBack.initialize( cooked, pTerrain->getWorldPosition(), float2{ 256.0f, 256.0f }, pTerrain->getHeightMin(), pTerrain->getHeightMax() ) );
-    const vector<float32>& listPreview = pTerrain->getHeightfield().getHeightSamples();
-    const vector<float32>& listCooked  = readBack.getHeightSamples();
-    const vector<float32>& listBase    = pTerrain->getBaseHeights();
-    SW_REQUIRE_EQUAL( listPreview.size(), listCooked.size() );
+    const vector<float32>& previews = pTerrain->getHeightfield().getHeightSamples();
+    const vector<float32>& cookedList  = readBack.getHeightSamples();
+    const vector<float32>& bases    = pTerrain->getBaseHeights();
+    SW_REQUIRE_EQUAL( previews.size(), cookedList.size() );
     const float32 tolerance   = ( pTerrain->getHeightMax() - pTerrain->getHeightMin() ) / 65535.0f * 2.0f;
     uint32        carvedCount = 0;
     uint32        wrongCount  = 0;
-    for ( size_t index = 0; index < listPreview.size(); ++index )
+    for ( size_t index = 0; index < previews.size(); ++index )
     {
-        wrongCount += MathUtil::abs( listPreview[index] - listCooked[index] ) > tolerance ? 1u : 0u;
-        carvedCount += MathUtil::abs( listPreview[index] - listBase[index] ) > tolerance ? 1u : 0u;
+        wrongCount += MathUtil::abs( previews[index] - cookedList[index] ) > tolerance ? 1u : 0u;
+        carvedCount += MathUtil::abs( previews[index] - bases[index] ) > tolerance ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );
     SW_EXPECT_TRUE( carvedCount > 0 ); // 길이 땅을 실제로 깎았다
@@ -488,10 +488,10 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;
-    leftAnchor.appendFormat( "<node id=\"1\" name=\"Left\" %#><GameObject _schemaVersion=\"0\" _name=\"Left\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>",
+    leftAnchor.appendFormat( "<node id=\"1\" name=\"Left\" %#><GameObject _schemaVersion=\"0\" _name=\"Left\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject></node>",
                              anchorAttribute.view() );
     StringBuilder<constant::buffer::kMax1024> rightAnchor;
-    rightAnchor.appendFormat( "<node id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>",
+    rightAnchor.appendFormat( "<node id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject></node>",
                               anchorAttribute.view() );
     const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
@@ -500,29 +500,29 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "Outer" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
-    vector<SceneCookObject> listObject;
-    SceneCookProcessor::collectGameObjects( built, doc, listObject );
+    vector<SceneCookObject> objectList;
+    SceneCookProcessor::collectGameObjects( built, doc, objectList );
     const string cookedScene = Util::makeScratchID( "outer.scene.bin" );
-    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( objectList, cookedScene ) );
 
     const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     GameObjectManager& objects = *built.getObjectManager();
-    vector<uint64>     listKey;
+    vector<uint64>     keys;
     for ( const utf8* pName : { "Left/Road", "Right/Road" } )
     {
         const GameObject* const pRoadObject = objects.findGameObjectByName( hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pRoadObject );
         uint64 key = 0;
-        for ( const SceneCookObject& object : listObject )
+        for ( const SceneCookObject& object : objectList )
         {
             key = object._pObject == pRoadObject ? object._key : key;
         }
         SW_REQUIRE_TRUE( key != 0 );
-        listKey.push_back( key );
+        keys.push_back( key );
         Util::expectRoadBaked( *pRoadObject, pTransform->makeOutputID( cookedScene ), SplineRoadBuilder::makeBakedSectionName( key ) );
     }
-    SW_EXPECT_NOT_EQUAL( listKey[0], listKey[1] );
+    SW_EXPECT_NOT_EQUAL( keys[0], keys[1] );
 }
 
 /**
@@ -536,8 +536,8 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     piece.appendFormat( "<Prefab formatVersion=\"0\" name=\"Piece\">%#</Prefab>", Util::makeRoadObject( "Piece", 25.0f, 5.0f ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "piece.prefab.xml" ), piece.view() ).has_value() );
     StringBuilder<constant::buffer::kMax1024> track;
-    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
-                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
+    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_components>"
+                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_components></GameObject>"
                         "<PrefabInstance name=\"Piece\" prefab=\"%#\" localID=\"#0000000000000001\" /></Prefab>",
                         test::ScopedScratchDomain::makeID( "piece.prefab.xml" ).str() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
@@ -587,15 +587,15 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     const test::ScopedScratchDomain domain;
     HeightfieldAsset                flat;
     flat._resolution = kResolution;
-    flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
+    flat._heights.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
     vector<uint8> bytes;
     flat.saveToMemory( bytes );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
-    terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
+    terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_components><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
-                          "_chunkCells=\"32\" /></_listComponent></GameObject></Prefab>",
+                          "_chunkCells=\"32\" /></_components></GameObject></Prefab>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "ground.prefab.xml" ), terrain.view() ).has_value() );
     string            road     = Util::makeRoadObject( "Road", 40.0f, 6.0f );
@@ -607,8 +607,8 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     roadPrefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Road\">%#</Prefab>", road );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "road.prefab.xml" ), roadPrefab.view() ).has_value() );
     StringBuilder<constant::buffer::kMax1024> track;
-    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
-                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
+    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_components>"
+                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_components></GameObject>"
                         "<PrefabInstance name=\"Ground\" prefab=\"%#\" localID=\"#0000000000000001\" /><PrefabInstance name=\"Road\" prefab=\"%#\" localID=\"#0000000000000002\" /></Prefab>",
                         test::ScopedScratchDomain::makeID( "ground.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "road.prefab.xml" ).str() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );

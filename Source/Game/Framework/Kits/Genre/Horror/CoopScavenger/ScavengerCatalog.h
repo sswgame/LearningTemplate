@@ -113,9 +113,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "unlockFlags" )
-        vector<FlagName> _listUnlockFlag{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
+        vector<FlagName> _unlockFlags{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_listUnlockFlag` 가 모든 방을 덮어야 한다
+        float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_unlockFlags` 가 모든 방을 덮어야 한다
         PROPERTY()
         bool _bLockOne{ false }; ///< 확률로 하나도 안 잠기면 마지막 방의 문을 잠근다(원격 문 조작의 대상). `_lockedChance` 가 0 보다 클 때만
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -128,7 +128,7 @@ namespace sw
         int32 _fireExits{ 1 }; ///< 바깥으로 이어진 화재 출구 수
 
         /** @brief 문이 잠길 수 있는 방(1 번부터) 수만큼 잠금 해제 플래그가 있으면 true 입니다. 잠기지 않는 시설(`_lockedChance` 0)은 플래그가 없어도 된다. */
-        bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _listUnlockFlag.size() ) >= _maxRooms - 1; }
+        bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _unlockFlags.size() ) >= _maxRooms - 1; }
     };
 
     /** @brief 고철 한 종류입니다. */
@@ -162,7 +162,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "scraps" )
-        vector<hashed_string> _listScrap{}; ///< 나오는 고철이다(비어 있으면 모두)
+        vector<hashed_string> _scraps{}; ///< 나오는 고철이다(비어 있으면 모두)
         PROPERTY( Min = 0.0 )
         float32 _risk{ 1.0f }; ///< 위협 예산이 쌓이는 배율
         PROPERTY( Name = "valueMin", Min = 0.0 )
@@ -260,12 +260,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.scavenger.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "scavenger";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ScavengerCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".scavenger.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ScavengerCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.scavenger.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         ScavengerCatalog();
 
@@ -294,7 +294,7 @@ namespace sw
         GameCatalog<ScavengerMoonDef>   _moonCatalog;
         GameCatalog<ScavengerScrapDef>  _scrapCatalog;
         GameCatalog<ScavengerThreatDef> _threatCatalog;
-        vector<ScavengerBuyRatePoint>   _listBuyRate; ///< 남은 날 오름차순이다
+        vector<ScavengerBuyRatePoint>   _buyRates; ///< 남은 날 오름차순이다
         ScavengerQuotaDef               _quota;
         ScavengerDayDef                 _day;
         ScavengerInventoryDef           _carry;

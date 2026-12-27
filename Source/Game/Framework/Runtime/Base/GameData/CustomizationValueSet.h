@@ -61,7 +61,7 @@ namespace sw
         void overlay( const CustomizationValueSet& other );
         void clear()
         {
-            _listValue.clear();
+            _valueList.clear();
             _schemaVersion = nullopt;
         }
         /** @brief 값을 쓴 스키마의 판입니다. 없으면 판을 찍지 않은 값입니다. */
@@ -71,9 +71,9 @@ namespace sw
         const CustomizationValue* findValue( const hashed_string& parameter ) const;
         /** @brief 판과 이름 · 값이 모두 같은 집합인지입니다. 순서는 보지 않고, 판을 찍지 않은 쪽(지금 판)은 어느 판과도 맞는 것으로 봅니다. */
         bool                              isEquivalent( const CustomizationValueSet& other ) const;
-        const vector<CustomizationValue>& getValues() const { return _listValue; }
-        bool                              isEmpty() const { return _listValue.empty(); }
-        size_t                            getCount() const { return _listValue.size(); }
+        const vector<CustomizationValue>& getValues() const { return _valueList; }
+        bool                              isEmpty() const { return _valueList.empty(); }
+        size_t                            getCount() const { return _valueList.size(); }
         /** @brief 읽기 검사입니다(이름이 빈 값 · 겹친 이름). 세이브 · 데이터에서 읽은 집합도 `setValue` 가 지키는 "이름마다 값 하나" 를 지켜야 한다. */
         void validateRead( ValidationContext& context ) const;
 
@@ -82,7 +82,7 @@ namespace sw
 
     private:
         PROPERTY()
-        vector<CustomizationValue> _listValue{};
+        vector<CustomizationValue> _valueList{};
         PROPERTY()
         optional<uint32> _schemaVersion{};
     };

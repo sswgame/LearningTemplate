@@ -13,7 +13,7 @@ namespace sw
     namespace
     {
         /// 번호 → 이름입니다. 순서는 ShadingModelID 와 같습니다(디버그 표시의 값 줄 이름).
-        constexpr auto s_arrShadingModelName = EnumArray<ShadingModelID, const utf8*>::makeKeyed( {
+        constexpr auto s_shadingModelNames = EnumArray<ShadingModelID, const utf8*>::makeKeyed( {
             {               ShadingModelID::None,                "Shading model: None"},
             {              ShadingModelID::Unlit,               "Shading model: Unlit"},
             {         ShadingModelID::DefaultLit,          "Shading model: DefaultLit"},
@@ -38,12 +38,12 @@ namespace sw
 
     const utf8* GBufferLayout::getShadingModelName( ShadingModelID id )
     {
-        return id < ShadingModelID::Count ? s_arrShadingModelName[id] : "Shading model: (out of table)";
+        return id < ShadingModelID::Count ? s_shadingModelNames[id] : "Shading model: (out of table)";
     }
 
     const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )
     {
-        for ( const GBufferAttachmentDesc& desc : kArrAttachment )
+        for ( const GBufferAttachmentDesc& desc : kAttachments )
         {
             if ( name == string_view( desc._pName ) )
                 return &desc;
@@ -51,13 +51,13 @@ namespace sw
         return nullptr;
     }
 
-    void GBufferLayout::decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
+    void GBufferLayout::decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outValues )
     {
-        outListValue.clear();
-        const float32 arrRaw[4] = { raw._x, raw._y, raw._z, raw._w };
+        outValues.clear();
+        const float32 rawArray[4] = { raw._x, raw._y, raw._z, raw._w };
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
-            const GBufferChannelDesc& channelDesc = desc._arrChannel[channel];
+            const GBufferChannelDesc& channelDesc = desc._channelArray[channel];
             switch ( channelDesc._kind )
             {
                 case GBufferChannelKind::Unused:
@@ -71,23 +71,23 @@ namespace sw
                 case GBufferChannelKind::Float:
                 {
                     // 값 그대로 — 화면 속도는 UV 차이(부호 있는 실수)라 풀 것이 없다.
-                    outListValue.push_back( GBufferDecodedValue{
-                        channelDesc._pMeaning, float3{ arrRaw[channel], 0.0f, 0.0f },
+                    outValues.push_back( GBufferDecodedValue{
+                        channelDesc._pMeaning, float3{ rawArray[channel], 0.0f, 0.0f },
                         1
                     } );
                     break;
                 }
                 case GBufferChannelKind::OctahedralU:
                 {
-                    const float32 v = channel + 1 < 4 ? arrRaw[channel + 1] : 0.0f;
-                    outListValue.push_back( GBufferDecodedValue{ "Normal", OctahedralNormal::decodeOctant( arrRaw[channel], v ), 3 } );
+                    const float32 v = channel + 1 < 4 ? rawArray[channel + 1] : 0.0f;
+                    outValues.push_back( GBufferDecodedValue{ "Normal", OctahedralNormal::decodeOctant( rawArray[channel], v ), 3 } );
                     break;
                 }
                 case GBufferChannelKind::ShadingModel:
                 {
                     // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말한다.
-                    const ShadingModelID id = decodeShadingModel( arrRaw[channel] );
-                    outListValue.push_back( GBufferDecodedValue{
+                    const ShadingModelID id = decodeShadingModel( rawArray[channel] );
+                    outValues.push_back( GBufferDecodedValue{
                         getShadingModelName( id ), float3{ static_cast<float32>( id ), 0.0f, 0.0f },
                         1
                     } );

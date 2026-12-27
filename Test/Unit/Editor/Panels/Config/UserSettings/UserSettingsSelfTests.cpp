@@ -37,16 +37,16 @@ namespace sw::editor
                 }
 
                 // 홀수 단계는 탭을 선택하고, 짝수 단계는 그 탭의 테이블이 이 프레임에 그려졌는지 확인한다.
-                const vector<UserSettingCategoryDef>& listCategory  = userSettings.getCategories();
+                const vector<UserSettingCategoryDef>& categories  = userSettings.getCategories();
                 const uint32                          categoryIndex = ( stepIndex - 1 ) / 2;
-                if ( categoryIndex >= static_cast<uint32>( listCategory.size() ) )
+                if ( categoryIndex >= static_cast<uint32>( categories.size() ) )
                 {
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                     return test::TestStep::Done;
                 }
                 if ( ( stepIndex % 2 ) == 1 )
                 {
-                    (void)context.expect( EditorSelfTestProbe::queueTabFocus( UserSettingsViewModel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
+                    (void)context.expect( EditorSelfTestProbe::queueTabFocus( UserSettingsViewModel::getCategoryLabel( categories[categoryIndex] ) ), "a user settings category tab is missing" );
                     return test::TestStep::Continue;
                 }
                 (void)context.expect( EditorSelfTestProbe::findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );

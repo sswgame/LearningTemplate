@@ -78,21 +78,21 @@ namespace sw
              */
             static void appendOccluderHierarchy( const GameObject& root, vector<CameraOccluderObject>& inoutList )
             {
-                vector<const GameObject*> listPending;
-                vector<GameObject*>       listChild;
-                listPending.push_back( &root );
-                while ( listPending.empty() == false )
+                vector<const GameObject*> pendingList;
+                vector<GameObject*>       children;
+                pendingList.push_back( &root );
+                while ( pendingList.empty() == false )
                 {
-                    const GameObject* pObject = listPending.back();
-                    listPending.pop_back();
+                    const GameObject* pObject = pendingList.back();
+                    pendingList.pop_back();
                     const uint64 objectID = pObject->getObjectID();
                     if ( VectorUtil::containsBy<&CameraOccluderObject::_objectID>( inoutList, objectID ) )
                         continue;
                     inoutList.push_back( CameraOccluderObject{ root.getObjectID(), objectID } );
-                    pObject->getChildren( listChild );
-                    for ( const GameObject* pChild : listChild )
+                    pObject->getChildren( children );
+                    for ( const GameObject* pChild : children )
                     {
-                        listPending.push_back( pChild );
+                        pendingList.push_back( pChild );
                     }
                 }
             }
@@ -121,15 +121,15 @@ namespace sw
         , _pExternalProbe{ nullptr }
         , _pSceneProbe{}
         , _occlusionFader{}
-        , _listOccluderID{}
-        , _listOccluderObject{}
+        , _occluderIDs{}
+        , _occluderObjects{}
         , _occluderObjectVersion{ 0 }
-        , _listNearFadeObject{}
+        , _nearFadeObjects{}
         , _inputCheckedPresetID{}
         , _contextPreset{}
-        , _listContextHold{}
-        , _listHeldContext{}
-        , _listActiveContext{}
+        , _contextHolds{}
+        , _heldContexts{}
+        , _activeContexts{}
         , _headHiddenTarget{}
         , _teleportTarget{}
         , _targetTeleport{}
@@ -170,7 +170,7 @@ namespace sw
 
     bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
     {
-        return _target == object || VectorUtil::contains( _listGroupTarget, object );
+        return _target == object || VectorUtil::contains( _groupTargets, object );
     }
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
@@ -402,7 +402,7 @@ namespace sw
         // 반사는 멤버에 바로 읽는다. 카탈로그에 없는 이름이나 스택을 못 읽으면 거절하고 OR_REVERT 가 앞 상태로 되돌린다.
         io.reflected( *this );
         io.validate( io.isWriting() || _selectedPreset.empty() || _pCatalog->find( _selectedPreset ) != nullptr );
-        for ( const hashed_string& context : _listContext )
+        for ( const hashed_string& context : _contexts )
         {
             io.validate( io.isWriting() || _pCatalog->findContext( context ) != nullptr );
         }
@@ -470,12 +470,12 @@ namespace sw
 
     hashed_string CameraDirectorComponent::activateNextPreset()
     {
-        const vector<CameraPresetDef>& listPreset = _pCatalog->getAll();
-        const size_t                   count      = listPreset.size();
-        const size_t                   fromIndex  = VectorUtil::findIndexBy<&CameraPresetDef::_id>( listPreset, _selectedPreset ).value_or( count - 1 ); // 선택이 없으면 처음부터
+        const vector<CameraPresetDef>& presets   = _pCatalog->getAll();
+        const size_t                   count     = presets.size();
+        const size_t                   fromIndex = VectorUtil::findIndexBy<&CameraPresetDef::_id>( presets, _selectedPreset ).value_or( count - 1 ); // 선택이 없으면 처음부터
         for ( size_t step = 1; step <= count; ++step )
         {
-            const hashed_string& candidate = listPreset[( fromIndex + step ) % count]._id;
+            const hashed_string& candidate = presets[( fromIndex + step ) % count]._id;
             if ( _pCatalog->isContextPreset( candidate ) )
                 continue;
             _selectedPreset = candidate;
@@ -490,13 +490,13 @@ namespace sw
     {
         if ( isKnownContext( name ) == false )
             return false;
-        const bool bWasActive = VectorUtil::contains( _listContext, name );
+        const bool bWasActive = VectorUtil::contains( _contexts, name );
         if ( bActive == bWasActive )
             return true;
         if ( bActive )
-            _listContext.push_back( name );
+            _contexts.push_back( name );
         else
-            VectorUtil::removeSingle( _listContext, name );
+            VectorUtil::removeSingle( _contexts, name );
         refreshContextPreset();
         return true;
     }
@@ -512,30 +512,30 @@ namespace sw
     void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
     {
         const CameraContextHold hold{ source, name };
-        const optional<size_t>  index = VectorUtil::findIndexBy<&CameraContextHold::_source>( _listContextHold, source );
-        if ( index.has_value() && _listContextHold[*index]._name == name )
+        const optional<size_t>  index = VectorUtil::findIndexBy<&CameraContextHold::_source>( _contextHolds, source );
+        if ( index.has_value() && _contextHolds[*index]._name == name )
             return;
         (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
         if ( index.has_value() )
-            _listContextHold[*index] = hold;
+            _contextHolds[*index] = hold;
         else
-            _listContextHold.push_back( hold );
+            _contextHolds.push_back( hold );
     }
 
     void CameraDirectorComponent::releaseContext( const ComponentHandle& source )
     {
-        VectorUtil::removeSingleBy<&CameraContextHold::_source>( _listContextHold, source );
+        VectorUtil::removeSingleBy<&CameraContextHold::_source>( _contextHolds, source );
     }
 
     bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
     {
-        const bool bHeldBySource = VectorUtil::containsBy<&CameraContextHold::_name>( _listContextHold, name );
-        return bHeldBySource || VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
+        const bool bHeldBySource = VectorUtil::containsBy<&CameraContextHold::_name>( _contextHolds, name );
+        return bHeldBySource || VectorUtil::contains( _contexts, name ) || VectorUtil::contains( _heldContexts, name );
     }
 
     void CameraDirectorComponent::collectContextInput()
     {
-        _listHeldContext.clear();
+        _heldContexts.clear();
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
             return;
@@ -543,7 +543,7 @@ namespace sw
         for ( const CameraContextDef& context : _pCatalog->getContextList() )
         {
             if ( context._action.empty() == false && inputMap.isActionDown( context._action ) )
-                _listHeldContext.push_back( context._name );
+                _heldContexts.push_back( context._name );
         }
     }
 
@@ -553,13 +553,13 @@ namespace sw
         const bool bViewHeld = _bViewOverride || _photoMode.isActive();
         if ( _selectedPreset.empty() || bViewHeld )
             return;
-        _listActiveContext.assign( _listContext.begin(), _listContext.end() );
-        _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
-        for ( const CameraContextHold& hold : _listContextHold )
+        _activeContexts.assign( _contexts.begin(), _contexts.end() );
+        _activeContexts.insert( _activeContexts.end(), _heldContexts.begin(), _heldContexts.end() );
+        for ( const CameraContextHold& hold : _contextHolds )
         {
-            _listActiveContext.push_back( hold._name );
+            _activeContexts.push_back( hold._name );
         }
-        const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _listActiveContext );
+        const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _activeContexts );
         if ( target == _contextPreset )
             return;
         _contextPreset = target;
@@ -642,15 +642,15 @@ namespace sw
 
     void CameraDirectorComponent::warnMissingPresetActions( const InputMap& inputMap, const CameraInputDef& inputDef )
     {
-        _inputCheckedPresetID                  = _director.getActivePresetID();
-        const hashed_string* arrNeededAction[] = {
+        _inputCheckedPresetID                = _director.getActivePresetID();
+        const hashed_string* neededActions[] = {
             inputDef._lookSensitivity > 0.0f ? &_lookAction : nullptr,
             inputDef._lookSensitivity > 0.0f && inputDef._bLookWhileHeld ? &_lookHoldAction : nullptr,
             inputDef._zoomStep > 0.0f ? &_zoomAction : nullptr,
             inputDef._panSpeed > 0.0f ? &_panAction : nullptr,
             inputDef._rotateStep != Radians{} ? &_rotateAction : nullptr,
         };
-        for ( const hashed_string* pAction : arrNeededAction )
+        for ( const hashed_string* pAction : neededActions )
         {
             const bool bMissing = pAction != nullptr && pAction->empty() == false && inputMap.getActionHandle( *pAction ).isValid() == false;
             if ( bMissing )
@@ -756,26 +756,26 @@ namespace sw
         const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y, 0.0f };
         if ( def._mode != CameraOcclusionMode::None || _occlusionFader.getOccluders().empty() == false )
         {
-            _listOccluderID.clear();
+            _occluderIDs.clear();
             const bool bProbeUsable = def._mode != CameraOcclusionMode::None && pProbe != nullptr;
             if ( bProbeUsable && _photoMode.isActive() == false )
-                pProbe->collectOccluders( pivot, inoutPose._position, def._radius, def._listLayer, _listOccluderID );
-            _occlusionFader.step( def, _listOccluderID, deltaTime );
+                pProbe->collectOccluders( pivot, inoutPose._position, def._radius, def._layers, _occluderIDs );
+            _occlusionFader.step( def, _occluderIDs, deltaTime );
             if ( pManager != nullptr )
             {
                 // 계층은 물체가 들어오거나 빠질 때만 다시 걷는다. 빠진 물체가 다른 물체의 자식을 막고 있었을 수 있어 통째로 다시 모은다.
                 if ( _occluderObjectVersion != _occlusionFader.getSetVersion() )
                 {
-                    _listOccluderObject.clear();
+                    _occluderObjects.clear();
                     for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
                     {
                         const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
                         if ( pRoot != nullptr )
-                            CameraDirectorComponentInternal::appendOccluderHierarchy( *pRoot, _listOccluderObject );
+                            CameraDirectorComponentInternal::appendOccluderHierarchy( *pRoot, _occluderObjects );
                     }
                     _occluderObjectVersion = _occlusionFader.getSetVersion();
                 }
-                for ( const CameraOccluderObject& entry : _listOccluderObject )
+                for ( const CameraOccluderObject& entry : _occluderObjects )
                 {
                     const CameraOccluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
                     const GameObject*     pObject   = pManager->findGameObjectByID( entry._objectID );
@@ -799,27 +799,27 @@ namespace sw
     void CameraDirectorComponent::applyNearFade( float32 opacity, GameObjectManager* pManager )
     {
         _nearOpacity            = opacity;
-        const bool bNothingToDo = opacity >= 1.0f && _listNearFadeObject.empty();
+        const bool bNothingToDo = opacity >= 1.0f && _nearFadeObjects.empty();
         if ( pManager == nullptr || bNothingToDo )
             return;
         const GameObject* const pTarget     = opacity < 1.0f ? findTarget() : nullptr;
-        const bool              bSameTarget = pTarget != nullptr && ( _listNearFadeObject.empty() || _listNearFadeObject.front()._occluderID == pTarget->getObjectID() );
+        const bool              bSameTarget = pTarget != nullptr && ( _nearFadeObjects.empty() || _nearFadeObjects.front()._occluderID == pTarget->getObjectID() );
         if ( bSameTarget == false )
         {
-            for ( const CameraOccluderObject& entry : _listNearFadeObject )
+            for ( const CameraOccluderObject& entry : _nearFadeObjects )
             {
                 const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
                 if ( pObject != nullptr )
                     MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
             }
         }
-        _listNearFadeObject.clear();
+        _nearFadeObjects.clear();
         if ( pTarget == nullptr )
             return;
         // 외형 부품은 자식 오브젝트라 계층을 함께 흐린다. 그림자 패스는 가림 값을 읽지 않아 그림자는 남는다.
-        CameraDirectorComponentInternal::appendOccluderHierarchy( *pTarget, _listNearFadeObject );
+        CameraDirectorComponentInternal::appendOccluderHierarchy( *pTarget, _nearFadeObjects );
         const InstanceCameraFade fade{ CameraOcclusionMode::Fade, opacity };
-        for ( const CameraOccluderObject& entry : _listNearFadeObject )
+        for ( const CameraOccluderObject& entry : _nearFadeObjects )
         {
             const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
             if ( pObject != nullptr )
@@ -831,13 +831,13 @@ namespace sw
     {
         applyNearFade( 1.0f, findMutableManager() );
         const GameObjectManager* pManager = findManager();
-        for ( const CameraOccluderObject& entry : _listOccluderObject )
+        for ( const CameraOccluderObject& entry : _occluderObjects )
         {
             const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
             if ( pObject != nullptr )
                 MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
         }
-        _listOccluderObject.clear();
+        _occluderObjects.clear();
         _occlusionFader.clear();
         _occluderObjectVersion = _occlusionFader.getSetVersion();
     }
@@ -869,7 +869,7 @@ namespace sw
 
     void CameraDirectorComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
     {
-        if ( findTarget() != &traveler || _listGroupTarget.empty() == false )
+        if ( findTarget() != &traveler || _groupTargets.empty() == false )
             return;
         _director.onTargetTraversedLink( link );
         const SceneComponent* const pRoot = traveler.getPrimarySceneComponent();
@@ -887,7 +887,7 @@ namespace sw
         const bool                   bNewTarget = _teleportTarget != _target;
         _teleportTarget                         = _target;
         // 새로 잡은 대상이 그 전에 순간이동한 것은 이 카메라의 일이 아니다. 그룹은 한 사람의 순간이동으로 화면을 끊지 않는다.
-        const bool bSameSingleTarget = bNewTarget == false && _listGroupTarget.empty();
+        const bool bSameSingleTarget = bNewTarget == false && _groupTargets.empty();
         if ( teleport.has_value() && bSameSingleTarget )
             _director.onTargetTeleported( *teleport );
     }
@@ -903,23 +903,23 @@ namespace sw
         if ( pManager == nullptr )
             return target;
         target._worldOrigin = pManager->getWorldOrigin();
-        if ( _listGroupTarget.empty() == false )
+        if ( _groupTargets.empty() == false )
         {
             // 그룹 카메라는 프레임마다 대상 자리를 모은다 — 한 화면의 대상은 몇 명이라 인라인 버퍼에 든다.
             static constexpr size_t                      kInlineGroupPointCount = 8;
-            small_vector<float3, kInlineGroupPointCount> listPoint;
-            for ( const GameObjectHandle& handle : _listGroupTarget )
+            small_vector<float3, kInlineGroupPointCount> points;
+            for ( const GameObjectHandle& handle : _groupTargets )
             {
                 const GameObject* pObject = pManager->resolveGameObject( handle );
                 float3            position{};
                 float32           yaw   = 0.0f;
                 float32           pitch = 0.0f;
                 if ( pObject != nullptr && CameraDirectorComponentInternal::tryGetFacing( *pObject, position, yaw, pitch ) )
-                    listPoint.push_back( position );
+                    points.push_back( position );
             }
-            if ( listPoint.empty() == false )
+            if ( points.empty() == false )
             {
-                target              = CameraTarget::makeGroup( listPoint.data(), static_cast<uint32>( listPoint.size() ) );
+                target              = CameraTarget::makeGroup( points.data(), static_cast<uint32>( points.size() ) );
                 target._worldOrigin = pManager->getWorldOrigin();
                 return target;
             }

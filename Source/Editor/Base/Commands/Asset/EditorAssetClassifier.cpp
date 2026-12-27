@@ -21,21 +21,21 @@ namespace sw::editor
         struct EditorAssetClassifierInternal
         {
             /** @brief 콘텐츠 루트(작업 도메인 제외)의 파일을 에셋 id(디스크 표기)로 모읍니다. 콘텐츠 루트가 없으면 빈 목록입니다. */
-            static void collectTreeIDs( const AssetPaths& assetPaths, vector<string>& outListID, const StopToken& stopToken )
+            static void collectTreeIDs( const AssetPaths& assetPaths, vector<string>& outIDs, const StopToken& stopToken )
             {
-                outListID.clear();
+                outIDs.clear();
                 const AbsolutePath& contentFolder = assetPaths.getRootFolderPath();
                 if ( contentFolder.empty() )
                     return;
-                vector<EditorContentFile> listFile;
+                vector<EditorContentFile> files;
                 // 검색용 목록이다 — 도중에 멈춘 목록은 훑기가 경로와 함께 알리고, 모은 데까지 쓴다(다음 색인이 다시 훑는다). 옛 작업 도메인 자리의 찌꺼기는 빠진다.
-                (void)EditorContentScan::collectTreeFiles( contentFolder, {}, listFile, stopToken );
-                outListID.reserve( listFile.size() );
-                for ( const EditorContentFile& file : listFile )
+                (void)EditorContentScan::collectTreeFiles( contentFolder, {}, files, stopToken );
+                outIDs.reserve( files.size() );
+                for ( const EditorContentFile& file : files )
                 {
                     string displayID = AssetPaths::toContentAssetID( contentFolder, file._path );
                     if ( displayID.empty() == false )
-                        outListID.push_back( std::move( displayID ) );
+                        outIDs.push_back( std::move( displayID ) );
                 }
             }
         };
@@ -62,10 +62,10 @@ namespace sw::editor
     void EditorAssetClassifier::collectEntries( const AssetPaths& assetPaths, vector<EditorAssetIndexEntry>& outList, const StopToken& stopToken )
     {
         outList.clear();
-        vector<string> listID;
-        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken );
-        outList.reserve( listID.size() );
-        for ( const string& displayID : listID )
+        vector<string> ids;
+        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, ids, stopToken );
+        outList.reserve( ids.size() );
+        for ( const string& displayID : ids )
         {
             if ( stopToken.isStopRequested() )
                 return;
@@ -81,10 +81,10 @@ namespace sw::editor
         if ( assetPaths.getRootFolderPath().empty() )
             return;
         // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다.
-        vector<string> listDisplayPath;
-        index.collectDisplayPaths( listDisplayPath );
-        outList.reserve( listDisplayPath.size() );
-        for ( const string& displayPath : listDisplayPath )
+        vector<string> displayPaths;
+        index.collectDisplayPaths( displayPaths );
+        outList.reserve( displayPaths.size() );
+        for ( const string& displayPath : displayPaths )
         {
             EditorAssetIndexEntry entry{};
             if ( classifyAsset( displayPath, entry ) )
@@ -112,39 +112,39 @@ namespace sw::editor
 
     void EditorAssetClassifier::collectKindCounts( const EditorAssetIndex& index, EditorAssetKindCounts& outCounts )
     {
-        vector<string> listDisplayPath;
-        index.collectDisplayPaths( listDisplayPath );
-        countFiles( listDisplayPath, outCounts );
+        vector<string> displayPaths;
+        index.collectDisplayPaths( displayPaths );
+        countFiles( displayPaths, outCounts );
     }
 
-    void EditorAssetClassifier::countFiles( const vector<string>& listAssetID, EditorAssetKindCounts& outCounts )
+    void EditorAssetClassifier::countFiles( const vector<string>& assetIDs, EditorAssetKindCounts& outCounts )
     {
         const uint32 kindCount = EditorAssetTypeRegistry::getKindCount();
-        outCounts._listKindCount.clear();
-        outCounts._listKindCount.reserve( kindCount );
-        unordered_map<string, uint32> mapKindRow; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
+        outCounts._kindCounts.clear();
+        outCounts._kindCounts.reserve( kindCount );
+        unordered_map<string, uint32> kindRowMap; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
         for ( uint32 index = 0; index < kindCount; ++index )
         {
             const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getKindAt( index );
-            mapKindRow.emplace( string{ registration.getType().getID() }, index );
-            outCounts._listKindCount.push_back( EditorAssetKindCount{ registration.getType(), registration._pBrowserLabel, 0 } );
+            kindRowMap.emplace( string{ registration.getType().getID() }, index );
+            outCounts._kindCounts.push_back( EditorAssetKindCount{ registration.getType(), registration._pBrowserLabel, 0 } );
         }
 
-        for ( const string& assetID : listAssetID )
+        for ( const string& assetID : assetIDs )
         {
             if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
                 continue; // 원본과 그 산출물을 두 번 세지 않는다(`classifyAsset` 과 같은 규칙)
             const EditorAssetType kind   = EditorAssetTypeRegistry::findKind( assetID );
-            const auto            itKind = ContainerUtil::find( mapKindRow, kind.getID() );
-            if ( itKind != mapKindRow.end() )
-                ++outCounts._listKindCount[itKind->second]._count;
+            const auto            itKind = ContainerUtil::find( kindRowMap, kind.getID() );
+            if ( itKind != kindRowMap.end() )
+                ++outCounts._kindCounts[itKind->second]._count;
         }
     }
 
     void EditorAssetClassifier::collectKindCounts( const AssetPaths& assetPaths, EditorAssetKindCounts& outCounts, const StopToken& stopToken )
     {
-        vector<string> listID;
-        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다
-        countFiles( listID, outCounts );
+        vector<string> ids;
+        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, ids, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다
+        countFiles( ids, outCounts );
     }
 } // namespace sw::editor

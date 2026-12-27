@@ -21,8 +21,8 @@ SW_TEST_CASE( DeferredRegistrationTest, PollRegistersUpToTheBudgetInOrder )
 {
     GameObjectManager manager;
     manager.beginDeferredRegistration();
-    SkyComponent* arrSky[3]{};
-    for ( SkyComponent*& pSky : arrSky )
+    SkyComponent* skies[3]{};
+    for ( SkyComponent*& pSky : skies )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( "Sky" ) );
         SW_REQUIRE_NOT_NULL( pObject );
@@ -30,13 +30,13 @@ SW_TEST_CASE( DeferredRegistrationTest, PollRegistersUpToTheBudgetInOrder )
         SW_REQUIRE_NOT_NULL( pSky );
     }
     SW_EXPECT_FALSE( manager.processDeferredRegistration( 2, FrameTimeBudget{} ) );
-    SW_EXPECT_TRUE( arrSky[0]->isRegistered() );
-    SW_EXPECT_TRUE( arrSky[1]->isRegistered() );
-    SW_EXPECT_FALSE( arrSky[2]->isRegistered() );
+    SW_EXPECT_TRUE( skies[0]->isRegistered() );
+    SW_EXPECT_TRUE( skies[1]->isRegistered() );
+    SW_EXPECT_FALSE( skies[2]->isRegistered() );
 
     // 한도를 다 쓰지 않으면 끝난다 — 미루기가 풀려 새 컴포넌트는 바로 등록된다.
     SW_EXPECT_TRUE( manager.processDeferredRegistration( 100, FrameTimeBudget{} ) );
-    SW_EXPECT_TRUE( arrSky[2]->isRegistered() );
+    SW_EXPECT_TRUE( skies[2]->isRegistered() );
     GameObject* pLate = manager.createGameObject( hashed_string( "Late" ) );
     SW_REQUIRE_NOT_NULL( pLate );
     SkyComponent* pLateSky = pLate->addComponent<SkyComponent>();
@@ -66,8 +66,8 @@ SW_TEST_CASE( DeferredRegistrationTest, ExhaustedBudgetStillRegistersOnePerCall 
 {
     GameObjectManager manager;
     manager.beginDeferredRegistration();
-    SkyComponent* arrSky[2]{};
-    for ( SkyComponent*& pSky : arrSky )
+    SkyComponent* skies[2]{};
+    for ( SkyComponent*& pSky : skies )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( "Sky" ) );
         SW_REQUIRE_NOT_NULL( pObject );
@@ -79,10 +79,10 @@ SW_TEST_CASE( DeferredRegistrationTest, ExhaustedBudgetStillRegistersOnePerCall 
     spent.stop(); // 시계 해상도와 상관없이 1 ns 를 쓴 것으로 센다 — 이미 닳았다
     SW_REQUIRE_TRUE( spent.isExhausted() );
     SW_EXPECT_FALSE( manager.processDeferredRegistration( 100, spent ) );
-    SW_EXPECT_TRUE( arrSky[0]->isRegistered() );
-    SW_EXPECT_FALSE( arrSky[1]->isRegistered() );
+    SW_EXPECT_TRUE( skies[0]->isRegistered() );
+    SW_EXPECT_FALSE( skies[1]->isRegistered() );
     SW_EXPECT_TRUE( manager.processDeferredRegistration( 100, spent ) );
-    SW_EXPECT_TRUE( arrSky[1]->isRegistered() );
+    SW_EXPECT_TRUE( skies[1]->isRegistered() );
 }
 
 /**

@@ -172,13 +172,13 @@ namespace sw
             [[nodiscard]] static bool tryGetDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                float32                       arrPoint[2]{};
-                if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
+                float32                       points[2]{};
+                if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", points, 2 ) == false )
                 {
                     outValue.setText( "key must be 'x z' (world meters)" );
                     return false;
                 }
-                outValue.setNumber( -pSystem->getHeightAt( arrPoint[0], arrPoint[1] ) );
+                outValue.setNumber( -pSystem->getHeightAt( points[0], points[1] ) );
                 return true;
             }
 
@@ -186,14 +186,14 @@ namespace sw
             [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                float32                       arrArea[3]{};
-                const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", arrArea, 3 );
-                if ( bAreaRead == false || arrArea[2] < 0.0f )
+                float32                       areas[3]{};
+                const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", areas, 3 );
+                if ( bAreaRead == false || areas[2] < 0.0f )
                 {
                     outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
                     return false;
                 }
-                outValue.setNumber( pSystem->getGrid().computeMaxDepthNear( arrArea[0], arrArea[1], arrArea[2] ) );
+                outValue.setNumber( pSystem->getGrid().computeMaxDepthNear( areas[0], areas[1], areas[2] ) );
                 return true;
             }
 
@@ -291,20 +291,20 @@ namespace sw
             }
 
             /** @brief `surface.probe <object> [length]` — 오브젝트 발 아래의 표면(종류 · 형식 · 재질 · 지형 레이어 · 법선 · 표면 속도 · 물 깊이 · 젖음 · 이동 계수)을 적습니다. */
-            static DevCommandResult runProbe( const vector<string>& listArgument )
+            static DevCommandResult runProbe( const vector<string>& arguments )
             {
                 float32    length  = 1.0f;
-                const bool bParsed = listArgument.size() == 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[1], length );
+                const bool bParsed = arguments.size() == 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( arguments[1], length );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "surface.probe: %#", found.error() );
                 const SharedAssetRef<SurfaceKindCatalog> table = SurfaceKindCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
                 SurfaceSample                            sample;
                 if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
-                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
-                return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
+                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", arguments[0] );
+                return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", arguments[0],
                                                   sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
                                                   sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                                   sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
@@ -312,16 +312,16 @@ namespace sw
             }
 
             /** @brief `surface.ripple <x> <z> <depth> <radius>` — 활성 씬의 수면 (x, z) 를 깊이 · 반지름(m)만큼 눌러 물결을 냅니다(반응 줄의 `_ripple` 과 같은 길 — 값을 맞춰 볼 때와 시나리오가 쓴다). */
-            static DevCommandResult runRipple( const vector<string>& listArgument )
+            static DevCommandResult runRipple( const vector<string>& arguments )
             {
-                if ( listArgument.size() != 4 )
+                if ( arguments.size() != 4 )
                     return DevCommandFailure::invalidArguments();
                 float3           point{};
                 SurfaceRippleDef ripple;
-                const bool       bPlaceRead = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._x ) &&
-                                              DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._z );
-                const bool       bShapeRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[2], ripple._depth ) &&
-                                              DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[3], ripple._radius );
+                const bool       bPlaceRead = DevCommandRegistrySubsystem::readFloatArgument( arguments[0], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._x ) &&
+                                              DevCommandRegistrySubsystem::readFloatArgument( arguments[1], -MathUtil::kMaxFloat, MathUtil::kMaxFloat, point._z );
+                const bool       bShapeRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( arguments[2], ripple._depth ) &&
+                                              DevCommandRegistrySubsystem::readPositiveFloatArgument( arguments[3], ripple._radius );
                 if ( bPlaceRead == false || bShapeRead == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();

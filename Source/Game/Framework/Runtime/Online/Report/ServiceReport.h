@@ -50,14 +50,14 @@ namespace sw
 
     /**
      * @brief 신고 하나입니다. 저장소 레코드(A)이고 GM 목록 응답에는 스키마 결합형으로 실립니다.
-     * @details `_listLine` 의 마지막 줄이 신고한 대상입니다. 상한 값은 `ServiceReportConstant` 와 같습니다.
+     * @details `_lines` 의 마지막 줄이 신고한 대상입니다. 상한 값은 `ServiceReportConstant` 와 같습니다.
      */
     REFLECT()
     struct SW_GAME_API ServiceReport
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceReportConstant::kMaxLineCount )
-        vector<ServiceReportLine> _listLine{};
+        vector<ServiceReportLine> _lines{};
         PROPERTY( MaxCount = ServiceReportConstant::kMaxReportKeySize )
         string _reportKey{}; ///< 저장소 키이다. GM 이 처리할 때 이 값으로 고른다
         PROPERTY( MaxCount = ServiceReportConstant::kMaxCategorySize )

@@ -29,7 +29,7 @@ namespace sw
         if ( handle == nullptr )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        (void)_mapContentFrame.try_emplace( handle, _frameNumber );
+        (void)_contentFrameMap.try_emplace( handle, _frameNumber );
     }
 
     template <typename THandle>
@@ -45,7 +45,7 @@ namespace sw
     void RHIUploadLog<THandle>::remove( THandle handle )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapContentFrame.erase( handle );
+        _contentFrameMap.erase( handle );
         _usedThisFrame.erase( handle.getPacked() );
     }
 
@@ -83,8 +83,8 @@ namespace sw
     {
         if ( _frameThreadID == thread::id{} )
             return false;
-        const auto it = _mapContentFrame.find( handle );
-        return it != _mapContentFrame.end() && it->second < _frameNumber;
+        const auto it = _contentFrameMap.find( handle );
+        return it != _contentFrameMap.end() && it->second < _frameNumber;
     }
 
     template class SW_API RHIUploadLog<RHIBufferHandle>;

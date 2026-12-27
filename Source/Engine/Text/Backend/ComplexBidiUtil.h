@@ -19,7 +19,7 @@ namespace sw
      */
     struct ComplexBidiUtil
     {
-        /** @brief `TextBidi::resolveLevels` 와 같은 계약입니다(@p outListLevel 은 앞을 비우고 @p listCodepoint 와 같은 길이로 채운다, 단락 구분마다 새 문단). */
-        static void resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel );
+        /** @brief `TextBidi::resolveLevels` 와 같은 계약입니다(@p outLevels 은 앞을 비우고 @p codepoints 와 같은 길이로 채운다, 단락 구분마다 새 문단). */
+        static void resolveLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels );
     };
 } // namespace sw

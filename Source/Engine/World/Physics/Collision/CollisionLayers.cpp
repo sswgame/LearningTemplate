@@ -7,8 +7,8 @@
 namespace sw
 {
     CollisionLayers::CollisionLayers()
-        : _arrMatrix{}
-        , _arrOverlap{}
+        : _matrices{}
+        , _overlaps{}
     {
         resetDefaults();
     }
@@ -26,47 +26,47 @@ namespace sw
         const uint32 bitB      = 1u << layerA;
         const bool   bCollides = response != CollisionResponse::Ignore;
         const bool   bOverlaps = response == CollisionResponse::Overlap;
-        _arrMatrix[layerA]     = bCollides ? ( _arrMatrix[layerA] | bitA ) : ( _arrMatrix[layerA] & ~bitA );
-        _arrMatrix[layerB]     = bCollides ? ( _arrMatrix[layerB] | bitB ) : ( _arrMatrix[layerB] & ~bitB );
-        _arrOverlap[layerA]    = bOverlaps ? ( _arrOverlap[layerA] | bitA ) : ( _arrOverlap[layerA] & ~bitA );
-        _arrOverlap[layerB]    = bOverlaps ? ( _arrOverlap[layerB] | bitB ) : ( _arrOverlap[layerB] & ~bitB );
+        _matrices[layerA]      = bCollides ? ( _matrices[layerA] | bitA ) : ( _matrices[layerA] & ~bitA );
+        _matrices[layerB]      = bCollides ? ( _matrices[layerB] | bitB ) : ( _matrices[layerB] & ~bitB );
+        _overlaps[layerA]      = bOverlaps ? ( _overlaps[layerA] | bitA ) : ( _overlaps[layerA] & ~bitA );
+        _overlaps[layerB]      = bOverlaps ? ( _overlaps[layerB] | bitB ) : ( _overlaps[layerB] & ~bitB );
     }
 
     CollisionResponse CollisionLayers::getResponse( uint8 layerA, uint8 layerB ) const
     {
         const bool bLayerOutside = layerA >= kLayerCount || layerB >= kLayerCount;
-        if ( bLayerOutside || ( _arrMatrix[layerA] & ( 1u << layerB ) ) == 0 )
+        if ( bLayerOutside || ( _matrices[layerA] & ( 1u << layerB ) ) == 0 )
             return CollisionResponse::Ignore;
-        return ( _arrOverlap[layerA] & ( 1u << layerB ) ) != 0 ? CollisionResponse::Overlap : CollisionResponse::Block;
+        return ( _overlaps[layerA] & ( 1u << layerB ) ) != 0 ? CollisionResponse::Overlap : CollisionResponse::Block;
     }
 
     bool CollisionLayers::shouldCollide( uint8 layerA, uint8 layerB ) const
     {
         if ( layerA >= kLayerCount || layerB >= kLayerCount )
             return false;
-        return ( _arrMatrix[layerA] & ( 1u << layerB ) ) != 0;
+        return ( _matrices[layerA] & ( 1u << layerB ) ) != 0;
     }
 
     uint32 CollisionLayers::getLayerMask( uint8 layer ) const
     {
         if ( layer >= kLayerCount )
             return 0;
-        return _arrMatrix[layer];
+        return _matrices[layer];
     }
 
     uint32 CollisionLayers::getOverlapMask( uint8 layer ) const
     {
         if ( layer >= kLayerCount )
             return 0;
-        return _arrOverlap[layer];
+        return _overlaps[layer];
     }
 
     void CollisionLayers::resetDefaults()
     {
         for ( uint32 layerIndex = 0; layerIndex < kLayerCount; ++layerIndex )
         {
-            _arrMatrix[layerIndex]  = MathUtil::kMaxUInt32;
-            _arrOverlap[layerIndex] = 0;
+            _matrices[layerIndex] = MathUtil::kMaxUInt32;
+            _overlaps[layerIndex] = 0;
         }
     }
 } // namespace sw

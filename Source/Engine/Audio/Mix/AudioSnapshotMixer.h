@@ -28,11 +28,11 @@ namespace sw
         /** @brief 켠 스냅샷과 풀어 둔 센드 · 이펙트 슬롯을 모두 지웁니다(엔진 종료 — 슬롯의 이펙트 포인터는 그래프와 함께 사라진다). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
         void clearSnapshots()
         {
-            _listSnapshot.clear();
-            _listSendSlot.clear();
-            _listEffectSlot.clear();
-            _listBusVolumeIndex.clear();
-            _listBusVolumeStart.clear();
+            _snapshots.clear();
+            _sendSlots.clear();
+            _effectSlots.clear();
+            _busVolumeIndices.clear();
+            _busVolumeStarts.clear();
             _bSlotsResolved = false;
             _bDirty         = true;
         }
@@ -69,7 +69,7 @@ namespace sw
         {
             hashed_string           _name{};
             const AudioSnapshotDef* _pDesc{ nullptr };
-            uint32                  _defIndex{ 0 }; ///< `_pDesc` 의 그래프 데이터 안 번호다(`_listBusVolumeStart` 를 읽는 열쇠).
+            uint32                  _defIndex{ 0 }; ///< `_pDesc` 의 그래프 데이터 안 번호다(`_busVolumeStarts` 를 읽는 열쇠).
             float32                 _intensity{ 0.0f };
             float32                 _target{ 0.0f };
             bool                    _bDriven{ false }; ///< 게임이 세기를 직접 정한다.
@@ -114,12 +114,12 @@ namespace sw
         static void applyBusUserState( AudioMixer& mixer, const BusUserState& state );
 
     private:
-        vector<SnapshotState>    _listSnapshot;       /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
-        vector<BusUserState>     _listBusUserState;   /**< 버스 이름의 사용자 상태입니다. */
-        vector<SendSlot>         _listSendSlot;       /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */
-        vector<EffectSlot>       _listEffectSlot;     /**< 그래프 데이터의 모든 스냅샷이 건드리는 이펙트 파라미터입니다. */
-        vector<optional<uint32>> _listBusVolumeIndex; /**< 스냅샷 설명자마다 `_listBusVolume` 순서대로 이어 붙인 그래프 버스 번호입니다(그래프에 없으면 비어 있다). */
-        vector<uint32>           _listBusVolumeStart; /**< 설명자 번호마다 `_listBusVolumeIndex` 안의 시작 칸입니다. */
+        vector<SnapshotState>    _snapshots;        /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
+        vector<BusUserState>     _busUserStates;    /**< 버스 이름의 사용자 상태입니다. */
+        vector<SendSlot>         _sendSlots;        /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */
+        vector<EffectSlot>       _effectSlots;      /**< 그래프 데이터의 모든 스냅샷이 건드리는 이펙트 파라미터입니다. */
+        vector<optional<uint32>> _busVolumeIndices; /**< 스냅샷 설명자마다 `_busVolumes` 순서대로 이어 붙인 그래프 버스 번호입니다(그래프에 없으면 비어 있다). */
+        vector<uint32>           _busVolumeStarts;  /**< 설명자 번호마다 `_busVolumeIndices` 안의 시작 칸입니다. */
         bool                     _bSlotsResolved{ false };
         bool                     _bDirty{ true }; /**< 스냅샷 · 세기 · 그래프가 바뀌어 `update` 가 버스 오프셋 · 센드 · 이펙트 값을 다시 구해야 하면 true 입니다. 바뀐 것이 없는 블록은 건너뛴다(쓰는 곳은 이 클래스뿐이라 값이 그대로 남는다). */
     };

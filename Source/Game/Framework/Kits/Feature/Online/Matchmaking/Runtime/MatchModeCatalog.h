@@ -37,11 +37,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MatchModeCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".matchmodes.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MatchModeCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "MatchModeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MatchModeCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         const vector<MatchModeDef>& getModes() const { return _modeCatalog.getAll(); }
 

@@ -26,36 +26,36 @@ namespace sw
     struct RenderPSOCache::Impl
     {
         ShaderBindingLayoutCache                                                        _bindingLayoutCache;
-        unordered_map<RHIPipelineStateHandle, const ShaderBindingLayout*> _mapPSOLayout SW_GUARDED_BY( _layoutMutex );
-        unordered_map<RHIPipelineStateHandle, RHIPipelineStateDesc> _mapPSODesc         SW_GUARDED_BY( _layoutMutex );
+        unordered_map<RHIPipelineStateHandle, const ShaderBindingLayout*> _psoLayoutMap SW_GUARDED_BY( _layoutMutex );
+        unordered_map<RHIPipelineStateHandle, RHIPipelineStateDesc> _psoDescMap         SW_GUARDED_BY( _layoutMutex );
         mutable shared_mutex                                                            _layoutMutex; ///< 기록 워커들이 배치마다 조회만 한다 — 공유 잠금(언리얼 PSO 캐시의 `FRWLock`)
         /// @brief 엔진이 만들어 둔 패스별 PSO 입니다. 키가 enum 이라 조회에 문자열을 만들지 않습니다.
-        unordered_map<hashed_string, PassPSOEntry> _mapEnginePSO;
+        unordered_map<hashed_string, PassPSOEntry> _enginePSOMap;
         /// @brief 주 출력에 그리는 패스의 PSO 를 대상 렌더 타깃 포맷별로 둡니다(키 = makeOutputPSOKey). 백버퍼와 에디터 뷰 RT 는 포맷이 다를 수 있습니다.
-        unordered_map<uint64, RHIPipelineState> _mapOutputPSO;
+        unordered_map<uint64, RHIPipelineState> _outputPSOMap;
         /// @brief 코드가 짓는 PSO 입니다(키 = 서술체 지문 `RHIPipelineStateDesc::computeHash`).
-        unordered_map<uint64, RHIPipelineState> _mapGlobalPSO;
+        unordered_map<uint64, RHIPipelineState> _globalPSOMap;
         /// @brief 렌더 파이프라인 그래픽스 패스의 PSO 입니다(키 = 패스 이름). 머티리얼 변형의 패스 PSO 이기도 하다.
-        unordered_map<hashed_string, RHIPipelineState> _mapPipelinePassPSO;
+        unordered_map<hashed_string, RHIPipelineState> _pipelinePassPSOMap;
         /// @brief 렌더 파이프라인 컴퓨트 패스의 PSO 입니다(키 = 패스 이름).
-        unordered_map<hashed_string, PassPSOEntry> _mapPipelineComputePSO;
+        unordered_map<hashed_string, PassPSOEntry> _pipelineComputePSOMap;
         /// @brief 셰이더 핫 리로드가 위 다섯 표에서 빼 맡아 둔 옛 PSO 입니다(키는 그 표와 같다, `invalidatePSOsUsingShader`). 그 칸에 새 PSO 가 들어오면 놓고(`replacePSO`),
         ///        새 PSO 를 만들지 못하면 되돌린다(`restorePrevious`). 다시 만들지 않는 칸 · 되돌리지 않은 것은 그 칸에 새 PSO 가 오거나 `releaseAll` 까지 남는다. 렌더 스레드만 쓴다(셋업).
-        unordered_map<hashed_string, PassPSOEntry>                      _mapPreviousEnginePSO;
-        unordered_map<uint64, RHIPipelineState>                         _mapPreviousOutputPSO;
-        unordered_map<uint64, RHIPipelineState>                         _mapPreviousGlobalPSO;
-        unordered_map<hashed_string, RHIPipelineState>                  _mapPreviousPipelinePassPSO;
-        unordered_map<hashed_string, PassPSOEntry>                      _mapPreviousPipelineComputePSO;
-        unordered_map<MaterialPSOKey, MaterialPSOEntry> _mapMaterialPSO SW_GUARDED_BY( _materialPSOMutex );
+        unordered_map<hashed_string, PassPSOEntry>                      _previousEnginePSOMap;
+        unordered_map<uint64, RHIPipelineState>                         _previousOutputPSOMap;
+        unordered_map<uint64, RHIPipelineState>                         _previousGlobalPSOMap;
+        unordered_map<hashed_string, RHIPipelineState>                  _previousPipelinePassPSOMap;
+        unordered_map<hashed_string, PassPSOEntry>                      _previousPipelineComputePSOMap;
+        unordered_map<MaterialPSOKey, MaterialPSOEntry> _materialPSOMap SW_GUARDED_BY( _materialPSOMutex );
         /// @brief 셰이더 핫 리로드가 변형 표에서 빼 맡아 둔 `Ready` 변형입니다. 같은 키의 새 변형이 오면 놓거나 되돌리고(`setMaterialPSO`), 리로드가 그 패스 PSO 를 새로 만들면 키를 새 핸들로 옮긴다(`moveVariantsToPass`).
-        unordered_map<MaterialPSOKey, MaterialPSOEntry> _mapPreviousMaterialPSO SW_GUARDED_BY( _materialPSOMutex );
+        unordered_map<MaterialPSOKey, MaterialPSOEntry> _previousMaterialPSOMap SW_GUARDED_BY( _materialPSOMutex );
         mutable shared_mutex                                                    _materialPSOMutex; ///< `_layoutMutex` 와 같은 까닭의 공유 잠금
         /// @brief 머티리얼 변형의 생성 줄과 전용 스레드입니다. 캐시가 소유해 미리보기 렌더러와 함께 씁니다(해제는 `releaseAll` 이 스레드부터 합류합니다).
         MaterialPSOBuilder _materialPSOBuilder{ _bindingLayoutCache };
         uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)
         FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
         /// @brief 빌더의 완료 목록과 맞바꾸는 그릇입니다(렌더 스레드). 저장소를 오가며 재사용해 결과가 있는 프레임마다 목록을 새로 잡지 않는다.
-        vector<MaterialPSOBuilder::Result> _listResultScratch;
+        vector<MaterialPSOBuilder::Result> _resultScratchList;
         /// @brief 머티리얼 변형 표나 레이아웃 표가 바뀔 때마다 오른다. 배치 PSO 표가 이 값이 같으면 조회를 되풀이하지 않는다(`getGeneration`).
         atomic<uint64> _generation{ 0 };
         void           markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
@@ -91,12 +91,12 @@ namespace sw
             return true;
         }
 
-        /** @brief @p pso 를 놓고 그 핸들을 @p inoutListReleased 에 적는다(레이아웃 · desc 를 지울 목록). 빈 PSO 는 건너뛴다. */
-        static void releasePSO( IRHIDevice* pDevice, RHIPipelineState& pso, vector<RHIPipelineStateHandle>& inoutListReleased )
+        /** @brief @p pso 를 놓고 그 핸들을 @p inoutReleasedList 에 적는다(레이아웃 · desc 를 지울 목록). 빈 PSO 는 건너뛴다. */
+        static void releasePSO( IRHIDevice* pDevice, RHIPipelineState& pso, vector<RHIPipelineStateHandle>& inoutReleasedList )
         {
             if ( pso.isValid() == false )
                 return;
-            inoutListReleased.push_back( pso._handle );
+            inoutReleasedList.push_back( pso._handle );
             pso.release( pDevice ); // 장치가 기록 밖으로, 백엔드 해제 큐가 그 PSO 를 쓴 프레임의 GPU 완료 뒤로 미룬다
         }
 
@@ -114,31 +114,31 @@ namespace sw
         /** @brief 패스 · 출력 · 코드 · 컴퓨트 PSO 표와 핫 리로드가 맡아 둔 표를 모두 놓고 비운다. 변형은 부르는 쪽이 먼저 놓는다. @p pDevice 가 없으면 핸들만 잊는다. */
         void releasePassMaps( IRHIDevice* pDevice )
         {
-            releaseMap( pDevice, _mapEnginePSO );
-            releaseMap( pDevice, _mapPreviousEnginePSO );
-            releaseMap( pDevice, _mapPipelinePassPSO );
-            releaseMap( pDevice, _mapPreviousPipelinePassPSO );
-            releaseMap( pDevice, _mapOutputPSO );
-            releaseMap( pDevice, _mapPreviousOutputPSO );
-            releaseMap( pDevice, _mapGlobalPSO );
-            releaseMap( pDevice, _mapPreviousGlobalPSO );
-            releaseMap( pDevice, _mapPipelineComputePSO );
-            releaseMap( pDevice, _mapPreviousPipelineComputePSO );
+            releaseMap( pDevice, _enginePSOMap );
+            releaseMap( pDevice, _previousEnginePSOMap );
+            releaseMap( pDevice, _pipelinePassPSOMap );
+            releaseMap( pDevice, _previousPipelinePassPSOMap );
+            releaseMap( pDevice, _outputPSOMap );
+            releaseMap( pDevice, _previousOutputPSOMap );
+            releaseMap( pDevice, _globalPSOMap );
+            releaseMap( pDevice, _previousGlobalPSOMap );
+            releaseMap( pDevice, _pipelineComputePSOMap );
+            releaseMap( pDevice, _previousPipelineComputePSOMap );
         }
 
-        /** @brief 변형 표 @p map 을 비우고 소유한 PSO 는 놓는다(놓은 핸들은 @p inoutListReleased 에). */
-        static void releaseVariants( IRHIDevice* pDevice, unordered_map<MaterialPSOKey, MaterialPSOEntry>& map, vector<RHIPipelineStateHandle>& inoutListReleased )
+        /** @brief 변형 표 @p map 을 비우고 소유한 PSO 는 놓는다(놓은 핸들은 @p inoutReleasedList 에). */
+        static void releaseVariants( IRHIDevice* pDevice, unordered_map<MaterialPSOKey, MaterialPSOEntry>& map, vector<RHIPipelineStateHandle>& inoutReleasedList )
         {
             for ( auto& [key, entry] : map )
             {
-                releasePSO( pDevice, entry._owned, inoutListReleased );
+                releasePSO( pDevice, entry._owned, inoutReleasedList );
             }
             map.clear();
         }
 
         /** @brief 패스 PSO @p passPSO 위의 변형을 @p map 에서 지우고 소유한 PSO 는 놓는다. */
         static void releasePassVariants( IRHIDevice* pDevice, unordered_map<MaterialPSOKey, MaterialPSOEntry>& map, RHIPipelineStateHandle passPSO,
-                                         vector<RHIPipelineStateHandle>& inoutListReleased )
+                                         vector<RHIPipelineStateHandle>& inoutReleasedList )
         {
             for ( auto it = map.begin(); it != map.end(); )
             {
@@ -148,7 +148,7 @@ namespace sw
                     ++it;
                     continue;
                 }
-                releasePSO( pDevice, it->second._owned, inoutListReleased );
+                releasePSO( pDevice, it->second._owned, inoutReleasedList );
                 it = map.erase( it );
             }
         }
@@ -160,7 +160,7 @@ namespace sw
          */
         static void moveVariantsToPass( unordered_map<MaterialPSOKey, MaterialPSOEntry>& previous, RHIPipelineStateHandle oldPassPSO, RHIPipelineStateHandle newPassPSO )
         {
-            vector<pair<MaterialPSOKey, MaterialPSOEntry>> listMoved; // 훑는 동안 같은 표에 넣지 않는다
+            vector<pair<MaterialPSOKey, MaterialPSOEntry>> movedList; // 훑는 동안 같은 표에 넣지 않는다
             for ( auto it = previous.begin(); it != previous.end(); )
             {
                 if ( it->first._passPSO != oldPassPSO )
@@ -172,11 +172,11 @@ namespace sw
                 {
                     MaterialPSOKey key = it->first;
                     key._passPSO       = newPassPSO;
-                    listMoved.emplace_back( key, std::move( it->second ) );
+                    movedList.emplace_back( key, std::move( it->second ) );
                 }
                 it = previous.erase( it );
             }
-            for ( auto& [key, entry] : listMoved )
+            for ( auto& [key, entry] : movedList )
             {
                 [[maybe_unused]] const bool bInserted = previous.try_emplace( key, std::move( entry ) ).second;
                 SW_ASSERT( bInserted ); // 방금 만든 패스 PSO 의 핸들이라 그 위에 맡아 둔 변형이 없다
@@ -184,18 +184,18 @@ namespace sw
         }
 
         /**
-         * @brief @p listAffected 의 핸들을 가진 항목을 @p live 에서 빼 @p previous 에 맡긴다. 유효한 PSO 가 칸에 들어올 때 맡아 둔 것을 치우므로(`replacePSO` · `restorePrevious`) 그 자리는 늘 비어 있다.
+         * @brief @p affectedList 의 핸들을 가진 항목을 @p live 에서 빼 @p previous 에 맡긴다. 유효한 PSO 가 칸에 들어올 때 맡아 둔 것을 치우므로(`replacePSO` · `restorePrevious`) 그 자리는 늘 비어 있다.
          * @param bRemoveInvalid 실패(0)로 적힌 항목은 지운다 — 고친 셰이더로 다시 만들어 본다(모듈 프로그램 · 파이프라인 컴퓨트).
-         * @param inoutListMoved 맡은 핸들을 덧붙인다(그 위의 머티리얼 변형을 고르고 뺀 수를 센다).
+         * @param inoutMovedList 맡은 핸들을 덧붙인다(그 위의 머티리얼 변형을 고르고 뺀 수를 센다).
          */
         template <typename TMap>
-        static void moveAffectedToPrevious( TMap& live, TMap& previous, const vector<RHIPipelineStateHandle>& listAffected, bool bRemoveInvalid, vector<RHIPipelineStateHandle>& inoutListMoved )
+        static void moveAffectedToPrevious( TMap& live, TMap& previous, const vector<RHIPipelineStateHandle>& affectedList, bool bRemoveInvalid, vector<RHIPipelineStateHandle>& inoutMovedList )
         {
             for ( auto it = live.begin(); it != live.end(); )
             {
                 RHIPipelineState& pso       = getPSO( it->second );
                 const bool        bInvalid  = bRemoveInvalid && pso.isValid() == false;
-                const bool        bAffected = VectorUtil::contains( listAffected, pso._handle );
+                const bool        bAffected = VectorUtil::contains( affectedList, pso._handle );
                 if ( bInvalid == false && bAffected == false )
                 {
                     ++it;
@@ -203,7 +203,7 @@ namespace sw
                 }
                 if ( bAffected )
                 {
-                    inoutListMoved.push_back( pso._handle );
+                    inoutMovedList.push_back( pso._handle );
                     typename TMap::mapped_type& slot = previous[it->first];
                     SW_ASSERT( getPSO( slot ).isValid() == false );
                     slot = std::move( it->second );
@@ -224,7 +224,7 @@ namespace sw
             const ShaderBindingLayout* pPreviousLayout{ nullptr };
             {
                 ScopedSharedLock<shared_mutex>    lock{ _layoutMutex };
-                const ShaderBindingLayout* const* ppLayout = findEntry( _mapPSOLayout, previous );
+                const ShaderBindingLayout* const* ppLayout = findEntry( _psoLayoutMap, previous );
                 if ( ppLayout != nullptr )
                     pPreviousLayout = *ppLayout;
             }
@@ -279,30 +279,30 @@ namespace sw
             if ( replaced.isValid() == false )
                 return;
             const RHIPipelineStateHandle   passPSO = replaced._handle;
-            vector<RHIPipelineStateHandle> listReleased;
-            releasePSO( pDevice, replaced, listReleased );
+            vector<RHIPipelineStateHandle> releasedList;
+            releasePSO( pDevice, replaced, releasedList );
             {
                 ScopedLock<shared_mutex> lock{ _materialPSOMutex };
                 markChanged();
                 // 변형 키에 패스 PSO 핸들이 들어 있다 — 옛 핸들 위의 변형은 다시 찾는 쪽이 없어 남기면 쌓이고, 패스 PSO 를 그대로 가리키는(소유하지 않은) 변형은 놓은 핸들을 그린다.
-                releasePassVariants( pDevice, _mapMaterialPSO, passPSO, listReleased );
+                releasePassVariants( pDevice, _materialPSOMap, passPSO, releasedList );
                 if ( reloadedPSO != nullptr )
-                    moveVariantsToPass( _mapPreviousMaterialPSO, passPSO, reloadedPSO );
+                    moveVariantsToPass( _previousMaterialPSOMap, passPSO, reloadedPSO );
                 else
-                    releasePassVariants( pDevice, _mapPreviousMaterialPSO, passPSO, listReleased );
+                    releasePassVariants( pDevice, _previousMaterialPSOMap, passPSO, releasedList );
             }
-            removeLayouts( listReleased );
+            removeLayouts( releasedList );
         }
 
         /** @brief 놓은 핸들의 레이아웃 · desc 를 지운다. */
-        void removeLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
+        void removeLayouts( vector_reference<const RHIPipelineStateHandle> releasedList )
         {
             ScopedLock<shared_mutex> lock{ _layoutMutex };
             markChanged();
-            for ( const RHIPipelineStateHandle pso : listReleased )
+            for ( const RHIPipelineStateHandle pso : releasedList )
             {
-                _mapPSOLayout.erase( pso );
-                _mapPSODesc.erase( pso );
+                _psoLayoutMap.erase( pso );
+                _psoDescMap.erase( pso );
             }
         }
     };
@@ -316,7 +316,7 @@ namespace sw
 
     const unordered_map<hashed_string, RenderPSOCache::PassPSOEntry>& RenderPSOCache::getEnginePSOs() const
     {
-        return _impl->_mapEnginePSO;
+        return _impl->_enginePSOMap;
     }
 
     ShaderBindingLayoutCache& RenderPSOCache::getBindingLayoutCache()
@@ -330,21 +330,21 @@ namespace sw
             return;
         ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
         _impl->markChanged();
-        _impl->_mapPSOLayout[pso] = &layout;
-        _impl->_mapPSODesc[pso]   = std::move( desc );
+        _impl->_psoLayoutMap[pso] = &layout;
+        _impl->_psoDescMap[pso]   = std::move( desc );
     }
 
     const ShaderBindingLayout* RenderPSOCache::findLayout( RHIPipelineStateHandle pso ) const
     {
         ScopedSharedLock<shared_mutex>    lock{ _impl->_layoutMutex };
-        const ShaderBindingLayout* const* ppLayout = Impl::findEntry( _impl->_mapPSOLayout, pso );
+        const ShaderBindingLayout* const* ppLayout = Impl::findEntry( _impl->_psoLayoutMap, pso );
         return ppLayout != nullptr ? *ppLayout : nullptr;
     }
 
     bool RenderPSOCache::findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_layoutMutex };
-        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
+        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_psoDescMap, pso );
         if ( pDesc == nullptr )
             return false;
         outDesc = *pDesc;
@@ -354,7 +354,7 @@ namespace sw
     RHIFormat RenderPSOCache::findDepthStencilFormat( RHIPipelineStateHandle pso ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_layoutMutex };
-        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
+        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_psoDescMap, pso );
         return pDesc != nullptr ? pDesc->_depthStencilFormat : RHIFormat::Unknown;
     }
 
@@ -377,91 +377,91 @@ namespace sw
         if ( pso == nullptr )
             return;
         ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
-        _impl->_mapPSODesc[pso] = desc;
+        _impl->_psoDescMap[pso] = desc;
     }
 
     void RenderPSOCache::setEnginePSO( IRHIDevice* pDevice, hashed_string passType, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings )
     {
-        PassPSOEntry& slot    = _impl->replacePSO( pDevice, _impl->_mapEnginePSO, _impl->_mapPreviousEnginePSO, passType, std::move( pso ) );
+        PassPSOEntry& slot    = _impl->replacePSO( pDevice, _impl->_enginePSOMap, _impl->_previousEnginePSOMap, passType, std::move( pso ) );
         slot._computeBindings = computeBindings;
     }
 
     RHIPipelineStateHandle RenderPSOCache::restoreEnginePSO( hashed_string passType, const ShaderBindingLayout* pNewLayout )
     {
-        return _impl->restorePrevious( _impl->_mapEnginePSO, _impl->_mapPreviousEnginePSO, passType, pNewLayout );
+        return _impl->restorePrevious( _impl->_enginePSOMap, _impl->_previousEnginePSOMap, passType, pNewLayout );
     }
 
     RHIPipelineStateHandle RenderPSOCache::findEnginePSO( hashed_string passType ) const
     {
-        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapEnginePSO, passType );
+        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_enginePSOMap, passType );
         return pEntry != nullptr ? pEntry->_pso._handle : RHIPipelineStateHandle{ 0 };
     }
 
     ComputePipeline RenderPSOCache::findEngineComputePSO( hashed_string passType ) const
     {
-        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapEnginePSO, passType );
+        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_enginePSOMap, passType );
         return pEntry != nullptr ? ComputePipeline{ pEntry->_pso._handle, pEntry->_computeBindings } : ComputePipeline{};
     }
 
     void RenderPSOCache::setOutputPSO( IRHIDevice* pDevice, hashed_string passType, RHIFormat targetFormat, RHIPipelineState&& pso )
     {
-        (void)_impl->replacePSO( pDevice, _impl->_mapOutputPSO, _impl->_mapPreviousOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), std::move( pso ) );
+        (void)_impl->replacePSO( pDevice, _impl->_outputPSOMap, _impl->_previousOutputPSOMap, Impl::makeOutputPSOKey( passType, targetFormat ), std::move( pso ) );
     }
 
     RHIPipelineStateHandle RenderPSOCache::restoreOutputPSO( hashed_string passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout )
     {
-        return _impl->restorePrevious( _impl->_mapOutputPSO, _impl->_mapPreviousOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), pNewLayout );
+        return _impl->restorePrevious( _impl->_outputPSOMap, _impl->_previousOutputPSOMap, Impl::makeOutputPSOKey( passType, targetFormat ), pNewLayout );
     }
 
     bool RenderPSOCache::findOutputPSO( hashed_string passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryGetHandle( _impl->_mapOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
+        return Impl::tryGetHandle( _impl->_outputPSOMap, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
     }
 
     void RenderPSOCache::setGlobalPSO( IRHIDevice* pDevice, uint64 descHash, RHIPipelineState&& pso )
     {
-        (void)_impl->replacePSO( pDevice, _impl->_mapGlobalPSO, _impl->_mapPreviousGlobalPSO, descHash, std::move( pso ) );
+        (void)_impl->replacePSO( pDevice, _impl->_globalPSOMap, _impl->_previousGlobalPSOMap, descHash, std::move( pso ) );
     }
 
     RHIPipelineStateHandle RenderPSOCache::restoreGlobalPSO( uint64 descHash, const ShaderBindingLayout* pNewLayout )
     {
-        return _impl->restorePrevious( _impl->_mapGlobalPSO, _impl->_mapPreviousGlobalPSO, descHash, pNewLayout );
+        return _impl->restorePrevious( _impl->_globalPSOMap, _impl->_previousGlobalPSOMap, descHash, pNewLayout );
     }
 
     bool RenderPSOCache::findGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryGetHandle( _impl->_mapGlobalPSO, descHash, outPipelineState );
+        return Impl::tryGetHandle( _impl->_globalPSOMap, descHash, outPipelineState );
     }
 
     void RenderPSOCache::setPipelinePassPSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso )
     {
-        (void)_impl->replacePSO( pDevice, _impl->_mapPipelinePassPSO, _impl->_mapPreviousPipelinePassPSO, passName, std::move( pso ) );
+        (void)_impl->replacePSO( pDevice, _impl->_pipelinePassPSOMap, _impl->_previousPipelinePassPSOMap, passName, std::move( pso ) );
     }
 
     RHIPipelineStateHandle RenderPSOCache::restorePipelinePassPSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout )
     {
-        return _impl->restorePrevious( _impl->_mapPipelinePassPSO, _impl->_mapPreviousPipelinePassPSO, passName, pNewLayout );
+        return _impl->restorePrevious( _impl->_pipelinePassPSOMap, _impl->_previousPipelinePassPSOMap, passName, pNewLayout );
     }
 
     bool RenderPSOCache::findPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryGetHandle( _impl->_mapPipelinePassPSO, passName, outPipelineState );
+        return Impl::tryGetHandle( _impl->_pipelinePassPSOMap, passName, outPipelineState );
     }
 
     void RenderPSOCache::setPipelineComputePSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings )
     {
-        PassPSOEntry& slot    = _impl->replacePSO( pDevice, _impl->_mapPipelineComputePSO, _impl->_mapPreviousPipelineComputePSO, passName, std::move( pso ) );
+        PassPSOEntry& slot    = _impl->replacePSO( pDevice, _impl->_pipelineComputePSOMap, _impl->_previousPipelineComputePSOMap, passName, std::move( pso ) );
         slot._computeBindings = computeBindings;
     }
 
     RHIPipelineStateHandle RenderPSOCache::restorePipelineComputePSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout )
     {
-        return _impl->restorePrevious( _impl->_mapPipelineComputePSO, _impl->_mapPreviousPipelineComputePSO, passName, pNewLayout );
+        return _impl->restorePrevious( _impl->_pipelineComputePSOMap, _impl->_previousPipelineComputePSOMap, passName, pNewLayout );
     }
 
     bool RenderPSOCache::findPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const
     {
-        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapPipelineComputePSO, passName );
+        const PassPSOEntry* pEntry = Impl::findEntry( _impl->_pipelineComputePSOMap, passName );
         if ( pEntry == nullptr )
             return false;
         outPipeline = ComputePipeline{ pEntry->_pso._handle, pEntry->_computeBindings };
@@ -471,7 +471,7 @@ namespace sw
     bool RenderPSOCache::hasMaterialPSO( const MaterialPSOKey& key ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        return Impl::findEntry( _impl->_mapMaterialPSO, key ) != nullptr;
+        return Impl::findEntry( _impl->_materialPSOMap, key ) != nullptr;
     }
 
     bool RenderPSOCache::beginMaterialPSO( const MaterialPSOKey& key )
@@ -481,7 +481,7 @@ namespace sw
         if ( hasMaterialPSO( key ) )
             return false;
         ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        const bool               bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::makeBuilding() ).second;
+        const bool               bInserted = _impl->_materialPSOMap.try_emplace( key, MaterialPSOEntry::makeBuilding() ).second;
         if ( bInserted )
             _impl->markChanged();
         return bInserted;
@@ -496,7 +496,7 @@ namespace sw
     {
         SW_ASSERT( entry._state != MaterialPSOState::Absent );
         Impl&                          impl = *_impl;
-        vector<RHIPipelineStateHandle> listReleased;
+        vector<RHIPipelineStateHandle> releasedList;
         MaterialPSOState               storedState{ MaterialPSOState::Absent }; // 되돌리면 맡아 둔 항목의 상태가 된다 — 아래 잠금 안에서 정한다
         bool                           bRestore{ false };
         if ( entry._state == MaterialPSOState::Failed )
@@ -505,7 +505,7 @@ namespace sw
             RHIPipelineStateHandle previousPSO{ 0 };
             {
                 ScopedSharedLock<shared_mutex> lock{ impl._materialPSOMutex };
-                const MaterialPSOEntry*        pPrevious = Impl::findEntry( impl._mapPreviousMaterialPSO, key );
+                const MaterialPSOEntry*        pPrevious = Impl::findEntry( impl._previousMaterialPSOMap, key );
                 if ( pPrevious != nullptr )
                     previousPSO = pPrevious->_pso;
             }
@@ -515,32 +515,32 @@ namespace sw
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             // 핫 리로드가 맡아 둔 옛 변형: 새 변형을 만들지 못했으면 되돌리고, 만들었으면 놓는다. 만드는 중이거나 되돌리지 않는 실패면 그대로 맡아 둔다.
-            const auto itPrevious   = impl._mapPreviousMaterialPSO.find( key );
-            const bool bHasPrevious = itPrevious != impl._mapPreviousMaterialPSO.end();
+            const auto itPrevious   = impl._previousMaterialPSOMap.find( key );
+            const bool bHasPrevious = itPrevious != impl._previousMaterialPSOMap.end();
             const bool bResolved    = bRestore || entry._state == MaterialPSOState::Ready;
             if ( bHasPrevious && bResolved )
             {
                 if ( bRestore )
                     entry = std::move( itPrevious->second );
                 else
-                    Impl::releasePSO( pDevice, itPrevious->second._owned, listReleased );
-                impl._mapPreviousMaterialPSO.erase( itPrevious );
+                    Impl::releasePSO( pDevice, itPrevious->second._owned, releasedList );
+                impl._previousMaterialPSOMap.erase( itPrevious );
             }
             storedState = entry._state;
             // 덮이는 항목이 소유한 PSO 도 놓는다 — 핸들만 잊으면 드라이버 객체가 남는다.
-            MaterialPSOEntry& slot = impl._mapMaterialPSO[key];
-            Impl::releasePSO( pDevice, slot._owned, listReleased );
+            MaterialPSOEntry& slot = impl._materialPSOMap[key];
+            Impl::releasePSO( pDevice, slot._owned, releasedList );
             slot = std::move( entry );
         }
-        if ( listReleased.empty() == false )
-            impl.removeLayouts( listReleased ); // 변형 잠금과 겹쳐 잡지 않는다
+        if ( releasedList.empty() == false )
+            impl.removeLayouts( releasedList ); // 변형 잠금과 겹쳐 잡지 않는다
         return storedState;
     }
 
     RenderPSOCache::MaterialPSOLookup RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        const MaterialPSOEntry*        pEntry = Impl::findEntry( _impl->_mapMaterialPSO, key );
+        const MaterialPSOEntry*        pEntry = Impl::findEntry( _impl->_materialPSOMap, key );
         if ( pEntry == nullptr )
             return MaterialPSOLookup{};
         return MaterialPSOLookup{ pEntry->_state, pEntry->_state == MaterialPSOState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
@@ -564,10 +564,10 @@ namespace sw
         }
         if ( placement == TaskExecutionThread::CallingThread && impl._buildBudget.isExhausted() == false )
             (void)impl._materialPSOBuilder.buildOnCaller( impl._buildBudget );
-        vector<MaterialPSOBuilder::Result>& listResult = impl._listResultScratch;
-        impl._materialPSOBuilder.takeResults( listResult );
+        vector<MaterialPSOBuilder::Result>& results = impl._resultScratchList;
+        impl._materialPSOBuilder.takeResults( results );
         uint32 readyCount{ 0 };
-        for ( MaterialPSOBuilder::Result& result : listResult )
+        for ( MaterialPSOBuilder::Result& result : results )
         {
             if ( result._bDiscarded )
             {
@@ -591,7 +591,7 @@ namespace sw
             (void)setMaterialPSO( pDevice, result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );
             ++readyCount;
         }
-        listResult.clear(); // 용량만 남긴다 — 다음 맞바꾸기에서 빌더가 이 저장소를 쓴다
+        results.clear(); // 용량만 남긴다 — 다음 맞바꾸기에서 빌더가 이 저장소를 쓴다
         return readyCount;
     }
 
@@ -615,10 +615,10 @@ namespace sw
         {
             const ScopedDeferredLog        deferredLog;
             ScopedLock<shared_mutex>       lock{ impl._materialPSOMutex };
-            vector<RHIPipelineStateHandle> listReleased; // 레이아웃 표를 아래에서 통째로 비워 쓰지 않는다
+            vector<RHIPipelineStateHandle> releasedList; // 레이아웃 표를 아래에서 통째로 비워 쓰지 않는다
             impl.markChanged();
-            Impl::releaseVariants( pDevice, impl._mapMaterialPSO, listReleased );
-            Impl::releaseVariants( pDevice, impl._mapPreviousMaterialPSO, listReleased );
+            Impl::releaseVariants( pDevice, impl._materialPSOMap, releasedList );
+            Impl::releaseVariants( pDevice, impl._previousMaterialPSOMap, releasedList );
         }
         impl.releasePassMaps( pDevice );
 
@@ -628,8 +628,8 @@ namespace sw
         {
             ScopedLock<shared_mutex> lock{ impl._layoutMutex };
             impl.markChanged();
-            impl._mapPSOLayout.clear();
-            impl._mapPSODesc.clear();
+            impl._psoLayoutMap.clear();
+            impl._psoDescMap.clear();
         }
     }
 
@@ -637,29 +637,29 @@ namespace sw
     {
         Impl& impl = *_impl;
         // 1) 그 셰이더를 쓰는 PSO — desc 의 세 경로를 레이아웃 캐시와 같은 규칙으로 본다(버릴 레이아웃을 쥔 PSO 가 칸에 남지 않게).
-        vector<RHIPipelineStateHandle> listAffected;
+        vector<RHIPipelineStateHandle> affectedList;
         {
             ScopedLock<shared_mutex> lock{ impl._layoutMutex };
-            for ( const auto& [pso, desc] : impl._mapPSODesc )
+            for ( const auto& [pso, desc] : impl._psoDescMap )
             {
                 const bool bUses = ShaderBindingLayoutCache::matchesShaderPath( desc._vertexShaderPath, shaderPath ) ||
                                    ShaderBindingLayoutCache::matchesShaderPath( desc._pixelShaderPath, shaderPath ) ||
                                    ShaderBindingLayoutCache::matchesShaderPath( desc._computeShaderPath, shaderPath );
                 if ( bUses )
-                    listAffected.push_back( pso );
+                    affectedList.push_back( pso );
             }
         }
-        vector<RHIPipelineStateHandle> listMovedPass;  // 맡은 엔진 · 파이프라인 패스 PSO — 그 위의 변형도 다시 만든다
-        vector<RHIPipelineStateHandle> listMovedOther; // 맡은 출력 · 코드 · 컴퓨트 PSO(변형이 없다)
+        vector<RHIPipelineStateHandle> movedPasses;    // 맡은 엔진 · 파이프라인 패스 PSO — 그 위의 변형도 다시 만든다
+        vector<RHIPipelineStateHandle> movedOtherList; // 맡은 출력 · 코드 · 컴퓨트 PSO(변형이 없다)
 
         // 2) 엔진 · 패스 · 출력 · 코드 · 컴퓨트 PSO 를 칸에서 빼 맡아 둔다 — 새 PSO 를 만든 쪽이 그 칸에 넣을 때 놓고, 만들지 못하면 되돌린다.
         //    실패(0)로 적힌 모듈 프로그램 · 파이프라인 컴퓨트는 지워 고친 셰이더로 다시 만들어 보게 한다.
-        Impl::moveAffectedToPrevious( impl._mapEnginePSO, impl._mapPreviousEnginePSO, listAffected, false, listMovedPass );
-        Impl::moveAffectedToPrevious( impl._mapPipelinePassPSO, impl._mapPreviousPipelinePassPSO, listAffected, false, listMovedPass );
-        Impl::moveAffectedToPrevious( impl._mapOutputPSO, impl._mapPreviousOutputPSO, listAffected, false, listMovedOther );
-        Impl::moveAffectedToPrevious( impl._mapGlobalPSO, impl._mapPreviousGlobalPSO, listAffected, true, listMovedOther );
-        Impl::moveAffectedToPrevious( impl._mapPipelineComputePSO, impl._mapPreviousPipelineComputePSO, listAffected, true, listMovedOther );
-        uint32 movedCount = static_cast<uint32>( listMovedPass.size() + listMovedOther.size() );
+        Impl::moveAffectedToPrevious( impl._enginePSOMap, impl._previousEnginePSOMap, affectedList, false, movedPasses );
+        Impl::moveAffectedToPrevious( impl._pipelinePassPSOMap, impl._previousPipelinePassPSOMap, affectedList, false, movedPasses );
+        Impl::moveAffectedToPrevious( impl._outputPSOMap, impl._previousOutputPSOMap, affectedList, false, movedOtherList );
+        Impl::moveAffectedToPrevious( impl._globalPSOMap, impl._previousGlobalPSOMap, affectedList, true, movedOtherList );
+        Impl::moveAffectedToPrevious( impl._pipelineComputePSOMap, impl._previousPipelineComputePSOMap, affectedList, true, movedOtherList );
+        uint32 movedCount = static_cast<uint32>( movedPasses.size() + movedOtherList.size() );
 
         // 3) 머티리얼 변형. 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 변형만 다시 만든다 — 다 만든 것은 맡아 두고, 실패 · 만드는 중인 것은 지운다.
         // 만드는 중인 것은 모두 무효로 한다 — 옛 바이트코드를 집었을 수 있다. 다음 셋업이 다시 넣는다.
@@ -667,12 +667,12 @@ namespace sw
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
-            for ( auto it = impl._mapMaterialPSO.begin(); it != impl._mapMaterialPSO.end(); )
+            for ( auto it = impl._materialPSOMap.begin(); it != impl._materialPSOMap.end(); )
             {
                 MaterialPSOEntry& entry      = it->second;
                 const bool        bReady     = entry._state == MaterialPSOState::Ready;
-                const bool        bPassMoved = VectorUtil::contains( listMovedPass, it->first._passPSO );
-                const bool        bOwnShader = VectorUtil::contains( listAffected, entry._pso );
+                const bool        bPassMoved = VectorUtil::contains( movedPasses, it->first._passPSO );
+                const bool        bOwnShader = VectorUtil::contains( affectedList, entry._pso );
                 const bool        bCurrent   = bReady && bPassMoved == false && bOwnShader == false;
                 if ( bCurrent )
                 {
@@ -682,11 +682,11 @@ namespace sw
                 if ( bReady )
                 {
                     movedCount += entry._owned.isValid() ? 1u : 0u;
-                    MaterialPSOEntry& slot = impl._mapPreviousMaterialPSO[it->first];
+                    MaterialPSOEntry& slot = impl._previousMaterialPSOMap[it->first];
                     SW_ASSERT( slot._owned.isValid() == false ); // `Ready` 를 적을 때 맡아 둔 것을 치웠다(`setMaterialPSO`)
                     slot = std::move( entry );
                 }
-                it = impl._mapMaterialPSO.erase( it );
+                it = impl._materialPSOMap.erase( it );
             }
         }
 
@@ -700,16 +700,16 @@ namespace sw
     {
         Impl& impl = *_impl;
         impl._materialPSOBuilder.discardPending(); // 만드는 중인 결과가 지운 키로 돌아오지 않게
-        vector<RHIPipelineStateHandle> listReleased;
+        vector<RHIPipelineStateHandle> releasedList;
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             // 패스 PSO 를 그대로 가리키는 항목은 놓을 것이 없다. 핫 리로드가 맡아 둔 변형도 놓는다 — 이 뒤로는 모두 새로 만든다.
-            Impl::releaseVariants( pDevice, impl._mapMaterialPSO, listReleased );
-            Impl::releaseVariants( pDevice, impl._mapPreviousMaterialPSO, listReleased );
+            Impl::releaseVariants( pDevice, impl._materialPSOMap, releasedList );
+            Impl::releaseVariants( pDevice, impl._previousMaterialPSOMap, releasedList );
         }
-        impl.removeLayouts( listReleased );
-        return static_cast<uint32>( listReleased.size() );
+        impl.removeLayouts( releasedList );
+        return static_cast<uint32>( releasedList.size() );
     }
 
     void RenderPSOCache::clearAll()
@@ -720,14 +720,14 @@ namespace sw
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
-            impl._mapMaterialPSO.clear();
-            impl._mapPreviousMaterialPSO.clear();
+            impl._materialPSOMap.clear();
+            impl._previousMaterialPSOMap.clear();
         }
         {
             ScopedLock<shared_mutex> lock{ impl._layoutMutex };
             impl.markChanged();
-            impl._mapPSOLayout.clear();
-            impl._mapPSODesc.clear();
+            impl._psoLayoutMap.clear();
+            impl._psoDescMap.clear();
         }
     }
 } // namespace sw

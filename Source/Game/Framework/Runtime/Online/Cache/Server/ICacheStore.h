@@ -110,7 +110,7 @@ namespace sw
     X( ScoreAdd,        MemberScore, Score   ) /* _member 점수에 _score 를 더하고 새 점수(_integer · _score) */                                         \
     X( ScoreRemove,     Member,      Score   )                                                                                                          \
     X( ScoreRank,       Member,      Score   ) /* 큰 것부터 0 기준 순위(_integer)와 점수(_score). 없으면 NotFound */                                    \
-    X( ScoreRange,      Range,       Score   ) /* 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_listMember) */                                  \
+    X( ScoreRange,      Range,       Score   ) /* 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_members) */                                  \
     X( Publish,         KeyOnly,     Publish ) /* 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다 */
     // clang-format on
 
@@ -179,7 +179,7 @@ namespace sw
     struct CacheReply
     {
         REFLECT_BODY( DevOnly );
-        vector<CacheScoredMember> _listMember{};
+        vector<CacheScoredMember> _members{};
         uint64                    _requestID{ 0 };
         int64                     _integer{ 0 };
         int64                     _score{ 0 };
@@ -241,12 +241,12 @@ namespace sw
 
         /** @brief 요청을 맡기고 요청 id 를 반환합니다. id 는 1 부터 시작하며 답의 `_requestID` 와 같습니다. */
         virtual uint64 submit( const CacheRequest& request ) = 0;
-        /** @brief 끝난 답을 @p outListReply 뒤에 붙이고, 붙인 수를 반환합니다. */
-        virtual int32 pollReplies( vector<CacheReply>& outListReply ) = 0;
+        /** @brief 끝난 답을 @p outReplies 뒤에 붙이고, 붙인 수를 반환합니다. */
+        virtual int32 pollReplies( vector<CacheReply>& outReplies ) = 0;
 
-        virtual void  subscribe( string_view channel )                     = 0;
-        virtual void  unsubscribe( string_view channel )                   = 0;
-        virtual int32 pollMessages( vector<CacheMessage>& outListMessage ) = 0;
+        virtual void  subscribe( string_view channel )                  = 0;
+        virtual void  unsubscribe( string_view channel )                = 0;
+        virtual int32 pollMessages( vector<CacheMessage>& outMessages ) = 0;
 
         /** @brief 요청을 받았지만 아직 회수하지 않은 답의 수를 반환합니다. */
         virtual int32 getPendingCount() const = 0;

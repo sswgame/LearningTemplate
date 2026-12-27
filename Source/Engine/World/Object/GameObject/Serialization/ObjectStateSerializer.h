@@ -77,7 +77,7 @@ namespace sw
          * @brief 있으면 이 저장이 가리킨 다른 오브젝트의 런타임 id(0 제외)를 모두 더합니다. 쿠커가 셀을 넘는 참조를 찾는 데 씁니다(`SceneCooker`).
          * @details 참조는 모두 `getSavedObjectID` 를 거치므로 여기서 모으면 부착 · 핸들 PROPERTY 를 타입마다 따로 훑지 않아도 된다.
          */
-        vector<uint64>* _pOutListReferencedID{ nullptr };
+        vector<uint64>* _pOutReferencedIDs{ nullptr };
         /**
          * @brief 0 이 아니면 이 런타임 id 의 오브젝트로의 부착을 적지 않습니다. 씬 인스턴스 앵커가 그 멤버 루트에 쓴다 — 앵커에 붙는 것은 인스턴스가 정하는 자리라 내부 씬의 상태에 없고, 덮어쓴 것으로 적으면 안 된다.
          * @details `_bOmitExternalParent` 와 달리 다른 부착과 핸들은 그대로 적는다.
@@ -108,8 +108,8 @@ namespace sw
          */
         uint64 getSavedObjectID( uint64 runtimeID ) const
         {
-            if ( _pOutListReferencedID != nullptr && runtimeID != 0 )
-                _pOutListReferencedID->push_back( runtimeID );
+            if ( _pOutReferencedIDs != nullptr && runtimeID != 0 )
+                _pOutReferencedIDs->push_back( runtimeID );
             if ( _pSavedIDMap == nullptr )
                 return runtimeID;
             const auto mapIt = _pSavedIDMap->find( runtimeID );
@@ -200,7 +200,7 @@ namespace sw
         };
 
         uint64                 _objectID{ 0 };
-        vector<ComponentEntry> _listComponent;
+        vector<ComponentEntry> _components;
     };
 
     /**
@@ -266,7 +266,7 @@ namespace sw
          * @brief 상태를 읽으며 모은 컴포넌트 핸들의 키 글을 더합니다. 로더가 `addLoadedState` 와 함께 부릅니다.
          * @details 핸들은 키의 해시만 든다. 대상이 모르는 타입이라 풀지 못한 참조를 남길 때 그 글을 `MissingComponent` 에 맡겨야 다음 글 저장이 참조를 그대로 쓴다.
          */
-        void addComponentKeyTexts( ComponentKeyTextMap mapKeyText );
+        void addComponentKeyTexts( ComponentKeyTextMap keyTextMap );
 
         /**
          * @brief 기록한 오브젝트들의 부착과 핸들 PROPERTY 를 연결하고, 상태를 읽은 오브젝트의 컴포넌트에 `onPostLoad` 를 부릅니다. 모두 읽은 뒤 한 번 부릅니다.
@@ -331,10 +331,10 @@ namespace sw
                                                    bool& bOutInvalid ) const;
 
     private:
-        vector<Entry>                        _listEntry;
-        unordered_map<uint64, GameObject*>   _mapSavedIDToObject;
-        unordered_map<hashed_string, uint32> _mapSavedNameToEntry;
-        ComponentKeyTextMap                  _mapComponentKeyText; ///< 읽은 핸들의 키 글이다(`addComponentKeyTexts`)
+        vector<Entry>                        _entryList;
+        unordered_map<uint64, GameObject*>   _savedIDToObject;
+        unordered_map<hashed_string, uint32> _savedNameToEntry;
+        ComponentKeyTextMap                  _componentKeyTextMap; ///< 읽은 핸들의 키 글이다(`addComponentKeyTexts`)
         SavedObjectResolver                  _externalResolver;    ///< 이 배치에 없는 오브젝트를 묻는다(비었으면 배치 안에서만 찾는다)
         ObjectIDSpace                        _idSpace;
         uint8                                _bFinished           : 1;
@@ -353,8 +353,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief GameObject 상태를 글 형식 @p format(XML · JSON)으로 직렬화합니다. 두 형식은 같은 PROPERTY 그래프를 쓰고, 실패는 그 까닭입니다. `Binary` 는 오류입니다(버퍼 오버로드를 쓴다).
-         * @details 루트는 TypeInfo 이름 `GameObject` 이다. 스칼라는 속성으로, `_listComponent` 는
-         *          `<_listComponent>` 아래 런타임 타입 노드로 쓴다. 로컬 TRS 와 Attach 는 SceneComponent PROPERTY 다.
+         * @details 루트는 TypeInfo 이름 `GameObject` 이다. 스칼라는 속성으로, `_components` 는
+         *          `<_components>` 아래 런타임 타입 노드로 쓴다. 로컬 TRS 와 Attach 는 SceneComponent PROPERTY 다.
          *          GameObject 의 부모는 `getParent()` 가 SceneComponent 의 `_pParent` 에서 구하므로
          *          별도 부모 GameObject 필드나 속성을 쓰지 않는다.
          */
@@ -362,11 +362,11 @@ namespace sw
         /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */
         [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params );
         /**
-         * @brief 저작 상태가 가리키는 다른 오브젝트의 런타임 id(0 제외)를 @p outListReferencedID 뒤에 더합니다(`ObjectSaveParams::_pOutListReferencedID`, 바이트는 버린다).
+         * @brief 저작 상태가 가리키는 다른 오브젝트의 런타임 id(0 제외)를 @p outReferencedIDs 뒤에 더합니다(`ObjectSaveParams::_pOutReferencedIDs`, 바이트는 버린다).
          * @param pSavedIDMap 씬 저장과 같은 길로 쓰게 하는 저장 id 표(없으면 런타임 id 그대로). 쿠커가 셀 · 데이터 레이어를 넘는 참조를 찾는다
          * @return 상태를 쓰지 못하면 false 입니다(그때 목록은 끝까지 모이지 않았다).
          */
-        [[nodiscard]] static bool collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outListReferencedID );
+        [[nodiscard]] static bool collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outReferencedIDs );
 
         /**
          * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`), 타입에 없는 속성 · 자식, 읽지 못한 값이 있으면 읽지 않습니다.

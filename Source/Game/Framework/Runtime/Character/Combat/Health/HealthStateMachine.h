@@ -196,8 +196,8 @@ namespace sw
         /** @brief 상태를 가리지 않고 죽입니다. 낙사, 존 밖, 갈고리 희생에 씁니다. 이미 죽었으면 아무 일도 없습니다. */
         void kill( optional<int32> instigatorID = nullopt );
         void resetDownCount() { _downCount = 0; }
-        /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<HealthEvent>& outListEvent );
+        /** @brief 쌓인 알림을 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<HealthEvent>& outEvents );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 알림을 쓰지 않는 쪽이 받을 목록을 만들어 복사하지 않도록 둔 함수입니다. */
         void discardEvents() { _eventBuffer.clear(); }
 

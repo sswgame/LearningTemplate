@@ -27,9 +27,9 @@ namespace sw
 
             TextCursor                    _cursor{};
             const ConditionNameResolver*  _pNames{ nullptr };
-            vector<ConditionInstruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
-            vector<RegisteredParams>*     _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
-            uint32                        _registryGeneration{ 0 };     ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
+            vector<ConditionInstruction>* _pInstructions{ nullptr }; ///< 짓는 식의 명령 배열
+            vector<RegisteredParams>*     _pArgsList{ nullptr };     ///< 짓는 식의 호출 인자
+            uint32                        _registryGeneration{ 0 };  ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
             string                        _error{};
             uint32                        _depth{ 0 };
 
@@ -63,7 +63,7 @@ namespace sw
             {
                 ConditionInstruction instruction;
                 instruction._opCode = opCode;
-                _pListInstruction->push_back( instruction );
+                _pInstructions->push_back( instruction );
             }
 
             void emitNumber( float64 number ) const
@@ -71,14 +71,14 @@ namespace sw
                 ConditionInstruction instruction;
                 instruction._opCode = ConditionOpCode::PushNumber;
                 instruction._number = number;
-                _pListInstruction->push_back( instruction );
+                _pInstructions->push_back( instruction );
             }
 
             /** @brief 등록 줄 @p entry 를 부르는 명령을 더합니다. 인자는 지금 읽어 들고 있습니다. */
-            void emitCall( const ConditionEntry& entry, const vector<string_view>& listToken )
+            void emitCall( const ConditionEntry& entry, const vector<string_view>& tokens )
             {
                 InstancedStruct      args( *entry._pArgsOps );
-                const expected<void> read = InstancedStructText::read( args.getInstance(), *args.getType(), listToken );
+                const expected<void> read = InstancedStructText::read( args.getInstance(), *args.getType(), tokens );
                 if ( read.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -89,9 +89,9 @@ namespace sw
                 ConditionInstruction instruction;
                 instruction._opCode    = ConditionOpCode::Call;
                 instruction._function  = entry._function;
-                instruction._callIndex = static_cast<uint32>( _pListArgs->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
-                _pListArgs->push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _registryGeneration } );
-                _pListInstruction->push_back( instruction );
+                instruction._callIndex = static_cast<uint32>( _pArgsList->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
+                _pArgsList->push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _registryGeneration } );
+                _pInstructions->push_back( instruction );
             }
 
             /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */
@@ -158,8 +158,8 @@ namespace sw
                     fail( textBuilder.view() );
                     return;
                 }
-                const vector<string_view> listToken{ name };
-                emitCall( *pBare, listToken );
+                const vector<string_view> tokens{ name };
+                emitCall( *pBare, tokens );
             }
 
             void parseOperand()
@@ -281,7 +281,7 @@ namespace sw
                 {
                     parseAdditive();
                     emit( ConditionOpCode::Compare );
-                    _pListInstruction->back()._compare = op;
+                    _pInstructions->back()._compare = op;
                 }
             }
 
@@ -328,10 +328,10 @@ namespace sw
             }
 
             /** @brief 평가에 필요한 스택 깊이를 잽니다. */
-            static bool canFitStack( const vector<ConditionInstruction>& listInstruction )
+            static bool canFitStack( const vector<ConditionInstruction>& instructions )
             {
                 int32 depth = 0;
-                for ( const ConditionInstruction& instruction : listInstruction )
+                for ( const ConditionInstruction& instruction : instructions )
                 {
                     const bool bPush = instruction._opCode == ConditionOpCode::PushNumber || instruction._opCode == ConditionOpCode::Call;
                     const bool bNot  = instruction._opCode == ConditionOpCode::Not;
@@ -381,8 +381,8 @@ namespace sw
     SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, "ConditionRegistry", RegistrationOrder::Insertion )
 
     ConditionExpr::ConditionExpr()
-        : _listInstruction{}
-        , _listArgs{}
+        : _instructions{}
+        , _argsList{}
         , _text{}
         , _registryGeneration{ 0 }
     {
@@ -393,7 +393,7 @@ namespace sw
         const uint32 generation = ConditionRegistry::getRemovalGeneration(); // 훑기 전에 읽는다 — 훑는 사이 빠지면 다음 평가가 본다
         if ( _registryGeneration.load( std::memory_order_relaxed ) == generation )
             return true;
-        for ( const RegisteredParams& args : _listArgs )
+        for ( const RegisteredParams& args : _argsList )
         {
             if ( args.isEntryRegistered() == false )
                 return false;
@@ -410,15 +410,15 @@ namespace sw
         ConditionExprInternal parser;
         parser._cursor             = TextCursor{ text };
         parser._pNames             = &names;
-        parser._pListInstruction   = &built._listInstruction;
-        parser._pListArgs          = &built._listArgs;
+        parser._pInstructions      = &built._instructions;
+        parser._pArgsList          = &built._argsList;
         parser._registryGeneration = built._registryGeneration.load();
         if ( parser.isAtEnd() )
             return {}; // 조건 없음
         parser.parseOr();
         if ( parser.hasError() == false && parser.isAtEnd() == false )
             parser.fail( "unexpected text after the expression" );
-        if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._listInstruction ) == false )
+        if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._instructions ) == false )
             parser.fail( "the expression is too large" );
         if ( parser.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition expression", parser._error } );
@@ -439,7 +439,7 @@ namespace sw
     float64 ConditionExpr::evaluateNumber( const GameplayContext& context ) const
     {
         using Internal = ConditionExprInternal;
-        if ( _listInstruction.empty() )
+        if ( _instructions.empty() )
             return 1.0;
         if ( isEveryCallRegistered() == false )
         {
@@ -447,55 +447,55 @@ namespace sw
             return 0.0;
         }
         // 명령열은 파서가 만들어 연산마다 피연산자가 먼저 쌓이고 깊이는 `canFitStack` 이 봤다. 분석기는 그 불변을 몰라 빈 칸 읽기를 보므로 칸을 0 으로 시작한다.
-        float64 arrStack[kMaxStack]{};
+        float64 stacks[kMaxStack]{};
         int32   top = 0;
         // NOLINTBEGIN(clang-analyzer-security.ArrayBound): 같은 불변이다. 명령열을 짓는 셋(`tryCompile` · `appendCompare` · `appendCall`)이 연산 앞에 피연산자를 쌓아 스택 밑을 읽는 명령열은 생기지 않는다
-        for ( const ConditionInstruction& instruction : _listInstruction )
+        for ( const ConditionInstruction& instruction : _instructions )
         {
             switch ( instruction._opCode )
             {
                 case ConditionOpCode::PushNumber:
                 {
-                    arrStack[top++] = instruction._number;
+                    stacks[top++] = instruction._number;
                     break;
                 }
                 case ConditionOpCode::Call:
                 {
                     // 첫 호출은 문맥 그대로, 그다음은 자리 번호를 섞은 씨앗이다 — 한 식의 확률 호출이 한 굴림을 나누지 않는다.
-                    const void* const pArgs = _listArgs[instruction._callIndex].get();
+                    const void* const pArgs = _argsList[instruction._callIndex].get();
                     if ( instruction._callIndex == 0 )
                     {
-                        arrStack[top++] = instruction._function( context, pArgs );
+                        stacks[top++] = instruction._function( context, pArgs );
                     }
                     else
                     {
                         GameplayContext callContext = context;
                         callContext.mixCallSeed( instruction._callIndex );
-                        arrStack[top++] = instruction._function( callContext, pArgs );
+                        stacks[top++] = instruction._function( callContext, pArgs );
                     }
                     break;
                 }
                 case ConditionOpCode::Not:
                 {
-                    arrStack[top - 1] = Internal::toNumber( Internal::isTrue( arrStack[top - 1] ) == false );
+                    stacks[top - 1] = Internal::toNumber( Internal::isTrue( stacks[top - 1] ) == false );
                     break;
                 }
                 case ConditionOpCode::And:
                 {
                     --top;
-                    arrStack[top - 1] = Internal::toNumber( Internal::isTrue( arrStack[top - 1] ) && Internal::isTrue( arrStack[top] ) );
+                    stacks[top - 1] = Internal::toNumber( Internal::isTrue( stacks[top - 1] ) && Internal::isTrue( stacks[top] ) );
                     break;
                 }
                 case ConditionOpCode::Or:
                 {
                     --top;
-                    arrStack[top - 1] = Internal::toNumber( Internal::isTrue( arrStack[top - 1] ) || Internal::isTrue( arrStack[top] ) );
+                    stacks[top - 1] = Internal::toNumber( Internal::isTrue( stacks[top - 1] ) || Internal::isTrue( stacks[top] ) );
                     break;
                 }
                 case ConditionOpCode::Compare:
                 {
                     --top;
-                    arrStack[top - 1] = Internal::toNumber( CompareOpInfo::evaluate( instruction._compare, arrStack[top - 1], arrStack[top], kEqualTolerance ) );
+                    stacks[top - 1] = Internal::toNumber( CompareOpInfo::evaluate( instruction._compare, stacks[top - 1], stacks[top], kEqualTolerance ) );
                     break;
                 }
                 case ConditionOpCode::Add:
@@ -504,12 +504,12 @@ namespace sw
                 case ConditionOpCode::Divide:
                 {
                     --top;
-                    arrStack[top - 1] = Internal::computeArithmetic( instruction._opCode, arrStack[top - 1], arrStack[top] );
+                    stacks[top - 1] = Internal::computeArithmetic( instruction._opCode, stacks[top - 1], stacks[top] );
                     break;
                 }
             }
         }
-        return arrStack[top - 1];
+        return stacks[top - 1];
         // NOLINTEND(clang-analyzer-security.ArrayBound)
     }
 
@@ -523,32 +523,32 @@ namespace sw
         // 빈 식은 스택에 값이 없다. 평가가 빈 식에 주는 값(1)을 먼저 올려야 비교가 스택 밑을 읽지 않는다.
         ConditionInstruction push;
         push._opCode = ConditionOpCode::PushNumber;
-        if ( _listInstruction.empty() )
+        if ( _instructions.empty() )
         {
             push._number = 1.0;
-            _listInstruction.push_back( push );
+            _instructions.push_back( push );
         }
         push._number = number;
-        _listInstruction.push_back( push );
+        _instructions.push_back( push );
         ConditionInstruction compare;
         compare._opCode  = ConditionOpCode::Compare;
         compare._compare = op;
-        _listInstruction.push_back( compare );
+        _instructions.push_back( compare );
     }
 
-    expected<void> ConditionExpr::appendCall( string_view name, const vector<string_view>& listArgument, bool bNegate )
+    expected<void> ConditionExpr::appendCall( string_view name, const vector<string_view>& arguments, bool bNegate )
     {
-        const bool bFirst = _listInstruction.empty();
+        const bool bFirst = _instructions.empty();
         if ( bFirst )
             _registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // `tryCompile` 과 같이 찾기 전에 읽는다
         const ConditionEntry* pEntry = ConditionRegistry::find( name );
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown condition", name } );
         ConditionExprInternal builder;
-        builder._pListInstruction   = &_listInstruction;
-        builder._pListArgs          = &_listArgs;
+        builder._pInstructions      = &_instructions;
+        builder._pArgsList          = &_argsList;
         builder._registryGeneration = _registryGeneration.load();
-        builder.emitCall( *pEntry, listArgument );
+        builder.emitCall( *pEntry, arguments );
         if ( builder.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition arguments", builder._error } );
         if ( bNegate )
@@ -561,10 +561,10 @@ namespace sw
         _text += bNegate ? "!" : "";
         _text += name;
         _text += '(';
-        for ( size_t index = 0; index < listArgument.size(); ++index )
+        for ( size_t index = 0; index < arguments.size(); ++index )
         {
             _text += index == 0 ? "" : ", ";
-            _text += listArgument[index];
+            _text += arguments[index];
         }
         _text += ')';
         return {};

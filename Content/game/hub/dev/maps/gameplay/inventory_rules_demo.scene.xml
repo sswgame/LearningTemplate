@@ -7,53 +7,53 @@
 	<gameObjects>
 		<node id="1" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0.310517,-2.045455,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="1.8" _ambient="0.45" _shadowExtent="8" _shadowDistance="16" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
 					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="2" _bagMaxWeight="3" />
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="InventoryWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
 					<InventoryRulesComponent _localID="7310146000000000001">
 						<_rules _bSlotLimit="true" _bWeightLimit="true" _bDurability="false" _overloadRatio="1.5">
-							<_listTier>
+							<_tiers>
 								<EncumbranceTier _fromRatio="0.4" _effect="GE_Encumbered" />
 								<EncumbranceTier _fromRatio="0.9" _effect="GE_Overloaded" />
-							</_listTier>
+							</_tiers>
 						</_rules>
 					</InventoryRulesComponent>
 					<QuickSlotComponent _localID="7310146000000000002">
-						<_listDefault>
+						<_defaultList>
 							<QuickSlotEntry _kind="Item" _entryID="potion_health" />
 							<QuickSlotEntry _kind="Ability" _entryID="GA_Heal" />
-						</_listDefault>
+						</_defaultList>
 					</QuickSlotComponent>
 					<GameMacroComponent _localID="7310146000000000004">
 						<_policy _stepAttribute="Mana" />
-						<_listDefault>
+						<_defaultList>
 							<GameMacro _name="combo" _mode="Sequence" _repeat="1">
-								<_listStep>
+								<_steps>
 									<GameMacroStep _delay="0.2">
 										<_action _kind="Item" _entryID="potion_health" />
 									</GameMacroStep>
 									<GameMacroStep _delay="0.2">
 										<_action _kind="Ability" _entryID="GA_Heal" />
 									</GameMacroStep>
-								</_listStep>
+								</_steps>
 							</GameMacro>
-						</_listDefault>
+						</_defaultList>
 					</GameMacroComponent>
 					<GameMacroEditorComponent _localID="7310146000000000006" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="QuickSlot.Wheel" _pageAnalog="QuickSlot.Page" />
@@ -63,47 +63,47 @@
 					<!-- 콘텐츠 규칙 · 연령 등급. 화면 줄은 선언 순서(0 매크로, 1 무게 제한, 2 혈흔) 뒤에 연령 확인(3) · PIN(4) · 보호자 상한(5) · 연장(6) 이다.
 					     지역 등급(GRAC 15)은 rating.contentrules.xml 이 정한다 — 혈흔은 "줄임"(1) 까지다. -->
 					<ContentRulesComponent _localID="7310146000000000008">
-						<_listRule>
+						<_ruleList>
 							<ContentRuleDef _id="macro.allowed" _name="Skill macros" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
 							<ContentRuleDef _id="inventory.weightLimit" _name="Weight limit" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
 							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="2" _defaultValue="2">
-								<_listChoice>
+								<_choiceList>
 									<item>Off</item>
 									<item>Reduced</item>
 									<item>Full</item>
-								</_listChoice>
-								<_listAgeLimit>
+								</_choiceList>
+								<_ageLimits>
 									<ContentAgeLimit _belowAge="18" _maxValue="1" />
 									<ContentAgeLimit _belowAge="12" _maxValue="0" />
-								</_listAgeLimit>
+								</_ageLimits>
 							</ContentRuleDef>
-						</_listRule>
+						</_ruleList>
 					</ContentRulesComponent>
 					<ContentRulesScreenComponent _localID="7310146000000000009" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<PawnComponent _localID="7310146000000000005" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0">
-						<_listButton>
+						<_buttons>
 							<item>QuickSlot.Wheel</item>
 							<item>Mark.Wheel</item>
 							<item>Mark.Ping</item>
-						</_listButton>
-						<_listAnalog>
+						</_buttons>
+						<_analogList>
 							<item>QuickSlot.Page</item>
-						</_listAnalog>
+						</_analogList>
 					</PawnComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 조준선(ViewCamera 앞)의 전투원 — 표식의 적 태그 대상. -->
 		<node id="4" name="MarkTarget">
 			<GameObject _schemaVersion="0" _name="MarkTarget" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7310146000000000011" _localPosition="0,1.1,4" _localRotation="0,0,0" _bodyType="Static">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<AbilitySystemComponent _localID="7310146000000000012" _abilitySetID="InventoryWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _bShowDamageNumbers="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

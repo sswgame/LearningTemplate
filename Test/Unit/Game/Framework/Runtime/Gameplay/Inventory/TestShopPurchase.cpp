@@ -69,9 +69,9 @@ namespace
         /** @brief 목록에서 @p offerID 를 찾습니다. */
         sw::ShopOffer findOffer( const utf8* pOfferID ) const
         {
-            sw::vector<sw::ShopOffer> listOffer;
-            _provider.collectOffers( listOffer );
-            for ( const sw::ShopOffer& offer : listOffer )
+            sw::vector<sw::ShopOffer> offers;
+            _provider.collectOffers( offers );
+            for ( const sw::ShopOffer& offer : offers )
             {
                 if ( offer._offerID == pOfferID )
                     return offer;
@@ -119,17 +119,17 @@ SW_TEST_CASE( ShopPurchaseTest, TotalRejectsBadCountsAndOverflow )
 SW_TEST_CASE( ShopPurchaseTest, LocalOffersFollowTheShop )
 {
     LocalShopFixture          fixture;
-    sw::vector<sw::ShopOffer> listOffer;
-    fixture._provider.collectOffers( listOffer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listOffer.size() );
-    SW_EXPECT_EQUAL( sw::string( "potion" ), listOffer[0]._offerID );
-    SW_EXPECT_EQUAL( sw::string( "Potion" ), listOffer[0]._displayName );
-    SW_EXPECT_EQUAL( int64( 20 ), listOffer[0]._unitPrice );
-    SW_EXPECT_EQUAL( 10, listOffer[0]._maxCount );
-    SW_EXPECT_EQUAL( sw::ShopOffer::kUnlimitedStock, listOffer[0]._stock );
-    SW_EXPECT_EQUAL( sw::string( "sword" ), listOffer[1]._offerID );
-    SW_EXPECT_EQUAL( int64( 40 ), listOffer[1]._unitPrice );
-    SW_EXPECT_EQUAL( 1, listOffer[1]._stock );
+    sw::vector<sw::ShopOffer> offers;
+    fixture._provider.collectOffers( offers );
+    SW_REQUIRE_EQUAL( size_t( 2 ), offers.size() );
+    SW_EXPECT_EQUAL( sw::string( "potion" ), offers[0]._offerID );
+    SW_EXPECT_EQUAL( sw::string( "Potion" ), offers[0]._displayName );
+    SW_EXPECT_EQUAL( int64( 20 ), offers[0]._unitPrice );
+    SW_EXPECT_EQUAL( 10, offers[0]._maxCount );
+    SW_EXPECT_EQUAL( sw::ShopOffer::kUnlimitedStock, offers[0]._stock );
+    SW_EXPECT_EQUAL( sw::string( "sword" ), offers[1]._offerID );
+    SW_EXPECT_EQUAL( int64( 40 ), offers[1]._unitPrice );
+    SW_EXPECT_EQUAL( 1, offers[1]._stock );
 }
 
 /** @brief [ShopPurchaseTest] 사면 지갑이 줄고 가방에 들어온다. 잔액이 모자라면 아무것도 바뀌지 않는다. 재고가 다하면 OutOfStock */

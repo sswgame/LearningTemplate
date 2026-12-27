@@ -646,10 +646,10 @@ namespace sw
 
     string PlatformFileSystem::describeLastError()
     {
-        const DWORD code                                  = GetLastError();
-        wchar_t     arrMessage[constant::buffer::kMax512] = {};
-        const DWORD length                                = FormatMessageW( FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, arrMessage, constant::buffer::kMax512, nullptr );
-        string      message                               = length > 0 ? StringUtil::utf16ToUTF8( arrMessage ) : string( "unknown error" );
+        const DWORD code                                = GetLastError();
+        wchar_t     messages[constant::buffer::kMax512] = {};
+        const DWORD length                              = FormatMessageW( FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, messages, constant::buffer::kMax512, nullptr );
+        string      message                             = length > 0 ? StringUtil::utf16ToUTF8( messages ) : string( "unknown error" );
         while ( message.empty() == false )
         {
             const utf8 last           = message.back();
@@ -658,9 +658,9 @@ namespace sw
                 break;
             message.pop_back();
         }
-        utf8 arrCode[constant::buffer::kMax64];
-        formatTruncated( arrCode, constant::buffer::kMax64, " (%#)", static_cast<uint32>( code ) );
-        message.append( arrCode );
+        utf8 codes[constant::buffer::kMax64];
+        formatTruncated( codes, constant::buffer::kMax64, " (%#)", static_cast<uint32>( code ) );
+        message.append( codes );
         return message;
     }
 } // namespace sw

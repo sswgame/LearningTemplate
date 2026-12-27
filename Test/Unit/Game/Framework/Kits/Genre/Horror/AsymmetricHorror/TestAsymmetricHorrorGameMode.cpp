@@ -50,10 +50,10 @@ namespace
         static AsymmetricHorrorMapLayout makeStage( const float3& killerStart )
         {
             AsymmetricHorrorMapLayout stage;
-            stage._listSurvivorStart.push_back( float3{} );
-            stage._listGenerator.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-            stage._listGate.push_back( float3{ -1.0f, 0.0f, 0.0f } );
-            stage._listHook.push_back( float3{ 0.0f, 0.0f, 6.0f } );
+            stage._survivorStarts.push_back( float3{} );
+            stage._generators.push_back( float3{ 1.0f, 0.0f, 0.0f } );
+            stage._gates.push_back( float3{ -1.0f, 0.0f, 0.0f } );
+            stage._hooks.push_back( float3{ 0.0f, 0.0f, 6.0f } );
             stage._killerStart = killerStart;
             stage._hatch       = float3{ 0.0f, 0.0f, 30.0f };
             stage._halfExtent  = float2{ 40.0f, 40.0f };
@@ -130,7 +130,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StageWithoutHookDoesNotOpen )
     game::ScopedGameScope scopedScope( bench._scope );
     GameObjectManager     manager;
     AsymmetricHorrorMapLayout stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
-    stage._listHook.clear();
+    stage._hooks.clear();
     AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
@@ -166,10 +166,10 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscape
     SW_EXPECT_EQUAL( 1, pDirector->countEscaped() );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     SW_EXPECT_FALSE( pDirector->isAcceptingInput() );
-    vector<MinigameResultValue> listValue;
-    pDirector->collectMinigameResult( listValue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
-    SW_EXPECT_EQUAL( int64{ 10 }, listValue[0]._amount );
+    vector<MinigameResultValue> values;
+    pDirector->collectMinigameResult( values );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
+    SW_EXPECT_EQUAL( int64{ 10 }, values[0]._amount );
     manager.endPlay();
 }
 
@@ -187,9 +187,9 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotHooksAStandingSurvivor )
     AsymmetricGameModeBench::advance( manager, 20.0f );
     SW_EXPECT_EQUAL( 1, pDirector->countSacrificed() );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
-    vector<MinigameResultValue> listValue;
-    pDirector->collectMinigameResult( listValue );
-    SW_EXPECT_TRUE( listValue.empty() );
+    vector<MinigameResultValue> values;
+    pDirector->collectMinigameResult( values );
+    SW_EXPECT_TRUE( values.empty() );
     manager.endPlay();
 }
 
@@ -289,7 +289,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope     scopedScope( bench._scope );
     AsymmetricHorrorMapLayout stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
-    stage._listSurvivorStart.push_back( float3{ 10.0f, 0.0f, 10.0f } );
+    stage._survivorStarts.push_back( float3{ 10.0f, 0.0f, 10.0f } );
     GameObjectManager                  manager;
     AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );

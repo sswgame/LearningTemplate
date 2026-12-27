@@ -13,13 +13,13 @@ SW_TEST_FILE_BEGIN( TestWindowFileDropEvent )
  */
 SW_TEST_CASE( WindowFileDropTest, URIListBecomesLocalPaths )
 {
-    sw::vector<sw::string> listPath;
-    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( "# comment\r\nfile:///home/me/My%20Textures/rock.png\r\n\r\nfile://localhost/tmp/a.glb\nfile:///tmp/%ED%95%9C.png", listPath );
+    sw::vector<sw::string> paths;
+    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( "# comment\r\nfile:///home/me/My%20Textures/rock.png\r\n\r\nfile://localhost/tmp/a.glb\nfile:///tmp/%ED%95%9C.png", paths );
     SW_EXPECT_EQUAL( 0u, rejected );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listPath.size() );
-    SW_EXPECT_TRUE( listPath[0] == "/home/me/My Textures/rock.png" );
-    SW_EXPECT_TRUE( listPath[1] == "/tmp/a.glb" );
-    SW_EXPECT_TRUE( listPath[2] == "/tmp/\xED\x95\x9C.png" ); // UTF-8 바이트가 그대로 풀린다
+    SW_REQUIRE_EQUAL( size_t{ 3 }, paths.size() );
+    SW_EXPECT_TRUE( paths[0] == "/home/me/My Textures/rock.png" );
+    SW_EXPECT_TRUE( paths[1] == "/tmp/a.glb" );
+    SW_EXPECT_TRUE( paths[2] == "/tmp/\xED\x95\x9C.png" ); // UTF-8 바이트가 그대로 풀린다
 }
 
 /**
@@ -27,12 +27,12 @@ SW_TEST_CASE( WindowFileDropTest, URIListBecomesLocalPaths )
  */
 SW_TEST_CASE( WindowFileDropTest, UntrustedLinesAreRejected )
 {
-    sw::vector<sw::string> listPath;
+    sw::vector<sw::string> paths;
     const uint32           rejected = sw::WindowFileDropEvent::parseURIList(
-        "https://example.com/a.png\nfile://otherhost/share/b.png\nfile:///tmp/c%2.png\nfile:///tmp/d%00.png\nfile:///tmp/%zz\nfile://\nfile:///tmp/ok.png\n", listPath );
+        "https://example.com/a.png\nfile://otherhost/share/b.png\nfile:///tmp/c%2.png\nfile:///tmp/d%00.png\nfile:///tmp/%zz\nfile://\nfile:///tmp/ok.png\n", paths );
     SW_EXPECT_EQUAL( 6u, rejected );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
-    SW_EXPECT_TRUE( listPath[0] == "/tmp/ok.png" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
+    SW_EXPECT_TRUE( paths[0] == "/tmp/ok.png" );
 }
 
 /**
@@ -41,11 +41,11 @@ SW_TEST_CASE( WindowFileDropTest, UntrustedLinesAreRejected )
 SW_TEST_CASE( WindowFileDropTest, RawNulLineIsRejected )
 {
     static constexpr utf8  kText[] = "file:///tmp/e\0.png\nfile:///tmp/ok.png\n";
-    sw::vector<sw::string> listPath;
-    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( sw::string_view( kText, sizeof( kText ) - 1 ), listPath );
+    sw::vector<sw::string> paths;
+    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( sw::string_view( kText, sizeof( kText ) - 1 ), paths );
     SW_EXPECT_EQUAL( 1u, rejected );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
-    SW_EXPECT_TRUE( listPath[0] == "/tmp/ok.png" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
+    SW_EXPECT_TRUE( paths[0] == "/tmp/ok.png" );
 }
 
 SW_TEST_FILE_END()

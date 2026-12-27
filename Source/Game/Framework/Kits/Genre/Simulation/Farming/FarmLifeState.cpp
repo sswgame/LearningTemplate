@@ -35,56 +35,56 @@ namespace sw
 
             /** @brief 무게로 하나를 고릅니다. */
             template <typename TDef>
-            static optional<hashed_string> pickItem( const vector<const TDef*>& listCandidate, DeterministicRandom32& random )
+            static optional<hashed_string> pickItem( const vector<const TDef*>& candidates, DeterministicRandom32& random )
             {
-                const optional<int32> index = random.pickWeightedIndex( listCandidate, []( const TDef* pDef )
+                const optional<int32> index = random.pickWeightedIndex( candidates, []( const TDef* pDef )
                 { return pDef->_weight; } );
                 if ( index.has_value() == false )
                     return nullopt;
-                return listCandidate[static_cast<size_t>( *index )]->_item.key();
+                return candidates[static_cast<size_t>( *index )]->_item.key();
             }
         };
     } // namespace
 
     optional<hashed_string> FarmLifeState::peekForage( const FarmLifeCatalog& catalog, const hashed_string& spot, int32 day, const hashed_string& season, uint32 seed ) const
     {
-        const FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _listForaged, spot );
+        const FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _foragedList, spot );
         if ( pSpot != nullptr && pSpot->_day == day )
             return nullopt;
-        vector<const FarmForageDef*> listCandidate;
+        vector<const FarmForageDef*> candidates;
         for ( const FarmForageDef& forage : catalog.getForages() )
         {
             if ( FarmLifeStateInternal::matchesSeason( forage._season, season ) )
-                listCandidate.push_back( &forage );
+                candidates.push_back( &forage );
         }
         DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kForageSalt, static_cast<uint32>( spot.getHash() ), static_cast<uint32>( day ) );
-        return FarmLifeStateInternal::pickItem( listCandidate, random );
+        return FarmLifeStateInternal::pickItem( candidates, random );
     }
 
     void FarmLifeState::markForaged( const hashed_string& spot, int32 day )
     {
-        FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _listForaged, spot );
+        FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _foragedList, spot );
         if ( pSpot != nullptr )
             pSpot->_day = day;
         else
-            _listForaged.push_back( FarmInteractionPointDay{ spot, day } );
+            _foragedList.push_back( FarmInteractionPointDay{ spot, day } );
         ++_foragedCount;
     }
 
     bool FarmLifeState::castLine( const FarmLifeCatalog& catalog, const hashed_string& season, int32 hour, bool bRain, uint32 seed )
     {
-        vector<const FarmFishDef*> listCandidate;
+        vector<const FarmFishDef*> candidates;
         for ( const FarmFishDef& fish : catalog.getFishes() )
         {
             const bool bHour    = fish._fromHour <= hour && hour < fish._toHour;
             const bool bWeather = fish._bRainOnly == false || bRain;
             const bool bNow     = bHour && bWeather;
             if ( bNow && FarmLifeStateInternal::matchesSeason( fish._season, season ) )
-                listCandidate.push_back( &fish );
+                candidates.push_back( &fish );
         }
         ++_castCount;
         DeterministicRandom32         random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
-        const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( listCandidate, random );
+        const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( candidates, random );
         if ( fish.has_value() == false )
             return false;
         _fish = *fish;
@@ -143,15 +143,15 @@ namespace sw
     {
         if ( _mineFloor <= 0 || _rocksBroken >= catalog.getMine()._rocksPerFloor )
             return nullopt;
-        vector<const FarmOreDef*> listCandidate;
+        vector<const FarmOreDef*> candidates;
         for ( const FarmOreDef& ore : catalog.getOres() )
         {
             if ( ore._minFloor <= _mineFloor )
-                listCandidate.push_back( &ore );
+                candidates.push_back( &ore );
         }
         DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kOreSalt + static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ),
                                                                           static_cast<uint32>( _rocksBroken ) );
-        return FarmLifeStateInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
+        return FarmLifeStateInternal::pickItem( candidates, random ).value_or( hashed_string{} );
     }
 
     optional<FarmRockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
@@ -174,7 +174,7 @@ namespace sw
 
     const FarmMachineSlot* FarmLifeState::findMachine( const hashed_string& spot ) const
     {
-        return VectorUtil::findBy<&FarmMachineSlot::_spot>( _listMachine, spot );
+        return VectorUtil::findBy<&FarmMachineSlot::_spot>( _machines, spot );
     }
 
     bool FarmLifeState::startMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute )
@@ -185,9 +185,9 @@ namespace sw
         {
             if ( recipe._station != spot || recipe.hasInputs( bag ) == false )
                 continue;
-            vector<InventorySlot> listTaken;
-            (void)recipe.takeInputs( bag, listTaken ); // 위에서 hasInputs 를 봤다. 가공은 물리지 않아 꺼낸 조각은 버린다
-            _listMachine.push_back( FarmMachineSlot{ spot, recipe._id, nowMinute + static_cast<int32>( recipe._time ) } );
+            vector<InventorySlot> takenList;
+            (void)recipe.takeInputs( bag, takenList ); // 위에서 hasInputs 를 봤다. 가공은 물리지 않아 꺼낸 조각은 버린다
+            _machines.push_back( FarmMachineSlot{ spot, recipe._id, nowMinute + static_cast<int32>( recipe._time ) } );
             return true;
         }
         return false;
@@ -201,30 +201,30 @@ namespace sw
         const RecipeDef* pRecipe = recipes.find( pSlot->_recipe );
         if ( pRecipe == nullptr )
             return false;
-        vector<InventorySlot> listOutput;
+        vector<InventorySlot> outputs;
         for ( const ItemStack& output : pRecipe->_outputs.getItems() )
         {
             InventorySlot stack;
             stack._itemID = output._itemID;
             stack._count  = output._count + yieldBonus;
-            listOutput.push_back( stack );
+            outputs.push_back( stack );
         }
-        if ( bag.addStacks( listOutput ) == false )
+        if ( bag.addStacks( outputs ) == false )
             return false;
-        VectorUtil::removeIf( _listMachine, [&]( const FarmMachineSlot& slot )
+        VectorUtil::removeIf( _machines, [&]( const FarmMachineSlot& slot )
         { return slot._spot == spot; } );
         return true;
     }
 
     const FarmAnimalState* FarmLifeState::findAnimalState( const hashed_string& animal ) const
     {
-        return VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal );
+        return VectorUtil::findBy<&FarmAnimalState::_animal>( _animals, animal );
     }
 
     FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus )
     {
-        FarmAnimalState* const pFound = VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal._id );
-        FarmAnimalState&       state  = pFound != nullptr ? *pFound : _listAnimal.emplace_back( FarmAnimalState{ animal._id } );
+        FarmAnimalState* const pFound = VectorUtil::findBy<&FarmAnimalState::_animal>( _animals, animal._id );
+        FarmAnimalState&       state  = pFound != nullptr ? *pFound : _animals.emplace_back( FarmAnimalState{ animal._id } );
         if ( state._bProductReady )
         {
             const bool           bLarge  = reputation.getValue( animal._id ) >= animal._largeAffinity;
@@ -248,7 +248,7 @@ namespace sw
 
     void FarmLifeState::advanceAnimals( const FarmLifeCatalog& catalog )
     {
-        for ( FarmAnimalState& state : _listAnimal )
+        for ( FarmAnimalState& state : _animals )
         {
             const FarmAnimalDef* pAnimal = catalog.findAnimal( state._animal );
             const bool           bGrows  = pAnimal != nullptr && state._bFedToday;
@@ -270,12 +270,12 @@ namespace sw
             const int32 count = MathUtil::min( left, bag.getItemCount( need._itemID ) );
             if ( count <= 0 || bag.consumeItem( need._itemID, count ) == false )
                 continue;
-            FarmDonation* pDonation = VectorUtil::findIf( _listDonation, [&]( const FarmDonation& donation )
+            FarmDonation* pDonation = VectorUtil::findIf( _donations, [&]( const FarmDonation& donation )
             { return donation._project == project._id && donation._item == need._itemID; } );
             if ( pDonation != nullptr )
                 pDonation->_count += count;
             else
-                _listDonation.push_back( FarmDonation{ project._id, need._itemID, count } );
+                _donations.push_back( FarmDonation{ project._id, need._itemID, count } );
             bGiven = true;
         }
         return bGiven;
@@ -293,7 +293,7 @@ namespace sw
 
     int32 FarmLifeState::getDonated( const hashed_string& project, const hashed_string& item ) const
     {
-        for ( const FarmDonation& donation : _listDonation )
+        for ( const FarmDonation& donation : _donations )
         {
             if ( donation._project == project && donation._item == item )
                 return donation._count;
@@ -366,7 +366,7 @@ namespace sw
 
     const FarmOrchardTreeState* FarmLifeState::findTree( const hashed_string& spot ) const
     {
-        return VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _listTree, spot );
+        return VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _trees, spot );
     }
 
     bool FarmLifeState::plantTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag )
@@ -377,7 +377,7 @@ namespace sw
         {
             if ( bag.consumeItem( tree._seed.key(), 1 ) == false )
                 continue;
-            _listTree.push_back( FarmOrchardTreeState{ spot, tree._id } );
+            _trees.push_back( FarmOrchardTreeState{ spot, tree._id } );
             return true;
         }
         return false;
@@ -385,7 +385,7 @@ namespace sw
 
     void FarmLifeState::advanceTrees( const FarmLifeCatalog& catalog, const hashed_string& season, int32 days )
     {
-        for ( FarmOrchardTreeState& state : _listTree )
+        for ( FarmOrchardTreeState& state : _trees )
         {
             const FarmOrchardTreeDef* pTree = catalog.findOrchardTree( state._tree );
             if ( pTree == nullptr || days <= 0 )
@@ -400,7 +400,7 @@ namespace sw
 
     int32 FarmLifeState::harvestTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag )
     {
-        FarmOrchardTreeState* const     pState = VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _listTree, spot );
+        FarmOrchardTreeState* const     pState = VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _trees, spot );
         const FarmOrchardTreeDef* const pTree  = pState != nullptr ? catalog.findOrchardTree( pState->_tree ) : nullptr;
         if ( pTree == nullptr || pState->_produceCount <= 0 )
             return 0;
@@ -419,7 +419,7 @@ namespace sw
         int32 count = 0;
         for ( const FarmLetterDef& letter : catalog.getLetters() )
         {
-            count += flags.hasFlag( letter._flag ) && VectorUtil::contains( _listReadLetter, letter._id ) == false ? 1 : 0;
+            count += flags.hasFlag( letter._flag ) && VectorUtil::contains( _readLetters, letter._id ) == false ? 1 : 0;
         }
         return count;
     }
@@ -428,13 +428,13 @@ namespace sw
     {
         for ( const FarmLetterDef& letter : catalog.getLetters() )
         {
-            const bool bUnread = flags.hasFlag( letter._flag ) && VectorUtil::contains( _listReadLetter, letter._id ) == false;
+            const bool bUnread = flags.hasFlag( letter._flag ) && VectorUtil::contains( _readLetters, letter._id ) == false;
             if ( bUnread == false )
                 continue;
             if ( bag.hasRoomFor( letter._item.key(), letter._count, letter._quality ) == false )
                 return nullopt;
             (void)bag.addItem( letter._item.key(), letter._count, letter._quality ); // 위에서 자리를 봤다
-            _listReadLetter.push_back( letter._id );
+            _readLetters.push_back( letter._id );
             return letter._id;
         }
         return nullopt;

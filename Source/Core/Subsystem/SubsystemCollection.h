@@ -37,15 +37,15 @@ namespace sw
     struct SubsystemNode
     {
         const utf8*             _pName;           ///< 이름
-        span<const utf8* const> _listDependency;  ///< 먼저 서야 하는 이름들(없으면 오류)
-        span<const utf8* const> _listDependent{}; ///< 뒤에 서야 하는 이름들(역방향 의존, 없으면 건너뛴다)
+        span<const utf8* const> _dependencies;    ///< 먼저 서야 하는 이름들(없으면 오류)
+        span<const utf8* const> _dependentList{}; ///< 뒤에 서야 하는 이름들(역방향 의존, 없으면 건너뛴다)
     };
 
     /** @brief `SubsystemCollection::computeGraph` 의 결과입니다. 인덱스는 노드 목록의 자리입니다. */
     struct SubsystemGraph
     {
-        vector<uint32>         _listOrder;      ///< 초기화 순서(위상 순서). 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다
-        vector<vector<uint32>> _listDependency; ///< 노드마다 먼저 서야 하는 노드
+        vector<uint32>         _orders;       ///< 초기화 순서(위상 순서). 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다
+        vector<vector<uint32>> _dependencies; ///< 노드마다 먼저 서야 하는 노드
     };
 
     // 칸의 타입 해시는 `Hash::computeTypeKey<T>()` 다. `T` 와 `const T` 는 해시가 달라 칸의 const 가 곧 그 해시다(`registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
@@ -80,8 +80,8 @@ namespace sw
         {
             return nullptr;
         }
-        /** @brief 이 범위(와 매단 자식)가 소유한 서브시스템 가운데 지금 초기화돼 있는 것을 초기화 순서로 @p outListSubsystem 뒤에 덧붙입니다. 상위는 보지 않습니다. 소유하지 않는 창구는 없다. */
-        virtual void collectInitializedSubsystems( vector<Subsystem*>& /*outListSubsystem*/ ) const {}
+        /** @brief 이 범위(와 매단 자식)가 소유한 서브시스템 가운데 지금 초기화돼 있는 것을 초기화 순서로 @p outSubsystems 뒤에 덧붙입니다. 상위는 보지 않습니다. 소유하지 않는 창구는 없다. */
+        virtual void collectInitializedSubsystems( vector<Subsystem*>& /*outSubsystems*/ ) const {}
         /** @brief `collectInitializedSubsystems` 순서에서 이름이 @p name 인 첫 서브시스템입니다. 목록을 만들지 않는다. 없으면 nullptr 입니다. */
         virtual Subsystem* findInitializedByName( string_view /*name*/ ) const
         {
@@ -335,8 +335,8 @@ namespace sw
             return ::sw::internal::LowLevelReportUtil::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
 
-        /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`ScopedGameFeature`)의 해제 검사가 켜기 전후를 견준다. */
-        void collectBoundTypes( vector<uint64>& outListTypeHash ) const;
+        /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outTypeHashes 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`ScopedGameFeature`)의 해제 검사가 켜기 전후를 견준다. */
+        void collectBoundTypes( vector<uint64>& outTypeHashes ) const;
 
         /**
          * @brief @p dependent 가 @p dependency 에 기댄다고 적습니다. 다음 정렬이 서브시스템이 선언한 의존(`getSubsystemDependencies`)에 이 간선을 더한다.
@@ -379,13 +379,13 @@ namespace sw
         [[nodiscard]] bool restartStopped();
 
         /** @brief 서브시스템 수입니다(추가한 수). */
-        uint32 getSubsystemCount() const { return static_cast<uint32>( _listOwned.size() ); }
+        uint32 getSubsystemCount() const { return static_cast<uint32>( _ownedList.size() ); }
         /** @brief @p index(추가한 자리)의 서브시스템입니다. `destroyAll` 뒤에는 없습니다. */
-        Subsystem& getSubsystem( uint32 index ) const { return *_listOwned[index]._pSubsystem; }
+        Subsystem& getSubsystem( uint32 index ) const { return *_ownedList[index]._pSubsystem; }
         /** @brief 의존에서 계산한 초기화 순서(자리)입니다. 종료 · 소멸은 이 역순입니다. 정렬 전이나 오류면 빕니다. */
-        const vector<uint32>& getInitializeOrder() const { return _listOrder; }
+        const vector<uint32>& getInitializeOrder() const { return _orders; }
         /** @brief 지금 초기화돼 있는 서브시스템(자리, 초기화한 순서)입니다. */
-        const vector<uint32>& getInitializedIndices() const { return _listInitialized; }
+        const vector<uint32>& getInitializedIndices() const { return _initializedList; }
         /** @brief 서브시스템 하나의 기동 또는 종료 시간입니다(시동 · 종료 요약 로그의 재료). */
         struct SubsystemTiming
         {
@@ -393,9 +393,9 @@ namespace sw
             int64       _micros; ///< 벽시계 마이크로초(기동: `initializeSubsystem`, 종료: `stopSubsystem` + `shutdownSubsystem`)
         };
         /** @brief 마지막 `initializeAll` 에서 초기화를 부른 서브시스템의 시간입니다(위상 순서). 건너뛴 것은 없습니다. */
-        const vector<SubsystemTiming>& getInitTimings() const { return _listInitTiming; }
+        const vector<SubsystemTiming>& getInitTimings() const { return _initTimings; }
         /** @brief 마지막 `shutdownAll` 에서 내린 서브시스템의 시간입니다(내린 순서). `destroyAll` 이 비우므로 그 전에 읽는다. */
-        const vector<SubsystemTiming>& getShutdownTimings() const { return _listShutdownTiming; }
+        const vector<SubsystemTiming>& getShutdownTimings() const { return _shutdownTimings; }
         /**
          * @brief 기동 · 종료 시간을 잴지 정합니다(기본은 재지 않음). 단조 시계(`MonotonicClock`)를 직접 읽는다.
          * @details 종료도 잰다. 로그 없이 오래 걸린 종료(Debug 의 자식 클라이언트가 15 초 시한에 걸렸다)가 어느 서브시스템인지 줄 하나로 보인다.
@@ -411,14 +411,14 @@ namespace sw
         const ISubsystemLocator* getParentScope() const override { return _pParent; }
         void*                    findHostModuleVisibleInScope( uint64 typeHash ) const override;
         const Subsystem*         findOwnerInScope( uint64 typeHash ) const override { return findOwner( typeHash ); }
-        void                     collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem ) const override;
+        void                     collectInitializedSubsystems( vector<Subsystem*>& outSubsystems ) const override;
         Subsystem*               findInitializedByName( string_view name ) const override;
 
         /**
          * @brief 노드 목록을 위상 정렬합니다. 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다(목록 순서는 보지 않습니다).
          * @return 정렬한 그래프. 같은 이름(`ErrorKind::AlreadyExists`) · 모르는 의존(`NotFound`, 대상 `A -> B`) · 순환(`Cycle`, 대상은 남은 이름들)이면 오류입니다.
          */
-        [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& listNode );
+        [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& nodes );
 
         /**
          * @brief 이 스레드에서 초기화 중인 서브시스템이 범위 조회 · 엔진 서브시스템 칸으로 @p target 을 얻었음을 알립니다(컬렉션의 조회가 소유한 칸을 돌려줄 때, `engine::getSubsystem` · `findSubsystem` 이 소유자가 있는 칸을 읽을 때 부른다).
@@ -523,19 +523,19 @@ namespace sw
         static void* resolveEntry( const Entry& entry );
 
     private:
-        vector<OwnedSubsystem>  _listOwned;           ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)
-        vector<uint32>          _listOrder;           ///< 초기화 순서(자리)
-        vector<vector<uint32>>  _listDependency;      ///< 자리마다 먼저 서야 하는 자리
-        vector<AddedDependency> _listAddedDependency; ///< `addDependency` 가 적은 간선(`destroyAll` 이 비운다)
-        vector<uint32>          _listInitialized;     ///< 초기화한 자리(종료가 역순으로 돈다)
-        vector<uint32>          _listStopped;         ///< `shutdownDependents` 가 내린 자리(초기화 순서)
-        vector<SubsystemTiming> _listInitTiming;      ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
-        vector<SubsystemTiming> _listShutdownTiming;  ///< `shutdownAll` 이 잰 종료 시간(`getShutdownTimings`)
-        string                  _error;               ///< 정렬 오류 · 초기화 실패
+        vector<OwnedSubsystem>  _ownedList;         ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)
+        vector<uint32>          _orders;            ///< 초기화 순서(자리)
+        vector<vector<uint32>>  _dependencies;      ///< 자리마다 먼저 서야 하는 자리
+        vector<AddedDependency> _addedDependencies; ///< `addDependency` 가 적은 간선(`destroyAll` 이 비운다)
+        vector<uint32>          _initializedList;   ///< 초기화한 자리(종료가 역순으로 돈다)
+        vector<uint32>          _stoppedList;       ///< `shutdownDependents` 가 내린 자리(초기화 순서)
+        vector<SubsystemTiming> _initTimings;       ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
+        vector<SubsystemTiming> _shutdownTimings;   ///< `shutdownAll` 이 잰 종료 시간(`getShutdownTimings`)
+        string                  _error;             ///< 정렬 오류 · 초기화 실패
         /// @brief 조회 칸(소유 · 빌림)입니다. 범위 대부분(호스트 · 모듈 · 키트)은 칸이 열 몇 개라 인라인에 든다(언리얼 `TInlineAllocator` 자리). 기동 뒤에 칸을 빌려 걸고
         ///        풀어도(시나리오 재생기) 힙 저장소가 새로 자라지 않는다. 힙이면 그 저장소가 허물어도 남는 빌린 칸과 함께 종료 누수 보고에 찍혔다.
-        small_vector<Entry, 16>  _listEntry;
-        vector<ScopedMount>      _listMounted;        ///< 매단 자식 컬렉션(매단 순서)
+        small_vector<Entry, 16>  _entryList;
+        vector<ScopedMount>      _mountedList;        ///< 매단 자식 컬렉션(매단 순서)
         const ISubsystemLocator* _pParent;            ///< 상위 범위(없으면 nullptr)
         uint8                    _bSorted        : 1; ///< 마지막 추가 뒤에 정렬했는가
         uint8                    _bTimingEnabled : 1; ///< 기동 · 종료 시간을 재는가(`setTimingEnabled`)

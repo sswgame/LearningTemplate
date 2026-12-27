@@ -308,7 +308,7 @@ namespace sw
          * @brief 파일 · 폴더들을 OS 휴지통으로 한 번에 옮깁니다(사용자가 복원할 수 있는 삭제). 쓰기 게이트가 거절하는 경로가 하나라도 있으면 아무것도 옮기지 않고 false 입니다.
          * @details 휴지통을 쓸 수 없는 곳(Linux 에서 홈을 모를 때)은 아무것도 건드리지 않고 false 입니다(`PlatformFileUtil::hasRecycleBin` 으로 먼저 묻는다). 일부만 옮겼어도 `getRemovalEpoch` 이 오릅니다.
          */
-        [[nodiscard]] static expected<void> moveToRecycleBin( const vector<AbsolutePath>& listPath );
+        [[nodiscard]] static expected<void> moveToRecycleBin( const vector<AbsolutePath>& paths );
         /** @brief 시스템 임시 디렉터리 경로를 반환합니다. 읽지 못하면 빈 경로입니다. */
         static AbsolutePath getTempFolder();
         /**
@@ -403,29 +403,29 @@ namespace sw
          *         false(목록은 모은 데까지 — 부분 목록을 전부로 믿으면 지울 것 · 구울 것을 빠뜨린다)입니다.
          * @param stopToken 협조 중단 신호입니다(`StopSource::getToken`). 올라가면 알리지 않고 멈추고 false 를 돌려줍니다 — 부른 쪽이 신호를 다시 읽고 목록을 버린다. 기본값(묶이지 않은 토큰)이면 끝까지 훑는다.
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outFilePaths, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 아래의 파일은 읽기 경로입니다(쓰는 경로로 바뀌지 않는다). */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outFilePaths, ScanDepth depth, const StopToken& stopToken = {} );
         /**
          * @brief 확장자 표(@p pFilterExtension, @p filterCount 개) 가운데 하나에 맞는 파일을 모읍니다. 표가 비면 모두입니다. 나머지는 위와 같습니다.
          * @details 열거하면서 거른다 — 모두 모은 뒤 거르면 맞지 않는 파일의 경로까지 만든다. 확장자 표는 종류 등록의 것을 넘긴다(글을 다시 적지 않는다).
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outFilePaths, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outFilePaths, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
-        [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outFolders, ScanDepth depth );
         /** @brief 읽기 경로 아래의 폴더는 읽기 경로입니다. */
-        [[nodiscard]] static bool collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFolders( const DiskPath& folder, vector<DiskPath>& outFolders, ScanDepth depth );
 
     private:
         template <typename PathType>
-        [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outFilePaths, ScanDepth depth,
                                                     const StopToken& stopToken );
         template <typename PathType>
-        [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outFolders, ScanDepth depth );
     };
 
     /**

@@ -180,8 +180,8 @@ namespace sw::editor
         UIPreviewViewModel                     _model;               ///< 상태와 명령(ImGui 없음)
         EditorPropertyGrid                     _grid;                ///< 고른 위젯의 프로퍼티 그리드
         fixed_string<constant::buffer::kMax64> _paletteFilter;       ///< 팔레트 검색어
-        vector<uint32>                         _listTreeRow;         ///< 위젯 목록에 보이는 줄 번호(그릴 때마다 채운다)
-        vector<UIRect>                         _listLayoutRect;      ///< 레이아웃 사각형(그릴 때마다 채운다)
+        vector<uint32>                         _treeRows;            ///< 위젯 목록에 보이는 줄 번호(그릴 때마다 채운다)
+        vector<UIRect>                         _layoutRects;         ///< 레이아웃 사각형(그릴 때마다 채운다)
         fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         string                                 _slotDragBaseline;    ///< 슬롯 손잡이를 끌기 시작할 때의 `_slot` 텍스트
         string                                 _slotFieldBaseline;   ///< Slot 필드 컨트롤을 끌기 시작할 때의 `_slot` 텍스트
@@ -243,8 +243,8 @@ namespace sw::editor
         , _model{ getDocumentCommandStack() }                                                                                   // 기반이 먼저 섰다 — 문서의 스택이 있다
         , _grid{}
         , _paletteFilter{}
-        , _listTreeRow{}
-        , _listLayoutRect{}
+        , _treeRows{}
+        , _layoutRects{}
         , _treeFilter{}
         , _slotDragBaseline{}
         , _slotFieldBaseline{}
@@ -271,9 +271,9 @@ namespace sw::editor
         {
             clearDocumentDirty();
             // 모델이 디스크 문서로 다시 짓기 앞(`closePreview`)이거나 핫 리로드가 다시 지은 뒤다. 핫 리로드가 읽은 뒤의 바깥 쓰기는 감시가 다시 알려 트리를 또 짓고 여기로 다시 온다.
-            vector<DiskPath> listPath;
-            collectFilesToSave( listPath );
-            for ( const DiskPath& path : listPath )
+            vector<DiskPath> paths;
+            collectFilesToSave( paths );
+            for ( const DiskPath& path : paths )
             {
                 getAssetWriter().acceptRead( AssetReadBaseline{ path } );
             }
@@ -325,10 +325,10 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewLanguage" ) );
         if ( combo.isOpen() == false )
             return;
-        const vector<string>& listLanguage = _model.getLanguageChoices();
-        for ( uint32 index = 0; index < listLanguage.size(); ++index )
+        const vector<string>& languages = _model.getLanguageChoices();
+        for ( uint32 index = 0; index < languages.size(); ++index )
         {
-            const string& code  = listLanguage[index];
+            const string& code  = languages[index];
             string        label = code.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : code;
             if ( UIPreviewLogic::isPseudoLanguage( code ) )
                 label = SW_LOCKEYFORMAT( "EditorUIPreview", "PseudoLanguage", TextArgumentList().addText( "code", code ) );
@@ -357,10 +357,10 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
             if ( combo.isOpen() )
             {
-                const vector<UIResolutionPreset>& listResolution = _model.getResolutionTable()._listResolution;
-                for ( uint32 index = 0; index < static_cast<uint32>( listResolution.size() ); ++index )
+                const vector<UIResolutionPreset>& resolutions = _model.getResolutionTable()._resolutions;
+                for ( uint32 index = 0; index < static_cast<uint32>( resolutions.size() ); ++index )
                 {
-                    if ( EditorWidgets::drawSelectable( { listResolution[index]._name.c_str(), index == _model.getResolutionIndex() } ) )
+                    if ( EditorWidgets::drawSelectable( { resolutions[index]._name.c_str(), index == _model.getResolutionIndex() } ) )
                         _model.setResolutionIndex( index );
                 }
             }
@@ -375,9 +375,9 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() } ) )
                     _model.setTheme( hashed_string{} );
-                vector<hashed_string> listThemeName; // 콤보를 연 동안만 모은다
-                UIPreviewViewModel::collectThemeNames( listThemeName );
-                for ( const hashed_string& themeName : listThemeName )
+                vector<hashed_string> themeNames; // 콤보를 연 동안만 모은다
+                UIPreviewViewModel::collectThemeNames( themeNames );
+                for ( const hashed_string& themeName : themeNames )
                 {
                     if ( EditorWidgets::drawSelectable( { themeName.c_str(), themeName == chosenTheme } ) )
                         _model.setTheme( themeName );
@@ -423,13 +423,13 @@ namespace sw::editor
             ImGuiDir              _dir;
             UINavigationDirection _direction;
         };
-        static constexpr NavigationButton kArrNavigation[] = {
+        static constexpr NavigationButton kNavigations[] = {
             {   "up",    ImGuiDir_Up,    UINavigationDirection::Up},
             { "down",  ImGuiDir_Down,  UINavigationDirection::Down},
             { "left",  ImGuiDir_Left,  UINavigationDirection::Left},
             {"right", ImGuiDir_Right, UINavigationDirection::Right},
         };
-        for ( const NavigationButton& button : kArrNavigation )
+        for ( const NavigationButton& button : kNavigations )
         {
             StringBuilder<constant::buffer::kMax32> id;
             id.appendFormat( "##uipreviewnav%#", button._pMark );
@@ -447,9 +447,9 @@ namespace sw::editor
 
     void UIPreviewPanel::drawAnimationBar( UIScreen& screen )
     {
-        UIAnimationPlayer&         player        = screen.getAnimationPlayer();
-        const vector<UIAnimation>& listAnimation = player.getAnimations();
-        if ( listAnimation.empty() )
+        UIAnimationPlayer&         player     = screen.getAnimationPlayer();
+        const vector<UIAnimation>& animations = player.getAnimations();
+        if ( animations.empty() )
         {
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorUIPreview", "NoAnimations" ) );
@@ -464,7 +464,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "DocumentAnimationToPreviewThePreviewNever" ) );
             if ( combo.isOpen() )
             {
-                for ( const UIAnimation& animation : listAnimation )
+                for ( const UIAnimation& animation : animations )
                 {
                     if ( EditorWidgets::drawSelectable( { animation._name.c_str(), animation._name == chosen } ) )
                         _model.chooseAnimation( player, animation._name );
@@ -555,11 +555,11 @@ namespace sw::editor
             int32       _delta;
             const utf8* _pTip;
         };
-        const MoveButton arrMove[] = {
+        const MoveButton moves[] = {
             {  "moveup",   ImGuiDir_Up, -1, SW_LOCKEY( "EditorUIPreview", "MoveEarlierTip" )},
             {"movedown", ImGuiDir_Down,  1, SW_LOCKEY( "EditorUIPreview",   "MoveLaterTip" )},
         };
-        for ( const MoveButton& button : arrMove )
+        for ( const MoveButton& button : moves )
         {
             ImGui::SameLine();
             {
@@ -618,14 +618,14 @@ namespace sw::editor
             UIPreviewSlotHandle _handle;
             const utf8*         _pMark;
         };
-        static constexpr HandleRow kArrHandle[] = {
+        static constexpr HandleRow kHandles[] = {
             {  UIPreviewSlotHandle::Move,   "move"},
             {  UIPreviewSlotHandle::Left,   "left"},
             {   UIPreviewSlotHandle::Top,    "top"},
             { UIPreviewSlotHandle::Right,  "right"},
             {UIPreviewSlotHandle::Bottom, "bottom"},
         };
-        for ( const HandleRow& row : kArrHandle )
+        for ( const HandleRow& row : kHandles )
         {
             const float2 center = UIPreviewLogic::getSlotHandleCenter( row._handle, box );
             const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
@@ -857,22 +857,22 @@ namespace sw::editor
 
     void UIPreviewPanel::drawWidgetList( UIScreen& screen )
     {
-        const vector<UIPreviewWidgetRow>& listRow = _model.getWidgetRows( screen.getTree() );
+        const vector<UIPreviewWidgetRow>& rows = _model.getWidgetRows( screen.getTree() );
         const EditorListFilter            filter{ _treeFilter.c_str() };
-        UIPreviewLogic::filterWidgetRows( listRow, filter, _listTreeRow );
-        (void)EditorWidgets::drawFilterBar( "##uipreviewtreefilter", _treeFilter, nullptr, static_cast<uint32>( _listTreeRow.size() ), static_cast<uint32>( listRow.size() ), nullptr, "uipreview.tree.filter" );
-        if ( _listTreeRow.empty() )
+        UIPreviewLogic::filterWidgetRows( rows, filter, _treeRows );
+        (void)EditorWidgets::drawFilterBar( "##uipreviewtreefilter", _treeFilter, nullptr, static_cast<uint32>( _treeRows.size() ), static_cast<uint32>( rows.size() ), nullptr, "uipreview.tree.filter" );
+        if ( _treeRows.empty() )
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
         // 팔레트를 끄는 중일 때만 줄마다 놓을 자리를 연다 — 끌지 않는 프레임에 줄마다 위젯 찾기 · 페이로드 보기를 하지 않는다.
         string            draggedType;
         const bool        bPaletteDragging = peekPaletteType( draggedType );
-        EditorVirtualList list( static_cast<int32>( _listTreeRow.size() ) ); // 위젯 수만큼 줄이 늘어도 보이는 줄만 그린다
+        EditorVirtualList list( static_cast<int32>( _treeRows.size() ) ); // 위젯 수만큼 줄이 늘어도 보이는 줄만 그린다
         while ( list.step() )
         {
             for ( int32 position = list.getBegin(); position < list.getEnd(); ++position )
             {
-                const uint32              ordinal = _listTreeRow[static_cast<size_t>( position )];
-                const UIPreviewWidgetRow& row     = listRow[ordinal];
+                const uint32              ordinal = _treeRows[static_cast<size_t>( position )];
+                const UIPreviewWidgetRow& row     = rows[ordinal];
                 const ScopedEditorID      idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
                 const ScopedEditorChrome  indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
                 if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
@@ -912,16 +912,16 @@ namespace sw::editor
     void UIPreviewPanel::feedPointer( UIScreen& screen, const float2& drawSize, const float2& origin, bool bHovered )
     {
         // 에디터 포인터를 UI 단위로 옮겨 모델에 넘긴다 — 모델은 에디터 입력을 모른다. 버튼 순서는 `UIPreviewPointerInput` 의 것(왼쪽 · 오른쪽 · 가운데)이다.
-        static constexpr EditorMouseButton kArrButton[UIPreviewPointerInput::kButtonCount] = { EditorMouseButton::Left, EditorMouseButton::Right, EditorMouseButton::Middle };
-        const EditorPointerState           pointer                                         = EditorInputGUI::getPointerState();
+        static constexpr EditorMouseButton kButtons[UIPreviewPointerInput::kButtonCount] = { EditorMouseButton::Left, EditorMouseButton::Right, EditorMouseButton::Middle };
+        const EditorPointerState           pointer                                       = EditorInputGUI::getPointerState();
         UIPreviewPointerInput              input{};
         input._position = UIPreviewLogic::mapImageToUI( float2{ pointer._position._x - origin._x, pointer._position._y - origin._y }, drawSize, _model.getViewport() );
         input._wheel    = pointer._wheel;
         input._bHovered = bHovered;
         for ( uint32 buttonIndex = 0; buttonIndex < UIPreviewPointerInput::kButtonCount; ++buttonIndex )
         {
-            input._arrPressed[buttonIndex]  = pointer.wasPressed( kArrButton[buttonIndex] );
-            input._arrReleased[buttonIndex] = pointer.wasReleased( kArrButton[buttonIndex] );
+            input._pressedArray[buttonIndex]  = pointer.wasPressed( kButtons[buttonIndex] );
+            input._releasedArray[buttonIndex] = pointer.wasReleased( kButtons[buttonIndex] );
         }
         _model.feedPointer( screen, input );
     }
@@ -986,8 +986,8 @@ namespace sw::editor
         };
         if ( _bShowLayout == SW_TRUE )
         {
-            UIPreviewLogic::collectVisibleBounds( screen.getTree(), _listLayoutRect );
-            for ( const UIRect& bounds : _listLayoutRect )
+            UIPreviewLogic::collectVisibleBounds( screen.getTree(), _layoutRects );
+            for ( const UIRect& bounds : _layoutRects )
             {
                 drawBox( UIPreviewLogic::mapUIToImage( bounds, drawSize, viewport ), EditorColorUtil::toImU32( getLayoutColor() ), 1.0f );
             }

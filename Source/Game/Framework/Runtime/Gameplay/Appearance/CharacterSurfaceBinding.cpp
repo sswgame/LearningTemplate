@@ -50,85 +50,85 @@ namespace sw
         releaseTextures();
     }
 
-    void CharacterSurfaceBinding::populateParameterNames( const vector<SurfaceChannelDef>& listChannel, uint32 regionCount, uint32 chunkCount )
+    void CharacterSurfaceBinding::populateParameterNames( const vector<SurfaceChannelDef>& channels, uint32 regionCount, uint32 chunkCount )
     {
-        bool bSameChannels = _listChannelSource.size() == listChannel.size();
-        for ( size_t channelIndex = 0; bSameChannels && channelIndex < listChannel.size(); ++channelIndex )
+        bool bSameChannels = _channelSources.size() == channels.size();
+        for ( size_t channelIndex = 0; bSameChannels && channelIndex < channels.size(); ++channelIndex )
         {
-            bSameChannels = _listChannelSource[channelIndex] == listChannel[channelIndex]._name;
+            bSameChannels = _channelSources[channelIndex] == channels[channelIndex]._name;
         }
         if ( bSameChannels == false )
         {
-            _listChannelSource.clear();
-            _listChannelName.clear();
-            for ( const SurfaceChannelDef& channel : listChannel )
+            _channelSources.clear();
+            _channelNames.clear();
+            for ( const SurfaceChannelDef& channel : channels )
             {
-                _listChannelSource.push_back( channel._name );
-                _listChannelName.push_back( SurfaceParameterNames::makeChannel( channel._name ) );
+                _channelSources.push_back( channel._name );
+                _channelNames.push_back( SurfaceParameterNames::makeChannel( channel._name ) );
             }
         }
-        if ( _regionChunkCount == chunkCount && _listRegionName.size() == static_cast<size_t>( regionCount ) * chunkCount )
+        if ( _regionChunkCount == chunkCount && _regionNames.size() == static_cast<size_t>( regionCount ) * chunkCount )
             return;
         _regionChunkCount = chunkCount;
-        _listRegionName.clear();
+        _regionNames.clear();
         for ( uint32 region = 0; region < regionCount; ++region )
         {
             for ( uint32 chunk = 0; chunk < chunkCount; ++chunk )
             {
-                _listRegionName.push_back( SurfaceParameterNames::makeRegion( region, chunk ) );
+                _regionNames.push_back( SurfaceParameterNames::makeRegion( region, chunk ) );
             }
         }
     }
 
     void CharacterSurfaceBinding::applyValues( const CharacterSurfaceState& state, MaterialInstance& instance )
     {
-        const vector<SurfaceChannelDef>& listChannel  = state.getChannels();
-        const uint32                     channelCount = static_cast<uint32>( listChannel.size() );
+        const vector<SurfaceChannelDef>& channels     = state.getChannels();
+        const uint32                     channelCount = static_cast<uint32>( channels.size() );
         const uint32                     chunkCount   = ( channelCount + SurfaceParameterNames::kChannelsPerVector - 1 ) / SurfaceParameterNames::kChannelsPerVector;
-        populateParameterNames( listChannel, state.getRegionCount(), chunkCount );
-        vector<float32>& listValue = _listValueScratch;
+        populateParameterNames( channels, state.getRegionCount(), chunkCount );
+        vector<float32>& values = _valueScratchList;
         for ( uint32 region = 0; region < state.getRegionCount(); ++region )
         {
-            state.getRegionParameters( region, listValue );
+            state.getRegionParameters( region, values );
             // 영역 벡터는 채널 순서로 네 개씩 묶는다.
             for ( uint32 chunk = 0; chunk < chunkCount; ++chunk )
             {
-                float32 arrComponent[SurfaceParameterNames::kChannelsPerVector] = {};
+                float32 components[SurfaceParameterNames::kChannelsPerVector] = {};
                 for ( uint32 lane = 0; lane < SurfaceParameterNames::kChannelsPerVector; ++lane )
                 {
                     const uint32 channelIndex = chunk * SurfaceParameterNames::kChannelsPerVector + lane;
-                    arrComponent[lane]        = channelIndex < channelCount ? listValue[channelIndex] : 0.0f;
+                    components[lane]          = channelIndex < channelCount ? values[channelIndex] : 0.0f;
                 }
-                instance.setVectorParameter( _listRegionName[static_cast<size_t>( region ) * chunkCount + chunk], float4{ arrComponent[0], arrComponent[1], arrComponent[2], arrComponent[3] } );
+                instance.setVectorParameter( _regionNames[static_cast<size_t>( region ) * chunkCount + chunk], float4{ components[0], components[1], components[2], components[3] } );
             }
         }
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
             // 도장만 있는 값(영역 없이 칠한 탄착 · 체액)도 셰이더의 문이 열리게 마스크 최댓값까지 센다
-            instance.setScalarParameter( _listChannelName[channelIndex], state.computeMaxValue( listChannel[channelIndex]._name ) );
+            instance.setScalarParameter( _channelNames[channelIndex], state.computeMaxValue( channels[channelIndex]._name ) );
         }
     }
 
-    void CharacterSurfaceBinding::makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
-                                                  vector<uint8>& outListPixel )
+    void CharacterSurfaceBinding::makeMaskPixels( const MaskSlot ( &slots )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
+                                                  vector<uint8>& outPixels )
     {
         constexpr uint32 kSlotCount = SurfaceChannelDef::kMaskSlotsPerTexture;
         const size_t     width      = static_cast<size_t>( rectMax._x - rectMin._x );
         const size_t     height     = static_cast<size_t>( rectMax._y - rectMin._y );
-        outListPixel.assign( width * height * kSlotCount, 0 );
+        outPixels.assign( width * height * kSlotCount, 0 );
         for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
-            if ( arrSlot[slot]._pMask == nullptr || arrSlot[slot]._maxValue <= 0.0f )
+            if ( slots[slot]._pMask == nullptr || slots[slot]._maxValue <= 0.0f )
                 continue;
-            const vector<float32>& listTexel  = arrSlot[slot]._pMask->getTexels();
-            const float32          inverseMax = 1.0f / arrSlot[slot]._maxValue;
+            const vector<float32>& texels     = slots[slot]._pMask->getTexels();
+            const float32          inverseMax = 1.0f / slots[slot]._maxValue;
             for ( size_t row = 0; row < height; ++row )
             {
                 const size_t texelStart = ( static_cast<size_t>( rectMin._y ) + row ) * resolution + static_cast<size_t>( rectMin._x );
                 for ( size_t column = 0; column < width; ++column )
                 {
-                    const float32 painted                                      = listTexel.empty() ? 0.0f : listTexel[texelStart + column];
-                    outListPixel[( row * width + column ) * kSlotCount + slot] = unorm8::fromFloat( MathUtil::max( painted, arrSlot[slot]._floor ) * inverseMax ).getRaw();
+                    const float32 painted                                   = texels.empty() ? 0.0f : texels[texelStart + column];
+                    outPixels[( row * width + column ) * kSlotCount + slot] = unorm8::fromFloat( MathUtil::max( painted, slots[slot]._floor ) * inverseMax ).getRaw();
                 }
             }
         }
@@ -139,10 +139,10 @@ namespace sw
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
-        vector<uint8> listPixel;
+        vector<uint8> pixels;
         for ( uint32 pack = 0; pack < SurfaceChannelDef::kMaskTextureCount; ++pack )
         {
-            MaskSlot arrSlot[SurfaceChannelDef::kMaskSlotsPerTexture];
+            MaskSlot slots[SurfaceChannelDef::kMaskSlotsPerTexture];
             uint32   resolution = 0;
             uint64   revision   = 0;
             int2     paintedMin{};
@@ -153,7 +153,7 @@ namespace sw
                 const SurfaceMask* pMask = state.findMask( part, channel._name );
                 if ( pMask == nullptr || channel._maskSlot / SurfaceChannelDef::kMaskSlotsPerTexture != pack )
                     continue;
-                MaskSlot& slot = arrSlot[channel._maskSlot % SurfaceChannelDef::kMaskSlotsPerTexture];
+                MaskSlot& slot = slots[channel._maskSlot % SurfaceChannelDef::kMaskSlotsPerTexture];
                 slot           = MaskSlot{ pMask, channel._maxValue, state.computeFloorValue( channel._name ) };
                 resolution     = pMask->getResolution();
                 revision += pMask->getRevision();
@@ -169,7 +169,7 @@ namespace sw
             if ( resolution == 0 )
                 continue;
             MaskTexture* pEntry = nullptr;
-            for ( MaskTexture& known : _listMaskTexture )
+            for ( MaskTexture& known : _maskTextures )
             {
                 if ( known._part == part && known._pack == pack )
                     pEntry = &known;
@@ -187,24 +187,24 @@ namespace sw
                 created._revision  = revision;
                 for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
                 {
-                    created._arrFloor[slot] = arrSlot[slot]._floor;
+                    created._floors[slot] = slots[slot]._floor;
                 }
-                makeMaskPixels( arrSlot, resolution, int2{}, int2{ size, size }, listPixel );
-                if ( pCache->createCPUTexture( created._path, resolution, resolution, listPixel ) == false )
+                makeMaskPixels( slots, resolution, int2{}, int2{ size, size }, pixels );
+                if ( pCache->createCPUTexture( created._path, resolution, resolution, pixels ) == false )
                 {
                     SW_LOG_ERROR_ID( "CharacterSurfaceBinding.SurfaceMaskTextureCould", "Surface mask texture '%#' could not be created (the path is taken or the size is wrong)", created._path.c_str() );
                     continue;
                 }
-                _listMaskTexture.push_back( std::move( created ) );
-                pEntry = &_listMaskTexture.back();
+                _maskTextures.push_back( std::move( created ) );
+                pEntry = &_maskTextures.back();
             }
             else
             {
                 bool bFloorChanged = false;
                 for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
                 {
-                    bFloorChanged           = bFloorChanged || pEntry->_arrFloor[slot] != arrSlot[slot]._floor;
-                    pEntry->_arrFloor[slot] = arrSlot[slot]._floor;
+                    bFloorChanged         = bFloorChanged || pEntry->_floors[slot] != slots[slot]._floor;
+                    pEntry->_floors[slot] = slots[slot]._floor;
                 }
                 if ( bFloorChanged || pEntry->_revision != revision )
                 {
@@ -213,9 +213,9 @@ namespace sw
                     const int2 rectMax = bFloorChanged ? int2{ size, size } : paintedMax;
                     if ( rectMax._x > rectMin._x && rectMax._y > rectMin._y )
                     {
-                        makeMaskPixels( arrSlot, resolution, rectMin, rectMax, listPixel );
+                        makeMaskPixels( slots, resolution, rectMin, rectMax, pixels );
                         pCache->requestRegionUpdate( pEntry->_path, static_cast<uint32>( rectMin._x ), static_cast<uint32>( rectMin._y ), static_cast<uint32>( rectMax._x - rectMin._x ),
-                                                     static_cast<uint32>( rectMax._y - rectMin._y ), listPixel );
+                                                     static_cast<uint32>( rectMax._y - rectMin._y ), pixels );
                     }
                     pEntry->_revision = revision;
                 }
@@ -229,11 +229,11 @@ namespace sw
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
         if ( pCache != nullptr )
         {
-            for ( const MaskTexture& texture : _listMaskTexture )
+            for ( const MaskTexture& texture : _maskTextures )
             {
                 pCache->releaseCPUTexture( texture._path );
             }
         }
-        _listMaskTexture.clear();
+        _maskTextures.clear();
     }
 } // namespace sw

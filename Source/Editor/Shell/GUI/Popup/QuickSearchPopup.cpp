@@ -88,10 +88,10 @@ namespace sw::editor
                 inoutWidest = MathUtil::max( inoutWidest, ImGui::CalcTextSize( badge.c_str() ).x );
             }
 
-            static void measureWidestBadge( const vector<EditorSearchItem>& listItem, float32& inoutWidest )
+            static void measureWidestBadge( const vector<EditorSearchItem>& items, float32& inoutWidest )
             {
                 const string* pMeasuredCategory{ nullptr };
-                for ( const EditorSearchItem& item : listItem )
+                for ( const EditorSearchItem& item : items )
                 {
                     if ( pMeasuredCategory != nullptr && *pMeasuredCategory == item._category )
                         continue;
@@ -150,14 +150,14 @@ namespace sw::editor
              * @return 줄을 눌렀으면 true 입니다(그 줄을 고른다).
              */
             template <typename TMakeLayout, typename TDrawRow>
-            static bool drawResultList( const EditorSectionDesc& resultsDesc, const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, ListSelection& inoutSelection,
+            static bool drawResultList( const EditorSectionDesc& resultsDesc, const vector<const EditorSearchItem*>& filteredList, bool bIndexOutstanding, ListSelection& inoutSelection,
                                         EditorListScrollFollow& inoutScrollFollow, TMakeLayout&& makeLayout, TDrawRow&& drawRow )
             {
                 bool bClicked = false;
                 if ( const ScopedEditorChild results = EditorChrome::beginSection( resultsDesc ) )
                 {
                     const auto        layout = makeLayout();                                    // 줄마다 ImGui 크기 질의 · 글 폭 재기를 되풀이하지 않는다
-                    EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 후보 전부(에셋 수천)에서 보이는 줄만 그린다
+                    EditorVirtualList virtualList( static_cast<int32>( filteredList.size() ) ); // 후보 전부(에셋 수천)에서 보이는 줄만 그린다
                     virtualList.includeItemByIndex( inoutSelection.get() );                     // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다(Enter 가 그 줄을 실행한다)
                     while ( virtualList.step() )
                     {
@@ -165,7 +165,7 @@ namespace sw::editor
                         {
                             const bool           bSelected = inoutSelection.isSelected( itemIndex );
                             const ScopedEditorID idScope( itemIndex );
-                            if ( drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected, layout ) )
+                            if ( drawRow( *filteredList[static_cast<size_t>( itemIndex )], bSelected, layout ) )
                             {
                                 inoutSelection.select( itemIndex );
                                 bClicked = true;
@@ -174,7 +174,7 @@ namespace sw::editor
                                 ImGui::SetScrollHereY( 0.5f );
                         }
                     }
-                    if ( listFiltered.empty() )
+                    if ( filteredList.empty() )
                         EditorWidgets::drawEmptyHint( bIndexOutstanding ? SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) : SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
                 }
                 return bClicked;
@@ -196,13 +196,13 @@ namespace sw::editor
     SW_AUTOMATION_BLOCKER( quickLauncherIndexing, "QuickSearchIndexing", &QuickSearchPopupInternal::getIndexingReadiness, Clock );
 
     QuickSearchPopup::QuickSearchPopup()
-        : _listItem{}
-        , _listTailItem{}
+        : _itemList{}
+        , _tailItems{}
         , _fileIndexJob{}
         , _searchBuffer{}
         , _selectedIndex{}
         , _scrollFollow{}
-        , _listFiltered{}
+        , _filteredList{}
         , _filteredPattern{}
         , _itemGeneration{ 1 }
         , _filteredGeneration{ 0 }
@@ -267,20 +267,20 @@ namespace sw::editor
     void QuickSearchPopup::rebuildIndex()
     {
         // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창. Command Palette: 명령 → 창 → 씬 오브젝트 → 에셋.
-        _listItem.clear();
-        _listTailItem.clear();
+        _itemList.clear();
+        _tailItems.clear();
         ++_itemGeneration;
         if ( _mode == QuickSearchMode::QuickOpen )
         {
-            EditorSearchItem::appendGameObjects( _listItem );
-            EditorSearchItem::appendCommands( _listTailItem );
-            EditorSearchItem::appendPanels( _listTailItem );
+            EditorSearchItem::appendGameObjects( _itemList );
+            EditorSearchItem::appendCommands( _tailItems );
+            EditorSearchItem::appendPanels( _tailItems );
         }
         else
         {
-            EditorSearchItem::appendCommands( _listItem );
-            EditorSearchItem::appendPanels( _listItem );
-            EditorSearchItem::appendGameObjects( _listItem );
+            EditorSearchItem::appendCommands( _itemList );
+            EditorSearchItem::appendPanels( _itemList );
+            EditorSearchItem::appendGameObjects( _itemList );
         }
         _badgeFontSize = 0.0f;
         _fileIndexJob.request();
@@ -288,11 +288,11 @@ namespace sw::editor
 
     void QuickSearchPopup::pollFileIndex()
     {
-        vector<EditorAssetIndexEntry> listFileEntry;
-        if ( _fileIndexJob.take( listFileEntry ) != EditorJobPoll::Ready )
+        vector<EditorAssetIndexEntry> fileEntries;
+        if ( _fileIndexJob.take( fileEntries ) != EditorJobPoll::Ready )
             return;
-        EditorSearchItem::appendAssets( listFileEntry, _listItem ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
-        ++_itemGeneration;                                          // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
+        EditorSearchItem::appendAssets( fileEntries, _itemList ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
+        ++_itemGeneration;                                        // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
     }
 
     float32 QuickSearchPopup::getWidestBadgeWidth()
@@ -301,26 +301,26 @@ namespace sw::editor
         if ( _badgeFontSize == fontSize )
             return _widestBadgeWidth;
         _badgeFontSize    = fontSize;
-        _widestBadgeWidth = measureBadgeColumn( _listItem, _listTailItem );
+        _widestBadgeWidth = measureBadgeColumn( _itemList, _tailItems );
         return _widestBadgeWidth;
     }
 
-    float32 QuickSearchPopup::measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem )
+    float32 QuickSearchPopup::measureBadgeColumn( const vector<EditorSearchItem>& items, const vector<EditorSearchItem>& tailItems )
     {
         float32 widest = 0.0f;
-        QuickSearchPopupInternal::measureWidestBadge( listItem, widest );
-        QuickSearchPopupInternal::measureWidestBadge( listTailItem, widest );
+        QuickSearchPopupInternal::measureWidestBadge( items, widest );
+        QuickSearchPopupInternal::measureWidestBadge( tailItems, widest );
         QuickSearchPopupInternal::measureAssetKindBadges( widest );
         return widest;
     }
 
-    bool QuickSearchPopup::drawResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding )
+    bool QuickSearchPopup::drawResults( const vector<const EditorSearchItem*>& filteredList, bool bIndexOutstanding )
     {
         using Internal = QuickSearchPopupInternal;
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID = "##qlResults";
         return Internal::drawResultList(
-            resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
+            resultsDesc, filteredList, bIndexOutstanding, _selectedIndex, _scrollFollow,
             [this]
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
@@ -331,13 +331,13 @@ namespace sw::editor
         { return Internal::drawRow( item, bSelected, layout ); } );
     }
 
-    bool QuickSearchPopup::drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
+    bool QuickSearchPopup::drawPaletteResults( const vector<const EditorSearchItem*>& filteredList, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
     {
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID   = "##PaletteResults";
         resultsDesc._flags = editor::EditorSectionFlags::Border;
         return QuickSearchPopupInternal::drawResultList(
-            resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
+            resultsDesc, filteredList, bIndexOutstanding, _selectedIndex, _scrollFollow,
             [overlayWidth]
         { return overlayWidth - QuickSearchPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x; },
             [bEnterPressed]( const EditorSearchItem& item, bool bSelected, float32 detailX )
@@ -393,7 +393,7 @@ namespace sw::editor
         bool                                   bVisible      = false;
         bool                                   bExecute      = false;
         int32                                  filteredCount = 0;
-        const vector<const EditorSearchItem*>& listFiltered  = _listFiltered;
+        const vector<const EditorSearchItem*>& filteredList  = _filteredList;
         if ( const ScopedEditorChrome overlay = EditorChrome::beginSearchOverlay( overlayDesc ) )
         {
             bVisible = true;
@@ -409,24 +409,24 @@ namespace sw::editor
             if ( bStale )
             {
                 if ( bWithTail )
-                    EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), _listFiltered );
+                    EditorSearchItem::filter( { &_itemList, &_tailItems }, _searchBuffer.view(), _filteredList );
                 else
-                    EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), _listFiltered );
+                    EditorSearchItem::filter( { &_itemList }, _searchBuffer.view(), _filteredList );
                 _filteredPattern    = _searchBuffer.toString();
                 _filteredGeneration = _itemGeneration;
                 _bFilteredWithTail  = bWithTail ? SW_TRUE : SW_FALSE;
                 _scrollFollow.reset(); // 목록이 바뀌었다 — 휠로 내려 둔 자리에서 고른 줄(Enter 가 열 줄)이 안 보일 수 있다
             }
 
-            filteredCount            = static_cast<int32>( listFiltered.size() );
+            filteredCount            = static_cast<int32>( filteredList.size() );
             const bool bEnterPressed = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, bQuickOpen == false );
 
             ImGui::Separator();
 
             if ( bQuickOpen )
-                bExecute = drawResults( listFiltered, bIndexOutstanding ) || bEnterPressed;
+                bExecute = drawResults( filteredList, bIndexOutstanding ) || bEnterPressed;
             else
-                bExecute = drawPaletteResults( listFiltered, bIndexOutstanding, bEnterPressed, EditorChrome::resolveTextExtent( overlayDesc._size )._x );
+                bExecute = drawPaletteResults( filteredList, bIndexOutstanding, bEnterPressed, EditorChrome::resolveTextExtent( overlayDesc._size )._x );
         }
         if ( bVisible == false )
         {
@@ -438,7 +438,7 @@ namespace sw::editor
         const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && _selectedIndex.isActiveInRange( static_cast<size_t>( filteredCount ) );
         if ( bExecuteSelectedItem )
         {
-            const EditorSearchItem* pTarget = listFiltered[static_cast<size_t>( _selectedIndex.get() )];
+            const EditorSearchItem* pTarget = filteredList[static_cast<size_t>( _selectedIndex.get() )];
             if ( pTarget != nullptr )
             {
                 const EditorSearchItem item = *pTarget; // 실행이 목록을 다시 만들 수 있다 — 사본으로 부른다

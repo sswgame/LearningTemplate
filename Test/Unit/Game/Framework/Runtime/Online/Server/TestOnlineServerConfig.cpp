@@ -45,25 +45,25 @@ namespace
 SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 {
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30, "_serverKind": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_trustedProxies": [], "_seatReservation": 30, "_serverKind": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
 "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_mapKit": { "testkit": { "_port": 7777, "_bDebug": true, "_listMode": [ "duel", "squad" ] } } })",
+"_kitMap": { "testkit": { "_port": 7777, "_bDebug": true, "_modes": [ "duel", "squad" ] } } })",
                                                                                  "inline" ) );
     const sw::OnlineServerConfig* pConfig = manager.getConfig<sw::OnlineServerConfig>();
-    SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_mapKit.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_kitMap.size() );
     sw::OnlineConfigTestKitConfig kitConfig;
     {
-        const sw::expected<void> result = makeEntry( pConfig->_mapKit.at( sw::string( "testkit" ) ).c_str() ).readSettings( kitConfig );
+        const sw::expected<void> result = makeEntry( pConfig->_kitMap.at( sw::string( "testkit" ) ).c_str() ).readSettings( kitConfig );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? sw::string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( 7777, kitConfig._port );
     SW_EXPECT_TRUE( kitConfig._bDebug );
-    SW_REQUIRE_EQUAL( size_t( 2 ), kitConfig._listMode.size() );
-    SW_EXPECT_EQUAL( sw::string( "squad" ), kitConfig._listMode[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), kitConfig._modes.size() );
+    SW_EXPECT_EQUAL( sw::string( "squad" ), kitConfig._modes[1] );
     SW_EXPECT_EQUAL( 42, kitConfig._untouched );
     SW_EXPECT_EQUAL( 365, pConfig->_auditRetention._expireAfterDays ); // 기반 표 TTL 은 구조체 칸으로 읽는다
     SW_EXPECT_EQUAL( 5000, pConfig->_auditRetention._maxDeletePerSweep );
@@ -81,7 +81,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     const auto loadsWithout = []( sw::string_view fieldText )
     {
-        sw::string   text     = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": {} })" );
+        sw::string   text     = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_kitMap": {} })" );
         const size_t position = text.find( fieldText );
         SW_EXPECT_TRUE( position != sw::string::npos );
         if ( position == sw::string::npos )
@@ -213,10 +213,10 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryRejectsDuplicateName )
 SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
 {
     const sw::AbsolutePath       directory = sw::ProcessRoots::get()._project.join( "Config/Server/Online" );
-    sw::vector<sw::AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( directory, ".json", listFile, sw::ScanDepth::TopOnly ) );
+    sw::vector<sw::AbsolutePath> files;
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( directory, ".json", files, sw::ScanDepth::TopOnly ) );
     int32 pairCount = 0;
-    for ( const sw::AbsolutePath& filePath : listFile )
+    for ( const sw::AbsolutePath& filePath : files )
     {
         if ( filePath.str().find( ".online.json" ) != sw::string::npos )
             continue;
@@ -228,19 +228,19 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         // 비밀값은 환경 변수로만 온다 — 값이 아니라 설정의 짝이 맞는지 보는 테스트라 빈칸을 가짜 값으로 채운다.
         const sw::ServerConfig& serverConfig = *manager.getConfig<sw::ServerConfig>();
         SW_EXPECT_TRUE_MSG( serverConfig._bOnlineServices, filePath.c_str() ); // 짝이 있는 서버 설정은 온라인을 켠다(끄면 서버가 기동을 멈춘다)
-        sw::vector<sw::string> listSecretName;
-        const auto             addSecret = [&listSecretName]( const sw::string& name )
+        sw::vector<sw::string> secretNames;
+        const auto             addSecret = [&secretNames]( const sw::string& name )
         {
             sw::string ignoredValue;
             const bool bSecretSet = name.empty() == false && sw::Process::tryReadEnvironment( name, ignoredValue ) == false && sw::Process::trySetEnvironment( name, "test-secret" );
             if ( bSecretSet )
-                listSecretName.push_back( name );
+                secretNames.push_back( name );
         };
-        for ( const auto& store : serverConfig._mapStore )
+        for ( const auto& store : serverConfig._storeMap )
         {
             addSecret( store.second._secretEnvironment );
         }
-        for ( const auto& cache : serverConfig._mapCache )
+        for ( const auto& cache : serverConfig._cacheMap )
         {
             addSecret( cache.second._secretEnvironment );
         }
@@ -249,7 +249,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
             const sw::expected<void> result = sw::OnlineServerRuntime::resolveStores( *manager.getConfig<sw::ServerConfig>(), onlineConfig, settings );
             SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? sw::string_view{} : result.error().message() );
         }
-        for ( const sw::string& name : listSecretName )
+        for ( const sw::string& name : secretNames )
         {
             (void)sw::Process::tryUnsetEnvironment( name );
         }
@@ -263,8 +263,8 @@ namespace
     /** @brief @p config 의 키트 @p pKit 설정 글을 JSON 으로 읽습니다. 없거나 JSON 이 아니면 테스트가 진다. */
     bool parseKitSettings( const sw::OnlineServerConfig& config, const utf8* pKit, sw::JSONDocument& outDocument )
     {
-        const auto iter = config._mapKit.find( sw::string( pKit ) );
-        return iter != config._mapKit.end() && outDocument.parse( iter->second, pKit ) && outDocument.getRoot().isObject();
+        const auto iter = config._kitMap.find( sw::string( pKit ) );
+        return iter != config._kitMap.end() && outDocument.parse( iter->second, pKit ) && outDocument.getRoot().isObject();
     }
 } // namespace
 
@@ -284,7 +284,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryAdminKitHasNoSeedAdmin )
         SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( root.join( pName ).str() ) ) ) == sw::ReadResult::Read, pName );
         sw::JSONDocument adminKit;
         SW_REQUIRE_TRUE_MSG( parseKitSettings( onlineConfig, "admin", adminKit ), pName );
-        SW_EXPECT_EQUAL( size_t( 0 ), adminKit.getRoot().get( "_listSeedAdmin" ).size() );
+        SW_EXPECT_EQUAL( size_t( 0 ), adminKit.getRoot().get( "_seedAdmins" ).size() );
     }
 }
 
@@ -302,21 +302,21 @@ SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
 
     SW_EXPECT_EQUAL( sw::string( "main" ), externalConfig._storeName );            // 덮은 맨 위 칸
     SW_EXPECT_EQUAL( baseConfig._maxConnections, externalConfig._maxConnections ); // 적지 않은 맨 위 칸은 바탕 값
-    SW_EXPECT_EQUAL( baseConfig._mapKit.size(), externalConfig._mapKit.size() );   // 적지 않은 키트도 바탕에서 온다
-    SW_EXPECT_TRUE( baseConfig._mapKit.at( sw::string( "chat" ) ) == externalConfig._mapKit.at( sw::string( "chat" ) ) );
+    SW_EXPECT_EQUAL( baseConfig._kitMap.size(), externalConfig._kitMap.size() );   // 적지 않은 키트도 바탕에서 온다
+    SW_EXPECT_TRUE( baseConfig._kitMap.at( sw::string( "chat" ) ) == externalConfig._kitMap.at( sw::string( "chat" ) ) );
 
     sw::JSONDocument baseAccount;
     sw::JSONDocument externalAccount;
     SW_REQUIRE_TRUE( parseKitSettings( baseConfig, "account", baseAccount ) );
     SW_REQUIRE_TRUE( parseKitSettings( externalConfig, "account", externalAccount ) );
     SW_EXPECT_EQUAL( sw::string( "SW_HUB_TICKET_KEY" ), externalAccount.getRoot().get( "_ticketKeySecretEnvironment" ).asString() ); // 더한 키
-    SW_EXPECT_EQUAL( size_t( 0 ), externalAccount.getRoot().get( "_listSeedTestAccount" ).size() );                                  // 배열은 통째로 바뀐다
-    SW_EXPECT_TRUE( baseAccount.getRoot().get( "_listSeedTestAccount" ).size() > 0 );
+    SW_EXPECT_EQUAL( size_t( 0 ), externalAccount.getRoot().get( "_seedTestAccounts" ).size() );                                  // 배열은 통째로 바뀐다
+    SW_EXPECT_TRUE( baseAccount.getRoot().get( "_seedTestAccounts" ).size() > 0 );
     SW_EXPECT_EQUAL( baseAccount.getRoot().get( "_login" ).describe(), externalAccount.getRoot().get( "_login" ).describe() ); // 적지 않은 키는 바탕 값
 }
 
 /**
- * @brief [OnlineServerConfigTest] 옛 배열 꼴(`_listKit`)은 모르는 키로 거절하고, 바탕 파일이 없으면 읽지 못한다
+ * @brief [OnlineServerConfigTest] 옛 배열 꼴(`_kits`)은 모르는 키로 거절하고, 바탕 파일이 없으면 읽지 못한다
  * @details `_base` 사슬 · 순환 규칙은 설정 층 테스트(`ConfigManagerTest.BaseChainIsRelativeToTheFileAndRejectsCycles`)가 본다. 여기서는 온라인 설정도 그 길을 지나는지만 본다.
  */
 SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndMissingBase )
@@ -324,7 +324,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndMissingBase )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_LOG( "Config.BaseMissing" );
     sw::OnlineServerConfig config;
-    const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "testkit", "_settings": {} } ] })" );
+    const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_kits": [ { "_name": "testkit", "_settings": {} } ] })" );
     SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( config, oldArray, "old array" ) );
     const sw::AbsolutePath missingBasePath = sw::test::makeScratchPath( "MissingBase.online.json" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( missingBasePath, R"({ "_base": "__missing.online.json" })" ).has_value() );

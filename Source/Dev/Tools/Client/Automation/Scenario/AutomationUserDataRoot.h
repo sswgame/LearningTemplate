@@ -51,10 +51,10 @@ namespace sw
         static bool isOutsideAllowed();
         /** @brief 사람의 폴더들입니다 — 에디터 상태(`<프로젝트>/build/State/Editor`)와 OS 사용자 데이터 · 설정 폴더(게임들의 부모, 모르면 뺀다). */
         static vector<string> makePersonFolders();
-        /** @brief 상태 자리 변수 @p name 의 값 @p path 가 @p listPersonFolder 의 어느 것 자신이거나 아래면 오류입니다(대소문자는 OS 규칙, 연 폴더 핸들에서 읽은 실제 자리로도 본다 — `FileWriteTarget::canReach`). */
-        [[nodiscard]] static expected<void> validateStatePath( string_view name, string_view path, const vector<string>& listPersonFolder );
-        /** @brief 넘겨줄 인자 @p listArgument 가운데 상태 자리 변수(`-gv_editorStateDir=…` 등)가 있으면 그 인자입니다 — 백엔드별 자식이 모두 같은 자리를 쓰게 된다. */
-        [[nodiscard]] static optional<string> findSharedStateArgument( const vector<string>& listArgument );
+        /** @brief 상태 자리 변수 @p name 의 값 @p path 가 @p personFolders 의 어느 것 자신이거나 아래면 오류입니다(대소문자는 OS 규칙, 연 폴더 핸들에서 읽은 실제 자리로도 본다 — `FileWriteTarget::canReach`). */
+        [[nodiscard]] static expected<void> validateStatePath( string_view name, string_view path, const vector<string>& personFolders );
+        /** @brief 넘겨줄 인자 @p arguments 가운데 상태 자리 변수(`-gv_editorStateDir=…` 등)가 있으면 그 인자입니다 — 백엔드별 자식이 모두 같은 자리를 쓰게 된다. */
+        [[nodiscard]] static optional<string> findSharedStateArgument( const vector<string>& arguments );
     };
 
     /** @struct UserDataFolderStat @brief 폴더 아래 항목의 수와 가장 늦은 쓰기 시각입니다 — 같은 실행 안에서 폴더가 바뀌었는지 본다(`UserData.PlatformFolderChanged`). */

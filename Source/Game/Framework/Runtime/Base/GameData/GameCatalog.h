@@ -54,20 +54,20 @@ namespace sw
             const KeyType& key = getKey( def );
             if ( key.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
-            const uint32 index = static_cast<uint32>( _listDef.size() );
-            if ( _mapIndex.try_emplace( key, index ).second == false )
+            const uint32 index = static_cast<uint32>( _defs.size() );
+            if ( _indexMap.try_emplace( key, index ).second == false )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", key.c_str() } );
-            _listDef.push_back( def );
+            _defs.push_back( def );
             return static_cast<int32>( index );
         }
 
         /** @brief 이미 있는 정의를 @p def 로 바꿉니다(읽은 뒤 해석한 값을 채울 때 쓴다). 없는 id 면 false 입니다. */
         [[nodiscard]] bool replace( const TDef& def )
         {
-            const auto mapIter = _mapIndex.find( getKey( def ) );
-            if ( mapIter == _mapIndex.end() )
+            const auto mapIter = _indexMap.find( getKey( def ) );
+            if ( mapIter == _indexMap.end() )
                 return false;
-            _listDef[mapIter->second] = def;
+            _defs[mapIter->second] = def;
             return true;
         }
 
@@ -75,15 +75,15 @@ namespace sw
         const TDef* find( const KeyType& id ) const
         {
             const optional<int32> index = findIndex( id );
-            return index.has_value() ? &_listDef[static_cast<size_t>( *index )] : nullptr;
+            return index.has_value() ? &_defs[static_cast<size_t>( *index )] : nullptr;
         }
 
         /** @brief `string` id 카탈로그를 `string_view` 로 찾습니다. 키 글을 만들지 않는다(다른 id 형식의 카탈로그에서는 선언되지 않는다). */
         template <typename TKey, typename = std::enable_if_t<std::is_same_v<KeyType, string> && std::is_same_v<TKey, string_view>>>
         const TDef* find( const TKey& id ) const
         {
-            const auto mapIter = ContainerUtil::find( _mapIndex, id );
-            return mapIter == _mapIndex.end() ? nullptr : &_listDef[mapIter->second];
+            const auto mapIter = ContainerUtil::find( _indexMap, id );
+            return mapIter == _indexMap.end() ? nullptr : &_defs[mapIter->second];
         }
 
         /** @brief 카탈로그 키 칸(`CatalogKey<TDef>`)의 정의입니다. 없으면 nullptr 입니다. 다른 카탈로그의 키는 컴파일되지 않는다. */
@@ -104,8 +104,8 @@ namespace sw
         /** @brief id 의 인덱스입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findIndex( const KeyType& id ) const
         {
-            const auto mapIter = _mapIndex.find( id );
-            if ( mapIter == _mapIndex.end() )
+            const auto mapIter = _indexMap.find( id );
+            if ( mapIter == _indexMap.end() )
                 return nullopt;
             return static_cast<int32>( mapIter->second );
         }
@@ -114,22 +114,22 @@ namespace sw
         template <typename TPredicate>
         const TDef* findIf( TPredicate&& predicate ) const
         {
-            return VectorUtil::findIf( _listDef, predicate );
+            return VectorUtil::findIf( _defs, predicate );
         }
 
         void clear()
         {
-            _listDef.clear();
-            _mapIndex.clear();
+            _defs.clear();
+            _indexMap.clear();
         }
 
-        const vector<TDef>& getAll() const { return _listDef; }
-        size_t              getCount() const { return _listDef.size(); }
-        bool                isEmpty() const { return _listDef.empty(); }
-        const TDef&         getAt( size_t index ) const { return _listDef[index]; }
+        const vector<TDef>& getAll() const { return _defs; }
+        size_t              getCount() const { return _defs.size(); }
+        bool                isEmpty() const { return _defs.empty(); }
+        const TDef&         getAt( size_t index ) const { return _defs[index]; }
 
     private:
-        vector<TDef>                   _listDef{};  ///< 읽은 순서
-        unordered_map<KeyType, uint32> _mapIndex{}; ///< id 에서 인덱스로 가는 맵
+        vector<TDef>                   _defs{};     ///< 읽은 순서
+        unordered_map<KeyType, uint32> _indexMap{}; ///< id 에서 인덱스로 가는 맵
     };
 } // namespace sw

@@ -48,7 +48,7 @@ namespace sw::editor
         SelectionBoundsDrawState&       getSelectionBounds() { return _selectionBounds; }
         const SelectionBoundsDrawState& getSelectionBounds() const { return _selectionBounds; }
         /** @brief 디버그 도형을 선분으로 펼치는 재사용 버퍼입니다(`DebugDrawVisualizer.cpp`). */
-        vector<DebugLine>& getDebugLineScratch() { return _listDebugLine; }
+        vector<DebugLine>& getDebugLineScratch() { return _debugLines; }
         /** @brief 모으기 등록 줄마다의 계측 구간입니다(`EditorVisualizerDrawList::gatherAll`). */
         EditorRegistrationScopes<EditorVisualizerRegistration>& getGatherScopes() { return *_pGatherScopes; }
 
@@ -57,7 +57,7 @@ namespace sw::editor
         RigTargetGizmoViewModel                                            _rigTargetGizmo;
         unique_ptr<TerrainBrushViewModel>                                  _pTerrainBrush; ///< 널이 되지 않는다 — 대입할 수 없는 형식이라 되돌릴 때 새로 만든다
         SelectionBoundsDrawState                                           _selectionBounds;
-        vector<DebugLine>                                                  _listDebugLine;
+        vector<DebugLine>                                                  _debugLines;
         unique_ptr<EditorRegistrationScopes<EditorVisualizerRegistration>> _pGatherScopes; ///< 널이 되지 않는다
     };
 } // namespace sw::editor

@@ -57,7 +57,7 @@ namespace sw::editor
 
     private:
         fixed_string<constant::buffer::kMax64> _filter;
-        vector<const EditorCommandDesc*>       _listRow; ///< 이번 프레임에 거르기를 지난 명령(프레임마다 다시 채운다 — 저장 공간을 다시 쓴다)
+        vector<const EditorCommandDesc*>       _rows; ///< 이번 프레임에 거르기를 지난 명령(프레임마다 다시 채운다 — 저장 공간을 다시 쓴다)
         ShortcutCaptureViewModel               _capture;
         ShortcutsViewModel                     _viewModel; ///< 입력 맵 · 명령 표를 찾고 조합 받기의 바꾸기를 입력 맵으로 잇는다(MVVM 계약)
     };

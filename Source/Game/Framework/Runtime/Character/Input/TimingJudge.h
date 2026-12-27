@@ -53,7 +53,7 @@ namespace sw
     class SW_GAME_API TimingJudge
     {
     public:
-        void setWindows( const vector<TimingWindow>& listWindow );
+        void setWindows( const vector<TimingWindow>& windows );
         /**
          * @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다.
          * @param pfnOtherSchema 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
@@ -71,10 +71,10 @@ namespace sw
         bool hasExpired( float32 targetTime, float32 now ) const;
         /** @brief 창들의 이른 쪽 폭 가운데 가장 넓은 것입니다. 이보다 이르면 누름을 이 목표에 쓰지 않습니다. */
         float32                     getEarliestWidth() const;
-        const vector<TimingWindow>& getWindows() const { return _listWindow; }
+        const vector<TimingWindow>& getWindows() const { return _windows; }
 
     private:
-        vector<TimingWindow> _listWindow{};                    ///< 좁은 것부터
+        vector<TimingWindow> _windows{};                       ///< 좁은 것부터
         Duration             _widestEarly{ Duration::zero() }; ///< 창들의 이른 폭 가운데 가장 넓은 것(`setWindows` 가 채운다 — 리듬 판은 노트마다 프레임마다 묻는다)
         Duration             _widestLate{ Duration::zero() };  ///< 창들의 늦은 폭 가운데 가장 넓은 것
         float32              _scale{ 1.0f };

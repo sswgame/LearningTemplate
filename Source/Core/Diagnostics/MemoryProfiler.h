@@ -94,9 +94,9 @@ namespace sw
     {
     public:
         /** @brief 슬롯 @p shardIndex 의 블록입니다. 번호는 슬롯 수로 접습니다. */
-        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+        TBlock& getShard( uint32 shardIndex ) { return _slots[shardIndex & kMemoryProfilerShardMask]._block; }
         /** @brief 슬롯 @p shardIndex 의 블록입니다(읽기). */
-        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+        const TBlock& getShard( uint32 shardIndex ) const { return _slots[shardIndex & kMemoryProfilerShardMask]._block; }
 
     private:
         /** @brief 슬롯 하나입니다. */
@@ -105,13 +105,13 @@ namespace sw
             TBlock _block{};
         };
 
-        Slot _arrSlot[kMemoryProfilerShardCount]{};
+        Slot _slots[kMemoryProfilerShardCount]{};
     };
 
     /** @brief 스레드 슬롯 하나 — 모든 태그의 값입니다(`ShardArray` 가 슬롯마다 캐시 라인 경계에 둔다). */
     struct MemoryProfilerShard
     {
-        MemoryTagShardCounter _arrTag[kMemoryTagCount]{};
+        MemoryTagShardCounter _tags[kMemoryTagCount]{};
     };
 
     /**
@@ -173,7 +173,7 @@ namespace sw
         uint64                _totalBlockCount{ 0 };         ///< 모든 줄의 블록 수 합
         uint64                _foreignThreadBlockCount{ 0 }; ///< 창을 연 스레드가 아닌 스레드가 낳은 블록 수(`FullStacks` 창만 안다, `TagTotals` 는 0)
         uint64                _foreignThreadBytes{ 0 };      ///< 같은 블록의 바이트
-        vector<LeakSpanEntry> _listEntry;
+        vector<LeakSpanEntry> _entryList;
 
         /**
          * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 와 `-memory-tracking` 실행이 부릅니다.
@@ -219,7 +219,7 @@ namespace sw
          * @brief 반복 로드의 회차별 점이 이 기준으로 평평한지 가릅니다 — 점마다 닫힌 창의 합(`_totalBytes` · `_totalBlockCount`)이고, 처음 `_warmupRounds` 개는 버립니다.
          * @details 남은 점에 최소제곱 직선을 맞춰 기울기가 기준 이하이면 평평합니다. 순수 계산이라 창이나 프로파일러 상태와 무관합니다.
          */
-        [[nodiscard]] LeakCurveResult evaluate( const vector<LeakCurvePoint>& listPoint ) const;
+        [[nodiscard]] LeakCurveResult evaluate( const vector<LeakCurvePoint>& points ) const;
     };
 
     /** @brief `FullStacks` 창이 블록 하나에 대해 남기는 기록입니다. 해제하면 지웁니다. */
@@ -240,8 +240,8 @@ namespace sw
     struct LeakSpanShard
     {
         mutex                               _mutex{};
-        unordered_map<void*, LeakSpanBlock> _mapBlock{};
-        unordered_map<uint64, CallStack>    _mapStack{};
+        unordered_map<void*, LeakSpanBlock> _blockMap{};
+        unordered_map<uint64, CallStack>    _stackMap{};
     };
 
     /**
@@ -444,10 +444,10 @@ namespace sw
         /**
          * @brief 살아 있는 바이트를 예산과 비교해, 이번에 새로 넘은 태그마다 경고 한 줄을 남깁니다. 프레임마다 한 번 부릅니다(태그 수만큼 원자 읽기).
          * @details 넘은 상태는 기억합니다 — 넘어 있는 동안 다시 경고하지 않고, 예산의 90 % 아래로 내려가면 다시 켭니다(경계에서 오락가락할 때 로그가 넘치지 않게).
-         * @param pOutListNewlyExceeded 있으면 이번에 새로 넘은 태그를 담습니다.
+         * @param pOutNewlyExceededList 있으면 이번에 새로 넘은 태그를 담습니다.
          * @return 이번에 새로 넘은 태그 수입니다.
          */
-        uint32 reportExceededBudgets( vector<MemoryTag>* pOutListNewlyExceeded = nullptr );
+        uint32 reportExceededBudgets( vector<MemoryTag>* pOutNewlyExceededList = nullptr );
 
         /** @brief 누수 측정 창입니다(`MemoryLeakSpan` — 할당 · 해제 경로가 이 창에 스탬프를 찍는다). */
         MemoryLeakSpan& getLeakSpan() { return _leakSpan; }
@@ -473,8 +473,8 @@ namespace sw
         atomic<bool> _bTrackingEnabled;
         atomic<bool> _bDetailedTrackingEnabled;
 
-        ShardArray<MemoryProfilerShard> _shard;                          ///< 스레드 슬롯마다 모든 태그의 값. 할당 · 해제는 지금 스레드 슬롯만 고친다
-        mutable MemoryTagSummary        _arrTagSummary[kMemoryTagCount]; ///< 태그마다 최고치 · 예산. 합을 읽는 const 함수도 최고치를 올리므로 mutable
+        ShardArray<MemoryProfilerShard> _shard;                         ///< 스레드 슬롯마다 모든 태그의 값. 할당 · 해제는 지금 스레드 슬롯만 고친다
+        mutable MemoryTagSummary        _tagSummaries[kMemoryTagCount]; ///< 태그마다 최고치 · 예산. 합을 읽는 const 함수도 최고치를 올리므로 mutable
 
         MemoryLeakSpan _leakSpan; ///< 누수 측정 창. 태그 합계는 위 `_shard` 칸에 둔다(그래서 `_shard` 뒤에 선언한다)
 
@@ -482,7 +482,7 @@ namespace sw
 
         // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다). 키는 스택과 태그를 함께 섞은 값이다
         mutable mutex                                                      _stackMapMutex;
-        unordered_map<uint64, CallStackAllocationStats> _mapCallStackStats SW_GUARDED_BY( _stackMapMutex );
+        unordered_map<uint64, CallStackAllocationStats> _callStackStatsMap SW_GUARDED_BY( _stackMapMutex );
 
         SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, GameVisible ); // 게임 층의 개발 측정 값(`MinigameSubsystemWatches.cpp`)도 이 칸에서 찾는다
     };

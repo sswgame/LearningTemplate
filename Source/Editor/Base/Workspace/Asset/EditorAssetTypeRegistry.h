@@ -178,7 +178,7 @@ namespace sw::editor
         EditorThemeColorKey                          _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
         uint8                                        _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
         uint8                                        _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
-        vector_reference<const EditorAssetMatchRule> _listRule{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
+        vector_reference<const EditorAssetMatchRule> _ruleList{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
         const EditorNewAssetTemplate*                _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
         const IEditorAssetTypeActions*               _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
 
@@ -265,29 +265,29 @@ namespace sw::editor
                 func( registration.getType(), registration._pPanelTitle );
             }
         }
-        /** @brief 콘텐츠 브라우저 타입 필터 목록(All · 종류마다 하나 · Other)을 @p outListFilter 에 씁니다. 등록이 바뀌면(`getGeneration`) 다시 부릅니다. */
-        static void collectBrowserFilters( vector<EditorAssetBrowserFilter>& outListFilter );
-        /** @brief Add 메뉴의 새 에셋 틀을 종류 순서대로 @p outListTemplate 에 씁니다. */
-        static void collectNewAssetTemplates( vector<const EditorNewAssetTemplate*>& outListTemplate );
+        /** @brief 콘텐츠 브라우저 타입 필터 목록(All · 종류마다 하나 · Other)을 @p outFilters 에 씁니다. 등록이 바뀌면(`getGeneration`) 다시 부릅니다. */
+        static void collectBrowserFilters( vector<EditorAssetBrowserFilter>& outFilters );
+        /** @brief Add 메뉴의 새 에셋 틀을 종류 순서대로 @p outTemplates 에 씁니다. */
+        static void collectNewAssetTemplates( vector<const EditorNewAssetTemplate*>& outTemplates );
         /** @brief 경로가 속한 종류의 동작입니다. 종류가 없거나 동작을 등록하지 않았으면 nullptr 입니다. */
         static const IEditorAssetTypeActions* findActionsForPath( string_view path );
         /**
-         * @brief 지정한 종류의 접미사를 outListSuffix 에 추가합니다. 이미 있는 접미사는 건너뜁니다.
+         * @brief 지정한 종류의 접미사를 outSuffixes 에 추가합니다. 이미 있는 접미사는 건너뜁니다.
          * @details 파일 감시 필터처럼 "이 종류의 파일" 을 골라야 하는 쪽이 확장자 목록을 따로 적지 않게 한다. 목록이 둘이면
          *          한쪽만 늘어나 감시가 일부 확장자를 놓친다. 예를 들어 감시가 `.mat` 만 보면 `.material` 파일은 하나도 감지하지 못한다.
          */
-        static void appendSuffixes( const EditorAssetType& kind, vector<string>& outListSuffix );
+        static void appendSuffixes( const EditorAssetType& kind, vector<string>& outSuffixes );
         /**
          * @brief 변경된 파일 하나를 핫 리로드가 처리하는 방법을 찾습니다. 다시 읽을 캐시와 먼저 실행할 임포터가 결과입니다. 핫 리로드 대상이 아니면 둘 다 nullptr 입니다.
          * @details 새 에셋 종류는 엔진에 `AssetCacheBase` 를 등록하고 그 종류의 규칙(`EditorAssetMatchRule::_reload`)에 그 이름을 적으면 핫 리로드된다.
          *          `AssetHotReloadSubsystem` 에는 종류별 코드가 없으므로 거기에 분기를 추가하지 않는다.
          */
         static AssetReloadRoute findReloadRoute( string_view path );
-        /** @brief 엔진 캐시가 있는 종류(핫 리로드 대상)의 접미사를 @p outListSuffix 에 추가합니다. 이미 있는 접미사는 건너뜁니다. */
-        static void appendReloadableSuffixes( vector<string>& outListSuffix );
+        /** @brief 엔진 캐시가 있는 종류(핫 리로드 대상)의 접미사를 @p outSuffixes 에 추가합니다. 이미 있는 접미사는 건너뜁니다. */
+        static void appendReloadableSuffixes( vector<string>& outSuffixes );
 
-        /** @brief 임포트 대화상자용 접미사를 outListExtension 에 추가합니다. */
-        static void appendImportExtensions( vector<string>& outListExtension );
+        /** @brief 임포트 대화상자용 접미사를 outExtensions 에 추가합니다. */
+        static void appendImportExtensions( vector<string>& outExtensions );
 
         /** @brief 워크스페이스 포커스가 지정한 종류이면 그 경로를 반환하고, 아니면 빈 문자열을 반환합니다. */
         static string_view matchingFocusedPath( const EditorAssetType& kind );

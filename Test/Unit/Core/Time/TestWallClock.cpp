@@ -25,16 +25,16 @@ SW_TEST_CASE( WallClockTest, ReturnsUnixMilliseconds )
 SW_TEST_CASE( WallClockTest, LocalCalendarTextIsZeroPadded )
 {
     const sw::LocalCalendarTime calendar{ 2026, 1, 5, 3, 4, 5 };
-    utf8                        arrFileName[sw::LocalCalendarTime::kFileNameTextLength + 1];
-    utf8                        arrDisplay[sw::LocalCalendarTime::kDisplayTextLength + 1];
-    calendar.writeFileNameText( arrFileName );
-    calendar.writeDisplayText( arrDisplay );
-    SW_EXPECT_EQUAL( sw::string_view( arrFileName ), sw::string_view( "20260105-030405" ) );
-    SW_EXPECT_EQUAL( sw::string_view( arrDisplay ), sw::string_view( "2026-01-05 03:04:05" ) );
+    utf8                        fileNames[sw::LocalCalendarTime::kFileNameTextLength + 1];
+    utf8                        displays[sw::LocalCalendarTime::kDisplayTextLength + 1];
+    calendar.writeFileNameText( fileNames );
+    calendar.writeDisplayText( displays );
+    SW_EXPECT_EQUAL( sw::string_view( fileNames ), sw::string_view( "20260105-030405" ) );
+    SW_EXPECT_EQUAL( sw::string_view( displays ), sw::string_view( "2026-01-05 03:04:05" ) );
 
     const sw::LocalCalendarTime zeroDate{ 0, 0, 0, -1, 0, 0 };
-    zeroDate.writeFileNameText( arrFileName );
-    SW_EXPECT_EQUAL( sw::string_view( arrFileName ), sw::string_view( "00000000-000000" ) );
+    zeroDate.writeFileNameText( fileNames );
+    SW_EXPECT_EQUAL( sw::string_view( fileNames ), sw::string_view( "00000000-000000" ) );
 }
 
 SW_TEST_FILE_END()

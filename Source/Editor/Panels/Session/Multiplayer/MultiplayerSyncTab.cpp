@@ -35,7 +35,7 @@ namespace sw::editor
     {
     private:
         /** @brief 슬롯 이름입니다(탭 · 명령 답). */
-        static constexpr const utf8* kArrSourceName[EditorNetPlayParams::kSyncSourceCount] = { "A", "B" };
+        static constexpr const utf8* kSourceNames[EditorNetPlayParams::kSyncSourceCount] = { "A", "B" };
 
     public:
         MultiplayerSyncTab();
@@ -56,21 +56,21 @@ namespace sw::editor
     private:
         MultiplayerSyncViewModel _viewModel;
         MultiplayerSyncViewState _viewState;
-        string                   _channelName;                                       ///< 읽을 해시 줄 이름(편집 필드)
-        string                   _arrPath[EditorNetPlayParams::kSyncSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
-        MultiplayerChannelInput  _arrChannel[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
-        string                   _arrReplayPath;                                     ///< 재생할 `.swreplay` 경로(편집 필드)
-        int32                    _replayStepCount;                                   ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
-        uint8                    _bChannelNameLoaded : 1;                            ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
+        string                   _channelName;                                         ///< 읽을 해시 줄 이름(편집 필드)
+        string                   _paths[EditorNetPlayParams::kSyncSourceCount];        ///< 슬롯마다 파일 경로(편집 필드)
+        MultiplayerChannelInput  _channelArray[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
+        string                   _replayPaths;                                         ///< 재생할 `.swreplay` 경로(편집 필드)
+        int32                    _replayStepCount;                                     ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        uint8                    _bChannelNameLoaded : 1;                              ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
 
     MultiplayerSyncTab::MultiplayerSyncTab()
         : _viewModel{}
         , _viewState{}
         , _channelName{}
-        , _arrPath{}
-        , _arrChannel{}
-        , _arrReplayPath{}
+        , _paths{}
+        , _channelArray{}
+        , _replayPaths{}
         , _replayStepCount{ 1 }
         , _bChannelNameLoaded{ SW_FALSE }
     {
@@ -80,12 +80,12 @@ namespace sw::editor
     {
         if ( _viewState._bSessionRunning == SW_FALSE )
             return;
-        for ( const MultiplayerSyncClientRow& client : _viewState._listClient )
+        for ( const MultiplayerSyncClientRow& client : _viewState._clientList )
         {
             const ScopedEditorID idScope( client._processIndex );
             if ( client._processIndex > 1 )
                 ImGui::SameLine();
-            const bool bWaiting = client._arrWaiting[sourceIndex] != SW_FALSE;
+            const bool bWaiting = client._waitingArray[sourceIndex] != SW_FALSE;
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( client._bRunning == SW_FALSE || bWaiting );
                 if ( EditorWidgets::drawButton( { EditorButtonKind::Text, client._label.c_str() } ) )
@@ -97,9 +97,9 @@ namespace sw::editor
 
     void MultiplayerSyncTab::drawSource( int32 sourceIndex )
     {
-        const MultiplayerSyncSourceRow& source = _viewState._arrSource[sourceIndex];
+        const MultiplayerSyncSourceRow& source = _viewState._sources[sourceIndex];
         const ScopedEditorID            idScope( sourceIndex );
-        ImGui::SeparatorText( kArrSourceName[sourceIndex] );
+        ImGui::SeparatorText( kSourceNames[sourceIndex] );
         if ( source._sampleCount == 0 )
             ImGui::TextDisabled( "empty" );
         else
@@ -111,19 +111,19 @@ namespace sw::editor
         ImGui::SameLine();
         drawClientSources( sourceIndex );
 
-        MultiplayerChannelInput& channel = _arrChannel[sourceIndex];
+        MultiplayerChannelInput& channel = _channelArray[sourceIndex];
         channel.draw();
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
             _viewModel.loadFromChannel( sourceIndex, channel._address.c_str(), channel._token.c_str() );
 
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
-        (void)EditorWidgets::drawHintField( "##SyncPath", _arrPath[sourceIndex], "StateHashes/<name>.txt", nullptr );
+        (void)EditorWidgets::drawHintField( "##SyncPath", _paths[sourceIndex], "StateHashes/<name>.txt", nullptr );
         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
-            _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
+            _viewModel.loadFile( sourceIndex, _paths[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
             if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
-                _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
+                _viewModel.saveFile( sourceIndex, _paths[sourceIndex].c_str() );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
                 _viewModel.clearSource( sourceIndex );
         }
@@ -133,11 +133,11 @@ namespace sw::editor
     {
         const bool bSessionRunning = _viewState._bSessionRunning != SW_FALSE;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
-        (void)EditorWidgets::drawHintField( "##SyncReplayPath", _arrReplayPath, "<name>.swreplay", nullptr );
+        (void)EditorWidgets::drawHintField( "##SyncReplayPath", _replayPaths, "<name>.swreplay", nullptr );
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning || _replayPaths.empty() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
-                _viewModel.startReplayServer( _arrReplayPath.c_str() );
+                _viewModel.startReplayServer( _replayPaths.c_str() );
         }
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
         {
@@ -191,15 +191,15 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax64> text;
             formatstring( text, "tick %#", _viewState._objectTick );
             ImGui::TextUnformatted( text.c_str() );
-            if ( _viewState._listDifferingObject.empty() )
+            if ( _viewState._differingObjects.empty() )
                 ImGui::TextUnformatted( "every named object matches" );
             // 어긋난 오브젝트는 서버 오브젝트 수만큼 길 수 있다 — 보이는 줄만 그린다.
-            EditorVirtualList virtualList( static_cast<int32>( _viewState._listDifferingObject.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._differingObjects.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    ImGui::BulletText( "%s", _viewState._listDifferingObject[static_cast<size_t>( rowIndex )].c_str() );
+                    ImGui::BulletText( "%s", _viewState._differingObjects[static_cast<size_t>( rowIndex )].c_str() );
                 }
             }
         }

@@ -1,8 +1,8 @@
 <AssetMeta _guid="37fe7570939545b59b499d6994237a18" _source="black_hole.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="38dc0830f33e4ac98b9478beecba3a95" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

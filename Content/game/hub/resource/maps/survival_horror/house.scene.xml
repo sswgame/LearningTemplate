@@ -7,7 +7,7 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,13,-10"
@@ -28,12 +28,12 @@
 					                      _gameMode="10"
 					                      _offset="0,13,-10"
 					                      _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -48,12 +48,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -67,13 +67,13 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
 		<node id="10" name="House">
 			<GameObject _schemaVersion="0" _name="House" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SurvivalHorrorGameModeComponent _localID="1728830496623915538" _componentName="SurvivalHorrorGameModeComponent"
 					                                 _bActive="true"
 					                                 _areaGraph="guid:7e5785bd782e4033a96dccfb6a39973b"
@@ -87,7 +87,7 @@
 					                                 _turnDuration="0.5"
 					                                 _resultHold="3"
 					                                 _winReward="20" _flashlightSound="SurvivalHorrorFlashlight" _pickupSound="SurvivalHorrorPickup" _healSound="SurvivalHorrorHeal" _fightSound="SurvivalHorrorFight" _shotSound="SurvivalHorrorShot" _hurtSound="SurvivalHorrorHurt" _wonSound="SurvivalHorrorWon" _lostSound="SurvivalHorrorLost">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="SanityLost">SurvivalHorrorSanity</entry>
 							<entry key="HallucinationStarted">SurvivalHorrorHallucination</entry>
 							<entry key="HallucinationEnded">SurvivalHorrorCalm</entry>
@@ -101,11 +101,11 @@
 							<entry key="Combined">SurvivalHorrorHeal</entry>
 							<entry key="Saved">SurvivalHorrorSaved</entry>
 							<entry key="AreaEntered">SurvivalHorrorArea</entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_stage _startArea="hall"
 						        _goalArea="exit"
 						        _darkRegion="Dark">
-							<_listSpot>
+							<_spots>
 							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="5,5.2" _item="keyRed" />
 							<SurvivalHorrorInteractionPoint _kind="Document" _area="hall" _position="8,5" _id="diary" />
 							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="5,2.6" _item="hipPouch" />
@@ -123,7 +123,7 @@
 							<SurvivalHorrorInteractionPoint _kind="Document" _area="study" _position="19.5,7" _id="letter" />
 							<SurvivalHorrorInteractionPoint _kind="Deduction" _area="study" _position="22,7.5" _id="culprit" _answer="butler" />
 							<SurvivalHorrorInteractionPoint _kind="Deduction" _area="study" _position="24.5,7.5" _id="culprit" _answer="caretaker" />
-							</_listSpot>
+							</_spots>
 						</_stage>
 						<_investigator _speed="2"
 						               _combatantID="0"
@@ -144,7 +144,7 @@
 					                               _openColor="0.45,0.5,0.55,1"
 					                               _lockedColor="0.8,0.25,0.2,1"
 					                               _playerColor="0.2,0.6,1,1">
-						<_arrSpotLook>
+						<_spotLooks>
 							<entry key="Pickup"><SurvivalHorrorInteractionPointVisual _color="0.9,0.8,0.3,1" _size="0.35,0.35,0.35" /></entry>
 							<entry key="Document"><SurvivalHorrorInteractionPointVisual _color="0.9,0.88,0.8,1" _size="0.35,0.35,0.35" /></entry>
 							<entry key="SequenceStep"><SurvivalHorrorInteractionPointVisual _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
@@ -153,12 +153,12 @@
 							<entry key="SavePoint"><SurvivalHorrorInteractionPointVisual _color="0.9,0.88,0.8,1" _size="0.9,0.9,0.6" /></entry>
 							<entry key="ItemBox"><SurvivalHorrorInteractionPointVisual _color="0.35,0.55,0.35,1" _size="0.9,0.9,0.6" /></entry>
 							<entry key="Monster"><SurvivalHorrorInteractionPointVisual _color="0.45,0.1,0.15,1" _size="0.8,1.8,0.8" /></entry>
-						</_arrSpotLook>
+						</_spotLooks>
 					</SurvivalHorrorViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:d8ddc71c7f9f4d42a4b14caf34597979" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -28,9 +28,9 @@ namespace sw::editor
             {
                 ImGuizmo::OPERATION _operation{ ImGuizmo::TRANSLATE };
                 ImGuizmo::MODE      _mode{ ImGuizmo::WORLD };
-                float32             _arrSnap[3]{ 0.0f, 0.0f, 0.0f };
+                float32             _snaps[3]{ 0.0f, 0.0f, 0.0f };
 
-                bool hasSnap() const { return _arrSnap[0] > 0.0f; }
+                bool hasSnap() const { return _snaps[0] > 0.0f; }
             };
 
             /** @brief 조작과 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
@@ -53,7 +53,7 @@ namespace sw::editor
                 {
                     snapValue = overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f;
                 }
-                setup._arrSnap[0] = setup._arrSnap[1] = setup._arrSnap[2] = snapValue;
+                setup._snaps[0] = setup._snaps[1] = setup._snaps[2] = snapValue;
                 return setup;
             }
 
@@ -62,9 +62,9 @@ namespace sw::editor
     } // namespace
 
     EditorViewportGizmo::EditorViewportGizmo()
-        : _listCommand{}
-        , _listDragTarget{}
-        , _arrGroupMatrix{}
+        : _commands{}
+        , _dragTargets{}
+        , _groupMatrices{}
         , _lastDrawFrame{ constant::invalid_index::kInt32 }
         , _lastObjectCount{ 0 }
         , _tracker{}
@@ -82,16 +82,16 @@ namespace sw::editor
     void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPosition, const float2& canvasSize,
                                     const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark )
     {
-        _listCommand.clear();
+        _commands.clear();
         _bHovered = SW_FALSE;
-        if ( state._bEditsAllowed == false || state._listTarget.empty() )
+        if ( state._bEditsAllowed == false || state._targets.empty() )
         {
             endDrag();
             return;
         }
 
         _lastDrawFrame   = ImGui::GetFrameCount();
-        _lastObjectCount = static_cast<uint32>( state._listTarget.size() );
+        _lastObjectCount = static_cast<uint32>( state._targets.size() );
         if ( pCenterMark != nullptr && EditorAutomationTags::isEnabled() )
             recordCenterMark( pCenterMark, state._center, pView, pProj, canvasPosition, canvasSize );
         ImGuizmo::SetDrawlist();
@@ -100,32 +100,32 @@ namespace sw::editor
         ImGuizmo::Enable( true );
 
         const EditorViewportGizmoInternal::GizmoParams setup = EditorViewportGizmoInternal::makeParams( state._operation, state._bLocalSpace, overlayBars );
-        const float32*                                 pSnap = setup.hasSnap() ? setup._arrSnap : nullptr;
+        const float32*                                 pSnap = setup.hasSnap() ? setup._snaps : nullptr;
         const uint32                                   op    = static_cast<uint32>( setup._operation );
         const uint32                                   mode  = static_cast<uint32>( setup._mode );
-        if ( state._listTarget.size() > 1 )
+        if ( state._targets.size() > 1 )
         {
             manipulateGroup( state, pView, pProj, op, mode, pSnap );
             return;
         }
         // 표면 붙이기는 이동에서만, 미리 보기 범위가 아닐 때만 한다.
         const bool bSurfaceSnap = setup._operation == ImGuizmo::TRANSLATE && overlayBars._bSurfaceSnap && state._bPreviewScope == false;
-        manipulateSingle( state._listTarget[0], pView, pProj, op, mode, pSnap, bSurfaceSnap );
+        manipulateSingle( state._targets[0], pView, pProj, op, mode, pSnap, bSurfaceSnap );
     }
 
     void EditorViewportGizmo::manipulateSingle( const EditorGizmoTarget& target, const float32* pView, const float32* pProj, uint32 operation, uint32 gizmoMode,
                                                 const float32* pSnap, bool bSurfaceSnap )
     {
-        float32 arrMatrix[16];
-        EditorViewportProjection::storeGizmoMatrix( arrMatrix, target._world );
+        float32 matrices[16];
+        EditorViewportProjection::storeGizmoMatrix( matrices, target._world );
         const bool bPressed = EditorViewportGizmoInternal::wasGizmoPressed();
         float4x4   movedWorld{};
-        const bool bMoved = ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), arrMatrix, nullptr, pSnap );
+        const bool bMoved = ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), matrices, nullptr, pSnap );
         if ( bMoved )
-            EditorViewportProjection::loadGizmoMatrix( movedWorld, arrMatrix );
+            EditorViewportProjection::loadGizmoMatrix( movedWorld, matrices );
         _bHovered = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
-        _listDragTarget.clear();
-        _tracker.stepSingle( target, bPressed, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, bSurfaceSnap, _listCommand );
+        _dragTargets.clear();
+        _tracker.stepSingle( target, bPressed, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, bSurfaceSnap, _commands );
     }
 
     void EditorViewportGizmo::manipulateGroup( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, uint32 operation, uint32 gizmoMode,
@@ -135,39 +135,39 @@ namespace sw::editor
         {
             float4x4 groupWorld{};
             groupWorld.setTranslation( state._center );
-            EditorViewportProjection::storeGizmoMatrix( _arrGroupMatrix, groupWorld );
+            EditorViewportProjection::storeGizmoMatrix( _groupMatrices, groupWorld );
             if ( EditorViewportGizmoInternal::wasGizmoPressed() )
             {
                 // 누른 순간의 그룹 기준 상대 행렬 — 끄는 동안 대상의 월드 행렬은 이것 × 그룹 행렬이다.
-                _listDragTarget.clear();
+                _dragTargets.clear();
                 const float4x4 invGroup = groupWorld.inverse();
-                for ( const EditorGizmoTarget& target : state._listTarget )
+                for ( const EditorGizmoTarget& target : state._targets )
                 {
-                    _listDragTarget.push_back( EditorGizmoTarget{ target._object, target._world * invGroup } );
+                    _dragTargets.push_back( EditorGizmoTarget{ target._object, target._world * invGroup } );
                 }
-                _tracker.captureGroup( state._listTarget, _listCommand );
+                _tracker.captureGroup( state._targets, _commands );
             }
         }
 
-        vector<EditorGizmoTarget> listWorld;
-        if ( ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), _arrGroupMatrix, nullptr, pSnap ) )
+        vector<EditorGizmoTarget> worlds;
+        if ( ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), _groupMatrices, nullptr, pSnap ) )
         {
             float4x4 groupWorld{};
-            EditorViewportProjection::loadGizmoMatrix( groupWorld, _arrGroupMatrix );
-            listWorld.reserve( _listDragTarget.size() );
-            for ( const EditorGizmoTarget& relative : _listDragTarget )
+            EditorViewportProjection::loadGizmoMatrix( groupWorld, _groupMatrices );
+            worlds.reserve( _dragTargets.size() );
+            for ( const EditorGizmoTarget& relative : _dragTargets )
             {
-                listWorld.push_back( EditorGizmoTarget{ relative._object, relative._world * groupWorld } );
+                worlds.push_back( EditorGizmoTarget{ relative._object, relative._world * groupWorld } );
             }
         }
         _bHovered = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
-        _tracker.stepGroup( ImGuizmo::IsUsing(), std::move( listWorld ), _listCommand );
+        _tracker.stepGroup( ImGuizmo::IsUsing(), std::move( worlds ), _commands );
     }
 
     void EditorViewportGizmo::endDrag()
     {
-        _tracker.end( _listCommand );
-        _listDragTarget.clear();
+        _tracker.end( _commands );
+        _dragTargets.clear();
     }
 
     void EditorViewportGizmo::recordCenterMark( const utf8* pMark, const float3& center, const float32* pView, const float32* pProj, const float2& canvasPosition,

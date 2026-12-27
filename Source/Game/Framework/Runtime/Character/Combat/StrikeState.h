@@ -98,7 +98,7 @@ namespace sw
         PROPERTY()
         bool _bBreakNeedsHeavy{ false }; ///< 게이지는 1 까지만 깎이고 붕괴는 강타(카운터 포함)가 낸다
 
-        vector<BodyPartDef> _listPart{};
+        vector<BodyPartDef> _parts{};
 
         /** @brief `<Strike>` 를 읽습니다. 깨진 값이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
@@ -185,12 +185,12 @@ namespace sw
         /** @brief @p partIndex 의 갈무리 횟수 하나를 씁니다. 표(`BodyPartDef::_carveTable`)를 굴리는 것은 부르는 쪽입니다(전리품은 위층 `Gameplay` 다). */
         void consumeCarve( int32 partIndex );
 
-        size_t               getPartCount() const { return _listPart.size(); }
-        const BodyPartState& getPart( size_t index ) const { return _listPart[index]; }
+        size_t               getPartCount() const { return _parts.size(); }
+        const BodyPartState& getPart( size_t index ) const { return _parts[index]; }
 
     private:
         PROPERTY( RuntimeState )
-        vector<BodyPartState> _listPart{};
+        vector<BodyPartState> _parts{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _executions{ 0 };
     };

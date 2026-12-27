@@ -30,12 +30,12 @@ namespace sw
     /** @brief 계획 하나 — 지나갈 클러스터 열과 앞선 자리입니다. */
     struct NavRoutePlan
     {
-        vector<uint32> _listCluster;   ///< 시작 클러스터 … 목적지 클러스터
-        uint32         _frontier{ 0 }; ///< 시작부터 타일이 이어 오른 마지막 자리(`_listCluster` 안). `_bStartLoaded` 가 false 면 뜻이 없다
+        vector<uint32> _clusters;      ///< 시작 클러스터 … 목적지 클러스터
+        uint32         _frontier{ 0 }; ///< 시작부터 타일이 이어 오른 마지막 자리(`_clusters` 안). `_bStartLoaded` 가 false 면 뜻이 없다
         bool           _bStartLoaded{ false };
 
         /** @brief 목적지 클러스터까지 이어 올라 있으면 true 입니다(세밀 경로 하나로 간다). */
-        bool isLoadedToGoal() const { return _bStartLoaded && _listCluster.empty() == false && _frontier + 1 == _listCluster.size(); }
+        bool isLoadedToGoal() const { return _bStartLoaded && _clusters.empty() == false && _frontier + 1 == _clusters.size(); }
     };
 
     /**
@@ -57,12 +57,12 @@ namespace sw
         /**
          * @brief 계층 경로 — 동기 질의(`SceneNavigationSubsystem::findStreamingPath` · 경로 감시 값)와 비동기 요청(`NavPathSolver`)이 함께 지나는 하나뿐인 길입니다.
          * @details 목적지까지 타일이 이어 올라 있거나 대략 그래프가 없으면 세밀 경로 그대로다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고
-         *          그 너머는 `NavPath::_listCoarsePoint` 이며 결과는 `Partial` 이다(시작 타일이 내려가 있으면 세밀 경로는 시작 한 점). 질의만 하므로 워커에서 불러도 된다 —
+         *          그 너머는 `NavPath::_coarsePoints` 이며 결과는 `Partial` 이다(시작 타일이 내려가 있으면 세밀 경로는 시작 한 점). 질의만 하므로 워커에서 불러도 된다 —
          *          타일 교체 · 스트리밍 단계는 질의를 수확한 뒤(쓰기 증표)에만 바뀐다. @p searchExtent · @p filter 는 세밀 경로의 것이다(요청자의 거름 사본).
          */
         static NavPathStatus findPath( const NavMeshState& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath );
-        /** @brief 앞선 자리 너머의 대략 점(클러스터 중심들 · 마지막은 @p end)을 @p outListPoint 에 채웁니다. @p firstIndex 부터입니다. */
-        static void collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint );
+        /** @brief 앞선 자리 너머의 대략 점(클러스터 중심들 · 마지막은 @p end)을 @p outPoints 에 채웁니다. @p firstIndex 부터입니다. */
+        static void collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outPoints );
 
         // 에이전트 쪽 — `NavAgentCrowdSync` 가 게임 스레드에서 부른다.
         /** @brief 군중에 넣기 전 — 판 번호가 바뀌었거나 가상 이동이 오른 타일에 들었으면 다시 계획하게 표시합니다(`_bDestinationDirty`). */
@@ -80,7 +80,7 @@ namespace sw
         static void writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, SceneTransformWrite& inoutWrite );
 
     private:
-        /** @brief 에이전트의 먼 경로 점(`_listRoutePoint`, 로컬)을 @p route 의 @p firstIndex 부터의 대략 점으로 채웁니다(마지막은 목적지). */
+        /** @brief 에이전트의 먼 경로 점(`_routePoints`, 로컬)을 @p route 의 @p firstIndex 부터의 대략 점으로 채웁니다(마지막은 목적지). */
         static void collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex );
         /** @brief 가상 이동으로 바꿉니다 — 군중 목표를 지우고 @p route 의 @p firstIndex 너머 대략 점을 따라간다. */
         static void enterVirtualMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition );

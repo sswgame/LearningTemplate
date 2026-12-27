@@ -38,9 +38,9 @@ namespace
 
         static size_t countCultures( const sw::CultureTable& table )
         {
-            sw::vector<sw::string> listCode;
-            table.collectCultureCodes( listCode );
-            return listCode.size();
+            sw::vector<sw::string> codes;
+            table.collectCultureCodes( codes );
+            return codes.size();
         }
 
         /** @brief 엔진 시간대 표입니다(`EngineDefaultAssets::_timeZoneTable` 과 같은 파일). */
@@ -145,9 +145,9 @@ SW_TEST_CASE( SelectOrdinalTest, SyntaxIsChecked )
     SW_EXPECT_TRUE( sw::TextFormatter::validatePattern( "{n, selectordinal, one {#st} other {#th}}" ) );
     SW_EXPECT_FALSE( sw::TextFormatter::validatePattern( "{n, selectordinal, offset:1 other {#th}}" ) );
 
-    sw::vector<sw::string> listName;
-    sw::TextFormatter::collectArgumentNames( "{rank, selectordinal, one {#st} other {#th}} of {total}", listName );
-    SW_EXPECT_EQUAL( size_t( 2 ), listName.size() );
+    sw::vector<sw::string> names;
+    sw::TextFormatter::collectArgumentNames( "{rank, selectordinal, one {#st} other {#th}} of {total}", names );
+    SW_EXPECT_EQUAL( size_t( 2 ), names.size() );
 }
 
 /**
@@ -415,7 +415,7 @@ SW_TEST_CASE( TimeZoneTest, TableRejectsBadRowsAndUnknownNamesAreNotFound )
     {
         const sw::AbsolutePath                            path = folder.join( pFileName );
         sw::StringBuilder<sw::constant::buffer::kMax1024> text;
-        text.appendFormat( "<TimeZoneTable><_listZone>%#</_listZone></TimeZoneTable>", rows );
+        text.appendFormat( "<TimeZoneTable><_zones>%#</_zones></TimeZoneTable>", rows );
         SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, text.view() ).has_value() );
         return sw::test::ScopedScratchDomain::toID( path );
     };
@@ -668,9 +668,9 @@ namespace sw
             LocalizationSubsystem& mutableManager = const_cast<LocalizationSubsystem&>( manager );
             ScopedSharedLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
             size_t                         count = 0;
-            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
+            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_projects" ) )
             {
-                count += project._mapCookedTable.size();
+                count += project._cookedTable.size();
             }
             return count;
         }
@@ -698,12 +698,12 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     // 쿠커와 같은 길: 원문 + 출시 문화권만 굽는다(ja 는 번역 중이라 굽지 않는다).
     sw::LocalizationProject projectDoc;
     SW_REQUIRE_TRUE( projectDoc.loadFromFile( project ) );
-    const sw::vector<sw::string> listCulture = projectDoc.collectCookedCultures();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCulture.size() );
-    SW_EXPECT_EQUAL( sw::string( "en" ), listCulture[0] );
-    SW_EXPECT_EQUAL( sw::string( "ko" ), listCulture[1] );
+    const sw::vector<sw::string> cultureList = projectDoc.collectCookedCultures();
+    SW_REQUIRE_EQUAL( size_t( 2 ), cultureList.size() );
+    SW_EXPECT_EQUAL( sw::string( "en" ), cultureList[0] );
+    SW_EXPECT_EQUAL( sw::string( "ko" ), cultureList[1] );
     const sw::AssetID projectID = sw::test::ScopedScratchDomain::toID( project );
-    for ( const sw::string& culture : listCulture )
+    for ( const sw::string& culture : cultureList )
     {
         sw::vector<uint8>         bytes;
         sw::LocalizationSubsystem cookManager; // 쿠커(DevTools `LocalizationCooker.cpp` 의 `LocalizationSourceCache::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
@@ -810,10 +810,10 @@ namespace
     <_pluralRules><entry key="one">i = 1 and v = 0 @integer 1</entry><entry key="other">@integer 0, 2~16, 100, 1000, 10000, 100000, 1000000, … @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</entry></_pluralRules>
     <_datePatterns _short="dd.MM.yy" _medium="dd.MM.y" _long="d. MMMM y" />
     <_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-    <_listMonthName><item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item><item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item></_listMonthName>
+    <_monthNames><item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item><item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item></_monthNames>
   </CultureInfo>
   <CultureInfo _code="xx_yy" _base="xx" _decimalSeparator=".">
-    <_listMonthName><item>M1</item><item>M2</item><item>M3</item><item>M4</item><item>M5</item><item>M6</item><item>M7</item><item>M8</item><item>M9</item><item>M10</item><item>M11</item><item>M12</item></_listMonthName>
+    <_monthNames><item>M1</item><item>M2</item><item>M3</item><item>M4</item><item>M5</item><item>M6</item><item>M7</item><item>M8</item><item>M9</item><item>M10</item><item>M11</item><item>M12</item></_monthNames>
   </CultureInfo>
 </CultureTable>)XML";
 } // namespace
@@ -839,9 +839,9 @@ SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
     SW_EXPECT_EQUAL( pRoot->_numberingSystem, pChild->_numberingSystem );
     SW_EXPECT_EQUAL( sw::string( "dd.MM.yy" ), sw::string( pChild->findDatePattern( "short" ) ) );
     SW_EXPECT_EQUAL( sw::string( "HH:mm:ss" ), sw::string( pChild->findTimePattern( "medium" ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 12 }, pChild->_listMonthName.size() );
-    SW_EXPECT_EQUAL( sw::string( "M3" ), pChild->_listMonthName[2] );
-    SW_EXPECT_EQUAL( sw::string( "Mar" ), pRoot->_listMonthName[2] ); // 자식이 부모를 바꾸지 않는다
+    SW_REQUIRE_EQUAL( size_t{ 12 }, pChild->_monthNames.size() );
+    SW_EXPECT_EQUAL( sw::string( "M3" ), pChild->_monthNames[2] );
+    SW_EXPECT_EQUAL( sw::string( "Mar" ), pRoot->_monthNames[2] ); // 자식이 부모를 바꾸지 않는다
     SW_EXPECT_EQUAL( sw::string( "1.234,5" ), pRoot->formatDecimal( 1234.5, 1, 1 ) );
     SW_EXPECT_EQUAL( sw::string( "1.234.5" ), pChild->formatDecimal( 1234.5, 1, 1 ) );
     SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::PluralOperands::makeInteger( 1 ) ) ) ) );
@@ -942,9 +942,9 @@ SW_TEST_CASE( CultureInfoTest, CultureTableFileIsAValidatedCatalog )
 SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
 {
     const sw::CultureTable table = LocalizationFormatsTestInternal::loadCultures();
-    sw::vector<sw::string> listCode;
-    table.collectCultureCodes( listCode );
-    SW_REQUIRE_TRUE( listCode.empty() == false );
+    sw::vector<sw::string> codes;
+    table.collectCultureCodes( codes );
+    SW_REQUIRE_TRUE( codes.empty() == false );
 
     sw::TextDateTime when;
     when._year   = 2026;
@@ -954,7 +954,7 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
     when._minute = 5;
     when._second = 9;
     sw::StringBuilder<sw::constant::buffer::kMax8192> text;
-    for ( const sw::string& code : listCode )
+    for ( const sw::string& code : codes )
     {
         const sw::CultureInfo* pCulture = table.findCulture( code );
         SW_REQUIRE_NOT_NULL( pCulture );
@@ -982,7 +982,7 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
         {
             text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectOrdinal( sw::PluralOperands::makeInteger( count ) ) ) );
         }
-        const sw::string_view font = pCulture->_listFont.empty() ? sw::string_view( "-" ) : sw::string_view( pCulture->_listFont.front() );
+        const sw::string_view font = pCulture->_fonts.empty() ? sw::string_view( "-" ) : sw::string_view( pCulture->_fonts.front() );
         text.appendFormat( "\n  fonts   %# rtl=%#\n", font, pCulture->_textDirection == sw::TextDirection::RightToLeft ? "1" : "0" );
     }
     SW_EXPECT_SNAPSHOT( "formats", text.view() );

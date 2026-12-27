@@ -33,35 +33,35 @@ namespace
     constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<NetMessageChannelTestKind::Pawn>();
 
     // 표 하나 안의 겹침 · 0 · 256 이상은 표를 쓰는 순간 static_assert 로 멈추므로 여기서는 판정 함수를 직접 본다.
-    constexpr uint32 kArrDistinct[]  = { 1, 2, 255 };
-    constexpr uint32 kArrDuplicate[] = { 1, 2, 1 };
-    constexpr uint32 kArrZero[]      = { 0, 2 };
-    constexpr uint32 kArrTooLarge[]  = { 1, 256 };
-    static_assert( NetObjectTypeID::isValidTable( kArrDistinct ) );
-    static_assert( NetObjectTypeID::isValidTable( kArrDuplicate ) == false );
-    static_assert( NetObjectTypeID::isValidTable( kArrZero ) == false );
-    static_assert( NetObjectTypeID::isValidTable( kArrTooLarge ) == false );
+    constexpr uint32 kDistinctArray[]  = { 1, 2, 255 };
+    constexpr uint32 kDuplicates[] = { 1, 2, 1 };
+    constexpr uint32 kZeros[]      = { 0, 2 };
+    constexpr uint32 kTooLargeArray[]  = { 1, 256 };
+    static_assert( NetObjectTypeID::isValidTable( kDistinctArray ) );
+    static_assert( NetObjectTypeID::isValidTable( kDuplicates ) == false );
+    static_assert( NetObjectTypeID::isValidTable( kZeros ) == false );
+    static_assert( NetObjectTypeID::isValidTable( kTooLargeArray ) == false );
     static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOtherTypes>() );
     static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOverlapTypes>() == false );
     static_assert( NetMessageChannelTestTypes::contains( 3u ) == false );
     static_assert( kPawnTypeForTest.getValue() == 1u && kPawnTypeForTest.getValue() != 2u );
 
-    constexpr NetObjectIDRange kArrDisjointRange[] = {
+    constexpr NetObjectIDRange kDisjointRanges[] = {
         {  1,  10},
         { 10,  20},
         {100, 101}
     };
-    constexpr NetObjectIDRange kArrOverlapRange[] = {
+    constexpr NetObjectIDRange kOverlapRanges[] = {
         {1, 10},
         {9, 20}
     };
-    constexpr NetObjectIDRange kArrEmptyRange[] = {
+    constexpr NetObjectIDRange kEmptyRanges[] = {
         { 5, 5 }
     };
-    static_assert( NetObjectIDRange::isDisjoint( kArrDisjointRange ) );
-    static_assert( NetObjectIDRange::isDisjoint( kArrOverlapRange ) == false );
-    static_assert( NetObjectIDRange::isDisjoint( kArrEmptyRange ) == false );
-    static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
+    static_assert( NetObjectIDRange::isDisjoint( kDisjointRanges ) );
+    static_assert( NetObjectIDRange::isDisjoint( kOverlapRanges ) == false );
+    static_assert( NetObjectIDRange::isDisjoint( kEmptyRanges ) == false );
+    static_assert( kDisjointRanges[0].contains( 9 ) && kDisjointRanges[0].contains( 10 ) == false && kDisjointRanges[1].getCount() == 10 );
 
     // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xD0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
     //     enum class BadKind : uint8 { A = 0xD0, B = 0xD0, C = 0x40 };
@@ -76,12 +76,12 @@ namespace
     constexpr NetMessageKindID kSnapshotKindForTest = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Snapshot>();
     constexpr NetMessageKindID kScoreKindForTest    = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Score>();
 
-    constexpr uint32 kArrKindInGame[]   = { 0xD0, 0xFF };
-    constexpr uint32 kArrKindInKit[]    = { 0x40 };
-    constexpr uint32 kArrKindRepeated[] = { 0xD1, 0xD1 };
-    static_assert( NetMessageKindID::isValidTable( kArrKindInGame ) );
-    static_assert( NetMessageKindID::isValidTable( kArrKindInKit ) == false );
-    static_assert( NetMessageKindID::isValidTable( kArrKindRepeated ) == false );
+    constexpr uint32 kKindsInGame[]   = { 0xD0, 0xFF };
+    constexpr uint32 kKindsInKit[]    = { 0x40 };
+    constexpr uint32 kKindRepeatedArray[] = { 0xD1, 0xD1 };
+    static_assert( NetMessageKindID::isValidTable( kKindsInGame ) );
+    static_assert( NetMessageKindID::isValidTable( kKindsInKit ) == false );
+    static_assert( NetMessageKindID::isValidTable( kKindRepeatedArray ) == false );
     static_assert( kSnapshotKindForTest.getValue() == NetMessageRange::kGame && kScoreKindForTest != kSnapshotKindForTest );
     // 정책이 다른 번호는 다른 형식이다 — 복제 타입 번호를 메시지 종류 자리에 넘기면 컴파일되지 않는다.
     static_assert( std::is_same_v<NetObjectTypeID, NetMessageKindID> == false );
@@ -146,11 +146,11 @@ SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
 SW_TEST_CASE( NetMessageChannelTest, UnknownMessageKindIsRefused )
 {
     const NetMessageKindSet snapshotOnly{ kSnapshotKindForTest };
-    const uint8             arrScore[]   = { static_cast<uint8>( kScoreKindForTest.getValue() ) };
-    const uint8             arrOutside[] = { 0x40 };
-    BitReader               scoreReader( arrScore, 1 );
-    BitReader               outsideReader( arrOutside, 1 );
-    BitReader               emptyReader( arrScore, 0 );
+    const uint8             scores[]   = { static_cast<uint8>( kScoreKindForTest.getValue() ) };
+    const uint8             outsideArray[] = { 0x40 };
+    BitReader               scoreReader( scores, 1 );
+    BitReader               outsideReader( outsideArray, 1 );
+    BitReader               emptyReader( scores, 0 );
     SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
     SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, scoreReader ).has_value() );
     SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
@@ -214,10 +214,10 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
         otherClient.update( time );
     }
     SW_EXPECT_TRUE( sameClient.getConnectionState( 0 ) == NetConnectionState::Connected );
-    vector<NetEndpointEvent> listEvent;
-    otherClient.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::VersionMismatch );
+    vector<NetEndpointEvent> events;
+    otherClient.pollEvents( events );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, events.size() );
+    SW_EXPECT_TRUE( events[0]._reason == NetDisconnectReason::VersionMismatch );
 
     // 확인한 채널 안에서는 복제 칸만 오가고, 등록하지 않은 형식으로 읽으면 SchemaMismatch 다.
     ReplicatedLayoutSample sent;

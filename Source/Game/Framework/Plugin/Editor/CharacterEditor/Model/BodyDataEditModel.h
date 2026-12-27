@@ -78,7 +78,7 @@ namespace sw::editor
         /** @brief 경로 원소의 속성을 @p value 로 바꿉니다(없는 원소는 열쇠 속성을 단 채 만든다). 이미 같은 값이면 false 이고 기록하지 않습니다. 끄는 동안의 편집은 한 단계입니다. */
         bool setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value );
         /** @brief 경로 원소의 속성 여럿을 한 되돌리기 단계로 바꿉니다(없는 원소는 만든다 — 새 축 · 새 덮어쓰기). 바뀐 것이 없으면 false 입니다. */
-        bool setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> listAttribute );
+        bool setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> attributes );
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */
         bool ensureElement( vector_reference<const BodyDataElementKey> path );
         /** @brief 쥔 끄는 구간이 있고 위젯을 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */

@@ -188,14 +188,14 @@ SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
     test::ReflectedFieldRead::write( *pThreat, "_blastRadius", 3.0f );
     test::ReflectedFieldRead::write( *pThreat, "_blastAction", hashed_string( "bitten" ) );
 
-    NeedsComponent* arrNeeds[2]{};
+    NeedsComponent* needsArray[2]{};
     for ( int32 index = 0; index < 2; ++index )
     {
         GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
         SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
-        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
-        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+        needsArray[index] = pObject->addComponent<NeedsComponent>();
+        needsArray[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
     }
 
     pThreat->damage( manager, 10.0f, 50.0f );
@@ -205,8 +205,8 @@ SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
     SW_EXPECT_TRUE( pThreat->isDead() );
     pThreat->damage( manager, 90.0f, 0.0f ); // 두 번 터지지 않는다
     const hashed_string wound( "wound" );
-    SW_EXPECT_NEAR( 0.7f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
-    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 0.7f, needsArray[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, needsArray[1]->getRatio( wound ), kSurvivalTolerance );
 }
 
 /** @brief [SurvivalRulesTest] 손이 모자라는 벽은 몰린 무리가 쌓인 만큼 넘고, 고치면 쌓인 것이 사라지며, 부서지면 막지 않는다 */
@@ -426,14 +426,14 @@ SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
     test::ReflectedFieldRead::write( *pThreat, "_poolRadius", 3.0f );
     test::ReflectedFieldRead::write( *pThreat, "_poolAction", hashed_string( "bitten" ) );
 
-    NeedsComponent* arrNeeds[2]{};
+    NeedsComponent* needsArray[2]{};
     for ( int32 index = 0; index < 2; ++index )
     {
         GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
         SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
-        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
-        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+        needsArray[index] = pObject->addComponent<NeedsComponent>();
+        needsArray[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
     }
     for ( int32 step = 0; step < 3; ++step )
     {
@@ -441,8 +441,8 @@ SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
     }
 
     const hashed_string wound( "wound" );
-    SW_EXPECT_NEAR( 0.4f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
-    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 0.4f, needsArray[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, needsArray[1]->getRatio( wound ), kSurvivalTolerance );
 }
 
 /** @brief [SurvivalRulesTest] 아무것도 못 느끼면 켜진 등으로 가고, 끄면 그 자리에 선다 */

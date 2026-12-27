@@ -24,8 +24,8 @@ SW_TEST_CASE( CanvasTextureLeasesTest, TargetExtentRejectsInvalidFloatSizes )
     SW_EXPECT_EQUAL( 128u, height );
 
     const float32 kMax          = static_cast<float32>( sw::constant::texture::kMaxDimension2D );
-    const float32 arrInvalid[]  = { -1.0f, 0.0f, 0.5f, kMax + 1.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
-    for ( const float32 size : arrInvalid )
+    const float32 invalidArray[]  = { -1.0f, 0.0f, 0.5f, kMax + 1.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
+    for ( const float32 size : invalidArray )
     {
         SW_EXPECT_FALSE( sw::CanvasTextureReferences::toTargetExtent( size, 64.0f, width, height ) );
         SW_EXPECT_FALSE( sw::CanvasTextureReferences::toTargetExtent( 64.0f, size, width, height ) );

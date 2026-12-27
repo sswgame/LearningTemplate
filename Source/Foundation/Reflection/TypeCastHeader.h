@@ -23,7 +23,7 @@ namespace sw
     struct TypeCastHeader
     {
         /** @brief 루트부터 자기까지의 이름(FQN 의 intern 인덱스)입니다. 자기 자리는 `_ancestorDepth` 가 가리킨다. */
-        mutable atomic<uint32> _arrAncestorNameIndex[constant::reflection::kAncestorDisplayDepth];
+        mutable atomic<uint32> _ancestorNameIndices[constant::reflection::kAncestorDisplayDepth];
         /** @brief 표에서 자기 자리의 깊이입니다. Unknown 이면 아직 만들지 않았고, None 이면 만들 수 없어 부모 포인터를 따라간다. */
         mutable atomic<uint8> _ancestorDepth{ constant::reflection::kAncestorDepthUnknown };
         /**
@@ -44,8 +44,8 @@ namespace sw
             const uint8 targetDepth = target._ancestorDepth.load( std::memory_order_acquire );
             if ( selfDepth >= constant::reflection::kAncestorDisplayDepth || targetDepth >= constant::reflection::kAncestorDisplayDepth )
                 return false;
-            bOutDerived = targetDepth <= selfDepth && _arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed ) ==
-                                                          target._arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed );
+            bOutDerived = targetDepth <= selfDepth && _ancestorNameIndices[targetDepth].load( std::memory_order_relaxed ) ==
+                                                          target._ancestorNameIndices[targetDepth].load( std::memory_order_relaxed );
             return true;
         }
 

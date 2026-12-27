@@ -11,8 +11,8 @@ namespace sw::editor
 {
     void EditorDebugHUDControlsViewModel::gather( EditorDebugHUDControlsState& outState )
     {
-        outState._listSection.clear();
-        outState._listCornerName.clear();
+        outState._sections.clear();
+        outState._cornerNames.clear();
         gatherToggle( outState );
         if ( outState._bAvailable == false )
             return;
@@ -22,7 +22,7 @@ namespace sw::editor
         outState._maxOpacity = DebugHUDSubsystem::kMaxOpacity;
         for ( int32 corner = 0; corner < static_cast<int32>( UICorner::Count ); ++corner )
         {
-            outState._listCornerName.push_back( DebugHUDSubsystem::getCornerName( static_cast<UICorner>( corner ) ) );
+            outState._cornerNames.push_back( DebugHUDSubsystem::getCornerName( static_cast<UICorner>( corner ) ) );
         }
         const DebugHUDRegistrySubsystem* pRegistry = editor::findSubsystem<DebugHUDRegistrySubsystem>();
         if ( pRegistry == nullptr )
@@ -31,7 +31,7 @@ namespace sw::editor
         {
             // 실행이 켜는 섹션은 `setSectionShown` 이 거절한다 — 체크 상자로 그리면 누를 때마다 "등록이 풀렸다" 경고만 남는다.
             if ( pSection->isUserSection() )
-                outState._listSection.push_back( EditorDebugHUDSectionRow{ pSection->_pName, pSection->_pTitle, DebugHUDSubsystem::isSectionShown( *pSection ) } );
+                outState._sections.push_back( EditorDebugHUDSectionRow{ pSection->_pName, pSection->_pTitle, DebugHUDSubsystem::isSectionShown( *pSection ) } );
         }
     }
 

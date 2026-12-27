@@ -27,7 +27,7 @@
 		</_pluralRules>
 		<_datePatterns _short="d‏/M‏/y" _medium="dd‏/MM‏/y" _long="d MMMM y" />
 		<_timePatterns _short="h:mm a" _medium="h:mm:ss a" />
-		<_listMonthName>
+		<_monthNames>
 			<item>يناير</item>
 			<item>فبراير</item>
 			<item>مارس</item>
@@ -40,8 +40,8 @@
 			<item>أكتوبر</item>
 			<item>نوفمبر</item>
 			<item>ديسمبر</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>يناير</item>
 			<item>فبراير</item>
 			<item>مارس</item>
@@ -54,16 +54,16 @@
 			<item>أكتوبر</item>
 			<item>نوفمبر</item>
 			<item>ديسمبر</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>ص</item>
 			<item>م</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans Arabic</item>
 			<item>Segoe UI</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="de" _nativeName="Deutsch" _numberingSystem="latn" _decimalSeparator="," _groupSeparator="." _percentPattern="# %" _currencyCode="EUR" _currencyPattern="# ¤">
 		<_pluralRules>
@@ -72,7 +72,7 @@
 		</_pluralRules>
 		<_datePatterns _short="dd.MM.yy" _medium="dd.MM.y" _long="d. MMMM y" />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>Januar</item>
 			<item>Februar</item>
 			<item>März</item>
@@ -85,8 +85,8 @@
 			<item>Oktober</item>
 			<item>November</item>
 			<item>Dezember</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>Jan.</item>
 			<item>Feb.</item>
 			<item>März</item>
@@ -99,15 +99,15 @@
 			<item>Okt.</item>
 			<item>Nov.</item>
 			<item>Dez.</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>AM</item>
 			<item>PM</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="en" _nativeName="English" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#" _textDirection="LeftToRight">
 		<_pluralRules>
@@ -122,7 +122,7 @@
 		</_ordinalRules>
 		<_datePatterns _short="M/d/yy" _medium="MMM d, y" _long="MMMM d, y" />
 		<_timePatterns _short="h:mm a" _medium="h:mm:ss a" />
-		<_listMonthName>
+		<_monthNames>
 			<item>January</item>
 			<item>February</item>
 			<item>March</item>
@@ -135,8 +135,8 @@
 			<item>October</item>
 			<item>November</item>
 			<item>December</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>Jan</item>
 			<item>Feb</item>
 			<item>Mar</item>
@@ -149,23 +149,23 @@
 			<item>Oct</item>
 			<item>Nov</item>
 			<item>Dec</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>AM</item>
 			<item>PM</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="en_gb" _base="en" _nativeName="English (UK)" _currencyCode="GBP">
 		<_datePatterns _short="dd/MM/y" _medium="d MMM y" _long="d MMMM y" />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listDayPeriod>
+		<_dayPeriods>
 			<item>am</item>
 			<item>pm</item>
-		</_listDayPeriod>
+		</_dayPeriods>
 	</CultureInfo>
 	<CultureInfo _code="es" _nativeName="Español" _numberingSystem="latn" _decimalSeparator="," _groupSeparator="." _percentPattern="# %" _currencyCode="EUR" _currencyPattern="# ¤">
 		<_pluralRules>
@@ -179,7 +179,7 @@
 		</_ordinalRules>
 		<_datePatterns _short="d/M/yy" _medium="d MMM y" _long="d 'de' MMMM 'de' y" />
 		<_timePatterns _short="H:mm" _medium="H:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>enero</item>
 			<item>febrero</item>
 			<item>marzo</item>
@@ -192,8 +192,8 @@
 			<item>octubre</item>
 			<item>noviembre</item>
 			<item>diciembre</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>ene</item>
 			<item>feb</item>
 			<item>mar</item>
@@ -206,15 +206,15 @@
 			<item>oct</item>
 			<item>nov</item>
 			<item>dic</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>a. m.</item>
 			<item>p. m.</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="fa" _nativeName="فارسی" _numberingSystem="arabext" _decimalSeparator="٫" _groupSeparator="٬" _percentPattern="#٪" _currencyCode="IRR" _currencyPattern="# ¤" _textDirection="RightToLeft">
 		<_pluralRules>
@@ -223,7 +223,7 @@
 		</_pluralRules>
 		<_datePatterns _short="y/M/d" _medium="d MMM y" _long="d MMMM y" />
 		<_timePatterns _short="H:mm" _medium="H:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>ژانویه</item>
 			<item>فوریه</item>
 			<item>مارس</item>
@@ -236,8 +236,8 @@
 			<item>اکتبر</item>
 			<item>نوامبر</item>
 			<item>دسامبر</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>ژانویه</item>
 			<item>فوریه</item>
 			<item>مارس</item>
@@ -250,16 +250,16 @@
 			<item>اکتبر</item>
 			<item>نوامبر</item>
 			<item>دسامبر</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>ق.ظ.</item>
 			<item>ب.ظ.</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans Arabic</item>
 			<item>Segoe UI</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="fr" _nativeName="Français" _numberingSystem="latn" _decimalSeparator="," _groupSeparator=" " _percentPattern="# %" _currencyCode="EUR" _currencyPattern="# ¤">
 		<_pluralRules>
@@ -273,7 +273,7 @@
 		</_ordinalRules>
 		<_datePatterns _short="dd/MM/y" _medium="d MMM y" _long="d MMMM y" />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>janvier</item>
 			<item>février</item>
 			<item>mars</item>
@@ -286,8 +286,8 @@
 			<item>octobre</item>
 			<item>novembre</item>
 			<item>décembre</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>janv.</item>
 			<item>févr.</item>
 			<item>mars</item>
@@ -300,15 +300,15 @@
 			<item>oct.</item>
 			<item>nov.</item>
 			<item>déc.</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>AM</item>
 			<item>PM</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="he" _nativeName="עברית" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="ILS" _currencyPattern="# ¤" _textDirection="RightToLeft">
 		<_pluralRules>
@@ -318,7 +318,7 @@
 		</_pluralRules>
 		<_datePatterns _short="d.M.y" _medium="d בMMM y" _long="d בMMMM y" />
 		<_timePatterns _short="H:mm" _medium="H:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>ינואר</item>
 			<item>פברואר</item>
 			<item>מרץ</item>
@@ -331,8 +331,8 @@
 			<item>אוקטובר</item>
 			<item>נובמבר</item>
 			<item>דצמבר</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>ינו׳</item>
 			<item>פבר׳</item>
 			<item>מרץ</item>
@@ -345,16 +345,16 @@
 			<item>אוק׳</item>
 			<item>נוב׳</item>
 			<item>דצמ׳</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>לפנה״צ</item>
 			<item>אחה״צ</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans Hebrew</item>
 			<item>Segoe UI</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="ja" _nativeName="日本語" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="JPY" _currencyPattern="¤#">
 		<_pluralRules>
@@ -362,7 +362,7 @@
 		</_pluralRules>
 		<_datePatterns _short="y/MM/dd" _medium="y/MM/dd" _long="y年M月d日" />
 		<_timePatterns _short="H:mm" _medium="H:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>1月</item>
 			<item>2月</item>
 			<item>3月</item>
@@ -375,8 +375,8 @@
 			<item>10月</item>
 			<item>11月</item>
 			<item>12月</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>1月</item>
 			<item>2月</item>
 			<item>3月</item>
@@ -389,18 +389,18 @@
 			<item>10月</item>
 			<item>11月</item>
 			<item>12月</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>午前</item>
 			<item>午後</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans JP</item>
 			<item>Yu Gothic UI</item>
 			<item>Meiryo</item>
 			<item>Pretendard</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="ko" _nativeName="한국어" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="KRW" _currencyPattern="¤#">
 		<_pluralRules>
@@ -408,7 +408,7 @@
 		</_pluralRules>
 		<_datePatterns _short="yy. M. d." _medium="y. M. d." _long="y년 M월 d일" />
 		<_timePatterns _short="a h:mm" _medium="a h:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>1월</item>
 			<item>2월</item>
 			<item>3월</item>
@@ -421,8 +421,8 @@
 			<item>10월</item>
 			<item>11월</item>
 			<item>12월</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>1월</item>
 			<item>2월</item>
 			<item>3월</item>
@@ -435,18 +435,18 @@
 			<item>10월</item>
 			<item>11월</item>
 			<item>12월</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>오전</item>
 			<item>오후</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Pretendard</item>
 			<item>Noto Sans KR</item>
 			<item>Malgun Gothic</item>
 			<item>Apple SD Gothic Neo</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="pl" _nativeName="Polski" _numberingSystem="latn" _decimalSeparator="," _groupSeparator=" " _percentPattern="#%" _currencyCode="PLN" _currencyPattern="# ¤">
 		<_pluralRules>
@@ -457,7 +457,7 @@
 		</_pluralRules>
 		<_datePatterns _short="d.MM.y" _medium="d MMM y" _long="d MMMM y" />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>stycznia</item>
 			<item>lutego</item>
 			<item>marca</item>
@@ -470,8 +470,8 @@
 			<item>października</item>
 			<item>listopada</item>
 			<item>grudnia</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>sty</item>
 			<item>lut</item>
 			<item>mar</item>
@@ -484,15 +484,15 @@
 			<item>paź</item>
 			<item>lis</item>
 			<item>gru</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>AM</item>
 			<item>PM</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="qps_ploc" _base="en" _nativeName="[Ƥşḗŭḓǿ Ȧƈƈḗƞŧḗḓ]" _pseudoMode="Accented">
 	</CultureInfo>
@@ -507,7 +507,7 @@
 		</_pluralRules>
 		<_datePatterns _short="dd.MM.y" _medium="d MMM y 'г'." _long="d MMMM y 'г'." />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>января</item>
 			<item>февраля</item>
 			<item>марта</item>
@@ -520,8 +520,8 @@
 			<item>октября</item>
 			<item>ноября</item>
 			<item>декабря</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>янв.</item>
 			<item>февр.</item>
 			<item>мар.</item>
@@ -534,15 +534,15 @@
 			<item>окт.</item>
 			<item>нояб.</item>
 			<item>дек.</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>AM</item>
 			<item>PM</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans</item>
 			<item>Arial</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="zh" _nativeName="简体中文" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="CNY" _currencyPattern="¤#">
 		<_pluralRules>
@@ -550,7 +550,7 @@
 		</_pluralRules>
 		<_datePatterns _short="y/M/d" _medium="y年M月d日" _long="y年M月d日" />
 		<_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-		<_listMonthName>
+		<_monthNames>
 			<item>一月</item>
 			<item>二月</item>
 			<item>三月</item>
@@ -563,8 +563,8 @@
 			<item>十月</item>
 			<item>十一月</item>
 			<item>十二月</item>
-		</_listMonthName>
-		<_listMonthAbbreviation>
+		</_monthNames>
+		<_monthAbbreviations>
 			<item>1月</item>
 			<item>2月</item>
 			<item>3月</item>
@@ -577,25 +577,25 @@
 			<item>10月</item>
 			<item>11月</item>
 			<item>12月</item>
-		</_listMonthAbbreviation>
-		<_listDayPeriod>
+		</_monthAbbreviations>
+		<_dayPeriods>
 			<item>上午</item>
 			<item>下午</item>
-		</_listDayPeriod>
-		<_listFont>
+		</_dayPeriods>
+		<_fonts>
 			<item>Noto Sans SC</item>
 			<item>Microsoft YaHei</item>
 			<item>Pretendard</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 	<CultureInfo _code="zh_tw" _base="zh" _nativeName="繁體中文" _currencyCode="TWD">
 		<_timePatterns _short="a h:mm" _medium="a h:mm:ss" />
-		<_listFont>
+		<_fonts>
 			<item>Noto Sans TC</item>
 			<item>Microsoft JhengHei</item>
 			<item>Pretendard</item>
 			<item>Noto Sans</item>
-		</_listFont>
+		</_fonts>
 	</CultureInfo>
 </CultureTable>

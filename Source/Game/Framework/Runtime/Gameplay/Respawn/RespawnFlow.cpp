@@ -54,7 +54,7 @@ namespace sw
 
     void RespawnFlow::reset()
     {
-        _listUses.assign( _rules._listPolicy.size(), 0 );
+        _uses.assign( _rules._policies.size(), 0 );
         _deathPosition = float3{};
         _deathYaw      = 0.0f;
         _delay.clear();
@@ -67,7 +67,7 @@ namespace sw
 
     bool RespawnFlow::notifyDied( const float3& position, float32 yaw )
     {
-        if ( _phase != RespawnPhase::Alive || _rules._listPolicy.empty() )
+        if ( _phase != RespawnPhase::Alive || _rules._policies.empty() )
             return false;
         _deathPosition = position;
         _deathYaw      = yaw;
@@ -101,7 +101,7 @@ namespace sw
         }
         if ( _phase == RespawnPhase::Selection )
         {
-            const float32 timeout = _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeout.toSecondsFloat32();
+            const float32 timeout = _rules._policies[static_cast<size_t>( _choiceEntry )]._choiceTimeout.toSecondsFloat32();
             if ( timeout <= 0.0f )
                 return nullopt;
             (void)_choice.update( frameTime );
@@ -124,9 +124,9 @@ namespace sw
 
     void RespawnFlow::searchAutomatic( const RespawnContext& context )
     {
-        for ( int32 index = _cursor; index < static_cast<int32>( _rules._listPolicy.size() ); ++index )
+        for ( int32 index = _cursor; index < static_cast<int32>( _rules._policies.size() ); ++index )
         {
-            const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( index )];
+            const RespawnPolicyEntry& entry = _rules._policies[static_cast<size_t>( index )];
             if ( entry._bRequestOnly )
                 continue;
             if ( entry._kind == RespawnPolicyKind::PlayerChoice )
@@ -147,8 +147,8 @@ namespace sw
 
     RespawnRequestResult RespawnFlow::evaluateEntryAvailability( int32 entryIndex, const RespawnContext& context ) const
     {
-        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
-        if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( entryIndex )] >= entry._maxUses )
+        const RespawnPolicyEntry& entry = _rules._policies[static_cast<size_t>( entryIndex )];
+        if ( entry._maxUses > 0 && _uses[static_cast<size_t>( entryIndex )] >= entry._maxUses )
             return RespawnRequestResult::UsesExhausted;
         const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
         return bCannotAfford ? RespawnRequestResult::CannotAfford : RespawnRequestResult::Accepted;
@@ -159,7 +159,7 @@ namespace sw
         const RespawnRequestResult available = evaluateEntryAvailability( entryIndex, context );
         if ( available != RespawnRequestResult::Accepted )
             return available;
-        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
+        const RespawnPolicyEntry& entry = _rules._policies[static_cast<size_t>( entryIndex )];
         switch ( entry._kind )
         {
             case RespawnPolicyKind::LastCheckpoint:
@@ -258,16 +258,16 @@ namespace sw
         return RespawnRequestResult::UnknownPoint;
     }
 
-    void RespawnFlow::collectChoices( const RespawnContext& context, vector<hashed_string>& outListPointID ) const
+    void RespawnFlow::collectChoices( const RespawnContext& context, vector<hashed_string>& outPointIDs ) const
     {
         for ( size_t index = 0; context._pCheckpoints != nullptr && index < context._pCheckpoints->getActivated().size(); ++index )
         {
-            outListPointID.push_back( context._pCheckpoints->getActivated()[index]._id );
+            outPointIDs.push_back( context._pCheckpoints->getActivated()[index]._id );
         }
         for ( size_t index = 0; context._pSpawnPoints != nullptr && index < context._pSpawnPoints->size(); ++index )
         {
             if ( RespawnFlowInternal::isUsableBy( ( *context._pSpawnPoints )[index], context._team ) )
-                outListPointID.push_back( ( *context._pSpawnPoints )[index]._id );
+                outPointIDs.push_back( ( *context._pSpawnPoints )[index]._id );
         }
     }
 
@@ -296,7 +296,7 @@ namespace sw
             clearPending();
             return nullopt;
         }
-        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
+        const RespawnPolicyEntry& entry = _rules._policies[static_cast<size_t>( _pendingEntry )];
         RespawnResult             result;
         result._pointID                = _pendingPointID;
         result._position               = _pendingPosition;
@@ -304,7 +304,7 @@ namespace sw
         result._policy                 = entry._kind;
         result._experiencePenaltyRatio = _rules._penaltyExperienceRatio;
         result._durabilityPenaltyRatio = _rules._penaltyDurabilityRatio;
-        ++_listUses[static_cast<size_t>( _pendingEntry )];
+        ++_uses[static_cast<size_t>( _pendingEntry )];
         if ( context._pWallet != nullptr )
         {
             if ( entry._costAmount > 0 )
@@ -342,21 +342,21 @@ namespace sw
     int32 RespawnFlow::getPolicyUses( RespawnPolicyKind kind ) const
     {
         const optional<int32> index = _rules.findPolicyIndex( kind );
-        return index.has_value() ? _listUses[static_cast<size_t>( *index )] : 0;
+        return index.has_value() ? _uses[static_cast<size_t>( *index )] : 0;
     }
 
     bool RespawnFlow::isStateConsistent() const
     {
-        const int32 policyCount     = static_cast<int32>( _rules._listPolicy.size() );
+        const int32 policyCount     = static_cast<int32>( _rules._policies.size() );
         const bool  bEntriesInRange = _cursor <= policyCount && _pendingEntry < policyCount && _choiceEntry < policyCount;
-        if ( static_cast<int32>( _listUses.size() ) != policyCount || bEntriesInRange == false )
+        if ( static_cast<int32>( _uses.size() ) != policyCount || bEntriesInRange == false )
             return false;
-        for ( const int32 uses : _listUses )
+        for ( const int32 uses : _uses )
         {
             if ( uses < 0 )
                 return false;
         }
-        const bool bChoiceValid = _choiceEntry < 0 || _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._kind == RespawnPolicyKind::PlayerChoice;
+        const bool bChoiceValid = _choiceEntry < 0 || _rules._policies[static_cast<size_t>( _choiceEntry )]._kind == RespawnPolicyKind::PlayerChoice;
         switch ( _phase )
         {
             case RespawnPhase::Alive:

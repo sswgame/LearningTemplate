@@ -67,9 +67,9 @@ namespace sw
             /** @brief `1920x1080` 형식의 글을 만듭니다. */
             static string formatResolution( int32 width, int32 height )
             {
-                utf8 arrText[constant::buffer::kMax32]{};
-                formatTruncated( arrText, constant::buffer::kMax32, "%#x%#", width, height );
-                return string( arrText );
+                utf8 texts[constant::buffer::kMax32]{};
+                formatTruncated( texts, constant::buffer::kMax32, "%#x%#", width, height );
+                return string( texts );
             }
 
             static bool isToggleModeName( string_view value )
@@ -82,73 +82,73 @@ namespace sw
 
     UserSettingsEngineHandlers::UserSettingsEngineHandlers()
         : _targets{}
-        , _listBindingInputMap{}
+        , _bindingInputMaps{}
         , _displayRequest{}
-        , _listDisplayResolution{}
+        , _displayResolutions{}
         , _resolutionGeneration{ 0 }
         , _bDisplayDirty{ SW_FALSE }
         , _bResolutionProbed{ SW_FALSE }
-        , _listRegistration{}
+        , _registrations{}
     {
     }
 
     void UserSettingsEngineHandlers::initialize( const UserSettingsTargets& targets, UserSettingsHandlerRegistry& registry )
     {
         _targets = targets;
-        _listRegistration.push_back( registry.registerHandler( "input.mouseSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyMouseSensitivity, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.gamepadSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGamepadSensitivity, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.invertX", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertX, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.invertY", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertY, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.stickDeadzone", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyStickDeadzone, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.gyroAim", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroAim, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.gyroSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroSensitivity, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "input.toggleMode", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyToggleMode, this ),
-                                                               SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlersInternal::isToggleModeName ) ) );
-        _listRegistration.push_back( registry.registerHandler( UserSettingsSchema::kKeyBindingHandler, SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyKeyBinding, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "localization.language", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyLanguage, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "display.windowMode", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyWindowMode, this ),
-                                                               SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlers::isWindowModeName ) ) );
-        _listRegistration.push_back( registry.registerHandler( "display.resolution", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyResolution, this ),
-                                                               SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlers::isResolutionText ) ) );
-        _listRegistration.push_back( registry.registerHandler( "display.vsync", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyVSync, this ) ) );
-        _listRegistration.push_back( registry.registerHandler( "asset.tag", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &UserSettingsEngineHandlersInternal::applyAssetTag ) ) );
-        _listRegistration.push_back( registry.registerOptionProvider( "display.resolutions",
-                                                                      SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectResolutions, this ) ) );
-        _listRegistration.push_back( registry.registerOptionProvider( "localization.languages",
-                                                                      SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectLanguages, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.mouseSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyMouseSensitivity, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.gamepadSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGamepadSensitivity, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.invertX", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertX, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.invertY", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertY, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.stickDeadzone", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyStickDeadzone, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.gyroAim", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroAim, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.gyroSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroSensitivity, this ) ) );
+        _registrations.push_back( registry.registerHandler( "input.toggleMode", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyToggleMode, this ),
+                                                            SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlersInternal::isToggleModeName ) ) );
+        _registrations.push_back( registry.registerHandler( UserSettingsSchema::kKeyBindingHandler, SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyKeyBinding, this ) ) );
+        _registrations.push_back( registry.registerHandler( "localization.language", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyLanguage, this ) ) );
+        _registrations.push_back( registry.registerHandler( "display.windowMode", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyWindowMode, this ),
+                                                            SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlers::isWindowModeName ) ) );
+        _registrations.push_back( registry.registerHandler( "display.resolution", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyResolution, this ),
+                                                            SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlers::isResolutionText ) ) );
+        _registrations.push_back( registry.registerHandler( "display.vsync", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyVSync, this ) ) );
+        _registrations.push_back( registry.registerHandler( "asset.tag", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &UserSettingsEngineHandlersInternal::applyAssetTag ) ) );
+        _registrations.push_back( registry.registerOptionProvider( "display.resolutions",
+                                                                   SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectResolutions, this ) ) );
+        _registrations.push_back( registry.registerOptionProvider( "localization.languages",
+                                                                   SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectLanguages, this ) ) );
         // 기능 폴더가 스스로 올린 묶음(오디오의 `audio.*`)도 스키마를 읽기 전에 올린다 — 그 폴더를 짓지 않는 구성에는 없다.
-        UserSettingsHandlerSetAutoRegister::registerAll( registry, _listRegistration );
+        UserSettingsHandlerSetAutoRegister::registerAll( registry, _registrations );
     }
 
     void UserSettingsEngineHandlers::shutdown()
     {
-        _listRegistration.clear(); // 핸들러가 가리키는 이 객체의 상태를 비우기 전에 뗀다
+        _registrations.clear(); // 핸들러가 가리키는 이 객체의 상태를 비우기 전에 뗀다
         _targets = UserSettingsTargets{};
-        _listBindingInputMap.clear();
+        _bindingInputMaps.clear();
         _bDisplayDirty = SW_FALSE;
     }
 
     bool UserSettingsEngineHandlers::addBindingInputMap( InputMap& inputMap )
     {
-        for ( const InputMap* pInputMap : _listBindingInputMap )
+        for ( const InputMap* pInputMap : _bindingInputMaps )
         {
             if ( pInputMap == &inputMap )
                 return false;
         }
-        _listBindingInputMap.push_back( &inputMap );
+        _bindingInputMaps.push_back( &inputMap );
         return true;
     }
 
     void UserSettingsEngineHandlers::removeBindingInputMap( const InputMap& inputMap )
     {
-        VectorUtil::removeSingle( _listBindingInputMap, &inputMap );
+        VectorUtil::removeSingle( _bindingInputMaps, &inputMap );
     }
 
     InputMap* UserSettingsEngineHandlers::findBindingInputMap( const hashed_string& action ) const
     {
         if ( _targets._pInputMap != nullptr && _targets._pInputMap->hasAction( action ) )
             return _targets._pInputMap;
-        for ( InputMap* pInputMap : _listBindingInputMap )
+        for ( InputMap* pInputMap : _bindingInputMaps )
         {
             if ( pInputMap->hasAction( action ) )
                 return pInputMap;
@@ -329,22 +329,22 @@ namespace sw
         return true;
     }
 
-    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outListOption ) const
+    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outOptionList ) const
     {
-        outListOption.clear();
+        outOptionList.clear();
         if ( _targets._pLocalizationManager == nullptr )
             return;
         for ( const string& language : _targets._pLocalizationManager->getAvailableLanguages() )
         {
             UserSettingOption option;
             option._value = language;
-            outListOption.push_back( option );
+            outOptionList.push_back( option );
         }
     }
 
-    void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outListOption )
+    void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outOptionList )
     {
-        outListOption.clear();
+        outOptionList.clear();
         // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectChoicesOf`).
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
@@ -353,22 +353,22 @@ namespace sw
         // 모니터 모드 열거는 수백 줄을 훑는다 — 메뉴가 그릴 때마다 부르므로 모니터가 바뀔 때만 다시 읽는다.
         if ( _bResolutionProbed == false || _resolutionGeneration != pWindow->getMonitorGeneration() )
         {
-            vector<WindowMonitor> listMonitor;
-            _listDisplayResolution.clear();
-            if ( pWindow->tryGetMonitors( listMonitor ) )
+            vector<WindowMonitor> monitors;
+            _displayResolutions.clear();
+            if ( pWindow->tryGetMonitors( monitors ) )
             {
-                const WindowMonitor* const pPrimary = WindowMonitor::findPrimary( listMonitor );
+                const WindowMonitor* const pPrimary = WindowMonitor::findPrimary( monitors );
                 if ( pPrimary != nullptr )
-                    _listDisplayResolution = pPrimary->_listResolution;
+                    _displayResolutions = pPrimary->_resolutions;
             }
             _resolutionGeneration = pWindow->getMonitorGeneration();
             _bResolutionProbed    = SW_TRUE;
         }
-        for ( const int2& resolution : _listDisplayResolution )
+        for ( const int2& resolution : _displayResolutions )
         {
             UserSettingOption option;
             option._value = UserSettingsEngineHandlersInternal::formatResolution( resolution._x, resolution._y );
-            outListOption.push_back( option );
+            outOptionList.push_back( option );
         }
     }
 

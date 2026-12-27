@@ -24,9 +24,9 @@ namespace sw
     } // namespace
 
     AuctionHouse::AuctionHouse( const ItemCatalog& catalog, const AuctionRules& rules )
-        : _listListing{}
-        , _listMail{}
-        , _listSale{}
+        : _listings{}
+        , _mails{}
+        , _sales{}
         , _rules{ rules }
         , _pCatalog{ &catalog }
         , _nextID{ 1 }
@@ -45,7 +45,7 @@ namespace sw
         if ( bStartValid == false || bBuyoutValid == false )
             return AuctionResult::InvalidPrice;
         int32 listed = 0;
-        for ( const AuctionListing& listing : _listListing )
+        for ( const AuctionListing& listing : _listings )
         {
             listed += listing._seller == seller ? 1 : 0;
         }
@@ -65,7 +65,7 @@ namespace sw
         listing._daysLeft    = MathUtil::max( 1, _rules._durationDays );
         if ( pOutListingID != nullptr )
             *pOutListingID = listing._id;
-        _listListing.push_back( std::move( listing ) );
+        _listings.push_back( std::move( listing ) );
         return AuctionResult::Ok;
     }
 
@@ -79,10 +79,10 @@ namespace sw
 
     AuctionResult AuctionHouse::bid( const hashed_string& bidder, Wallet& wallet, int32 listingID, int64 amount )
     {
-        const optional<int32> index = VectorUtil::findIndexBy<&AuctionListing::_id, int32>( _listListing, listingID );
+        const optional<int32> index = VectorUtil::findIndexBy<&AuctionListing::_id, int32>( _listings, listingID );
         if ( index.has_value() == false )
             return AuctionResult::UnknownListing;
-        AuctionListing& listing = _listListing[static_cast<size_t>( *index )];
+        AuctionListing& listing = _listings[static_cast<size_t>( *index )];
         if ( bidder.empty() || listing._seller == bidder )
             return AuctionResult::OwnListing;
         const bool bBuyout = listing._buyoutPrice > 0 && amount >= listing._buyoutPrice;
@@ -100,23 +100,23 @@ namespace sw
         if ( bBuyout )
         {
             settle( listing );
-            VectorUtil::removeAt( _listListing, static_cast<size_t>( *index ) );
+            VectorUtil::removeAt( _listings, static_cast<size_t>( *index ) );
         }
         return AuctionResult::Ok;
     }
 
     AuctionResult AuctionHouse::cancel( const hashed_string& seller, int32 listingID )
     {
-        const optional<int32> index = VectorUtil::findIndexBy<&AuctionListing::_id, int32>( _listListing, listingID );
+        const optional<int32> index = VectorUtil::findIndexBy<&AuctionListing::_id, int32>( _listings, listingID );
         if ( index.has_value() == false )
             return AuctionResult::UnknownListing;
-        const AuctionListing& listing = _listListing[static_cast<size_t>( *index )];
+        const AuctionListing& listing = _listings[static_cast<size_t>( *index )];
         if ( listing._seller != seller )
             return AuctionResult::NotSeller;
         if ( listing._bidder.empty() == false )
             return AuctionResult::HasBids;
         addItemMail( seller, listing._piece );
-        VectorUtil::removeAt( _listListing, static_cast<size_t>( *index ) );
+        VectorUtil::removeAt( _listings, static_cast<size_t>( *index ) );
         return AuctionResult::Ok;
     }
 
@@ -127,12 +127,12 @@ namespace sw
         addMoneyMail( listing._seller, MathUtil::addSaturated( listing._bid - commission, listing._deposit ) );
         if ( _rules._historyLimit <= 0 )
             return;
-        VectorUtil::pushKeepingLast( _listSale, AuctionSale{ listing._piece._itemID, listing._bid / MathUtil::max( 1, listing._piece._count ) }, _rules._historyLimit );
+        VectorUtil::pushKeepingLast( _sales, AuctionSale{ listing._piece._itemID, listing._bid / MathUtil::max( 1, listing._piece._count ) }, _rules._historyLimit );
     }
 
     void AuctionHouse::advanceDay()
     {
-        for ( AuctionListing& listing : _listListing )
+        for ( AuctionListing& listing : _listings )
         {
             if ( --listing._daysLeft > 0 )
                 continue;
@@ -141,7 +141,7 @@ namespace sw
             else
                 settle( listing );
         }
-        (void)VectorUtil::removeIf( _listListing, []( const AuctionListing& listing )
+        (void)VectorUtil::removeIf( _listings, []( const AuctionListing& listing )
         { return listing._daysLeft <= 0; } );
     }
 
@@ -149,7 +149,7 @@ namespace sw
     {
         if ( money <= 0 )
             return;
-        for ( AuctionMail& mail : _listMail )
+        for ( AuctionMail& mail : _mails )
         {
             // 돈만 든 우편은 주인마다 하나로 합친다(입찰이 밀릴 때마다 우편이 늘지 않게)
             if ( mail._owner == owner && mail._piece.isEmpty() )
@@ -158,21 +158,21 @@ namespace sw
                 return;
             }
         }
-        _listMail.push_back( AuctionMail{ InventorySlot{}, owner, money } );
+        _mails.push_back( AuctionMail{ InventorySlot{}, owner, money } );
     }
 
     void AuctionHouse::addItemMail( const hashed_string& owner, const InventorySlot& piece )
     {
-        _listMail.push_back( AuctionMail{ piece, owner, 0 } );
+        _mails.push_back( AuctionMail{ piece, owner, 0 } );
     }
 
     AuctionResult AuctionHouse::claim( const hashed_string& owner, Wallet& wallet, Inventory& bag )
     {
         AuctionResult result = AuctionResult::Nothing;
         size_t        index  = 0;
-        while ( index < _listMail.size() )
+        while ( index < _mails.size() )
         {
-            const AuctionMail& mail = _listMail[index];
+            const AuctionMail& mail = _mails[index];
             if ( mail._owner != owner )
             {
                 ++index;
@@ -186,7 +186,7 @@ namespace sw
                 bTaken = bag.addStack( mail._piece );
             if ( bTaken == false )
                 return AuctionResult::NoRoom;
-            VectorUtil::removeAt( _listMail, index );
+            VectorUtil::removeAt( _mails, index );
             result = AuctionResult::Ok;
         }
         return result;
@@ -195,7 +195,7 @@ namespace sw
     int32 AuctionHouse::countMail( const hashed_string& owner ) const
     {
         int32 count = 0;
-        for ( const AuctionMail& mail : _listMail )
+        for ( const AuctionMail& mail : _mails )
         {
             count += mail._owner == owner ? 1 : 0;
         }
@@ -205,7 +205,7 @@ namespace sw
     int64 AuctionHouse::findCheapestBuyout( const hashed_string& itemID ) const
     {
         int64 cheapest = 0;
-        for ( const AuctionListing& listing : _listListing )
+        for ( const AuctionListing& listing : _listings )
         {
             const bool bMatches = listing._piece._itemID == itemID && listing._buyoutPrice > 0;
             const bool bLower   = cheapest == 0 || listing._buyoutPrice < cheapest;
@@ -219,7 +219,7 @@ namespace sw
     {
         int64 total = 0;
         int64 count = 0;
-        for ( const AuctionSale& sale : _listSale )
+        for ( const AuctionSale& sale : _sales )
         {
             if ( sale._itemID != itemID )
                 continue;
@@ -233,13 +233,13 @@ namespace sw
     {
         io.header( kStateFormat );
         io.value( _nextID );
-        uint32 listingCount = static_cast<uint32>( _listListing.size() );
+        uint32 listingCount = static_cast<uint32>( _listings.size() );
         io.count( AuctionHouseInternal::kListingMinBytes, listingCount );
         if ( io.validate( 0 < _nextID ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
-            _listListing.assign( listingCount, AuctionListing{} );
-        for ( AuctionListing& listing : _listListing )
+            _listings.assign( listingCount, AuctionListing{} );
+        for ( AuctionListing& listing : _listings )
         {
             Inventory::serializeSlot( io, listing._piece );
             io.value( listing._seller );
@@ -259,13 +259,13 @@ namespace sw
             if ( io.validate( bValid ) == false || io.isOk() == false )
                 return;
         }
-        uint32 mailCount = static_cast<uint32>( _listMail.size() );
+        uint32 mailCount = static_cast<uint32>( _mails.size() );
         io.count( AuctionHouseInternal::kMailMinBytes, mailCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _listMail.assign( mailCount, AuctionMail{} );
-        for ( AuctionMail& mail : _listMail )
+            _mails.assign( mailCount, AuctionMail{} );
+        for ( AuctionMail& mail : _mails )
         {
             Inventory::serializeSlot( io, mail._piece );
             io.value( mail._owner );
@@ -273,13 +273,13 @@ namespace sw
             if ( io.validate( 0 <= mail._money ) == false || io.isOk() == false )
                 return;
         }
-        uint32 saleCount = static_cast<uint32>( _listSale.size() );
+        uint32 saleCount = static_cast<uint32>( _sales.size() );
         io.count( AuctionHouseInternal::kSaleMinBytes, saleCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _listSale.assign( saleCount, AuctionSale{} );
-        for ( AuctionSale& sale : _listSale )
+            _sales.assign( saleCount, AuctionSale{} );
+        for ( AuctionSale& sale : _sales )
         {
             io.value( sale._itemID );
             io.value( sale._unitPrice );

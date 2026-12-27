@@ -20,7 +20,7 @@ namespace sw::editor
     void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {
         // 오버레이 버튼 차례(`ViewportOverlayFaceButton`)의 패드 버튼이다.
-        static constexpr auto kArrPadButton = EnumArray<ViewportOverlayFaceButton, GamepadButton>::makeKeyed( {
+        static constexpr auto kPadButtons = EnumArray<ViewportOverlayFaceButton, GamepadButton>::makeKeyed( {
             {ViewportOverlayFaceButton::A, GamepadButton::A},
             {ViewportOverlayFaceButton::B, GamepadButton::B},
             {ViewportOverlayFaceButton::X, GamepadButton::X},
@@ -36,11 +36,11 @@ namespace sw::editor
         outState._faceButtonDownMask    = 0;
         for ( uint32 index = 0; index < kEnumCount<ViewportOverlayFaceButton>; ++index )
         {
-            if ( pGamepad != nullptr && pGamepad->isButtonDown( kArrPadButton[static_cast<ViewportOverlayFaceButton>( index )] ) )
+            if ( pGamepad != nullptr && pGamepad->isButtonDown( kPadButtons[static_cast<ViewportOverlayFaceButton>( index )] ) )
                 outState._faceButtonDownMask |= static_cast<uint8>( 1u << index );
         }
 
-        outState._listActiveAction.clear();
+        outState._activeActions.clear();
         if ( bWithActions == false )
             return;
         const InputMap& inputMap = input.getInputMap();
@@ -50,7 +50,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> actionLabel;
                 actionLabel.appendFormat( "%# %#", InputGlyphResolver::findActionGlyph( inputMap, sw::hashed_string( action.view() ) ), action.c_str() );
-                outState._listActiveAction.push_back( actionLabel.toString() );
+                outState._activeActions.push_back( actionLabel.toString() );
             }
         }
     }

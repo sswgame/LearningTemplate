@@ -150,9 +150,9 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     SW_REQUIRE_NOT_NULL( pWall->addComponent<FractureComponent>() );
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     manager.beginPlay();
-    vector<NetObjectID> listNetID;
-    DestructionNetSessionTestAccess::getSession( *pComponent ).collectObjectIDs( listNetID );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
+    vector<NetObjectID> netIDs;
+    DestructionNetSessionTestAccess::getSession( *pComponent ).collectObjectIDs( netIDs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, netIDs.size() );
 
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
     manager.update( deltaTime );
@@ -177,30 +177,30 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedObjectsAreUnregistere
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
     SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
-    vector<GameObject*> listWall;
+    vector<GameObject*> walls;
     for ( const utf8* pName : { "WallA", "WallB", "WallC" } )
     {
-        listWall.push_back( manager.createGameObject( hashed_string( pName ) ) );
-        SW_REQUIRE_NOT_NULL( listWall.back()->addComponent<FractureComponent>() );
+        walls.push_back( manager.createGameObject( hashed_string( pName ) ) );
+        SW_REQUIRE_NOT_NULL( walls.back()->addComponent<FractureComponent>() );
     }
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     manager.beginPlay();
     const DestructionNetSession& session  = DestructionNetSessionTestAccess::getSession( *pComponent );
     NetObjectTableSubsystem&     table    = manager.getSubsystem<NetObjectTableSubsystem>();
-    const NetObjectID            removed  = table.findID( *listWall[0] );
-    const NetObjectID            survivor = table.findID( *listWall[2] );
-    vector<NetObjectID>          listNetID;
-    session.collectObjectIDs( listNetID );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listNetID.size() );
+    const NetObjectID            removed  = table.findID( *walls[0] );
+    const NetObjectID            survivor = table.findID( *walls[2] );
+    vector<NetObjectID>          netIDs;
+    session.collectObjectIDs( netIDs );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, netIDs.size() );
 
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
-    manager.destroyGameObject( listWall[0] );
-    manager.destroyGameObject( listWall[1] );
+    manager.destroyGameObject( walls[0] );
+    manager.destroyGameObject( walls[1] );
     manager.update( deltaTime );
     manager.update( deltaTime );
-    session.collectObjectIDs( listNetID );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
-    SW_EXPECT_EQUAL( survivor, listNetID[0] );
+    session.collectObjectIDs( netIDs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, netIDs.size() );
+    SW_EXPECT_EQUAL( survivor, netIDs[0] );
     SW_EXPECT_TRUE( session.findObjectName( survivor ) == string_view( "WallC" ) );
     SW_EXPECT_TRUE( session.findObjectName( removed ).empty() );
 
@@ -225,14 +225,14 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     hash._hash       = 0x0123456789ABCDEFull;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Hash>( hash ) ) );
-    const vector<uint8> listExact = NetMessageWriterTestAccess::getBytes( writer );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, listExact ) );
+    const vector<uint8> exactBytes = NetMessageWriterTestAccess::getBytes( writer );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, exactBytes ) );
 
-    const vector<uint8> listTruncated( listExact.begin(), listExact.end() - 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTruncated ) );
-    vector<uint8> listTrailing = listExact;
-    listTrailing.push_back( 0xFF );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTrailing ) );
+    const vector<uint8> truncatedBytes( exactBytes.begin(), exactBytes.end() - 1 );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, truncatedBytes ) );
+    vector<uint8> trailingBytes = exactBytes;
+    trailingBytes.push_back( 0xFF );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, trailingBytes ) );
 
     DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     snapshot._netID = 42;
@@ -255,14 +255,14 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonU
     NetMessageWriter             writer;
     DestructionPoseBody          body;
     body._netID    = 42; // 등록 없음
-    body._listRest = { DestructionRestPose{ 5u, {} } };
+    body._rests = { DestructionRestPose{ 5u, {} } };
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    vector<uint8> listTrailing = NetMessageWriterTestAccess::getBytes( writer );
-    listTrailing.push_back( 0xFF );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTrailing ) );
+    vector<uint8> trailingBytes = NetMessageWriterTestAccess::getBytes( writer );
+    trailingBytes.push_back( 0xFF );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, trailingBytes ) );
 
-    body._listRest.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
+    body._rests.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
@@ -397,10 +397,10 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     request._netID = 42; // 서버에 등록하지 않은 오브젝트
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSent.size() );
-    SW_EXPECT_EQUAL( kConnectionID, listSent[0]._connectionID );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, listSent[0]._bytes ) );
+    const vector<test::FakeNetPeers::Sent> sentList = peers.takeSent();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sentList.size() );
+    SW_EXPECT_EQUAL( kConnectionID, sentList[0]._connectionID );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, sentList[0]._bytes ) );
 
     overflow();
     SW_EXPECT_EQUAL( uint32{ 2 }, client.getStats()._hashMismatchCount ); // 기다림이 풀려 다시 묻는다

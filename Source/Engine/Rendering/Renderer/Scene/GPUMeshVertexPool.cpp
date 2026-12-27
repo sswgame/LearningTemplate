@@ -24,13 +24,13 @@ namespace sw
         , _spans{}
         , _vertexBuffer{}
         , _indexBuffer{}
-        , _listScratchBusy{}
-        , _listScratchByte{}
-        , _listScratchIndex{}
-        , _listScratchIndexRegion{}
+        , _scratchBusyList{}
+        , _scratchBytes{}
+        , _scratchIndices{}
+        , _scratchIndexRegions{}
         , _liveVertexCount{ 0 }
-        , _listPendingCopy{}
-        , _listRetiredBuffer{}
+        , _pendingCopies{}
+        , _retiredBuffers{}
         , _uploadRetry{}
     {
     }
@@ -48,8 +48,8 @@ namespace sw
         {
             // GPU 원본 — 렌더 프록시 버퍼는 [위치 구간(그릴 정점 수 칸)][속성 구간] 이다(`Mesh::getAttributeStreamOffset`). CPU 정점을 읽지 않는다(R-15).
             const RHIBufferHandle source = proxy.getVertexBuffer();
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
+            _pendingCopies.push_back( PendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
+            _pendingCopies.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
             return RHISubmitResult::Accepted;
         }
         // 프록시를 만들지 못한 메시. CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
@@ -59,13 +59,13 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUMeshVertexPool.NoVertexSource", "A pooled mesh has neither a render proxy vertex buffer nor CPU vertices - its pool span stays empty" );
             return RHISubmitResult::Rejected;
         }
-        _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
+        _scratchBytes.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
         writeDrawVertices( mesh, 0, count );
-        const RHIBufferCopyRegion arrRegion[2] = {
+        const RHIBufferCopyRegion regions[2] = {
             RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
             RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
         };
-        return device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), _listScratchByte.size(), arrRegion, 2 );
+        return device.updateBufferRegions( _vertexBuffer._buffer, _scratchBytes.data(), _scratchBytes.size(), regions, 2 );
     }
 
     void GPUMeshVertexPool::abandonPlacement( Entry& inoutEntry )
@@ -83,35 +83,35 @@ namespace sw
         if ( entry.isPlaced() == false )
             return;
         // 살아 있는 구간은 겹치지 않으므로 지금 풀의 시작 정점 하나가 구간 하나다. 옛 풀(다시 꾸린 앞)을 채우는 복사는 새 풀 복사의 원본이라 남긴다.
-        const uint32 base = entry._arrBase[kVertexSpan];
-        (void)VectorUtil::removeIf( _listPendingCopy, [this, base]( const PendingCopy& copy )
+        const uint32 base = entry._bases[kVertexSpan];
+        (void)VectorUtil::removeIf( _pendingCopies, [this, base]( const PendingCopy& copy )
         { return copy._destination == _vertexBuffer._buffer && copy._base == base; } );
-        _liveVertexCount -= entry._arrCount[kVertexSpan];
+        _liveVertexCount -= entry._counts[kVertexSpan];
     }
 
     void GPUMeshVertexPool::recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device )
     {
-        for ( const PendingCopy& copy : _listPendingCopy )
+        for ( const PendingCopy& copy : _pendingCopies )
         {
-            const RHIBufferTransition arrBefore[2] = {
+            const RHIBufferTransition beforeArray[2] = {
                 RHIBufferTransition{     copy._source,      RHIBufferState::CopySource},
                 RHIBufferTransition{copy._destination, RHIBufferState::CopyDestination}
             };
-            cmd.transitionBuffers( arrBefore, 2 );
+            cmd.transitionBuffers( beforeArray, 2 );
             cmd.copyBufferRegion( copy._destination, copy._destinationOffset, copy._source, copy._sourceOffset, copy._sizeBytes );
-            const RHIBufferTransition arrAfter[2] = {
+            const RHIBufferTransition afterArray[2] = {
                 RHIBufferTransition{     copy._source, RHIBufferState::VertexOrConstant},
                 RHIBufferTransition{copy._destination, RHIBufferState::VertexOrConstant}
             };
-            cmd.transitionBuffers( arrAfter, 2 );
+            cmd.transitionBuffers( afterArray, 2 );
         }
-        _listPendingCopy.clear();
+        _pendingCopies.clear();
         // 옛 풀을 읽는 복사를 방금 기록했다 — 이 프레임이 끝난 뒤에 놓는다(`releaseHandle` 이 이미 만든 패킷 뒤로 미룬다).
-        for ( RHIGeometryBuffer& retired : _listRetiredBuffer )
+        for ( RHIGeometryBuffer& retired : _retiredBuffers )
         {
             retired.release( &device );
         }
-        _listRetiredBuffer.clear();
+        _retiredBuffers.clear();
     }
 
     uint32 GPUMeshVertexPool::getAttributeOffset() const
@@ -122,9 +122,9 @@ namespace sw
     void GPUMeshVertexPool::writeDrawVertices( const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity )
     {
         const uint32 lod0Count = static_cast<uint32>( mesh.getCPUView().getVertices().size() );
-        RHIMeshVertexStreams::write( _format, mesh.getCPUView().getVertices().data(), lod0Count, firstVertex, vertexCapacity, _listScratchByte.data() );
+        RHIMeshVertexStreams::write( _format, mesh.getCPUView().getVertices().data(), lod0Count, firstVertex, vertexCapacity, _scratchBytes.data() );
         RHIMeshVertexStreams::write( _format, mesh.getCPUView().getLODVertices().data(), static_cast<uint32>( mesh.getCPUView().getLODVertices().size() ), firstVertex + lod0Count, vertexCapacity,
-                                     _listScratchByte.data() );
+                                     _scratchBytes.data() );
     }
 
     GPUMeshVertexPool::Placement GPUMeshVertexPool::getPlacementOf( const Mesh* pMesh ) const
@@ -134,10 +134,10 @@ namespace sw
         const Entry* const pEntry = _spans.find( pMesh->getContentID() );
         if ( pEntry == nullptr || pEntry->isPlaced() == false )
             return Placement{};
-        return Placement{ pEntry->_arrBase[kVertexSpan], pEntry->_arrBase[kIndexSpan] };
+        return Placement{ pEntry->_bases[kVertexSpan], pEntry->_bases[kIndexSpan] };
     }
 
-    bool GPUMeshVertexPool::update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount )
+    bool GPUMeshVertexPool::update( IRHIDevice* pDevice, const vector<Mesh*>& meshes, uint32 maxVertexCount )
     {
         if ( pDevice == nullptr )
             return false;
@@ -148,15 +148,15 @@ namespace sw
         // 지난 update 의 갱신이 `Busy` 였으면 그 메시는 자리를 놓고 기다린다. 집합이 같아도 이번에 다시 낸다.
         const bool bUploadRetry = _uploadRetry.consumeRetry();
         // 표시: 처음 보는 내용 토큰은 새 구간이 필요하다 — 지워진 자리의 새 메시 · setGeometry 는 새 토큰이라 여기로 오고, 옛 토큰의 항목은 쓸기가 돌려준다.
-        for ( Mesh* pMesh : listMesh )
+        for ( Mesh* pMesh : meshes )
         {
             const bool bNoIndices = pMesh == nullptr || pMesh->getIndices().empty();
             if ( bNoIndices || pMesh->getVertexFormat() != _format )
                 continue; // 다른 형식은 그 형식의 풀이 담는다
             // 정점 수는 LOD 0 뒤에 낮은 단계까지다(배치는 단계의 범위로 그린다).
-            const uint32 arrCount[SpanPolicy::kSpanCount] = { pMesh->getDrawVertexCount(), pMesh->getDrawIndexCount() };
-            Entry&       entry                            = _spans.mark( pMesh->getContentID(), arrCount );
-            entry._payload._pMesh                         = pMesh;
+            const uint32 counts[SpanPolicy::kSpanCount] = { pMesh->getDrawVertexCount(), pMesh->getDrawIndexCount() };
+            Entry&       entry                          = _spans.mark( pMesh->getContentID(), counts );
+            entry._payload._pMesh                       = pMesh;
         }
         const auto onRemove = [this]( const Entry& entry )
         { dropPlacement( entry ); };
@@ -179,31 +179,31 @@ namespace sw
 
     bool GPUMeshVertexPool::placeAddedMeshes( IRHIDevice* pDevice )
     {
-        _listScratchIndex.clear();
-        _listScratchIndexRegion.clear();
+        _scratchIndices.clear();
+        _scratchIndexRegions.clear();
         // 자리가 없으면 이번에 받은 자리는 모두 지워진다. 이번에 자리만 받고 아직 채우지 않은 메시는 옛 풀에 내용이 없어, repack 이 옛 풀(남이 쓰던 빈 구간)에서 복사하지 않고 원본에서 채운다.
         const bool bPlaced = _spans.placeAdded( [this]( const IdentityToken&, Entry& entry )
         {
-            const uint32 indexBase  = entry._arrBase[kIndexSpan];
-            const uint32 indexCount = entry._arrCount[kIndexSpan];
-            _liveVertexCount += entry._arrCount[kVertexSpan];
+            const uint32 indexBase  = entry._bases[kIndexSpan];
+            const uint32 indexCount = entry._counts[kIndexSpan];
+            _liveVertexCount += entry._counts[kVertexSpan];
             entry._payload._pUploaded.reset(); // 새 구간에는 아직 아무것도 없다
-            RHIBufferCopyRegion::append( _listScratchIndexRegion, RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
-                                                                                       indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
+            RHIBufferCopyRegion::append( _scratchIndexRegions, RHIBufferCopyRegion{ static_cast<uint32>( _scratchIndices.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
+                                                                                    indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._payload._pMesh );
         } );
         if ( bPlaced == false )
             return false;
         // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다(내용을 담아 만든 인덱스 버퍼의 구간 갱신).
         // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_uploadRetry`).
-        const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
+        const RHISubmitResult indexResult = _scratchIndexRegions.empty()
                                               ? RHISubmitResult::Accepted
-                                              : pDevice->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndex.size() * sizeof( uint32 ), _listScratchIndexRegion.data(),
-                                                                              static_cast<uint32>( _listScratchIndexRegion.size() ) );
+                                              : pDevice->updateBufferRegions( _indexBuffer._buffer, _scratchIndices.data(), _scratchIndices.size() * sizeof( uint32 ), _scratchIndexRegions.data(),
+                                                                              static_cast<uint32>( _scratchIndexRegions.size() ) );
         for ( const IdentityToken& contentID : _spans.getAddedKeys() )
         {
             Entry& entry = _spans.get( contentID );
-            if ( indexResult == RHISubmitResult::Busy || queueMeshFill( *pDevice, *entry._payload._pMesh, entry._arrBase[kVertexSpan], getCapacity() ) == RHISubmitResult::Busy )
+            if ( indexResult == RHISubmitResult::Busy || queueMeshFill( *pDevice, *entry._payload._pMesh, entry._bases[kVertexSpan], getCapacity() ) == RHISubmitResult::Busy )
                 abandonPlacement( entry );
         }
         return true;
@@ -215,28 +215,28 @@ namespace sw
         // 옛 자리(구간 시작)를 먼저 적어 둔다 — 아래에서 새 자리로 덮는다. 내용이 바뀌어 다시 들어온 메시는 옛 자리가 없다(쓸기가 돌려줬다).
         const RHIBufferHandle oldVertexBuffer   = _vertexBuffer._buffer;
         const uint32          oldAttributeStart = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() );
-        _mapScratchOldBase.clear();
+        _scratchOldBaseMap.clear();
         for ( const auto& [contentID, entry] : _spans.getEntries() )
         {
             // 동적 메시는 옮기지 않는다 — 복사는 프레임 업로드 단계에 기록되어 곧바로 올리는 이번 벌을 옛 내용으로 덮는다.
             const bool bHasOldSpan = oldVertexBuffer != nullptr && entry.isPlaced();
             if ( bHasOldSpan && entry._payload._pMesh->isDynamic() == false )
-                _mapScratchOldBase[entry._payload._pMesh] = entry._arrBase[kVertexSpan];
+                _scratchOldBaseMap[entry._payload._pMesh] = entry._bases[kVertexSpan];
         }
 
         // 새 버퍼는 아무 프레임도 읽지 않는다 — 구간 풀이 대기 중인 반납까지 버리고 살아 있는 메시를 앞에서부터 잇는다. 할당기 번호는 구간 번호와 같다.
-        const uint32 arrMinimum[SpanPolicy::kAllocatorCount] = { kMinPoolVertices, kIndicesPerVertex * kMinPoolVertices };
-        const uint32 arrMaximum[SpanPolicy::kAllocatorCount] = { maxVertexCount, kIndicesPerVertex * maxVertexCount };
-        const uint32 attributeStride                         = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
-        uint32       capacity                                = 0;
-        uint32       indexCapacity                           = 0;
-        uint32       newAttribute                            = 0;
-        const auto   create                                  = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
+        const uint32 minimums[SpanPolicy::kAllocatorCount] = { kMinPoolVertices, kIndicesPerVertex * kMinPoolVertices };
+        const uint32 maximums[SpanPolicy::kAllocatorCount] = { maxVertexCount, kIndicesPerVertex * maxVertexCount };
+        const uint32 attributeStride                       = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
+        uint32       capacity                              = 0;
+        uint32       indexCapacity                         = 0;
+        uint32       newAttribute                          = 0;
+        const auto   create                                = [&]( const uint32( &capacities )[SpanPolicy::kAllocatorCount] )
         {
-            capacity      = arrCapacity[kVertexSpan];
-            indexCapacity = arrCapacity[kIndexSpan];
+            capacity      = capacities[kVertexSpan];
+            indexCapacity = capacities[kIndexSpan];
             if ( oldVertexBuffer != nullptr )
-                _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
+                _retiredBuffers.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
             _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(새 인덱스 버퍼에 구간 갱신)
             _liveVertexCount = 0;
             if ( _vertexBuffer.createGPUVertex( *pDevice, RHIMeshVertexStreams::computeBufferBytes( _format, capacity ) ) == false )
@@ -245,34 +245,34 @@ namespace sw
                 return false;
             }
             // 인덱스 구간은 앞에서부터 이어지므로 목록 끝이 곧 구간 시작이다.
-            _listScratchIndex.clear();
-            _listScratchIndex.reserve( indexCapacity );
-            _listScratchBusy.clear();
+            _scratchIndices.clear();
+            _scratchIndices.reserve( indexCapacity );
+            _scratchBusyList.clear();
             newAttribute = RHIMeshVertexStreams::computeAttributeOffset( capacity );
             return true;
         };
-        const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken& contentID, const Entry& entry, bool bPlaced )
+        const uint32 unplacedCount = _spans.repack( minimums, maximums, create, [&]( const IdentityToken& contentID, const Entry& entry, bool bPlaced )
         {
             if ( bPlaced == false )
                 return;
             // 맵의 메시는 모두 이번 update 에서 본 것이라 살아 있다(못 본 것은 쓸기에서 지웠다).
             const Mesh* const pMesh = entry._payload._pMesh;
-            const uint32      base  = entry._arrBase[kVertexSpan];
-            const uint32      count = entry._arrCount[kVertexSpan];
-            const auto        oldIt = _mapScratchOldBase.find( pMesh );
-            if ( oldIt != _mapScratchOldBase.end() )
+            const uint32      base  = entry._bases[kVertexSpan];
+            const uint32      count = entry._counts[kVertexSpan];
+            const auto        oldIt = _scratchOldBaseMap.find( pMesh );
+            if ( oldIt != _scratchOldBaseMap.end() )
             {
                 // 옛 풀 → 새 풀 — 위치 구간과 속성 구간을 한 번씩(두 풀의 속성 구간 시작은 용량이 정한다).
-                _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, static_cast<uint64>( base ) * constant::render::kMeshPositionStride, oldVertexBuffer,
-                                                         static_cast<uint64>( oldIt->second ) * constant::render::kMeshPositionStride, static_cast<uint64>( count ) * constant::render::kMeshPositionStride,
-                                                         base } );
-                _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, newAttribute + static_cast<uint64>( base ) * attributeStride, oldVertexBuffer,
-                                                         oldAttributeStart + static_cast<uint64>( oldIt->second ) * attributeStride, static_cast<uint64>( count ) * attributeStride, base } );
+                _pendingCopies.push_back( PendingCopy{ _vertexBuffer._buffer, static_cast<uint64>( base ) * constant::render::kMeshPositionStride, oldVertexBuffer,
+                                                       static_cast<uint64>( oldIt->second ) * constant::render::kMeshPositionStride, static_cast<uint64>( count ) * constant::render::kMeshPositionStride,
+                                                       base } );
+                _pendingCopies.push_back( PendingCopy{ _vertexBuffer._buffer, newAttribute + static_cast<uint64>( base ) * attributeStride, oldVertexBuffer,
+                                                       oldAttributeStart + static_cast<uint64>( oldIt->second ) * attributeStride, static_cast<uint64>( count ) * attributeStride, base } );
             }
             else if ( queueMeshFill( *pDevice, *pMesh, base, capacity ) == RHISubmitResult::Busy )
             {
                 // 구간은 다 꾸린 뒤에 놓는다. 지금 놓으면 다음 메시가 그 구간을 받아 인덱스 목록이 구간 순서와 어긋난다.
-                _listScratchBusy.push_back( contentID );
+                _scratchBusyList.push_back( contentID );
             }
             appendDrawIndices( *pMesh );
             _liveVertexCount += count;
@@ -286,26 +286,26 @@ namespace sw
                                kIndicesPerVertex * maxVertexCount );
         }
         // 꼬리는 비워 둔 용량이다 — 0 으로 채워 버퍼 전체를 한 번에 만든다(createBuffer(Index) 는 내용 없이 만들 수 없다).
-        _listScratchIndex.resize( indexCapacity );
-        if ( _indexBuffer.createIndex( *pDevice, _listScratchIndex.data(), indexCapacity * static_cast<uint32>( sizeof( uint32 ) ) ) == false )
+        _scratchIndices.resize( indexCapacity );
+        if ( _indexBuffer.createIndex( *pDevice, _scratchIndices.data(), indexCapacity * static_cast<uint32>( sizeof( uint32 ) ) ) == false )
         {
             SW_LOG_ERROR_ID( "GPUMeshVertexPool.FailedCreateVertexPool", "Failed to create the vertex pool buffers (%# vertices, %# indices) - the batches are drawn with their own buffers.", capacity, indexCapacity );
-            _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) ); // 쌓인 복사가 읽거나 쓴다 — 기록한 뒤 놓는다
+            _retiredBuffers.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) ); // 쌓인 복사가 읽거나 쓴다 — 기록한 뒤 놓는다
             // 항목은 남긴다 — 내용이 같으면 집합이 바뀐 프레임에만 다시 시도한다(매 프레임 다시 만들며 오류를 쌓지 않는다).
             _spans.clearPlacements();
             _liveVertexCount = 0;
             return;
         }
-        for ( const IdentityToken& contentID : _listScratchBusy )
+        for ( const IdentityToken& contentID : _scratchBusyList )
         {
             abandonPlacement( _spans.get( contentID ) );
         }
     }
 
-    bool GPUMeshVertexPool::uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh )
+    bool GPUMeshVertexPool::uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& dynamicMeshes )
     {
         bool bChanged = false;
-        for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
+        for ( const GPUDynamicMesh& dynamicMesh : dynamicMeshes )
         {
             const IdentityToken& contentID = dynamicMesh._pMesh->getContentID();
             const Entry* const   pFound    = _spans.find( contentID );
@@ -315,19 +315,19 @@ namespace sw
             const bool bInBuffer = entry._payload._pUploaded != nullptr && entry._payload._uploadedBuffer == _vertexBuffer._buffer;
             if ( bInBuffer && entry._payload._pUploaded == dynamicMesh._pVertices )
                 continue;
-            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
-            const uint32 base            = entry._arrBase[kVertexSpan];
+            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_vertexList.size() );
+            const uint32 base            = entry._bases[kVertexSpan];
             const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
-            SW_ASSERT( count == entry._arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-            _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
-            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_listVertex.data(), count, 0, count, _listScratchByte.data() );
+            SW_ASSERT( count == entry._counts[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
+            _scratchBytes.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
+            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_vertexList.data(), count, 0, count, _scratchBytes.data() );
             const uint64              destinationPosition  = static_cast<uint64>( base ) * constant::render::kMeshPositionStride;
             const uint64              destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() ) + static_cast<uint64>( base ) * attributeStride;
-            const RHIBufferCopyRegion arrRegion[2]         = {
+            const RHIBufferCopyRegion regions[2]           = {
                 RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
                 RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
             };
-            if ( device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), _listScratchByte.size(), arrRegion, 2 ) == RHISubmitResult::Accepted )
+            if ( device.updateBufferRegions( _vertexBuffer._buffer, _scratchBytes.data(), _scratchBytes.size(), regions, 2 ) == RHISubmitResult::Accepted )
             {
                 entry._payload._pUploaded      = dynamicMesh._pVertices;
                 entry._payload._uploadedBuffer = _vertexBuffer._buffer;
@@ -344,8 +344,8 @@ namespace sw
 
     void GPUMeshVertexPool::appendDrawIndices( const Mesh& mesh )
     {
-        _listScratchIndex.insert( _listScratchIndex.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
-        _listScratchIndex.insert( _listScratchIndex.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
+        _scratchIndices.insert( _scratchIndices.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
+        _scratchIndices.insert( _scratchIndices.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
     }
 
     void GPUMeshVertexPool::release( IRHIDevice* pDevice )
@@ -353,12 +353,12 @@ namespace sw
         _vertexBuffer.release( pDevice );
         _indexBuffer.release( pDevice );
         // 기록하지 못한 복사는 버린다(디바이스가 바뀌거나 내려간다) — 옛 풀 버퍼도 함께 놓는다.
-        for ( RHIGeometryBuffer& retired : _listRetiredBuffer )
+        for ( RHIGeometryBuffer& retired : _retiredBuffers )
         {
             retired.release( pDevice );
         }
-        _listRetiredBuffer.clear();
-        _listPendingCopy.clear();
+        _retiredBuffers.clear();
+        _pendingCopies.clear();
         _spans.clear();
         _liveVertexCount = 0;
     }

@@ -11,32 +11,32 @@
 
 namespace sw
 {
-    void SeatPawnReplicationServer::beginUpdate( const vector<SeatAction>& listAction, int32 seatCount )
+    void SeatPawnReplicationServer::beginUpdate( const vector<SeatAction>& actions, int32 seatCount )
     {
-        _listPendingButton.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        _listQueuedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        _listAppliedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
+        _pendingButtons.resize( SeatSessionMessage::kMaxSeatCount, 0u );
+        _queuedInputs.resize( SeatSessionMessage::kMaxSeatCount, 0u );
+        _appliedInputs.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         ++_intentTick;
         const int32 limit = MathUtil::min( seatCount, SeatSessionMessage::kMaxSeatCount );
-        for ( const SeatAction& action : listAction )
+        for ( const SeatAction& action : actions )
         {
             const bool bKnownSeat = SeatNetSessionComponent::kHostSeat < action._seat && action._seat < limit;
             if ( bKnownSeat && action._action < static_cast<uint32>( ControlIntent::kButtonCount ) )
-                _listPendingButton[static_cast<size_t>( action._seat )] |= 1u << action._action;
+                _pendingButtons[static_cast<size_t>( action._seat )] |= 1u << action._action;
         }
     }
 
     void SeatPawnReplicationServer::driveSeat( int32 seat, RemoteControllerComponent* pController, const PawnComponent* pPawn, const SeatInput* pInput, uint32 blockedMask )
     {
         const size_t slot = static_cast<size_t>( seat );
-        if ( slot >= _listPendingButton.size() )
+        if ( slot >= _pendingButtons.size() )
             return;
         // 지난 갱신에 넣은 입력이 이번 프레임의 틱에서 폰에 들었다 — 지금 몸 자리는 그 입력까지다
-        _listAppliedInput[slot]  = _listQueuedInput[slot];
-        _listQueuedInput[slot]   = 0;
-        const uint32 pending     = _listPendingButton[slot];
-        _listPendingButton[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
-        const bool bBodyReady    = pController != nullptr && pPawn != nullptr;
+        _appliedInputs[slot]  = _queuedInputs[slot];
+        _queuedInputs[slot]   = 0;
+        const uint32 pending  = _pendingButtons[slot];
+        _pendingButtons[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
+        const bool bBodyReady = pController != nullptr && pPawn != nullptr;
         if ( bBodyReady == false || pInput == nullptr )
             return;
 
@@ -56,12 +56,12 @@ namespace sw
                 (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 한 프레임에 6 개를 넘는 행동은 버린다
         }
         pController->receiveIntent( _intentTick, intent );
-        _listQueuedInput[slot] = pInput->_sequence;
+        _queuedInputs[slot] = pInput->_sequence;
     }
 
     uint32 SeatPawnReplicationServer::getAppliedInput( int32 seat ) const
     {
         const size_t slot = static_cast<size_t>( seat );
-        return slot < _listAppliedInput.size() ? _listAppliedInput[slot] : 0u;
+        return slot < _appliedInputs.size() ? _appliedInputs[slot] : 0u;
     }
 } // namespace sw

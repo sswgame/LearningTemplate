@@ -21,21 +21,21 @@ SW_TEST_CASE( DebugOverlayStateTest, RowsAreSortedAndFormatted )
     overlay.setFloat( "arena.wave", 3.0f );
     overlay.setString( "empty", "" );
 
-    vector<DebugOverlayRow> listRow;
-    overlay.collectRows( listRow );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listRow.size() );
-    SW_EXPECT_EQUAL( string( "arena.wave" ), listRow[0]._key );
-    SW_EXPECT_EQUAL( string( "3.00" ), listRow[0]._value );
-    SW_EXPECT_EQUAL( string( "hud.dialogue" ), listRow[1]._key );
-    SW_EXPECT_EQUAL( string( "Hello" ), listRow[1]._value );
-    SW_EXPECT_EQUAL( string( "hud.fade" ), listRow[2]._key );
-    SW_EXPECT_EQUAL( string( "0.50" ), listRow[2]._value );
+    vector<DebugOverlayRow> rows;
+    overlay.collectRows( rows );
+    SW_REQUIRE_EQUAL( size_t( 3 ), rows.size() );
+    SW_EXPECT_EQUAL( string( "arena.wave" ), rows[0]._key );
+    SW_EXPECT_EQUAL( string( "3.00" ), rows[0]._value );
+    SW_EXPECT_EQUAL( string( "hud.dialogue" ), rows[1]._key );
+    SW_EXPECT_EQUAL( string( "Hello" ), rows[1]._value );
+    SW_EXPECT_EQUAL( string( "hud.fade" ), rows[2]._key );
+    SW_EXPECT_EQUAL( string( "0.50" ), rows[2]._value );
 
     overlay.remove( "hud.fade" );
     overlay.remove( "hud.dialogue" );
-    overlay.collectRows( listRow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
-    SW_EXPECT_EQUAL( string( "arena.wave" ), listRow[0]._key );
+    overlay.collectRows( rows );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rows.size() );
+    SW_EXPECT_EQUAL( string( "arena.wave" ), rows[0]._key );
 }
 
 SW_TEST_FILE_END()

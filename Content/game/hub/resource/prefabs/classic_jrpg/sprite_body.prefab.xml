@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="JRPGSpriteBody">
 	<GameObject _schemaVersion="0" _name="JRPGSpriteBody" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SpriteComponent _localID="9079621422701466312" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1.2,1.6,1" _attachOwner="None" _attachComponent="None"
 			                 _clipPath="guid:7354100977e6417b392a277d432041b2" _materialPath="guid:39f69447798a9749b5425ce2abbe1bb4" />
 			<SpriteAnimatorComponent _localID="6519445003455735703" _startAnimation="idle_Down" _loopMode="Loop" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

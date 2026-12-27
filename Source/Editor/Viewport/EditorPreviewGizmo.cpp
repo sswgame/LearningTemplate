@@ -38,12 +38,12 @@ namespace sw::editor
         float4x4 projection{};
         float3   eye{};
         viewport.computeViewAndProjection( imageSize._x / MathUtil::max( 1.0f, imageSize._y ), view, projection, eye );
-        float32 arrView[16];
-        float32 arrProj[16];
-        EditorViewportProjection::storeGizmoMatrix( arrView, view );
-        EditorViewportProjection::storeGizmoMatrix( arrProj, projection );
-        _gizmo.draw( _state, arrView, arrProj, viewport.getImagePosition(), imageSize, _overlayBars, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만
-        _edit.apply( panel.getPreviewSelection(), _gizmo.getCommands() );                                       // 되돌리기는 창의 스택에 남는다
+        float32 views[16];
+        float32 projs[16];
+        EditorViewportProjection::storeGizmoMatrix( views, view );
+        EditorViewportProjection::storeGizmoMatrix( projs, projection );
+        _gizmo.draw( _state, views, projs, viewport.getImagePosition(), imageSize, _overlayBars, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만
+        _edit.apply( panel.getPreviewSelection(), _gizmo.getCommands() );                                   // 되돌리기는 창의 스택에 남는다
 
         // 클릭 피킹 — 왼쪽 끌기는 오빗이라 끌지 않고 놓은 클릭만 집는다. 기즈모 위의 클릭은 기즈모의 것이다.
         const EditorPointerState pointer        = EditorInputGUI::getPointerState();

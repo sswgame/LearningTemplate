@@ -88,7 +88,7 @@ namespace sw::editor
         struct FluidRow
         {
             hashed_string  _name{};
-            vector<float2> _listPathPoint{};
+            vector<float2> _pathPoints{};
             float32        _ratePerSecond{ 0.0f };
             float32        _speed{ 0.0f };
             float32        _radius{ 0.0f };
@@ -102,23 +102,23 @@ namespace sw::editor
         struct LayerRow
         {
             SkinLayerValue _value{};
-            vector<float4> _listSwatch{}; ///< 견본 묶음(비면 자유 색)
+            vector<float4> _swatches{}; ///< 견본 묶음(비면 자유 색)
             hashed_string  _category{};
             float32        _smearResistance{ 0.0f };
             uint8          _bPlaceable{ SW_FALSE };
         };
 
-        vector<SlotRow>       _listSlot{};
-        vector<ChannelRow>    _listChannel{};
-        vector<SectionRow>    _listSection{};
-        vector<LayerRow>      _listLayer{};
-        vector<hashed_string> _listAvailableLayer{}; ///< 더할 수 있는 층 종류
-        vector<hashed_string> _listFluidTrigger{};   ///< 몸 프로필의 체액 방아쇠(미리보기 단추)
-        vector<DriveRow>      _listDrive{};          ///< 구간을 고르는 드라이브(강조 콤보)
-        vector<JiggleRow>     _listJiggle{};
-        vector<WrinkleRow>    _listWrinkle{};
-        vector<FluidRow>      _listFluid{};
-        vector<ActionRow>     _listAction{};
+        vector<SlotRow>       _slots{};
+        vector<ChannelRow>    _channelList{};
+        vector<SectionRow>    _sections{};
+        vector<LayerRow>      _layers{};
+        vector<hashed_string> _availableLayers{}; ///< 더할 수 있는 층 종류
+        vector<hashed_string> _fluidTriggers{};   ///< 몸 프로필의 체액 방아쇠(미리보기 단추)
+        vector<DriveRow>      _drives{};          ///< 구간을 고르는 드라이브(강조 콤보)
+        vector<JiggleRow>     _jiggles{};
+        vector<WrinkleRow>    _wrinkles{};
+        vector<FluidRow>      _fluids{};
+        vector<ActionRow>     _actions{};
         hashed_string         _bodyProfile{};
         hashed_string         _bodyShapes{}; ///< 몸 부품의 채널 매핑 파일(`*.bodyshape.xml`, 에셋 id)
         float32               _wrinkleIntensity{ 1.0f };
@@ -138,26 +138,26 @@ namespace sw::editor
         void reset()
         {
             BodyCustomizationViewState cleared{};
-            keepStorage( _listSlot, cleared._listSlot );
-            keepStorage( _listChannel, cleared._listChannel );
-            keepStorage( _listSection, cleared._listSection );
-            keepStorage( _listLayer, cleared._listLayer );
-            keepStorage( _listAvailableLayer, cleared._listAvailableLayer );
-            keepStorage( _listFluidTrigger, cleared._listFluidTrigger );
-            keepStorage( _listDrive, cleared._listDrive );
-            keepStorage( _listJiggle, cleared._listJiggle );
-            keepStorage( _listWrinkle, cleared._listWrinkle );
-            keepStorage( _listFluid, cleared._listFluid );
-            keepStorage( _listAction, cleared._listAction );
+            keepStorage( _slots, cleared._slots );
+            keepStorage( _channelList, cleared._channelList );
+            keepStorage( _sections, cleared._sections );
+            keepStorage( _layers, cleared._layers );
+            keepStorage( _availableLayers, cleared._availableLayers );
+            keepStorage( _fluidTriggers, cleared._fluidTriggers );
+            keepStorage( _drives, cleared._drives );
+            keepStorage( _jiggles, cleared._jiggles );
+            keepStorage( _wrinkles, cleared._wrinkles );
+            keepStorage( _fluids, cleared._fluids );
+            keepStorage( _actions, cleared._actions );
             *this = std::move( cleared );
         }
 
     private:
         template <typename T>
-        static void keepStorage( vector<T>& listFrom, vector<T>& listTo )
+        static void keepStorage( vector<T>& fromList, vector<T>& toList )
         {
-            listFrom.clear();
-            listTo = std::move( listFrom );
+            fromList.clear();
+            toList = std::move( fromList );
         }
     };
 
@@ -180,7 +180,7 @@ namespace sw::editor
 
         /**
          * @brief 상태를 채웁니다(그리기마다 한 번). @p pBody 는 미리보기 몸(없으면 nullptr — 몸 값은 비운다).
-         * @param highlightDrive 강조할 드라이브의 `_listDrive` 번호입니다(무효면 강조 없음). 구간 줄의 `_bHighlighted` 를 채운다.
+         * @param highlightDrive 강조할 드라이브의 `_drives` 번호입니다(무효면 강조 없음). 구간 줄의 `_bHighlighted` 를 채운다.
          */
         static void gather( const AppearanceEditModel& model, const AppearanceDatabase& database, const GameObject* pBody, uint32 highlightDrive, BodyCustomizationViewState& outState );
 
@@ -197,7 +197,7 @@ namespace sw::editor
         static bool setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask );
         static bool setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight );
         /** @brief 체액 @p fluid 의 경로를 바꿉니다(`"u v; u v; …"` — 점 둘 이상). */
-        static bool setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint );
+        static bool setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> points );
         static bool setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value );
         /** @brief 구간 별칭 · 묶음(쉼표) · 염색 여부를 바꿉니다(`*.itemvisuals.xml` 의 `<ItemVisual id><Part name><Section name>`). */
         static bool setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias );

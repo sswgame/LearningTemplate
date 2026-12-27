@@ -32,9 +32,9 @@ namespace sw
     {
     public:
         template <typename TSettings>
-        JoltBeltVehicleController( const TSettings& settings, JPH::VehicleConstraint& constraint, const JoltSurfaceVelocityMap& mapSurfaceVelocity )
+        JoltBeltVehicleController( const TSettings& settings, JPH::VehicleConstraint& constraint, const JoltSurfaceVelocityMap& surfaceVelocityMap )
             : TController{ settings, constraint }
-            , _mapSurfaceVelocity{ mapSurfaceVelocity }
+            , _surfaceVelocityMap{ surfaceVelocityMap }
             , _beltVelocity{ JPH::Vec3::sZero() }
         {
         }
@@ -68,7 +68,7 @@ namespace sw
         /** @brief 바퀴가 닿은 것들의 면 속도 평균입니다(벨트 밖 바퀴는 0 으로 센다). */
         JPH::Vec3 computeBeltVelocity( const JPH::PhysicsSystem& system ) const
         {
-            if ( _mapSurfaceVelocity.empty() )
+            if ( _surfaceVelocityMap.empty() )
                 return JPH::Vec3::sZero();
             JPH::Vec3 sum          = JPH::Vec3::sZero();
             uint32    contactCount = 0;
@@ -80,8 +80,8 @@ namespace sw
                 const JPH::Body* pGround = system.GetBodyLockInterfaceNoLock().TryGetBody( pWheel->GetContactBodyID() );
                 if ( pGround == nullptr )
                     continue;
-                const auto found = _mapSurfaceVelocity.find( pGround->GetUserData() );
-                if ( found != _mapSurfaceVelocity.end() )
+                const auto found = _surfaceVelocityMap.find( pGround->GetUserData() );
+                if ( found != _surfaceVelocityMap.end() )
                     sum += JoltUtil::toJolt( found->second );
             }
             // shortcut: 차 하나에 좌표계 하나다. 바퀴가 속도가 다른 벨트에 걸치면 평균으로 끌린다 — 바퀴마다 달라야 하면 마찰 구속의 bias 로 옮긴다.
@@ -111,7 +111,7 @@ namespace sw
         }
 
     private:
-        const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
+        const JoltSurfaceVelocityMap& _surfaceVelocityMap;
         JPH::Vec3                     _beltVelocity; ///< 마지막 바퀴 판정에서 찾은 면 속도
     };
 
@@ -123,17 +123,17 @@ namespace sw
     class JoltBeltVehicleSettings final : public TSettings
     {
     public:
-        explicit JoltBeltVehicleSettings( const JoltSurfaceVelocityMap& mapSurfaceVelocity )
-            : _mapSurfaceVelocity{ mapSurfaceVelocity }
+        explicit JoltBeltVehicleSettings( const JoltSurfaceVelocityMap& surfaceVelocityMap )
+            : _surfaceVelocityMap{ surfaceVelocityMap }
         {
         }
 
         JPH::VehicleController* ConstructController( JPH::VehicleConstraint& constraint ) const override
         {
-            return JoltUtil::createObject<JoltBeltVehicleController<TController>>( static_cast<const TSettings&>( *this ), constraint, _mapSurfaceVelocity );
+            return JoltUtil::createObject<JoltBeltVehicleController<TController>>( static_cast<const TSettings&>( *this ), constraint, _surfaceVelocityMap );
         }
 
     private:
-        const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
+        const JoltSurfaceVelocityMap& _surfaceVelocityMap;
     };
 } // namespace sw

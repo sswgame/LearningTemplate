@@ -27,11 +27,11 @@ namespace sw::editor
     /** @brief 오디오 — 이퀄라이저 막대. */
     bool EditorAssetThumbnailRenderer::drawAudio( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        constexpr int32   kBarCount               = 5;
-        constexpr float32 arrBarHeight[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
-        constexpr float32 kBarWidth               = 3.0f;
-        constexpr float32 kBarGap                 = 3.0f;
-        constexpr float32 kTotalWidth             = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
+        constexpr int32   kBarCount             = 5;
+        constexpr float32 barHeights[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
+        constexpr float32 kBarWidth             = 3.0f;
+        constexpr float32 kBarGap               = 3.0f;
+        constexpr float32 kTotalWidth           = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
 
         const float32 height  = maxPosition._y - minPosition._y;
         const float32 centerX = minPosition._x + ( maxPosition._x - minPosition._x ) * 0.5f;
@@ -40,7 +40,7 @@ namespace sw::editor
         for ( int32 barIndex = 0; barIndex < kBarCount; ++barIndex )
         {
             const float32 barX      = startX + static_cast<float32>( barIndex ) * ( kBarWidth + kBarGap );
-            const float32 barHeight = height * 0.45f * arrBarHeight[barIndex];
+            const float32 barHeight = height * 0.45f * barHeights[barIndex];
             pDrawList->AddRectFilled( ImVec2( barX, centerY - barHeight * 0.5f ), ImVec2( barX + kBarWidth, centerY + barHeight * 0.5f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Audio" ) ), 1.0f );
         }
         return true;
@@ -62,21 +62,21 @@ namespace sw::editor
     /** @brief 프리팹 — 등각 큐브. */
     bool EditorAssetThumbnailRenderer::drawPrefab( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        const float32 width     = maxPosition._x - minPosition._x;
-        const float32 centerX   = minPosition._x + width * 0.5f;
-        const float32 centerY   = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
-        const float32 size      = width * 0.22f;
-        ImVec2        arrTop[4] = { ImVec2( centerX, centerY - size * 1.1f ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ),
-                                    ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ) };
-        pDrawList->AddConvexPolyFilled( arrTop, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ) ) );
+        const float32 width       = maxPosition._x - minPosition._x;
+        const float32 centerX     = minPosition._x + width * 0.5f;
+        const float32 centerY     = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
+        const float32 size        = width * 0.22f;
+        ImVec2        topArray[4] = { ImVec2( centerX, centerY - size * 1.1f ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ),
+                                      ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ) };
+        pDrawList->AddConvexPolyFilled( topArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ) ) );
 
-        ImVec2 arrLeft[4] = { ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * 0.9f ),
-                              ImVec2( centerX - size * 0.9f, centerY + size * 0.35f ) };
-        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
+        ImVec2 leftArray[4] = { ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * 0.9f ),
+                                ImVec2( centerX - size * 0.9f, centerY + size * 0.35f ) };
+        pDrawList->AddConvexPolyFilled( leftArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
 
-        ImVec2 arrRight[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX + size * 0.9f, centerY + size * 0.35f ),
-                               ImVec2( centerX, centerY + size * 0.9f ) };
-        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
+        ImVec2 rightArray[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX + size * 0.9f, centerY + size * 0.35f ),
+                                 ImVec2( centerX, centerY + size * 0.9f ) };
+        pDrawList->AddConvexPolyFilled( rightArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
         return true;
     }
 
@@ -95,13 +95,13 @@ namespace sw::editor
     /** @brief 셰이더 — 다이아몬드(프리즘). */
     bool EditorAssetThumbnailRenderer::drawShader( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        const float32 width        = maxPosition._x - minPosition._x;
-        const float32 centerX      = minPosition._x + width * 0.5f;
-        const float32 centerY      = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
-        const float32 radius       = width * 0.24f;
-        ImVec2        arrCorner[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * 0.85f, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * 0.85f, centerY ) };
-        pDrawList->AddConvexPolyFilled( arrCorner, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
-        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, 1.5f );
+        const float32 width      = maxPosition._x - minPosition._x;
+        const float32 centerX    = minPosition._x + width * 0.5f;
+        const float32 centerY    = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
+        const float32 radius     = width * 0.24f;
+        ImVec2        corners[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * 0.85f, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * 0.85f, centerY ) };
+        pDrawList->AddConvexPolyFilled( corners, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
+        pDrawList->AddPolyline( corners, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, 1.5f );
         return true;
     }
 
@@ -139,8 +139,8 @@ namespace sw::editor
         pDrawList->AddRect( ImVec2( minPosition._x + width * 0.16f, minPosition._y + height * 0.16f ), ImVec2( minPosition._x + width * 0.84f, minPosition._y + height * 0.84f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ),
                             2.0f );
         pDrawList->AddCircleFilled( ImVec2( centerX + width * 0.15f, centerY - height * 0.12f ), width * 0.08f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
-        ImVec2 arrTriangle[3] = { ImVec2( centerX - width * 0.22f, centerY + height * 0.22f ), ImVec2( centerX, centerY - height * 0.05f ), ImVec2( centerX + width * 0.22f, centerY + height * 0.22f ) };
-        pDrawList->AddConvexPolyFilled( arrTriangle, 3, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Texture" ) ) );
+        ImVec2 triangles[3] = { ImVec2( centerX - width * 0.22f, centerY + height * 0.22f ), ImVec2( centerX, centerY - height * 0.05f ), ImVec2( centerX + width * 0.22f, centerY + height * 0.22f ) };
+        pDrawList->AddConvexPolyFilled( triangles, 3, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Texture" ) ) );
         return true;
     }
 } // namespace sw::editor

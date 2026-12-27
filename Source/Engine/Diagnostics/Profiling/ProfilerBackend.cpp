@@ -33,7 +33,7 @@ namespace sw
             static ObserverSlot<IProfilerBackend> s_activeSlot;
             /** @brief 지점 등록 · 이름 복사를 지킵니다. 지점마다 한 번뿐이라 잠금이 비용이 되지 않습니다. */
             static mutex           s_siteMutex;
-            static ProfileZoneSite s_arrSite[ProfilerBackend::kMaxZoneSite];
+            static ProfileZoneSite s_sites[ProfilerBackend::kMaxZoneSite];
             static uint32          s_siteCount;
             /** @brief 지점 · 그래프 이름 저장소입니다(`s_siteMutex` 를 잡고 쓴다). */
             static ProfileNameArena<ProfilerBackend::kNameArenaBytes> s_nameArena;
@@ -71,10 +71,10 @@ namespace sw
                     uint64                 _key{ 0 };
                     const ProfileZoneSite* _pSite{ nullptr };
                 };
-                thread_local SiteCacheEntry t_arrSiteCache[kTaskSiteCacheSize]{};
+                thread_local SiteCacheEntry t_siteCaches[kTaskSiteCacheSize]{};
 
                 const uint64    key   = Hasher{}.add( static_cast<uint64>( kind ) ).add( string_view( pName, StringUtil::strlen( pName ) ), TextCase::Exact ).finish() | 1;
-                SiteCacheEntry& entry = t_arrSiteCache[key % kTaskSiteCacheSize];
+                SiteCacheEntry& entry = t_siteCaches[key % kTaskSiteCacheSize];
                 if ( entry._key == key )
                     return entry._pSite;
 
@@ -82,13 +82,13 @@ namespace sw
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = EnumArray<TaskProfileZoneKind, const utf8*>::makeKeyed( {
+                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kFunctions = EnumArray<TaskProfileZoneKind, const utf8*>::makeKeyed( {
                     {  TaskProfileZoneKind::Execute,      "TaskSubsystem::executeTask"},
                     {TaskProfileZoneKind::WaitStage,        "TaskSubsystem::waitStage"},
                     { TaskProfileZoneKind::WaitJoin, "TaskSubsystem::runParallelRange"},
                 } );
-                entry._key                                                                = key;
-                entry._pSite                                                              = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[kind], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
+                entry._key                                                              = key;
+                entry._pSite                                                            = ProfilerBackend::registerZoneSite( zoneName.c_str(), kFunctions[kind], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
                 return entry._pSite;
             }
 
@@ -122,7 +122,7 @@ namespace sw
 
         ObserverSlot<IProfilerBackend>                     ProfilerBackendInternal::s_activeSlot{};
         mutex                                              ProfilerBackendInternal::s_siteMutex{};
-        ProfileZoneSite                                    ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
+        ProfileZoneSite                                    ProfilerBackendInternal::s_sites[ProfilerBackend::kMaxZoneSite]{};
         uint32                                             ProfilerBackendInternal::s_siteCount{ 0 };
         ProfileNameArena<ProfilerBackend::kNameArenaBytes> ProfilerBackendInternal::s_nameArena{};
     } // namespace
@@ -185,7 +185,7 @@ namespace sw
         ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
         for ( uint32 index = 0; index < ProfilerBackendInternal::s_siteCount; ++index )
         {
-            const ProfileZoneSite& site       = ProfilerBackendInternal::s_arrSite[index];
+            const ProfileZoneSite& site       = ProfilerBackendInternal::s_sites[index];
             const bool             bSameEntry = site._line == line && std::strcmp( site._pFile, pFileText ) == 0 && std::strcmp( site._pName, pName ) == 0;
             if ( bSameEntry )
                 return &site;
@@ -193,15 +193,15 @@ namespace sw
         if ( ProfilerBackendInternal::s_siteCount >= kMaxZoneSite )
             return nullptr;
 
-        const utf8* const arrText[] = { pName, pFunction, pFileText };
-        const utf8*       arrStable[3]{};
-        if ( ProfilerBackendInternal::s_nameArena.internAll( arrText, arrStable ) == false )
+        const utf8* const texts[] = { pName, pFunction, pFileText };
+        const utf8*       stableArray[3]{};
+        if ( ProfilerBackendInternal::s_nameArena.internAll( texts, stableArray ) == false )
             return nullptr;
 
-        ProfileZoneSite& site = ProfilerBackendInternal::s_arrSite[ProfilerBackendInternal::s_siteCount];
-        site._pName           = arrStable[0];
-        site._pFunction       = arrStable[1];
-        site._pFile           = arrStable[2];
+        ProfileZoneSite& site = ProfilerBackendInternal::s_sites[ProfilerBackendInternal::s_siteCount];
+        site._pName           = stableArray[0];
+        site._pFunction       = stableArray[1];
+        site._pFile           = stableArray[2];
         site._line            = line;
         site._color           = 0;
         ++ProfilerBackendInternal::s_siteCount;

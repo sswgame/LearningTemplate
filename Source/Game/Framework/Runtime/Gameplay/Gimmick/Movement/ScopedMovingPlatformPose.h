@@ -75,11 +75,11 @@ namespace sw
         optional<float32> findX() const { return _number != 0 ? optional<float32>( _localPosition._x ) : nullopt; }
         optional<float32> findZ() const { return _number != 0 ? optional<float32>( _localPosition._z ) : nullopt; }
 
-        /** @brief 남의 폰 목록 @p listRemote(`_floor` 칸이 있는 항목)에서 바닥 위에 보이는 첫 항목의 자리입니다. 없으면 바닥 밖입니다. */
+        /** @brief 남의 폰 목록 @p remoteList(`_floor` 칸이 있는 항목)에서 바닥 위에 보이는 첫 항목의 자리입니다. 없으면 바닥 밖입니다. */
         template <typename TRemote>
-        static PawnBasedPosition findFirstRider( const vector<TRemote>& listRemote )
+        static PawnBasedPosition findFirstRider( const vector<TRemote>& remoteList )
         {
-            for ( const TRemote& remote : listRemote )
+            for ( const TRemote& remote : remoteList )
             {
                 if ( remote._floor._number != 0 )
                     return remote._floor;
@@ -125,7 +125,7 @@ namespace sw
         void place( const Floor& floor, int64 tick ) const;
 
     private:
-        vector<Floor>    _listFloor;
+        vector<Floor>    _floors;
         IPhysicsScene3D* _pScene;
         float64          _stepSeconds;
     };

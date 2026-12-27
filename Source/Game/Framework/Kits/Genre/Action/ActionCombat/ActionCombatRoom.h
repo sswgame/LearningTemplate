@@ -106,7 +106,7 @@ namespace sw
         int32                  _damageToPlayer{ 0 };   ///< 이번 프레임에 플레이어가 받은 피해(방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다)
         int32                  _hitCount{ 0 };         ///< 이번 프레임에 플레이어 공격이 닿은 적 수(각성 게이지가 읽는다)
         int32                  _enemyVolleyCount{ 0 }; ///< 이번 프레임에 적이 쏜 횟수(한 번에 여러 발을 쏴도 1이다. 소리와 연출에 쓴다)
-        vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_listDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
+        vector<hashed_string>  _defeatedMonsters{};    ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_drops` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
         uint8                  _bClearedThisFrame : 1;
         uint8                  _bBossDefeated     : 1;
         uint8                  _bDashStarted      : 1;
@@ -178,9 +178,9 @@ namespace sw
      */
     struct ActionCombatRoomLayout
     {
-        vector<ActionCombatRoomSpawnDef> _listEntranceSpawn;
-        vector<ActionCombatRoomSpawnDef> _listHallSpawn;
-        vector<ActionCombatRoomSpawnDef> _listBossSpawn;
+        vector<ActionCombatRoomSpawnDef> _entranceSpawns;
+        vector<ActionCombatRoomSpawnDef> _hallSpawns;
+        vector<ActionCombatRoomSpawnDef> _bossSpawns;
     };
 
     /** @brief 룸의 적 하나를 읽은 값입니다. 번호는 `collectLockCandidates` 와 같은 순번이고 싸움이 끝날 때까지 바뀌지 않는다. */
@@ -252,12 +252,12 @@ namespace sw
         /** @brief 플레이어 무적을 @p duration 까지 늘립니다(이미 더 길면 그대로). 대시 말고 다른 몸놀림(주목 회피)이 무적을 줄 때 게임이 부릅니다. */
         void extendPlayerInvulnerable( Duration duration ) { _invulnerable.extendTo( duration ); }
         /**
-         * @brief 살아 있는 적을 록온 후보로 @p outListCandidate 에 채웁니다(앞의 내용은 지운다). 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이고, id 는 적의 순번 + 1 입니다(0 은 록온의 빈 값).
+         * @brief 살아 있는 적을 록온 후보로 @p outCandidates 에 채웁니다(앞의 내용은 지운다). 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이고, id 는 적의 순번 + 1 입니다(0 은 록온의 빈 값).
          * @details 순번은 싸움이 끝날 때까지 바뀌지 않는다(죽은 적도 목록에 남는다). 싸움을 다시 시작하면 번호가 다시 매겨진다.
          */
-        void collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const;
-        /** @brief 쓰러진 적까지 모든 적을 @p outListEnemy 에 순번대로 채웁니다(앞의 내용은 지운다). */
-        void collectEnemies( vector<ActionCombatRoomEnemy>& outListEnemy ) const;
+        void collectLockCandidates( vector<LockOnCandidate>& outCandidates ) const;
+        /** @brief 쓰러진 적까지 모든 적을 @p outEnemies 에 순번대로 채웁니다(앞의 내용은 지운다). */
+        void collectEnemies( vector<ActionCombatRoomEnemy>& outEnemies ) const;
         /**
          * @brief 근접 공격 상자 밖의 타격(던진 무기 · 처형 · 늘어나는 팔)을 적 @p index 에 줍니다. 방어 공식은 근접 공격과 같고 맞은 뒤 무적은 보지 않는다.
          * @details 쓰러지면 종 id 를 @p outResult 에 더합니다(보상은 근접 처치와 같이 부르는 쪽이 준다). 클리어 판정은 다음 `update` 가 한다. 없거나 죽은 적이면 false 입니다.
@@ -290,10 +290,10 @@ namespace sw
         template <typename TVisit>
         void forEachLiveCombatant( TVisit&& visit ) const
         {
-            for ( const Combatant& combatant : _listCombatant )
+            for ( const Combatant& combatant : _combatants )
             {
                 if ( combatant._bAlive != SW_FALSE )
-                    visit( combatant._position, _listMonsterDef[combatant._defIndex] );
+                    visit( combatant._position, _monsterDefs[combatant._defIndex] );
             }
         }
         /** @brief 날고 있는 적 투사체입니다(그리기 · 감시용 읽기). */
@@ -308,7 +308,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 룸에 있는 적 하나입니다. 수치는 그 종의 정의(`_listMonsterDef[_defIndex]`)에서 읽습니다. 상태 칸(`_listCombatant`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        /** @brief 룸에 있는 적 하나입니다. 수치는 그 종의 정의(`_monsterDefs[_defIndex]`)에서 읽습니다. 상태 칸(`_combatants`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()
         struct Combatant
         {
@@ -324,7 +324,7 @@ namespace sw
             PROPERTY()
             Countdown _holdTimer{}; ///< 붙잡혀 멈춘 남은 시간
             PROPERTY()
-            uint16 _defIndex{ 0 }; ///< `_listMonsterDef` 의 인덱스
+            uint16 _defIndex{ 0 }; ///< `_monsterDefs` 의 인덱스
             PROPERTY()
             uint8 _bAlive : 1;
             PROPERTY()
@@ -348,10 +348,10 @@ namespace sw
 
         /** @brief 종 @p monsterID 의 적 하나를 @p position 에 스폰합니다. 정의가 없으면 스폰하지 않습니다(`getOrCreateMonsterDef` 가 오류를 남깁니다). */
         void spawnMonster( const hashed_string& monsterID, const float2& position );
-        /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pKindName 은 로그용 이름). */
-        void startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName );
+        /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p spawns 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pKindName 은 로그용 이름). */
+        void startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& spawns, const utf8* pKindName );
         /**
-         * @brief 이번 싸움의 정의 목록에서 @p monsterID 의 인덱스를 찾습니다. 없으면 카탈로그 서비스에서 찾아 목록에 추가하고 사격 줄의 탄을 풉니다(`_listMonsterShot`).
+         * @brief 이번 싸움의 정의 목록에서 @p monsterID 의 인덱스를 찾습니다. 없으면 카탈로그 서비스에서 찾아 목록에 추가하고 사격 줄의 탄을 풉니다(`_monsterShots`).
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.
          */
         int32 getOrCreateMonsterDef( const hashed_string& monsterID );
@@ -367,8 +367,8 @@ namespace sw
         bool hasContactDamage( size_t index ) const;
         /** @brief 투사체를 갱신하고 이번 걸음의 사건을 반환합니다(다음 걸음까지 유효). */
         const vector<ProjectileEvent>& updateProjectiles( float32 deltaTime );
-        /** @brief 플레이어 피격을 처리합니다. 이번 걸음에 끝난 탄은 @p listProjectileEvent 로 봅니다. */
-        void resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& listProjectileEvent, ActionCombatRoomFrameResult& outResult );
+        /** @brief 플레이어 피격을 처리합니다. 이번 걸음에 끝난 탄은 @p projectileEvents 로 봅니다. */
+        void resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& projectileEvents, ActionCombatRoomFrameResult& outResult );
         /** @brief 클리어 상태를 갱신합니다. 이 프레임에 클리어했으면 룸 이벤트를 냅니다. */
         void refreshCleared( ActionCombatRoomFrameResult& outResult );
         /** @brief 클리어 게이트가 바뀌었음을 알립니다(`ClearGateStateChangedEvent`). */
@@ -396,17 +396,17 @@ namespace sw
         PROPERTY( Transient )
         CollisionLayers _layers;
         PROPERTY( RuntimeState )
-        vector<Combatant> _listCombatant{};
+        vector<Combatant> _combatants{};
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
         PROPERTY( CustomState )
-        vector<MonsterDef> _listMonsterDef; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
+        vector<MonsterDef> _monsterDefs; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
         PROPERTY( Transient )
-        vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
+        vector<vector<ResolvedShot>> _monsterShots; ///< `_monsterDefs` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
         PROPERTY( Transient )
         shared_ptr<const GameCatalog<AIPatternDef>> _pPatternTable; ///< 이번 싸움의 패턴 표 사본. 두뇌가 빌리므로 힙에 둔다(룸을 옮기거나 복사해도 주소가 그대로다). 패턴 종이 없는 싸움은 비었다
         PROPERTY( CustomState )
-        vector<optional<AIPatternBrain>> _listBrain; ///< `_listCombatant` 와 같은 순서. 패턴이 없는 종의 자리는 비었다. 손 본문이 패턴이 있는 적만 싣는다
+        vector<optional<AIPatternBrain>> _brains; ///< `_combatants` 와 같은 순서. 패턴이 없는 종의 자리는 비었다. 손 본문이 패턴이 있는 적만 싣는다
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )

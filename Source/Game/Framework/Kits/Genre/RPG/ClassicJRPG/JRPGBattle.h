@@ -211,7 +211,7 @@ namespace sw
         PROPERTY()
         hashed_string _enemyID{};
         PROPERTY()
-        vector<hashed_string> _listLock{}; ///< 남은 잠금
+        vector<hashed_string> _locks{}; ///< 남은 잠금
         PROPERTY( Min = 0 )
         int32 _hp{ 1 };
         PROPERTY( Min = 0 )
@@ -225,7 +225,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _brokenTurns{ 0 }; ///< 0 이 아니면 브레이크 상태다
         PROPERTY()
-        vector<hashed_string> _listRevealed{}; ///< 때려서 드러난 약점
+        vector<hashed_string> _revealedList{}; ///< 때려서 드러난 약점
 
         bool isAlive() const { return _hp > 0; }
         bool isCasting() const { return _castTurnsLeft > 0; }
@@ -307,7 +307,7 @@ namespace sw
         /** @brief 타이밍 누름을 답할 곳을 빌립니다. nullptr 은 이 라운드에 누르지 않았다는 뜻입니다. */
         void setTimingInput( const IJRPGTimingInput* pTimingInput ) { _pTimingInput = pTimingInput; }
         /** @brief 파티와 적 목록으로 전투를 시작합니다. 모르는 적이 있거나 적이 없거나 싸울 멤버가 없으면 시작하지 않고 false 를 반환합니다(그 전투의 명령과 라운드는 거절됩니다). */
-        [[nodiscard]] bool start( JRPGParty& party, const vector<hashed_string>& listEnemyID );
+        [[nodiscard]] bool start( JRPGParty& party, const vector<hashed_string>& enemyIDs );
         /** @brief 멤버의 이번 라운드 명령을 정합니다. 쓸 수 없는 명령(쓰러진 멤버, 모르는 주문, 없는 멤버를 고른 회복과 부활, 포인트 부족, 참여 멤버가 쓰러진 합동기)이면 false 를 반환합니다. */
         [[nodiscard]] bool setCommand( int32 memberIndex, const JRPGCommand& command );
         void               resolveRound();
@@ -324,7 +324,7 @@ namespace sw
          * @return 도망쳤으면 true 입니다.
          */
         [[nodiscard]] bool tryFlee();
-        void               pollEvents( vector<JRPGBattleEvent>& outListEvent );
+        void               pollEvents( vector<JRPGBattleEvent>& outEvents );
         /**
          * @brief 적, 이번 라운드 명령, 방어, 보상, 콤보, 라운드, 도망 횟수, 결과, 난수(리플렉션 상태 칸)와 턴 순서(손 본문)를 씁니다. 파티, 카탈로그, 판정, 타이밍 입력, 설정은 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 적이거나, 명령 수가 연결한 파티의 멤버 수와 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -340,9 +340,9 @@ namespace sw
         float32 computeFleeChance() const;
 
         MatchResult                   getResult() const { return _result; }
-        const vector<JRPGEnemyState>& getEnemies() const { return _listEnemy; }
+        const vector<JRPGEnemyState>& getEnemies() const { return _enemies; }
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
-        const vector<JRPGCommand>& getCommands() const { return _listCommand; }
+        const vector<JRPGCommand>& getCommands() const { return _commands; }
         int32                      getRound() const { return _round; }
         int32                      getComboPoints() const { return _comboPoints; }
         int64                      getRewardXP() const { return _rewardExp; }
@@ -371,21 +371,21 @@ namespace sw
         /** @brief 실드가 깨져 있는 적의 번호입니다. */
         vector<int32> collectBrokenEnemies() const;
         /** @brief 방금 행동한 멤버가 새로 브레이크한 적에게 추가 공격 패시브(`JRPGPassiveEffect::FollowUp`)를 냅니다. 궁극기 · 반격의 브레이크는 세지 않는다. */
-        void executeFollowUp( int32 memberIndex, const vector<int32>& listBrokenBefore );
+        void executeFollowUp( int32 memberIndex, const vector<int32>& brokenBeforeList );
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
-        void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
+        void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& damageTypes );
         /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
-        void hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& listDamageType );
+        void hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& damageTypes );
         /** @brief 합동기 참여자의 멤버 번호를 모읍니다. 없거나 쓰러진 참여자가 있으면 false 입니다. */
-        [[nodiscard]] bool collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outListParticipant ) const;
+        [[nodiscard]] bool collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outParticipants ) const;
         /** @brief @p bAllowTimedBlock 이 false 면 막기 타이밍 누름을 보지 않습니다(연속 공격은 타마다 따로 받는다). */
         void hitMember( int32 enemyIndex, int32 memberIndex, int32 damage, bool bAllowTimedBlock = true );
         /** @brief 연속 공격을 타마다 받고, 모두 패리 · 점프했으면 반격합니다. */
         void executeEnemyCombo( int32 enemyIndex, int32 memberIndex, const JRPGEnemyDef& enemy );
         /** @brief @p hit 를 이번 누름이 받아냈으면 그 알림 종류입니다. */
         [[nodiscard]] optional<JRPGBattleEventKind> findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const;
-        /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
-        int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
+        /** @brief 멤버의 기본 공격 피해 유형을 @p outTypes 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
+        int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outTypes );
         void  addComboPoints( int32 amount );
         void  addInnerEnergy( int32 memberIndex, int32 amount );
         bool  isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
@@ -395,17 +395,17 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<JRPGEnemyState> _listEnemy{};
+        vector<JRPGEnemyState> _enemies{};
         PROPERTY( RuntimeState )
-        vector<JRPGCommand> _listCommand{}; ///< 멤버 인덱스마다의 명령
+        vector<JRPGCommand> _commands{}; ///< 멤버 인덱스마다의 명령
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
+        vector<uint8> _defendingList{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listBoostPoint{}; ///< 멤버 인덱스마다 모은 부스트 점수
+        vector<int32> _boostPoints{}; ///< 멤버 인덱스마다 모은 부스트 점수
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listGauge{}; ///< 멤버 인덱스마다의 궁극기 게이지
+        vector<int32> _gauges{}; ///< 멤버 인덱스마다의 궁극기 게이지
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listResource{}; ///< 멤버 인덱스마다의 직업 고유 자원
+        vector<int32> _resources{}; ///< 멤버 인덱스마다의 직업 고유 자원
         PROPERTY( Transient )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         PROPERTY( Transient )

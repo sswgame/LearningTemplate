@@ -64,7 +64,7 @@ namespace sw
         /** @brief 끝난 요청의 콜백을 요청 순서대로 부릅니다. 콜백 안에서 새 요청을 맡겨도 된다(다음 `update` 에 끝난다). */
         void update();
         /** @brief 맡겼지만 아직 콜백을 부르지 않은 요청이 있으면 true 입니다. */
-        bool hasPendingRequest() const { return _listPendingRequest.empty() == false; }
+        bool hasPendingRequest() const { return _pendingRequests.empty() == false; }
         /** @brief 저장소가 아직 끝내지 않은 일이 있거나 넘기지 않은 완료가 있으면 true 입니다(구독을 놓은 쓰기도 끝까지 하므로 저장소의 수를 함께 본다). */
         bool isBusy() const { return hasPendingRequest() || ( _store != nullptr && _store->getPendingCount() > 0 ); }
         /**
@@ -92,7 +92,7 @@ namespace sw
         unique_ptr<LocalDeviceKeyProvider> _keyProvider; ///< 봉인 키(장치 키). 저장소보다 먼저 서고 늦게 진다
         LocalSealContext                   _sealContext; ///< 저장소가 빌려 쓴다
         unique_ptr<ILocalStore>            _store;
-        vector<PendingRequest>             _listPendingRequest;
+        vector<PendingRequest>             _pendingRequests;
         SubscriptionList<>                 _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &LocalStoreChannel::releaseRequest, this ) };
         LocalStoreChannelList*             _pLiveList{ nullptr };     ///< 건 살아 있는 채널 목록(만들 때 찾는다 — 없으면 걸지 않았다)
         LocalStoreChannel*                 _pPreviousLive{ nullptr }; ///< 살아 있는 채널 목록의 앞(`isAnyChannelBusy`)

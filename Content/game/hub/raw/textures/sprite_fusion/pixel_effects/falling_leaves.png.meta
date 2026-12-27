@@ -1,8 +1,8 @@
 <AssetMeta _guid="75c1fe33660e4be2bcac5f6aa25578ed" _source="falling_leaves.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="d5ba5239162f40b695245caa70a346aa" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

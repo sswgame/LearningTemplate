@@ -30,9 +30,9 @@ namespace sw
     };
 
     /**
-     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getProperties`). 원소는 그 프로퍼티를 선언한 타입의 `_listProperty` 에 있습니다.
+     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getProperties`). 원소는 그 프로퍼티를 선언한 타입의 `_propertyList` 에 있습니다.
      * @details 상속된 프로퍼티는 선언 타입의 원소를 가리키므로, 다른 타입의 등록이나 해제에 영향을 받지 않습니다.
-     *          포인터는 선언 타입이 다시 등록되거나 해제될 때까지 유효합니다. 부모가 없으면 포인터 배열을 만들지 않고 `_listProperty`를 그대로 씁니다.
+     *          포인터는 선언 타입이 다시 등록되거나 해제될 때까지 유효합니다. 부모가 없으면 포인터 배열을 만들지 않고 `_propertyList`를 그대로 씁니다.
      */
     class PropertyListView
     {
@@ -63,16 +63,16 @@ namespace sw
             const PropertyInfo* const* _ppItem; ///< 포인터 배열을 볼 때의 위치
         };
 
-        /** @brief 값 배열(부모 없는 타입의 `_listProperty`)을 봅니다. */
+        /** @brief 값 배열(부모 없는 타입의 `_propertyList`)을 봅니다. */
         PropertyListView( const PropertyInfo* pValues, size_t count ) noexcept
             : _pValues{ pValues }
             , _ppItems{ nullptr }
             , _count{ count }
         {
         }
-        /** @brief 선언 목록(`TypeInfo::_listProperty`)을 그대로 봅니다 — 목록을 받는 도구(`PropertySerializer::findPropertyIndexByKey`)에 자기 선언만 넘길 때 쓴다. */
-        PropertyListView( const vector<PropertyInfo>& listProperty ) noexcept // NOLINT(misc-explicit-constructor): 선언 목록도 같은 뷰로 받는다
-            : PropertyListView{ listProperty.data(), listProperty.size() }
+        /** @brief 선언 목록(`TypeInfo::_propertyList`)을 그대로 봅니다 — 목록을 받는 도구(`PropertySerializer::findPropertyIndexByKey`)에 자기 선언만 넘길 때 쓴다. */
+        PropertyListView( const vector<PropertyInfo>& properties ) noexcept // NOLINT(misc-explicit-constructor): 선언 목록도 같은 뷰로 받는다
+            : PropertyListView{ properties.data(), properties.size() }
         {
         }
         /** @brief 포인터 배열(상속 병합 목록)을 봅니다. */
@@ -119,7 +119,7 @@ namespace sw
      */
     struct TypeInterfaceTable
     {
-        TypeInterfaceEntry _arrEntry[constant::reflection::kMaxInterfaceCount]{};
+        TypeInterfaceEntry _entryArray[constant::reflection::kMaxInterfaceCount]{};
         uint32             _count{ 0 };
 
         /**
@@ -130,7 +130,7 @@ namespace sw
         {
             if ( _count >= constant::reflection::kMaxInterfaceCount || find( interfaceName ) != nullptr )
                 return false;
-            _arrEntry[_count] = TypeInterfaceEntry{ interfaceName, portOffset };
+            _entryArray[_count] = TypeInterfaceEntry{ interfaceName, portOffset };
             ++_count;
             return true;
         }
@@ -139,15 +139,15 @@ namespace sw
         {
             for ( uint32 index = 0; index < _count; ++index )
             {
-                if ( _arrEntry[index]._interfaceName == interfaceName )
-                    return &_arrEntry[index];
+                if ( _entryArray[index]._interfaceName == interfaceName )
+                    return &_entryArray[index];
             }
             return nullptr;
         }
         bool                      empty() const { return _count == 0; }
         uint32                    size() const { return _count; }
-        const TypeInterfaceEntry* begin() const { return _arrEntry; }
-        const TypeInterfaceEntry* end() const { return _arrEntry + _count; }
+        const TypeInterfaceEntry* begin() const { return _entryArray; }
+        const TypeInterfaceEntry* end() const { return _entryArray + _count; }
 
         bool operator==( const TypeInterfaceTable& other ) const
         {
@@ -155,7 +155,7 @@ namespace sw
                 return false;
             for ( uint32 index = 0; index < _count; ++index )
             {
-                if ( _arrEntry[index] != other._arrEntry[index] )
+                if ( _entryArray[index] != other._entryArray[index] )
                     return false;
             }
             return true;
@@ -173,7 +173,7 @@ namespace sw
      */
     struct TypeChain
     {
-        const TypeInfo* _arrType[constant::reflection::kParentChainLimits._maxDepth]{}; ///< [0] 이 자기, 뒤로 갈수록 기반
+        const TypeInfo* _types[constant::reflection::kParentChainLimits._maxDepth]{}; ///< [0] 이 자기, 뒤로 갈수록 기반
         uint32          _count{ 0 };
         uint8           _bLoop{ SW_FALSE };   ///< 고리를 만나 끝났다
         uint8           _bCapped{ SW_FALSE }; ///< 깊이 상한에서 끝났다
@@ -183,10 +183,10 @@ namespace sw
         const TypeInfo* operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrType[index];
+            return _types[index];
         }
-        const TypeInfo* const* begin() const { return _arrType; }
-        const TypeInfo* const* end() const { return _arrType + _count; }
+        const TypeInfo* const* begin() const { return _types; }
+        const TypeInfo* const* end() const { return _types + _count; }
     };
 
     /**
@@ -218,10 +218,10 @@ namespace sw
         /** @brief 발행되는 판 하나입니다. 발행 뒤에는 바뀌지 않는다. */
         struct Snapshot
         {
-            vector<const PropertyInfo*>                       _listProperty;                ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
-            unordered_map<hashed_string, const PropertyInfo*> _mapNameToProperty;           ///< 이름과 별칭에서 항목으로. 뒤의 항목(파생)이 앞(기반)을 덮는다
-            TypeInterfaceTable                                _interfaces;                  ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
-            vector<hashed_string>                             _listRegisteredComponentType; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 FQN(`SW_REGISTERED_COMPONENT`)
+            vector<const PropertyInfo*>                       _propertyList;             ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
+            unordered_map<hashed_string, const PropertyInfo*> _nameToProperty;           ///< 이름과 별칭에서 항목으로. 뒤의 항목(파생)이 앞(기반)을 덮는다
+            TypeInterfaceTable                                _interfaces;               ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
+            vector<hashed_string>                             _registeredComponentTypes; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 FQN(`SW_REGISTERED_COMPONENT`)
         };
 
     private:
@@ -233,12 +233,12 @@ namespace sw
         void publish( unique_ptr<Snapshot> pSnapshot )
         {
             const Snapshot* const pCurrent     = _pPublished.load( std::memory_order_relaxed );
-            const bool            bSameContent = pCurrent != nullptr && pCurrent->_listProperty == pSnapshot->_listProperty && pCurrent->_interfaces == pSnapshot->_interfaces &&
-                                                 pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
+            const bool            bSameContent = pCurrent != nullptr && pCurrent->_propertyList == pSnapshot->_propertyList && pCurrent->_interfaces == pSnapshot->_interfaces &&
+                                                 pCurrent->_registeredComponentTypes == pSnapshot->_registeredComponentTypes;
             if ( bSameContent )
                 return;
             _pPublished.store( pSnapshot.get(), std::memory_order_release );
-            _listOwned.push_back( std::move( pSnapshot ) );
+            _ownedList.push_back( std::move( pSnapshot ) );
         }
         /** @brief 빈 판을 발행합니다(묘비의 답). 모든 칸이 함께 쓰는 정적 빈 판 하나라 묘비를 만들 때마다 판이 쌓이지 않는다. */
         void publishEmpty()
@@ -261,17 +261,17 @@ namespace sw
                 return *this;
             _pPublished.store( other._pPublished.load( std::memory_order_relaxed ), std::memory_order_release );
             other._pPublished.store( nullptr, std::memory_order_release );
-            for ( unique_ptr<Snapshot>& pSnapshot : other._listOwned )
+            for ( unique_ptr<Snapshot>& pSnapshot : other._ownedList )
             {
-                _listOwned.push_back( std::move( pSnapshot ) );
+                _ownedList.push_back( std::move( pSnapshot ) );
             }
-            other._listOwned.clear();
+            other._ownedList.clear();
             return *this;
         }
 
     private:
         atomic<const Snapshot*>      _pPublished{ nullptr };
-        vector<unique_ptr<Snapshot>> _listOwned; ///< 지금 판과 옛 판 — 이 칸이 사는 동안 산다
+        vector<unique_ptr<Snapshot>> _ownedList; ///< 지금 판과 옛 판 — 이 칸이 사는 동안 산다
     };
 
     /**
@@ -285,13 +285,13 @@ namespace sw
     struct TypeDerivedCache
     {
         /**
-         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다 — 원소는 선언한 타입의 `_listProperty` 를 가리킨다(`PropertyListView`).
+         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다 — 원소는 선언한 타입의 `_propertyList` 를 가리킨다(`PropertyListView`).
          * @details `TypeRegistry` 가 등록 · 해제 때 그 타입과 자손만 독점 잠금 안에서 새 판으로 바꾼다(`rebuildDerivedCaches`). 조회는 잠금 없이 판 하나를 읽는다
          *          (`TypeInheritedPropertySlot`) — `mutable` 지연 캐시가, 다음에는 잠금 밖 제자리 다시 짓기가 워커의 조회와 경합하던 자리다.
          */
         TypeInheritedPropertySlot                         _inheritedProperties;
-        unordered_map<hashed_string, const PropertyInfo*> _mapNameToProperty;
-        unordered_map<hashed_string, const FunctionInfo*> _mapNameToMethod;
+        unordered_map<hashed_string, const PropertyInfo*> _nameToProperty;
+        unordered_map<hashed_string, const FunctionInfo*> _nameToMethod;
         /**
          * @brief `_parentFQN` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
          * @details `isDerivedFrom` 이 조상마다 `findType(_parentFQN)`(shared_mutex 잠금과 해시맵 조회)을 부르지 않도록,
@@ -320,7 +320,7 @@ namespace sw
         atomic<uint8> _derivedFlags{ 0 };
         /** @brief 저작 저장이 쓰는 칸의 상속 포함 배치 해시입니다. 판정과 함께 구하고 같은 "구했다" 비트로 발행한다(`TypeInfo::getSchemaLayoutHash`). */
         atomic<uint32> _schemaLayoutHash{ 0 };
-        uint8          _bIsCacheBuilt{ SW_FALSE }; ///< 자기 이름 맵(`_mapNameToProperty` · `_mapNameToMethod`)을 지었다. 아니면 이름 조회는 선형으로 찾는다
+        uint8          _bIsCacheBuilt{ SW_FALSE }; ///< 자기 이름 맵(`_nameToProperty` · `_nameToMethod`)을 지었다. 아니면 이름 조회는 선형으로 찾는다
     };
 
     struct TypeDesc;
@@ -380,12 +380,12 @@ namespace sw
         hashed_string           _fullyQualifiedName;
         hashed_string           _parentFQN;
         hashed_string           _moduleName;
-        vector<PropertyInfo>    _listProperty;
-        vector<FunctionInfo>    _listMethod;
-        vector<EventInfo>       _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
+        vector<PropertyInfo>    _propertyList;
+        vector<FunctionInfo>    _methods;
+        vector<EventInfo>       _events; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
-        vector<hashed_string> _listRemovedField;
+        vector<hashed_string> _removedFieldList;
         /**
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
          *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).
@@ -393,13 +393,13 @@ namespace sw
          *          `requireCodeProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
          *          늘 비어 있다 — 분기는 생성 코드에만 둔다(린트 `dev-macros`).
          */
-        vector<PropertyInfo> _listDevProperty;
+        vector<PropertyInfo> _devProperties;
         /**
          * @brief 개발 구성 메서드입니다 — `FUNCTION( DevOnly )` 를 단 메서드(비공개 포함, 생성 코드 `TypeDesc::withDevMethods`). 인자를 반사 형식으로 받지 않는 불투명 호출이다(`DevMethodDesc`).
-         * @details `_listMethod` · `findMethod` 와 따로라 콘솔 · 이벤트 묶기 · 원격 호출 · 인스펙터가 보지 않고, 테스트 · 개발 코드의 `requireDevMethod` 만 찾는다. 배포 구성은 생성 코드가
+         * @details `_methods` · `findMethod` 와 따로라 콘솔 · 이벤트 묶기 · 원격 호출 · 인스펙터가 보지 않고, 테스트 · 개발 코드의 `requireDevMethod` 만 찾는다. 배포 구성은 생성 코드가
          *          표를 내지 않아 늘 비어 있다(분기는 생성 코드에만 둔다, 린트 `dev-macros`).
          */
-        vector<DevMethodInfo> _listDevMethod;
+        vector<DevMethodInfo> _devMethods;
         /**
          * @brief 이 형식이 선언한 인터페이스 표입니다(`PROPERTY( Interface = I )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfaces`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
@@ -590,7 +590,7 @@ namespace sw
         /** @brief 이벤트를 이름으로 찾습니다. `WithBase` 는 자기부터 기반으로 올라가며 파생이 우선합니다. */
         const EventInfo* findEvent( const hashed_string& eventName, TypeScope scope = TypeScope::WithBase ) const;
         /**
-         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findProperty`, 개발 구성은 없으면 사슬의 `_listDevProperty` 도 찾는다). 없으면 치명 오류로 멈춘다.
+         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findProperty`, 개발 구성은 없으면 사슬의 `_devProperties` 도 찾는다). 없으면 치명 오류로 멈춘다.
          * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
          */
         const PropertyInfo& requireCodeProperty( const hashed_string& propertyNameOrAlias ) const;
@@ -620,7 +620,7 @@ namespace sw
         {
             if ( scope == TypeScope::Own )
             {
-                for ( const FunctionInfo& method : _listMethod )
+                for ( const FunctionInfo& method : _methods )
                 {
                     func( method );
                 }
@@ -629,7 +629,7 @@ namespace sw
             const TypeChain chain = getTypeChain();
             for ( uint32 depth = chain.size(); depth > 0; --depth )
             {
-                for ( const FunctionInfo& method : chain[depth - 1]->_listMethod )
+                for ( const FunctionInfo& method : chain[depth - 1]->_methods )
                 {
                     if ( findMethod( method._hashName ) == &method )
                         func( method );
@@ -644,7 +644,7 @@ namespace sw
             const TypeChain chain = getTypeChain();
             for ( uint32 depth = scope == TypeScope::Own ? 1 : chain.size(); depth > 0; --depth )
             {
-                for ( const EventInfo& event : chain[depth - 1]->_listEvent )
+                for ( const EventInfo& event : chain[depth - 1]->_events )
                 {
                     func( event );
                 }

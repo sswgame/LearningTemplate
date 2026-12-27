@@ -135,27 +135,27 @@ namespace
     class RecordingDevSubsystem final : public sw::IGameDevSubsystem
     {
     public:
-        explicit RecordingDevSubsystem( sw::vector<sw::string>& listOrder )
-            : _listOrder{ listOrder }
+        explicit RecordingDevSubsystem( sw::vector<sw::string>& orders )
+            : _orders{ orders }
         {
         }
-        void update( sw::GameSeconds /*deltaTime*/ ) override { _listOrder.push_back( "devPart" ); }
+        void update( sw::GameSeconds /*deltaTime*/ ) override { _orders.push_back( "devPart" ); }
 
     private:
-        sw::vector<sw::string>& _listOrder;
+        sw::vector<sw::string>& _orders;
     };
 
     class RecordingDevSubsystemFactory final : public sw::IGameDevSubsystemFactory
     {
     public:
-        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& listOrder )
-            : _listOrder{ listOrder }
+        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& orders )
+            : _orders{ orders }
         {
         }
-        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _listOrder ); }
+        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _orders ); }
 
     private:
-        sw::vector<sw::string>& _listOrder;
+        sw::vector<sw::string>& _orders;
     };
 
     /** @brief 지금 게임 범위와 넷 세션의 보안 제공자입니다 — 인스턴스가 서고 진 뒤에 같아야 하는 프로세스 상태다. */
@@ -353,8 +353,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
 /** @brief [GameInstanceTest] 프레임 순서 계약 — 끝난 세이브 요청의 완료가 파생 프레임 훅보다 먼저, 개발 부분은 파생 훅 뒤다(`GameInstance::update`) */
 SW_TEST_CASE( GameInstanceTest, UpdateOrder )
 {
-    vector<string>               listOrder;
-    RecordingDevSubsystemFactory devFactory{ listOrder };
+    vector<string>               orders;
+    RecordingDevSubsystemFactory devFactory{ orders };
     GameTimeScaleSubsystem       timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection testScope;
@@ -363,16 +363,16 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
-    game.recordUpdateOrder( &listOrder );
+    game.recordUpdateOrder( &orders );
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&listOrder]( const LocalStoreCompletion& /*completion*/ )
-    { listOrder.push_back( "saveCompletion" ); } ) );
+    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&orders]( const LocalStoreCompletion& /*completion*/ )
+    { orders.push_back( "saveCompletion" ); } ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
     game.shutdown();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
-    SW_EXPECT_EQUAL( string( "saveCompletion" ), listOrder[0] );
-    SW_EXPECT_EQUAL( string( "derived" ), listOrder[1] );
-    SW_EXPECT_EQUAL( string( "devPart" ), listOrder[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), orders.size() );
+    SW_EXPECT_EQUAL( string( "saveCompletion" ), orders[0] );
+    SW_EXPECT_EQUAL( string( "derived" ), orders[1] );
+    SW_EXPECT_EQUAL( string( "devPart" ), orders[2] );
 }
 
 SW_TEST_FILE_END()

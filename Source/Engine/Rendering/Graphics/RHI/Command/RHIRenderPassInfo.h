@@ -39,25 +39,25 @@ namespace sw
      */
     struct SW_API RHIRenderPassInfo
     {
-        IRHISwapChain*         _pSwapChain;                                ///< 컬러 타깃 `kRHIBackBufferTexture` 가 가리킬 백버퍼의 스왑체인. nullptr 이면 메인 창이다 (8 bytes)
-        RHITextureHandle       _arrColorTarget[kMaxColorAttachments];      ///< RT별 핸들. 백버퍼는 `kRHIBackBufferTexture`, 0 은 오류(패스를 열지 않는다) (32 bytes)
-        RHITextureHandle       _depthTarget;                               ///< 깊이/스텐실 핸들. 0 이면 깊이 없음 (8 bytes)
-        float4                 _arrClearColor[kMaxColorAttachments];       ///< RT별 클리어 색상 (64 bytes)
-        uint32                 _colorTargetCount;                          ///< 컬러 RT 개수 (4 bytes)
-        uint32                 _width;                                     ///< 렌더 영역 너비 (4 bytes)
-        uint32                 _height;                                    ///< 렌더 영역 높이 (4 bytes)
-        float32                _clearDepth;                                ///< 깊이 클리어 값 (4 bytes)
-        RHIRenderPassLoadOp    _arrLoadOp[kMaxColorAttachments];           ///< RT별 로드 동작 (16 bytes)
-        RHIRenderPassLoadOp    _depthLoadOp;                               ///< 깊이 로드 동작 (4 bytes)
-        uint16                 _arrColorTargetSlice[kMaxColorAttachments]; ///< RT별로 그릴 면(배열 원소, 큐브 면). 2D 는 0 (8 bytes)
-        uint16                 _depthTargetSlice;                          ///< 깊이 타깃의 그릴 면 (2 bytes)
-        uint8                  _arrColorTargetMip[kMaxColorAttachments];   ///< RT별로 그릴 밉(다운샘플 체인 — R-10). 0 이 가장 큰 밉 (4 bytes)
-        uint8                  _depthTargetMip;                            ///< 깊이 타깃의 그릴 밉 (1 byte)
-        uint8                  _clearStencil;                              ///< 스텐실 클리어 값. 깊이 로드가 Clear 일 때 함께 쓴다 (1 byte)
-        uint8                  _bBindColor    : 1;                         ///< 컬러 바인딩 여부 — 만들기 함수가 컬러 수 > 0 으로 정한다 (1 byte)
+        IRHISwapChain*         _pSwapChain;                              ///< 컬러 타깃 `kRHIBackBufferTexture` 가 가리킬 백버퍼의 스왑체인. nullptr 이면 메인 창이다 (8 bytes)
+        RHITextureHandle       _colorTargets[kMaxColorAttachments];      ///< RT별 핸들. 백버퍼는 `kRHIBackBufferTexture`, 0 은 오류(패스를 열지 않는다) (32 bytes)
+        RHITextureHandle       _depthTarget;                             ///< 깊이/스텐실 핸들. 0 이면 깊이 없음 (8 bytes)
+        float4                 _clearColors[kMaxColorAttachments];       ///< RT별 클리어 색상 (64 bytes)
+        uint32                 _colorTargetCount;                        ///< 컬러 RT 개수 (4 bytes)
+        uint32                 _width;                                   ///< 렌더 영역 너비 (4 bytes)
+        uint32                 _height;                                  ///< 렌더 영역 높이 (4 bytes)
+        float32                _clearDepth;                              ///< 깊이 클리어 값 (4 bytes)
+        RHIRenderPassLoadOp    _loadOps[kMaxColorAttachments];           ///< RT별 로드 동작 (16 bytes)
+        RHIRenderPassLoadOp    _depthLoadOp;                             ///< 깊이 로드 동작 (4 bytes)
+        uint16                 _colorTargetSlices[kMaxColorAttachments]; ///< RT별로 그릴 면(배열 원소, 큐브 면). 2D 는 0 (8 bytes)
+        uint16                 _depthTargetSlice;                        ///< 깊이 타깃의 그릴 면 (2 bytes)
+        uint8                  _colorTargetMips[kMaxColorAttachments];   ///< RT별로 그릴 밉(다운샘플 체인 — R-10). 0 이 가장 큰 밉 (4 bytes)
+        uint8                  _depthTargetMip;                          ///< 깊이 타깃의 그릴 밉 (1 byte)
+        uint8                  _clearStencil;                            ///< 스텐실 클리어 값. 깊이 로드가 Clear 일 때 함께 쓴다 (1 byte)
+        uint8                  _bBindColor    : 1;                       ///< 컬러 바인딩 여부 — 만들기 함수가 컬러 수 > 0 으로 정한다 (1 byte)
         [[maybe_unused]] uint8 _reservedFlags : 7;
-        RHIRenderPassStoreOp   _arrStoreOp[kMaxColorAttachments]; ///< RT별 저장 동작 (16 bytes)
-        RHIRenderPassStoreOp   _depthStoreOp;                     ///< 깊이 · 스텐실 저장 동작 (4 bytes)
+        RHIRenderPassStoreOp   _storeOps[kMaxColorAttachments]; ///< RT별 저장 동작 (16 bytes)
+        RHIRenderPassStoreOp   _depthStoreOp;                   ///< 깊이 · 스텐실 저장 동작 (4 bytes)
 
         /** @brief 기본값(타깃 없음, 로드 동작 Clear, 저장 동작 Store, 깊이 클리어 1.0)으로 만듭니다. */
         RHIRenderPassInfo() noexcept;

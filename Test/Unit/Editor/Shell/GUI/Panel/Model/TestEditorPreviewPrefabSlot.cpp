@@ -44,8 +44,8 @@ SW_TEST_CASE( EditorPreviewPrefabSlotTest, RespawnReplacesTheOldBody )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ),
-                                          "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                          "</_listComponent></GameObject></Prefab>" )
+                                          "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_components>"
+                                          "</_components></GameObject></Prefab>" )
                          .has_value() );
     const string prefabPath = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
 

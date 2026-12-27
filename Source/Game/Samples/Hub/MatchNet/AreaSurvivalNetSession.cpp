@@ -31,10 +31,10 @@ namespace sw
         body._step     = command._step;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {
-            const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
-            for ( size_t index = 0; index < listGear.size(); ++index )
+            const vector<SurvivalGearDef>& gears = catalog.getGear().getAll();
+            for ( size_t index = 0; index < gears.size(); ++index )
             {
-                if ( listGear[index]._id == command._id )
+                if ( gears[index]._id == command._id )
                     body._gearCode = static_cast<uint32>( index ) + 1;
             }
         }
@@ -44,18 +44,18 @@ namespace sw
     bool AreaSurvivalNetTraits::tryFromBody( const AreaSurvivalCatalog& catalog, const SurvivalCommandBody& body, SurvivalCommand& outCommand )
     {
         SurvivalCommand command;
-        command._kind                           = body._kind;
-        command._survivor                       = body._survivor;
-        command._value                          = body._value;
-        command._point                          = body._point;
-        command._step                           = body._step;
-        const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
-        const bool                     bNoCode  = body._gearCode == 0;
+        command._kind                          = body._kind;
+        command._survivor                      = body._survivor;
+        command._value                         = body._value;
+        command._point                         = body._point;
+        command._step                          = body._step;
+        const vector<SurvivalGearDef>& gears   = catalog.getGear().getAll();
+        const bool                     bNoCode = body._gearCode == 0;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {
-            if ( bNoCode || body._gearCode > listGear.size() )
+            if ( bNoCode || body._gearCode > gears.size() )
                 return false;
-            command._id = listGear[body._gearCode - 1]._id;
+            command._id = gears[body._gearCode - 1]._id;
         }
         else if ( bNoCode == false )
         {

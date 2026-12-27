@@ -102,7 +102,7 @@ namespace
          */
         static bool writeCrate( const AbsolutePath& sourcePath, string_view image, string_view firstMaterial, string_view secondMaterial )
         {
-            const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
+            const float32 positions[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
             string        json = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0 ] } ], "nodes": [ { "mesh": 0 } ],
                 "bufferViews": [ { "buffer": 0, "byteOffset": 0, "byteLength": 36 }, { "buffer": 0, "byteOffset": 36, "byteLength": 36 } ],
                 "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
@@ -110,7 +110,7 @@ namespace
                 "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ],
                 "textures": [ { "source": 0 } ],
                 "buffers": [ { "byteLength": 72, "uri": "data:application/octet-stream;base64,)";
-            json.append( Base64Util::encode( reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ) );
+            json.append( Base64Util::encode( reinterpret_cast<const uint8*>( positions ), sizeof( positions ) ) );
             json.append( R"(" } ], "images": [ { "uri": "data:image/png;base64,YWJj", "name": ")" ).append( image );
             json.append( R"(" } ], "materials": [ { "name": ")" ).append( firstMaterial );
             json.append( R"(", "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } }, { "name": ")" ).append( secondMaterial ).append( R"(" } ] })" );
@@ -198,7 +198,7 @@ SW_TEST_CASE( ModelImportOutputsTest, SlotRoundTripsAndInstanceValuesDoNotMix )
 }
 
 /**
- * @brief [ModelImportOutputsTest] 원본 `.meta` 의 머티리얼 리맵(`_listMaterialRemap`)에 오른 슬롯은 손 머티리얼(GUID 참조)을 가리키고, 나머지 슬롯은 견본을 부모로 값을 든다
+ * @brief [ModelImportOutputsTest] 원본 `.meta` 의 머티리얼 리맵(`_materialRemaps`)에 오른 슬롯은 손 머티리얼(GUID 참조)을 가리키고, 나머지 슬롯은 견본을 부모로 값을 든다
  * @details 유니티 ModelImporter 의 externalObjects 자리다.
  */
 SW_TEST_CASE( ModelImportOutputsTest, MaterialRemapPointsTheSlotAtTheHandMaterial )
@@ -250,9 +250,9 @@ SW_TEST_CASE( ModelImportOutputsTest, ExtractedImageKeepsItsNameAndNeverOverwrit
 
     AssetMeta meta;
     SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( model.makeImagePath( "bark.png" ), meta ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listImportOverride.size() );
-    SW_EXPECT_EQUAL( string( TextureImportConfig::kKindKey ), meta._listImportOverride[0]._key );
-    SW_EXPECT_EQUAL( string( R"("Color")" ), meta._listImportOverride[0]._value );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, meta._importOverrides.size() );
+    SW_EXPECT_EQUAL( string( TextureImportConfig::kKindKey ), meta._importOverrides[0]._key );
+    SW_EXPECT_EQUAL( string( R"("Color")" ), meta._importOverrides[0]._value );
     SW_EXPECT_TRUE( AssetImportPipeline::isExtractedSource( model.makeImagePath( "bark.png" ) ) );
 
     SW_EXPECT_LOG( "ModelImporter.ImageNameTaken" );
@@ -341,17 +341,17 @@ SW_TEST_CASE( ModelImportOutputsTest, MovedModelTakesOnlyItsExtractedImages )
 
     const AbsolutePath                       barkPath    = model.makeImagePath( "bark.png" );
     const AbsolutePath                       newBarkPath = barkPath.getParent().getParent().join( "box/bark.png" );
-    vector<pair<AbsolutePath, AbsolutePath>> listMove;
-    SW_REQUIRE_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "box.gltf" ), listMove ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listMove.size() );
-    SW_EXPECT_TRUE( listMove[0].first == barkPath && listMove[0].second == newBarkPath );
-    SW_EXPECT_TRUE( listMove[1].first == AssetMeta::makePath( barkPath ) && listMove[1].second == AssetMeta::makePath( newBarkPath ) );
+    vector<pair<AbsolutePath, AbsolutePath>> moves;
+    SW_REQUIRE_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "box.gltf" ), moves ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, moves.size() );
+    SW_EXPECT_TRUE( moves[0].first == barkPath && moves[0].second == newBarkPath );
+    SW_EXPECT_TRUE( moves[1].first == AssetMeta::makePath( barkPath ) && moves[1].second == AssetMeta::makePath( newBarkPath ) );
 
     // 모델 곁의 버퍼 · 부가 데이터를 옮기거나 확장자만 바꾸면 이미지 폴더는 그대로다
-    listMove.clear();
-    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath.getParent().join( "crate.bin" ), model._sourcePath.getParent().join( "box.bin" ), listMove ) );
-    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "crate.glb" ), listMove ) );
-    SW_EXPECT_TRUE( listMove.empty() );
+    moves.clear();
+    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath.getParent().join( "crate.bin" ), model._sourcePath.getParent().join( "box.bin" ), moves ) );
+    SW_EXPECT_TRUE( ModelImporter::collectImageMoves( model._sourcePath, model._sourcePath.getParent().join( "crate.glb" ), moves ) );
+    SW_EXPECT_TRUE( moves.empty() );
 }
 
 /**
@@ -393,13 +393,13 @@ SW_TEST_CASE( ModelImportOutputsTest, ClipNameClashFails )
     using Util = ModelImportOutputsTestUtil;
     const Util::ScratchModel model{ "clipclash" };
     // 위치 3 개(36) · 관절 번호 3 개(12) · 가중치 3 개(48) · 키 시각 2 개(8) · 이동 2 개(24).
-    vector<uint8> listByte( 128, 0 );
-    const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-    const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
-    const float32 arrTime[2]{ 0, 1 };
-    Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
-    Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
-    Memory::copy( listByte.data() + 96, arrTime, sizeof( arrTime ) );
+    vector<uint8> byteList( 128, 0 );
+    const float32 positions[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    const float32 weights[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
+    const float32 times[2]{ 0, 1 };
+    Memory::copy( byteList.data(), positions, sizeof( positions ) );
+    Memory::copy( byteList.data() + 48, weights, sizeof( weights ) );
+    Memory::copy( byteList.data() + 96, times, sizeof( times ) );
     string json = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 1 ] } ],
         "nodes": [ { "name": "Hips" }, { "name": "Body", "mesh": 0, "skin": 0 } ], "skins": [ { "joints": [ 0 ] } ],
         "bufferViews": [ { "buffer": 0, "byteOffset": 0, "byteLength": 36 }, { "buffer": 0, "byteOffset": 36, "byteLength": 12 }, { "buffer": 0, "byteOffset": 48, "byteLength": 48 },
@@ -411,7 +411,7 @@ SW_TEST_CASE( ModelImportOutputsTest, ClipNameClashFails )
         "animations": [ { "name": "Idle", "channels": [ { "sampler": 0, "target": { "node": 0, "path": "translation" } } ], "samplers": [ { "input": 3, "output": 4 } ] },
                         { "name": "idle", "channels": [ { "sampler": 0, "target": { "node": 0, "path": "translation" } } ], "samplers": [ { "input": 3, "output": 4 } ] } ],
         "buffers": [ { "byteLength": 128, "uri": "data:application/octet-stream;base64,)";
-    json.append( Base64Util::encode( listByte.data(), listByte.size() ) ).append( R"(" } ] })" );
+    json.append( Base64Util::encode( byteList.data(), byteList.size() ) ).append( R"(" } ] })" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( model._sourcePath, json ).has_value() );
     ModelImportResult result;
     SW_EXPECT_LOG( "ModelImporter.ClipNameTaken" );

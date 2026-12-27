@@ -3,12 +3,12 @@
 		<Remove key="#9db080fc534fcdd9" />
 		<Override key="#63e709ac676dd304">
 			<RigidBodyComponent>
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.25,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 		</Override>
 		<Override key="#0244d8c8807cd288">

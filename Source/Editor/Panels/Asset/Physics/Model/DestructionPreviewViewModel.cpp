@@ -85,14 +85,14 @@ namespace sw::editor
             }
 
             /** @brief 임계값 목록을 파일의 꼴(빈칸으로 나눈 수)로 적습니다. */
-            static string makeThresholdText( const vector<float32>& listThreshold )
+            static string makeThresholdText( const vector<float32>& thresholds )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                for ( size_t depth = 0; depth < listThreshold.size(); ++depth )
+                for ( size_t depth = 0; depth < thresholds.size(); ++depth )
                 {
                     if ( depth > 0 )
                         text.append( " " );
-                    text.append( listThreshold[depth] );
+                    text.append( thresholds[depth] );
                 }
                 return text.toString();
             }
@@ -244,7 +244,7 @@ namespace sw::editor
         }
         const DestructionStrainParams strainShape{};
         const XMLNode                 strain = Internal::findOrAppendChild( root, DestructionProfile::kStrainElement );
-        strain.setAttribute( XMLFields::getFieldAttributeName( strainShape, strainShape._listThreshold ).c_str(), string_view{ Internal::makeThresholdText( _pProfile->_listStrainThreshold ) } );
+        strain.setAttribute( XMLFields::getFieldAttributeName( strainShape, strainShape._thresholds ).c_str(), string_view{ Internal::makeThresholdText( _pProfile->_strainThresholds ) } );
         acceptEditedText( document.saveToString(), pLabel );
     }
 
@@ -275,34 +275,34 @@ namespace sw::editor
 
     const vector<float32>& DestructionPreviewViewModel::getStrainThresholdList() const
     {
-        return _pProfile->_listStrainThreshold;
+        return _pProfile->_strainThresholds;
     }
 
     void DestructionPreviewViewModel::setStrainThreshold( uint32 depth, float32 value )
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        const bool       bNoEdit       = depth >= listThreshold.size() || value <= 0.0f; // 0 이하 임계값은 읽기가 받지 않는다
-        if ( bNoEdit || listThreshold[depth] == value )
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        const bool       bNoEdit    = depth >= thresholds.size() || value <= 0.0f; // 0 이하 임계값은 읽기가 받지 않는다
+        if ( bNoEdit || thresholds[depth] == value )
             return;
-        listThreshold[depth] = value;
+        thresholds[depth] = value;
         commitStrainThresholdList( "Edit Strain Threshold" );
     }
 
     void DestructionPreviewViewModel::addStrainThreshold()
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        if ( listThreshold.empty() )
-            return;                                      // 읽힌 프로필의 표는 비지 않는다
-        listThreshold.push_back( listThreshold.back() ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로라 더해도 동작이 같다
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        if ( thresholds.empty() )
+            return;                                // 읽힌 프로필의 표는 비지 않는다
+        thresholds.push_back( thresholds.back() ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로라 더해도 동작이 같다
         commitStrainThresholdList( "Add Strain Threshold" );
     }
 
     void DestructionPreviewViewModel::removeStrainThreshold()
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        if ( listThreshold.size() < 2 )
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        if ( thresholds.size() < 2 )
             return;
-        listThreshold.pop_back();
+        thresholds.pop_back();
         commitStrainThresholdList( "Remove Strain Threshold" );
     }
 

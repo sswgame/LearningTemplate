@@ -14,9 +14,9 @@
 namespace sw
 {
     RollbackSession::RollbackSession()
-        : _listRecord{}
-        , _listReceive{}
-        , _listPeer{}
+        : _records{}
+        , _receives{}
+        , _peers{}
         , _sendWindow{}
         , _settings{}
         , _pHost{ nullptr }
@@ -29,7 +29,7 @@ namespace sw
         , _stallCount{ 0 }
         , _messageWriter{}
         , _stateHashChannel{ *this }
-        , _listHostState{}
+        , _hostStates{}
         , _hostStateFrame{ constant::invalid_index::kInt32 }
         , _sentStateFrame{ 0 }
         , _correctionCount{}
@@ -56,9 +56,9 @@ namespace sw
         _playerCount = playerCount;
         _localPlayer = localPlayer;
         _settings    = settings;
-        _listRecord.initialize( kHistorySize );
-        _listReceive.assign( static_cast<size_t>( _playerCount ), NetInputReceiveBuffer{} );
-        for ( NetInputReceiveBuffer& buffer : _listReceive )
+        _records.initialize( kHistorySize );
+        _receives.assign( static_cast<size_t>( _playerCount ), NetInputReceiveBuffer{} );
+        for ( NetInputReceiveBuffer& buffer : _receives )
         {
             buffer.initialize( kHistorySize, kInputFormat, NetInputWindowMode::Manual );
         }
@@ -66,13 +66,13 @@ namespace sw
         // 지연 프레임은 모두 중립 입력이다. 모두가 아는 값이므로 상대도 이미 확인한 것으로 둔다.
         PeerState peer;
         peer._ackedLocalFrame = _settings._inputDelay - 1;
-        _listPeer.assign( static_cast<size_t>( _playerCount ), peer );
+        _peers.assign( static_cast<size_t>( _playerCount ), peer );
         _frame                = 0;
         _pendingRollbackFrame = constant::invalid_index::kInt32;
         _rollbackCount.reset();
         _correctionCount.reset();
         _stallCount = 0;
-        _listHostState.clear();
+        _hostStates.clear();
         _hostStateFrame         = constant::invalid_index::kInt32;
         _sentStateFrame         = 0;
         _bStateTooLargeReported = SW_FALSE;
@@ -103,11 +103,11 @@ namespace sw
     {
         // 롤백의 같은 시각은 호스트 틱이 아니라 프레임 번호다
         const int32        frame   = getConfirmedFrame();
-        const FrameRecord* pRecord = _pGame != nullptr && 0 <= frame && frame < _frame ? _listRecord.find( static_cast<uint32>( frame ) ) : nullptr;
-        if ( pRecord == nullptr || pRecord->_listState.empty() )
+        const FrameRecord* pRecord = _pGame != nullptr && 0 <= frame && frame < _frame ? _records.find( static_cast<uint32>( frame ) ) : nullptr;
+        if ( pRecord == nullptr || pRecord->_states.empty() )
             return false;
         Hasher builder;
-        builder.add( pRecord->_listState.data(), pRecord->_listState.size() );
+        builder.add( pRecord->_states.data(), pRecord->_states.size() );
         outSample = StateHashSample{ static_cast<uint64>( frame ), builder.finish() };
         return true;
     }
@@ -117,7 +117,7 @@ namespace sw
         int32 lead = 0;
         for ( int32 player = 0; player < _playerCount; ++player )
         {
-            const PeerState& peer = _listPeer[static_cast<size_t>( player )];
+            const PeerState& peer = _peers[static_cast<size_t>( player )];
             if ( player == _localPlayer || peer._reportedFrame < 0 )
                 continue;
             // 두 이점에는 같은 망 지연이 들어 있다. 서로 빼면 지연은 사라지고 프레임 차이의 두 배가 남는다.
@@ -132,7 +132,7 @@ namespace sw
         if ( bInvalidInputFrame )
             return;
         // 창 [지금 − 창, 지금 + 창) 밖의 입력과 이미 있는 입력(다시 보낸 것)은 버퍼가 버린다.
-        if ( _listReceive[static_cast<size_t>( player )].store( static_cast<uint32>( frame ), &input, 1 ) )
+        if ( _receives[static_cast<size_t>( player )].store( static_cast<uint32>( frame ), &input, 1 ) )
             markMisprediction( player, frame, input );
     }
 
@@ -141,9 +141,9 @@ namespace sw
         // 이미 예측으로 진행한 프레임인데 입력이 다르면 되감아야 한다.
         if ( frame >= _frame )
             return;
-        const FrameRecord* pRecord       = _listRecord.find( static_cast<uint32>( frame ) );
-        const bool         bMispredicted = pRecord != nullptr && pRecord->_listInput.size() == static_cast<size_t>( _playerCount ) &&
-                                           pRecord->_listInput[static_cast<size_t>( player )] != input;
+        const FrameRecord* pRecord       = _records.find( static_cast<uint32>( frame ) );
+        const bool         bMispredicted = pRecord != nullptr && pRecord->_inputs.size() == static_cast<size_t>( _playerCount ) &&
+                                           pRecord->_inputs[static_cast<size_t>( player )] != input;
         if ( bMispredicted )
             _pendingRollbackFrame = _pendingRollbackFrame < 0 ? frame : MathUtil::min( _pendingRollbackFrame, frame );
     }
@@ -153,7 +153,7 @@ namespace sw
         // 링 버퍼(128슬롯)를 두 반쪽으로 쓴다. 창 안의 프레임끼리는 슬롯을 덮어쓰지 않고, 예측과 되감기가 읽는 지난 64프레임도 남는다.
         const uint32 first = static_cast<uint32>( MathUtil::max( 0, _frame - kFrameWindow ) );
         const uint32 end   = static_cast<uint32>( _frame + kFrameWindow );
-        for ( NetInputReceiveBuffer& buffer : _listReceive )
+        for ( NetInputReceiveBuffer& buffer : _receives )
         {
             buffer.setWindow( first, end );
         }
@@ -161,35 +161,35 @@ namespace sw
 
     int32 RollbackSession::getConfirmedInputFrame( int32 player ) const
     {
-        return static_cast<int32>( _listReceive[static_cast<size_t>( player )].getFirstMissingTick() ) - 1;
+        return static_cast<int32>( _receives[static_cast<size_t>( player )].getFirstMissingTick() ) - 1;
     }
 
     uint8 RollbackSession::predictInput( int32 player, int32 frame ) const
     {
         // 그 프레임의 입력이 있으면 그것을 쓴다. 없으면 가장 최근에 받은 입력을 쓰며, 같은 버튼을 계속 누르고 있다고 본다.
         const uint32         lowestFrame = static_cast<uint32>( MathUtil::max( 0, frame - kFrameWindow ) );
-        const NetInputEntry* pEntry      = _listReceive[static_cast<size_t>( player )].findLatestAtOrBefore( static_cast<uint32>( frame ), lowestFrame );
+        const NetInputEntry* pEntry      = _receives[static_cast<size_t>( player )].findLatestAtOrBefore( static_cast<uint32>( frame ), lowestFrame );
         return pEntry != nullptr ? pEntry->_bytes[0] : static_cast<uint8>( 0 );
     }
 
     void RollbackSession::rollbackTo( int32 frame )
     {
-        const FrameRecord* pStart = _listRecord.find( static_cast<uint32>( frame ) );
+        const FrameRecord* pStart = _records.find( static_cast<uint32>( frame ) );
         if ( pStart == nullptr )
             return; // 기록 밖이라 고칠 수 없다. 최대 예측 안에서는 생기지 않는다
-        _pGame->loadState( pStart->_listState );
+        _pGame->loadState( pStart->_states );
         _rollbackCount.add();
         for ( int32 replay = frame; replay < _frame; ++replay )
         {
-            FrameRecord& record = _listRecord.claim( static_cast<uint32>( replay ) );
+            FrameRecord& record = _records.claim( static_cast<uint32>( replay ) );
             if ( replay != frame )
-                _pGame->saveState( record._listState );
-            record._listInput.resize( static_cast<size_t>( _playerCount ) );
+                _pGame->saveState( record._states );
+            record._inputs.resize( static_cast<size_t>( _playerCount ) );
             for ( int32 player = 0; player < _playerCount; ++player )
             {
-                record._listInput[static_cast<size_t>( player )] = predictInput( player, replay );
+                record._inputs[static_cast<size_t>( player )] = predictInput( player, replay );
             }
-            _pGame->advanceFrame( record._listInput, true );
+            _pGame->advanceFrame( record._inputs, true );
         }
     }
 
@@ -205,19 +205,19 @@ namespace sw
         const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 2 );
         if ( _pGame == nullptr || frame < 0 )
             return false;
-        const FrameRecord* pRecord = _listRecord.find( static_cast<uint32>( frame ) );
-        const FrameRecord* pNext   = _listRecord.find( static_cast<uint32>( frame + 1 ) );
+        const FrameRecord* pRecord = _records.find( static_cast<uint32>( frame ) );
+        const FrameRecord* pNext   = _records.find( static_cast<uint32>( frame + 1 ) );
         if ( pRecord == nullptr || pNext == nullptr )
             return false;
-        vector<uint8> listInput = pRecord->_listInput;
-        listInput[static_cast<size_t>( _localPlayer )] ^= inputMask;
-        vector<uint8> listState;
-        _pGame->loadState( pRecord->_listState );
-        _pGame->advanceFrame( listInput, true );
-        _pGame->saveState( listState );
-        const bool bDiverged = listState != pNext->_listState;
+        vector<uint8> inputs = pRecord->_inputs;
+        inputs[static_cast<size_t>( _localPlayer )] ^= inputMask;
+        vector<uint8> states;
+        _pGame->loadState( pRecord->_states );
+        _pGame->advanceFrame( inputs, true );
+        _pGame->saveState( states );
+        const bool bDiverged = states != pNext->_states;
         if ( bDiverged )
-            _listRecord.claim( static_cast<uint32>( frame + 1 ) )._listState = std::move( listState );
+            _records.claim( static_cast<uint32>( frame + 1 ) )._states = std::move( states );
         rollbackTo( frame + 1 );
         return bDiverged;
     }
@@ -231,7 +231,7 @@ namespace sw
         for ( int32 player = 0; player < _playerCount; ++player )
         {
             if ( player != _localPlayer )
-                acked = MathUtil::min( acked, _listPeer[static_cast<size_t>( player )]._ackedLocalFrame );
+                acked = MathUtil::min( acked, _peers[static_cast<size_t>( player )]._ackedLocalFrame );
         }
         _sendWindow.acknowledge( static_cast<uint32>( acked + 1 ) );
         RollbackInputBody body;
@@ -240,14 +240,14 @@ namespace sw
         body._frame   = _frame;
         for ( int32 player = 0; player < _playerCount; ++player )
         {
-            body._listPeer.push_back( RollbackPeerBody{ _listReceive[static_cast<size_t>( player )].getFirstMissingTick(), _listPeer[static_cast<size_t>( player )]._localAdvantage } );
+            body._peers.push_back( RollbackPeerBody{ _receives[static_cast<size_t>( player )].getFirstMissingTick(), _peers[static_cast<size_t>( player )]._localAdvantage } );
         }
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다(static_assert). 프레임마다 1 바이트라 메시지 상한(1024 B)에 닿지 않는다.
         body._firstInputFrame    = _sendWindow.getFirstPendingTick();
         const int32 pendingCount = MathUtil::min( _sendWindow.getPendingCount(), kFrameWindow );
         for ( int32 index = 0; index < pendingCount; ++index )
         {
-            body._listInput.push_back( _sendWindow.getEntry( body._firstInputFrame + static_cast<uint32>( index ) )._bytes[0] );
+            body._inputs.push_back( _sendWindow.getEntry( body._firstInputFrame + static_cast<uint32>( index ) )._bytes[0] );
         }
         if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackInput>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
@@ -259,21 +259,21 @@ namespace sw
         const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 1 );
         if ( _pHost == nullptr || frame < _sentStateFrame + kStateInterval )
             return;
-        const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
-        const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
+        const FrameRecord* pRecord  = _records.find( static_cast<uint32>( frame ) );
+        const bool         bNoState = pRecord == nullptr || pRecord->_states.empty();
         if ( bNoState )
             return;
-        if ( pRecord->_listState.size() > kMaxStateBytes )
+        if ( pRecord->_states.size() > kMaxStateBytes )
         {
             // 넘는 상태는 한 메시지에 실리지 않아 보내지 않는다. 알리지 않으면 호스트 정정이 꺼진 줄 모른 채 어긋난 판이 이어진다(판마다 한 번).
             if ( _bStateTooLargeReported == SW_TRUE )
                 return;
             _bStateTooLargeReported = SW_TRUE;
             SW_LOG_ERROR_ID( "Rollback.StateTooLargeToCorrect", "RollbackSession: 프레임 상태가 %# 바이트라 상한 %# 바이트를 넘습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다",
-                             pRecord->_listState.size(), kMaxStateBytes );
+                             pRecord->_states.size(), kMaxStateBytes );
             return;
         }
-        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>( RollbackStateBody{ _settings._matchID, frame, pRecord->_listState } ) )
+        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>( RollbackStateBody{ _settings._matchID, frame, pRecord->_states } ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
         _sentStateFrame = frame;
     }
@@ -284,11 +284,11 @@ namespace sw
         const bool bAhead = _hostStateFrame >= _frame || _hostStateFrame > getConfirmedFrame();
         if ( _hostStateFrame < 0 || bAhead )
             return;
-        const FrameRecord* pRecord = _listRecord.find( static_cast<uint32>( _hostStateFrame ) );
-        if ( pRecord != nullptr && pRecord->_listState != _listHostState )
+        const FrameRecord* pRecord = _records.find( static_cast<uint32>( _hostStateFrame ) );
+        if ( pRecord != nullptr && pRecord->_states != _hostStates )
         {
             SW_LOG_WARNING_ID( "Rollback.StateCorrected", "RollbackSession: the state of frame %# differs from the host - taking the host's state", _hostStateFrame );
-            _listRecord.claim( static_cast<uint32>( _hostStateFrame ) )._listState = _listHostState;
+            _records.claim( static_cast<uint32>( _hostStateFrame ) )._states = _hostStates;
             _correctionCount.add();
             rollbackTo( _hostStateFrame );
         }
@@ -304,7 +304,7 @@ namespace sw
         if ( bClient && body._matchID == _settings._matchID )
         {
             _hostStateFrame = body._frame;
-            _listHostState  = body._state;
+            _hostStates     = body._state;
         }
         return NetHandleResult::Handled;
     }
@@ -336,14 +336,14 @@ namespace sw
         }
         if ( _settings._maxFrameAdvantage > 0 && computeFrameLead() > _settings._maxFrameAdvantage )
             return false;
-        FrameRecord& record = _listRecord.claim( static_cast<uint32>( _frame ) );
-        _pGame->saveState( record._listState );
-        record._listInput.resize( static_cast<size_t>( _playerCount ) );
+        FrameRecord& record = _records.claim( static_cast<uint32>( _frame ) );
+        _pGame->saveState( record._states );
+        record._inputs.resize( static_cast<size_t>( _playerCount ) );
         for ( int32 player = 0; player < _playerCount; ++player )
         {
-            record._listInput[static_cast<size_t>( player )] = predictInput( player, _frame );
+            record._inputs[static_cast<size_t>( player )] = predictInput( player, _frame );
         }
-        _pGame->advanceFrame( record._listInput, false );
+        _pGame->advanceFrame( record._inputs, false );
         ++_frame;
         moveReceiveWindows();
         return true;
@@ -368,15 +368,15 @@ namespace sw
         const bool bServer = _pHost != nullptr && _pHost->isServer();
         if ( NetLockstepMessage::isSpoofedPlayer( bServer, context._connectionID, player ) )
             return NetHandleResult::Handled;
-        if ( body._listPeer.size() != static_cast<size_t>( _playerCount ) )
+        if ( body._peers.size() != static_cast<size_t>( _playerCount ) )
             return NetHandleResult::Malformed; // 같은 판인데 플레이어 수가 다르다
-        const RollbackPeerBody& localPlayer = body._listPeer[static_cast<size_t>( _localPlayer )];
+        const RollbackPeerBody& localPlayer = body._peers[static_cast<size_t>( _localPlayer )];
         const int32             advantage   = localPlayer._localAdvantage;
         // 상대가 보낸 정수는 프레임 창 안이어야 한다 — 그대로 빼고 나누면 int32 가 넘치고(UB) 다른 참가자를 한없이 기다리게 할 수 있다(감사 N-15, GGPO 는 창 안으로 자른다)
         const bool bOutsideFrameWindow = remoteFrame > _frame + kFrameWindow || advantage < -kFrameWindow || advantage > kFrameWindow;
         if ( bOutsideFrameWindow )
             return NetHandleResult::Malformed;
-        PeerState& peer = _listPeer[static_cast<size_t>( player )];
+        PeerState& peer = _peers[static_cast<size_t>( player )];
         // 확인은 늘어나기만 한다. 비신뢰 채널이라 늦게 도착한 오래된 메시지가 있을 수 있다. 내가 아직 만들지 않은 프레임은 확인할 수 없다.
         const uint32 madeFrameEnd = static_cast<uint32>( getConfirmedInputFrame( _localPlayer ) + 1 );
         peer._ackedLocalFrame     = MathUtil::max( peer._ackedLocalFrame, static_cast<int32>( MathUtil::min( localPlayer._firstMissingFrame, madeFrameEnd ) ) - 1 );
@@ -387,7 +387,7 @@ namespace sw
             peer._remoteAdvantage = advantage;
         }
         uint32 inputFrame = body._firstInputFrame;
-        for ( const uint8 input : body._listInput )
+        for ( const uint8 input : body._inputs )
         {
             receiveInput( player, static_cast<int32>( inputFrame++ ), input ); // 창 밖이거나 이미 받은 프레임은 버퍼가 버린다
         }

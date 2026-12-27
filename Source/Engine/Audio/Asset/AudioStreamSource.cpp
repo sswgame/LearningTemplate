@@ -82,7 +82,7 @@ namespace sw
         _channelCount = source.getInfo()._channelCount;
         _downmix      = source.getDownmix();
         _chunkFrames  = kChunkFrames;
-        _listWindow.reserve( static_cast<size_t>( _chunkFrames + kRetainFrames ) * _channelCount );
+        _windows.reserve( static_cast<size_t>( _chunkFrames + kRetainFrames ) * _channelCount );
         return true;
     }
 
@@ -96,14 +96,14 @@ namespace sw
         _channelCount = channelCount;
         _downmix      = AudioDownmix{};
         _chunkFrames  = chunkFrames;
-        _listWindow.reserve( static_cast<size_t>( _chunkFrames + kRetainFrames ) * _channelCount );
+        _windows.reserve( static_cast<size_t>( _chunkFrames + kRetainFrames ) * _channelCount );
         return true;
     }
 
     void AudioStreamWindow::close()
     {
         _pDecoder.reset();
-        _listWindow.clear();
+        _windows.clear();
         _windowStart  = 0;
         _windowFrames = 0;
     }
@@ -115,15 +115,15 @@ namespace sw
         {
             // 지나간 프레임을 버리고 마지막 몇 프레임만 앞으로 옮긴다.
             const uint32 dropped = _windowFrames - retained;
-            Memory::move( _listWindow.data(), _listWindow.data() + static_cast<size_t>( dropped ) * _channelCount, static_cast<size_t>( retained ) * _channelCount * sizeof( float32 ) );
+            Memory::move( _windows.data(), _windows.data() + static_cast<size_t>( dropped ) * _channelCount, static_cast<size_t>( retained ) * _channelCount * sizeof( float32 ) );
             _windowStart += dropped;
         }
         else if ( retained == 0 )
         {
             _windowFrames = 0;
         }
-        _listWindow.resize( static_cast<size_t>( retained + _chunkFrames ) * _channelCount );
-        const uint32 decoded = _pDecoder->readFrames( _listWindow.data() + static_cast<size_t>( retained ) * _channelCount, _chunkFrames );
+        _windows.resize( static_cast<size_t>( retained + _chunkFrames ) * _channelCount );
+        const uint32 decoded = _pDecoder->readFrames( _windows.data() + static_cast<size_t>( retained ) * _channelCount, _chunkFrames );
         _windowFrames        = retained + decoded;
         _decodedFrameCount.add( decoded );
         return decoded > 0;
@@ -163,7 +163,7 @@ namespace sw
             if ( frame < _windowStart || _windowFrames <= frame - _windowStart )
                 return false;
         }
-        const float32* pFrame = _listWindow.data() + static_cast<size_t>( frame - _windowStart ) * _channelCount;
+        const float32* pFrame = _windows.data() + static_cast<size_t>( frame - _windowStart ) * _channelCount;
         if ( _downmix._channelCount > 0 )
         {
             _downmix.apply( pFrame, outLeft, outRight );
@@ -190,9 +190,9 @@ namespace sw
             const bool bNeedsDownmix = info._channelCount > 2;
             if ( bNeedsDownmix )
             {
-                uint32     arrSpeakerBit[AudioDownmix::kMaxSourceChannelCount]{};
-                const bool bDownmixReady = AudioDownmix::getVorbisSpeakers( info._channelCount, arrSpeakerBit ) &&
-                                           AudioDownmix::makeForSpeakers( arrSpeakerBit, info._channelCount, pSource->_downmix );
+                uint32     speakerBits[AudioDownmix::kMaxSourceChannelCount]{};
+                const bool bDownmixReady = AudioDownmix::getVorbisSpeakers( info._channelCount, speakerBits ) &&
+                                           AudioDownmix::makeForSpeakers( speakerBits, info._channelCount, pSource->_downmix );
                 if ( bDownmixReady == false )
                     return nullptr;
             }

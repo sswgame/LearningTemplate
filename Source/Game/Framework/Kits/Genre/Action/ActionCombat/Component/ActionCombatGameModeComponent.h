@@ -89,7 +89,7 @@ namespace sw
         FUNCTION( Watch = "ActionCombat.AwakeningFill", Tooltip = "Awakening gauge 0 to 1" )
         float32 getAwakeningFill() const { return _awakening.getFill( _awakeningRules ); }
         /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -111,19 +111,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Room", DisplayName = "Entrance Spawns", Tooltip = "Monsters and positions of the entrance fight before the hall; empty starts in the hall" )
-        vector<ActionCombatRoomSpawnDef> _listEntranceSpawn{};
+        vector<ActionCombatRoomSpawnDef> _entranceSpawns{};
         PROPERTY( Category = "Room", DisplayName = "Hall Spawns", Tooltip = "Monsters and positions of the hall fight" )
-        vector<ActionCombatRoomSpawnDef> _listHallSpawn{};
+        vector<ActionCombatRoomSpawnDef> _hallSpawns{};
         PROPERTY( Category = "Room", DisplayName = "Boss Spawns", Tooltip = "Monsters and positions of the boss fight" )
-        vector<ActionCombatRoomSpawnDef> _listBossSpawn{};
+        vector<ActionCombatRoomSpawnDef> _bossSpawns{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )
-        vector<CommandMoveDef> _listCommandMove{};
+        vector<CommandMoveDef> _commandMoves{};
         PROPERTY( Category = "Player", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the command moves (required when command moves are written)" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Player", DisplayName = "Weapon Damage Scales", Tooltip = "Damage multiplier per weapon; a swap move cycles them" )
-        vector<float32> _listWeaponDamageScale{};
+        vector<float32> _weaponDamageScales{};
         PROPERTY( Category = "Player", DisplayName = "Awakening", Tooltip = "Awakening gauge rules; zero capacity turns it off" )
         AwakeningRules _awakeningRules{};
         PROPERTY( Category = "Room", DisplayName = "Zone ID", Tooltip = "Zone whose clear gate the room locks (ClearGateStateChangedEvent); the room HUD of that zone follows it" )

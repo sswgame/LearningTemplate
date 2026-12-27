@@ -19,7 +19,7 @@ constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
 constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
 constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineTextRule::NonEmpty };
 
-const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
+const sw::CommandLineOptionAutoRegister s_layerAutoRegisters[] = {
     { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" }, { kLayerScope, "" },
 };
 
@@ -453,7 +453,7 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
 
 /**
  * @brief 열거형 조회와 문자열 조회가 같은 인자를 가리킨다
- * @details 열거형 조회는 이름을 만들지 않고 `_listArgument` 를 열거값으로 바로 인덱싱한다.
+ * @details 열거형 조회는 이름을 만들지 않고 `_arguments` 를 열거값으로 바로 인덱싱한다.
  *          그 근거는 ArgumentList.xxx 한 줄이 열거 멤버와 원소를 같은 순서로 만든다는 것뿐이므로,
  *          두 경로가 같은 답을 내는지 여기서 못박는다. `Count` 는 어느 인자도 아니다.
  */
@@ -577,7 +577,7 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
 
 /**
  * @brief initialize 는 앞서 넣은 인자에 밀려나지 않는다
- * @details 열거형 조회는 `_listArgument` 를 열거값으로 바로 인덱싱한다. 그 앞에 커스텀 인자가
+ * @details 열거형 조회는 `_arguments` 를 열거값으로 바로 인덱싱한다. 그 앞에 커스텀 인자가
  *          하나라도 들어가 있으면 표 전체가 한 칸씩 밀려 `getArgument(WIDTH)` 가 **그 커스텀 인자를
  *          읽는다.** 줄마다 걸린 assert 는 Debug 에서만 산다 — Shipping 에서는 아무 말 없이 다른 인자의
  *          값이 나온다. 그래서 initialize 가 표를 먼저 비운다.
@@ -724,18 +724,18 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
     commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
-    sw::vector<sw::string> listDefine;
-    SW_REQUIRE_TRUE( commandManager.getArgument( "define", listDefine ) );
-    SW_REQUIRE_TRUE( listDefine.size() == 2 );
-    SW_EXPECT_TRUE( listDefine[0] == "A=1" );
-    SW_EXPECT_TRUE( listDefine[1] == "B" );
+    sw::vector<sw::string> defines;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "define", defines ) );
+    SW_REQUIRE_TRUE( defines.size() == 2 );
+    SW_EXPECT_TRUE( defines[0] == "A=1" );
+    SW_EXPECT_TRUE( defines[1] == "B" );
 
-    sw::vector<sw::AbsolutePath> listInput;
-    SW_REQUIRE_TRUE( commandManager.getArgument( "input", listInput ) );
-    SW_REQUIRE_TRUE( listInput.size() == 2 );
+    sw::vector<sw::AbsolutePath> inputs;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "input", inputs ) );
+    SW_REQUIRE_TRUE( inputs.size() == 2 );
     const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( expectedSecond.has_value() );
-    SW_EXPECT_EQUAL( expectedSecond->str(), listInput[1].str() );
+    SW_EXPECT_EQUAL( expectedSecond->str(), inputs[1].str() );
 
     // 목록이 아닌 인자는 마지막 값이 남고, 목록을 낱값으로 꺼내지 못한다.
     sw::string moduleName;
@@ -768,11 +768,11 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
     commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
-    sw::vector<sw::string> listTargetArgument;
-    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", listTargetArgument ) );
-    SW_REQUIRE_TRUE( listTargetArgument.size() == 2 );
-    SW_EXPECT_TRUE( listTargetArgument[0] == "-DSW_TAG=\"Tool\"" );
-    SW_EXPECT_TRUE( listTargetArgument[1] == "--target=x86_64" );
+    sw::vector<sw::string> targetArguments;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", targetArguments ) );
+    SW_REQUIRE_TRUE( targetArguments.size() == 2 );
+    SW_EXPECT_TRUE( targetArguments[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( targetArguments[1] == "--target=x86_64" );
     sw::string moduleName;
     SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
@@ -831,15 +831,15 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
     commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
-    sw::vector<sw::string> listInclude;
-    SW_REQUIRE_TRUE( commandManager.getArgument( "include", listInclude ) );
-    SW_REQUIRE_TRUE( listInclude.size() == 1 );
-    SW_EXPECT_TRUE( listInclude[0] == "C:/Program Files/LLVM/include" );
-    sw::vector<sw::string> listTargetArgument;
-    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", listTargetArgument ) );
-    SW_REQUIRE_TRUE( listTargetArgument.size() == 2 );
-    SW_EXPECT_TRUE( listTargetArgument[0] == "-DSW_TAG=\"Tool\"" );
-    SW_EXPECT_TRUE( listTargetArgument[1] == "-DQUOTED=\"a b\"" );
+    sw::vector<sw::string> includes;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "include", includes ) );
+    SW_REQUIRE_TRUE( includes.size() == 1 );
+    SW_EXPECT_TRUE( includes[0] == "C:/Program Files/LLVM/include" );
+    sw::vector<sw::string> targetArguments;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", targetArguments ) );
+    SW_REQUIRE_TRUE( targetArguments.size() == 2 );
+    SW_EXPECT_TRUE( targetArguments[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( targetArguments[1] == "-DQUOTED=\"a b\"" );
     sw::string moduleName;
     SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
@@ -1016,9 +1016,9 @@ SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
     commandManager.addArgument( { "out-folder" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
     commandManager.addArgument( { "in" }, sw::CommandLineDiskPath{} );
 
-    utf8  arrArgument[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
-    utf8* arrPointer[]      = { arrArgument[0], arrArgument[1], arrArgument[2], arrArgument[3] };
-    commandManager.parse( 4, arrPointer, base, saved );
+    utf8  arguments[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
+    utf8* pointers[]      = { arguments[0], arguments[1], arguments[2], arguments[3] };
+    commandManager.parse( 4, pointers, base, saved );
 
     sw::AbsolutePath path;
     SW_REQUIRE_TRUE( commandManager.getArgument( "out-bare", path ) );

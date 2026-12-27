@@ -30,7 +30,7 @@ namespace sw
             static constexpr float32 kLocalShadowStrength = 1.0f;
 
             /// @brief 점광 면 여섯의 시선 축과 위 방향 — 셰이더의 면 고르기(+X −X +Y −Y +Z −Z)와 같은 순서다.
-            static constexpr float3 kArrPointFaceAxis[shaderslot::kPointShadowFaceCount] = {
+            static constexpr float3 kPointFaceAxes[shaderslot::kPointShadowFaceCount] = {
                 { 1.0f,  0.0f,  0.0f},
                 {-1.0f,  0.0f,  0.0f},
                 { 0.0f,  1.0f,  0.0f},
@@ -38,7 +38,7 @@ namespace sw
                 { 0.0f,  0.0f,  1.0f},
                 { 0.0f,  0.0f, -1.0f}
             };
-            static constexpr float3 kArrPointFaceUp[shaderslot::kPointShadowFaceCount] = {
+            static constexpr float3 kPointFaceUpArray[shaderslot::kPointShadowFaceCount] = {
                 {0.0f, 1.0f,  0.0f},
                 {0.0f, 1.0f,  0.0f},
                 {0.0f, 0.0f, -1.0f},
@@ -77,11 +77,11 @@ namespace sw
             static bool isHigherPriority( const LocalShadowAtlas::PriorityEntry& first, const LocalShadowAtlas::PriorityEntry& second ) { return first._priority > second._priority; }
 
             /** @brief 빛 공간 상자에 경계 구들을 더한 상자의 직교 뷰-투영입니다 — 그림자 패스 컬링이 쓴다. */
-            static float4x4 makeUnionCullViewProj( const float4x4& lightView, const float3& boxMin, const float3& boxMax, const vector<float4>& listBound )
+            static float4x4 makeUnionCullViewProj( const float4x4& lightView, const float3& boxMin, const float3& boxMax, const vector<float4>& bounds )
             {
                 float3 unionMin = boxMin;
                 float3 unionMax = boxMax;
-                for ( const float4& bound : listBound )
+                for ( const float4& bound : bounds )
                 {
                     const float3 center = float3::transform( float3{ bound._x, bound._y, bound._z }, lightView );
                     const float3 extent{ bound._w, bound._w, bound._w };
@@ -109,7 +109,7 @@ namespace sw
         return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
     }
 
-    void LocalShadowAtlas::build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest )
+    void LocalShadowAtlas::build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests )
     {
         const uint32 resolution = MathUtil::max( atlasResolution, 4u );
         const uint32 maxTile    = resolution / 2u;
@@ -121,18 +121,18 @@ namespace sw
         }
         _minTileResolution = minTile;
 
-        const size_t requestCount = listRequest.size();
-        _listSize.resize( requestCount );
+        const size_t requestCount = requests.size();
+        _sizes.resize( requestCount );
         for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
             // 원하는 크기 이상인 가장 작은 칸(올림) — 화면에서 작아지면 칸도 반씩 준다.
-            const uint32 desired = listRequest[requestIndex]._desiredSize;
+            const uint32 desired = requests[requestIndex]._desiredSize;
             uint32       size    = maxTile;
             while ( size / 2u >= minTile && size / 2u >= desired )
             {
                 size /= 2u;
             }
-            _listSize[requestIndex] = size;
+            _sizes[requestIndex] = size;
         }
         // 넓이가 넘치면 하한보다 큰 칸을 모두 반으로 — 크기 차례(우선순위 차례)가 그대로 남는다.
         const uint64 atlasArea = static_cast<uint64>( resolution ) * resolution;
@@ -141,12 +141,12 @@ namespace sw
             uint64 area = 0;
             for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
             {
-                area += static_cast<uint64>( listRequest[requestIndex]._faceCount ) * _listSize[requestIndex] * _listSize[requestIndex];
+                area += static_cast<uint64>( requests[requestIndex]._faceCount ) * _sizes[requestIndex] * _sizes[requestIndex];
             }
             if ( area <= atlasArea )
                 break;
             bool bShrunk = false;
-            for ( uint32& size : _listSize )
+            for ( uint32& size : _sizes )
             {
                 if ( size > minTile )
                 {
@@ -160,71 +160,71 @@ namespace sw
 
         const bool bKeep = resolution == _atlasResolution;
         _atlasResolution = resolution;
-        if ( place( listRequest, bKeep ) == false && bKeep )
-            (void)place( listRequest, false ); // 지킨 자리가 빈 곳을 조각냈다 — 처음부터 쌓는다
+        if ( place( requests, bKeep ) == false && bKeep )
+            (void)place( requests, false ); // 지킨 자리가 빈 곳을 조각냈다 — 처음부터 쌓는다
 
         // 다음 프레임이 지킬 자리 — 이번에 칸을 받은 빛만 남는다(사라진 빛의 칸은 풀린다).
-        _mapLastCell.clear();
+        _lastCellMap.clear();
         for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            const uint32 firstCell = _listFirstCell[requestIndex];
+            const uint32 firstCell = _firstCells[requestIndex];
             if ( firstCell == kNotPlaced )
                 continue;
-            for ( uint32 faceIndex = 0; faceIndex < listRequest[requestIndex]._faceCount; ++faceIndex )
+            for ( uint32 faceIndex = 0; faceIndex < requests[requestIndex]._faceCount; ++faceIndex )
             {
-                _mapLastCell.insert_or_assign( makeTileKey( listRequest[requestIndex]._lightID, faceIndex ), _listCell[firstCell + faceIndex] );
+                _lastCellMap.insert_or_assign( makeTileKey( requests[requestIndex]._lightID, faceIndex ), _cellList[firstCell + faceIndex] );
             }
         }
     }
 
-    bool LocalShadowAtlas::place( const vector<LocalShadowRequest>& listRequest, bool bKeep )
+    bool LocalShadowAtlas::place( const vector<LocalShadowRequest>& requests, bool bKeep )
     {
-        const size_t requestCount = listRequest.size();
-        _listFirstCell.assign( requestCount, kNotPlaced );
-        _listOffset.resize( requestCount );
+        const size_t requestCount = requests.size();
+        _firstCells.assign( requestCount, kNotPlaced );
+        _offsets.resize( requestCount );
         uint32 cellCount = 0;
         _unit            = _atlasResolution / 2u;
         for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            _listOffset[requestIndex] = cellCount;
-            cellCount += listRequest[requestIndex]._faceCount;
-            _unit = MathUtil::min( _unit, _listSize[requestIndex] );
+            _offsets[requestIndex] = cellCount;
+            cellCount += requests[requestIndex]._faceCount;
+            _unit = MathUtil::min( _unit, _sizes[requestIndex] );
         }
-        _listCell.assign( cellCount, ShadowAtlasCell{} );
+        _cellList.assign( cellCount, ShadowAtlasCell{} );
         _unit     = MathUtil::max( _unit, 1u );
         _gridSize = _atlasResolution / _unit;
-        _listOccupied.assign( static_cast<size_t>( _gridSize ) * _gridSize, 0 );
+        _occupiedList.assign( static_cast<size_t>( _gridSize ) * _gridSize, 0 );
 
         // 1) 지난 프레임에 같은 크기로 서 있던 빛은 그 자리 그대로 — 칸은 자기 크기의 배수 자리라 이번 격자(가장 작은 칸)에도 맞는다.
         if ( bKeep )
         {
             for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
             {
-                const LocalShadowRequest& request = listRequest[requestIndex];
-                const uint32              units   = _listSize[requestIndex] / _unit;
+                const LocalShadowRequest& request = requests[requestIndex];
+                const uint32              units   = _sizes[requestIndex] / _unit;
                 bool                      bKept   = true;
                 for ( uint32 faceIndex = 0; faceIndex < request._faceCount && bKept; ++faceIndex )
                 {
-                    const auto it = _mapLastCell.find( makeTileKey( request._lightID, faceIndex ) );
-                    bKept         = it != _mapLastCell.end() && it->second._size == _listSize[requestIndex] && isFree( it->second._x / _unit, it->second._y / _unit, units );
+                    const auto it = _lastCellMap.find( makeTileKey( request._lightID, faceIndex ) );
+                    bKept         = it != _lastCellMap.end() && it->second._size == _sizes[requestIndex] && isFree( it->second._x / _unit, it->second._y / _unit, units );
                     if ( bKept )
                     {
-                        _listCell[_listOffset[requestIndex] + faceIndex] = it->second;
+                        _cellList[_offsets[requestIndex] + faceIndex] = it->second;
                         // 면끼리 겹치지 않게 지금 채운다(못 지키면 아래에서 비운다).
                         mark( it->second._x / _unit, it->second._y / _unit, units, true );
                     }
                 }
                 if ( bKept )
                 {
-                    _listFirstCell[requestIndex] = _listOffset[requestIndex];
+                    _firstCells[requestIndex] = _offsets[requestIndex];
                     continue;
                 }
                 for ( uint32 faceIndex = 0; faceIndex < request._faceCount; ++faceIndex )
                 {
-                    const ShadowAtlasCell& cell = _listCell[_listOffset[requestIndex] + faceIndex];
+                    const ShadowAtlasCell& cell = _cellList[_offsets[requestIndex] + faceIndex];
                     if ( cell._size != 0 )
                         mark( cell._x / _unit, cell._y / _unit, units, false );
-                    _listCell[_listOffset[requestIndex] + faceIndex] = ShadowAtlasCell{};
+                    _cellList[_offsets[requestIndex] + faceIndex] = ShadowAtlasCell{};
                 }
             }
         }
@@ -233,10 +233,10 @@ namespace sw
         bool bAllPlaced = true;
         for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            if ( _listFirstCell[requestIndex] != kNotPlaced )
+            if ( _firstCells[requestIndex] != kNotPlaced )
                 continue;
-            const LocalShadowRequest& request     = listRequest[requestIndex];
-            const uint32              units       = _listSize[requestIndex] / _unit;
+            const LocalShadowRequest& request     = requests[requestIndex];
+            const uint32              units       = _sizes[requestIndex] / _unit;
             uint32                    placedFaces = 0;
             for ( ; placedFaces < request._faceCount; ++placedFaces )
             {
@@ -248,8 +248,8 @@ namespace sw
                         if ( isFree( unitX, unitY, units ) == false )
                             continue;
                         mark( unitX, unitY, units, true );
-                        _listCell[_listOffset[requestIndex] + placedFaces] = ShadowAtlasCell{ unitX * _unit, unitY * _unit, _listSize[requestIndex] };
-                        bFound                                             = true;
+                        _cellList[_offsets[requestIndex] + placedFaces] = ShadowAtlasCell{ unitX * _unit, unitY * _unit, _sizes[requestIndex] };
+                        bFound                                          = true;
                     }
                 }
                 if ( bFound == false )
@@ -257,13 +257,13 @@ namespace sw
             }
             if ( placedFaces == request._faceCount )
             {
-                _listFirstCell[requestIndex] = _listOffset[requestIndex];
+                _firstCells[requestIndex] = _offsets[requestIndex];
                 continue;
             }
             // 면 일부만 들어갔다 — 빛 하나는 면을 다 받거나 하나도 받지 않는다.
             for ( uint32 faceIndex = 0; faceIndex < placedFaces; ++faceIndex )
             {
-                const ShadowAtlasCell& cell = _listCell[_listOffset[requestIndex] + faceIndex];
+                const ShadowAtlasCell& cell = _cellList[_offsets[requestIndex] + faceIndex];
                 mark( cell._x / _unit, cell._y / _unit, units, false );
             }
             bAllPlaced = false;
@@ -279,7 +279,7 @@ namespace sw
         {
             for ( uint32 x = unitX; x < unitX + units; ++x )
             {
-                if ( _listOccupied[static_cast<size_t>( y ) * _gridSize + x] != 0 )
+                if ( _occupiedList[static_cast<size_t>( y ) * _gridSize + x] != 0 )
                     return false;
             }
         }
@@ -292,7 +292,7 @@ namespace sw
         {
             for ( uint32 x = unitX; x < unitX + units; ++x )
             {
-                _listOccupied[static_cast<size_t>( y ) * _gridSize + x] = static_cast<uint8>( bOccupied ? 1 : 0 );
+                _occupiedList[static_cast<size_t>( y ) * _gridSize + x] = static_cast<uint8>( bOccupied ? 1 : 0 );
             }
         }
     }
@@ -317,46 +317,46 @@ namespace sw
         return static_cast<uint32>( MathUtil::clamp( ndcRadius * resolution, 0.0f, resolution ) );
     }
 
-    void FrameShadowData::populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& listShadowLight,
-                                                LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
+    void FrameShadowData::populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& shadowLights,
+                                                LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutLights, FrameShadowData& outFrame )
     {
         using Internal       = FrameShadowDataInternal;
         uint32 usedTileCount = 0;
 
         // 칸이 모자랄 때 화면에 크게 보이는 빛이 먼저 받는다. 같은 값은 목록 순서를 지킨다(stable). 점광 · 스폿이 아닌 원소는 칸을 원하지 않는다.
-        LocalShadowAtlas::PlanScratch&           scratch   = inoutLocalAtlas.getMutablePlanScratch();
-        vector<LocalShadowAtlas::PriorityEntry>& listOrder = scratch._listOrder;
-        listOrder.clear();
-        for ( const LocalShadowLight& shadowLight : listShadowLight )
+        LocalShadowAtlas::PlanScratch&           scratch = inoutLocalAtlas.getMutablePlanScratch();
+        vector<LocalShadowAtlas::PriorityEntry>& orders  = scratch._orders;
+        orders.clear();
+        for ( const LocalShadowLight& shadowLight : shadowLights )
         {
-            if ( shadowLight._lightIndex >= inoutListLight.size() )
+            if ( shadowLight._lightIndex >= inoutLights.size() )
                 continue;
-            const uint32 lightType = inoutListLight[shadowLight._lightIndex].getLightType();
+            const uint32 lightType = inoutLights[shadowLight._lightIndex].getLightType();
             if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::LocalShadow ) == false )
                 continue;
-            const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
-            listOrder.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
+            const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutLights[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
+            orders.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
         }
-        VectorUtil::sort<SortStability::Stable>( listOrder, Internal::isHigherPriority );
+        VectorUtil::sort<SortStability::Stable>( orders, Internal::isHigherPriority );
 
         // 칸 크기는 화면 크기로 — 카메라가 없으면 가장 큰 칸을 원한다(넘치면 할당기가 고루 줄인다).
-        vector<LocalShadowRequest>& listRequest = scratch._listRequest;
-        listRequest.clear();
-        for ( const LocalShadowAtlas::PriorityEntry& entry : listOrder )
+        vector<LocalShadowRequest>& requests = scratch._requests;
+        requests.clear();
+        for ( const LocalShadowAtlas::PriorityEntry& entry : orders )
         {
-            const bool   bPoint  = inoutListLight[entry._lightIndex].getLightType() == shaderslot::kLightTypePoint;
+            const bool   bPoint  = inoutLights[entry._lightIndex].getLightType() == shaderslot::kLightTypePoint;
             const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
-            listRequest.push_back( LocalShadowRequest{ entry._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
+            requests.push_back( LocalShadowRequest{ entry._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
         }
-        inoutLocalAtlas.build( atlasResolution, renderConfig._shadowLocalMinTileResolution, listRequest );
+        inoutLocalAtlas.build( atlasResolution, renderConfig._shadowLocalMinTileResolution, requests );
 
-        for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listOrder.size() ); ++requestIndex )
+        for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( orders.size() ); ++requestIndex )
         {
-            const LocalShadowAtlas::PriorityEntry& entry      = listOrder[requestIndex];
+            const LocalShadowAtlas::PriorityEntry& entry      = orders[requestIndex];
             const uint32                           lightIndex = entry._lightIndex;
-            GPULight&                              light      = inoutListLight[lightIndex];
+            GPULight&                              light      = inoutLights[lightIndex];
             const bool                             bSpot      = light.getLightType() == shaderslot::kLightTypeSpot;
-            const uint32                           tileCount  = listRequest[requestIndex]._faceCount;
+            const uint32                           tileCount  = requests[requestIndex]._faceCount;
             const uint32                           firstCell  = inoutLocalAtlas.getFirstCell( requestIndex );
             // 칸이 모자라면 이 빛은 그림자 없이 비춘다. 뒤의 작은 빛은 아직 들어갈 수 있다(할당기가 계속 본다).
             if ( firstCell == LocalShadowAtlas::kNotPlaced )
@@ -378,8 +378,8 @@ namespace sw
                 const float32         cellSize = static_cast<float32>( MathUtil::max( cell._size, 8u ) );
                 // 칸 가장자리에 여유 텍셀을 두도록 시야각을 넓힌다 — 면을 고른 점은 90° 원뿔 안이라 여유 밖으로 나가지 않는다.
                 const float32 guardScale = cellSize / ( cellSize - 2.0f * Internal::kLocalGuardTexels );
-                float3        forward    = Internal::kArrPointFaceAxis[faceIndex];
-                float3        up         = Internal::kArrPointFaceUp[faceIndex];
+                float3        forward    = Internal::kPointFaceAxes[faceIndex];
+                float3        up         = Internal::kPointFaceUpArray[faceIndex];
                 float32       tanHalf    = guardScale;
                 if ( bSpot )
                 {
@@ -391,10 +391,10 @@ namespace sw
                 const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                 const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
                                              float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
-                outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
+                outFrame._localTiles.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
 
                 // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.
-                outFrame._listTileElement.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );
+                outFrame._tileElements.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );
                 const float32 inverseResolution = 1.0f / static_cast<float32>( atlasResolution );
                 const float32 texelAngle        = 2.0f * tanHalf / cellSize; // 거리 1 m 에서 텍셀 하나의 월드 길이
                 GPULight      info{};
@@ -406,29 +406,29 @@ namespace sw
                                                Internal::kLocalShadowStrength };
                 // PCSS 가 가리개 깊이를 시선 깊이로 되돌리고(가까운 면 · 먼 면) 반그림자를 텍셀로 잰다(원천 반지름 = 빛 원소의 `_extra.x`, `LightShadowSettings`).
                 info._directionType = float4{ nearPlane, radius, texelAngle, MathUtil::max( light._extra._x, 0.0f ) };
-                outFrame._listTileElement.push_back( info );
+                outFrame._tileElements.push_back( info );
             }
-            outFrame._listLocalBound.push_back( float4{ position._x, position._y, position._z, radius } );
+            outFrame._localBounds.push_back( float4{ position._x, position._y, position._z, radius } );
             usedTileCount += tileCount;
         }
     }
 
-    ViewShadowData FrameShadowData::makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound )
+    ViewShadowData FrameShadowData::makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& localBounds )
     {
         ViewShadowData data{};
         data._lightViewProj            = projection._viewProj;
-        data._cullViewProj             = listLocalBound.empty()
+        data._cullViewProj             = localBounds.empty()
                                            ? projection._viewProj
-                                           : FrameShadowDataInternal::makeUnionCullViewProj( projection._lightView, projection._lightSpaceMin, projection._lightSpaceMax, listLocalBound );
+                                           : FrameShadowDataInternal::makeUnionCullViewProj( projection._lightView, projection._lightSpaceMin, projection._lightSpaceMax, localBounds );
         data._shadowParams             = projection.computeShaderParams();
         data._directionalPenumbraScale = ShadowFilter::computeDirectionalPenumbraScale( projection._depthRange, projection._sourceAngle, projection._texelWorldSize );
         data._cascadeCount             = MathUtil::clamp( MathUtil::min( projection._cascadeCount, layout.getCascadeCount() ), 1u, shaderslot::kShadowCascadeMax );
         data._cascadeLayout            = float4{ static_cast<float32>( data._cascadeCount ), layout.getCascadeTileScale(), kCascadeBlendFraction, projection._fadeStartDepth };
         for ( uint32 cascadeIndex = 0; cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
         {
-            const bool bUsed                   = cascadeIndex < data._cascadeCount;
-            data._arrCascade[cascadeIndex]     = projection.computeCascadeShaderValue( bUsed ? cascadeIndex : shaderslot::kShadowCascadeMax );
-            data._arrCascadeTile[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ), 0u, lightingChannels };
+            const bool bUsed                 = cascadeIndex < data._cascadeCount;
+            data._cascades[cascadeIndex]     = projection.computeCascadeShaderValue( bUsed ? cascadeIndex : shaderslot::kShadowCascadeMax );
+            data._cascadeTiles[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ), 0u, lightingChannels };
         }
         data._bValid = SW_TRUE;
         return data;
@@ -437,30 +437,30 @@ namespace sw
     ViewShadowData FrameShadowData::makeUnshadowedView( const ShadowAtlasLayout& layout )
     {
         // 행렬은 기본값으로 둔다 — 그림자를 받는 방향광(`params.x`)이 없으므로 셰이더는 이 볼륨을 읽지 않는다. 캐스케이드 하나 · 깊이 끝 무한이라 고르기만 성립한다.
-        ViewShadowData data           = ViewShadowData{};
-        data._cascadeCount            = 1;
-        data._cascadeLayout           = float4{ 1.0f, layout.getCascadeTileScale(), kCascadeBlendFraction, DirectionalShadowCascade::kUnboundedDepth };
-        data._arrCascade[0]           = float4{ 1.0f, 0.0f, 0.0f, DirectionalShadowCascade::kUnboundedDepth };
-        data._arrCascadeTile[0]._cell = layout.getCascadeCell( 0 );
-        data._bValid                  = SW_TRUE;
+        ViewShadowData data         = ViewShadowData{};
+        data._cascadeCount          = 1;
+        data._cascadeLayout         = float4{ 1.0f, layout.getCascadeTileScale(), kCascadeBlendFraction, DirectionalShadowCascade::kUnboundedDepth };
+        data._cascades[0]           = float4{ 1.0f, 0.0f, 0.0f, DirectionalShadowCascade::kUnboundedDepth };
+        data._cascadeTiles[0]._cell = layout.getCascadeCell( 0 );
+        data._bValid                = SW_TRUE;
         return data;
     }
 
-    void FrameShadowData::populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
+    void FrameShadowData::populateContactShadows( vector<GPULight>& inoutLights, FrameShadowData& outFrame )
     {
         outFrame._contactShadowLights = kNoContactShadowLights;
-        for ( float4& bound : outFrame._arrContactShadowBound )
+        for ( float4& bound : outFrame._contactShadowBounds )
         {
             bound = float4{};
         }
-        float32 arrLight[kContactShadowChannelCount] = { -1.0f, -1.0f, -1.0f, -1.0f };
-        uint32  channelCount                         = 0;
+        float32 lights[kContactShadowChannelCount] = { -1.0f, -1.0f, -1.0f, -1.0f };
+        uint32  channelCount                       = 0;
         // 두 바퀴 — 방향광(대개 해, 화면 전체에 닿는다)이 먼저 채널을 받는다.
         for ( uint32 pass = 0; pass < 2; ++pass )
         {
-            for ( uint32 lightIndex = 0; lightIndex < static_cast<uint32>( inoutListLight.size() ); ++lightIndex )
+            for ( uint32 lightIndex = 0; lightIndex < static_cast<uint32>( inoutLights.size() ); ++lightIndex )
             {
-                GPULight&    light        = inoutListLight[lightIndex];
+                GPULight&    light        = inoutLights[lightIndex];
                 const uint32 lightType    = light.getLightType();
                 const bool   bDirectional = lightType == shaderslot::kLightTypeDirectional;
                 const bool   bReceives    = LightKindTable::hasFeature( lightType, LightFeatureFlags::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
@@ -471,22 +471,22 @@ namespace sw
                     continue;
                 light._extra._z = static_cast<float32>( channelCount + 1 );
                 // 빛이 닿는 구 — 뷰마다 그 절두체에 닿는 채널이 없으면 접촉 그림자 패스를 뺀다(`hasContactShadowsIn`).
-                outFrame._arrContactShadowBound[channelCount] =
+                outFrame._contactShadowBounds[channelCount] =
                     bDirectional ? float4{ 0.0f, 0.0f, 0.0f, -1.0f } : light._positionRadius;
-                arrLight[channelCount++] = static_cast<float32>( lightIndex );
+                lights[channelCount++] = static_cast<float32>( lightIndex );
             }
         }
-        outFrame._contactShadowLights = float4{ arrLight[0], arrLight[1], arrLight[2], arrLight[3] };
+        outFrame._contactShadowLights = float4{ lights[0], lights[1], lights[2], lights[3] };
     }
 
     bool FrameShadowData::hasContactShadowsIn( const Frustum& frustum ) const
     {
-        const float32 arrLight[kContactShadowChannelCount] = { _contactShadowLights._x, _contactShadowLights._y, _contactShadowLights._z, _contactShadowLights._w };
+        const float32 lights[kContactShadowChannelCount] = { _contactShadowLights._x, _contactShadowLights._y, _contactShadowLights._z, _contactShadowLights._w };
         for ( uint32 channel = 0; channel < kContactShadowChannelCount; ++channel )
         {
-            if ( arrLight[channel] < 0.0f )
+            if ( lights[channel] < 0.0f )
                 continue;
-            const float4& bound = _arrContactShadowBound[channel];
+            const float4& bound = _contactShadowBounds[channel];
             // 반경을 조금 넓힌다(배율 + 1 cm) — 경계의 픽셀을 놓쳐 그림자가 한 프레임 빠지는 쪽보다 패스를 한 번 더 도는 쪽이다.
             constexpr float32 kRadiusScale = 1.01f;
             constexpr float32 kRadiusPad   = 0.01f;
@@ -497,13 +497,13 @@ namespace sw
     }
 
     void FrameShadowData::populateFrame( const DirectionalLightComponent* pShadowLight, const float4x4* pMainViewProj, uint32 atlasResolution, const RenderSettings& renderConfig,
-                                         const vector<LocalShadowLight>& listShadowLight, LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
+                                         const vector<LocalShadowLight>& shadowLights, LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutLights, FrameShadowData& outFrame )
     {
         outFrame.clear();
-        populateContactShadows( inoutListLight, outFrame );
+        populateContactShadows( inoutLights, outFrame );
         const uint32 cascadeCount = pShadowLight != nullptr ? pShadowLight->getShadowCascadeCount() : 1u;
         outFrame._layout          = ShadowAtlasLayout::make( atlasResolution, cascadeCount );
-        populateLocalShadows( outFrame._layout.getAtlasResolution(), pMainViewProj, renderConfig, listShadowLight, inoutLocalAtlas, inoutListLight, outFrame );
+        populateLocalShadows( outFrame._layout.getAtlasResolution(), pMainViewProj, renderConfig, shadowLights, inoutLocalAtlas, inoutLights, outFrame );
 
         if ( pShadowLight != nullptr )
         {
@@ -512,7 +512,7 @@ namespace sw
             const DirectionalShadowProjection projection =
                 pMainViewProj != nullptr ? pShadowLight->computeShadowProjectionForView( *pMainViewProj, tileResolution, renderConfig, outFrame._layout.getCascadeCount() )
                                          : pShadowLight->computeShadowProjection( tileResolution );
-            outFrame._mainView = makeViewShadow( projection, pShadowLight->getLightingChannels(), outFrame._layout, outFrame._listLocalBound );
+            outFrame._mainView = makeViewShadow( projection, pShadowLight->getLightingChannels(), outFrame._layout, outFrame._localBounds );
         }
         else
         {
@@ -527,24 +527,24 @@ namespace sw
             return frame._mainView;
         const uint32                      tileResolution = frame._layout.getCascadeTileResolution();
         const DirectionalShadowProjection projection     = pShadowLight->computeShadowProjectionForView( viewProj, tileResolution, renderConfig, frame._layout.getCascadeCount() );
-        return makeViewShadow( projection, pShadowLight->getLightingChannels(), frame._layout, frame._listLocalBound );
+        return makeViewShadow( projection, pShadowLight->getLightingChannels(), frame._layout, frame._localBounds );
     }
 
-    void FrameShadowData::collectLocalTileViews( const vector<ShadowTileDraw>& listLocalTile, vector<float4x4>& outListView )
+    void FrameShadowData::collectLocalTileViews( const vector<ShadowTileDraw>& localTiles, vector<float4x4>& outViews )
     {
-        outListView.clear();
-        for ( const ShadowTileDraw& tile : listLocalTile )
+        outViews.clear();
+        for ( const ShadowTileDraw& tile : localTiles )
         {
-            outListView.push_back( tile._viewProj );
+            outViews.push_back( tile._viewProj );
         }
     }
 
-    uint32 FrameShadowData::appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutListView )
+    uint32 FrameShadowData::appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutViews )
     {
-        const uint32 first = static_cast<uint32>( inoutListView.size() );
-        for ( const ShadowTileDraw& tile : view._arrCascadeTile )
+        const uint32 first = static_cast<uint32>( inoutViews.size() );
+        for ( const ShadowTileDraw& tile : view._cascadeTiles )
         {
-            inoutListView.push_back( tile._viewProj );
+            inoutViews.push_back( tile._viewProj );
         }
         return first;
     }

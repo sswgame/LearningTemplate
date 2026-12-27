@@ -123,11 +123,11 @@ SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
 /** @brief [NeedSetTest] 단계 `Drift` 는 걸음을 시작할 때의 값으로 정하므로 수치를 적은 순서에 결과가 달라지지 않습니다. */
 SW_TEST_CASE( NeedSetTest, DriftDoesNotDependOnNeedOrder )
 {
-    constexpr const utf8* kArrXML[] = {
+    constexpr const utf8* kXMLs[] = {
         R"(<NeedCatalog><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need><Need id="b"/></NeedCatalog>)",
         R"(<NeedCatalog><Need id="b"/><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need></NeedCatalog>)",
     };
-    for ( const utf8* pXML : kArrXML )
+    for ( const utf8* pXML : kXMLs )
     {
         NeedCatalog catalog;
         SW_REQUIRE_TRUE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );

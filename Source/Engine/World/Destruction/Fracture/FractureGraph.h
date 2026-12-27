@@ -28,7 +28,7 @@ namespace sw
         float3  _centroid{};            ///< 부피 중심이다(메시 공간).
         float32 _volume{ 0.0f };        ///< 부피다(2D 는 넓이).
         int32   _parent{ kRootParent }; ///< 부모 노드다(루트는 `kRootParent`).
-        uint32  _firstChild{ 0 };       ///< `FractureGraph::_listChildNode` 안의 첫 자식 인덱스다.
+        uint32  _firstChild{ 0 };       ///< `FractureGraph::_childNodes` 안의 첫 자식 인덱스다.
         uint32  _childCount{ 0 };       ///< 자식 수(잎은 0)
         uint32  _firstLeaf{ 0 };        ///< 이 노드가 포함한 첫 잎이다.
         uint32  _leafCount{ 0 };        ///< 포함한 잎 수다(잎은 1).
@@ -51,13 +51,13 @@ namespace sw
     /** @brief 노드 계층과 잎 연결입니다. 파일 머리말을 참고하세요. */
     struct SW_API FractureGraph
     {
-        vector<FractureNode> _listNode;      ///< 잎이 앞쪽 `_leafCount` 개, 묶음이 그 뒤, 루트가 마지막이다.
-        vector<uint32>       _listChildNode; ///< 노드마다 자식 번호 구간이다.
-        vector<FractureLink> _listLink;      ///< 잎 연결이다(A < B, A 와 B 순으로 정렬).
+        vector<FractureNode> _nodes;      ///< 잎이 앞쪽 `_leafCount` 개, 묶음이 그 뒤, 루트가 마지막이다.
+        vector<uint32>       _childNodes; ///< 노드마다 자식 번호 구간이다.
+        vector<FractureLink> _linkList;   ///< 잎 연결이다(A < B, A 와 B 순으로 정렬).
         uint32               _leafCount{ 0 };
 
         /** @brief 루트 노드 번호입니다. 비었으면 0 입니다. */
-        uint32 getRootNode() const { return _listNode.empty() ? 0u : static_cast<uint32>( _listNode.size() - 1 ); }
+        uint32 getRootNode() const { return _nodes.empty() ? 0u : static_cast<uint32>( _nodes.size() - 1 ); }
         /** @brief 노드의 자식 번호들입니다. */
         vector_reference<const uint32> getChildren( uint32 node ) const;
         /** @brief 가장 깊은 노드의 깊이 + 1 입니다. */
@@ -70,19 +70,19 @@ namespace sw
         // 잎(조각)만 있는 그래프에 묶음 계층을 만드는 함수 모음입니다. 2D 와 3D 가 함께 씁니다.
         /**
          * @brief @p inoutGraph 의 잎(노드 = 잎, 묶음 없음)과 연결로 묶음 계층을 만들고 잎을 다시 매깁니다.
-         * @param listLevelCount 레벨마다 묶음 수입니다(위에서 아래로). 비면 루트 하나가 모든 잎을 포함합니다.
-         * @param outListLeafOrder 새 잎 번호에서 이전 잎 번호로 가는 매핑입니다. 잎 데이터(형상, 껍질)를 이 순서로 옮깁니다.
+         * @param levelCounts 레벨마다 묶음 수입니다(위에서 아래로). 비면 루트 하나가 모든 잎을 포함합니다.
+         * @param outLeafOrders 새 잎 번호에서 이전 잎 번호로 가는 매핑입니다. 잎 데이터(형상, 껍질)를 이 순서로 옮깁니다.
          */
-        static void populateHierarchy( FractureGraph& inoutGraph, vector_reference<const uint32> listLevelCount, vector<uint32>& outListLeafOrder );
+        static void populateHierarchy( FractureGraph& inoutGraph, vector_reference<const uint32> levelCounts, vector<uint32>& outLeafOrders );
         /** @brief 연결 목록을 A < B, A 와 B 순으로 정렬하고 같은 쌍을 합칩니다(넓이를 더합니다). */
-        static void normalizeLinks( vector<FractureLink>& inoutListLink );
+        static void normalizeLinks( vector<FractureLink>& inoutLinks );
     };
 
     /** @brief 쪼개기 도중 부피(2D 는 넓이)가 있는 조각의 번호표와 잎 그래프입니다. 3D 메시 쪼개기(에디터)와 2D 다각형 쪼개기가 함께 쓴다. */
     struct FracturePieceSet
     {
-        vector<uint32> _listPieceOfSite; ///< 시드 → 조각 번호. 빈 셀 · 부피 0 은 0xFFFFFFFF 다
-        vector<uint32> _listSiteOfPiece; ///< 조각 → 시드 번호
+        vector<uint32> _piecesOfSite; ///< 시드 → 조각 번호. 빈 셀 · 부피 0 은 0xFFFFFFFF 다
+        vector<uint32> _sitesOfPiece; ///< 조각 → 시드 번호
         FractureGraph  _graph;
     };
 } // namespace sw

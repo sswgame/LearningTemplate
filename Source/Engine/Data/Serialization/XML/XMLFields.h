@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] bool isWritten( const void* pInstance, const TypeInfo& typeInfo, const void* pField ) const;
 
     private:
-        vector<uint8> _listWritten{}; ///< 형식의 칸 차례(`TypeInfo::getProperties`)마다 적었으면 1
+        vector<uint8> _writtenList{}; ///< 형식의 칸 차례(`TypeInfo::getProperties`)마다 적었으면 1
     };
 
     /**
@@ -190,15 +190,15 @@ namespace sw
             return result;
         }
         /**
-         * @brief 열린 이름 목록 @p listEntry(`PROPERTY( ExtraAttributes )` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
+         * @brief 열린 이름 목록 @p entries(`PROPERTY( ExtraAttributes )` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
          * @details 종류 키가 줄의 형식을 고르는 목록(부하 시나리오 단계)이 머리 칸과 열린 이름을 한 번에 읽은 뒤, 고른 형식으로 나머지를 읽는다.
          *          @p elementName 은 오류 글의 원소 이름이다.
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( string_view elementName, const vector<NamedText>& listEntry, ValidationContext& context )
+        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( string_view elementName, const vector<NamedText>& entries, ValidationContext& context )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readNamedTexts( elementName, listEntry, &result._value, *TDef::StaticType(), context );
+            result._bValid = readNamedTexts( elementName, entries, &result._value, *TDef::StaticType(), context );
             return result;
         }
         /**
@@ -291,7 +291,7 @@ namespace sw
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
                                                   AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten );
         /** @brief `readNamedValues` 의 몸통입니다 — 이름 · 글 쌍을 원소 하나의 속성으로 읽는다. */
-        [[nodiscard]] static bool readNamedTexts( string_view elementName, const vector<NamedText>& listText, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context );
+        [[nodiscard]] static bool readNamedTexts( string_view elementName, const vector<NamedText>& texts, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context );
         /** @brief `writeProperties` · `writeEveryAttribute` 의 몸통입니다. @p bElements 가 false 면 자식 원소 칸을 건너뛴다. */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, bool bElements );
         /**

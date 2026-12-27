@@ -131,22 +131,22 @@ namespace
                 float32                   _time{ 0.0f };
                 float32                   _weight{ 0.0f };
             };
-            vector<Entry> _listEntry;
+            vector<Entry> _entryList;
 
-            void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override { _listEntry.push_back( Entry{ &playable, time, weight } ); }
+            void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override { _entryList.push_back( Entry{ &playable, time, weight } ); }
         };
 
-        static constexpr const utf8* kArmMirrorTable = R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_listPair></SkeletonMirrorTable>)";
+        static constexpr const utf8* kArmMirrorTable = R"(<SkeletonMirrorTable><_pairs><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_pairs></SkeletonMirrorTable>)";
 
         /** @brief 섹션 Start(0..0.5) → Loop(0.5..1, 반복, Done 이면 End) → End(1..1.5) 의 몽타주입니다. */
         static unique_ptr<IAnimationPoseNode> makeReloadMontage( const IAnimationPlayable& input )
         {
             AnimationGraphPoseNodeDef def;
             def._type = hashed_string( "Montage" );
-            def._listInput.push_back( hashed_string( "Clip" ) );
-            def._listSection.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
-            def._listSection.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
-            def._listSection.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
+            def._inputs.push_back( hashed_string( "Clip" ) );
+            def._sections.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
+            def._sections.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
+            def._sections.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
             const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
             if ( pType == nullptr || AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, "Reload" ) == false )
                 return nullptr;
@@ -156,11 +156,11 @@ namespace
         /** @brief 이 파일의 노드가 읽는 파라미터 선언입니다(몽타주 분기 Done · 섞기 가중치 Speed — 그래프의 `<parameters>` 가 하는 일). */
         static vector<AnimationParameterEntry> makeTestParameters()
         {
-            vector<AnimationParameterEntry> listDeclared( 2 );
-            listDeclared[0]._name = hashed_string( "Done" );
-            listDeclared[0]._kind = AnimationParameterKind::Bool;
-            listDeclared[1]._name = hashed_string( "Speed" );
-            return listDeclared;
+            vector<AnimationParameterEntry> declaredList( 2 );
+            declaredList[0]._name = hashed_string( "Done" );
+            declaredList[0]._kind = AnimationParameterKind::Bool;
+            declaredList[1]._name = hashed_string( "Speed" );
+            return declaredList;
         }
     };
     using Util = AnimationPoseNodeTestUtil;
@@ -274,12 +274,12 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
 {
     const Skeleton      skeleton = Util::makeArmSkeleton();
     SkeletonMirrorTable table;
-    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_listPair></SkeletonMirrorTable>)", "arms" ) );
-    vector<uint32> listMirrored;
-    SW_REQUIRE_TRUE( table.tryMakeBoneMap( skeleton, listMirrored, "arms" ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listMirrored.size() );
-    SW_EXPECT_EQUAL( 2u, listMirrored[1] );
-    SW_EXPECT_EQUAL( 3u, listMirrored[3] ); // 척추는 자기 자신
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SkeletonMirrorTable><_pairs><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_pairs></SkeletonMirrorTable>)", "arms" ) );
+    vector<uint32> mirroredList;
+    SW_REQUIRE_TRUE( table.tryMakeBoneMap( skeleton, mirroredList, "arms" ) );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, mirroredList.size() );
+    SW_EXPECT_EQUAL( 2u, mirroredList[1] );
+    SW_EXPECT_EQUAL( 3u, mirroredList[3] ); // 척추는 자기 자신
 
     const Util::FixedPlayable clip( 1.0f );
     const MirrorPoseNode      node( clip, AnimationMirrorAxis::X );
@@ -290,7 +290,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
     params._pSkeleton     = &skeleton;
-    params._pMirroredBone = &listMirrored;
+    params._pMirroredBone = &mirroredList;
 
     const quaternion raise = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, 0.5f );
     sampler._pose.setToReference( skeleton );
@@ -336,8 +336,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
 
     SkeletonMirrorTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
-    vector<uint32> listMirrored;
-    SW_REQUIRE_TRUE( table.tryMakeBoneMap( first, listMirrored, "arms" ) );
+    vector<uint32> mirroredList;
+    SW_REQUIRE_TRUE( table.tryMakeBoneMap( first, mirroredList, "arms" ) );
 
     const Util::FixedPlayable clip( 1.0f );
     Util::RecordingSampler    sampler;
@@ -346,7 +346,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     AnimationPoseParams params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
-    params._pMirroredBone = &listMirrored;
+    params._pMirroredBone = &mirroredList;
 
     const MirrorPoseNode reused( clip, AnimationMirrorAxis::X );
     params._pSkeleton = &first;
@@ -434,10 +434,10 @@ SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
 
     SW_EXPECT_LOG( "Skeleton.SkeletonBoneRejected" );
     Skeleton loaded;
-    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_listBone>
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_boneList>
         <SkeletonBone _name="root" _parentIndex="-1"><_referencePose _translation="0,0,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
         <SkeletonBone _name="root" _parentIndex="0"><_referencePose _translation="0,1,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
-        </_listBone><_listAttachment /></Skeleton>)",
+        </_boneList><_attachments /></Skeleton>)",
                                                   "repeated.skeleton.xml" ) );
 }
 
@@ -447,13 +447,13 @@ SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
 SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
 {
     const Skeleton skeleton = Util::makeArmSkeleton();
-    vector<uint32> listMirrored;
+    vector<uint32> mirroredList;
     const auto     build = [&]( const utf8* pPairs )
     {
         SkeletonMirrorTable                      table;
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "<SkeletonMirrorTable><_listPair>%#</_listPair></SkeletonMirrorTable>", pPairs );
-        return table.loadFromDetachedText( text.view(), "bad" ) && table.tryMakeBoneMap( skeleton, listMirrored, "bad" );
+        text.appendFormat( "<SkeletonMirrorTable><_pairs>%#</_pairs></SkeletonMirrorTable>", pPairs );
+        return table.loadFromDetachedText( text.view(), "bad" ) && table.tryMakeBoneMap( skeleton, mirroredList, "bad" );
     };
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="arm_l" _mirroredBone="leg_r" />)" ) );
@@ -461,7 +461,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="spine" _mirroredBone="spine" />)" ) );
     SW_EXPECT_LOG( "SkeletonMirrorTable.BoneInTwoPairs" );
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /><SkeletonMirrorPair _bone="arm_l" _mirroredBone="spine" />)" ) );
-    SW_EXPECT_TRUE( listMirrored.empty() );
+    SW_EXPECT_TRUE( mirroredList.empty() );
     SW_EXPECT_EQUAL( string( "a/knight.mirrortable.xml" ), SkeletonMirrorTable::makePathForSkeleton( "a/knight/knight.skeleton.xml" ) );
 }
 
@@ -522,7 +522,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     SW_EXPECT_TRUE( Util::isSameRotation( quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, -0.5f ), pose.getBoneTransform( 2u )._rotation ) );
 
     // 표를 다시 읽으면(내용 토큰이 바뀐다) 짝 번호 표를 다시 만든다 — 짝이 없어진 표는 모든 본이 자기 자신이다.
-    SW_REQUIRE_TRUE( table->loadFromDetachedText( "<SkeletonMirrorTable><_listPair></_listPair></SkeletonMirrorTable>", "arms" ) );
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( "<SkeletonMirrorTable><_pairs></_pairs></SkeletonMirrorTable>", "arms" ) );
     pMirrored = boneMap.find( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
@@ -644,13 +644,13 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         SW_EXPECT_TRUE( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
 
         AnimationGraphAsset graph;
-        AnimationGraphNode& node = graph._listNode.emplace_back();
+        AnimationGraphNode& node = graph._nodes.emplace_back();
         node._name               = typeName.c_str();
         node._id                 = 1;
         node._poseNode           = def;
         graph._entryNode         = node._name;
         graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
-        for ( const AnimationMontageSection& section : def._listSection )
+        for ( const AnimationMontageSection& section : def._sections )
         {
             graph.declareParameter( section._branchParameter, AnimationParameterKind::Bool );
         }
@@ -684,8 +684,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     SW_EXPECT_EQUAL( 3u, source._callCount );
     Util::RecordingCurveSink montageSink;
     montage->accumulateCurves( parameter, 1.25f, 0.5f, montageSink );
-    SW_REQUIRE_EQUAL( size_t( 1 ), montageSink._listEntry.size() );
-    SW_EXPECT_NEAR( 0.75f, montageSink._listEntry[0]._time, 1.0e-5f ); // 커브도 섹션을 따른 클립 시각이다
+    SW_REQUIRE_EQUAL( size_t( 1 ), montageSink._entryList.size() );
+    SW_EXPECT_NEAR( 0.75f, montageSink._entryList[0]._time, 1.0e-5f ); // 커브도 섹션을 따른 클립 시각이다
 
     // 섞기: 둘째 입력(길이 2)은 같은 위상이라 구간이 두 배다 — 0.5 × 1 과 1.0 × 10 을 0.25 로 섞는다.
     const Util::FixedPlayable slow( 1.0f );
@@ -699,10 +699,10 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     SW_EXPECT_NEAR( 0.5f * 0.75f + 10.0f * 0.25f, moved._translation._x, 1.0e-4f );
     Util::RecordingCurveSink blendSink;
     blend.accumulateCurves( parameter, 0.5f, 1.0f, blendSink );
-    SW_REQUIRE_EQUAL( size_t( 2 ), blendSink._listEntry.size() );
-    SW_EXPECT_NEAR( 0.75f, blendSink._listEntry[0]._weight, 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, blendSink._listEntry[1]._time, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, blendSink._listEntry[1]._weight, 1.0e-5f );
+    SW_REQUIRE_EQUAL( size_t( 2 ), blendSink._entryList.size() );
+    SW_EXPECT_NEAR( 0.75f, blendSink._entryList[0]._weight, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, blendSink._entryList[1]._time, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, blendSink._entryList[1]._weight, 1.0e-5f );
 
     // 비추기(X): 이동의 X 가 뒤집힌다.
     const MirrorPoseNode mirror( slow, AnimationMirrorAxis::X );

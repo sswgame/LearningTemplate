@@ -91,7 +91,7 @@ uint slotArgsAddress( uint viewIndex, uint element, uint offset )
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_BatchInfo, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_HZB, 2 );         // HZB 피라미드(x 최소 · y 최대 깊이 — 판정은 최대만 읽는다)
-SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(C++ GPUSceneSnapshot::_pListInstanceSlot)
+SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(C++ GPUSceneSnapshot::_pInstanceSlots)
 #include "post/hzb_occlusion.hlsli"                       // g_HZB 뒤에 둔다
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
@@ -431,7 +431,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
  * 스레드마다 이어진 블록 몇 개를 맡고 그 합을 그룹 공유로 모은다. 배리어는 데이터에 걸린 반복 밖에 둔다(FXC X4026 — instance_sort.hlsl 과 같은 까닭).
  * 블록 개수는 고치지 않는다 — 2 단계 가림의 뒤 단계가 그 위에 더하고 이 커널이 다시 돈다. 뒤 단계 행은 투명 정렬 배치를 건너뛴다(머리말).
  */
-groupshared uint s_arrChunkCount[SW_CULL_THREAD_COUNT];
+groupshared uint s_chunkCounts[SW_CULL_THREAD_COUNT];
 
 SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
@@ -452,13 +452,13 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     {
         chunkCount += g_VisibleInstanceIDs[blockCountIndex( viewIndex, blockStart + countBlock )];
     }
-    s_arrChunkCount[groupThreadID.x] = chunkCount;
+    s_chunkCounts[groupThreadID.x] = chunkCount;
     GroupMemoryBarrierWithGroupSync();
 
     uint offset = 0u;
     for ( uint lane = 0u; lane < groupThreadID.x; ++lane )
     {
-        offset += s_arrChunkCount[lane];
+        offset += s_chunkCounts[lane];
     }
     if ( groupThreadID.x == SW_CULL_THREAD_COUNT - 1u )
         g_IndirectArgs.Store( slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset ), offset + chunkCount );
@@ -474,7 +474,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
  * 흩뿌리기 커널 — 블록 칸 × 행마다 그룹 하나(그룹의 x 가 블록 칸, y 가 행)이고 스레드 하나가 성긴 칸 하나다. 블록 안에서 자기 앞의 보이는 칸 수를 그룹 공유 접두 합으로 세어
  * 블록 시작 자리에 더한 그리는 칸으로 항목을 옮긴다. 블록 칸에는 빈자리가 있다(배치마다 배치 번호만큼 밀린다) — 그 그룹은 일이 없다.
  */
-groupshared uint s_arrRank[SW_CULL_THREAD_COUNT];
+groupshared uint s_ranks[SW_CULL_THREAD_COUNT];
 
 /** @brief 블록 칸 @p block 이 든 배치입니다 — 첫 블록 칸(computeBlockStart)이 @p block 이하인 가장 뒤 배치를 이분 탐색한다. 배치가 하나 이상이어야 한다. */
 uint findBlockBatch( uint block )
@@ -504,23 +504,23 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     const bool bLateSorted  = g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u;
     if ( blockInBatch >= computeBatchBlockCount( batchIndex ) || bLateSorted )
         return;
-    const uint visibleBase     = g_BatchInfo[batchIndex]._visibleBase;
-    const uint cellInBatch     = ( blockInBatch << kCompactBlockShift ) + groupThreadID.x;
-    const uint entry           = ( cellInBatch < computeBatchCapacity( batchIndex ) ) ? g_VisibleInstanceIDs[sparseIndex( viewIndex, visibleBase + cellInBatch )] : kInvalidIndex;
-    const bool bVisible        = entry != kInvalidIndex;
-    s_arrRank[groupThreadID.x] = bVisible ? 1u : 0u;
+    const uint visibleBase   = g_BatchInfo[batchIndex]._visibleBase;
+    const uint cellInBatch   = ( blockInBatch << kCompactBlockShift ) + groupThreadID.x;
+    const uint entry         = ( cellInBatch < computeBatchCapacity( batchIndex ) ) ? g_VisibleInstanceIDs[sparseIndex( viewIndex, visibleBase + cellInBatch )] : kInvalidIndex;
+    const bool bVisible      = entry != kInvalidIndex;
+    s_ranks[groupThreadID.x] = bVisible ? 1u : 0u;
     GroupMemoryBarrierWithGroupSync();
     // 포함 접두 합(Hillis-Steele) — 읽기와 쓰기 사이에 배리어를 둔다.
     SW_UNROLL for ( uint distance = 1u; distance < SW_CULL_THREAD_COUNT; distance <<= 1u )
     {
-        const uint addend = ( groupThreadID.x >= distance ) ? s_arrRank[groupThreadID.x - distance] : 0u;
+        const uint addend = ( groupThreadID.x >= distance ) ? s_ranks[groupThreadID.x - distance] : 0u;
         GroupMemoryBarrierWithGroupSync();
-        s_arrRank[groupThreadID.x] += addend;
+        s_ranks[groupThreadID.x] += addend;
         GroupMemoryBarrierWithGroupSync();
     }
     if ( bVisible )
     {
-        const uint rank                                                                = g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] + s_arrRank[groupThreadID.x] - 1u; // 배치 안 그리는 자리
+        const uint rank                                                                = g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] + s_ranks[groupThreadID.x] - 1u; // 배치 안 그리는 자리
         g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + visibleBase + rank] = entry;
     }
 }

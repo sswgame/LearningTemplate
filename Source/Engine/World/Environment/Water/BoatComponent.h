@@ -77,10 +77,10 @@ namespace sw
         float32 getSailForce() const { return _state._sailForce; }
         /** @brief 최근 `kPeakWindowSeconds` ~ 그 두 배 동안 옆 기울기 크기의 최댓값(rad)입니다. */
         FUNCTION( Watch = "Boat.RollPeak", Tooltip = "Largest roll (rad) of the boat on target over the last 4-8 seconds" )
-        float32 getRollPeak() const { return MathUtil::max( _arrRollPeak[0], _arrRollPeak[1] ); }
+        float32 getRollPeak() const { return MathUtil::max( _rollPeaks[0], _rollPeaks[1] ); }
         /** @brief 최근 같은 창의 앞뒤 기울기 크기 최댓값(rad)입니다. */
         FUNCTION( Watch = "Boat.PitchPeak", Tooltip = "Largest pitch (rad) of the boat on target over the last 4-8 seconds" )
-        float32 getPitchPeak() const { return MathUtil::max( _arrPitchPeak[0], _arrPitchPeak[1] ); }
+        float32 getPitchPeak() const { return MathUtil::max( _pitchPeaks[0], _pitchPeaks[1] ); }
 
         /**
          * @brief 돛 활대 각을 정합니다(0 = 선체와 나란히 당김, 1 = 90 도로 풀어 줌). 손으로 조절하는 배(`_bManualSailTrim`)만 효율에 곱합니다.
@@ -170,9 +170,9 @@ namespace sw
         PROPERTY( Transient )
         BoatState _state;
         PROPERTY( Transient )
-        float32 _arrRollPeak[2]; ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
+        float32 _rollPeaks[2]; ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
         PROPERTY( Transient )
-        float32 _arrPitchPeak[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
+        float32 _pitchPeaks[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
         PROPERTY( Transient )
         Countdown _peakSpan; ///< 지금 창이 끝날 때까지 남은 시간
     };

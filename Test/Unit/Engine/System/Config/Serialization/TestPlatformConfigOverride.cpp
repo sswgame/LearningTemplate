@@ -13,10 +13,10 @@ using namespace sw;
 SW_TEST_CASE( RenderQualityOverrideTest, TierNamesComeFromTheTable )
 {
     constexpr string_view          kTiers       = R"({ "Low": { "_shadow": 1 }, "High": { "_shadow": 4 } })";
-    const optional<vector<string>> listTierName = RenderQualityOverride::readTierNames( kTiers, "tiers" );
-    SW_REQUIRE_TRUE( listTierName.has_value() );
-    SW_EXPECT_TRUE( *listTierName == ( vector<string>{ "Low", "High" } ) );
-    for ( const string& tierName : *listTierName )
+    const optional<vector<string>> tierNames = RenderQualityOverride::readTierNames( kTiers, "tiers" );
+    SW_REQUIRE_TRUE( tierNames.has_value() );
+    SW_EXPECT_TRUE( *tierNames == ( vector<string>{ "Low", "High" } ) );
+    for ( const string& tierName : *tierNames )
     {
         string overrideJSON;
         SW_EXPECT_TRUE( RenderQualityOverride::makeOverrideJSON( kTiers, tierName, "tiers", overrideJSON ) );

@@ -45,15 +45,15 @@ namespace
         /** @brief 브라우저가 보내는 가린 클라이언트 프레임(FIN)입니다. */
         void sendMaskedFrame( WebSocketFrameKind kind, const vector<uint8>& payload, bool bFinal = true ) const
         {
-            const uint8   arrMask[4] = { 0x37, 0xFA, 0x21, 0x3D };
+            const uint8   masks[4] = { 0x37, 0xFA, 0x21, 0x3D };
             vector<uint8> frame;
             frame.push_back( static_cast<uint8>( ( bFinal ? 0x80u : 0u ) | static_cast<uint8>( kind ) ) );
             SW_ASSERT( payload.size() < 126 );
             frame.push_back( static_cast<uint8>( 0x80u | payload.size() ) );
-            frame.insert( frame.end(), arrMask, arrMask + 4 );
+            frame.insert( frame.end(), masks, masks + 4 );
             for ( size_t index = 0; index < payload.size(); ++index )
             {
-                frame.push_back( static_cast<uint8>( payload[index] ^ arrMask[index % 4] ) );
+                frame.push_back( static_cast<uint8>( payload[index] ^ masks[index % 4] ) );
             }
             (void)_client->send( _clientHandle, frame.data(), static_cast<int32>( frame.size() ) );
         }
@@ -97,28 +97,28 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
     WebSocketFrameView frame;
     {
         WebSocketFrameDecoder decoder;
-        const uint8           arrUnmasked[] = { 0x82, 0x01, 0x41 };
-        decoder.append( arrUnmasked, 3 );
+        const uint8           unmaskedArray[] = { 0x82, 0x01, 0x41 };
+        decoder.append( unmaskedArray, 3 );
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder;
-        const uint8           arrFragmentedPing[] = { 0x09, 0x80, 0, 0, 0, 0 };
-        decoder.append( arrFragmentedPing, 6 );
+        const uint8           fragmentedPings[] = { 0x09, 0x80, 0, 0, 0, 0 };
+        decoder.append( fragmentedPings, 6 );
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder{ 100 };
-        const uint8           arrLong[] = { 0x82, 0xFE, 0x01, 0x00 }; // 256 바이트 — 상한 100
-        decoder.append( arrLong, 4 );
+        const uint8           longArray[] = { 0x82, 0xFE, 0x01, 0x00 }; // 256 바이트 — 상한 100
+        decoder.append( longArray, 4 );
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder;
-        const uint8           arrMasked[] = { 0x82, 0x82, 1, 2, 3, 4, static_cast<uint8>( 'h' ^ 1 ), static_cast<uint8>( 'i' ^ 2 ) };
-        decoder.append( arrMasked, 5 );
+        const uint8           maskedArray[] = { 0x82, 0x82, 1, 2, 3, 4, static_cast<uint8>( 'h' ^ 1 ), static_cast<uint8>( 'i' ^ 2 ) };
+        decoder.append( maskedArray, 5 );
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
-        decoder.append( arrMasked + 5, 3 );
+        decoder.append( maskedArray + 5, 3 );
         SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
         SW_EXPECT_EQUAL( 2, frame._payloadSize );
         SW_EXPECT_TRUE( frame._pPayload[0] == 'h' && frame._pPayload[1] == 'i' );
@@ -131,16 +131,16 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
  */
 SW_TEST_CASE( WebSocketProtocolTest, DecoderReadsManyFramesAndTrickle )
 {
-    const uint8   arrMask[4] = { 0x11, 0x22, 0x33, 0x44 };
+    const uint8   masks[4] = { 0x11, 0x22, 0x33, 0x44 };
     vector<uint8> stream;
     for ( uint8 value = 0; value < 6; ++value )
     {
         stream.push_back( static_cast<uint8>( 0x82 ) );
         stream.push_back( static_cast<uint8>( 0x80 | 3 ) );
-        stream.insert( stream.end(), arrMask, arrMask + 4 );
+        stream.insert( stream.end(), masks, masks + 4 );
         for ( uint8 index = 0; index < 3; ++index )
         {
-            stream.push_back( static_cast<uint8>( ( value * 10 + index ) ^ arrMask[index] ) );
+            stream.push_back( static_cast<uint8>( ( value * 10 + index ) ^ masks[index] ) );
         }
     }
     static constexpr size_t kFrameSize = 9;
@@ -185,8 +185,8 @@ SW_TEST_CASE( WebSocketProtocolTest, AppendFrameWritesExtendedLengths )
     frame.secureZero();
     WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 70000 );
     SW_REQUIRE_EQUAL( size_t( 10 + 70000 ), frame.size() );
-    const uint8 arrExpectedHead[10] = { 0x82, 127, 0, 0, 0, 0, 0, 0x01, 0x11, 0x70 };
-    SW_EXPECT_TRUE( Memory::compare( frame.data(), arrExpectedHead, sizeof( arrExpectedHead ) ) == 0 );
+    const uint8 expectedHeads[10] = { 0x82, 127, 0, 0, 0, 0, 0, 0x01, 0x11, 0x70 };
+    SW_EXPECT_TRUE( Memory::compare( frame.data(), expectedHeads, sizeof( expectedHeads ) ) == 0 );
     SW_EXPECT_TRUE( frame.data()[10] == 0x5A && frame.data()[frame.size() - 1] == 0x5A );
 }
 
@@ -228,16 +228,16 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
     }
     const int64 reusedNanos = reusedWatch.getElapsed().toNanoseconds();
 
-    const uint8   arrMask[4] = { 0x37, 0xFA, 0x21, 0x3D };
+    const uint8   masks[4] = { 0x37, 0xFA, 0x21, 0x3D };
     vector<uint8> stream;
     for ( int32 index = 0; index < kFrameCount; ++index )
     {
         stream.push_back( static_cast<uint8>( 0x82 ) );
         stream.push_back( static_cast<uint8>( 0x80u | kPayloadSize ) );
-        stream.insert( stream.end(), arrMask, arrMask + 4 );
+        stream.insert( stream.end(), masks, masks + 4 );
         for ( int32 byte = 0; byte < kPayloadSize; ++byte )
         {
-            stream.push_back( static_cast<uint8>( payload[static_cast<size_t>( byte )] ^ arrMask[byte % 4] ) );
+            stream.push_back( static_cast<uint8>( payload[static_cast<size_t>( byte )] ^ masks[byte % 4] ) );
         }
     }
     const int32     frameBytes = 2 + 4 + kPayloadSize;
@@ -273,8 +273,8 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
     WebSocketRig rig;
     SW_REQUIRE_TRUE( rig.start() );
     const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
-    const uint8                  arrEarly[]   = { 'o', 'k' };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, arrEarly, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
+    const uint8                  earlyArray[]   = { 'o', 'k' };
+    SW_EXPECT_TRUE( rig._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
 
     rig.sendText( kUpgradeRequest );
     rig.sendMaskedFrame( WebSocketFrameKind::Binary, { 1, 2, 3 }, false );
@@ -286,9 +286,9 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
 
     SecretBuffer expectedBytes;
     expectedBytes.append( WebSocketProtocol::makeUpgradeResponse( "dGhlIHNhbXBsZSBub25jZQ==" ) );
-    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Binary, arrEarly, 2 );
-    const uint8 arrPing[] = { 9 };
-    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Pong, arrPing, 1 );
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Binary, earlyArray, 2 );
+    const uint8 pings[] = { 9 };
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Pong, pings, 1 );
     const vector<uint8> expected( expectedBytes.data(), expectedBytes.data() + expectedBytes.size() );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._clientRecorder.copyReceived().size() >= expected.size(); } ) );
@@ -304,8 +304,8 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RawStreamPassesThrough )
     WebSocketRig rig;
     SW_REQUIRE_TRUE( rig.start() );
     const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
-    const uint8                  arrEarly[]   = { 7, 8 };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, arrEarly, 2 ) == StreamSendResult::Queued );
+    const uint8                  earlyArray[]   = { 7, 8 };
+    SW_EXPECT_TRUE( rig._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued );
     rig.sendText( "GX" ); // 첫 글자는 같아도 둘째에서 갈린다
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.copyReceived().size() == 2 && rig._clientRecorder.copyReceived().size() == 2; } ) );
@@ -341,8 +341,8 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndS
     {
         (void)rig._server->pollIO( 0 );
     }
-    const uint8 arrLate[] = { 1, 2 };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, arrLate, 2 ) == StreamSendResult::Closed );
+    const uint8 lateArray[] = { 1, 2 };
+    SW_EXPECT_TRUE( rig._server->send( serverHandle, lateArray, 2 ) == StreamSendResult::Closed );
     rig.sendText( "more bytes after the rejection" );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );

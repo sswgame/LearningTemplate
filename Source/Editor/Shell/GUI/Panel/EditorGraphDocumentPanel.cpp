@@ -17,7 +17,7 @@ namespace sw::editor
         : EditorDocumentPanel{ kind, loadPolicy, initialSize }
         , _nodeGraph{ bindModuleCopy }
         , _pNodeMoveEditLabel{ pNodeMoveEditLabel }
-        , _mapPendingPlacement{}
+        , _pendingPlacementMap{}
         , _bGraphLayoutReady{ SW_FALSE }
         , _reservedGraph{ 0 }
     {
@@ -31,17 +31,17 @@ namespace sw::editor
 
     void EditorGraphDocumentPanelBase::placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition )
     {
-        _mapPendingPlacement[nodeID] = canvasPosition; // 같은 노드를 다시 예약하면 자리만 바꾼다
+        _pendingPlacementMap[nodeID] = canvasPosition; // 같은 노드를 다시 예약하면 자리만 바꾼다
     }
 
     void EditorGraphDocumentPanelBase::applyNodePlacement( uint32 nodeID )
     {
-        const auto iter = _mapPendingPlacement.find( nodeID );
-        if ( iter == _mapPendingPlacement.end() )
+        const auto iter = _pendingPlacementMap.find( nodeID );
+        if ( iter == _pendingPlacementMap.end() )
             return;
         ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( iter->second._x, iter->second._y ) );
         ed::SelectNode( EditorNodeGraphID::toNodeID( nodeID ), true ); // 새로 넣거나 붙인 노드를 고른다(언리얼 붙여 넣기 · 유니티 복제처럼 바로 옮길 수 있게)
-        _mapPendingPlacement.erase( iter );
+        _pendingPlacementMap.erase( iter );
     }
 
     void EditorGraphDocumentPanelBase::recordGraphEdit( string_view label ) const

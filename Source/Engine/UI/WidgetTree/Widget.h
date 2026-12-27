@@ -303,10 +303,10 @@ namespace sw
          */
         virtual void onBoundPropertyChanged( const PropertyInfo& property );
         /**
-         * @brief @p listRow 에서 @p property 의 줄을 찾습니다. 없으면 nullptr 입니다.
+         * @brief @p rows 에서 @p property 의 줄을 찾습니다. 없으면 nullptr 입니다.
          * @details 줄 이름이 이 위젯 형식의 PROPERTY 가 아니면 단언한다 — 칸 이름을 바꾸고 표를 빠뜨리면 바인딩 쪽 무효화만 조용히 빠지기 때문이다.
          */
-        const WidgetPropertyDirty* findBoundPropertyDirty( span<const WidgetPropertyDirty> listRow, const PropertyInfo& property ) const;
+        const WidgetPropertyDirty* findBoundPropertyDirty( span<const WidgetPropertyDirty> rows, const PropertyInfo& property ) const;
         /** @brief 트리에 붙었을 때 부릅니다(바인딩과 애니메이션이 여기서 붙습니다). 자손은 부모 다음에 불립니다. */
         virtual void onAttachedToTree();
         /** @brief 트리에서 떨어지기 직전에 부릅니다(바인딩과 애니메이션을 뗍니다). */

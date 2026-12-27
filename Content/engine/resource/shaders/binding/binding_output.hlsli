@@ -91,7 +91,7 @@ struct SurfaceShading
 struct SurfaceOutput
 {
 #if defined( SW_PASS_GBUFFER )
-    // MRT 순서는 C++ GBufferLayout::kArrAttachment 와 같다(판 3 — 여섯 장).
+    // MRT 순서는 C++ GBufferLayout::kAttachments 와 같다(판 3 — 여섯 장).
     float4 _albedo     : SV_TARGET0; // rgb 알베도, a 셰이딩 모델 번호 · 조명 채널(SurfaceOutput::encodeShadingModel)
     float2 _normal     : SV_TARGET1; // R16G16_SNORM — Octahedral::encode(월드 노멀)
     float4 _material   : SV_TARGET2; // SurfaceOutput::encodeGbufferMaterial

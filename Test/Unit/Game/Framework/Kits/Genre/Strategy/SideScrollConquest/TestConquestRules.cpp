@@ -132,11 +132,11 @@ namespace
 
         void write( sw::Archive& written, const sw::ConquestCatalog& catalog ) const
         {
-            const sw::vector<sw::ConquestSiteDef>& listSite = catalog.getSites();
-            written << static_cast<uint32>( listSite.size() );
-            for ( size_t index = 0; index < listSite.size(); ++index )
+            const sw::vector<sw::ConquestSiteDef>& sites = catalog.getSites();
+            written << static_cast<uint32>( sites.size() );
+            for ( size_t index = 0; index < sites.size(); ++index )
             {
-                const sw::ConquestSiteDef& def   = listSite[index];
+                const sw::ConquestSiteDef& def   = sites[index];
                 const bool                 bKeep = def._id == sw::hashed_string( "keep" );
                 sw::StateIO::writeName( written, index == 0 ? _firstSiteID : def._id );
                 written << ( bKeep ? _keepGate : def._gateHealth );
@@ -188,8 +188,8 @@ namespace
             commander._bAlive                = _commanderAlive;
             // 지휘관 부활 흐름(공통 `RespawnFlow` — 살아 있는 상태, 판이 거는 규칙과 같은 정책 수 하나)
             sw::RespawnRules respawnRules;
-            respawnRules._listPolicy.push_back( sw::RespawnPolicyEntry{} );
-            respawnRules._listPolicy[0]._kind = sw::RespawnPolicyKind::TeamBase;
+            respawnRules._policies.push_back( sw::RespawnPolicyEntry{} );
+            respawnRules._policies[0]._kind = sw::RespawnPolicyKind::TeamBase;
             (void)commander._respawn.initialize( respawnRules );
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_elapsed" )                      = _elapsed;
             sw::test::ReflectedFieldRead::edit<sw::Countdown>( reflected, "_incomeTimer" )._remaining = _incomeTimer;
@@ -214,7 +214,7 @@ namespace
         sw::ConquestCatalog           _otherCatalog{};
         sw::optional<sw::ConquestSimulation> _world{};
         sw::ConsumerToken             _consumerToken{};
-        sw::vector<sw::ConquestEvent> _listEvent{};
+        sw::vector<sw::ConquestEvent> _events{};
 
         ConquestRulesTest()
         {
@@ -243,23 +243,23 @@ namespace
 
         int32 countEvents( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
-            return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
+            _world->makeEventPoller().takeAll( _consumerToken, _events );
+            return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _events, kind );
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
         sw::optional<int32> findFirstValue( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
-            const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
+            _world->makeEventPoller().takeAll( _consumerToken, _events );
+            const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _events, kind );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
         sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
-            const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
+            _world->makeEventPoller().takeAll( _consumerToken, _events );
+            const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _events, kind );
             return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
         }
 
@@ -370,13 +370,13 @@ SW_TEST_CASE_F( ConquestRulesTest, TrainUnit )
     SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 0, "spear" ) );
     SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
     SW_EXPECT_EQUAL( 1, _world->computePopulation() );
-    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._listQueue.size() );
+    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._queues.size() );
 
     run( 1 );
     SW_EXPECT_TRUE( _world->getUnits().empty() );
     run( 1 );
     SW_REQUIRE_EQUAL( 1u, _world->getUnits().size() );
-    SW_EXPECT_TRUE( _world->getBuildings()[0]._listQueue.empty() );
+    SW_EXPECT_TRUE( _world->getBuildings()[0]._queues.empty() );
     SW_EXPECT_EQUAL( 1, _world->getSquadSize() );
     SW_EXPECT_EQUAL( 1, _world->computePopulation() );
     const uint32 trainedID = findFirstUnitID( sw::ConquestEvent::Kind::UnitTrained ).value();
@@ -687,7 +687,7 @@ SW_TEST_CASE_F( ConquestRulesTest, LosingASiteReleasesWorkers )
 
     SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world->findSite( "farm" )->_owner );
     SW_EXPECT_EQUAL( 1, _world->computeTerritory() );
-    SW_EXPECT_TRUE( _world->getBuildings()[1]._listQueue.empty() );
+    SW_EXPECT_TRUE( _world->getBuildings()[1]._queues.empty() );
     SW_EXPECT_EQUAL( 2, _world->getBuildings()[0]._workers );
     SW_EXPECT_EQUAL( 0, _world->computeFreeWorkers() );
     SW_EXPECT_EQUAL( 1u, _world->getUnits().size() ); // 대기열의 병사는 나오지 않았다
@@ -764,9 +764,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
 
     sw::ConsumerToken token;
     SW_REQUIRE_TRUE( restored->makeEventPoller().claim( token ) );
-    sw::vector<sw::ConquestEvent> listRestoredEvent;
-    restored->makeEventPoller().takeAll( token, listRestoredEvent );
-    SW_EXPECT_TRUE( listRestoredEvent.empty() );
+    sw::vector<sw::ConquestEvent> restoredEvents;
+    restored->makeEventPoller().takeAll( token, restoredEvents );
+    SW_EXPECT_TRUE( restoredEvents.empty() );
 
     for ( int32 step = 0; step < 20; ++step )
     {
@@ -965,7 +965,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
     valid._planted    = 1;
     SW_REQUIRE_TRUE( readFixture( valid ) );
     SW_EXPECT_EQUAL( 1, _world->getResource( "gold" ) );
-    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._listQueue.size() );
+    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._queues.size() );
     SW_EXPECT_TRUE( _world->findUnit( 1 ) != nullptr );
 }
 
@@ -993,15 +993,15 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
     SW_REQUIRE_TRUE( pKeep != nullptr );
     SW_EXPECT_EQUAL( sw::ConquestSiteKind::Fortress, pKeep->_kind );
     SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, pKeep->_owner );
-    SW_REQUIRE_EQUAL( 2u, pKeep->_listGarrison.size() );
-    SW_EXPECT_EQUAL( 3, pKeep->_listGarrison[0]._count );
-    SW_EXPECT_EQUAL( 1, pKeep->_listGarrison[1]._count );
+    SW_REQUIRE_EQUAL( 2u, pKeep->_garrisons.size() );
+    SW_EXPECT_EQUAL( 3, pKeep->_garrisons[0]._count );
+    SW_EXPECT_EQUAL( 1, pKeep->_garrisons[1]._count );
     SW_EXPECT_NEAR( 2.0, pKeep->_income.getValue( "gold" ), 1.0e-5 );
 
     SW_EXPECT_NEAR( 2.0, catalog.findUnit( "spear" )->_cost.getValue( "iron" ), 1.0e-5 );
     SW_EXPECT_EQUAL( sw::ConquestSiegeRole::Ram, catalog.findUnit( "ram" )->_siegeRole );
     SW_EXPECT_NEAR( 10.0, catalog.findBuilding( "mill" )->_cost.getValue( "gold" ), 1.0e-5 );
-    SW_EXPECT_EQUAL( 2u, catalog.findBuilding( "mill" )->_listTrainable.size() );
+    SW_EXPECT_EQUAL( 2u, catalog.findBuilding( "mill" )->_trainableList.size() );
     SW_EXPECT_EQUAL( 2u, getUnits( catalog ).size() );
     SW_EXPECT_EQUAL( 1u, getBuildings( catalog ).size() );
     SW_EXPECT_EQUAL( 1u, catalog.getSites().size() );

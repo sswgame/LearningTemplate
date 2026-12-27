@@ -67,7 +67,7 @@ namespace sw
         PROPERTY( Transient )
         GameObjectManager* _pManager;
         PROPERTY( Transient )
-        unordered_map<hashed_string, vector<GameObjectHandle>> _mapResting; ///< 에셋 경로마다 쉬는 부품이다
+        unordered_map<hashed_string, vector<GameObjectHandle>> _restingMap; ///< 에셋 경로마다 쉬는 부품이다
         DevCounter                                             _takeHitCount;
         DevCounter                                             _takeMissCount;
         DevCounter                                             _storedCount;

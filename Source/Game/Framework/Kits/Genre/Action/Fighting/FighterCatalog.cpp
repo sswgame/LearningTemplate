@@ -39,7 +39,7 @@ namespace sw
             {
                 if ( stance.empty() )
                     return;
-                (void)VectorUtil::addUnique( fighter._listStance, stance );
+                (void)VectorUtil::addUnique( fighter._stances, stance );
             }
 
             /** @brief `<Move>` 하나를 읽습니다. 오류면 false 이고 @p outMove 를 쓰지 않습니다. */
@@ -65,15 +65,15 @@ namespace sw
                 move._command._priority = move._commandPriority;
                 move._command._maxGap   = move._commandMaxGap;
                 // 구분자만 적은 목록만 따로 거절한다. 읽지 못한 이름이 있으면 목록 칸 읽기가 비워 두고 그 이름으로 이미 알렸다.
-                if ( bRead && move._listFrom.empty() )
+                if ( bRead && move._fromList.empty() )
                 {
                     context.addError( "FighterCatalog.MoveFromEmpty", "move '%#' has an empty from list (Standing, Crouching, Airborne, Stance)", pMoveID );
                     bValid = false;
                 }
                 if ( move._stance.empty() == false )
-                    move._listFrom = { FighterPosture::Stance };
+                    move._fromList = { FighterPosture::Stance };
                 // 투사체는 첫 판정 상자가 첫 지속 프레임에 몸을 떠난다 — 상자가 없거나, 첫 프레임이 곧 지속이거나(쏠 프레임이 없다), 잡기면 쏠 수 없다.
-                const bool bFires         = move._frame._listHitbox.empty() == false && move._frame._startup > 1 && move._frame._height != AttackHeight::Throw;
+                const bool bFires         = move._frame._hitboxes.empty() == false && move._frame._startup > 1 && move._frame._height != AttackHeight::Throw;
                 const bool bHalfWritten   = move.isProjectile() != ( move._projectileFrames > 0 );
                 const bool bBadProjectile = bHalfWritten || ( move.isProjectile() && bFires == false );
                 if ( bBadProjectile )
@@ -85,9 +85,9 @@ namespace sw
                 if ( breakButtons.empty() == false )
                 {
                     InputCommand breakCommand;
-                    if ( parser.parse( breakButtons, breakCommand ) && breakCommand._listStep.size() == 1 )
+                    if ( parser.parse( breakButtons, breakCommand ) && breakCommand._steps.size() == 1 )
                     {
-                        move._breakButtons = breakCommand._listStep[0]._buttons;
+                        move._breakButtons = breakCommand._steps[0]._buttons;
                     }
                     else
                     {
@@ -119,9 +119,9 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponNeedsSwitchMove", "<Weapon combo=\"%#\"> needs a combo with switchMove=\"...\" - it is the only way to equip it", comboID );
                     return false;
                 }
-                vector<hashed_string> listName = pCombo->_listMove;
-                listName.push_back( pCombo->_switchMove );
-                for ( const hashed_string& moveID : listName )
+                vector<hashed_string> names = pCombo->_moveList;
+                names.push_back( pCombo->_switchMove );
+                for ( const hashed_string& moveID : names )
                 {
                     if ( fighter.findMoveIndex( moveID ).has_value() )
                         continue;
@@ -133,7 +133,7 @@ namespace sw
                     context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon combo=\"%#\"> repeats the switchMove of another weapon", comboID );
                     return false;
                 }
-                fighter._listWeapon.push_back( *pCombo );
+                fighter._weaponList.push_back( *pCombo );
                 return true;
             }
         };
@@ -144,9 +144,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     optional<int32> FighterDef::findMoveIndex( const hashed_string& moveID ) const
     {
-        for ( size_t index = 0; index < _listMove.size(); ++index )
+        for ( size_t index = 0; index < _moveList.size(); ++index )
         {
-            if ( _listMove[index]._frame._id == moveID )
+            if ( _moveList[index]._frame._id == moveID )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -154,14 +154,14 @@ namespace sw
 
     optional<int32> FighterDef::findStanceIndex( const hashed_string& stance ) const
     {
-        return VectorUtil::findIndex<int32>( _listStance, stance );
+        return VectorUtil::findIndex<int32>( _stances, stance );
     }
 
     optional<int32> FighterDef::findWeaponEnteredBy( const hashed_string& moveID ) const
     {
-        for ( size_t index = 0; index < _listWeapon.size(); ++index )
+        for ( size_t index = 0; index < _weaponList.size(); ++index )
         {
-            if ( _listWeapon[index]._switchMove == moveID )
+            if ( _weaponList[index]._switchMove == moveID )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -173,9 +173,9 @@ namespace sw
         if ( entered.has_value() )
             return *entered != weaponIndex && bSwitchReady;
         bool bAnyWeaponOwns = false;
-        for ( size_t index = 0; index < _listWeapon.size(); ++index )
+        for ( size_t index = 0; index < _weaponList.size(); ++index )
         {
-            if ( VectorUtil::contains( _listWeapon[index]._listMove, moveID ) == false )
+            if ( VectorUtil::contains( _weaponList[index]._moveList, moveID ) == false )
                 continue;
             if ( static_cast<int32>( index ) == weaponIndex )
                 return true;
@@ -223,11 +223,11 @@ namespace sw
     expected<int32> FighterCatalog::addFighter( const FighterDef& fighter )
     {
         FighterDef copy = fighter;
-        for ( const FighterMove& move : fighter._listMove )
+        for ( const FighterMove& move : fighter._moveList )
         {
             FighterCatalogInternal::addStance( copy, move._stance );
         }
-        for ( const FighterMove& move : fighter._listMove )
+        for ( const FighterMove& move : fighter._moveList )
         {
             FighterCatalogInternal::addStance( copy, move._enterStance );
         }
@@ -236,7 +236,7 @@ namespace sw
 
     const FighterStageDef* FighterCatalog::findStage( const hashed_string& id ) const
     {
-        return VectorUtil::findIf( _listStage, [&id]( const FighterStageDef& stage )
+        return VectorUtil::findIf( _stageList, [&id]( const FighterStageDef& stage )
         { return stage._id == id; } );
     }
 
@@ -296,7 +296,7 @@ namespace sw
                 {
                     FighterMove move;
                     if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )
-                        fighter._listMove.push_back( move );
+                        fighter._moveList.push_back( move );
                     else
                         bMovesRead = false;
                 }
@@ -315,7 +315,7 @@ namespace sw
                     context.addError( "FighterCatalog.FighterWeaponNotRead", "fighter '%#' has a weapon that was not read - not added", fighter._id.c_str() );
                     return false;
                 }
-                if ( fighter._listMove.empty() )
+                if ( fighter._moveList.empty() )
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
                 return GameDataXML::validateAdded( _catalog.addFighter( fighter ), context );
             }
@@ -330,17 +330,17 @@ namespace sw
                     context.addError( "FighterCatalog.StageTwice", "<Stage id=\"%#\"> is defined twice", stage._id.c_str() );
                     return false;
                 }
-                _catalog._listStage.push_back( stage );
+                _catalog._stageList.push_back( stage );
                 return true;
             }
         };
-        using Element                          = XMLCatalogElement<FighterElementReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<FighterElementReader>;
+        static constexpr Element kElements[] = {
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
             Element::of<&FighterElementReader::loadStage>( "Stage" ),
         };
         FighterElementReader reader{ *this, moveCatalog, parser, params._bPlanar };
-        return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kElements );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<FighterCatalog>::acquire`). 접미사(`.fighters.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */

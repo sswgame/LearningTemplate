@@ -42,7 +42,7 @@ namespace sw
     {
         configureRoom( _room );
         // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
-        if ( _listEntranceSpawn.empty() )
+        if ( _entranceSpawns.empty() )
         {
             _room.startHall();
             _phase = ActionCombatPhase::Hall;
@@ -63,9 +63,9 @@ namespace sw
         _moveTimer.reset();
         _pendingButtons = 0;
         _weaponIndex    = 0;
-        for ( const CommandMoveDef& move : _listCommandMove )
+        for ( const CommandMoveDef& move : _commandMoves )
         {
-            const bool bNoSecondWeapon = move._effect == CommandMoveEffect::SwapWeapon && _listWeaponDamageScale.size() < 2;
+            const bool bNoSecondWeapon = move._effect == CommandMoveEffect::SwapWeapon && _weaponDamageScales.size() < 2;
             if ( bNoSecondWeapon )
             {
                 SW_LOG_ERROR_ID( "ActionCombat.NoWeaponToSwap", "[ActionCombat] move '%#' swaps weapons but Weapon Damage Scales has fewer than 2 entries", move._id.c_str() );
@@ -78,9 +78,9 @@ namespace sw
     bool ActionCombatGameModeComponent::bindCommandMoves()
     {
         _moveRunner = CommandMoveRunner{};
-        if ( _listCommandMove.empty() )
+        if ( _commandMoves.empty() )
             return true;
-        return acquireRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _listCommandMove, *_pMoves );
+        return acquireRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _commandMoves, *_pMoves );
     }
 
     void ActionCombatGameModeComponent::onGameStarted()
@@ -163,10 +163,10 @@ namespace sw
             }
             if ( move._effect == CommandMoveEffect::SwapWeapon )
             {
-                _weaponIndex = ( _weaponIndex + 1 ) % static_cast<int32>( _listWeaponDamageScale.size() );
+                _weaponIndex = ( _weaponIndex + 1 ) % static_cast<int32>( _weaponDamageScales.size() );
                 continue;
             }
-            const float32 weaponScale = _listWeaponDamageScale.empty() ? 1.0f : _listWeaponDamageScale[static_cast<size_t>( _weaponIndex )];
+            const float32 weaponScale = _weaponDamageScales.empty() ? 1.0f : _weaponDamageScales[static_cast<size_t>( _weaponIndex )];
             _room.clearAttackCooldown(); // 시간은 기술의 프레임이 정한다
             inoutInput._bAttackPressed = SW_TRUE;
             inoutInput._attackDamage   = _roomSettings._playerAttackDamage * move._damageScale * weaponScale * _awakening.getDamageScale( _awakeningRules );
@@ -224,19 +224,19 @@ namespace sw
         applyResult( _room.update( frameTime, input ) );
     }
 
-    void ActionCombatGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
+    void ActionCombatGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
     {
         if ( getMatchResult() != MatchResult::Win || _victoryHeal <= 0 )
             return;
-        outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
+        outValues.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
     }
 
     void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
     {
         ActionCombatRoomLayout layout;
-        layout._listEntranceSpawn = _listEntranceSpawn;
-        layout._listHallSpawn     = _listHallSpawn;
-        layout._listBossSpawn     = _listBossSpawn;
+        layout._entranceSpawns = _entranceSpawns;
+        layout._hallSpawns     = _hallSpawns;
+        layout._bossSpawns     = _bossSpawns;
         room.setSite( ActionCombatRoomSite{ _mapPath, _zoneID, _returnMapPath } );
         room.setSettings( _roomSettings );
         room.setLayout( layout );

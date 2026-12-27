@@ -19,12 +19,12 @@
 namespace sw
 {
     FarmField::FarmField( int32 width, int32 height, const CropCatalog& catalog )
-        : _listTile{}
+        : _tiles{}
         , _pCatalog{ &catalog }
         , _topology{ width, height } // 음수는 0 타일로 처리한다(GridTopology 생성자)
         , _land{}
     {
-        _listTile.resize( static_cast<size_t>( _topology.getCellCount() ) );
+        _tiles.resize( static_cast<size_t>( _topology.getCellCount() ) );
     }
 
     bool FarmField::claimLand( LandRegistry& land, const int2& origin )
@@ -36,7 +36,7 @@ namespace sw
     {
         // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
-        GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
+        GridTopologyIO::serializeCells( io, _topology, savedTopology, _tiles, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
         { serializeTile( tileIO, tile ); },
                                         []( const FarmTile& tile )
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
@@ -201,7 +201,7 @@ namespace sw
 
     void FarmField::advanceDay( const hashed_string& newSeason, bool bRain )
     {
-        for ( FarmTile& tile : _listTile )
+        for ( FarmTile& tile : _tiles )
         {
             const CropDef* pCrop = tile.hasCrop() ? findCropDef( tile ) : nullptr;
             if ( pCrop != nullptr && tile._bWithered == SW_FALSE )
@@ -232,27 +232,27 @@ namespace sw
     const FarmTile* FarmField::findTile( int32 x, int32 y ) const
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
-        return tileIndex.has_value() ? &_listTile[*tileIndex] : nullptr;
+        return tileIndex.has_value() ? &_tiles[*tileIndex] : nullptr;
     }
 
     uint32 FarmField::getTilledCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _tiles, SW_TRUE ) );
     }
 
     uint32 FarmField::getWateredCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bWatered>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bWatered>( _tiles, SW_TRUE ) );
     }
 
     uint32 FarmField::getCropCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _listTile, true ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _tiles, true ) );
     }
 
     uint32 FarmField::getReadyCount() const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bReady>( _listTile, SW_TRUE ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bReady>( _tiles, SW_TRUE ) );
     }
 
     float32 FarmField::computeGrowthRatio( int32 x, int32 y ) const
@@ -278,21 +278,21 @@ namespace sw
 
     void FarmShippingBin::serializeState( StateIO& io )
     {
-        vector<InventorySlot>  listRead;
-        vector<InventorySlot>& listPiece = io.isWriting() ? _listPiece : listRead;
-        io.list( listPiece, Inventory::kSlotStateMinBytes, [&io]( InventorySlot& piece )
+        vector<InventorySlot>  reads;
+        vector<InventorySlot>& pieces = io.isWriting() ? _pieces : reads;
+        io.list( pieces, Inventory::kSlotStateMinBytes, [&io]( InventorySlot& piece )
         {
             Inventory::serializeSlot( io, piece );
             (void)io.validate( piece.isEmpty() == false ); // 빈 조각은 넣지 않는다 — 실려 있으면 깨진 바이트다
         } );
         if ( io.isReading() && io.isOk() )
-            _listPiece = std::move( listRead ); // 읽다 어긋나면 든 것을 그대로 둔다
+            _pieces = std::move( reads ); // 읽다 어긋나면 든 것을 그대로 둔다
     }
 
     bool FarmShippingBin::shipItem( Inventory& inoutBag, const hashed_string& itemID, int32 count )
     {
         // 조각으로 꺼내 품질째 넣는다(`consumeItem` 은 조각을 버린다)
-        return count > 0 && inoutBag.takeItem( itemID, count, _listPiece );
+        return count > 0 && inoutBag.takeItem( itemID, count, _pieces );
     }
 
     void FarmShippingBin::addItem( const hashed_string& itemID, int32 count, int32 quality )
@@ -304,13 +304,13 @@ namespace sw
         piece._itemID  = itemID;
         piece._count   = count;
         piece._quality = quality;
-        _listPiece.push_back( std::move( piece ) );
+        _pieces.push_back( std::move( piece ) );
     }
 
     int32 FarmShippingBin::getShippedItemCount() const
     {
         int64 total = 0; // 조각마다는 int32 안이어도 합은 넘칠 수 있다
-        for ( const InventorySlot& piece : _listPiece )
+        for ( const InventorySlot& piece : _pieces )
         {
             total += piece._count;
         }
@@ -321,14 +321,14 @@ namespace sw
     {
         // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다. 품질 배율은 정수 백분율이라 한 개 값이 정확하다(내림).
         int64 earned = 0;
-        for ( const InventorySlot& piece : _listPiece )
+        for ( const InventorySlot& piece : _pieces )
         {
             const ItemDef* pGood   = pGoods != nullptr ? pGoods->find( piece._itemID ) : nullptr;
             const int32    price   = pGood != nullptr ? pGood->_value : catalog.findSellPrice( piece._itemID );
             const int32    quality = pGood != nullptr ? pGood->computeQuality( piece._quality ) : piece._quality;
             earned += static_cast<int64>( price ) * catalog.findSellPercent( quality ) / kPercentBase * piece._count;
         }
-        _listPiece.clear();
+        _pieces.clear();
         if ( 0 < earned )
             inoutWallet.add( catalog.getCurrency(), earned );
         return earned;

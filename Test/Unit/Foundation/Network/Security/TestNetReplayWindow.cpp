@@ -95,36 +95,36 @@ SW_TEST_CASE( NetReplayWindowTest, HugeJumpResetsAndSmallJumpShiftsOnlyTheGap )
 
 SW_TEST_CASE( NetReplayWindowTest, NonceIsIvXorBigEndianPacketNumber )
 {
-    uint8 arrIv[NetSecurityConstant::kAEADNonceSize];
+    uint8 ivs[NetSecurityConstant::kAEADNonceSize];
     for ( int32 index = 0; index < NetSecurityConstant::kAEADNonceSize; ++index )
     {
-        arrIv[index] = static_cast<uint8>( 0xA0 + index );
+        ivs[index] = static_cast<uint8>( 0xA0 + index );
     }
-    uint8 arrNonce[NetSecurityConstant::kAEADNonceSize];
-    NetSessionKeys::makeNonce( arrIv, 0x0102ull, arrNonce );
-    SW_EXPECT_EQUAL( arrIv[0], arrNonce[0] );
-    SW_EXPECT_EQUAL( arrIv[9], arrNonce[9] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( arrIv[10] ^ 0x01 ), arrNonce[10] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( arrIv[11] ^ 0x02 ), arrNonce[11] );
-    uint8 arrOther[NetSecurityConstant::kAEADNonceSize];
-    NetSessionKeys::makeNonce( arrIv, 0x0103ull, arrOther );
-    SW_EXPECT_TRUE( arrOther[11] != arrNonce[11] ); // 번호마다 nonce 가 다르다
+    uint8 nonces[NetSecurityConstant::kAEADNonceSize];
+    NetSessionKeys::makeNonce( ivs, 0x0102ull, nonces );
+    SW_EXPECT_EQUAL( ivs[0], nonces[0] );
+    SW_EXPECT_EQUAL( ivs[9], nonces[9] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( ivs[10] ^ 0x01 ), nonces[10] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( ivs[11] ^ 0x02 ), nonces[11] );
+    uint8 otherArray[NetSecurityConstant::kAEADNonceSize];
+    NetSessionKeys::makeNonce( ivs, 0x0103ull, otherArray );
+    SW_EXPECT_TRUE( otherArray[11] != nonces[11] ); // 번호마다 nonce 가 다르다
 }
 
 SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret )
 {
     test::FakeNetSecurityProvider provider;
     provider._bDeriveOk = SW_TRUE;
-    uint8 arrShared[NetSecurityConstant::kX25519KeySize];
+    uint8 sharedArray[NetSecurityConstant::kX25519KeySize];
     for ( int32 index = 0; index < NetSecurityConstant::kX25519KeySize; ++index )
     {
-        arrShared[index] = static_cast<uint8>( 0x40 + index );
+        sharedArray[index] = static_cast<uint8>( 0x40 + index );
     }
     NetSessionKeys keys;
-    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, arrShared, nullptr, 0x1122334455667788ull, 0x0102030405060708ull, 0xAABBCCDDu, keys ) );
+    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, sharedArray, nullptr, 0x1122334455667788ull, 0x0102030405060708ull, 0xAABBCCDDu, keys ) );
 
     SW_EXPECT_EQUAL( NetSecurityConstant::kX25519KeySize, static_cast<int32>( provider._lastDeriveSecret.size() ) );
-    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSecret.data(), arrShared, sizeof( arrShared ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSecret.data(), sharedArray, sizeof( sharedArray ) ) == 0 );
     // 세션 비밀이 없으면 소금은 0 32 바이트.
     SW_EXPECT_TRUE( provider._lastDeriveSalt == vector<uint8>( NetSecurityConstant::kSHA256Size, 0 ) );
     // 정보 = "sw-net-v1" ‖ 클라이언트 소금(LE 8) ‖ 서버 소금(LE 8) ‖ 프로토콜 id(LE 4).
@@ -134,29 +134,29 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     // 출력 88 바이트 = 클라이언트→서버 키 32 · IV 12 · 서버→클라이언트 키 32 · IV 12 순.
     static constexpr size_t kKeySize = static_cast<size_t>( NetSecurityConstant::kAEADKeySize );
     static constexpr size_t kIvSize  = static_cast<size_t>( NetSecurityConstant::kAEADNonceSize );
-    uint8                   arrExpected[2 * ( kKeySize + kIvSize )];
+    uint8                   expectedArray[2 * ( kKeySize + kIvSize )];
     test::FakeNetSecurityProvider::deriveFakeKey( provider._lastDeriveSecret.data(), static_cast<int32>( provider._lastDeriveSecret.size() ), provider._lastDeriveSalt.data(),
                                                   static_cast<int32>( provider._lastDeriveSalt.size() ), provider._lastDeriveInfo.data(),
-                                                  static_cast<int32>( provider._lastDeriveInfo.size() ), arrExpected, static_cast<int32>( sizeof( arrExpected ) ) );
-    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._arrKey, arrExpected, kKeySize ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._arrIv, arrExpected + kKeySize, kIvSize ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._arrKey, arrExpected + kKeySize + kIvSize, kKeySize ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._arrIv, arrExpected + 2 * kKeySize + kIvSize, kIvSize ) == 0 );
+                                                  static_cast<int32>( provider._lastDeriveInfo.size() ), expectedArray, static_cast<int32>( sizeof( expectedArray ) ) );
+    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._keyArray, expectedArray, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._ivs, expectedArray + kKeySize, kIvSize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._keyArray, expectedArray + kKeySize + kIvSize, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._ivs, expectedArray + 2 * kKeySize + kIvSize, kIvSize ) == 0 );
 
     // 세션 비밀이 있으면 그것이 소금이다 — 비밀을 모르는 중간자는 같은 키를 못 만든다.
     NetSessionSecret secret;
     for ( int32 index = 0; index < NetSecurityConstant::kSHA256Size; ++index )
     {
-        secret._arrByte[index] = static_cast<uint8>( 0xF0 ^ index );
+        secret._byteArray[index] = static_cast<uint8>( 0xF0 ^ index );
     }
-    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, arrShared, &secret, 1, 2, 3, keys ) );
-    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSalt.data(), secret._arrByte, sizeof( secret._arrByte ) ) == 0 );
+    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, sharedArray, &secret, 1, 2, 3, keys ) );
+    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSalt.data(), secret._byteArray, sizeof( secret._byteArray ) ) == 0 );
 
     keys.secureZero();
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( keys._serverToClient._arrIv[NetSecurityConstant::kAEADNonceSize - 1] ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( keys._serverToClient._ivs[NetSecurityConstant::kAEADNonceSize - 1] ) );
 
-    uint8 arrProofKey[NetSecurityConstant::kAEADKeySize];
-    SW_REQUIRE_TRUE( NetSessionKeys::computeProofKey( provider, secret, arrProofKey ) );
+    uint8 proofKeys[NetSecurityConstant::kAEADKeySize];
+    SW_REQUIRE_TRUE( NetSessionKeys::computeProofKey( provider, secret, proofKeys ) );
     SW_EXPECT_TRUE( provider._lastDeriveSalt.empty() );
     SW_EXPECT_TRUE( provider._lastDeriveInfo == vector<uint8>( { 's', 'w', '-', 'n', 'e', 't', '-', 'p', 'r', 'o', 'o', 'f', '-', 'v', '1' } ) );
 }
@@ -168,18 +168,18 @@ SW_TEST_CASE( NetSessionKeysTest, ConnectProofIsPRFOverTheTranscript )
     test::FakeNetSecurityProvider provider;
     provider._bDeriveOk = SW_TRUE;
     NetSessionSecret secret;
-    uint8            arrPublicKey[NetSecurityConstant::kX25519KeySize]{};
-    arrPublicKey[0]        = 0x5A;
-    const uint8 arrToken[] = { 1, 2, 3 };
-    uint8       arrTag[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
+    uint8            publicKeys[NetSecurityConstant::kX25519KeySize]{};
+    publicKeys[0]        = 0x5A;
+    const uint8 tokens[] = { 1, 2, 3 };
+    uint8       tags[NetSecurityConstant::kAEADTagSize]{};
+    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 0x1111u, 0x2222u, publicKeys, tokens, 3, tags ) );
     static constexpr char kLabel[] = "sw.net.connect-proof.v2";
-    SW_REQUIRE_EQUAL( sizeof( kLabel ) + 16u + sizeof( arrPublicKey ) + sizeof( arrToken ), provider._lastDeriveInfo.size() );
+    SW_REQUIRE_EQUAL( sizeof( kLabel ) + 16u + sizeof( publicKeys ) + sizeof( tokens ), provider._lastDeriveInfo.size() );
     SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveInfo.data(), kLabel, sizeof( kLabel ) ) == 0 );
     SW_EXPECT_EQUAL( 0x22, static_cast<int32>( provider._lastDeriveInfo[sizeof( kLabel ) + 8] ) ); // 서버 솔트(리틀 엔디언)
-    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
-    arrTag[0] ^= 0xFF;
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
+    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, publicKeys, tokens, 3, tags ) );
+    tags[0] ^= 0xFF;
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, publicKeys, tokens, 3, tags ) );
 }
 
 SW_TEST_FILE_END()

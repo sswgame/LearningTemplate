@@ -120,7 +120,7 @@ namespace sw
      * @code
      *     <AudioEventDef _name="Footstep" _bus="sfx" _attenuation="Small" _container="Random" _maxInstances="4" _steal="Oldest"
      *                     _priority="40" _cooldown="0.05" _volumeDbMin="-3" _pitchMin="-1" _pitchMax="1">
-     *         <_listClip><AudioClipEntry _path="guid:…" /><AudioClipEntry _path="guid:…" /></_listClip>
+     *         <_clips><AudioClipEntry _path="guid:…" /><AudioClipEntry _path="guid:…" /></_clips>
      *     </AudioEventDef>
      *     <AudioEventDef _name="FootstepHeavy" _parentEvent="Footstep" _volumeDbMin="0" _pitchMin="-4" _pitchMax="-2" />
      * @endcode
@@ -143,9 +143,9 @@ namespace sw
         PROPERTY( Meta = "Localizable", Tooltip = "Speaker name key (Namespace.Key) of the clip subtitles; empty hides the speaker line" )
         hashed_string _subtitleSpeakerKey{};
         PROPERTY( Tooltip = "Clips of the container" )
-        vector<AudioClipEntry> _listClip{};
+        vector<AudioClipEntry> _clips{};
         PROPERTY( Tooltip = "Parameter curves (RTPC)" )
-        vector<AudioParameterMapping> _listParameterMap{};
+        vector<AudioParameterMapping> _parameterMaps{};
         PROPERTY( Tooltip = "Random volume range low end", Meta = "Units=dB" )
         float32 _volumeDbMin{ 0.0f };
         PROPERTY( Tooltip = "Random volume range high end", Meta = "Units=dB" )
@@ -190,18 +190,18 @@ namespace sw
         /** @brief 이벤트 라이브러리 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".audioevents.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AudioEventLibrary.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AudioEventLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioEventLibrary", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Game parameters (RTPC)" )
-        vector<AudioParameterDef> _listParameter{};
+        vector<AudioParameterDef> _parameterList{};
         PROPERTY( Tooltip = "Attenuation presets local to this library" )
-        vector<AudioAttenuationDef> _listAttenuation{};
+        vector<AudioAttenuationDef> _attenuations{};
         PROPERTY( HideInInspector, Tooltip = "Events" ) // 이벤트 창의 목록이 고친다
-        vector<AudioEventDef> _listEvent{};
+        vector<AudioEventDef> _events{};
 
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

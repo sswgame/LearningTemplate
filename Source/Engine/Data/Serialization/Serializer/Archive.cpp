@@ -172,12 +172,12 @@ namespace sw
         _pBorrowed = nullptr;
     }
 
-    void Archive::writeData( vector<uint8>& outListDestination ) const
+    void Archive::writeData( vector<uint8>& outDestinations ) const
     {
         const uint8* pData = getData();
-        outListDestination.clear();
+        outDestinations.clear();
         if ( pData != nullptr )
-            outListDestination.insert( outListDestination.end(), pData, pData + _dataSize );
+            outDestinations.insert( outDestinations.end(), pData, pData + _dataSize );
     }
 
     bool Archive::setOffset( uint64 offset )

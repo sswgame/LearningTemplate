@@ -53,24 +53,24 @@ namespace sw
     {
         static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한. 대체 목록이 더 길면 대체의 뒤를 버리고, 마지막 칸은 기본 패밀리에 남긴다.
 
-        FontFaceID _arrFace[kMaxFaceCount]{};       ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
-        uint8      _arrFauxBold[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
-        uint8      _arrFauxItalic[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
-        uint8      _faceCount{ 0 };                 ///< 쓰는 슬롯 수입니다.
+        FontFaceID _faceArray[kMaxFaceCount]{};       ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
+        uint8      _fauxBoldArray[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
+        uint8      _fauxItalicArray[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
+        uint8      _faceCount{ 0 };                   ///< 쓰는 슬롯 수입니다.
 
         /** @brief @p face 의 가짜 굵게 깃발입니다. 사슬에 없는 면이면 SW_FALSE 입니다. */
-        uint8 getFauxBold( FontFaceID face ) const { return findFlag( _arrFauxBold, face ); }
+        uint8 getFauxBold( FontFaceID face ) const { return findFlag( _fauxBoldArray, face ); }
         /** @brief @p face 의 가짜 기울임 깃발입니다. 사슬에 없는 면이면 SW_FALSE 입니다. */
-        uint8 getFauxItalic( FontFaceID face ) const { return findFlag( _arrFauxItalic, face ); }
+        uint8 getFauxItalic( FontFaceID face ) const { return findFlag( _fauxItalicArray, face ); }
 
     private:
-        /** @brief @p arrFlag 에서 @p face 의 칸을 읽습니다(사슬은 같은 면을 두 번 담지 않는다). */
-        uint8 findFlag( const uint8 ( &arrFlag )[kMaxFaceCount], FontFaceID face ) const
+        /** @brief @p flags 에서 @p face 의 칸을 읽습니다(사슬은 같은 면을 두 번 담지 않는다). */
+        uint8 findFlag( const uint8 ( &flags )[kMaxFaceCount], FontFaceID face ) const
         {
             for ( uint32 index = 0; index < _faceCount; ++index )
             {
-                if ( _arrFace[index] == face )
-                    return arrFlag[index];
+                if ( _faceArray[index] == face )
+                    return flags[index];
             }
             return SW_FALSE;
         }
@@ -162,10 +162,10 @@ namespace sw
         unique_ptr<GlyphCache>      _glyphCache; ///< 시작할 때 만들고 종료할 때 해제합니다(래스터라이저를 빌립니다).
         FontCatalogDef              _catalog;
         // 아래 세 맵의 키는 해시가 아니라 원문 문자열이다(`FontSubsystemInternal::kKeySeparator` 로 이은 값) — 해시 단독 키는 부딪히면 다른 면을 조용히 돌려준다.
-        unordered_map<string, OpenedFamilyFace>  _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFaceID>        _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFallbackChain> _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
-        unordered_map<string, vector<uint8>>     _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
+        unordered_map<string, OpenedFamilyFace>  _openedFamilyFaceMap; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
+        unordered_map<string, FontFaceID>        _openedFileMap;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
+        unordered_map<string, FontFallbackChain> _chainMap;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
+        unordered_map<string, vector<uint8>>     _memoryFileMap;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( Transient )
         OnceKeySet                   _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)

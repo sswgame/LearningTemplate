@@ -51,7 +51,7 @@ namespace sw
         , _hiddenRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
-        , _arrTriggerEffect{}
+        , _triggerEffects{}
         , _triggerDeadzone{ 0.0f }
         , _triggerPressThreshold{ 0.0f }
         , _feedbackOutput{ *this }
@@ -117,10 +117,10 @@ namespace sw
         // 적응형 방아쇠 · 진동이 없는 패드면 낼 것이 없어 결과를 버린다
         if ( _leftMotorSpeed != 0.0f || _rightMotorSpeed != 0.0f )
             (void)_pBackend->setVibration( bSilent ? 0.0f : _leftMotorSpeed, bSilent ? 0.0f : _rightMotorSpeed );
-        for ( uint32 index = 0; index < SW_COUNT_OF( _arrTriggerEffect ); ++index )
+        for ( uint32 index = 0; index < SW_COUNT_OF( _triggerEffects ); ++index )
         {
-            if ( _arrTriggerEffect[index]._mode != GamepadTriggerEffectMode::Off )
-                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), bSilent ? GamepadTriggerEffect{} : _arrTriggerEffect[index] );
+            if ( _triggerEffects[index]._mode != GamepadTriggerEffectMode::Off )
+                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), bSilent ? GamepadTriggerEffect{} : _triggerEffects[index] );
         }
     }
 
@@ -146,7 +146,7 @@ namespace sw
 
     bool GamepadDevice::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
     {
-        _arrTriggerEffect[static_cast<uint32>( trigger )] = effect;
+        _triggerEffects[static_cast<uint32>( trigger )] = effect;
         return canSendOutput() == false || _pBackend->setTriggerEffect( trigger, effect );
     }
 
@@ -423,7 +423,7 @@ namespace sw
     GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )
     {
         // https://w3c.github.io/gamepad/#remapping — 0 아래 · 1 오른쪽 · 2 왼쪽 · 3 위 얼굴 버튼, 4 · 5 어깨, 6 · 7 방아쇠, 8 · 9 가운데 왼쪽 · 오른쪽, 10 · 11 스틱 누름, 12 ~ 15 D패드 위 · 아래 · 왼쪽 · 오른쪽, 16 홈.
-        static constexpr GamepadButton kArrButton[kStandardButtonCount] = {
+        static constexpr GamepadButton kButtons[kStandardButtonCount] = {
             GamepadButton::A,
             GamepadButton::B,
             GamepadButton::X,
@@ -442,7 +442,7 @@ namespace sw
             GamepadButton::DPadRight,
             GamepadButton::Count,
         };
-        return index < kStandardButtonCount ? kArrButton[index] : GamepadButton::Count;
+        return index < kStandardButtonCount ? kButtons[index] : GamepadButton::Count;
     }
 
     uint32 PlatformGamepadLayout::makeStandardButtonMask( const bool* pDigital, uint32 count )

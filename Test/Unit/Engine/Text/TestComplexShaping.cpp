@@ -29,7 +29,7 @@ namespace
         static constexpr uint32                  kAlefIsolated    = 5;
         [[maybe_unused]] static constexpr uint32 kAlefFinal       = 6;
 
-        static sw::vector<uint8> makeFontBytes() { return sw::vector<uint8>( std::begin( sw::test::kArrShapingTestFontByte ), std::end( sw::test::kArrShapingTestFontByte ) ); }
+        static sw::vector<uint8> makeFontBytes() { return sw::vector<uint8>( std::begin( sw::test::kShapingTestFontBytes ), std::end( sw::test::kShapingTestFontBytes ) ); }
 
         /**
          * @brief 면 둘의 컬렉션(.ttc)입니다. 면 0 은 표가 하나도 없는 빈 면(모든 글자가 글리프 0)이고, 면 1 이 테스트 글꼴이다.
@@ -76,13 +76,13 @@ namespace
         }
 
         /** @brief 글꼴을 연 FreeType 래스터라이저와 면 번호를 내고, 그 래스터라이저의 셰이퍼로 @p text 한 런을 셰이핑합니다. */
-        static bool shapeRun( sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outListGlyph )
+        static bool shapeRun( sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outGlyphs )
         {
-            return shapeRunInFace( makeFontBytes(), 0, text, direction, outListGlyph );
+            return shapeRunInFace( makeFontBytes(), 0, text, direction, outGlyphs );
         }
 
         /** @brief @p fontBytes 의 면 @p faceIndex 를 열어 `shapeRun` 처럼 셰이핑합니다. */
-        static bool shapeRunInFace( sw::vector<uint8> fontBytes, uint32 faceIndex, sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outListGlyph )
+        static bool shapeRunInFace( sw::vector<uint8> fontBytes, uint32 faceIndex, sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outGlyphs )
         {
             const sw::unique_ptr<sw::IFontRasterizer> rasterizer = sw::IFontRasterizer::createDefault();
             if ( rasterizer == nullptr )
@@ -96,7 +96,7 @@ namespace
             run._face      = face;
             run._direction = direction;
             run._language  = "ar";
-            shaper->shape( *rasterizer, run, outListGlyph );
+            shaper->shape( *rasterizer, run, outGlyphs );
             return true;
         }
     };
@@ -108,21 +108,21 @@ namespace
  */
 SW_TEST_CASE( ComplexShapingTest, BehJoinsIntoInitialMedialFinalForms )
 {
-    sw::vector<sw::ShapedGlyph> listGlyph;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA8\xD8\xA8", sw::TextDirection::RightToLeft, listGlyph ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listGlyph.size() ) );
-    SW_EXPECT_EQUAL( 0u, listGlyph[0]._cluster );
-    SW_EXPECT_EQUAL( 2u, listGlyph[1]._cluster );
-    SW_EXPECT_EQUAL( 4u, listGlyph[2]._cluster );
+    sw::vector<sw::ShapedGlyph> glyphs;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA8\xD8\xA8", sw::TextDirection::RightToLeft, glyphs ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( glyphs.size() ) );
+    SW_EXPECT_EQUAL( 0u, glyphs[0]._cluster );
+    SW_EXPECT_EQUAL( 2u, glyphs[1]._cluster );
+    SW_EXPECT_EQUAL( 4u, glyphs[2]._cluster );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, listGlyph[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehMedial, listGlyph[1]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehFinal, listGlyph[2]._glyphIndex );
-    SW_EXPECT_NEAR( 0.5f, listGlyph[0]._advance, 1e-4f );
-    SW_EXPECT_NEAR( 0.4f, listGlyph[1]._advance, 1e-4f );
-    SW_EXPECT_NEAR( 0.6f, listGlyph[2]._advance, 1e-4f );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, glyphs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehMedial, glyphs[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehFinal, glyphs[2]._glyphIndex );
+    SW_EXPECT_NEAR( 0.5f, glyphs[0]._advance, 1e-4f );
+    SW_EXPECT_NEAR( 0.4f, glyphs[1]._advance, 1e-4f );
+    SW_EXPECT_NEAR( 0.6f, glyphs[2]._advance, 1e-4f );
 #else
-    for ( const sw::ShapedGlyph& glyph : listGlyph )
+    for ( const sw::ShapedGlyph& glyph : glyphs )
     {
         SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, glyph._glyphIndex );
         SW_EXPECT_NEAR( 0.7f, glyph._advance, 1e-4f );
@@ -133,21 +133,21 @@ SW_TEST_CASE( ComplexShapingTest, BehJoinsIntoInitialMedialFinalForms )
 /** @brief [ComplexShapingTest] 바 + 알리프(با)는 바가 어두형, 알리프가 어말형이 되고(복합 문자 빌드), 낱글자 바는 독립형이다 — 홀로 선 글자는 어느 빌드든 같다 */
 SW_TEST_CASE( ComplexShapingTest, AlefAfterBehIsFinalAndLoneLetterIsIsolated )
 {
-    sw::vector<sw::ShapedGlyph> listPair;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA7", sw::TextDirection::RightToLeft, listPair ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listPair.size() ) );
+    sw::vector<sw::ShapedGlyph> pairs;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA7", sw::TextDirection::RightToLeft, pairs ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pairs.size() ) );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, listPair[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefFinal, listPair[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, pairs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefFinal, pairs[1]._glyphIndex );
 #else
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listPair[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, listPair[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, pairs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, pairs[1]._glyphIndex );
 #endif
 
-    sw::vector<sw::ShapedGlyph> listLone;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8", sw::TextDirection::RightToLeft, listLone ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listLone.size() ) );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listLone[0]._glyphIndex );
+    sw::vector<sw::ShapedGlyph> loneList;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8", sw::TextDirection::RightToLeft, loneList ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loneList.size() ) );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, loneList[0]._glyphIndex );
 }
 
 /**
@@ -156,24 +156,24 @@ SW_TEST_CASE( ComplexShapingTest, AlefAfterBehIsFinalAndLoneLetterIsIsolated )
  */
 SW_TEST_CASE( ComplexShapingTest, AlefJoinsFromBehChainAndBreaksTheChainAfterItself )
 {
-    sw::vector<sw::ShapedGlyph> listChain;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA8\xD8\xA7", sw::TextDirection::RightToLeft, listChain ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listChain.size() ) );
+    sw::vector<sw::ShapedGlyph> chains;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA8\xD8\xA8\xD8\xA7", sw::TextDirection::RightToLeft, chains ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( chains.size() ) );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, listChain[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehMedial, listChain[1]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefFinal, listChain[2]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, chains[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehMedial, chains[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefFinal, chains[2]._glyphIndex );
 #else
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listChain[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listChain[1]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, listChain[2]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, chains[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, chains[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, chains[2]._glyphIndex );
 #endif
 
-    sw::vector<sw::ShapedGlyph> listBroken;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA7\xD8\xA8", sw::TextDirection::RightToLeft, listBroken ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listBroken.size() ) );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, listBroken[0]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listBroken[1]._glyphIndex );
+    sw::vector<sw::ShapedGlyph> brokenList;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "\xD8\xA7\xD8\xA8", sw::TextDirection::RightToLeft, brokenList ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( brokenList.size() ) );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kAlefIsolated, brokenList[0]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, brokenList[1]._glyphIndex );
 }
 
 /**
@@ -195,16 +195,16 @@ SW_TEST_CASE( ComplexShapingTest, LayoutPlacesShapedFormsInVisualOrder )
     style._paragraphDirection = sw::TextDirection::RightToLeft;
     sw::TextLayoutResult result{};
     layout.layout( "\xD8\xA8\xD8\xA8", style, 0.0f, result );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._glyphs.size() ) );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    SW_EXPECT_EQUAL( Util::kBehFinal, result._listGlyph[0]._glyphIndex );
-    SW_EXPECT_EQUAL( Util::kBehInitial, result._listGlyph[1]._glyphIndex );
-    SW_EXPECT_NEAR( 0.0f, result._listGlyph[0]._origin._x, 1e-3f );
-    SW_EXPECT_NEAR( 6.0f, result._listGlyph[1]._origin._x, 1e-3f );
+    SW_EXPECT_EQUAL( Util::kBehFinal, result._glyphs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( Util::kBehInitial, result._glyphs[1]._glyphIndex );
+    SW_EXPECT_NEAR( 0.0f, result._glyphs[0]._origin._x, 1e-3f );
+    SW_EXPECT_NEAR( 6.0f, result._glyphs[1]._origin._x, 1e-3f );
 #else
-    SW_EXPECT_EQUAL( Util::kBehIsolated, result._listGlyph[0]._glyphIndex );
-    SW_EXPECT_EQUAL( Util::kBehIsolated, result._listGlyph[1]._glyphIndex );
-    SW_EXPECT_NEAR( 7.0f, result._listGlyph[1]._origin._x, 1e-3f );
+    SW_EXPECT_EQUAL( Util::kBehIsolated, result._glyphs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( Util::kBehIsolated, result._glyphs[1]._glyphIndex );
+    SW_EXPECT_NEAR( 7.0f, result._glyphs[1]._origin._x, 1e-3f );
 #endif
 }
 
@@ -214,12 +214,12 @@ SW_TEST_CASE( ComplexShapingTest, LayoutPlacesShapedFormsInVisualOrder )
  */
 SW_TEST_CASE( ComplexShapingTest, CollectionFaceIndexReachesTheShaper )
 {
-    sw::vector<sw::ShapedGlyph> listGlyph;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRunInFace( ComplexShapingTestUtil::makeCollectionBytes(), 1, "\xD8\xA8", sw::TextDirection::RightToLeft, listGlyph ),
+    sw::vector<sw::ShapedGlyph> glyphs;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRunInFace( ComplexShapingTestUtil::makeCollectionBytes(), 1, "\xD8\xA8", sw::TextDirection::RightToLeft, glyphs ),
                          "collection face 1 did not open" );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listGlyph.size() ) );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[0]._glyphIndex );
-    SW_EXPECT_NEAR( 0.7f, listGlyph[0]._advance, 1e-4f );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( glyphs.size() ) );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, glyphs[0]._glyphIndex );
+    SW_EXPECT_NEAR( 0.7f, glyphs[0]._advance, 1e-4f );
 }
 
 /**
@@ -229,18 +229,18 @@ SW_TEST_CASE( ComplexShapingTest, CollectionFaceIndexReachesTheShaper )
  */
 SW_TEST_CASE( ComplexShapingTest, MixedScriptRunShapesEachScriptOnItsOwn )
 {
-    sw::vector<sw::ShapedGlyph> listGlyph;
-    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "a\xD8\xA8\xD8\xA8", sw::TextDirection::RightToLeft, listGlyph ), "test font did not open" );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listGlyph.size() ) );
-    SW_EXPECT_EQUAL( 0u, listGlyph[0]._cluster );
-    SW_EXPECT_EQUAL( 1u, listGlyph[1]._cluster );
-    SW_EXPECT_EQUAL( 3u, listGlyph[2]._cluster );
+    sw::vector<sw::ShapedGlyph> glyphs;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "a\xD8\xA8\xD8\xA8", sw::TextDirection::RightToLeft, glyphs ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( glyphs.size() ) );
+    SW_EXPECT_EQUAL( 0u, glyphs[0]._cluster );
+    SW_EXPECT_EQUAL( 1u, glyphs[1]._cluster );
+    SW_EXPECT_EQUAL( 3u, glyphs[2]._cluster );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, listGlyph[1]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehFinal, listGlyph[2]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, glyphs[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehFinal, glyphs[2]._glyphIndex );
 #else
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[1]._glyphIndex );
-    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[2]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, glyphs[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, glyphs[2]._glyphIndex );
 #endif
 }
 

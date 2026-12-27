@@ -42,26 +42,26 @@ namespace sw::editor
         /** @brief 이동 비율 덮어쓰기를 정하고 "Retarget height ratio" 로 알립니다. */
         void setHeightRatioOverride( float32 ratio );
         /** @brief 사슬 목록을 바꾸고 "Retarget chains" 로 알립니다. */
-        void setChains( vector<RetargetChain>&& listChain );
+        void setChains( vector<RetargetChain>&& chains );
         /** @brief 목표 자세를 바꾸고 "Retarget pose" 로 알립니다. */
-        void setTargetPose( vector<RetargetPoseBone>&& listPose );
+        void setTargetPose( vector<RetargetPoseBone>&& poses );
         /** @brief 본 짝 표를 바꾸고 "Retarget bone map" 으로 알립니다. */
-        void setBonePairs( vector<RetargetBonePair>&& listPair );
+        void setBonePairs( vector<RetargetBonePair>&& pairs );
 
         /** @brief "a, b" 를 이름 목록으로 읽습니다. */
         static vector<hashed_string> parseNames( string_view text );
         /** @brief 이름 목록을 "a, b" 로 잇습니다. */
-        static string joinNames( const vector<hashed_string>& listName );
+        static string joinNames( const vector<hashed_string>& names );
         /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
-        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
+        static bool canAddChain( const vector<RetargetChain>& chains, const hashed_string& name );
         /** @brief 이름과 두 본 목록 글로 새 사슬을 만듭니다. 이름을 쓸 수 없거나 한쪽 본 목록이 비면 비어 있습니다(빈 본 목록은 다시 읽을 때 오류입니다). */
-        static optional<RetargetChain> makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText );
+        static optional<RetargetChain> makeChain( const vector<RetargetChain>& chains, string_view name, string_view sourceText, string_view targetText );
         /** @brief 사슬 이름을 바꿉니다. 범위 밖이거나 쓸 수 없는 이름이면 false 이고 그대로입니다. */
-        [[nodiscard]] static bool renameChain( vector<RetargetChain>& inoutListChain, size_t chainIndex, const hashed_string& name );
+        [[nodiscard]] static bool renameChain( vector<RetargetChain>& inoutChains, size_t chainIndex, const hashed_string& name );
         /** @brief 목표 자세에 더할 수 있는 본이면 true 입니다. 이름이 비었거나 같은 본을 두 번 적으면 다시 읽을 때 오류입니다. */
-        static bool canAddPoseBone( const vector<RetargetPoseBone>& listPose, const hashed_string& bone );
+        static bool canAddPoseBone( const vector<RetargetPoseBone>& poses, const hashed_string& bone );
         /** @brief 본 이름 테이블에 더할 수 있는 짝이면 true 입니다. 이미 짝이 있는 대상 본을 또 적으면 앞 짝이 이기고 새 줄은 말없이 버려지므로 받지 않습니다. */
-        static bool canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target );
+        static bool canAddBonePair( const vector<RetargetBonePair>& pairs, const hashed_string& source, const hashed_string& target );
 
     private:
         /**

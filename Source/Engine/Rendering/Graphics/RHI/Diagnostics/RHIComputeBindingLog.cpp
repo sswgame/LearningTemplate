@@ -10,20 +10,20 @@ namespace sw
         if ( bEnabled )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        _mapBinding.clear();
+        _bindingMap.clear();
     }
 
     void RHIComputeBindingLog::record( RHIDescriptorIndex index, bool bUAV, RHIPipelineStateHandle pso, uint32 slot )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapBinding.insert_or_assign( makeKey( index, bUAV ), Binding{ pso, slot } );
+        _bindingMap.insert_or_assign( makeKey( index, bUAV ), Binding{ pso, slot } );
     }
 
     optional<RHIComputeBindingLog::Binding> RHIComputeBindingLog::find( RHIDescriptorIndex index, bool bUAV ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        it = _mapBinding.find( makeKey( index, bUAV ) );
-        if ( it == _mapBinding.end() )
+        const auto        it = _bindingMap.find( makeKey( index, bUAV ) );
+        if ( it == _bindingMap.end() )
             return nullopt;
         return it->second;
     }

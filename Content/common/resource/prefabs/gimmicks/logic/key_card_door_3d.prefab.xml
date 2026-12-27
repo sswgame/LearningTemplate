@@ -5,15 +5,15 @@
 		</Override>
 		<Override key="#afcc91cc53412045">
 			<GimmickComponent>
-				<_listNode>
+				<_nodes>
 					<GimmickNodeDesc _id="swipe" _kind="Interaction" _params="" />
 					<GimmickNodeDesc _id="hold" _kind="Pulse" _params="seconds=4" />
 					<GimmickNodeDesc _id="door" _kind="Door" _params="openTime=0.4; closeTime=0.8; openOffset=0 3 0" />
-				</_listNode>
-				<_listWire>
+				</_nodes>
+				<_wires>
 					<GimmickWireDesc _from="swipe.OnUsed" _to="hold.In" _bInvert="false" />
 					<GimmickWireDesc _from="hold.Out" _to="door.Open" _bInvert="false" />
-				</_listWire>
+				</_wires>
 			</GimmickComponent>
 		</Override>
 	</PrefabOverrides>

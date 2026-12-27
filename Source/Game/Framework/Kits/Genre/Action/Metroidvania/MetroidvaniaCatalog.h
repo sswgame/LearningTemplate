@@ -177,7 +177,7 @@ namespace sw
         PROPERTY( Units = m )
         float2 _offset{ 1.0f, 0.0f }; ///< 도전 지점에서 상대가 서는 자리까지
 
-        vector<MetroidvaniaRushRound> _listRound{}; ///< 자식 `<Round>`(둘 이상)
+        vector<MetroidvaniaRushRound> _rounds{}; ///< 자식 `<Round>`(둘 이상)
     };
 
     /** @brief 지역 지도 하나입니다(지도 상인에게 삽니다). `_id` 는 `AreaDef::_region` 입니다. */
@@ -341,12 +341,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.metroidvania.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "metroidvania";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MetroidvaniaCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".metroidvania.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MetroidvaniaCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.metroidvania.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         MetroidvaniaCatalog();
 

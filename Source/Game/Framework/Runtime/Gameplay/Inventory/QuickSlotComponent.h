@@ -46,7 +46,7 @@ namespace sw
         explicit QuickSlotComponent( GameObject& owner );
         ~QuickSlotComponent() override;
 
-        /** @brief 저장된 것이 없으면 `_listDefault` 로 채웁니다. */
+        /** @brief 저장된 것이 없으면 `_defaultList` 로 채웁니다. */
         void onBeginPlay() override;
 
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -82,7 +82,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "QuickSlot", DisplayName = "Default Slots", Tooltip = "Slots a new character starts with, in order from slot 0" )
-        vector<QuickSlotEntry> _listDefault{};
+        vector<QuickSlotEntry> _defaultList{};
         PROPERTY( RuntimeState )
         QuickSlotBar _bar{};
         PROPERTY( Transient )

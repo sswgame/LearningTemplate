@@ -59,11 +59,11 @@ namespace sw
         /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                       const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
+                                                                       const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
         /** @brief 표의 줄 순서대로, 같은 줄의 원소는 적힌 순서대로 읽습니다. 파일 안의 순서와 상관없이 앞 줄이 먼저 다 읽힙니다. */
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                    const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
+                                                                    const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
 
         /**
          * @brief 표로 읽은 루트의 결과를 성공 여부로 바꿉니다. 틀린 원소가 하나라도 있거나 읽은 것이 없으면 실패입니다.
@@ -82,7 +82,7 @@ namespace sw
                                                    ValidationContext& context );
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result,
-                                                              const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
+                                                              const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
         /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
     };

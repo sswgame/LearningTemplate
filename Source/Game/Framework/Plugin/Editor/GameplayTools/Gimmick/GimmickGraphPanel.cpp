@@ -62,9 +62,9 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, GimmickGraphPanelInternal::kInitialSize )
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{ &ed::SetCurrentEditor }
-        , _listIssue{}
-        , _listDrawnWire{}
-        , _uniqueLinkedPin{}
+        , _issues{}
+        , _drawnWires{}
+        , _linkedPinSet{}
         , _session{}
         , _formFrom{}
         , _formTo{}
@@ -104,26 +104,26 @@ namespace sw::editor
 
     void GimmickGraphPanel::refreshIssues()
     {
-        _model.collectNodeIssues( _listIssue );
+        _model.collectNodeIssues( _issues );
         // 문제 목록은 여기서만 바뀐다(다시 읽기 · 커밋) — 캔버스는 넘겨 받은 목록을 쥐므로 프레임마다 걸러 복사하지 않는다.
-        vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const EditorGraphNodeIssue& issue : _listIssue )
+        vector<EditorGraphNodeIssue> nodeIssues;
+        for ( const EditorGraphNodeIssue& issue : _issues )
         {
             if ( issue._nodeID != GimmickGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
-                listNodeIssue.push_back( issue );
+                nodeIssues.push_back( issue );
         }
-        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
+        _nodeGraph.setNodeIssues( std::move( nodeIssues ) );
     }
 
     void GimmickGraphPanel::drawComments()
     {
         // 컴포넌트는 커밋 전까지 그대로라 "고치기 전" 스냅숏은 커밋할 때 찍어도 된다.
-        vector<GraphCommentBox>& listComment = _model.getMutableComments();
-        const bool               bRenamed    = _nodeGraph.drawComments( listComment, _bSeedComments || _nodeGraph.needsContentFit() );
-        _bSeedComments                       = SW_FALSE;
+        vector<GraphCommentBox>& comments = _model.getMutableComments();
+        const bool               bRenamed = _nodeGraph.drawComments( comments, _bSeedComments || _nodeGraph.needsContentFit() );
+        _bSeedComments                    = SW_FALSE;
         if ( bRenamed )
             commitEdit( "Rename Gimmick Comment" );
-        if ( _nodeGraph.addRequestedComment( listComment ) )
+        if ( _nodeGraph.addRequestedComment( comments ) )
             commitEdit( "Add Gimmick Comment" );
     }
 
@@ -160,7 +160,7 @@ namespace sw::editor
         if ( sync == GimmickSyncResult::NoCircuit )
         {
             _model.clear();
-            _listIssue.clear();
+            _issues.clear();
             _nodeGraph.setNodeIssues( {} ); // 캔버스는 받은 목록을 그대로 쥔다 — 회로가 없어졌으면 문제 표시도 비운다
             drawEmptyState( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
             return;
@@ -184,8 +184,8 @@ namespace sw::editor
         EditorAutomationTags::record( "gimmick.addnode" );
         if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##gimmickAddNode" ) )
         {
-            const GimmickNodeCategory arrCategory[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
-            for ( const GimmickNodeCategory category : arrCategory )
+            const GimmickNodeCategory categories[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
+            for ( const GimmickNodeCategory category : categories )
             {
                 ImGui::TextDisabled( "%s", getEnumName( category ) );
                 for ( const GimmickNodeKind* pKind : game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds() )
@@ -210,7 +210,7 @@ namespace sw::editor
         }
         EditorAutomationTags::record( "gimmick.layout" );
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesWiresProblems", TextArgumentList().addText( "name", _session.getOwnerName().c_str() ).addInteger( "nodesCount", static_cast<int64>( _model.getNodes().size() ) ).addInteger( "wiresCount", static_cast<int64>( _model.getWires().size() + _model.getOrphanWires().size() ) ).addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesWiresProblems", TextArgumentList().addText( "name", _session.getOwnerName().c_str() ).addInteger( "nodesCount", static_cast<int64>( _model.getNodes().size() ) ).addInteger( "wiresCount", static_cast<int64>( _model.getWires().size() + _model.getOrphanWires().size() ) ).addInteger( "issueCount", static_cast<int64>( _issues.size() ) ) ).c_str() );
         if ( _statusText.empty() == false )
         {
             ImGui::SameLine();
@@ -245,7 +245,7 @@ namespace sw::editor
                 node._bPlaced = true;
             }
         }
-        for ( const DrawnWire& wire : _listDrawnWire )
+        for ( const DrawnWire& wire : _drawnWires )
         {
             const bool   bInvert = wire._bInvert == SW_TRUE;
             const ImVec4 color   = bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -277,26 +277,26 @@ namespace sw::editor
         {
             {
                 const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
-                for ( size_t portIndex = 0; portIndex < pKind->_listInput.size(); ++portIndex )
+                for ( size_t portIndex = 0; portIndex < pKind->_inputs.size(); ++portIndex )
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
                     _nodeGraph.beginPin( pinID, EditorPinKind::Input );
-                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _linkedPinSet, pinID ) );
                     ImGui::SameLine();
-                    ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
+                    ImGui::TextUnformatted( pKind->_inputs[portIndex].c_str() );
                     _nodeGraph.endPin();
                 }
             }
             ImGui::SameLine();
             {
                 const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
-                for ( size_t portIndex = 0; portIndex < pKind->_listOutput.size(); ++portIndex )
+                for ( size_t portIndex = 0; portIndex < pKind->_outputs.size(); ++portIndex )
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeOutputPin( node._graphID, static_cast<uint32>( portIndex ) );
                     _nodeGraph.beginPin( pinID, EditorPinKind::Output );
-                    ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
+                    ImGui::TextUnformatted( pKind->_outputs[portIndex].c_str() );
                     ImGui::SameLine();
-                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _linkedPinSet, pinID ) );
                     _nodeGraph.endPin();
                 }
             }
@@ -309,9 +309,9 @@ namespace sw::editor
         const GimmickNodeKind* pKind = _model.findKindByGraphID( GimmickGraphPanelInternal::decodeNode( pinID ) );
         if ( pKind == nullptr )
             return nullptr;
-        const vector<hashed_string>& listPort = GimmickGraphPanelInternal::isOutputPin( pinID ) ? pKind->_listOutput : pKind->_listInput;
-        const size_t                 port     = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( pinID ) );
-        return port < listPort.size() ? &listPort[port] : nullptr;
+        const vector<hashed_string>& ports = GimmickGraphPanelInternal::isOutputPin( pinID ) ? pKind->_outputs : pKind->_inputs;
+        const size_t                 port  = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( pinID ) );
+        return port < ports.size() ? &ports[port] : nullptr;
     }
 
     bool GimmickGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
@@ -323,20 +323,20 @@ namespace sw::editor
         return true;
     }
 
-    void GimmickGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void GimmickGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outKinds )
     {
-        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
-        outListKind.clear();
-        for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
+        const vector<GimmickNodeKind*>& registryKinds = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+        outKinds.clear();
+        for ( size_t kindIndex = 0; kindIndex < registryKinds.size(); ++kindIndex )
         {
-            outListKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ), static_cast<uint32>( kindIndex ) } );
+            outKinds.push_back( EditorGraphNodeKind{ registryKinds[kindIndex]->_name.c_str(), getEnumName( registryKinds[kindIndex]->_category ), static_cast<uint32>( kindIndex ) } );
         }
     }
 
     void GimmickGraphPanel::resolveWires()
     {
-        _listDrawnWire.clear();
-        _uniqueLinkedPin.clear();
+        _drawnWires.clear();
+        _linkedPinSet.clear();
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
@@ -352,9 +352,9 @@ namespace sw::editor
             drawn._fromPin = GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) );
             drawn._toPin   = GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) );
             drawn._bInvert = wire._bInvert ? SW_TRUE : SW_FALSE;
-            _uniqueLinkedPin.insert( drawn._fromPin );
-            _uniqueLinkedPin.insert( drawn._toPin );
-            _listDrawnWire.push_back( drawn );
+            _linkedPinSet.insert( drawn._fromPin );
+            _linkedPinSet.insert( drawn._toPin );
+            _drawnWires.push_back( drawn );
         }
     }
 
@@ -377,9 +377,9 @@ namespace sw::editor
         float2 canvasPosition{};
         if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &GimmickGraphPanel::collectAddKinds ), kindID, canvasPosition ) )
         {
-            const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
-            if ( kindID < listRegistryKind.size() )
-                editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
+            const vector<GimmickNodeKind*>& registryKinds = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+            if ( kindID < registryKinds.size() )
+                editAddNode( registryKinds[kindID]->_name, &canvasPosition );
         }
 
         handleEditCommands();
@@ -427,7 +427,7 @@ namespace sw::editor
 
         if ( pKind != nullptr )
         {
-            for ( const GimmickParamInfo& paramInfo : pKind->_listParam )
+            for ( const GimmickParamInfo& paramInfo : pKind->_paramList )
             {
                 ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )
@@ -480,7 +480,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "DeleteNode" ) } ) )
         {
             EditorGraphRemoval removal;
-            removal._listNodeID.push_back( node._graphID );
+            removal._nodeIDs.push_back( node._graphID );
             editRemove( removal );
             return;
         }
@@ -526,7 +526,7 @@ namespace sw::editor
         if ( removeWireID != 0 )
         {
             EditorGraphRemoval removal;
-            removal._listLinkID.push_back( removeWireID );
+            removal._linkIDs.push_back( removeWireID );
             editRemove( removal );
         }
     }
@@ -544,7 +544,7 @@ namespace sw::editor
                 const GimmickNodeKind* pKind = _model.findKind( node );
                 if ( pKind == nullptr )
                     continue;
-                for ( const hashed_string& port : bOutput ? pKind->_listOutput : pKind->_listInput )
+                for ( const hashed_string& port : bOutput ? pKind->_outputs : pKind->_inputs )
                 {
                     StringBuilder<constant::buffer::kMax128> labelBuilder;
                     labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
@@ -561,12 +561,12 @@ namespace sw::editor
     void GimmickGraphPanel::drawIssueSection()
     {
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Problems" ) );
-        if ( _listIssue.empty() )
+        if ( _issues.empty() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdPlugin", "TheCircuitIsValid" ) );
             return;
         }
-        for ( const EditorGraphNodeIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _issues )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._message.c_str() );
         }
@@ -598,9 +598,9 @@ namespace sw::editor
 
             GimmickGraphPanel& _panel;
 
-            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
+            bool copyFragment( vector<uint32>& inoutNodeIDs, Fragment& outFragment ) const
             {
-                for ( const uint32 graphID : inoutListNodeID )
+                for ( const uint32 graphID : inoutNodeIDs )
                 {
                     if ( _panel._model.findNodeIndex( graphID ).has_value() )
                         outFragment.push_back( graphID ); // 주석 상자는 노드가 아니다
@@ -618,10 +618,10 @@ namespace sw::editor
             }
             bool readFragment( string_view text, Fragment& outFragment ) const
             {
-                vector<int32> listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`). 음수는 없는 번호라 건너뛴다
-                if ( StringUtil::parseIntList( text, ",", listID ) == false )
+                vector<int32> ids; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`). 음수는 없는 번호라 건너뛴다
+                if ( StringUtil::parseIntList( text, ",", ids ) == false )
                     return false;
-                for ( const int32 parsedID : listID )
+                for ( const int32 parsedID : ids )
                 {
                     const uint32 graphID = parsedID > 0 ? static_cast<uint32>( parsedID ) : GimmickGraphEditModel::kNoGraphID;
                     if ( _panel._model.findNodeIndex( graphID ).has_value() )
@@ -629,11 +629,11 @@ namespace sw::editor
                 }
                 return true;
             }
-            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outPositions ) const
             {
                 for ( const uint32 graphID : fragment )
                 {
-                    outListPosition.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
+                    outPositions.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
                 }
             }
             void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) { _panel.editDuplicate( fragment, offset ); }
@@ -642,14 +642,14 @@ namespace sw::editor
         _nodeGraph.processEditCommands( GimmickGraphPanelInternal::kClipboardKind, policy );
     }
 
-    void GimmickGraphPanel::editDuplicate( const vector<uint32>& listNode, const float2& offset )
+    void GimmickGraphPanel::editDuplicate( const vector<uint32>& nodes, const float2& offset )
     {
-        if ( listNode.empty() )
+        if ( nodes.empty() )
             return;
-        const vector<uint32> listNew = _model.duplicateNodes( listNode, offset );
-        if ( listNew.empty() )
+        const vector<uint32> newList = _model.duplicateNodes( nodes, offset );
+        if ( newList.empty() )
             return;
-        _selectedNode = listNew.back();
+        _selectedNode = newList.back();
         commitEdit( "Duplicate Gimmick Nodes" );
     }
 
@@ -672,19 +672,19 @@ namespace sw::editor
     void GimmickGraphPanel::editRemove( const EditorGraphRemoval& removal )
     {
         bool bChanged{ false };
-        for ( const uint32 wireID : removal._listLinkID )
+        for ( const uint32 wireID : removal._linkIDs )
         {
             bChanged = _model.removeWire( wireID ) || bChanged;
         }
-        bChanged = EditorNodeGraph::removeComments( _model.getMutableComments(), removal._listCommentID ) || bChanged;
-        for ( const uint32 nodeID : removal._listNodeID )
+        bChanged = EditorNodeGraph::removeComments( _model.getMutableComments(), removal._commentIDs ) || bChanged;
+        for ( const uint32 nodeID : removal._nodeIDs )
         {
             bChanged = _model.removeNode( nodeID ) || bChanged;
             if ( _selectedNode == nodeID )
                 _selectedNode = 0;
         }
         if ( bChanged )
-            commitEdit( removal._listNodeID.empty() && removal._listCommentID.empty() ? "Remove Gimmick Wire" : "Remove Gimmick Node" );
+            commitEdit( removal._nodeIDs.empty() && removal._commentIDs.empty() ? "Remove Gimmick Wire" : "Remove Gimmick Node" );
     }
 
     void GimmickGraphPanel::editRemoveOrphanWires()

@@ -184,22 +184,22 @@ namespace sw::editor
         return true;
     }
 
-    bool BodyDataEditModel::setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> listAttribute )
+    bool BodyDataEditModel::setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> attributes )
     {
         if ( isOpen() == false || path.empty() )
             return false;
         const XMLNode existing = findElement( path, false );
         bool          bChange  = existing.isValid() == false;
-        for ( const BodyDataAttribute& attribute : listAttribute )
+        for ( const BodyDataAttribute& attribute : attributes )
         {
             bChange = bChange || existing.hasAttribute( attribute._pName ) == false || StringUtil::equals( existing.getAttributeText( attribute._pName ), attribute._value ) == false;
         }
         if ( bChange == false )
             return false;
-        commitEdit( "Edit Body Data", [this, path, listAttribute]
+        commitEdit( "Edit Body Data", [this, path, attributes]
         {
             const XMLNode node = findElement( path, true );
-            for ( const BodyDataAttribute& attribute : listAttribute )
+            for ( const BodyDataAttribute& attribute : attributes )
             {
                 node.setAttribute( attribute._pName, string_view( attribute._value ) );
             }

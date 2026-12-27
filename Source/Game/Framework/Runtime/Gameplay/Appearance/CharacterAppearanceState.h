@@ -58,7 +58,7 @@ namespace sw
          */
         bool update( const AppearanceDatabase& database, const Equipment* pEquipment );
         /** @brief 쌓인 떨어져 나감 이벤트를 꺼냅니다. */
-        void takeDetachEvents( vector<AppearanceDetachEvent>& outListEvent );
+        void takeDetachEvents( vector<AppearanceDetachEvent>& outEvents );
 
         const ResolvedAppearance& getResolved() const { return _resolved; }
         const ExpandedAppearance& getSpec() const { return _spec; }
@@ -73,7 +73,7 @@ namespace sw
     private:
         ExpandedAppearance            _spec;
         ResolvedAppearance            _resolved;
-        vector<AppearanceDetachEvent> _listPendingEvent;
+        vector<AppearanceDetachEvent> _pendingEvents;
         IdentityToken                 _databaseID;
         const Equipment*              _pLastEquipment;
         uint32                        _specRevision;

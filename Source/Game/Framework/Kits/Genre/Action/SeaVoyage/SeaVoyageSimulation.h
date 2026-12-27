@@ -121,13 +121,13 @@ namespace sw
         PROPERTY( RuntimeState )
         SeaPose _pose{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _arrDamage[kSectionCount]{};
+        float32 _damages[kSectionCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _arrWater[kSectionCount]{};
+        float32 _waterArray[kSectionCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _arrReload[kBroadsideCount]{}; ///< 남은 재장전(0..1)
+        float32 _reloads[kBroadsideCount]{}; ///< 남은 재장전(0..1)
         PROPERTY( RuntimeState )
-        vector<SeaFighter> _listCrew{}; ///< 선원(쓰러지면 뺀다)
+        vector<SeaFighter> _crews{}; ///< 선원(쓰러지면 뺀다)
         PROPERTY( Transient )
         SeaCrewTasks _tasks{}; ///< 걸음의 첫머리(`stepShip`)가 다시 나눈다
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
@@ -179,8 +179,8 @@ namespace sw
         static constexpr int32 kNone = -1; ///< 겨누는 현 · 지점이 없다
 
         /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. 보물과 강화 값은 @p currency 로 주고받는다. */
-        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {},
-                         const vector<SeaUpgradeDef>& listUpgrade = {} );
+        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& sites, const vector<SeaIslandDef>& islands = {},
+                         const vector<SeaUpgradeDef>& upgrades = {} );
         /** @brief 지금 판의 상태를 와이어 형식으로 냅니다(호스트). */
         void makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const;
         /**
@@ -198,9 +198,9 @@ namespace sw
         /** @brief 배 @p ship 이 흘수보다 얕은 곳에 얹혔습니다. */
         bool isAground( int32 ship ) const;
         /** @brief 닻을 내렸고 닻줄이 바닥에 닿습니다. */
-        bool doesAnchorHold() const { return _bAnchorDown == SW_TRUE && computeDepth( _arrShip[kPlayerShip]._pose._position ) <= kRodeDepth; }
+        bool doesAnchorHold() const { return _bAnchorDown == SW_TRUE && computeDepth( _ships[kPlayerShip]._pose._position ) <= kRodeDepth; }
         /** @brief 물리 배에서 읽은 자세를 넣습니다. */
-        void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
+        void setPose( int32 ship, const SeaPose& pose ) { _ships[ship]._pose = pose; }
         void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
         /** @brief 플레이어 배의 모든 칸을 @p water(0..1)만큼 채웁니다(시나리오 · 확인용). */
         void setPlayerFlood( float32 water );
@@ -211,17 +211,17 @@ namespace sw
         /** @brief 플레이어가 살아 갑판에 서 있어 걸을 수 있으면 true 입니다. */
         bool canWalk() const { return isDiving() == false && _player._health > 0.0f; }
 
-        const SeaShip&              getShip( int32 ship ) const { return _arrShip[ship]; }
-        const vector<SeaBall>&      getBalls() const { return _listBall; }
+        const SeaShip&              getShip( int32 ship ) const { return _ships[ship]; }
+        const vector<SeaBall>&      getBalls() const { return _balls; }
         const SeaFighter&           getPlayer() const { return _player; }
         int32                       getPlayerDeck() const { return isBoarding() && isRaided() == false ? kEnemyShip : kPlayerShip; } ///< 플레이어가 선 갑판의 배
-        const vector<SeaFighter>&   getBoarders() const { return _listBoarder; }                                                     ///< 건너간 쪽(도착한 갑판의 로컬)
+        const vector<SeaFighter>&   getBoarders() const { return _boarders; }                                                        ///< 건너간 쪽(도착한 갑판의 로컬)
         bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
         bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
         bool                        isClosingIn() const;                             ///< 적이 현측전을 그만두고 붙으러 온다
         bool                        isBiting() const { return _fishLine.isOpen(); }
         int32                       getFishCount() const { return _fishCount; }
-        const vector<SeaIslandDef>& getIslands() const { return _listIsland; }
+        const vector<SeaIslandDef>& getIslands() const { return _islands; }
         bool                        isCaptured() const { return _bCaptured == SW_TRUE; }
         bool                        isDiving() const { return _bDiving == SW_TRUE; }
         float32                     getBreath() const { return _breath; }
@@ -234,9 +234,9 @@ namespace sw
         bool                      isInPort() const;
         int32                     getHitCount() const { return _hitCount; }
         int32                     getDockCount() const { return _dockCount; }
-        bool                      isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
+        bool                      isCharted( size_t site ) const { return site < _chartedList.size() && _chartedList[site] != 0; }
         int32                     getChartedCount() const;
-        const vector<SeaSiteDef>& getSites() const { return _listSite; }
+        const vector<SeaSiteDef>& getSites() const { return _sites; }
         /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
         int32 findSiteAround( float32 radiusScale ) const;
 
@@ -268,19 +268,19 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        SeaShip _arrShip[2]{};
+        SeaShip _ships[2]{};
         PROPERTY( RuntimeState )
-        vector<SeaBall> _listBall{};
+        vector<SeaBall> _balls{};
         PROPERTY( RuntimeState )
-        vector<SeaFighter> _listBoarder{};
+        vector<SeaFighter> _boarders{};
         PROPERTY( Transient )
-        vector<SeaSiteDef> _listSite{}; ///< 카탈로그의 것(`initialize`). 아래 섬 · 강화 목록도 같다
+        vector<SeaSiteDef> _sites{}; ///< 카탈로그의 것(`initialize`). 아래 섬 · 강화 목록도 같다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listCharted{}; ///< 지점 순서(0 · 1). 수는 `acceptReadState` 가 본다
+        vector<uint8> _chartedList{}; ///< 지점 순서(0 · 1). 수는 `acceptReadState` 가 본다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listLooted{};
+        vector<uint8> _lootedList{};
         PROPERTY( Transient )
-        vector<SeaIslandDef> _listIsland{};
+        vector<SeaIslandDef> _islands{};
         PROPERTY( RuntimeState )
         SeaFighter _player{};
         PROPERTY( RuntimeState )
@@ -302,7 +302,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _currency{}; ///< 카탈로그의 통화(`initialize`)
         PROPERTY( Transient )
-        vector<SeaUpgradeDef> _listUpgrade{};
+        vector<SeaUpgradeDef> _upgrades{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _upgradeCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

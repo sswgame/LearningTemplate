@@ -93,9 +93,9 @@ namespace sw
         void finishOnClosedConnection( unique_ptr<ISQLJob> job, bool bCancelled );
 
     private:
-        vector<sw::thread>                         _listWorker;
-        deque<unique_ptr<ISQLJob>> _listQueuedJob  SW_GUARDED_BY( _mutex );
-        vector<unique_ptr<ISQLJob>> _listCompleted SW_GUARDED_BY( _mutex );
+        vector<sw::thread>                         _workers;
+        deque<unique_ptr<ISQLJob>> _queuedJobs     SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<ISQLJob>> _completedList SW_GUARDED_BY( _mutex );
         OnceInit<SQLConnectionPoolDesc>            _settings;
         mutable mutex                              _mutex;
         condition_variable                         _jobReady;

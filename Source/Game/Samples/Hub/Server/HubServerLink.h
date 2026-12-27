@@ -88,7 +88,7 @@ namespace sw
         }
         /** @brief 규칙 · 저장 · 복제를 한 틱 돌립니다. */
         void            update( float32 deltaSeconds ) override;
-        void            collectAvatars( vector<HubAvatarSession>& outListSession ) const override;
+        void            collectAvatars( vector<HubAvatarSession>& outSessions ) const override;
         HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) override { return _world.moveAvatar( avatarID, position, stepSeconds, bRiding ); }
 
         /**
@@ -111,7 +111,7 @@ namespace sw
         const HubSimulation&   getWorld() const { return _world; }
         const HubServerStats&  getStats() const { return _stats; }
         const HubProfileStore& getProfiles() const { return _profiles; }
-        int32                  getOnlineCount() const { return static_cast<int32>( _mapAgent.size() ); }
+        int32                  getOnlineCount() const { return static_cast<int32>( _agentMap.size() ); }
 
     private:
         /** @brief 라우터에 다는 사건 처리기입니다 — 링크가 창구를 함께 상속하지 않고 멤버로 든다(기반은 하나). 게임 영역 마스크 0 으로 연결 사건만 받는다. */
@@ -170,12 +170,12 @@ namespace sw
         RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
         StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
         MMOReplicator                                _replicator;
-        unordered_map<int32, AdmittedPlayer>         _mapAgent;          ///< 연결 → 들인 접속
-        unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
-        vector<HubProfileLoad>                       _listLoadScratch;
-        vector<uint8>                                _listStateScratch;
-        unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
-        vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
+        unordered_map<int32, AdmittedPlayer>         _agentMap;          ///< 연결 → 들인 접속
+        unordered_map<int32, uint64>                 _pendingAccountMap; ///< 진행을 읽는 중인 연결 → 계정
+        vector<HubProfileLoad>                       _loadScratchList;
+        vector<uint8>                                _stateScratchBytes;
+        unordered_map<uint32, HubPublishedNetObject> _publishedMap;  ///< 복제 객체 id → 복제기에 마지막으로 올린 값
+        vector<Subscription>                         _subscriptions; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
         HubServerStats                               _stats;
         Subscription                                 _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
         HubSessionKickServer                         _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)

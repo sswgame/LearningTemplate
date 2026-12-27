@@ -61,7 +61,7 @@ namespace sw
     {
         if ( isOwned( charmID ) || findCharm( charmID ) == nullptr )
             return false;
-        _listOwned.push_back( charmID );
+        _ownedList.push_back( charmID );
         return true;
     }
 
@@ -77,13 +77,13 @@ namespace sw
         const int32 used = computeUsedNotches();
         if ( used + pCharm->_cost <= _notchCount )
         {
-            _listEquipped.push_back( charmID );
+            _equippedList.push_back( charmID );
             return MetroidvaniaCharmResult::Equipped;
         }
         // 넘겨 끼기는 빈 슬롯이 하나라도 남아 있을 때 한 번만 가능하다(이미 넘겼으면 더는 못 낀다).
         if ( _pCatalog->getRules()._bAllowOvercharm && used < _notchCount )
         {
-            _listEquipped.push_back( charmID );
+            _equippedList.push_back( charmID );
             return MetroidvaniaCharmResult::Overcharmed;
         }
         return MetroidvaniaCharmResult::NotEnoughNotches;
@@ -91,12 +91,12 @@ namespace sw
 
     MetroidvaniaCharmResult MetroidvaniaCharmLoadout::unequip( const hashed_string& charmID )
     {
-        return VectorUtil::removeSingle( _listEquipped, charmID ) != 0 ? MetroidvaniaCharmResult::Unequipped : MetroidvaniaCharmResult::NotEquipped;
+        return VectorUtil::removeSingle( _equippedList, charmID ) != 0 ? MetroidvaniaCharmResult::Unequipped : MetroidvaniaCharmResult::NotEquipped;
     }
 
     void MetroidvaniaCharmLoadout::mergeStats( StatBlock& outStats ) const
     {
-        for ( const hashed_string& charmID : _listEquipped )
+        for ( const hashed_string& charmID : _equippedList )
         {
             const ItemDef* pItem = _pItemCatalog->find( charmID );
             if ( pItem != nullptr )
@@ -107,7 +107,7 @@ namespace sw
     int32 MetroidvaniaCharmLoadout::computeUsedNotches() const
     {
         int32 used = 0;
-        for ( const hashed_string& charmID : _listEquipped )
+        for ( const hashed_string& charmID : _equippedList )
         {
             const MetroidvaniaCharmFragment* pCharm = findCharm( charmID );
             used += pCharm != nullptr ? pCharm->_cost : 0;
@@ -135,7 +135,7 @@ namespace sw
 
     bool MetroidvaniaCharmLoadout::hasCompass() const
     {
-        for ( const hashed_string& charmID : _listEquipped )
+        for ( const hashed_string& charmID : _equippedList )
         {
             const MetroidvaniaCharmFragment* pCharm = findCharm( charmID );
             if ( pCharm != nullptr && pCharm->_bCompass )
@@ -146,12 +146,12 @@ namespace sw
 
     bool MetroidvaniaCharmLoadout::isOwned( const hashed_string& charmID ) const
     {
-        return VectorUtil::contains( _listOwned, charmID );
+        return VectorUtil::contains( _ownedList, charmID );
     }
 
     bool MetroidvaniaCharmLoadout::isEquipped( const hashed_string& charmID ) const
     {
-        return VectorUtil::contains( _listEquipped, charmID );
+        return VectorUtil::contains( _equippedList, charmID );
     }
 
     void MetroidvaniaCharmLoadout::serializeState( StateIO& io )
@@ -160,15 +160,15 @@ namespace sw
         io.reflected( *this ); // 가진 것 · 낀 것 · 홈 수 — 홈 수 바닥은 칸의 `PROPERTY( Min )`
         if ( io.isWriting() || io.isOk() == false )
             return;
-        for ( const hashed_string& charmID : _listOwned )
+        for ( const hashed_string& charmID : _ownedList )
         {
             io.validate( findCharm( charmID ) != nullptr );
         }
-        for ( const hashed_string& charmID : _listEquipped )
+        for ( const hashed_string& charmID : _equippedList )
         {
-            io.validate( VectorUtil::contains( _listOwned, charmID ) ); // 가진 것이면 카탈로그의 것이다
+            io.validate( VectorUtil::contains( _ownedList, charmID ) ); // 가진 것이면 카탈로그의 것이다
         }
-        io.validate( VectorUtil::findDuplicate( _listOwned ) == nullptr && VectorUtil::findDuplicate( _listEquipped ) == nullptr );
+        io.validate( VectorUtil::findDuplicate( _ownedList ) == nullptr && VectorUtil::findDuplicate( _equippedList ) == nullptr );
     }
 
 } // namespace sw

@@ -11,10 +11,10 @@
 namespace sw
 {
     ChatService::ChatService()
-        : _listCompletionScratch{}
-        , _listDeliveryScratch{}
-        , _listTopicScratch{}
-        , _mapTopicSubscription{}
+        : _completionScratchList{}
+        , _deliveryScratchList{}
+        , _topicScratchList{}
+        , _topicSubscriptionMap{}
         , _pService{ nullptr }
     {
     }
@@ -27,7 +27,7 @@ namespace sw
 
     void ChatService::shutdown()
     {
-        _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
+        _topicSubscriptionMap.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
         _pService = nullptr;
         setReady( false );
@@ -35,7 +35,7 @@ namespace sw
 
     void ChatService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        _mapTopicSubscription.clear();
+        _topicSubscriptionMap.clear();
     }
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Join> call, const OnlineCallContext& context, const ChatChannelRequest& request )
@@ -79,20 +79,20 @@ namespace sw
 
     void ChatService::flushServiceOutput( OnlineServiceHost& host )
     {
-        _listTopicScratch.clear();
-        _pService->pollBusTopicChanges( _listTopicScratch );
-        host.applyServerBusTopicChanges( _listTopicScratch, this, _mapTopicSubscription );
+        _topicScratchList.clear();
+        _pService->pollBusTopicChanges( _topicScratchList );
+        host.applyServerBusTopicChanges( _topicScratchList, this, _topicSubscriptionMap );
 
-        completeAllByMethod( *_pService, _listCompletionScratch );
+        completeAllByMethod( *_pService, _completionScratchList );
 
-        _listDeliveryScratch.clear();
-        _pService->pollDeliveries( _listDeliveryScratch );
-        for ( const ChatDelivery& delivery : _listDeliveryScratch )
+        _deliveryScratchList.clear();
+        _pService->pollDeliveries( _deliveryScratchList );
+        for ( const ChatDelivery& delivery : _deliveryScratchList )
         {
             BitWriter body;
             if ( ChatProtocol::MessageTypes::write( body, delivery._message ) == false )
                 continue; // write 가 범위 밖 값을 로그에 남겼다
-            for ( const AccountID recipientID : delivery._listRecipientID )
+            for ( const AccountID recipientID : delivery._recipientIDs )
             {
                 (void)host.sendPush( recipientID, ChatMethod::Message::kKind, body ); // 그사이 떠난 계정이면 버린다
             }
@@ -108,9 +108,9 @@ namespace sw
 
     void ChatService::fillReply( ChatHistoryReply& reply, ChatCompletion& completion )
     {
-        reply._listHistory = std::move( completion._listHistory );
-        reply._nextCursor  = std::move( completion._nextCursor );
-        reply._result      = completion._result._result;
+        reply._histories  = std::move( completion._histories );
+        reply._nextCursor = std::move( completion._nextCursor );
+        reply._result     = completion._result._result;
     }
 
     void ChatService::fillReply( ChatResultReply& reply, ChatCompletion& completion )

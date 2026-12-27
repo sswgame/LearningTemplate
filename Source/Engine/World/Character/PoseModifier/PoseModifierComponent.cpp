@@ -98,7 +98,7 @@ namespace sw
             private:
                 GameObjectManager& _manager;
                 uint64             _ownerObjectID; ///< 이 사용자 값의 바디는 보지 않는다(리그를 가진 오브젝트)
-                uint32             _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_listGroundQueryLayer`)
+                uint32             _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_groundQueryLayers`)
                 uint8              _bPlanar : 1;
             };
         };
@@ -153,8 +153,8 @@ namespace sw
             if ( pDef != nullptr )
             {
                 const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
-                const bool   bOwnUnit          = skeletalMeshIndex < _owner._listTableUnit.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
-                                                 _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
+                const bool   bOwnUnit          = skeletalMeshIndex < _owner._tableUnits.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
+                                                 _owner._tableUnits[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
                 if ( bOwnUnit == false )
                     return RigSocketLookup::OtherUnit;
                 // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).
@@ -178,11 +178,11 @@ namespace sw
         , _instance{}
         , _asset{}
         , _ownSockets{}
-        , _listExternal{}
-        , _listUnitBinding{}
-        , _listObjectBinding{}
-        , _listDependency{}
-        , _listTableUnit{}
+        , _externalList{}
+        , _unitBindings{}
+        , _objectBindings{}
+        , _dependencies{}
+        , _tableUnits{}
         , _groundQuery{}
         , _worldFromModel{ float4x4::Identity }
         , _pSocketTable{ nullptr }
@@ -302,31 +302,31 @@ namespace sw
 
     void PoseModifierComponent::setUnitBinding( const SkeletalMeshBinding& binding )
     {
-        SkeletalMeshBinding* const pExisting = VectorUtil::findBy<&SkeletalMeshBinding::_name>( _listUnitBinding, binding._name );
+        SkeletalMeshBinding* const pExisting = VectorUtil::findBy<&SkeletalMeshBinding::_name>( _unitBindings, binding._name );
         if ( pExisting != nullptr )
             *pExisting = binding;
         else
-            _listUnitBinding.push_back( binding );
+            _unitBindings.push_back( binding );
         resolveExternalTargets();
     }
 
     void PoseModifierComponent::linkObject( const hashed_string& objectName, GameObject* pObject )
     {
         const GameObjectHandle handle    = ( pObject != nullptr ) ? pObject->getHandle() : GameObjectHandle{};
-        ObjectBinding*         pExisting = VectorUtil::findBy<&ObjectBinding::_name>( _listObjectBinding, objectName );
+        ObjectBinding*         pExisting = VectorUtil::findBy<&ObjectBinding::_name>( _objectBindings, objectName );
         if ( pExisting != nullptr )
             pExisting->_object = handle;
         else
-            _listObjectBinding.push_back( ObjectBinding{ objectName, handle } );
+            _objectBindings.push_back( ObjectBinding{ objectName, handle } );
         resolveExternalTargets();
     }
 
     void PoseModifierComponent::setTargetPoint( const hashed_string& targetName, const float3& worldPoint, bool bActive )
     {
         const optional<uint32> targetIndex = _instance.findTargetIndex( targetName );
-        if ( targetIndex.has_value() == false || *targetIndex >= _listExternal.size() )
+        if ( targetIndex.has_value() == false || *targetIndex >= _externalList.size() )
             return;
-        ExternalTarget& external = _listExternal[*targetIndex];
+        ExternalTarget& external = _externalList[*targetIndex];
         external._bPointActive   = bActive ? SW_TRUE : SW_FALSE;
         if ( bActive )
             external._point = worldPoint; // 놓는 동안은 마지막 점에서 섞어 나간다
@@ -335,16 +335,16 @@ namespace sw
     float32 PoseModifierComponent::getTargetPointWeight( const hashed_string& targetName ) const
     {
         const optional<uint32> targetIndex = _instance.findTargetIndex( targetName );
-        return targetIndex.has_value() && *targetIndex < _listExternal.size() ? _listExternal[*targetIndex]._pointWeight : 0.0f;
+        return targetIndex.has_value() && *targetIndex < _externalList.size() ? _externalList[*targetIndex]._pointWeight : 0.0f;
     }
 
-    void PoseModifierComponent::setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& listUnitByIndex )
+    void PoseModifierComponent::setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& unitsByIndex )
     {
         _pSocketTable = pTable;
-        _listTableUnit.clear();
-        for ( SkeletalMeshComponent* pSkeletalMesh : listUnitByIndex )
+        _tableUnits.clear();
+        for ( SkeletalMeshComponent* pSkeletalMesh : unitsByIndex )
         {
-            _listTableUnit.push_back( TComponentHandle<SkeletalMeshComponent>{ pSkeletalMesh } );
+            _tableUnits.push_back( TComponentHandle<SkeletalMeshComponent>{ pSkeletalMesh } );
         }
         linkRig();
     }
@@ -363,12 +363,12 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr && pManager != nullptr )
         {
-            for ( const TComponentHandle<SkeletalMeshComponent> handle : _listDependency )
+            for ( const TComponentHandle<SkeletalMeshComponent> handle : _dependencies )
             {
                 _phaseTaskLink.findSkeletalMesh()->removeAnimationDependency( pManager->resolveComponent( handle ) );
             }
         }
-        _listDependency.clear();
+        _dependencies.clear();
     }
 
     void PoseModifierComponent::linkRig()
@@ -378,7 +378,7 @@ namespace sw
             return;
         releaseDependencies();
         _instance.shutdown();
-        _listExternal.clear();
+        _externalList.clear();
         _boneRequirement.reset();
         _boundContentID.reset();
         GameObject&                              owner         = getOwner();
@@ -414,19 +414,19 @@ namespace sw
         loadSharedColliders();
         resolveExternalTargets();
         // 리그가 읽고 쓰는 본(대상 · 노드 사슬 · 바깥 대상의 공간 본)은 본 LOD 가 빼지 않는다 — 빠지면 IK 대상이 레퍼런스 포즈로 굳는다.
-        vector<uint32> listBone;
-        _instance.collectBoundBones( listBone );
-        for ( const ExternalTarget& external : _listExternal )
+        vector<uint32> bones;
+        _instance.collectBoundBones( bones );
+        for ( const ExternalTarget& external : _externalList )
         {
             if ( external._spaceBone.has_value() )
-                listBone.push_back( *external._spaceBone );
+                bones.push_back( *external._spaceBone );
         }
-        vector<hashed_string> listBoneName;
-        for ( const uint32 bone : listBone )
+        vector<hashed_string> boneNames;
+        for ( const uint32 bone : bones )
         {
-            listBoneName.push_back( _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBone( bone )._name );
+            boneNames.push_back( _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBone( bone )._name );
         }
-        _boneRequirement = _phaseTaskLink.findSkeletalMesh()->requireBones( std::move( listBoneName ) );
+        _boneRequirement = _phaseTaskLink.findSkeletalMesh()->requireBones( std::move( boneNames ) );
         _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
@@ -440,7 +440,7 @@ namespace sw
 
     const PoseModifierComponent::SkeletalMeshBinding* PoseModifierComponent::findUnitBinding( const hashed_string& skeletalMeshName ) const
     {
-        return VectorUtil::findBy<&SkeletalMeshBinding::_name>( _listUnitBinding, skeletalMeshName );
+        return VectorUtil::findBy<&SkeletalMeshBinding::_name>( _unitBindings, skeletalMeshName );
     }
 
     SkeletalMeshComponent* PoseModifierComponent::findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const
@@ -457,9 +457,9 @@ namespace sw
             return pManager->resolveComponent( pBinding->_skeletalMesh ); // 강체 연결이면 비어 있다
         }
         // 이름으로 찾는다. 자식(장비 부품)부터 찾고, 없으면 매니저 전체에서 찾는다.
-        vector<GameObject*> listChild;
-        owner.getChildren( listChild );
-        GameObject* pFound = VectorUtil::findBy<&GameObject::getName>( listChild, skeletalMeshName );
+        vector<GameObject*> children;
+        owner.getChildren( children );
+        GameObject* pFound = VectorUtil::findBy<&GameObject::getName>( children, skeletalMeshName );
         if ( pFound == nullptr )
             pFound = pManager->findGameObjectByName( skeletalMeshName );
         return ( pFound != nullptr ) ? pFound->getComponent<SkeletalMeshComponent>() : nullptr;
@@ -470,7 +470,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return nullptr;
-        const ObjectBinding* pBinding = VectorUtil::findBy<&ObjectBinding::_name>( _listObjectBinding, objectName );
+        const ObjectBinding* pBinding = VectorUtil::findBy<&ObjectBinding::_name>( _objectBindings, objectName );
         if ( pBinding != nullptr )
             return pManager->resolveGameObject( pBinding->_object );
         return pManager->findGameObjectByName( objectName );
@@ -482,21 +482,21 @@ namespace sw
         if ( pManager == nullptr || pUpstream == nullptr )
             return false;
         // 위 유닛에서 의존을 따라 올라가다 내 유닛을 만나면 고리다.
-        vector<const SkeletalMeshComponent*> listPending{ pUpstream };
-        vector<const SkeletalMeshComponent*> listVisited;
-        while ( listPending.empty() == false )
+        vector<const SkeletalMeshComponent*> pendingList{ pUpstream };
+        vector<const SkeletalMeshComponent*> visitedList;
+        while ( pendingList.empty() == false )
         {
-            const SkeletalMeshComponent* pCurrent = listPending.back();
-            listPending.pop_back();
+            const SkeletalMeshComponent* pCurrent = pendingList.back();
+            pendingList.pop_back();
             if ( pCurrent == _phaseTaskLink.findSkeletalMesh() )
                 return true;
-            if ( VectorUtil::addUnique( listVisited, pCurrent ) == false )
+            if ( VectorUtil::addUnique( visitedList, pCurrent ) == false )
                 continue;
             for ( const TComponentHandle<SkeletalMeshComponent> handle : pCurrent->getAnimationDependencies() )
             {
                 const SkeletalMeshComponent* pNext = pManager->resolveComponent( handle );
                 if ( pNext != nullptr )
-                    listPending.push_back( pNext );
+                    pendingList.push_back( pNext );
             }
         }
         return false;
@@ -551,8 +551,8 @@ namespace sw
             float4x4         local{};
             const SocketDef* pDef              = PoseModifierComponentInternal::findTableSocket( *_pSocketTable, def._socket, socketID, local );
             const uint32     skeletalMeshIndex = ( pDef != nullptr ) ? _pSocketTable->getSocketUnit( socketID ) : MathUtil::kMaxUInt32;
-            if ( skeletalMeshIndex < _listTableUnit.size() && pManager != nullptr )
-                pTargetUnit = pManager->resolveComponent( _listTableUnit[skeletalMeshIndex] );
+            if ( skeletalMeshIndex < _tableUnits.size() && pManager != nullptr )
+                pTargetUnit = pManager->resolveComponent( _tableUnits[skeletalMeshIndex] );
             if ( pDef != nullptr )
             {
                 boneName    = pDef->_parent;
@@ -575,7 +575,7 @@ namespace sw
         if ( _instance.isInitialized() == false || _phaseTaskLink.findSkeletalMesh() == nullptr )
             return;
         const string_view label = _rigPath.empty() ? string_view{ "(runtime rig)" } : string_view{ _rigPath };
-        _listExternal.assign( _instance.getTargetCount(), ExternalTarget{} );
+        _externalList.assign( _instance.getTargetCount(), ExternalTarget{} );
         for ( uint32 targetIndex = 0; targetIndex < _instance.getTargetCount(); ++targetIndex )
         {
             if ( _instance.isTargetExternal( targetIndex ) == false )
@@ -583,7 +583,7 @@ namespace sw
             // 지난 연결의 값을 비운다 — 연결이 풀린 대상(무기를 내려놓음)은 프레임 준비가 값을 넣지 않으므로 옛 값이 남는다.
             _instance.setExternalTarget( targetIndex, RigTargetValue{} );
             const RigTargetDef& def      = _instance.getTargetDef( targetIndex );
-            ExternalTarget&     external = _listExternal[targetIndex];
+            ExternalTarget&     external = _externalList[targetIndex];
             external._socketLocal        = def._offset;
             if ( def._space.empty() == false )
             {
@@ -655,7 +655,7 @@ namespace sw
                 continue;
             }
             _phaseTaskLink.findSkeletalMesh()->addAnimationDependency( pTargetUnit );
-            _listDependency.push_back( TComponentHandle<SkeletalMeshComponent>{ pTargetUnit } );
+            _dependencies.push_back( TComponentHandle<SkeletalMeshComponent>{ pTargetUnit } );
             external._bLive  = SW_TRUE;
             external._bBound = SW_TRUE;
         }
@@ -663,7 +663,7 @@ namespace sw
 
     void PoseModifierComponent::loadSharedColliders()
     {
-        vector<RigSpringCollider> listCollider;
+        vector<RigSpringCollider> colliders;
         // 물리 에셋은 래그돌과 같은 공유 캐시의 한 벌이다(사본을 읽지 않는다).
         const bool                           bWanted = _physicsAssetPath.empty() == false && _phaseTaskLink.findSkeletalMesh() != nullptr;
         const shared_ptr<const PhysicsAsset> pAsset  = bWanted ? SharedAssetCache<PhysicsAsset>::acquire( _physicsAssetPath ).snapshot() : nullptr;
@@ -671,7 +671,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PoseModifier.PhysicsAssetCouldNot", "Physics asset '%#' could not be loaded for spring colliders", _physicsAssetPath.c_str() );
         if ( pAsset != nullptr )
         {
-            for ( const PhysicsAssetBodyDef& body : pAsset->_listBody )
+            for ( const PhysicsAssetBodyDef& body : pAsset->_bodyList )
             {
                 // 물리 에셋을 이 유닛의 스켈레톤과 다른 것과 짝지었다 — 그 바디만 알리고 뺀다.
                 const optional<uint32> bone = _phaseTaskLink.findSkeletalMesh()->getSkeleton().findBoneIndex( body._bone );
@@ -680,7 +680,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PoseModifier.SpringColliderBoneUnknown", "Physics asset '%#': body bone '%#' is not in the skeleton - its spring colliders are skipped", _physicsAssetPath.c_str(), body._bone.c_str() );
                     continue;
                 }
-                for ( const PhysicsShapeDesc3D& shape : body._listShape )
+                for ( const PhysicsShapeDesc3D& shape : body._shapeList )
                 {
                     RigSpringCollider collider{};
                     collider._bone   = *bone;
@@ -701,11 +701,11 @@ namespace sw
                     {
                         continue; // 상자, 볼록, 메시는 스프링 충돌체가 아니다.
                     }
-                    listCollider.push_back( collider );
+                    colliders.push_back( collider );
                 }
             }
         }
-        _instance.setSharedColliders( listCollider );
+        _instance.setSharedColliders( colliders );
     }
 
     void PoseModifierComponent::prepareFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
@@ -723,12 +723,12 @@ namespace sw
         _pFrameAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         _worldFromModel = skeletalMesh.getWorldMatrix();
         // 바깥 대상이 없는 리그(대부분)는 아래 반복이 역행렬을 읽지 않으므로 풀지 않는다.
-        const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
+        const float4x4           modelFromWorld = _externalList.empty() ? float4x4::Identity : _worldFromModel.inverse();
         const GameObjectManager* pManager       = findManager();
-        const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
+        const vector<float4x4>&  ownModels      = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _externalList.size() ); ++targetIndex )
         {
-            ExternalTarget& external = _listExternal[targetIndex];
+            ExternalTarget& external = _externalList[targetIndex];
             if ( external._bHostPoint == SW_TRUE )
             {
                 const float32 blendSpeed = _instance.getTargetDef( targetIndex )._trace._blendSpeed;
@@ -778,10 +778,10 @@ namespace sw
             RigTargetValue value{};
             value._bValid = SW_TRUE;
             value._pose   = PoseModifierComponentInternal::decomposeRigid( targetInModel );
-            if ( external._spaceBone.has_value() && *external._spaceBone < listOwnModel.size() )
+            if ( external._spaceBone.has_value() && *external._spaceBone < ownModels.size() )
             {
                 // 지난 프레임의 그 본 기준으로 바꿔 두면 평가할 때 이번 프레임의 그 본에 다시 적용된다.
-                value._pose         = PoseModifierComponentInternal::decomposeRigid( listOwnModel[*external._spaceBone] ).makeRelative( value._pose );
+                value._pose         = PoseModifierComponentInternal::decomposeRigid( ownModels[*external._spaceBone] ).makeRelative( value._pose );
                 value._relativeBone = external._spaceBone;
             }
             _instance.setExternalTarget( targetIndex, value );
@@ -816,9 +816,9 @@ namespace sw
 
     float4x4 PoseModifierComponent::ExternalTarget::computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const
     {
-        const vector<float4x4>& listModel = unit.getModelSpaceTransforms();
-        const bool              bHasBone  = _skeletalMeshBone.has_value() && *_skeletalMeshBone < listModel.size();
-        const float4x4          boneModel = bHasBone ? listModel[*_skeletalMeshBone] : float4x4::Identity;
+        const vector<float4x4>& models    = unit.getModelSpaceTransforms();
+        const bool              bHasBone  = _skeletalMeshBone.has_value() && *_skeletalMeshBone < models.size();
+        const float4x4          boneModel = bHasBone ? models[*_skeletalMeshBone] : float4x4::Identity;
         return _socketLocal.toMatrix() * boneModel * _skeletalMeshToModel;
     }
 
@@ -828,9 +828,9 @@ namespace sw
         if ( _bRigEnabled == SW_FALSE || _instance.isInitialized() == false )
             return;
         // 의존을 등록한 유닛은 이 유닛보다 먼저 모든 단계를 마쳤다(최종 포즈). 그 본을 읽어 대상 값을 채운다(워커에서 하며, 그 유닛은 읽기만 한다).
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _externalList.size() ); ++targetIndex )
         {
-            const ExternalTarget&        external    = _listExternal[targetIndex];
+            const ExternalTarget&        external    = _externalList[targetIndex];
             const SkeletalMeshComponent* pTargetUnit = external._pFrameUnit;
             if ( external._bLive == SW_FALSE || pTargetUnit == nullptr )
                 continue;

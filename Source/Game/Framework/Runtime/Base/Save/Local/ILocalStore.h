@@ -67,9 +67,9 @@ namespace sw
     /** @brief 끝난 요청 하나입니다. */
     struct LocalStoreCompletion
     {
-        vector<uint8>          _bytes{};         ///< Read 에서 봉투를 연 본문
-        vector<LocalSlotEntry> _listSlotEntry{}; ///< List 결과. 이름순
-        string                 _slot{};          ///< Read, Write, Erase 의 슬롯이거나 List 의 그룹 접두
+        vector<uint8>          _bytes{};       ///< Read 에서 봉투를 연 본문
+        vector<LocalSlotEntry> _slotEntries{}; ///< List 결과. 이름순
+        string                 _slot{};        ///< Read, Write, Erase 의 슬롯이거나 List 의 그룹 접두
         uint64                 _requestID{ 0 };
         uint32                 _formatVersion{ 0 }; ///< Read 에서 쓸 때의 버전
         LocalStoreResult       _result{ LocalStoreResult::Ok };
@@ -120,7 +120,7 @@ namespace sw
         uint64 submitErase( string_view slot );
         /** @brief 그룹 접두(`save/`)로 나열합니다. 빈 문자열이면 모두 나열합니다. */
         uint64        submitList( string_view groupPrefix );
-        virtual int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;
+        virtual int32 pollCompletions( vector<LocalStoreCompletion>& outCompletions ) = 0;
         /** @brief 맡겼지만 `pollCompletions` 로 아직 거두지 않은 요청 수입니다(끝났어도 거두기 전에는 센다). 0 인데 답을 못 받은 요청은 잃은 것이다(`LocalPlatformServices::readSlot`). */
         virtual int32 getPendingCount() const = 0;
         /**

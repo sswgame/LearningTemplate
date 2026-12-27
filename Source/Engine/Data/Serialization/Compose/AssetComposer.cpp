@@ -85,13 +85,13 @@ namespace sw
             /** @brief 원소 하나의 조건을 푼 결과입니다. */
             struct Decision
             {
-                vector<pair<string, string>> _listOverride; ///< 참인 조건이 바꾼 (속성 이름, 값). 나중 조건이 이긴다
-                vector<XMLNode>              _listKept;     ///< 남긴 조건 원소(적힌 차례)
+                vector<pair<string, string>> _overrides;    ///< 참인 조건이 바꾼 (속성 이름, 값). 나중 조건이 이긴다
+                vector<XMLNode>              _keptList;     ///< 남긴 조건 원소(적힌 차례)
                 uint8                        _bRemoved : 1; ///< 참인 조건이 원소를 뺐다
 
                 Decision()
-                    : _listOverride{}
-                    , _listKept{}
+                    : _overrides{}
+                    , _keptList{}
                     , _bRemoved{ SW_FALSE }
                 {
                 }
@@ -99,17 +99,17 @@ namespace sw
 
             static void setOverride( Decision& inoutDecision, const utf8* pName, const utf8* pValue )
             {
-                pair<string, string>* pFound = VectorUtil::findIf( inoutDecision._listOverride, [pName]( const pair<string, string>& entry )
+                pair<string, string>* pFound = VectorUtil::findIf( inoutDecision._overrides, [pName]( const pair<string, string>& entry )
                 { return entry.first == pName; } );
                 if ( pFound != nullptr )
                     pFound->second = pValue;
                 else
-                    inoutDecision._listOverride.emplace_back( pName, pValue );
+                    inoutDecision._overrides.emplace_back( pName, pValue );
             }
 
             /** @brief @p element 의 조건 원소를 차례로 풉니다. 틀린 조건 원소는 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool tryResolveElementConditions( const XMLNode& element, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, Decision& outDecision, bool& bInOutChanged,
-                                                                   vector<string>& inoutListLoadTag )
+                                                                   vector<string>& inoutLoadTags )
             {
                 bool bKeepRest = false; // 이 원소에서 남긴 조건 뒤의 조건은 차례를 지키려 함께 남긴다
                 for ( const XMLNode when : element.children( DataInheritance::kWhenElement ) )
@@ -144,15 +144,15 @@ namespace sw
                         SW_LOG_ERROR_ID( "AssetCondition.DoesNothing", "'%#': <%#> in <%#> neither sets a value nor removes the element", id, DataInheritance::kWhenElement, element.getName() );
                         return false;
                     }
-                    for ( const string& tag : test._listLoadTag )
+                    for ( const string& tag : test._loadTags )
                     {
-                        VectorUtil::addUnique( inoutListLoadTag, tag );
+                        VectorUtil::addUnique( inoutLoadTags, tag );
                     }
                     const bool bKeep = resolvedTiming == AssetTagTiming::Cook && ( bKeepRest || test._timing == AssetTagTiming::Load );
                     if ( bKeep )
                     {
                         bKeepRest = true;
-                        outDecision._listKept.push_back( when );
+                        outDecision._keptList.push_back( when );
                         continue;
                     }
                     bInOutChanged = true; // 푼 조건 원소는 결과에서 빠진다
@@ -171,19 +171,19 @@ namespace sw
 
             /** @brief @p sourceNode 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p outValue 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
             [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& outValue, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
-                                                     bool& bInOutChanged, vector<string>& inoutListLoadTag )
+                                                     bool& bInOutChanged, vector<string>& inoutLoadTags )
             {
                 for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
-                for ( const pair<string, string>& entry : decision._listOverride )
+                for ( const pair<string, string>& entry : decision._overrides )
                 {
                     outValue.setAttribute( entry.first.c_str(), string_view( entry.second ) );
                 }
                 if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
                     outValue.setValue( sourceNode.getText() );
-                for ( const XMLNode& kept : decision._listKept )
+                for ( const XMLNode& kept : decision._keptList )
                 {
                     (void)outValue.appendClone( kept );
                 }
@@ -192,11 +192,11 @@ namespace sw
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
                     Decision childDecision;
-                    if ( tryResolveElementConditions( child, id, resolvedTiming, tags, childDecision, bInOutChanged, inoutListLoadTag ) == false )
+                    if ( tryResolveElementConditions( child, id, resolvedTiming, tags, childDecision, bInOutChanged, inoutLoadTags ) == false )
                         return false;
                     if ( childDecision._bRemoved == SW_TRUE )
                         continue;
-                    if ( writeResolved( child, childDecision, outValue.appendChild( child.getName() ), id, resolvedTiming, tags, bInOutChanged, inoutListLoadTag ) == false )
+                    if ( writeResolved( child, childDecision, outValue.appendChild( child.getName() ), id, resolvedTiming, tags, bInOutChanged, inoutLoadTags ) == false )
                         return false;
                 }
                 return true;
@@ -222,14 +222,14 @@ namespace sw
             };
 
             /** @brief @p element 의 조건을 지금 태그로 풀어 적힌 차례로 모읍니다. 틀린 조건은 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readWhenElements( const XMLNode& element, string_view id, const AssetTagSet& tags, vector<When>& outListWhen )
+            [[nodiscard]] static bool readWhenElements( const XMLNode& element, string_view id, const AssetTagSet& tags, vector<When>& outWhenList )
             {
                 for ( const XMLNode node : element.children( DataInheritance::kWhenElement ) )
                 {
                     AssetTagTest test;
                     if ( AssetWhenInternal::readTest( node, element, id, test ) == false )
                         return false;
-                    When& when    = outListWhen.emplace_back();
+                    When& when    = outWhenList.emplace_back();
                     when._node    = node;
                     when._bTrue   = test.evaluate( tags ) ? SW_TRUE : SW_FALSE;
                     when._bRemove = node.getAttributeText( DataInheritance::kOpAttribute ) == DataInheritance::kOpRemove ? SW_TRUE : SW_FALSE;
@@ -238,11 +238,11 @@ namespace sw
             }
 
             /** @brief 칸 @p name 을 정한 조건(참인 것 중 마지막)의 차례입니다. 없으면 비어 있습니다. */
-            [[nodiscard]] static optional<uint32> findWinner( const vector<When>& listWhen, string_view name )
+            [[nodiscard]] static optional<uint32> findWinner( const vector<When>& whenList, string_view name )
             {
-                for ( size_t index = listWhen.size(); index > 0; --index )
+                for ( size_t index = whenList.size(); index > 0; --index )
                 {
-                    const When& when = listWhen[index - 1];
+                    const When& when = whenList[index - 1];
                     if ( when._bTrue == SW_TRUE && when._node.findAttribute( string( name ).c_str() ) != nullptr )
                         return static_cast<uint32>( index - 1 );
                 }
@@ -293,9 +293,9 @@ namespace sw
             };
 
             /** @brief 원본 자식을 사본 자식과 짝짓습니다. 같은 이름 안에서 같은 값의 속성이 가장 많은 것이 짝이고, 그 이름이 양쪽에 하나뿐이면 값이 모두 달라도 짝이다. */
-            [[nodiscard]] static bool pairChildren( const vector<XMLNode>& listTarget, vector<SourceChild>& inoutListSource, string_view id )
+            [[nodiscard]] static bool pairChildren( const vector<XMLNode>& targets, vector<SourceChild>& inoutSources, string_view id )
             {
-                vector<uint8> listUsed( listTarget.size(), SW_FALSE );
+                vector<uint8> usedList( targets.size(), SW_FALSE );
                 const auto    countNamed = []( auto&& getNode, size_t count, string_view name )
                 {
                     uint32 total = 0;
@@ -305,11 +305,11 @@ namespace sw
                     }
                     return total;
                 };
-                const auto getTarget = [&listTarget]( size_t index ) -> const XMLNode&
-                { return listTarget[index]; };
-                const auto getSource = [&inoutListSource]( size_t index ) -> const XMLNode&
-                { return inoutListSource[index]._node; };
-                for ( SourceChild& source : inoutListSource )
+                const auto getTarget = [&targets]( size_t index ) -> const XMLNode&
+                { return targets[index]; };
+                const auto getSource = [&inoutSources]( size_t index ) -> const XMLNode&
+                { return inoutSources[index]._node; };
+                for ( SourceChild& source : inoutSources )
                 {
                     if ( source._bRemoved == SW_TRUE )
                         continue;
@@ -317,13 +317,13 @@ namespace sw
                     int32             bestIndex = constant::invalid_index::kInt32;
                     uint32            bestScore = 0;
                     uint8             bTied     = SW_FALSE;
-                    const bool        bOnlyPair = countNamed( getTarget, listTarget.size(), name ) == 1u && countNamed( getSource, inoutListSource.size(), name ) == 1u;
+                    const bool        bOnlyPair = countNamed( getTarget, targets.size(), name ) == 1u && countNamed( getSource, inoutSources.size(), name ) == 1u;
                     const bool        bNoValues = source._node.getFirstAttribute().isValid() == false;
-                    for ( size_t index = 0; index < listTarget.size(); ++index )
+                    for ( size_t index = 0; index < targets.size(); ++index )
                     {
-                        if ( listUsed[index] == SW_TRUE || string_view( listTarget[index].getName() ) != name )
+                        if ( usedList[index] == SW_TRUE || string_view( targets[index].getName() ) != name )
                             continue;
-                        const uint32 score           = countSameAttributes( source._node, listTarget[index] );
+                        const uint32 score           = countSameAttributes( source._node, targets[index] );
                         const bool   bFirstCandidate = score > 0u || bOnlyPair || bNoValues;
                         if ( bestIndex < 0 ? bFirstCandidate : score > bestScore )
                         {
@@ -345,14 +345,14 @@ namespace sw
                     if ( bestIndex >= 0 )
                     {
                         source._targetIndex                        = bestIndex;
-                        listUsed[static_cast<size_t>( bestIndex )] = SW_TRUE;
+                        usedList[static_cast<size_t>( bestIndex )] = SW_TRUE;
                     }
                 }
                 return true;
             }
 
             /** @brief 짝이 없는 조건 든 원본 원소를 남기는가입니다. 목록 원소(같은 이름이 또 있거나 `item` · `_list…` 아래)는 지운 것이고, 차이 저장은 부모와 같아 빠진 것일 수 있다. */
-            [[nodiscard]] static bool shouldKeepUnpaired( const XMLNode& source, const XMLNode& sourceParent, const vector<XMLNode>& listTarget, bool bDelta )
+            [[nodiscard]] static bool shouldKeepUnpaired( const XMLNode& source, const XMLNode& sourceParent, const vector<XMLNode>& targets, bool bDelta )
             {
                 if ( hasConditions( source ) == false )
                     return false;
@@ -361,7 +361,7 @@ namespace sw
                 const string_view name           = source.getName();
                 const string_view parentName     = sourceParent.getName();
                 const uint32      sameNamed      = sourceParent.children( source.getName() ).count();
-                const bool        bTargetHasSame = ContainerUtil::containsIf( listTarget, [name]( const XMLNode& target )
+                const bool        bTargetHasSame = ContainerUtil::containsIf( targets, [name]( const XMLNode& target )
                 { return string_view( target.getName() ) == name; } );
                 return sameNamed <= 1u && bTargetHasSame == false && StringUtil::startsWith( parentName, "_list" ) == false;
             }
@@ -370,29 +370,29 @@ namespace sw
              * @brief 사본 자식마다 칸을 빼지 않은 글의 짝을 찾습니다. 뺀 글은 칸 · 원소를 빼기만 하므로 사본 자식은 빼지 않은 자식의 부분 열이다 —
              *        차례대로 이름이 같고 사본의 칸이 모두 같은 값으로 든 첫 원소가 짝이다. 짝이 없으면 무효 노드입니다(그 아래는 빠진 칸을 "그대로" 로 본다).
              */
-            static void pairCompleteChildren( const vector<XMLNode>& listTarget, const XMLNode& complete, vector<XMLNode>& outListComplete )
+            static void pairCompleteChildren( const vector<XMLNode>& targets, const XMLNode& complete, vector<XMLNode>& outCompleteList )
             {
-                outListComplete.assign( listTarget.size(), XMLNode{} );
+                outCompleteList.assign( targets.size(), XMLNode{} );
                 if ( complete.isValid() == false )
                     return;
                 XMLNode candidate = complete.findChild();
-                for ( size_t index = 0; index < listTarget.size(); ++index )
+                for ( size_t index = 0; index < targets.size(); ++index )
                 {
                     for ( ; candidate.isValid(); candidate = candidate.findNextSibling() )
                     {
-                        if ( candidate.isElement() == false || string_view( candidate.getName() ) != string_view( listTarget[index].getName() ) )
+                        if ( candidate.isElement() == false || string_view( candidate.getName() ) != string_view( targets[index].getName() ) )
                             continue;
                         uint32 attributeCount = 0;
-                        for ( XMLAttribute attribute = listTarget[index].getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                        for ( XMLAttribute attribute = targets[index].getFirstAttribute(); attribute; attribute = attribute.getNext() )
                         {
                             ++attributeCount;
                         }
-                        if ( countSameAttributes( listTarget[index], candidate ) == attributeCount )
+                        if ( countSameAttributes( targets[index], candidate ) == attributeCount )
                             break;
                     }
                     if ( candidate.isValid() == false )
                         return; // 남은 사본 자식은 짝이 없다
-                    outListComplete[index] = candidate;
+                    outCompleteList[index] = candidate;
                     candidate              = candidate.findNextSibling();
                 }
             }
@@ -400,29 +400,29 @@ namespace sw
             /** @brief 원본 @p source 의 조건을 사본 @p target 에 되돌려 @p outValue 에 씁니다. @p complete 는 사본의 칸을 빼지 않은 짝입니다(없으면 무효 노드). */
             [[nodiscard]] static bool writeRestored( const XMLNode& source, const XMLNode& target, const XMLNode& complete, const XMLNode& outValue, string_view id, const AssetTagSet& tags, bool bDelta )
             {
-                vector<When> listWhen;
-                if ( readWhenElements( source, id, tags, listWhen ) == false )
+                vector<When> whenList;
+                if ( readWhenElements( source, id, tags, whenList ) == false )
                     return false;
                 // 1. 칸: 참인 조건이 정한 칸은 원본의 값으로 되돌린다.
                 for ( XMLAttribute attribute = target.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    if ( findWinner( listWhen, attribute.getName() ).has_value() == false )
+                    if ( findWinner( whenList, attribute.getName() ).has_value() == false )
                         outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    if ( findWinner( listWhen, attribute.getName() ).has_value() )
+                    if ( findWinner( whenList, attribute.getName() ).has_value() )
                         outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 if ( StringUtil::isNullOrEmpty( target.getText() ) == false )
                     outValue.setValue( target.getText() );
                 // 2. 조건: 그대로 남기되, 참인 조건이 정한 칸을 편집했으면 그 값이 조건의 값이다.
-                for ( size_t index = 0; index < listWhen.size(); ++index )
+                for ( size_t index = 0; index < whenList.size(); ++index )
                 {
-                    const XMLNode clone = outValue.appendClone( listWhen[index]._node );
-                    for ( XMLAttribute attribute = listWhen[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                    const XMLNode clone = outValue.appendClone( whenList[index]._node );
+                    for ( XMLAttribute attribute = whenList[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( AssetWhenInternal::isConditionAttribute( attribute ) || findWinner( listWhen, attribute.getName() ) != static_cast<uint32>( index ) )
+                        if ( AssetWhenInternal::isConditionAttribute( attribute ) || findWinner( whenList, attribute.getName() ) != static_cast<uint32>( index ) )
                             continue;
                         // 사본이 칸을 뺐으면(기본값 · 부모와 같다) 빼지 않은 글의 값이 편집한 값이다 — 기본값으로 되돌린 편집도 조건에 든다.
                         const utf8* pEdited = target.findAttribute( attribute.getName() );
@@ -433,62 +433,62 @@ namespace sw
                     }
                 }
                 // 3. 자식: 사본의 차례를 따르고, 사본에 없는 원본 원소는 원본에서 앞선 짝 뒤에 둔다.
-                vector<XMLNode> listTarget;
+                vector<XMLNode> targets;
                 for ( const XMLNode child : target.children() )
                 {
                     if ( child.isElement() )
-                        listTarget.push_back( child );
+                        targets.push_back( child );
                 }
-                vector<SourceChild> listSource;
+                vector<SourceChild> sources;
                 for ( const XMLNode child : source.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
-                    vector<When> listChildWhen;
-                    if ( readWhenElements( child, id, tags, listChildWhen ) == false )
+                    vector<When> childWhenList;
+                    if ( readWhenElements( child, id, tags, childWhenList ) == false )
                         return false;
-                    SourceChild& entry = listSource.emplace_back();
+                    SourceChild& entry = sources.emplace_back();
                     entry._node        = child;
-                    entry._bRemoved    = ContainerUtil::containsIf( listChildWhen, []( const When& when )
+                    entry._bRemoved    = ContainerUtil::containsIf( childWhenList, []( const When& when )
                     { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
                                            ? SW_TRUE
                                            : SW_FALSE;
                 }
-                if ( pairChildren( listTarget, listSource, id ) == false )
+                if ( pairChildren( targets, sources, id ) == false )
                     return false;
-                vector<XMLNode> listComplete;
-                pairCompleteChildren( listTarget, complete, listComplete );
+                vector<XMLNode> completeList;
+                pairCompleteChildren( targets, complete, completeList );
                 const auto writeUnpairedBefore = [&]( size_t endIndex )
                 {
                     for ( size_t index = 0; index < endIndex; ++index )
                     {
-                        SourceChild& entry = listSource[index];
+                        SourceChild& entry = sources[index];
                         if ( entry._bWritten == SW_TRUE || entry._targetIndex >= 0 )
                             continue;
                         entry._bWritten = SW_TRUE;
-                        if ( entry._bRemoved == SW_TRUE || shouldKeepUnpaired( entry._node, source, listTarget, bDelta ) )
+                        if ( entry._bRemoved == SW_TRUE || shouldKeepUnpaired( entry._node, source, targets, bDelta ) )
                             (void)outValue.appendClone( entry._node );
                     }
                 };
-                for ( size_t targetIndex = 0; targetIndex < listTarget.size(); ++targetIndex )
+                for ( size_t targetIndex = 0; targetIndex < targets.size(); ++targetIndex )
                 {
-                    const XMLNode& child       = listTarget[targetIndex];
-                    size_t         sourceIndex = listSource.size();
-                    for ( size_t index = 0; index < listSource.size(); ++index )
+                    const XMLNode& child       = targets[targetIndex];
+                    size_t         sourceIndex = sources.size();
+                    for ( size_t index = 0; index < sources.size(); ++index )
                     {
-                        if ( listSource[index]._targetIndex == static_cast<int32>( targetIndex ) )
+                        if ( sources[index]._targetIndex == static_cast<int32>( targetIndex ) )
                             sourceIndex = index;
                     }
-                    if ( sourceIndex == listSource.size() )
+                    if ( sourceIndex == sources.size() )
                     {
                         (void)outValue.appendClone( child ); // 편집이 더한 원소
                         continue;
                     }
                     writeUnpairedBefore( sourceIndex );
-                    if ( writeRestored( listSource[sourceIndex]._node, child, listComplete[targetIndex], outValue.appendChild( child.getName() ), id, tags, bDelta ) == false )
+                    if ( writeRestored( sources[sourceIndex]._node, child, completeList[targetIndex], outValue.appendChild( child.getName() ), id, tags, bDelta ) == false )
                         return false;
                 }
-                writeUnpairedBefore( listSource.size() );
+                writeUnpairedBefore( sources.size() );
                 return true;
             }
         };
@@ -698,7 +698,7 @@ namespace sw
              * @brief 덮어쓰기 층 단계입니다. 층마다 `<뿌리>/<id>` 가 있으면 그 파일의 조건을 풀고 지금까지 합친 글을 부모로 얹습니다.
              * @return 층 파일의 부모(`_base`)가 없거나 그 에셋이 아니거나, 합치지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& bOutLayered, vector<string>& inoutListLoadTag )
+            [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& bOutLayered, vector<string>& inoutLoadTags )
             {
                 const string_view assetID = context._assetID.view();
                 for ( const string& root : engine::getSubsystem<AssetComposition>().getLayers() )
@@ -715,7 +715,7 @@ namespace sw
                     // 층의 조건은 층의 차이에 얹는다 — 거짓이면 그 차이를 얹지 않는다.
                     string resolvedText;
                     bool   bResolved = false;
-                    if ( AssetComposer::resolveConditions( layerText, layerID.view(), AssetTagTiming::Load, tags, resolvedText, bResolved, inoutListLoadTag ) == false )
+                    if ( AssetComposer::resolveConditions( layerText, layerID.view(), AssetTagTiming::Load, tags, resolvedText, bResolved, inoutLoadTags ) == false )
                         return false;
                     if ( AssetComposer::mergeLayer( bResolved ? string_view( resolvedText ) : string_view( layerText ), layerID.view(), context, assetID, inoutText ) == false )
                         return false;
@@ -805,10 +805,10 @@ namespace sw
         // 2. 조건 — 팩 쿠킹은 쿠킹 축만 풀고, 읽기는 모두 푼다(쿠킹 축 값은 런타임도 같다).
         const bool        bCook = context._parentRule == AssetComposeContext::ParentRule::RootName;
         const AssetTagSet tags  = context._pTagOverride != nullptr ? engine::getSubsystem<AssetTags>().captureWith( *context._pTagOverride ) : engine::getSubsystem<AssetTags>().capture();
-        vector<string>    listLoadTag;
+        vector<string>    loadTags;
         string            conditionText;
         bool              bConditions = false;
-        if ( resolveConditions( bText ? string_view( current ) : text, id, bCook ? AssetTagTiming::Cook : AssetTagTiming::Load, tags, conditionText, bConditions, listLoadTag ) == false )
+        if ( resolveConditions( bText ? string_view( current ) : text, id, bCook ? AssetTagTiming::Cook : AssetTagTiming::Load, tags, conditionText, bConditions, loadTags ) == false )
             return false;
         if ( bConditions )
         {
@@ -822,15 +822,15 @@ namespace sw
         {
             if ( bText == false )
                 current = string{ text };
-            if ( AssetComposerInternal::composeLayers( context, tags, current, bLayered, listLoadTag ) == false )
+            if ( AssetComposerInternal::composeLayers( context, tags, current, bLayered, loadTags ) == false )
                 return false;
             bText = bText || bLayered;
             // 바꿔 끼운 태그로 합친 것은 합성 기록에 적지 않는다 — 기록 · 접속 대조는 엔진 태그로 읽은 결과다(같은 id 의 엔진 합성을 덮지 않게).
             // 다시 읽기 의존은 따로 적는다 — 변형만 읽은 리소스도 엔진 태그가 바뀌면 다시 읽힌다(언리얼 에디터 미리보기 플랫폼 · Godot 기능 태그 덮기와 같은 몫).
             if ( context._pTagOverride == nullptr )
-                engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), listLoadTag, bLayered, bText ? string_view( current ) : text );
+                engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), loadTags, bLayered, bText ? string_view( current ) : text );
             else
-                engine::getSubsystem<AssetComposition>().recordVariant( *readGeneration, context._assetID.view(), listLoadTag );
+                engine::getSubsystem<AssetComposition>().recordVariant( *readGeneration, context._assetID.view(), loadTags );
         }
         if ( bText )
         {
@@ -874,7 +874,7 @@ namespace sw
     }
 
     bool AssetComposer::resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
-                                           vector<string>& inoutListLoadTag )
+                                           vector<string>& inoutLoadTags )
     {
         using Internal = AssetConditionStageInternal;
         bOutChanged    = false;
@@ -892,7 +892,7 @@ namespace sw
             return true;
         Internal::Decision rootDecision;
         bool               bChanged = false;
-        if ( Internal::tryResolveElementConditions( root, id, resolvedTiming, tags, rootDecision, bChanged, inoutListLoadTag ) == false )
+        if ( Internal::tryResolveElementConditions( root, id, resolvedTiming, tags, rootDecision, bChanged, inoutLoadTags ) == false )
             return false;
         if ( rootDecision._bRemoved == SW_TRUE )
         {
@@ -900,7 +900,7 @@ namespace sw
             return false;
         }
         XMLDocument outDoc;
-        if ( Internal::writeResolved( root, rootDecision, outDoc.appendRoot( root.getName() ), id, resolvedTiming, tags, bChanged, inoutListLoadTag ) == false )
+        if ( Internal::writeResolved( root, rootDecision, outDoc.appendRoot( root.getName() ), id, resolvedTiming, tags, bChanged, inoutLoadTags ) == false )
             return false;
         if ( bChanged == false )
             return true;

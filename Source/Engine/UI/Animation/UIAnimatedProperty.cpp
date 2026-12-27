@@ -25,7 +25,7 @@ namespace sw
         UIAnimatedValue result{};
         for ( uint32 index = 0; index < componentCount && index < kMaxComponentCount; ++index )
         {
-            result._arrComponent[index] = MathUtil::lerp( from._arrComponent[index], to._arrComponent[index], weight );
+            result._components[index] = MathUtil::lerp( from._components[index], to._components[index], weight );
         }
         result._text = weight >= 1.0f ? to._text : from._text;
         return result;
@@ -66,7 +66,7 @@ namespace sw
         const PropertyInfo& leaf = _path.getLeafProperty();
         if ( ValueSerializer::parseTextValue( MutableValueAddress{ &scratch }, leaf._typeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
             return false;
-        AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
+        AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, &scratch, outValue._components );
         return true;
     }
 
@@ -80,7 +80,7 @@ namespace sw
         if ( pOwner == nullptr )
             return value;
         if ( _kind == UIAnimatedValueKind::Float )
-            AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._components );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         return value;
@@ -97,7 +97,7 @@ namespace sw
         bool bChanged = false;
         if ( _kind == UIAnimatedValueKind::Float )
         {
-            bChanged = AnimatedPropertyUtil::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            bChanged = AnimatedPropertyUtil::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._components );
         }
         else
         {

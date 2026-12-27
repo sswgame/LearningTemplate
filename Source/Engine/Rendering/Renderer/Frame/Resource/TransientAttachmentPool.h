@@ -136,7 +136,7 @@ namespace sw
         /** @brief 크기를 정했으면 true 입니다(`setSize`). 첨부는 그 뒤 도는 패스가 처음 쓸 때 생긴다. */
         bool hasSize() const { return _width > 0; }
         /** @brief 첨부가 하나도 없으면 true 입니다. */
-        bool isEmpty() const { return _mapAttachment.empty(); }
+        bool isEmpty() const { return _attachmentMap.empty(); }
 
         /**
          * @brief 이름으로 첨부를 만듭니다. 크기는 공간 @p space 의 크기를 `resolutionDivisor` 로 나눈 값(올림)입니다.
@@ -182,7 +182,7 @@ namespace sw
          */
         const Attachment* findOwn( const hashed_string& name ) const;
         /** @brief 그 이름으로 만든 첨부가 있는지 반환합니다(원본을 가리키는지와 상관없다). */
-        bool contains( const hashed_string& name ) const { return _mapAttachment.find( name ) != _mapAttachment.end(); }
+        bool contains( const hashed_string& name ) const { return _attachmentMap.find( name ) != _attachmentMap.end(); }
 
         /**
          * @brief 이번 프레임에 @p name 이 @p source 의 첨부를 가리키게 합니다(꺼진 효과의 출력 — `RenderPassTraitFlag::BypassesToSource`).
@@ -199,11 +199,11 @@ namespace sw
         /** @brief @p name 이 다시 자기 첨부를 쓰게 합니다. @return 바뀌었으면 true 입니다. */
         bool stopForward( const hashed_string& name );
         /** @brief @p name 이 지금 원본을 가리키거나 비어 있으면 true 입니다(그 이름을 쓰는 패스는 기록하지 않는다). */
-        bool isForwarded( const hashed_string& name ) const { return _mapForward.find( name ) != _mapForward.end(); }
+        bool isForwarded( const hashed_string& name ) const { return _forwardMap.find( name ) != _forwardMap.end(); }
         /** @brief 가리키는 곳을 끝까지 따라간 이름입니다. 가리키지 않으면 @p name 그대로, 비어 있으면(`markAbsent`) 빈 이름입니다. */
         hashed_string resolveName( const hashed_string& name ) const;
         /** @brief 전체 첨부입니다. 레지스트리 등록이나 Present 소스 선택처럼 목록을 훑는 곳에서 씁니다. */
-        const unordered_map<hashed_string, Attachment>& getAll() const { return _mapAttachment; }
+        const unordered_map<hashed_string, Attachment>& getAll() const { return _attachmentMap; }
 
         /** @brief 모두 놓고 비웁니다. 디바이스가 살아 있을 때 부릅니다. 텍스처 SRV 는 텍스처용 해제로 돌려줍니다(버퍼용과 인덱스 공간이 다릅니다). */
         void release( IRHIDevice* pDevice );
@@ -234,16 +234,16 @@ namespace sw
 
     private:
         /// @brief 이름은 대소문자를 무시한다(`hashed_string`). 대소문자만 다른 첨부는 파이프라인 로드가 거절한다(`RenderPipelineAsset`).
-        unordered_map<hashed_string, Attachment> _mapAttachment;
+        unordered_map<hashed_string, Attachment> _attachmentMap;
         /// @brief 꺼진 효과의 출력 이름 → 그 원본 이름입니다(`forward`). 뷰가 프레임마다 정하고 패스 기록 중에는 읽기만 한다.
-        unordered_map<hashed_string, hashed_string> _mapForward;
+        unordered_map<hashed_string, hashed_string> _forwardMap;
         mutable mutex                               _clearedMutex;
         /// @brief 이번 프레임에 이미 클리어한 첨부들입니다. 병렬 패스가 동시에 갱신하므로 _clearedMutex 로 보호합니다.
-        vector<hashed_string> _listClearedThisFrame SW_GUARDED_BY( _clearedMutex );
-        uint32                                      _width; ///< 렌더 공간
-        uint32                                      _height;
-        uint32                                      _outputWidth; ///< 출력 공간
-        uint32                                      _outputHeight;
+        vector<hashed_string> _clearedThisFrames SW_GUARDED_BY( _clearedMutex );
+        uint32                                   _width; ///< 렌더 공간
+        uint32                                   _height;
+        uint32                                   _outputWidth; ///< 출력 공간
+        uint32                                   _outputHeight;
         /// @brief 서술이 다른 첨부를 겹쳐 놓는 힙입니다(`allocatePlaced`). 없으면 0 — 놓인 텍스처가 각자 힙을 붙들어 `release` 가 핸들을 먼저 놓아도 된다.
         RHITransientHeapHandle      _heap;
         SharedTransientTexturePool* _pSharedPool; ///< 다른 뷰와 나누는 텍스처 풀(없으면 nullptr)

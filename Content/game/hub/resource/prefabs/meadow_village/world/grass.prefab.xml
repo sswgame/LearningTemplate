@@ -1,7 +1,7 @@
 <!-- 마을 오브젝트 grass(풀밭) — Quaternius Stylized Nature Grass_Common_Tall(CC0, 1.8 m)을 0.4 배(0.7 m). -->
 <Prefab formatVersion="0" name="MeadowGrass">
 	<GameObject _schemaVersion="0" _name="MeadowGrass" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

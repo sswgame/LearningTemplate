@@ -37,12 +37,12 @@ namespace sw
     struct TradeKitConfig
     {
         REFLECT_BODY();
-        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_listTradableDefinitionID` 가운데 하나는 비어 있지 않아야 합니다. */
+        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_tradableDefinitionIDs` 가운데 하나는 비어 있지 않아야 합니다. */
         PROPERTY()
-        vector<LedgerAssetKind> _listTradableKind{};
+        vector<LedgerAssetKind> _tradableKinds{};
         /** @brief 거래할 수 있는 정의 id 입니다(예: `cur.gold`). 인스턴스 아이템은 정의 id `item.<정의>` 로 맞춘다(`LedgerAssetID::getDefinitionID`). */
         PROPERTY()
-        vector<string> _listTradableDefinitionID{};
+        vector<string> _tradableDefinitionIDs{};
         /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
         PROPERTY( Required, Min = 1 )
         int32 _maxLegsPerSide{ 0 };
@@ -63,19 +63,19 @@ namespace sw
         class ConfigTradePolicy final : public ITradePolicy
         {
         public:
-            vector<LedgerAssetKind> _listTradableKind;
-            vector<LedgerAssetID>   _listTradableDefinitionID;
+            vector<LedgerAssetKind> _tradableKinds;
+            vector<LedgerAssetID>   _tradableDefinitionIDs;
             int32                   _maxLegsPerSide;
             ConfigTradePolicy()
-                : _listTradableKind{}
-                , _listTradableDefinitionID{}
+                : _tradableKinds{}
+                , _tradableDefinitionIDs{}
                 , _maxLegsPerSide{ 0 }
             {
             }
 
             bool isTradable( const LedgerAssetID& assetID ) const override
             {
-                return VectorUtil::contains( _listTradableKind, assetID.getKind() ) || VectorUtil::contains( _listTradableDefinitionID, assetID.getDefinitionID() );
+                return VectorUtil::contains( _tradableKinds, assetID.getKind() ) || VectorUtil::contains( _tradableDefinitionIDs, assetID.getDefinitionID() );
             }
             int32 getMaxLegsPerSide() const override { return _maxLegsPerSide; }
         };
@@ -102,16 +102,16 @@ namespace sw
                 expected<void> result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                if ( kitConfig._listTradableKind.empty() && kitConfig._listTradableDefinitionID.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradableKind or _listTradableDefinitionID entry" } );
-                for ( const string& text : kitConfig._listTradableDefinitionID )
+                if ( kitConfig._tradableKinds.empty() && kitConfig._tradableDefinitionIDs.empty() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _tradableKinds or _tradableDefinitionIDs entry" } );
+                for ( const string& text : kitConfig._tradableDefinitionIDs )
                 {
                     const optional<LedgerAssetID> definitionID = LedgerAssetID::tryParse( text );
                     if ( definitionID.has_value() == false || definitionID->getDefinitionID() != *definitionID )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
-                    _policy._listTradableDefinitionID.push_back( *definitionID );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "a _tradableDefinitionIDs entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
+                    _policy._tradableDefinitionIDs.push_back( *definitionID );
                 }
-                _policy._listTradableKind                  = std::move( kitConfig._listTradableKind );
+                _policy._tradableKinds                     = std::move( kitConfig._tradableKinds );
                 _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
                 _serviceSettings._inviteTimeout            = kitConfig._inviteTimeout;
                 _serviceSettings._idleTimeout              = kitConfig._idleTimeout;

@@ -45,7 +45,7 @@ namespace sw
         /** @brief 씬 @p scene 의 링크를 한 프레임 진행합니다(게임 스레드 · 틱 밖). */
         void advance( Scene& scene );
         /** @brief 링크가 올려 들고 있는 세계 수입니다. */
-        uint32 getHeldWorldCount() const { return static_cast<uint32>( _listHeld.size() ); }
+        uint32 getHeldWorldCount() const { return static_cast<uint32>( _heldList.size() ); }
         /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SubLevelMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
         string findWorld( const GameObject& object ) const;
         /**
@@ -126,14 +126,14 @@ namespace sw
 
     private:
         GameObjectManager&                _manager;
-        vector<string>                    _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
-        vector<Source>                    _listSource;
-        vector<SubLevelRequest>           _listRequest;
-        vector<LinkFrame>                 _listLink;
-        vector<const SceneLinkComponent*> _listOpenDoor; ///< 이번 프레임에 걸칠 수 있는 열린 문
-        vector<StreamingSource>           _listStreamingSource;
-        vector<SubLevelClock>             _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
-        vector<DeclaredScale>             _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
-        uint8                             _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
+        vector<string>                    _heldList; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
+        vector<Source>                    _sources;
+        vector<SubLevelRequest>           _requests;
+        vector<LinkFrame>                 _linkList;
+        vector<const SceneLinkComponent*> _openDoors; ///< 이번 프레임에 걸칠 수 있는 열린 문
+        vector<StreamingSource>           _streamingSources;
+        vector<SubLevelClock>             _clocks;          ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
+        vector<DeclaredScale>             _declaredScales;  ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
+        uint8                             _bFedSources : 1; ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
     };
 } // namespace sw

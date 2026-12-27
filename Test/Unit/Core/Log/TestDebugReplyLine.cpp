@@ -96,8 +96,8 @@ SW_TEST_CASE( DebugReplyLineTest, AnOverlongFixedLineIsCutAndMarked )
  */
 SW_TEST_CASE( DebugReplyLineTest, MultiByteCharactersAreNeverSplitAtTheLimit )
 {
-    const string arrUnit[] = { "가", "😀" };
-    for ( const string& unit : arrUnit )
+    const string units[] = { "가", "😀" };
+    for ( const string& unit : units )
     {
         for ( size_t padding = 0; padding < 4; ++padding )
         {

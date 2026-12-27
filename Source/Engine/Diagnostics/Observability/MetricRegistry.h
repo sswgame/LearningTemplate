@@ -58,21 +58,21 @@ namespace sw
     class SW_API MetricHistogram
     {
     public:
-        explicit MetricHistogram( const vector<float64>& listUpperBound );
+        explicit MetricHistogram( const vector<float64>& upperBounds );
 
         /** @brief 값 하나를 넣습니다 — 경계와 같으면 그 칸이다(Prometheus `le`). */
         void observe( float64 value );
 
-        int32   getBucketCount() const { return static_cast<int32>( _listUpperBound.size() ); }
-        float64 getUpperBound( int32 bucketIndex ) const { return _listUpperBound[static_cast<size_t>( bucketIndex )]; }
+        int32   getBucketCount() const { return static_cast<int32>( _upperBounds.size() ); }
+        float64 getUpperBound( int32 bucketIndex ) const { return _upperBounds[static_cast<size_t>( bucketIndex )]; }
         /** @brief 칸 하나의 개수(누적 아님)입니다. 마지막 칸 다음(= `getBucketCount()`)은 넘침 칸입니다. */
         uint64  getBucketValue( int32 bucketIndex ) const;
         uint64  getCount() const { return _count.load( std::memory_order_relaxed ); }
         float64 getSum() const;
 
     private:
-        vector<float64>              _listUpperBound;
-        unique_ptr<atomic<uint64>[]> _arrBucketValue; ///< 칸 수 + 1(넘침)
+        vector<float64>              _upperBounds;
+        unique_ptr<atomic<uint64>[]> _bucketValues; ///< 칸 수 + 1(넘침)
         atomic<uint64>               _count;
         atomic<uint64>               _sumBits;
     };
@@ -91,10 +91,10 @@ namespace sw
         MetricRegistry& operator=( const MetricRegistry& ) = delete;
 
         /** @brief 이름 · 라벨이 규칙 밖이거나 같은 이름이 다른 종류 · 다른 라벨 이름이면 nullptr 입니다(오류 로그). 같은 시리즈 두 번째는 같은 포인터입니다. */
-        MetricCounter* registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel = {} );
-        MetricGauge*   registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel = {} );
-        /** @brief @p listUpperBound 는 엄격한 오름차순이어야 한다(아니면 nullptr). 같은 이름의 시리즈는 같은 경계여야 한다. */
-        MetricHistogram* registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel = {} );
+        MetricCounter* registerCounter( string_view name, string_view help, const vector<MetricLabel>& labels = {} );
+        MetricGauge*   registerGauge( string_view name, string_view help, const vector<MetricLabel>& labels = {} );
+        /** @brief @p upperBounds 는 엄격한 오름차순이어야 한다(아니면 nullptr). 같은 이름의 시리즈는 같은 경계여야 한다. */
+        MetricHistogram* registerHistogram( string_view name, string_view help, const vector<float64>& upperBounds, const vector<MetricLabel>& labels = {} );
 
         /** @brief 모든 지표를 Prometheus 텍스트(0.0.4)로 @p outText 뒤에 붙입니다. 이름 순, 한 이름 안은 등록 순입니다. */
         void  writePrometheusText( string& outText ) const;
@@ -122,18 +122,18 @@ namespace sw
 
         struct Family
         {
-            vector<unique_ptr<Series>> _listSeries{};
-            vector<string>             _listLabelName{};
-            vector<float64>            _listUpperBound{};
+            vector<unique_ptr<Series>> _seriesList{};
+            vector<string>             _labelNames{};
+            vector<float64>            _upperBounds{};
             string                     _name{};
             string                     _help{};
             Kind                       _kind{ Kind::Counter };
         };
 
-        Series* getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
+        Series* getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& labels, const vector<float64>* pUpperBound );
 
     private:
-        vector<unique_ptr<Family>> _listFamily SW_GUARDED_BY( _mutex );
-        mutable mutex                          _mutex;
+        vector<unique_ptr<Family>> _families SW_GUARDED_BY( _mutex );
+        mutable mutex                        _mutex;
     };
 } // namespace sw

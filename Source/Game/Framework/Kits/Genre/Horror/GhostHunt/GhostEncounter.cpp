@@ -30,7 +30,7 @@ namespace sw
 
     GhostEncounter::GhostEncounter( const GhostCatalog& catalog, uint32 seed )
         : _pCatalog{ &catalog }
-        , _listGhost{}
+        , _ghosts{}
         , _eventBuffer{}
     {
         _random.setSeed( seed );
@@ -49,7 +49,7 @@ namespace sw
 
     void GhostEncounter::clear()
     {
-        _listGhost.clear();
+        _ghosts.clear();
         _eventBuffer.clear();
         _strobeCharge  = 0.0f;
         _surgeGauge    = 0.0f;
@@ -68,7 +68,7 @@ namespace sw
         ghost._hp       = pDef->_hp;
         ghost._id       = _ghostIDAllocator.allocate();
         enterState( ghost, GhostState::Hidden );
-        _listGhost.push_back( ghost );
+        _ghosts.push_back( ghost );
         return ghost._id;
     }
 
@@ -89,7 +89,7 @@ namespace sw
     int32 GhostEncounter::shineBeam( const float3& eye, const float3& forward )
     {
         int32 stunnedCount = 0;
-        for ( GhostInstance& ghost : _listGhost )
+        for ( GhostInstance& ghost : _ghosts )
         {
             const bool bNotStunnable = ghost._state != GhostState::Attacking || ghost._pDef->_bStrobeOnly || isInCone( eye, forward, ghost._position, false ) == false;
             if ( bNotStunnable )
@@ -114,7 +114,7 @@ namespace sw
         if ( bCharged == false )
             return 0;
         int32 stunnedCount = 0;
-        for ( GhostInstance& ghost : _listGhost )
+        for ( GhostInstance& ghost : _ghosts )
         {
             const bool bExposed = ghost._state == GhostState::Visible || ghost._state == GhostState::Attacking;
             if ( bExposed == false || isInCone( eye, forward, ghost._position, true ) == false )
@@ -202,16 +202,16 @@ namespace sw
 
     void GhostEncounter::setVacuumStage( int32 stage )
     {
-        const int32 stageCount = static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() );
+        const int32 stageCount = static_cast<int32>( _pCatalog->getVacuum()._stagePowers.size() );
         _vacuumStage           = MathUtil::clamp( stage, 0, MathUtil::max( 0, stageCount - 1 ) );
     }
 
     float32 GhostEncounter::computeVacuumPower() const
     {
-        if ( _pCatalog->getVacuum()._listStagePower.empty() )
+        if ( _pCatalog->getVacuum()._stagePowers.empty() )
             return 0.0f;
-        const vector<float32>& listPower = _pCatalog->getVacuum()._listStagePower;
-        return listPower[static_cast<size_t>( MathUtil::clamp( _vacuumStage, 0, static_cast<int32>( listPower.size() ) - 1 ) )];
+        const vector<float32>& powers = _pCatalog->getVacuum()._stagePowers;
+        return powers[static_cast<size_t>( MathUtil::clamp( _vacuumStage, 0, static_cast<int32>( powers.size() ) - 1 ) )];
     }
 
     void GhostEncounter::update( GameSeconds frameTime )
@@ -219,7 +219,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        for ( GhostInstance& ghost : _listGhost )
+        for ( GhostInstance& ghost : _ghosts )
         {
             if ( ghost._state == GhostState::Caught || ghost._state == GhostState::Sucking )
                 continue;
@@ -257,27 +257,27 @@ namespace sw
         }
     }
 
-    void GhostEncounter::pollEvents( vector<GhostEvent>& outListEvent )
+    void GhostEncounter::pollEvents( vector<GhostEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     const GhostInstance* GhostEncounter::findGhost( uint32 ghostID ) const
     {
-        return VectorUtil::findBy<&GhostInstance::_id>( _listGhost, ghostID );
+        return VectorUtil::findBy<&GhostInstance::_id>( _ghosts, ghostID );
     }
 
     GhostInstance* GhostEncounter::findGhostMutable( uint32 ghostID )
     {
         if ( ghostID == 0 )
             return nullptr;
-        return VectorUtil::findBy<&GhostInstance::_id>( _listGhost, ghostID );
+        return VectorUtil::findBy<&GhostInstance::_id>( _ghosts, ghostID );
     }
 
     int32 GhostEncounter::countRemaining() const
     {
         int32 count = 0;
-        for ( const GhostInstance& ghost : _listGhost )
+        for ( const GhostInstance& ghost : _ghosts )
         {
             if ( ghost._state != GhostState::Caught )
                 ++count;
@@ -359,7 +359,7 @@ namespace sw
     {
         io.reflected( *this ); // 섬광 충전 · 서지 게이지 · 흡입 대상 · 다음 번호 · 흡입 단계 · 난수. 바닥 · 서지 상한은 칸의 `PROPERTY( Min · Max )`
         // 정의 포인터 ↔ id 가 든 유령 목록은 리플렉션 밖이라 손으로 싣는다. 유령마다 이름(4) + 위치, 도망 방향(24) + 체력, 시간, 번호(12) + 상태(1) 이상
-        io.list( _listGhost, 41, [&]( GhostInstance& ghost )
+        io.list( _ghosts, 41, [&]( GhostInstance& ghost )
         {
             io.reference( ghost._pDef, [this]( const hashed_string& ghostID )
             { return _pCatalog->findGhost( ghostID ); } );
@@ -379,12 +379,12 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 상한은 카탈로그가 정한다(칸 사이 검사)
-        const int32 lastStage = static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() ) - 1;
+        const int32 lastStage = static_cast<int32>( _pCatalog->getVacuum()._stagePowers.size() ) - 1;
         io.validate( _vacuumStage <= MathUtil::max( 0, lastStage ) && _strobeCharge <= _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() );
-        io.validate( VectorUtil::findDuplicateBy<&GhostInstance::_id>( _listGhost ) == nullptr );
+        io.validate( VectorUtil::findDuplicateBy<&GhostInstance::_id>( _ghosts ) == nullptr );
         // 흡입 대상은 흡입 중인 유령 하나이고, 흡입 중인 유령은 대상뿐이다(짝이 없으면 `update` 가 건너뛰어 영영 멈춘다). 다음 번호는 있는 번호와 겹치지 않는다.
         bool bTargetFound = _suctionTarget == 0;
-        for ( const GhostInstance& ghost : _listGhost )
+        for ( const GhostInstance& ghost : _ghosts )
         {
             const bool bTarget = ghost._id == _suctionTarget;
             io.validate( bTarget == ( ghost._state == GhostState::Sucking ) && ghost._id < _ghostIDAllocator.getNextValue() );

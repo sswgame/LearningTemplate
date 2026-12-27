@@ -47,10 +47,10 @@ namespace sw
 
         /** @brief 진행 중인 표입니다. */
         PROPERTY( MaxCount = kMaxVoteCount )
-        vector<KickVote> _listVote{};
+        vector<KickVote> _votes{};
         /** @brief 다시 들어올 수 없는 계정입니다. 서버만 아는 칸이라 클라이언트에게 보내기 전에 비운다. */
         PROPERTY( MaxCount = kMaxBanCount )
-        vector<AccountID> _listBannedID{};
+        vector<AccountID> _bannedIDs{};
 
         /**
          * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 표가 @p eligibleCount(대상을 뺀 투표권자 수)의 과반이고 @p minVoteCount 이상이면 true 입니다.

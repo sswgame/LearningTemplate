@@ -26,14 +26,14 @@ namespace sw
     {
         Component::onBeginPlay();
         // `Action` 차례 — 열거자와 같은 목록에서 나온다
-        const hashed_string* const arrName[] = {
+        const hashed_string* const names[] = {
 #define SW_TAMER_ACTION_BUTTON( id, buttonField ) &buttonField,
             SW_TAMER_ACTION_LIST( SW_TAMER_ACTION_BUTTON )
 #undef SW_TAMER_ACTION_BUTTON
         };
         for ( uint32 index = 0; index < static_cast<uint32>( Action::Count ); ++index )
         {
-            _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, *arrName[index] );
+            _buttonIndices[index] = PawnComponent::findOwnerButton( *this, *names[index] );
         }
     }
 
@@ -46,7 +46,7 @@ namespace sw
         uint8 mask = 0;
         for ( uint32 index = 0; index < static_cast<uint32>( Action::Count ); ++index )
         {
-            if ( pPawn->wasButtonTriggered( _arrButtonIndex[index] ) )
+            if ( pPawn->wasButtonTriggered( _buttonIndices[index] ) )
                 mask = static_cast<uint8>( mask | ( 1u << index ) );
         }
         if ( mask == 0 )

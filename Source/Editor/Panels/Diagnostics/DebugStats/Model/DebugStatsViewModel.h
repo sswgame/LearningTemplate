@@ -46,17 +46,17 @@ namespace sw::editor
     /** @brief Debug Stats 창이 한 프레임 그릴 값입니다. */
     struct DebugStatsViewState
     {
-        vector<string>             _listSection{}; ///< 섹션 이름
+        vector<string>             _sections{}; ///< 섹션 이름
         uint32                     _sectionIndex{ 0 };
-        vector<DebugStatsTableRow> _listRow{};
-        vector<DebugStatsMapPoint> _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
-        vector<float32>            _listGraph{};    ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
+        vector<DebugStatsTableRow> _rows{};
+        vector<DebugStatsMapPoint> _mapDots{};      ///< `map` 섹션을 볼 때만 찹니다
+        vector<float32>            _graphs{};       ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
         string                     _graphTitle{};   ///< 고른 줄 이름(섹션 그래프면 빈 글)
         string                     _exportStatus{}; ///< 마지막 CSV 내보내기의 결과(경로나 실패 이유)
         float32                    _graphMin{ 0.0f };
         float32                    _graphMax{ 0.0f };
         float32                    _graphAverage{ 0.0f };
-        uint32                     _warningCount{ 0 }; ///< `_listRow` 가운데 예산을 넘은 줄 수
+        uint32                     _warningCount{ 0 }; ///< `_rows` 가운데 예산을 넘은 줄 수
     };
 
     /**
@@ -71,7 +71,7 @@ namespace sw::editor
 
         /** @brief @p deltaSeconds 를 더해 갱신 간격(4 Hz)이 지났거나 보기가 바뀌었으면 줄을 다시 짓고 @p outState 를 채웁니다. */
         void gather( DebugStatsViewState& outState, float32 deltaSeconds );
-        /** @brief 볼 섹션을 `DebugStatsViewState::_listSection` 번호로 고릅니다. */
+        /** @brief 볼 섹션을 `DebugStatsViewState::_sections` 번호로 고릅니다. */
         void selectSection( uint32 index );
         /** @brief 줄 이름에 @p filter 가 든 줄만 냅니다(대소문자 무시). */
         void setFilter( string_view filter );
@@ -103,12 +103,12 @@ namespace sw::editor
 
     private:
         unique_ptr<DebugHUDSectionWriter> _pWriter;
-        vector<GameObjectHandle>          _listRowObject; ///< 마지막으로 낸 줄과 같은 번호
-        vector<float2>                    _listMapPosition;
-        vector<GameObjectHandle>          _listMapObject; ///< `_listMapPosition` 과 같은 번호
+        vector<GameObjectHandle>          _rowObjects; ///< 마지막으로 낸 줄과 같은 번호
+        vector<float2>                    _mapPositions;
+        vector<GameObjectHandle>          _mapObjects; ///< `_mapPositions` 과 같은 번호
         string                            _filter;
         unique_ptr<DebugStatHistory>      _pHistory;
-        vector<string>                    _listRowLabel;  ///< 마지막으로 낸 줄과 같은 번호
+        vector<string>                    _rowLabels;     ///< 마지막으로 낸 줄과 같은 번호
         string                            _sectionName;   ///< 지금 보는 섹션(CSV 파일 이름)
         string                            _selectedLabel; ///< 그래프를 보이는 줄 이름(없으면 빈 글)
         string                            _exportStatus;

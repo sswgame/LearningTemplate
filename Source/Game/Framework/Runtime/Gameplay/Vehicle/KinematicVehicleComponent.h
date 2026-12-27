@@ -75,7 +75,7 @@ namespace sw
 
         const KinematicVehicleMotor&         getMotor() const { return _motor; }
         KinematicVehicleMotor&               getMotor() { return _motor; }
-        const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
+        const vector<KinematicVehicleEvent>& getFrameEvents() const { return _frameEvents; }
         /** @brief 이번 틱에 모터에 넣은 운전 입력입니다(램프가 읽는다). */
         const KinematicVehicleInput& getLastInput() const { return _lastInput; }
         /** @brief 조종 의도 대신 이 운전 입력으로 몹니다(통행 AI). 다음에 부를 때까지 유지합니다. */
@@ -132,7 +132,7 @@ namespace sw
         PROPERTY( Transient )
         SceneTeleportCursor _teleport; ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
         PROPERTY( Transient )
-        vector<KinematicVehicleEvent> _listFrameEvent; ///< 이번 틱에 모터가 낸 일
+        vector<KinematicVehicleEvent> _frameEvents; ///< 이번 틱에 모터가 낸 일
         PROPERTY( Transient )
         optional<int32> _driftIndex;
         PROPERTY( Transient )

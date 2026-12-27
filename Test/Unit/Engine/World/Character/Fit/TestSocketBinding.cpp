@@ -32,16 +32,16 @@ namespace
     /** @brief 부품 풀의 쉬는 목록을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
     struct SocketPartPoolTestAccess
     {
-        static constexpr const utf8* kRestingField = "_mapResting";
+        static constexpr const utf8* kRestingField = "_restingMap";
         static constexpr const utf8* kManagerField = "_pManager";
 
         static uint32 getRestingCount( const SocketPartPoolSubsystem& pool, const hashed_string& assetPath )
         {
-            const auto& mapResting = test::ReflectedFieldRead::readReference<unordered_map<hashed_string, vector<GameObjectHandle>>>( pool, kRestingField );
+            const auto& restingMap = test::ReflectedFieldRead::readReference<unordered_map<hashed_string, vector<GameObjectHandle>>>( pool, kRestingField );
             GameObjectManager* const pManager = test::ReflectedFieldRead::readReference<GameObjectManager*>( pool, kManagerField );
-            const auto found = mapResting.find( assetPath );
+            const auto found = restingMap.find( assetPath );
             uint32     count = 0;
-            for ( size_t index = 0; found != mapResting.end() && index < found->second.size(); ++index )
+            for ( size_t index = 0; found != restingMap.end() && index < found->second.size(); ++index )
             {
                 const GameObject* pObject = pManager->resolveGameObject( found->second[index] );
                 count += pObject != nullptr && pObject->isPendingDestroy() == false ? 1u : 0u;
@@ -379,7 +379,7 @@ SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
     (void)bones.addBone( hashed_string( "tail" ), 0, float4x4::Identity );
     (void)CharacterPoseUtil::copyUnitPose( *pMesh, bones );
     SW_REQUIRE_EQUAL( 2u, bones.getBoneCount() );
-    SW_EXPECT_TRUE( bones._listName[1] == hashed_string( "arm" ) );
+    SW_EXPECT_TRUE( bones._nameList[1] == hashed_string( "arm" ) );
 }
 
 /** @brief [SocketBindingTest] 붙임 자리(`SocketAnchorComponent`)는 같은 오브젝트 유닛의 뼈를 따라가고 뼈의 배율은 물려주지 않는다 — 뼈가 내려가면 붙인 자식(안장)도 그만큼 내려간다 */

@@ -1,7 +1,7 @@
 """
 Scripts/common/module_manifest.py
 
-모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기 · 검사와 `_listDependency` 따라가기 — 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서
+모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기 · 검사와 `_dependencies` 따라가기 — 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서
 링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
 타깃 · 모듈 include 경계(`common/layer_rules.py`), 콘텐츠 모듈 검사(`assets/pack_files.py`).
 
@@ -24,8 +24,8 @@ MANIFEST_SUFFIX = ".module.json"
 DEFAULT_VERSION = "1.0.0"   # `_version` 을 적지 않은 모듈의 판. 의존의 `_minVersion` 이 묻는 판을 올릴 때만 적는다
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
 GAME_DEPENDENCY_KEY = "_bGameDependency"   # 키트 공유 모듈(`Game_<X>`)이 게임 모듈의 의존인가(기본 true — `add_game_kit_dependencies`)
-MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
-                 ModuleManifestKey._listModuleOverride)
+MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_dependencies", "_excludedPlatforms", "_configurations", "_targets", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
+                 ModuleManifestKey._moduleOverrides)
 NO_MIN_VERSION = "0.0.0"   # `_minVersion` 을 적지 않은 의존
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
@@ -149,42 +149,42 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     folder = path.parent.relative_to(source_dir).as_posix()
     if (folder_problem := find_folder_problem(name, kind, folder)) is not None:
         raise ConfigError(path, folder_problem)
-    # 기본은 모든 플랫폼이고 `_listExcludedPlatform` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다.
+    # 기본은 모든 플랫폼이고 `_excludedPlatforms` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다.
     list_platform = list(words["PLATFORMS"])
-    if "_listExcludedPlatform" in data:
-        excluded = _read_words(data, path, "_listExcludedPlatform", "platform", words["PLATFORMS"])
+    if "_excludedPlatforms" in data:
+        excluded = _read_words(data, path, "_excludedPlatforms", "platform", words["PLATFORMS"])
         list_platform = [platform for platform in list_platform if platform not in excluded]
     if kind in DESKTOP_ONLY_KINDS:
         list_platform = [platform for platform in list_platform if platform not in ("Android", "Web")]
     if not list_platform:
-        raise ConfigError(path, "_listExcludedPlatform 이 플랫폼을 모두 뺐다")
-    list_configuration = _read_words(data, path, "_listConfiguration", "configuration", words["CONFIGURATIONS"])
-    list_target = _read_words(data, path, "_listTarget", "target", words["TARGETS"])
+        raise ConfigError(path, "_excludedPlatforms 이 플랫폼을 모두 뺐다")
+    list_configuration = _read_words(data, path, "_configurations", "configuration", words["CONFIGURATIONS"])
+    list_target = _read_words(data, path, "_targets", "target", words["TARGETS"])
     list_dependency, list_min_version = [], []
-    for entry in data.get("_listDependency", []):
+    for entry in data.get("_dependencies", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str):
-            raise ConfigError(path, "_listDependency 의 줄마다 _name 이 있어야 한다")
+            raise ConfigError(path, "_dependencies 의 줄마다 _name 이 있어야 한다")
         min_version = entry.get("_minVersion", NO_MIN_VERSION)
         if not isinstance(min_version, str) or VERSION.fullmatch(min_version) is None:
-            raise ConfigError(path, f"_listDependency '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
+            raise ConfigError(path, f"_dependencies '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
         list_dependency.append(entry["_name"])
         list_min_version.append(min_version)
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다.
     if kind == "DevFeature" and list_configuration != ("Dev",):
-        raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
+        raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
     if kind == "EditorExtension":
         if list_configuration != ("Dev",):
-            raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
+            raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
         if "EditorModule" not in list_dependency:
-            raise ConfigError(path, "EditorExtension 모듈은 _listDependency 에 EditorModule 을 적는다")
+            raise ConfigError(path, "EditorExtension 모듈은 _dependencies 에 EditorModule 을 적는다")
     list_override: list[tuple[str, bool]] = []
-    if ModuleManifestKey._listModuleOverride in data:
+    if ModuleManifestKey._moduleOverrides in data:
         override_field = ScriptMember.ModuleOverride
         if kind != "Game":
-            raise ConfigError(path, f"{ModuleManifestKey._listModuleOverride} 는 Game 모듈(프로젝트)만 가진다")
-        for entry in data[ModuleManifestKey._listModuleOverride]:
+            raise ConfigError(path, f"{ModuleManifestKey._moduleOverrides} 는 Game 모듈(프로젝트)만 가진다")
+        for entry in data[ModuleManifestKey._moduleOverrides]:
             if not isinstance(entry, dict) or not isinstance(entry.get(override_field._name), str) or override_field._bEnabled not in entry:
-                raise ConfigError(path, f"{ModuleManifestKey._listModuleOverride} 의 줄마다 {override_field._name} 과 {override_field._bEnabled} 가 있어야 한다")
+                raise ConfigError(path, f"{ModuleManifestKey._moduleOverrides} 의 줄마다 {override_field._name} 과 {override_field._bEnabled} 가 있어야 한다")
             list_override.append((entry[override_field._name], _read_bool(entry[override_field._bEnabled], path, override_field._bEnabled)))
     description = data.get("_description", "")
     if not isinstance(description, str):
@@ -239,7 +239,7 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
     for manifest in list_manifest:
         list_repeated = [name for name in manifest.list_dependency if name in set_game_kit] if manifest.kind == "Game" else []
         if list_repeated:
-            raise ConfigError(manifest.path, f"_listDependency 의 {', '.join(list_repeated)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
+            raise ConfigError(manifest.path, f"_dependencies 의 {', '.join(list_repeated)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
                                              f"(쓰지 않는 키트는 그 키트 매니페스트에 `{GAME_DEPENDENCY_KEY}: false`)")
     return add_game_kit_dependencies(list_manifest)
 
@@ -252,7 +252,7 @@ def _find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) ->
 
 def collect_dependency_closure(list_start: Iterable[str], map_by_name: dict[str, ModuleManifest], include_kit_pairs: bool,
                       on_missing: Callable[[str], None] | None = None) -> set[str]:
-    """@p list_start 에서 `_listDependency` 를 따라 닿는 모듈 이름(시작 포함). 없는 모듈은 @p on_missing 에 알리고(없으면 건너뛴다) 더 따라가지 않는다."""
+    """@p list_start 에서 `_dependencies` 를 따라 닿는 모듈 이름(시작 포함). 없는 모듈은 @p on_missing 에 알리고(없으면 건너뛴다) 더 따라가지 않는다."""
     set_reached: set[str] = set()
     list_pending = list(list_start)
     while list_pending:

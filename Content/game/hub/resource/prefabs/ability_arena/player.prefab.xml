@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ArenaPlayer">
 	<GameObject _schemaVersion="0" _name="ArenaPlayer" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -52,7 +52,7 @@
 			               _aiControllerPrefab=""
 			               _maxPitch="80.21409"
 			               _autoPossess="Player0">
-				<_listButton>
+				<_buttons>
 					<item>Arena.Melee</item>
 					<item>Arena.Fireball</item>
 					<item>Arena.Heal</item>
@@ -62,26 +62,26 @@
 					<item>Arena.Assist</item>
 					<item>Arena.Send</item>
 					<item>Arena.Select</item>
-				</_listButton>
-				<_listAnalog />
+				</_buttons>
+				<_analogList />
 			</PawnComponent>
 			<ArenaUnitComponent _localID="13572843437497516486" _componentName="ArenaUnitComponent"
 			                    _bActive="true"
 			                    _gameMode="0"
 			                    _kind="Player"
 			                    _facingMode="MoveDirection">
-				<_listAbilityButton>
+				<_abilityButtons>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
 					<ArenaAbilityButton _button="Arena.Fireball" _inputID="2" _bAimOnHold="true" />
 					<ArenaAbilityButton _button="Arena.Heal" _inputID="3" />
 					<ArenaAbilityButton _button="Arena.Dash" _inputID="4" />
-				</_listAbilityButton>
+				</_abilityButtons>
 			</ArenaUnitComponent>
 			<QuickSlotComponent _localID="5205000000000000340" _componentName="QuickSlotComponent" _bActive="true" />
 			<GameMacroComponent _localID="5205000000000000341" _componentName="GameMacroComponent" _bActive="true">
-				<_listDefault>
+				<_defaultList>
 					<GameMacro _name="autobattle" _mode="Priority" _repeat="0">
-						<_listStep>
+						<_steps>
 							<GameMacroStep _maxHealthRatio="0.5">
 								<_action _kind="Ability" _entryID="GA_Heal" />
 							</GameMacroStep>
@@ -91,9 +91,9 @@
 							<GameMacroStep _bNeedsTarget="true" _maxTargetDistance="2">
 								<_action _kind="Ability" _entryID="GA_Melee" />
 							</GameMacroStep>
-						</_listStep>
+						</_steps>
 					</GameMacro>
-				</_listDefault>
+				</_defaultList>
 			</GameMacroComponent>
 			<ArenaSquashOnDeathComponent _localID="13332575997216625941" _componentName="ArenaSquashOnDeathComponent"
 			                           _bActive="true"
@@ -101,12 +101,12 @@
 			<AreaIndicatorComponent _localID="6214890753312047581" _componentName="AreaIndicatorComponent"
 			                        _bActive="true"
 			                        _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef">
-				<_targetTags><_listTag><item>Team.Enemy</item></_listTag></_targetTags>
+				<_targetTags><_tagList><item>Team.Enemy</item></_tagList></_targetTags>
 			</AreaIndicatorComponent>
 			<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
 			                          _bActive="true"
 			                          _areaName=""
 			                          _bIgnoreFromBuild="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

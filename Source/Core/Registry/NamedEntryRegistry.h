@@ -75,7 +75,7 @@ namespace sw
          */
         static uint32 getRemovalGeneration() { return TEntry::getEntries().getRemovalGeneration(); }
         /** @brief 등록된 이름을 등록 순서대로 뒤에 붙입니다(편집기의 고르기 목록). */
-        static void collectNames( vector<string>& outListName ) { TEntry::getEntries().collectNames( outListName ); }
+        static void collectNames( vector<string>& outNames ) { TEntry::getEntries().collectNames( outNames ); }
         /** @brief 등록된 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */
         static string joinNames() { return TEntry::getEntries().joinNames(); }
 

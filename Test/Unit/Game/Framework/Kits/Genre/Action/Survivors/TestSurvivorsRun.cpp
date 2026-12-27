@@ -372,11 +372,11 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
     // 카탈로그로 닿을 수 없는 값: 최대 초과, 0 랭크, 다른 종류, 모르는 id, 중복, 인연에 없는 장신구
     const hashed_string lamp( "lamp" );
     const hashed_string keepsake( "bell" );
-    for ( const vector<SkillRank>& listBad : { vector<SkillRank>{ { lamp, 4 } }, vector<SkillRank>{ { lamp, 0 } }, vector<SkillRank>{ { hashed_string( "horde" ), 1 } },
+    for ( const vector<SkillRank>& badList : { vector<SkillRank>{ { lamp, 4 } }, vector<SkillRank>{ { lamp, 0 } }, vector<SkillRank>{ { hashed_string( "horde" ), 1 } },
                                                vector<SkillRank>{ { hashed_string( "ghost" ), 1 } }, vector<SkillRank>{ { lamp, 1 }, { lamp, 1 } } } )
     {
         RunAccountProgress refused;
-        refused._permanent._listRank = listBad;
+        refused._permanent._ranks = badList;
         SW_EXPECT_FALSE( refused.isAllowed( catalog ) );
     }
     RunAccountProgress emptyBond;

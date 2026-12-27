@@ -43,11 +43,11 @@ SW_TEST_CASE( MaterialViewModelTest, CommitNameNotifiesOnceWithItsName )
 /** @brief [MaterialViewModelTest] 값 글은 float32 를 깎지 않는다(유효 6 자리 `%g` 면 0.12345679 가 0.123457 이 된다) */
 SW_TEST_CASE( MaterialViewModelTest, WriteFloatsKeepsFloat32Precision )
 {
-    const float32 arrValue[4] = { 0.12345679f, 1.0f, -2.5f, 123456.79f };
+    const float32 values[4] = { 0.12345679f, 1.0f, -2.5f, 123456.79f };
     string        written;
-    MaterialViewModel::writeFloats( written, arrValue, 1 );
+    MaterialViewModel::writeFloats( written, values, 1 );
     SW_EXPECT_TRUE( written == "0.12345679" );
-    MaterialViewModel::writeFloats( written, arrValue, 4 );
+    MaterialViewModel::writeFloats( written, values, 4 );
     SW_EXPECT_TRUE( written == "0.12345679,1,-2.5,123456.79" );
 }
 

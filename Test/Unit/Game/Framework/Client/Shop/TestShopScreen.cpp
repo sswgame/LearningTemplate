@@ -25,9 +25,9 @@ namespace
 SW_TEST_CASE( ShopScreenTest, ConfirmedOfferIsFoundByIDAfterTheListShifts )
 {
     const ShopOffer   confirmed = tryMakeOffer( "potion", 10 );
-    vector<ShopOffer> listOffer{ tryMakeOffer( "sword", 500 ), confirmed, tryMakeOffer( "shield", 300 ) };
-    listOffer.erase( listOffer.begin() ); // 확인 창 뒤에 첫 줄이 잠겼다 — 순번 1 은 이제 shield 다
-    const ShopOffer* pFound = ShopScreen::findConfirmedOffer( listOffer, confirmed );
+    vector<ShopOffer> offers{ tryMakeOffer( "sword", 500 ), confirmed, tryMakeOffer( "shield", 300 ) };
+    offers.erase( offers.begin() ); // 확인 창 뒤에 첫 줄이 잠겼다 — 순번 1 은 이제 shield 다
+    const ShopOffer* pFound = ShopScreen::findConfirmedOffer( offers, confirmed );
     SW_REQUIRE_NOT_NULL( pFound );
     SW_EXPECT_EQUAL( string( "potion" ), pFound->_offerID );
 }

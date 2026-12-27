@@ -178,7 +178,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _listParam{};
+        vector<NamedText> _paramList{};
     };
 
     /** @brief 노드 하나의 칸입니다. `_params` 는 종류의 스키마 값이고, `_actionParams` 는 작업의 동작 칸입니다. */
@@ -188,7 +188,7 @@ namespace sw
         string            _name{};      ///< 표시 이름. 비면 종류 이름이다
         InstancedStruct   _params{};
         InstancedStruct   _actionParams{};
-        vector<NamedText> _listRawParam{};
+        vector<NamedText> _rawParams{};
         BehaviorNodeKind  _type{ BehaviorNodeKind::Sequence };
     };
 } // namespace sw

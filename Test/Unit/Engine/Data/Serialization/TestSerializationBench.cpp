@@ -48,8 +48,8 @@ SW_TEST_CASE( SerializationBenchTest, BitStreamThroughput, ._tags = "bench", ._d
 {
     using Internal                       = SerializationBenchInternal;
     static constexpr int32 kPackedBits   = 11;
-    static constexpr int32 kArrBitWidth[] = { kPackedBits, 32 };
-    for ( const int32 bitWidth : kArrBitWidth )
+    static constexpr int32 kBitWidths[] = { kPackedBits, 32 };
+    for ( const int32 bitWidth : kBitWidths )
     {
         const bool   bWithFlag = bitWidth == kPackedBits;
         const uint32 mask      = bWithFlag ? ( 1u << kPackedBits ) - 1u : 0xFFFFFFFFu;

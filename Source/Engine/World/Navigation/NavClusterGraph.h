@@ -51,24 +51,24 @@ namespace sw
         static constexpr uint32 kNoCluster = constant::invalid_index::kUint32;
 
         void clear();
-        bool isEmpty() const { return _listCluster.empty(); }
+        bool isEmpty() const { return _clusters.empty(); }
 
         /**
          * @brief 클러스터(간선 칸은 무시한다)와 연결로 그래프를 짓습니다. 클러스터는 (타일 Z, 타일 X) 순이어야 하고, 연결의 자리는 클러스터 수보다 작아야 합니다.
          * @return 순서 · 자리가 어긋나면 오류를 남기고 비운 채 false 입니다.
          */
-        [[nodiscard]] bool build( vector<NavCluster> listCluster, const vector<NavClusterLink>& listLink );
+        [[nodiscard]] bool build( vector<NavCluster> clusters, const vector<NavClusterLink>& links );
 
         /** @brief 타일 (@p tileX, @p tileZ) 의 클러스터 가운데 중심이 @p position 에 가장 가까운 것입니다. 그 타일에 클러스터가 없으면 `kNoCluster` 입니다. */
         uint32 findCluster( int32 tileX, int32 tileZ, const float3& position ) const;
         /**
          * @brief @p start 에서 @p goal 까지 지나는 클러스터 열(두 끝 포함)을 A* 로 찾습니다. 휴리스틱은 중심 사이 거리라 비용(같은 거리)을 넘지 않는다.
-         * @return 이어지지 않았거나 자리가 틀리면 false 이고 @p outListRoute 는 빈다.
+         * @return 이어지지 않았거나 자리가 틀리면 false 이고 @p outRoutes 는 빈다.
          */
-        [[nodiscard]] bool findRoute( uint32 start, uint32 goal, vector<uint32>& outListRoute ) const;
+        [[nodiscard]] bool findRoute( uint32 start, uint32 goal, vector<uint32>& outRoutes ) const;
 
-        const vector<NavCluster>&     getClusterList() const { return _listCluster; }
-        const vector<NavClusterEdge>& getEdges() const { return _listEdge; }
+        const vector<NavCluster>&     getClusterList() const { return _clusters; }
+        const vector<NavClusterEdge>& getEdges() const { return _edges; }
 
         /** @brief 쿠킹본 머리에 씁니다(클러스터 수 · 클러스터 · 간선 수 · 간선). */
         void write( ByteWriter& writer ) const;
@@ -80,7 +80,7 @@ namespace sw
         bool isWellFormed() const;
 
     private:
-        vector<NavCluster>     _listCluster;
-        vector<NavClusterEdge> _listEdge;
+        vector<NavCluster>     _clusters;
+        vector<NavClusterEdge> _edges;
     };
 } // namespace sw

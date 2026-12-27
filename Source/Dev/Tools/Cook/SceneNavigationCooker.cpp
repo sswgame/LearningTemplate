@@ -39,13 +39,13 @@ namespace sw
         }
         GameObjectManager&        manager    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
-        vector<hashed_string>     listAgentType;
-        navigation.collectSurfaceAgentTypes( listAgentType ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
+        vector<hashed_string>     agentTypes;
+        navigation.collectSurfaceAgentTypes( agentTypes ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
         // 매니저 순회는 순서를 약속하지 않는다. 쿠킹 항목이 방문 순서에 따라 달라지지 않게 이름순으로 정렬하고, 같은 에이전트 타입은 한 번만 베이크한다.
-        VectorUtil::sortUnique( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
+        VectorUtil::sortUnique( agentTypes, []( const hashed_string& lhs, const hashed_string& rhs )
         { return lhs.view() < rhs.view(); } );
         bool bAll = true;
-        for ( const hashed_string& agentType : listAgentType )
+        for ( const hashed_string& agentType : agentTypes )
         {
             NavMeshAssetEntry entry;
             if ( navigation.makeCookedEntry( agentType, entry ) == false )
@@ -63,9 +63,9 @@ namespace sw
                                            uint32& outFailedCount )
     {
         const CookJobDesc   desc = CookJobDesc::make( CookerID::NavMesh, reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
-        vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        vector<string_view> sourceSuffixes;
+        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, sourceSuffixes );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, sourceSuffixes }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string&      relativePath = source.getAssetID();
             const string       outputID     = NavMeshAsset::makeCookedPath( relativePath );

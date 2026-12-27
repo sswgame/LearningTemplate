@@ -65,7 +65,7 @@ namespace
 SW_TEST_CASE( FrustumTest, PerspectiveKeepsStraddlingAndCullsOutside )
 {
     const Frustum frustum = Frustum::fromViewProjection( makePerspective90() );
-    for ( const float4& plane : frustum._arrPlane )
+    for ( const float4& plane : frustum._planes )
     {
         SW_EXPECT_NEAR( 1.0f, MathUtil::sqrt( plane._x * plane._x + plane._y * plane._y + plane._z * plane._z ), 1.0e-5f );
     }
@@ -132,12 +132,12 @@ SW_TEST_CASE( FrustumTest, SweptSphereIsCulledOnlyWhenBothEndsAreOutsideOnePlane
 {
     // x · y 는 [-1, 1], z 는 [0, 1] 인 상자 절두체다(법선은 안쪽, 길이 1).
     Frustum box;
-    box._arrPlane[0] = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
-    box._arrPlane[1] = float4{ -1.0f, 0.0f, 0.0f, 1.0f };
-    box._arrPlane[2] = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
-    box._arrPlane[3] = float4{ 0.0f, -1.0f, 0.0f, 1.0f };
-    box._arrPlane[4] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
-    box._arrPlane[5] = float4{ 0.0f, 0.0f, -1.0f, 1.0f };
+    box._planes[0] = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
+    box._planes[1] = float4{ -1.0f, 0.0f, 0.0f, 1.0f };
+    box._planes[2] = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
+    box._planes[3] = float4{ 0.0f, -1.0f, 0.0f, 1.0f };
+    box._planes[4] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
+    box._planes[5] = float4{ 0.0f, 0.0f, -1.0f, 1.0f };
     const float3 left{ -5.0f, 0.0f, 0.5f };
     const float3 nearLeft{ -3.0f, 0.0f, 0.5f };
     const float3 right{ 5.0f, 0.0f, 0.5f };

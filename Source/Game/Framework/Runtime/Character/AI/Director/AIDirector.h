@@ -38,8 +38,8 @@ namespace sw
     /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
     struct SW_GAME_API AIDirectorContext
     {
-        ScheduleConditionContext _condition{};   ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
-        vector<hashed_string>    _listAreaTag{}; ///< 플레이어가 있는 지역의 태그(`areas` 조건)
+        ScheduleConditionContext _condition{}; ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
+        vector<hashed_string>    _areaTags{};  ///< 플레이어가 있는 지역의 태그(`areas` 조건)
     };
 
     /** @brief 감독이 낸 이벤트의 종류입니다. */
@@ -105,7 +105,7 @@ namespace sw
         static constexpr int32 kNoPending = -1; ///< 저장 상태의 "고른 것 없음"(한 정수 칸에 싣는다)
 
         PROPERTY()
-        vector<AIDirectorEncounterState> _listEncounter{};
+        vector<AIDirectorEncounterState> _encounters{};
         PROPERTY()
         Countdown _interval{}; ///< 간격 풀의 다음 뽑기까지 남은 시간
         PROPERTY( Min = 0 )
@@ -156,8 +156,8 @@ namespace sw
         bool notifyDespawned( uint32 spawnID );
         /** @brief 단계를 바로 바꿉니다. 스크립트 이벤트와 테스트가 씁니다. 모르는 단계면 false 입니다. */
         bool forcePhase( const hashed_string& phaseID );
-        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<AIDirectorEvent>& outListEvent );
+        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<AIDirectorEvent>& outEvents );
 
         AIDirectorIntensityModel&        getBuiltinIntensityModel() { return _builtinModel; }
         const IAIDirectorIntensityModel& getIntensityModel() const;
@@ -165,7 +165,7 @@ namespace sw
         const SpawnTable*                getSpawnTable() const { return _pSpawnTable; }
         const SpawnDirector&             getSpawnDirector() const { return _spawnDirector; }
         /** @brief 풀마다의 상태입니다. 칸은 프로필의 풀 순서(`AIDirectorProfile::getPools`)와 같습니다. */
-        const vector<AIDirectorPoolState>& getPoolStates() const { return _listPoolState; }
+        const vector<AIDirectorPoolState>& getPoolStates() const { return _poolStates; }
         hashed_string                      getPhase() const;
         int32                              getPhaseIndex() const { return _phaseIndex; }
         float32                            getPhaseTime() const { return _phaseTime; }
@@ -231,11 +231,11 @@ namespace sw
         PROPERTY( RuntimeState )
         SpawnDirector _spawnDirector{};
         PROPERTY( RuntimeState )
-        vector<PoolState> _listPoolState{};
+        vector<PoolState> _poolStates{};
         PROPERTY( Transient )
         NotificationBuffer<AIDirectorEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<float32>            _listScratchWeight;
+        vector<float32>            _scratchWeights;
         const AIDirectorProfile*   _pProfile;
         const SpawnTable*          _pSpawnTable;
         IAIDirectorIntensityModel* _pCustomModel;

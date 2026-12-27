@@ -30,10 +30,10 @@ namespace
         {
             SignificancePolicy policy;
             policy._tag = hashed_string( "crowd" );
-            policy._table._listTier.push_back( SignificanceTier{} );
-            policy._table._listTier.push_back( SignificanceTier{} );
-            policy._table._listTier[0]._maxDistance = 10.0f;
-            policy._table._listTier[1]._maxDistance = 100.0f;
+            policy._table._tiers.push_back( SignificanceTier{} );
+            policy._table._tiers.push_back( SignificanceTier{} );
+            policy._table._tiers[0]._maxDistance = 10.0f;
+            policy._table._tiers[1]._maxDistance = 100.0f;
             return policy;
         }
 

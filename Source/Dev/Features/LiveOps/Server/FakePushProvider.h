@@ -38,7 +38,7 @@ namespace sw
         bool        supportsTopics() const override { return true; }
         void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
 
-        const vector<SentRecord>& getSent() const { return _listSent; }
+        const vector<SentRecord>& getSent() const { return _sentList; }
 
     private:
         struct Script
@@ -51,7 +51,7 @@ namespace sw
         void queueResult( uint64 deliveryID, const string& scriptKey );
 
     private:
-        vector<SentRecord>            _listSent;
-        unordered_map<string, Script> _mapTokenToScript;
+        vector<SentRecord>            _sentList;
+        unordered_map<string, Script> _tokenToScript;
     };
 } // namespace sw

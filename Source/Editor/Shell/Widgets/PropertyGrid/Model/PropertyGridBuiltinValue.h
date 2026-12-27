@@ -116,12 +116,12 @@ namespace sw::editor
          * @brief @p method 의 인자 입력란을 맞춥니다. 입력란 수를 인자 수에 맞추고, 타입이 바뀐 입력란은 기본값으로 되돌립니다.
          * @return 모든 인자를 인스펙터가 채울 수 있으면 true 입니다. 인자가 `kMaxMethodArgumentCount` 를 넘거나 내장 타입이 아닌 인자가 있으면 false 입니다.
          */
-        [[nodiscard]] static bool prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot );
+        [[nodiscard]] static bool prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutSlots );
         /**
          * @brief 인자 입력란들을 호출 인자(`ReflectedValue` — 칸의 정규 타입 이름 + 값)로 묶습니다. `ReflectionInvoke::call` 이 인자 자리마다 바꿔 넣고,
          *        바꿀 수 없으면 `ArgumentMismatch` 로 부르지 않습니다(호출기에 C++ 타입이 다른 값을 넘기는 길이 없다).
          */
-        static vector<ReflectedValue> makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& listSlot );
+        static vector<ReflectedValue> makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& slots );
     };
 
     /** @brief CallInEditor 인자 입력란 하나입니다. 값은 항상 `_builtinIndex` 항목의 C++ 타입입니다. */

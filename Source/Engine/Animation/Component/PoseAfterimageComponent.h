@@ -99,7 +99,7 @@ namespace sw
         uint8                  _bCapturing : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
         PROPERTY( Transient )
-        vector<Ghost> _listGhost;
+        vector<Ghost> _ghosts;
         PROPERTY( Transient )
         float32 _sinceCapture;
         PROPERTY( Transient, ReadOnly, Watch = "Afterimage.CaptureCount", Tooltip = "Afterimages the first pose afterimage component has left so far" )

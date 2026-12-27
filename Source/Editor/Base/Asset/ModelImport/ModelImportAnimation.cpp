@@ -60,7 +60,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "keys", Required )
-        vector<ModelClipDataCurveKey> _listKey{};
+        vector<ModelClipDataCurveKey> _keys{};
     };
 
     /** @brief 클립 부가 데이터의 클립 하나입니다. */
@@ -72,9 +72,9 @@ namespace sw::editor
         PROPERTY()
         optional<LoopMode> _loopMode{};
         PROPERTY( Name = "notifies" )
-        vector<ModelClipDataNotify> _listNotify{};
+        vector<ModelClipDataNotify> _notifies{};
         PROPERTY( Name = "curves" )
-        map<string, ModelClipDataCurve> _mapCurve{}; ///< 키는 곡선 이름
+        map<string, ModelClipDataCurve> _curveMap{}; ///< 키는 곡선 이름
     };
 
     /** @brief 클립 부가 데이터 파일(`<y>.clips.json`)의 뿌리입니다. */
@@ -84,7 +84,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "clips", Required )
-        map<string, ModelClipDataClip> _mapClip{}; ///< 키는 클립 이름
+        map<string, ModelClipDataClip> _clipMap{}; ///< 키는 클립 이름
     };
 
     namespace
@@ -92,18 +92,18 @@ namespace sw::editor
         struct ModelImportAnimationInternal
         {
             /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */
-            [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outListTime )
+            [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outTimes )
             {
-                if ( ModelImportUtil::unpackFloats( pInput, 1, outListTime ) == false )
+                if ( ModelImportUtil::unpackFloats( pInput, 1, outTimes ) == false )
                     return false;
-                for ( size_t keyIndex = 0; keyIndex < outListTime.size(); ++keyIndex )
+                for ( size_t keyIndex = 0; keyIndex < outTimes.size(); ++keyIndex )
                 {
-                    const float32* pPrevious = keyIndex > 0 ? &outListTime[keyIndex - 1] : nullptr;
-                    if ( ModelImportAnimation::isValidNextKeyTime( pPrevious, outListTime[keyIndex] ) == false )
+                    const float32* pPrevious = keyIndex > 0 ? &outTimes[keyIndex - 1] : nullptr;
+                    if ( ModelImportAnimation::isValidNextKeyTime( pPrevious, outTimes[keyIndex] ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.AnimationKeyTimeInvalid", "glTF 애니메이션 키 %# 의 시각 %# 은 유한하고 0 이상 %# 초 이하이며 앞 키보다 커야 합니다", static_cast<uint32>( keyIndex ),
-                                         outListTime[keyIndex], ModelImportAnimation::kMaxKeyTime.toSecondsFloat32() );
-                        outListTime.clear();
+                                         outTimes[keyIndex], ModelImportAnimation::kMaxKeyTime.toSecondsFloat32() );
+                        outTimes.clear();
                         return false;
                     }
                 }
@@ -129,9 +129,9 @@ namespace sw::editor
         BoneTransform transform{};
         if ( node.has_matrix != 0 )
         {
-            float32 arrMatrix[16]{};
-            Memory::copy( arrMatrix, node.matrix, sizeof( arrMatrix ) );
-            transform = BoneTransform::makeFromMatrix( float4x4{ arrMatrix } );
+            float32 matrices[16]{};
+            Memory::copy( matrices, node.matrix, sizeof( matrices ) );
+            transform = BoneTransform::makeFromMatrix( float4x4{ matrices } );
             return transform;
         }
         if ( node.has_translation != 0 )
@@ -164,34 +164,34 @@ namespace sw::editor
         if ( sampler.input == nullptr || sampler.output == nullptr )
             return true; // 샘플러가 가리키는 접근자가 없는 채널은 키가 없다(레스트 값을 쓴다)
         // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-        return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._listTime ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._listValue );
+        return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._times ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._valueList );
     }
 
     bool ModelImportAnimation::evaluateChannel( const ChannelData& channel, float32 time, bool bRotation, float32* pOutValue )
     {
-        const size_t keyCount = channel._listTime.size();
+        const size_t keyCount = channel._times.size();
         const uint32 width    = channel._componentCount;
         if ( keyCount == 0 || width == 0 )
             return false;
         const bool   bCubic      = channel._interpolation == cgltf_interpolation_type_cubic_spline;
         const size_t valueStride = bCubic ? width * 3u : width;
         const size_t valueOffset = bCubic ? width : 0u;
-        if ( channel._listValue.size() < keyCount * valueStride )
+        if ( channel._valueList.size() < keyCount * valueStride )
             return false;
 
         // 키 시각은 순증가다(glTF 명세) — 표본마다 앞에서부터 훑으면 긴 클립의 비용이 표본 수 × 키 수다.
-        const size_t nextKey = static_cast<size_t>( std::upper_bound( channel._listTime.begin(), channel._listTime.end(), time ) - channel._listTime.begin() );
+        const size_t nextKey = static_cast<size_t>( std::upper_bound( channel._times.begin(), channel._times.end(), time ) - channel._times.begin() );
         if ( nextKey == 0 || nextKey == keyCount )
         {
             const size_t key = nextKey == 0 ? 0 : keyCount - 1;
-            Memory::copy( pOutValue, &channel._listValue[key * valueStride + valueOffset], width * sizeof( float32 ) );
+            Memory::copy( pOutValue, &channel._valueList[key * valueStride + valueOffset], width * sizeof( float32 ) );
             return true;
         }
         const size_t   previousKey = nextKey - 1;
-        const float32  span        = channel._listTime[nextKey] - channel._listTime[previousKey];
-        const float32  alpha       = span > 0.0f ? ( time - channel._listTime[previousKey] ) / span : 0.0f;
-        const float32* pFrom       = &channel._listValue[previousKey * valueStride + valueOffset];
-        const float32* pTo         = &channel._listValue[nextKey * valueStride + valueOffset];
+        const float32  span        = channel._times[nextKey] - channel._times[previousKey];
+        const float32  alpha       = span > 0.0f ? ( time - channel._times[previousKey] ) / span : 0.0f;
+        const float32* pFrom       = &channel._valueList[previousKey * valueStride + valueOffset];
+        const float32* pTo         = &channel._valueList[nextKey * valueStride + valueOffset];
         if ( channel._interpolation == cgltf_interpolation_type_step )
         {
             Memory::copy( pOutValue, pFrom, width * sizeof( float32 ) );
@@ -199,8 +199,8 @@ namespace sw::editor
         }
         if ( bCubic )
         {
-            const float32* pOutTangent = &channel._listValue[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
-            const float32* pInTangent  = &channel._listValue[static_cast<size_t>( nextKey ) * valueStride];
+            const float32* pOutTangent = &channel._valueList[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
+            const float32* pInTangent  = &channel._valueList[static_cast<size_t>( nextKey ) * valueStride];
             const float32  alpha2      = alpha * alpha;
             const float32  alpha3      = alpha2 * alpha;
             for ( uint32 component = 0; component < width; ++component )
@@ -230,35 +230,35 @@ namespace sw::editor
     BoneTransform ModelImportAnimation::sampleJoint( const JointChannels& channels, const BoneTransform& rest, float32 time )
     {
         BoneTransform sample = rest;
-        float32       arrValue[4]{};
-        if ( evaluateChannel( channels._translation, time, false, arrValue ) )
-            sample._translation = float3{ arrValue };
-        if ( evaluateChannel( channels._rotation, time, true, arrValue ) )
-            sample._rotation = quaternion{ arrValue }.normalized();
-        if ( evaluateChannel( channels._scale, time, false, arrValue ) )
-            sample._scale = float3{ arrValue };
+        float32       valueArray[4]{};
+        if ( evaluateChannel( channels._translation, time, false, valueArray ) )
+            sample._translation = float3{ valueArray };
+        if ( evaluateChannel( channels._rotation, time, true, valueArray ) )
+            sample._rotation = quaternion{ valueArray }.normalized();
+        if ( evaluateChannel( channels._scale, time, false, valueArray ) )
+            sample._scale = float3{ valueArray };
         return sample;
     }
 
     float32 ModelImportAnimation::findLastTime( const ChannelData& channel )
     {
-        return channel._listTime.empty() ? 0.0f : channel._listTime.back();
+        return channel._times.empty() ? 0.0f : channel._times.back();
     }
 
-    bool ModelImportAnimation::resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& mapJointBone,
-                                                  const vector<BoneTransform>& listRest, const vector<float4x4>& listParentOffset, float32 sampleRate, Duration minimumDuration,
+    bool ModelImportAnimation::resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& jointBoneMap,
+                                                  const vector<BoneTransform>& rests, const vector<float4x4>& parentOffsets, float32 sampleRate, Duration minimumDuration,
                                                   AnimationRawClip& outRawClip )
     {
         const uint32          boneCount = skeleton.getBoneCount();
-        vector<JointChannels> listChannel( boneCount );
+        vector<JointChannels> channelList( boneCount );
         float32               duration = minimumDuration.toSecondsFloat32();
         for ( cgltf_size channelIndex = 0; channelIndex < animation.channels_count; ++channelIndex )
         {
             const cgltf_animation_channel& channel = animation.channels[channelIndex];
-            const auto                     it      = channel.target_node != nullptr ? mapJointBone.find( channel.target_node ) : mapJointBone.end();
-            if ( it == mapJointBone.end() || channel.sampler == nullptr )
+            const auto                     it      = channel.target_node != nullptr ? jointBoneMap.find( channel.target_node ) : jointBoneMap.end();
+            if ( it == jointBoneMap.end() || channel.sampler == nullptr )
                 continue; // 관절이 아닌 노드 · 모프 가중치(커브로 따로 싣는다 — readMorphWeightCurves)
-            JointChannels& joint = listChannel[static_cast<uint32>( it->second )];
+            JointChannels& joint = channelList[static_cast<uint32>( it->second )];
             bool           bRead = true;
             if ( channel.target_path == cgltf_animation_path_type_translation )
                 bRead = readChannel( *channel.sampler, 3, joint._translation );
@@ -269,7 +269,7 @@ namespace sw::editor
             if ( bRead == false )
                 return false;
         }
-        for ( const JointChannels& joint : listChannel )
+        for ( const JointChannels& joint : channelList )
         {
             duration = MathUtil::max( duration, MathUtil::max( findLastTime( joint._translation ), MathUtil::max( findLastTime( joint._rotation ), findLastTime( joint._scale ) ) ) );
         }
@@ -291,28 +291,28 @@ namespace sw::editor
         outRawClip._sampleRate  = intervalCount > 0 ? static_cast<float32>( intervalCount ) / duration : sampleRate;
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            outRawClip._listTrackName.push_back( skeleton.getBone( boneIndex )._name );
-            outRawClip._listTrackParent.push_back( skeleton.getBone( boneIndex )._parentIndex );
+            outRawClip._trackNames.push_back( skeleton.getBone( boneIndex )._name );
+            outRawClip._trackParents.push_back( skeleton.getBone( boneIndex )._parentIndex );
         }
-        outRawClip._listSample.resize( static_cast<size_t>( outRawClip._sampleCount ) * boneCount );
+        outRawClip._samples.resize( static_cast<size_t>( outRawClip._sampleCount ) * boneCount );
         for ( uint32 sampleIndex = 0; sampleIndex < outRawClip._sampleCount; ++sampleIndex )
         {
             const float32 time = ModelImportAnimationInternal::computeSampleTime( duration, sampleIndex, intervalCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( sampleJoint( listChannel[boneIndex], listRest[boneIndex], time ) );
-                if ( listParentOffset[boneIndex] != float4x4::Identity )
-                    sample = BoneTransform::makeFromMatrix( sample.toMatrix() * listParentOffset[boneIndex] );
-                outRawClip._listSample[static_cast<size_t>( sampleIndex ) * boneCount + boneIndex] = sample;
+                BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( sampleJoint( channelList[boneIndex], rests[boneIndex], time ) );
+                if ( parentOffsets[boneIndex] != float4x4::Identity )
+                    sample = BoneTransform::makeFromMatrix( sample.toMatrix() * parentOffsets[boneIndex] );
+                outRawClip._samples[static_cast<size_t>( sampleIndex ) * boneCount + boneIndex] = sample;
             }
         }
         return true;
     }
 
-    bool ModelImportAnimation::readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outListCurve, float32& outDuration )
+    bool ModelImportAnimation::readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outCurves, float32& outDuration )
     {
-        outListCurve.clear();
-        unordered_set<hashed_string> uniqueCurveName; // 이미 낸 곡선 이름 — 곡선마다 낸 목록을 훑지 않는다(모프 수의 제곱). 목록은 처음 나온 순서다
+        outCurves.clear();
+        unordered_set<hashed_string> curveNameSet; // 이미 낸 곡선 이름 — 곡선마다 낸 목록을 훑지 않는다(모프 수의 제곱). 목록은 처음 나온 순서다
         float32&                     duration = outDuration;
         duration                              = 0.0f;
         for ( cgltf_size channelIndex = 0; channelIndex < animation.channels_count; ++channelIndex )
@@ -330,15 +330,15 @@ namespace sw::editor
             data._componentCount = static_cast<uint32>( targetCount );
             data._interpolation  = channel.sampler->interpolation;
             // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-            if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._listTime ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._listValue ) == false )
+            if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._times ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._valueList ) == false )
                 return false;
             const float32 lastTime = findLastTime( data );
             duration               = MathUtil::max( duration, lastTime );
             // 키 시각(선형 · 계단) 또는 표본율 격자(큐빅)에서 값을 뽑는다.
-            vector<float32> listTime = data._listTime;
+            vector<float32> times = data._times;
             if ( data._interpolation == cgltf_interpolation_type_cubic_spline && sampleRate > 0.0f )
             {
-                listTime.clear();
+                times.clear();
                 const optional<uint32> intervalCount = tryCountSampleIntervals( lastTime * sampleRate );
                 if ( intervalCount.has_value() == false )
                 {
@@ -348,54 +348,54 @@ namespace sw::editor
                 }
                 for ( uint32 sampleIndex = 0; sampleIndex <= *intervalCount; ++sampleIndex )
                 {
-                    listTime.push_back( ModelImportAnimationInternal::computeSampleTime( lastTime, sampleIndex, *intervalCount ) );
+                    times.push_back( ModelImportAnimationInternal::computeSampleTime( lastTime, sampleIndex, *intervalCount ) );
                 }
             }
             // 곡선을 낼 타깃(이름이 처음 나온 것)을 먼저 정하고 시각마다 채널을 한 번 평가해 곡선마다 나눠 넣는다. 타깃마다 평가하면 키 수 × 타깃 수 × 타깃 수다.
-            const size_t   firstCurve = outListCurve.size();
-            vector<uint32> listTarget;
+            const size_t   firstCurve = outCurves.size();
+            vector<uint32> targets;
             for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
                 const hashed_string name = ModelImportUtil::makeMorphTargetName( &mesh, targetIndex );
-                if ( uniqueCurveName.insert( name ).second == false )
+                if ( curveNameSet.insert( name ).second == false )
                     continue;
                 AnimationClipCurve curve{};
                 curve._name = name;
-                outListCurve.push_back( std::move( curve ) );
-                listTarget.push_back( static_cast<uint32>( targetIndex ) );
+                outCurves.push_back( std::move( curve ) );
+                targets.push_back( static_cast<uint32>( targetIndex ) );
             }
-            if ( listTarget.empty() )
+            if ( targets.empty() )
                 continue;
             // 계단 채널은 다음 키까지 값을 지킨다. 런타임 곡선(`AnimationClipCurve::evaluate`)은 키 사이를 선형으로 잇기 때문에, 값이 바뀌기 바로 앞에 앞 값을 한 번 더 적어 계단을 만든다.
             // 같은 시각에 적으면 그 시각의 값이 앞 값이라, 끝 시각에 멈추는 재생(`LoopMode::Once`)이 마지막 값을 내지 못한다.
             const bool      bStep = data._interpolation == cgltf_interpolation_type_step;
-            vector<float32> listValue( targetCount );
-            for ( const float32 time : listTime )
+            vector<float32> valueList( targetCount );
+            for ( const float32 time : times )
             {
                 // 값이 키 수만큼 없으면 평가가 실패한다. 건너뛰면 키 없는 곡선이 말없이 남는다.
-                if ( evaluateChannel( data, time, false, listValue.data() ) == false )
+                if ( evaluateChannel( data, time, false, valueList.data() ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.MorphWeightValuesShort", "애니메이션 '%#' 의 모프 가중치 값 %# 개가 키 %# 개 × 타깃 %# 개에 모자랍니다", animation.name != nullptr ? animation.name : "",
-                                     static_cast<uint32>( data._listValue.size() ), static_cast<uint32>( data._listTime.size() ), static_cast<uint32>( targetCount ) );
+                                     static_cast<uint32>( data._valueList.size() ), static_cast<uint32>( data._times.size() ), static_cast<uint32>( targetCount ) );
                     return false;
                 }
-                for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
+                for ( size_t curveIndex = 0; curveIndex < targets.size(); ++curveIndex )
                 {
-                    vector<AnimationClipCurveKey>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
-                    const float32                  value           = listValue[listTarget[curveIndex]];
-                    const bool                     bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
+                    vector<AnimationClipCurveKey>& keys            = outCurves[firstCurve + curveIndex]._keys;
+                    const float32                  value           = valueList[targets[curveIndex]];
+                    const bool                     bStepToNewValue = bStep && keys.empty() == false && keys.back()._value != value;
                     if ( bStepToNewValue )
-                        listKey.push_back( AnimationClipCurveKey{ MathUtil::max( listKey.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), listKey.back()._value } );
-                    listKey.push_back( AnimationClipCurveKey{ time, value } );
+                        keys.push_back( AnimationClipCurveKey{ MathUtil::max( keys.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), keys.back()._value } );
+                    keys.push_back( AnimationClipCurveKey{ time, value } );
                 }
             }
         }
         return true;
     }
 
-    bool ModelImportAnimation::readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra )
+    bool ModelImportAnimation::readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outExtraMap )
     {
-        outMapExtra.clear();
+        outExtraMap.clear();
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
         string             text;
         const ReadResult   fileRead = FileUtil::readOptionalTextFile( clipDataPath, text ); // 원본 모델 옆 디스크 파일이라 디스크 입구로 읽는다
@@ -404,7 +404,7 @@ namespace sw::editor
         const auto [file, bRead] = JSONFields::readText<ModelClipDataFile>( text, clipDataPath.str() );
         if ( bRead == false )
             return false;
-        for ( const auto& [clipName, clip] : file._mapClip )
+        for ( const auto& [clipName, clip] : file._clipMap )
         {
             ClipExtra extra{};
             extra._loopMode = clip._loopMode;
@@ -414,33 +414,33 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode of '%#' must be Once or Loop", clipDataPath.str(), clipName );
                 return false;
             }
-            for ( const ModelClipDataNotify& notify : clip._listNotify )
+            for ( const ModelClipDataNotify& notify : clip._notifies )
             {
                 AnimationNotifyEvent event{};
                 event._name     = notify._name;
                 event._time     = notify._time;
                 event._duration = notify._duration;
-                extra._listNotify.push_back( event );
+                extra._notifies.push_back( event );
             }
-            for ( const auto& [curveName, curveData] : clip._mapCurve )
+            for ( const auto& [curveName, curveData] : clip._curveMap )
             {
                 AnimationClipCurve curve{};
                 curve._name = hashed_string( curveName );
-                for ( const ModelClipDataCurveKey& key : curveData._listKey )
+                for ( const ModelClipDataCurveKey& key : curveData._keys )
                 {
                     // 곡선 평가는 시각 순서를 믿고 이분 탐색한다. 값도 유한해야 한다.
-                    const float32* pPrevious = curve._listKey.empty() ? nullptr : &curve._listKey.back()._time;
+                    const float32* pPrevious = curve._keys.empty() ? nullptr : &curve._keys.back()._time;
                     if ( isValidNextKeyTime( pPrevious, key._time ) == false || MathUtil::isFinite( key._value ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeyTime", "클립 데이터 '%#': 곡선 '%#' 의 키 %# 은 시각이 0 이상 %# 초 이하로 앞 키보다 크고 값이 유한해야 합니다", clipDataPath.str(), curveName,
-                                         static_cast<uint32>( curve._listKey.size() ), kMaxKeyTime.toSecondsFloat32() );
+                                         static_cast<uint32>( curve._keys.size() ), kMaxKeyTime.toSecondsFloat32() );
                         return false;
                     }
-                    curve._listKey.push_back( AnimationClipCurveKey{ key._time, key._value } );
+                    curve._keys.push_back( AnimationClipCurveKey{ key._time, key._value } );
                 }
-                extra._listCurve.push_back( std::move( curve ) );
+                extra._curves.push_back( std::move( curve ) );
             }
-            outMapExtra.emplace( clipName, std::move( extra ) );
+            outExtraMap.emplace( clipName, std::move( extra ) );
         }
         return true;
     }

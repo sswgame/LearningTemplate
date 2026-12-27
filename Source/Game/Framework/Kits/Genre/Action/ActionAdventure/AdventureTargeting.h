@@ -70,13 +70,13 @@ namespace sw
         void initialize( const AdventureTargetingRules& settings );
 
         /** @brief 주목 버튼을 눌렀을 때 호출합니다. 대상을 잡았으면 true 를 반환하고, 못 잡았으면 평행 주목이 됩니다. */
-        bool press( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate );
+        bool press( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates );
         /** @brief 주목 버튼을 뗐을 때 호출합니다. 대상을 놓습니다. 회피 중이면 회피와 무적은 끝까지 가고, 그 뒤 `Free` 가 됩니다. */
         void release();
         /** @brief 잡은 채로 다음 대상으로 넘깁니다(@p direction 이 1이면 오른쪽, −1이면 왼쪽). */
-        uint64 cycleTarget( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate, int32 direction );
+        uint64 cycleTarget( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates, int32 direction );
         /** @brief 한 틱 진행합니다. 대상 유지 여부와 몸놀림 상태를 갱신합니다. */
-        AdventureTargetingState update( const float3& eye, const vector<LockOnCandidate>& listCandidate, const float2& moveInput, bool bJumpPressed, GameSeconds frameTime );
+        AdventureTargetingState update( const float3& eye, const vector<LockOnCandidate>& candidates, const float2& moveInput, bool bJumpPressed, GameSeconds frameTime );
         /**
          * @brief 이동 입력을 월드 방향(XZ, 길이는 입력 크기)으로 바꿉니다. 대상을 잡았으면 대상 쪽이 앞이 되어 옆 입력이 대상을 도는 원의 접선이 되고,
          *        아니면 @p cameraForward 가 앞입니다.
@@ -97,7 +97,7 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
-        void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );
+        void refreshTargetPosition( const vector<LockOnCandidate>& candidates );
 
     private:
         PROPERTY( Transient )

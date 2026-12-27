@@ -29,7 +29,7 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
     SW_REQUIRE_NOT_NULL( pBase );
 
     GameObjectManager            manager;
-    EnumArray<LightKind, uint32> arrSeenCount{};
+    EnumArray<LightKind, uint32> seenCounts{};
     registry.forEachType( [&]( const TypeInfo& type )
     {
         const bool bAddableLight = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pBase ) && type._addComponent != nullptr;
@@ -41,11 +41,11 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
         SW_REQUIRE_NOT_NULL( pLight );
         const LightKind kind = pLight->getLightKind();
         SW_EXPECT_EQUAL( LightKindTable::hasFeature( kind, LightFeatureFlags::ContactShadow ), pLight->findShadowSettings() != nullptr );
-        ++arrSeenCount[kind];
+        ++seenCounts[kind];
     } );
     for ( const LightKind kind : EnumRange<LightKind>{} )
     {
-        SW_EXPECT_TRUE( arrSeenCount[kind] > 0u ); // 종류마다 컴포넌트가 하나 이상 돌았다(리플렉션이 놓친 종류가 없다)
+        SW_EXPECT_TRUE( seenCounts[kind] > 0u ); // 종류마다 컴포넌트가 하나 이상 돌았다(리플렉션이 놓친 종류가 없다)
     }
 
     const RectLightComponent* pRect = manager.createGameObject( hashed_string( "Rect" ) )->addComponent<RectLightComponent>();

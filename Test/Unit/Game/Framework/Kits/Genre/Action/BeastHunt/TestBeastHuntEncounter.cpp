@@ -494,13 +494,13 @@ SW_TEST_CASE( BeastHuntBoardTest, PiecesMoveStrikeAndScore )
     piece._attack = 2;
     piece._health = 3;
     piece._move   = 1;
-    def._listPiece.push_back( piece );
+    def._pieces.push_back( piece );
     BeastHuntPlacementDef placement;
     placement._piece = piece._id;
-    def._listPlacement.push_back( placement );
+    def._placements.push_back( placement );
     placement._y    = 2;
     placement._side = BeastHuntBoardSide::Beast;
-    def._listPlacement.push_back( placement );
+    def._placements.push_back( placement );
 
     BeastHuntBoard board;
     SW_REQUIRE_TRUE( board.start( def ) );
@@ -618,8 +618,8 @@ SW_TEST_CASE( BeastHuntEncounterTest, CampCooksFromThePantryAndMovesToTheNextSea
     SW_EXPECT_FALSE( restored.readState( truncated ) );
     SW_EXPECT_TRUE( restored.isMealReady( timedMeal ) );
 
-    const vector<hashed_string> listHaul{ hashed_string( "hide" ) };
-    restored.settleHunt( hunt._catalog, hunt._loot, timedMeal, Duration{}, listHaul, true, 7 );
+    const vector<hashed_string> hauls{ hashed_string( "hide" ) };
+    restored.settleHunt( hunt._catalog, hunt._loot, timedMeal, Duration{}, hauls, true, 7 );
     SW_EXPECT_EQUAL( 1, restored.getHuntCount() );
     SW_EXPECT_EQUAL( 1, restored.findSeasonIndex( hunt._catalog ) );
     SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "hide" ) ) );

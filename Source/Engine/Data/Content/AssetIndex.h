@@ -46,8 +46,8 @@ namespace sw
     struct AssetIndexLayer
     {
         string                        _sourceName;
-        vector<AssetIndexEntry>       _listEntry;
-        vector<AssetIdentityRedirect> _listRedirect{}; ///< 정체성 대체 줄
+        vector<AssetIndexEntry>       _entryList;
+        vector<AssetIdentityRedirect> _redirects{}; ///< 정체성 대체 줄
     };
 
     /**
@@ -61,19 +61,19 @@ namespace sw
         static constexpr string_view kReferencePrefix = "guid:";
 
         /**
-         * @brief 층들을 마운트 순서(@p listLayer 의 앞이 낮은 우선순위)로 합칩니다.
+         * @brief 층들을 마운트 순서(@p layers 의 앞이 낮은 우선순위)로 합칩니다.
          * @details 뒤 층의 줄이 같은 GUID 의 앞 줄을 이긴다(옮긴 에셋의 옛 경로는 비운다). 뒤 층이 앞 층의 다른 GUID 가 쓰던 경로를 가지면 그 앞 GUID 는 풀리지 않는다 —
          *          그 자리의 파일은 이제 다른 에셋이다. 한 층 안에서 GUID 나 경로(대소문자 무시)가 겹치면 고르지 않고 오류다.
          *          정체성 대체 줄은 뒤 층이 같은 옛 GUID 의 앞 줄을 이기고, 합친 줄이 순환하면 오류다. 한 층 안에서 옛 GUID 가 겹치거나 자기 자신으로 가는 줄도 오류다.
          */
-        [[nodiscard]] static expected<AssetIndex> merge( const vector<AssetIndexLayer>& listLayer );
+        [[nodiscard]] static expected<AssetIndex> merge( const vector<AssetIndexLayer>& layers );
 
         /** @brief @p guid 의 에셋 id 입니다(복사). 그 GUID 의 에셋이 없으면 정체성 대체 줄을 따라간 에셋의 것이고, 그것도 없으면 없음입니다. */
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 대소문자는 가리지 않습니다. 없으면 없음입니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
         /** @brief 색인의 에셋 수입니다. */
-        [[nodiscard]] size_t getCount() const { return _mapGUIDToPath.size(); }
+        [[nodiscard]] size_t getCount() const { return _guidToPath.size(); }
 
         // ------------------------------------------------------------------------------
         // 프로세스 표 — 에셋 매니저가 콘텐츠를 마운트할 때 건다(엔진 서비스 서브시스템이 든다). 엔진이 서기 전에는 비었다.
@@ -150,9 +150,9 @@ namespace sw
         void replayRecords( AssetIndex& previous );
 
     private:
-        unordered_map<AssetGUID, string>     _mapGUIDToPath;
-        unordered_map<AssetIDKey, AssetGUID> _mapPathToGUID; ///< 키는 접은 에셋 id
-        unordered_map<AssetGUID, AssetGUID>  _mapRedirect;   ///< 정체성 대체(옛 GUID → 끝 GUID, 사슬은 합칠 때 접는다)
-        vector<AssetIndexEntry>              _listRecorded;  ///< 건 뒤 `record` · `move` 로 적은 줄(차례대로). `install` 은 표째 바꿔 함께 바뀌고 `installRebuilt` 는 새 표로 넘긴다
+        unordered_map<AssetGUID, string>     _guidToPath;
+        unordered_map<AssetIDKey, AssetGUID> _pathToGUID;   ///< 키는 접은 에셋 id
+        unordered_map<AssetGUID, AssetGUID>  _redirectMap;  ///< 정체성 대체(옛 GUID → 끝 GUID, 사슬은 합칠 때 접는다)
+        vector<AssetIndexEntry>              _recordedList; ///< 건 뒤 `record` · `move` 로 적은 줄(차례대로). `install` 은 표째 바꿔 함께 바뀌고 `installRebuilt` 는 새 표로 넘긴다
     };
 } // namespace sw

@@ -33,9 +33,9 @@ namespace sw
         , _pItemCatalog{}
         , _series{}
         , _arena{}
-        , _listArenaEvent{}
-        , _listItemEvent{}
-        , _listSeriesEvent{}
+        , _arenaEvents{}
+        , _itemEvents{}
+        , _seriesEvents{}
         , _bBotsFrozen{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -76,8 +76,8 @@ namespace sw
         _arena = std::move( arena );
         _arena.start();
         _phaseTimer.clear();
-        _playerHitCount      = 0;
-        _arrPlayerEventCount = EnumArray<TrampolineEventKind, int32>{};
+        _playerHitCount    = 0;
+        _playerEventCounts = EnumArray<TrampolineEventKind, int32>{};
         return true;
     }
 
@@ -152,7 +152,7 @@ namespace sw
     optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
     {
         const optional<TrampolineEventKind> kind = tryParseEnum<TrampolineEventKind>( kindName.c_str() );
-        return kind.has_value() && *kind != TrampolineEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+        return kind.has_value() && *kind != TrampolineEventKind::Count ? optional<int32>{ _playerEventCounts[*kind] } : nullopt;
     }
 
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
@@ -169,15 +169,15 @@ namespace sw
 
     void PartyGameModeComponent::reportEvents()
     {
-        _listArenaEvent.clear();
-        _arena.pollEvents( _listArenaEvent );
+        _arenaEvents.clear();
+        _arena.pollEvents( _arenaEvents );
         const GameObjectManager* const pManager = findManager();
-        for ( const TrampolineEvent& event : _listArenaEvent )
+        for ( const TrampolineEvent& event : _arenaEvents )
         {
             if ( pManager != nullptr )
-                getSoundQueue().queueEvent( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+                getSoundQueue().queueEvent( _eventSounds[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._player == kLocalPlayer )
-                ++_arrPlayerEventCount[event._kind];
+                ++_playerEventCounts[event._kind];
             if ( event._kind == TrampolineEvent::Kind::Hit && event._other == kLocalPlayer )
                 ++_playerHitCount;
             if ( event._kind != TrampolineEvent::Kind::RingOut )
@@ -185,19 +185,19 @@ namespace sw
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
             SW_LOG_INFO_ID( "PartyArena.RingOut", "[PartyArena] player %# fell, point to %#", event._player, event._other.has_value() ? *event._other : kNoWinner );
         }
-        _listItemEvent.clear();
+        _itemEvents.clear();
         PartyItemSpawnState* const pItemSpawner = _arena.findItemSpawner(); // 아이템 없는 판은 아이템 알림이 없다
         if ( pItemSpawner != nullptr )
-            pItemSpawner->pollEvents( _listItemEvent );
-        for ( const PartyItemEvent& event : _listItemEvent )
+            pItemSpawner->pollEvents( _itemEvents );
+        for ( const PartyItemEvent& event : _itemEvents )
         {
             const hashed_string& itemSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound : _itemExpiredSound;
             if ( pManager != nullptr )
                 getSoundQueue().queueEvent( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
-        _listSeriesEvent.clear();
-        requireSeries().pollEvents( _listSeriesEvent );
-        for ( const PartySeriesEvent& event : _listSeriesEvent )
+        _seriesEvents.clear();
+        requireSeries().pollEvents( _seriesEvents );
+        for ( const PartySeriesEvent& event : _seriesEvents )
         {
             if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
             {
@@ -244,9 +244,9 @@ namespace sw
     {
         PartySeriesState& series      = requireSeries();
         const int32       playedRound = series.getRoundNumber();
-        vector<int32>     listScore;
-        _arena.computeRoundScores( listScore );
-        if ( series.reportRound( listScore ) == false )
+        vector<int32>     scores;
+        _arena.computeRoundScores( scores );
+        if ( series.reportRound( scores ) == false )
         {
             SW_LOG_ERROR_ID( "PartyArena.RoundRefused", "Party game mode: round %# was refused by the series - the match ends without a winner", playedRound );
             finishSeries( kNoWinner );

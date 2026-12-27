@@ -50,18 +50,18 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
     SW_REQUIRE_TRUE( pPath != nullptr );
     SW_REQUIRE_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->assign( "scratch/p04/old.notifies.xml" ) );
 
-    unordered_map<string, string> mapUnrelated;
-    mapUnrelated.insert_or_assign( string( "scratch/p04/other.notifies.xml" ), string( "scratch/p04/else.notifies.xml" ) );
-    vector<hashed_string> listChanged;
-    SW_EXPECT_EQUAL( 0u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, mapUnrelated, listChanged ) );
+    unordered_map<string, string> unrelatedMap;
+    unrelatedMap.insert_or_assign( string( "scratch/p04/other.notifies.xml" ), string( "scratch/p04/else.notifies.xml" ) );
+    vector<hashed_string> changedList;
+    SW_EXPECT_EQUAL( 0u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, unrelatedMap, changedList ) );
     SW_EXPECT_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->path() == "scratch/p04/old.notifies.xml" );
 
-    unordered_map<string, string> mapMove;
-    mapMove.insert_or_assign( string( "scratch/p04/old.notifies.xml" ), string( "scratch/p04/new.notifies.xml" ) );
-    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, mapMove, listChanged ) );
+    unordered_map<string, string> moveMap;
+    moveMap.insert_or_assign( string( "scratch/p04/old.notifies.xml" ), string( "scratch/p04/new.notifies.xml" ) );
+    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, moveMap, changedList ) );
     SW_EXPECT_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->path() == "scratch/p04/new.notifies.xml" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listChanged.size() );
-    SW_EXPECT_TRUE( listChanged[0] == hashed_string( "_notifyTablePath" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, changedList.size() );
+    SW_EXPECT_TRUE( changedList[0] == hashed_string( "_notifyTablePath" ) );
 }
 
 /** @brief [EditorWorkspaceSubsystemAssetRemapTest] 씬 오브젝트의 프리팹 경로도 새 id 로 바뀐다 — 씬을 다시 읽지 않으므로 오브젝트(되돌리기 · 선택이 가리키는 id)는 그대로다 */
@@ -73,9 +73,9 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, GameObjectPrefabPathFollow
     const uint64 objectID = pObject->getObjectID();
     scene.setGameObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml", 0 );
 
-    unordered_map<string, string> mapMove;
-    mapMove.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );
-    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapSceneAssetPaths( scene, mapMove ) );
+    unordered_map<string, string> moveMap;
+    moveMap.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );
+    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapSceneAssetPaths( scene, moveMap ) );
     SW_EXPECT_TRUE( scene.getGameObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
     SW_EXPECT_TRUE( scene.getObjectManager()->resolveGameObject( pObject->getHandle() ) == pObject );
 }

@@ -94,7 +94,7 @@ namespace sw
      *          언리얼 `TQueue` 를 프레임마다 비우는 용도 · 유니티 이벤트 큐와 같은 역할이지만 스레드 안전하지 않습니다 — 한 스레드(게임 스레드)용입니다.
      * @code
      *     void RTSSimulation::pushEvent( ... ) { _eventBuffer.push( event ); }
-     *     void RTSSimulation::pollEvents( vector<RTSEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
+     *     void RTSSimulation::pollEvents( vector<RTSEvent>& outEvents ) { _eventBuffer.takeAll( outEvents ); }
      * @endcode
      */
     template <typename T, size_t kMaxPending = 0>
@@ -106,29 +106,29 @@ namespace sw
         EventBuffer() = default;
         // 복사 · 이동은 쌓인 알림만 옮긴다 — 꺼내기 권한 표(`_consumerOwnership`)는 복사본에 따라가지 않는다(복사본은 아무도 안 쥔 새 큐).
         EventBuffer( const EventBuffer& other )
-            : _listPending{ other._listPending } {}
+            : _pendingList{ other._pendingList } {}
         EventBuffer( EventBuffer&& other ) noexcept
-            : _listPending{ std::move( other._listPending ) } {}
+            : _pendingList{ std::move( other._pendingList ) } {}
         EventBuffer& operator=( const EventBuffer& other )
         {
-            _listPending = other._listPending;
+            _pendingList = other._pendingList;
             return *this;
         }
         EventBuffer& operator=( EventBuffer&& other ) noexcept
         {
-            _listPending = std::move( other._listPending );
+            _pendingList = std::move( other._pendingList );
             return *this;
         }
 
         void push( const T& event )
         {
             dropOldestIfFull();
-            _listPending.push_back( event );
+            _pendingList.push_back( event );
         }
         void push( T&& event )
         {
             dropOldestIfFull();
-            _listPending.push_back( std::move( event ) );
+            _pendingList.push_back( std::move( event ) );
         }
 
         /**
@@ -165,19 +165,19 @@ namespace sw
         [[nodiscard]] const vector<T>& takeAll()
         {
             SW_ASSERT( _consumerOwnership.hasHolder() == false && "This drain queue has a claimed consumer; drain it with its token" );
-            _listTaken.clear();
-            _listTaken.swap( _listPending );
-            return _listTaken;
+            _takenList.clear();
+            _takenList.swap( _pendingList );
+            return _takenList;
         }
 
         /** @brief 쌓인 알림을 버립니다(용량은 둔다). */
-        void clear() { _listPending.clear(); }
+        void clear() { _pendingList.clear(); }
 
         /** @brief 마지막에 쌓은 알림입니다 — 쌓은 뒤 항목을 덧붙일 때 씁니다. 비어 있으면 안 됩니다. */
-        T&               getLast() { return _listPending.back(); }
-        bool             isEmpty() const { return _listPending.empty(); }
-        size_t           getCount() const { return _listPending.size(); }
-        const vector<T>& getPending() const { return _listPending; }
+        T&               getLast() { return _pendingList.back(); }
+        bool             isEmpty() const { return _pendingList.empty(); }
+        size_t           getCount() const { return _pendingList.size(); }
+        const vector<T>& getPending() const { return _pendingList; }
 
     private:
         /** @brief 상한(@p kMaxPending, 0 이면 없음)에 닿았으면 오래된 절반을 버립니다 — 쌓기 하나의 비용은 그대로다(절반마다 한 번 옮긴다). */
@@ -185,28 +185,28 @@ namespace sw
         {
             if constexpr ( kMaxPending > 0 )
             {
-                if ( _listPending.size() >= kMaxPending )
-                    _listPending.erase( _listPending.begin(), _listPending.begin() + static_cast<ptrdiff_t>( kMaxPending - kMaxPending / 2 ) );
+                if ( _pendingList.size() >= kMaxPending )
+                    _pendingList.erase( _pendingList.begin(), _pendingList.begin() + static_cast<ptrdiff_t>( kMaxPending - kMaxPending / 2 ) );
             }
         }
 
         size_t moveTo( vector<T>& outList )
         {
-            const size_t movedCount = _listPending.size();
+            const size_t movedCount = _pendingList.size();
             if ( outList.empty() )
             {
-                outList.swap( _listPending ); // 비어 있던 저장소(용량 그대로)가 이쪽으로 온다
+                outList.swap( _pendingList ); // 비어 있던 저장소(용량 그대로)가 이쪽으로 온다
                 return movedCount;
             }
             // 옮긴다 — 알림이 글 · 목록을 들면 복사는 할당이고, 넘긴 뒤 이쪽 것은 어차피 지운다
-            outList.insert( outList.end(), std::make_move_iterator( _listPending.begin() ), std::make_move_iterator( _listPending.end() ) );
-            _listPending.clear();
+            outList.insert( outList.end(), std::make_move_iterator( _pendingList.begin() ), std::make_move_iterator( _pendingList.end() ) );
+            _pendingList.clear();
             return movedCount;
         }
 
     private:
-        vector<T>         _listPending;
-        vector<T>         _listTaken; ///< `takeAll` 이 돌려준 목록. 복사 · 이동에 따라가지 않는다(지난 꺼냄의 것이다)
+        vector<T>         _pendingList;
+        vector<T>         _takenList; ///< `takeAll` 이 돌려준 목록. 복사 · 이동에 따라가지 않는다(지난 꺼냄의 것이다)
         ConsumerOwnership _consumerOwnership;
     };
 

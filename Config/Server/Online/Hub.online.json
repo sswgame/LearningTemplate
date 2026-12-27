@@ -30,16 +30,16 @@
     "_maxReadsPerEvent": 16,
     "_maxReadBytesPerEvent": 262144,
     "_maxHTTP2ControlRepliesPerSecond": 32,
-    "_listTrustedProxy": [],
+    "_trustedProxies": [],
     "_seatReservation": 30,
     "_publicAddress": "127.0.0.1",
-    "_mapKit": {
+    "_kitMap": {
         "account": {
             "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300, "_maxAppealCount": 3, "_appealSessionLifetime": 600000 },
             "_server": { "_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": { "_ttl": 60000, "_refreshInterval": 30000 } },
             "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
             "_bLightPasswordHash": true,
-            "_listSeedTestAccount": [
+            "_seedTestAccounts": [
                 {
                     "_loginName": "hub_dev",
                     "_password": "hub_dev_pw"
@@ -51,7 +51,7 @@
             ]
         },
         "admin": {
-            "_listSeedAdmin": [],
+            "_seedAdmins": [],
             "_supportMaxSanctionDays": 7,
             "_operatorMaxSanctionDays": 30,
             "_operatorMaxMatchBanHours": 24,
@@ -93,7 +93,7 @@
                 "_operatorMaxMute": 600000,
                 "_kickBanDuration": 600000,
                 "_sanctionRecheck": 30000,
-                "_listChannel": [
+                "_channelList": [
                     { "_number": 1, "_nameKey": "Hub.ChannelNormal", "_capacity": 100, "_experiencePercent": 100 },
                     { "_number": 2, "_nameKey": "Hub.ChannelPvp", "_capacity": 100, "_experiencePercent": 150, "_bPlayerKill": true, "_experienceEvent": "channel_bonus", "_eventExperiencePercent": 200 },
                     { "_number": 3, "_nameKey": "Hub.ChannelVeteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena_kills", "_requiredStatValue": 100 }
@@ -156,36 +156,36 @@
                 "_activity": {
                     "_currency": "cur.gold", "_dailyDonationLimit": 1000, "_experiencePerCurrency": 1, "_checkInExperience": 50, "_checkInFunds": 20,
                     "_questPeriod": 604800000, "_warDuration": 10000, "_baseProtection": 3600000, "_maxActiveBuff": 2, "_minBuffRole": "Officer", "_minWarRole": "Officer",
-                    "_listQuest": [
+                    "_quests": [
                         { "_id": "donate_weekly", "_metric": "Donation", "_target": 50, "_experience": 50, "_funds": 30 },
                         { "_id": "checkin_weekly", "_metric": "CheckIn", "_target": 3, "_experience": 200, "_funds": 100 }
                     ],
-                    "_listBuff": [
+                    "_buffs": [
                         { "_id": "xp_boost", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 50, "_minLevel": 1, "_duration": 86400000 },
                         { "_id": "funds_boost", "_effect": "FundsBonus", "_percent": 10, "_cost": 100, "_minLevel": 2, "_duration": 86400000 },
                         { "_id": "war_banner", "_effect": "WarScoreBonus", "_percent": 20, "_cost": 150, "_minLevel": 2, "_duration": 86400000 }
                     ],
-                    "_listBase": [
+                    "_bases": [
                         { "_id": "harbor", "_effect": "FundsBonus", "_percent": 10, "_cost": 50, "_minLevel": 1 },
                         { "_id": "quarry", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 200, "_minLevel": 2 },
                         { "_id": "castle", "_effect": "WarScoreBonus", "_percent": 20, "_cost": 50, "_minLevel": 1, "_tier": "Castle" }
                     ]
                 }
             },
-            "_listGuildLevelExperience": [100, 300, 700, 1500, 3000, 6000, 10000],
+            "_guildLevelExperiences": [100, 300, 700, 1500, 3000, 6000, 10000],
             "_expiredInviteTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_expiredApplicationTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 }
         },
         "trade": {
             "_maxLegsPerSide": 8,
-            "_listTradableDefinitionID": [ "cur.gold" ],
-            "_listTradableKind": [ "ItemInstance" ],
+            "_tradableDefinitionIDs": [ "cur.gold" ],
+            "_tradableKinds": [ "ItemInstance" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_inviteTimeout": 30000,
             "_idleTimeout": 120000
         },
         "usercontent": {
-            "_listKind": [ "voxel_island" ],
+            "_kinds": [ "voxel_island" ],
             "_maxContentBytes": 49152,
             "_maxContentPerAccount": 20,
             "_uploadLimit": 10,
@@ -193,7 +193,7 @@
             "_reportLimit": 5,
             "_reportSpan": 600000,
             "_reportedTTL": { "_expireAfterDays": 90, "_maxScanPerSweep": 2000, "_maxDeletePerSweep": 500 },
-            "_listHiddenAuthorSanction": [ "Ban" ]
+            "_hiddenAuthorSanctions": [ "Ban" ]
         }
     }
 }

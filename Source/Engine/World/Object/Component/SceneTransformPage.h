@@ -29,11 +29,11 @@ namespace sw
      *          값을 `SceneComponent` 안에 두지 않는 이유는 틱 뒤 적용과 렌더 수집이 8000 개를 돌 때 오브젝트마다 캐시 라인 서너 개를 건너다니고,
      *          행렬 하나를 읽으려고 컴포넌트 전체를 끌어오게 되기 때문이다.
      *
-     *          월드 변경 번호(`_arrWorldVersion`). 트랜스폼을 따르는 소비자(물리 바디 · 내비 장애물)는 지난번에 본 번호와 정수 하나로 비교해,
+     *          월드 변경 번호(`_worldVersions`). 트랜스폼을 따르는 소비자(물리 바디 · 내비 장애물)는 지난번에 본 번호와 정수 하나로 비교해,
      *          같으면 행렬을 읽거나 풀지 않는다(매 프레임 폴링 대신). 알림 리스너로 하지 않은 이유: 더티 트랜스폼마다 간접 호출이 붙고 큐브
      *          20,000 개 벤치의 `GT.Frame` 이 그 경로를 지난다(EnginePartition 6.3). 칸을 다시 받아도 번호를 0 으로 되돌리지 않는 것은, 옛 번호를
      *          든 소비자가 같은 칸의 새 주인을 "안 바뀜"으로 보지 않게 하려는 것이다.
-     *          프레임마다 여럿을 물어야 하는 소비자(공간 색인 · 물리의 바닥 묻기)는 번호를 훑지 않고 움직임 줄(`_arrMoveInterest`, `SceneMoveQueue`)을 듣는다 — 관심 없는 칸에는 비트 검사뿐이다.
+     *          프레임마다 여럿을 물어야 하는 소비자(공간 색인 · 물리의 바닥 묻기)는 번호를 훑지 않고 움직임 줄(`_moveInterests`, `SceneMoveQueue`)을 듣는다 — 관심 없는 칸에는 비트 검사뿐이다.
      */
     // 페이지는 캐시 라인(64 바이트)에 맞춘다. 값 배열을 라인 단위로 읽는다.
     struct alignas( 64 ) SceneTransformPage
@@ -44,10 +44,10 @@ namespace sw
         static constexpr uint32    kSlotShift = 8;
         static constexpr uint32    kSlotCount = 1u << kSlotShift;
         static constexpr uint32    kSlotMask  = kSlotCount - 1u;
-        /** @brief 칸에 렌더 프리미티브가 없음을 나타냅니다(`_arrPrimitiveIndex`). */
+        /** @brief 칸에 렌더 프리미티브가 없음을 나타냅니다(`_primitiveIndices`). */
         static constexpr uint32 kNoPrimitive = constant::invalid_index::kUint32;
 
-        /** @brief `_arrFlag` 비트입니다. 게임 스레드가 구조를 바꿀 때(붙이기, 떼기, 등록)만 씁니다. */
+        /** @brief `_flags` 비트입니다. 게임 스레드가 구조를 바꿀 때(붙이기, 떼기, 등록)만 씁니다. */
         ENUM( Flags )
         enum SlotFlag : uint8
         {
@@ -56,7 +56,7 @@ namespace sw
             kNotifyOwner = 1u << 2, ///< 월드가 바뀌면 소유 컴포넌트의 `onWorldTransformUpdated` 를 부른다
         };
         /**
-         * @brief 로컬 값 하나를 가리키는 비트입니다. 세터, 틱 대기 표시(`_arrPendingMask`), 쓰기 건(`SceneTransformWrite`)이 같은 비트를 씁니다.
+         * @brief 로컬 값 하나를 가리키는 비트입니다. 세터, 틱 대기 표시(`_pendingMasks`), 쓰기 건(`SceneTransformWrite`)이 같은 비트를 씁니다.
          * @details 세 값을 다루는 곳(세터 세 개, 틱 대기, 쓰기 큐 합치기, 배치 적용, 대기 적용)은 세 분기로 분기하지 않고 이 비트로 고른다.
          */
         ENUM( Flags )
@@ -81,24 +81,24 @@ namespace sw
             }
         }
 
-        float4x4        _arrWorldMatrix[kSlotCount];      ///< 계층을 합성한 월드 행렬
-        double3         _arrWorldPositionLWC[kSlotCount]; ///< float64 로 누적한 월드 위치(LWC)
-        float3          _arrLocalPosition[kSlotCount];    ///< 로컬 위치(PROPERTY `_localPosition`)
-        float3          _arrLocalRotation[kSlotCount];    ///< 로컬 오일러 회전(PROPERTY `_localRotation`)
-        float3          _arrLocalScale[kSlotCount];       ///< 로컬 스케일(PROPERTY `_localScale`)
-        quaternion      _arrRotationQuat[kSlotCount];     ///< `_arrRotationSource` 로 만든 쿼터니언입니다(회전 변환 캐시)
-        float3          _arrRotationSource[kSlotCount];   ///< `_arrRotationQuat` 을 만든 오일러 회전입니다
-        float3          _arrPendingPosition[kSlotCount];  ///< 틱 중에 쓴 로컬 위치(적용 전)
-        float3          _arrPendingRotation[kSlotCount];  ///< 틱 중에 쓴 로컬 회전(적용 전)
-        float3          _arrPendingScale[kSlotCount];     ///< 틱 중에 쓴 로컬 스케일(적용 전)
-        SceneComponent* _arrOwner[kSlotCount]{};          ///< 슬롯을 쓰는 컴포넌트다. 빈 슬롯이면 nullptr 이다
-        uint32          _arrPrimitiveIndex[kSlotCount]{}; ///< 렌더 프리미티브 번호(`PrimitiveRegistry`). 없으면 `kNoPrimitive`
-        uint32          _arrWorldVersion[kSlotCount]{};   ///< 월드 변경 번호. 월드를 쓰는 `composeWorld` · `initializeSlot` 만 올리고 0 으로 되돌리지 않는다(아래 설명)
-        uint8           _arrPendingMask[kSlotCount]{};    ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
-        uint8           _arrFlag[kSlotCount]{};           ///< `SlotFlag` 조합
-        uint8           _arrMoveInterest[kSlotCount]{};   ///< 움직임을 듣는 구독자 비트(`SceneMoveListener`). 게임 스레드가 플러시 밖에서만 쓴다
-        uint8           _arrMoveQueued[kSlotCount]{};     ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
-        uint32          _arrGeneration[kSlotCount]{};     ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
+        float4x4        _worldMatrices[kSlotCount];      ///< 계층을 합성한 월드 행렬
+        double3         _worldPositionLWCs[kSlotCount];  ///< float64 로 누적한 월드 위치(LWC)
+        float3          _localPositions[kSlotCount];     ///< 로컬 위치(PROPERTY `_localPosition`)
+        float3          _localRotations[kSlotCount];     ///< 로컬 오일러 회전(PROPERTY `_localRotation`)
+        float3          _localScales[kSlotCount];        ///< 로컬 스케일(PROPERTY `_localScale`)
+        quaternion      _rotationQuats[kSlotCount];      ///< `_rotationSources` 로 만든 쿼터니언입니다(회전 변환 캐시)
+        float3          _rotationSources[kSlotCount];    ///< `_rotationQuats` 을 만든 오일러 회전입니다
+        float3          _pendingPositions[kSlotCount];   ///< 틱 중에 쓴 로컬 위치(적용 전)
+        float3          _pendingRotations[kSlotCount];   ///< 틱 중에 쓴 로컬 회전(적용 전)
+        float3          _pendingScales[kSlotCount];      ///< 틱 중에 쓴 로컬 스케일(적용 전)
+        SceneComponent* _owners[kSlotCount]{};           ///< 슬롯을 쓰는 컴포넌트다. 빈 슬롯이면 nullptr 이다
+        uint32          _primitiveIndices[kSlotCount]{}; ///< 렌더 프리미티브 번호(`PrimitiveRegistry`). 없으면 `kNoPrimitive`
+        uint32          _worldVersions[kSlotCount]{};    ///< 월드 변경 번호. 월드를 쓰는 `composeWorld` · `initializeSlot` 만 올리고 0 으로 되돌리지 않는다(아래 설명)
+        uint8           _pendingMasks[kSlotCount]{};     ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
+        uint8           _flags[kSlotCount]{};            ///< `SlotFlag` 조합
+        uint8           _moveInterests[kSlotCount]{};    ///< 움직임을 듣는 구독자 비트(`SceneMoveListener`). 게임 스레드가 플러시 밖에서만 쓴다
+        uint8           _moveQueuedArray[kSlotCount]{};  ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
+        uint32          _generations[kSlotCount]{};      ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
 
         /** @brief 받은 칸을 기본값(항등 로컬, 항등 월드, 소유자 알림 켬)으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, SceneComponent* pOwner );
@@ -108,14 +108,14 @@ namespace sw
         /** @brief 비트 하나가 가리키는 로컬 값의 위치입니다. */
         float3& getLocalValueRef( uint32 pageIndex, uint8 bit )
         {
-            return ( bit == kLocalPosition ) ? _arrLocalPosition[pageIndex] : ( bit == kLocalRotation ) ? _arrLocalRotation[pageIndex]
-                                                                                                        : _arrLocalScale[pageIndex];
+            return ( bit == kLocalPosition ) ? _localPositions[pageIndex] : ( bit == kLocalRotation ) ? _localRotations[pageIndex]
+                                                                                                      : _localScales[pageIndex];
         }
         /** @brief 비트 하나가 가리키는 틱 대기 값의 위치입니다. */
         float3& getPendingValueRef( uint32 pageIndex, uint8 bit )
         {
-            return ( bit == kLocalPosition ) ? _arrPendingPosition[pageIndex] : ( bit == kLocalRotation ) ? _arrPendingRotation[pageIndex]
-                                                                                                          : _arrPendingScale[pageIndex];
+            return ( bit == kLocalPosition ) ? _pendingPositions[pageIndex] : ( bit == kLocalRotation ) ? _pendingRotations[pageIndex]
+                                                                                                        : _pendingScales[pageIndex];
         }
         /**
          * @brief 로컬 값 하나를 씁니다. 현재 값과 정확히 같으면 쓰지 않고 false 를 반환합니다.
@@ -140,7 +140,7 @@ namespace sw
         [[nodiscard]] bool tryWritePending( uint32 slot, uint8 bit, const float3& value, vector<uint32>* pPendingSlotList )
         {
             const uint32 pageIndex   = slot & kSlotMask;
-            uint8&       pendingMask = _arrPendingMask[pageIndex];
+            uint8&       pendingMask = _pendingMasks[pageIndex];
             if ( pendingMask == 0 )
             {
                 if ( pPendingSlotList == nullptr )

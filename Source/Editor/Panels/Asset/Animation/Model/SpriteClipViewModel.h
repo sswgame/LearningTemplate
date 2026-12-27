@@ -69,7 +69,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 프레임 · 변형 키
         // ------------------------------------------------------------------------------
-        const vector<SpriteClipFrame>& getFrames() const { return _clip._listFrame; }
+        const vector<SpriteClipFrame>& getFrames() const { return _clip._frames; }
         int32                          getSelectedFrame() const { return _frameSelection.get(); }
         void                           selectFrame( int32 frameIndex ) { _frameSelection.select( frameIndex ); }
         /** @brief 고른 프레임입니다. 고른 것이 없으면 nullptr 입니다(입력란이 바로 고친다). */
@@ -88,7 +88,7 @@ namespace sw::editor
         /** @brief 고른 프레임의 픽셀 테두리를 확정합니다. 음수는 0 으로 올리고, 아틀라스 크기를 몰라 쓸 수 없는 테두리면 비우고 상태 줄에 알리며 false 입니다(읽기가 오류로 버리는 값을 저장하지 않는다). */
         bool commitSelectedFrameBorder();
 
-        const vector<SpriteClipKey>& getKeys() const { return _clip._listKey; }
+        const vector<SpriteClipKey>& getKeys() const { return _clip._keys; }
         int32                        getSelectedKey() const { return _keySelection.get(); }
         void                         selectKey( int32 keyIndex ) { _keySelection.select( keyIndex ); }
         /** @brief 고른 변형 키입니다. 고른 것이 없으면 nullptr 입니다. */
@@ -99,7 +99,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 애니메이션 구간
         // ------------------------------------------------------------------------------
-        const vector<SpriteClipAnimation>& getAnimations() const { return _clip._listAnimation; }
+        const vector<SpriteClipAnimation>& getAnimations() const { return _clip._animations; }
         int32                              getSelectedAnimation() const { return _animationSelection.get(); }
         /** @brief 구간 @p animationIndex 를 고르고 이름 입력란을 그 이름으로 둡니다(범위 밖이면 고름을 풀고 비운다). */
         void selectAnimation( int32 animationIndex );

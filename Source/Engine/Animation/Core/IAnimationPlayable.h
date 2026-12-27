@@ -42,11 +42,11 @@ namespace sw
         /** @brief 알림 트랙입니다. 없으면 nullptr 입니다. */
         virtual const AnimationNotifyTrack* findNotifyTrack() const { return nullptr; }
         /**
-         * @brief 커서 걸음 @p step 이 지난 알림을 @p outListFired 에 덧붙입니다. @p weight 는 이 재생할 것의 섞임 가중치입니다.
+         * @brief 커서 걸음 @p step 이 지난 알림을 @p outFiredList 에 덧붙입니다. @p weight 는 이 재생할 것의 섞임 가중치입니다.
          * @details 기본은 자기 알림 트랙(`findNotifyTrack`)에서 고르고 출처는 자신이다. 여러 클립을 섞는 것(블렌드 스페이스 상태)은 걸음을
          *          표본 클립의 시각으로 옮겨 그 클립을 출처로 낸다 — 플레이어는 무엇을 섞는지 모르고 이것만 부른다.
          */
-        virtual void collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const;
+        virtual void collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outFiredList ) const;
         /**
          * @brief 포즈를 평가해 내는 노드(`IAnimationPoseNode`, 스켈레탈 전용)면 그것을, 클립 · 스프라이트 구간처럼 시각으로 샘플하는 것이면 nullptr 입니다.
          * @details 포즈를 내는 쪽은 이 값으로 클립과 노드를 가른다(재생할 것을 클립으로 캐스팅하기 전에 묻는다).
@@ -157,26 +157,26 @@ namespace sw
         /** @brief 알림을 더합니다(시각순을 유지합니다). */
         void addEvent( const AnimationNotifyEvent& event );
         /** @brief 알림 목록입니다. */
-        const vector<AnimationNotifyEvent>& getEvents() const { return _listEvent; }
+        const vector<AnimationNotifyEvent>& getEvents() const { return _events; }
         /** @brief 비었으면 true 입니다. */
-        bool isEmpty() const { return _listEvent.empty(); }
+        bool isEmpty() const { return _events.empty(); }
         /** @brief 모두 지웁니다. */
-        void clear() { _listEvent.clear(); }
+        void clear() { _events.clear(); }
         /**
-         * @brief 걸음 @p step 이 지난 알림을 @p outListFired 에 시각 순서로 덧붙입니다. @p pSource 는 이 트랙을 가진 재생할 것입니다.
+         * @brief 걸음 @p step 이 지난 알림을 @p outFiredList 에 시각 순서로 덧붙입니다. @p pSource 는 이 트랙을 가진 재생할 것입니다.
          * @details 반복을 한 번 넘으면 (이전, 끝] 과 [0, 현재] 를, 여러 번 넘으면 그 사이의 온 바퀴도 센다. 한 시각의 알림은 한 바퀴에 한 번이다.
          *          구간 알림은 시작 시각에서 `Begin`, 끝 시각에서 `End` 를 낸다. 같은 시각이면 `End` 가 먼저다(앞 구간이 닫히고 다음 구간이 열린다).
          */
-        void collectFired( const AnimationTimeStep& step, float32 playLength, float32 weight, const IAnimationPlayable* pSource, vector<AnimationFiredNotify>& outListFired ) const;
+        void collectFired( const AnimationTimeStep& step, float32 playLength, float32 weight, const IAnimationPlayable* pSource, vector<AnimationFiredNotify>& outFiredList ) const;
 
     private:
         /** @brief 구간 [from, to] 의 알림 시작과 끝을 덧붙입니다. @p bIncludeFrom 이 false 면 from 은 뺍니다. */
         void collectRange( float32 fromTime, float32 toTime, bool bIncludeFrom, float32 playLength, float32 weight, const IAnimationPlayable* pSource,
-                           vector<AnimationFiredNotify>& outListFired ) const;
+                           vector<AnimationFiredNotify>& outFiredList ) const;
         /** @brief 구간 알림의 끝 시각입니다(한 바퀴 끝을 넘지 않습니다). */
         static float32 computeEndTime( const AnimationNotifyEvent& event, float32 playLength );
 
     private:
-        vector<AnimationNotifyEvent> _listEvent;
+        vector<AnimationNotifyEvent> _events;
     };
 } // namespace sw

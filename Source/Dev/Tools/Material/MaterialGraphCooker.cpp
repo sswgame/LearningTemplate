@@ -102,7 +102,7 @@ namespace sw
                 {
                     AssetMeta                 meta;
                     const optional<AssetGUID> guid = readMetaGUID( staleMetaPath, meta );
-                    if ( guid.has_value() == false || AssetMeta::saveSidecar( currentShaderPath, *guid, meta._listImportOverride ) == false )
+                    if ( guid.has_value() == false || AssetMeta::saveSidecar( currentShaderPath, *guid, meta._importOverrides ) == false )
                     {
                         SW_LOG_WARNING_ID( "MaterialGraph.ShaderMetaNotCarried", "Could not carry '%#' to the new generated shader '%#' - it keeps a new identity", staleMetaPath.str(), currentShaderPath.str() );
                         return; // 옛 서술을 남겨 손으로 옮길 수 있게 한다
@@ -113,20 +113,20 @@ namespace sw
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더(@p currentShaderPath 말고)를 모읍니다. `writeGenerated` 는 폴더를 한 번만 훑고 그 목록을 `ensureShaderIdentity` · `removeStaleShaders` 에 나눠 준다. */
-            static void collectStaleShaders( const optional<AbsolutePath>& folder, const MaterialGraphCooker& paths, string_view currentShaderPath, vector<AbsolutePath>& outListFile )
+            static void collectStaleShaders( const optional<AbsolutePath>& folder, const MaterialGraphCooker& paths, string_view currentShaderPath, vector<AbsolutePath>& outFiles )
             {
-                outListFile.clear();
+                outFiles.clear();
                 if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
                     return;
-                vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
+                vector<AbsolutePath> files;
+                if ( FileUtil::collectFiles( *folder, kShaderSuffix, files, ScanDepth::TopOnly ) == false )
                     return;
                 const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
-                for ( AbsolutePath& filePath : listFile )
+                for ( AbsolutePath& filePath : files )
                 {
                     const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName != currentName && isHashedShaderOfStem( fileName, paths._stem ) )
-                        outListFile.push_back( std::move( filePath ) );
+                        outFiles.push_back( std::move( filePath ) );
                 }
             }
 
@@ -134,13 +134,13 @@ namespace sw
              * @brief 지금 셰이더 @p shaderPath 의 정체성을 세웁니다 — 생성 머티리얼이 그것을 GUID 로 가리키므로 머티리얼 글보다 먼저다. 옛 셰이더의 서술을 옮기고(`moveStaleMeta`), 옮길 것이 없으면 새로 준다.
              * @details 미리보기(작업 도메인)의 셰이더는 정체성을 갖지 않는다 — 머티리얼은 경로로 가리킨다.
              */
-            [[nodiscard]] static bool ensureShaderIdentity( const vector<AbsolutePath>& listStale, const optional<AbsolutePath>& diskPath, string_view shaderPath )
+            [[nodiscard]] static bool ensureShaderIdentity( const vector<AbsolutePath>& staleList, const optional<AbsolutePath>& diskPath, string_view shaderPath )
             {
                 if ( AssetPaths::isScratchAssetID( shaderPath ) || AssetIndex::resolveGUID( shaderPath ).has_value() )
                     return true;
                 if ( diskPath.has_value() == false )
                     return true; // 디스크 자리가 없으면 쓰기가 이미 오류를 남겼다
-                for ( const AbsolutePath& stalePath : listStale )
+                for ( const AbsolutePath& stalePath : staleList )
                 {
                     moveStaleMeta( stalePath, *diskPath );
                 }
@@ -159,10 +159,10 @@ namespace sw
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`moveStaleMeta`). */
-            static void removeStaleShaders( const vector<AbsolutePath>& listStale, string_view currentShaderPath )
+            static void removeStaleShaders( const vector<AbsolutePath>& staleList, string_view currentShaderPath )
             {
                 const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
-                for ( const AbsolutePath& filePath : listStale )
+                for ( const AbsolutePath& filePath : staleList )
                 {
                     moveStaleMeta( filePath, filePath.getParent().join( currentName ) );
                     if ( FileUtil::removeFile( filePath ).has_value() == false )
@@ -225,11 +225,11 @@ namespace sw
         return true;
     }
 
-    bool MaterialGraphCooker::claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphCooker& paths, string_view graphID )
+    bool MaterialGraphCooker::claimStem( unordered_map<string, string>& inoutStemOwnerMap, const MaterialGraphCooker& paths, string_view graphID )
     {
         string stemKey = paths._shadersFolder;
         stemKey.append( "/" ).append( paths._stem );
-        const auto [ownerIt, bClaimed] = inoutMapStemOwner.emplace( std::move( stemKey ), string{ graphID } );
+        const auto [ownerIt, bClaimed] = inoutStemOwnerMap.emplace( std::move( stemKey ), string{ graphID } );
         if ( bClaimed || ownerIt->second == graphID )
             return true;
         SW_LOG_ERROR_ID( "MaterialGraph.GeneratedStemCollision", "머티리얼 그래프 '%#' 와 '%#' 가 같은 생성 셰이더 줄기 '%#' 를 쓴다 - 서로의 셰이더를 지우게 되므로 한쪽 이름을 바꾼다", ownerIt->second, graphID,
@@ -277,14 +277,14 @@ namespace sw
         const optional<AbsolutePath> shadersFolder  = openForWrite( assetPaths, paths._shadersFolder );
         if ( Internal::writeIfChanged( shaderDiskPath, shaderPath, result._hlsl, pOutWrittenCount ) == false )
             return false;
-        vector<AbsolutePath> listStale;
-        Internal::collectStaleShaders( shadersFolder, paths, shaderPath, listStale );
-        if ( Internal::ensureShaderIdentity( listStale, shaderDiskPath, shaderPath ) == false )
+        vector<AbsolutePath> staleList;
+        Internal::collectStaleShaders( shadersFolder, paths, shaderPath, staleList );
+        if ( Internal::ensureShaderIdentity( staleList, shaderDiskPath, shaderPath ) == false )
             return false;
         const string materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
         if ( Internal::writeIfChanged( openForWrite( assetPaths, paths._materialPath ), paths._materialPath, materialText, pOutWrittenCount ) == false )
             return false;
-        Internal::removeStaleShaders( listStale, shaderPath );
+        Internal::removeStaleShaders( staleList, shaderPath );
         return true;
     }
 
@@ -293,17 +293,17 @@ namespace sw
         using Internal                    = MaterialGraphCookerInternal;
         const string         shaderPath   = makeShaderPath( paths, result );
         const string         materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
-        vector<AbsolutePath> listStale;
-        Internal::collectStaleShaders( openForWrite( assetPaths, paths._shadersFolder ), paths, shaderPath, listStale );
+        vector<AbsolutePath> staleList;
+        Internal::collectStaleShaders( openForWrite( assetPaths, paths._shadersFolder ), paths, shaderPath, staleList );
         // shortcut: 정체성(셰이더 곁 .meta, .meta 없는 .gen.material 에 쓰기 모드가 붙일 GUID)은 보지 않는다, 그 누락이 실제로 커밋되면 `ensureShaderIdentity` 의 판정을 여기서도 부른다.
-        const bool bCurrent = listStale.empty() && Internal::isCurrent( openForWrite( assetPaths, shaderPath ), result._hlsl ) &&
+        const bool bCurrent = staleList.empty() && Internal::isCurrent( openForWrite( assetPaths, shaderPath ), result._hlsl ) &&
                               Internal::isCurrent( openForWrite( assetPaths, paths._materialPath ), materialText );
         if ( bCurrent == false )
             SW_LOG_ERROR_ID( "MaterialGraph.GeneratedStale", "%#: generated files do not match the graph - run App --refresh-material-graphs -unattended and commit them", graphID );
         return bCurrent;
     }
 
-    bool MaterialGraphCooker::cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount )
+    bool MaterialGraphCooker::cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutStemOwnerMap, uint32* pOutChangedCount )
     {
         MaterialGraphDef graph;
         if ( graph.loadFromAsset( AssetID{ graphID } ) == false )
@@ -311,12 +311,12 @@ namespace sw
         if ( MaterialGraphCompileResult::isSubgraph( graph ) )
             return true; // 쓰는 그래프를 컴파일할 때 함께 검사된다
         MaterialGraphCooker paths;
-        if ( makeGeneratedPaths( graphID, paths ) == false || claimStem( inoutMapStemOwner, paths, graphID ) == false )
+        if ( makeGeneratedPaths( graphID, paths ) == false || claimStem( inoutStemOwnerMap, paths, graphID ) == false )
             return false;
         MaterialGraphCompileResult result;
         if ( MaterialGraphCompileResult::compile( graph, graphID, result ) == false )
         {
-            for ( const MaterialGraphIssue& issue : result._listIssue )
+            for ( const MaterialGraphIssue& issue : result._issues )
             {
                 SW_LOG_ERROR_ID( "MaterialGraph.CompileFailed", "%#: node '%#': [%#] %#", graphID, issue._nodeName, issue._id, issue._message );
             }
@@ -336,12 +336,12 @@ namespace sw
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary      packKinds;
         bool                          bAllRefreshed = packKinds.loadAll( contentRoot );
-        vector<string>                listGraphID;
-        unordered_map<string, string> mapStemOwner;
-        bAllRefreshed = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphDef::kExtension, listGraphID ) && bAllRefreshed;
-        for ( const string& graphID : listGraphID )
+        vector<string>                graphIDs;
+        unordered_map<string, string> stemOwnerMap;
+        bAllRefreshed = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphDef::kExtension, graphIDs ) && bAllRefreshed;
+        for ( const string& graphID : graphIDs )
         {
-            bAllRefreshed = cookGraph( assetPaths, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = cookGraph( assetPaths, graphID, mode, stemOwnerMap, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }

@@ -97,7 +97,7 @@ namespace sw
          * @brief 입자마다의 물성입니다(리그 데이터의 "joints"). 비면 모든 입자가 위 사슬 값이고, 있으면 길이가 본 수 − 1 이며 [k] 가 입자 k + 1 이다.
          * @details 입자 값의 중력은 `_bUseGravityOverride` 일 때 덮어쓰기, 아니면 월드 중력 × 배율 위에 더한다.
          */
-        vector<RigSpringParticleSettings> _listParticle;
+        vector<RigSpringParticleSettings> _particles;
     };
 
     /**
@@ -119,9 +119,9 @@ namespace sw
         /** @brief 시뮬레이션 상태가 있는지입니다. */
         bool isSimulating() const { return _bInitialized == SW_TRUE; }
         /** @brief 입자의 월드 위치입니다. */
-        const vector<float3>& getParticles() const { return _listPosition; }
+        const vector<float3>& getParticles() const { return _positionList; }
         /** @brief 지난 시뮬레이션의 애니메이션 자세(월드)입니다. 입자와의 차이가 흔들림이다(지글 감시 값 · 진단). */
-        const vector<float3>& getAnimatedPositions() const { return _listAnimated; }
+        const vector<float3>& getAnimatedPositions() const { return _animatedList; }
         /** @brief 지난 스텝에서 가장 빨리 움직인 입자의 속도(m/s, 루트 제외)입니다. 시뮬레이션 상태가 없으면 0 입니다. */
         float32 computeMaxSpeed() const;
         /** @brief 입자가 애니메이션 자세에서 가장 멀리 벗어난 거리(m)입니다. 시뮬레이션 상태가 없으면 0 입니다. */
@@ -134,18 +134,18 @@ namespace sw
 
         /**
          * @brief 평가 문맥의 시간(`_deltaSeconds`)만큼 고정 스텝으로 진행하고 사슬 본을 돌립니다.
-         * @param listBone 루트 → 끝 본(각 본이 다음 본의 조상)
+         * @param bones 루트 → 끝 본(각 본이 다음 본의 조상)
          * @param context 포즈 · 월드 행렬과 그 역행렬(평가 문맥이 한 번 풀어 사슬마다 나눠 쓴다) · 중력 · 풀이 공간을 거기서 읽는다. 같은 형식의 행렬 인자 둘의 순서를 혼동할 수 없다.
          */
-        void simulate( span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider, const RigEvaluateContext& context );
+        void simulate( span<const uint32> bones, const RigSpringSettings& settings, span<const RigSpringCollider> colliders, const RigEvaluateContext& context );
 
     private:
-        vector<float3>  _listPosition;
-        vector<float3>  _listPreviousPosition;
-        vector<float3>  _listAnimated; ///< 이번 프레임 애니메이션 자세다(월드).
-        vector<float32> _listLength;   ///< 부모 입자까지의 길이다(애니메이션 자세에서 측정한다).
+        vector<float3>  _positionList;
+        vector<float3>  _previousPositions;
+        vector<float3>  _animatedList; ///< 이번 프레임 애니메이션 자세다(월드).
+        vector<float32> _lengths;      ///< 부모 입자까지의 길이다(애니메이션 자세에서 측정한다).
         /** @brief 이번 프레임 충돌체를 월드로 옮긴 사본이다(점이 월드, `_bone` 은 쓰지 않는다). 프레임 안에서 본이 움직이지 않으므로 스텝 · 입자마다 다시 옮기지 않는다. */
-        vector<RigSpringCollider> _listWorldCollider;
+        vector<RigSpringCollider> _worldColliders;
         float3                    _lastRootPosition;
         RateAccumulator           _stepAccumulator; ///< 쌓인 고정 스텝 수(분수는 다음 프레임으로 넘긴다)
         float32                   _lastStep;        ///< 지난 시뮬레이션의 스텝 길이(초) — 입자 속도(`computeMaxSpeed`)를 낸다

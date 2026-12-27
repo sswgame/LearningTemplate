@@ -8,7 +8,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.5,-3"
 					                 _localRotation="0.5,0,0"
 					                 _localScale="1,1,1"
@@ -21,12 +21,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -38,12 +38,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,2"
 					               _localRotation="0,0,0"
 					               _localScale="16,1,16"
@@ -52,12 +52,12 @@
 					               _meshID="Plane"
 					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
 					               _boundsRadius="12" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Effect">
 			<GameObject _schemaVersion="0" _name="Effect" _bActive="true">
-				<_listComponent>
+				<_components>
 					<VFXComponent _localID="7647927963071728401" _localPosition="0,0.5,2"
 					              _localRotation="0,0,0"
 					              _localScale="1,1,1"
@@ -66,7 +66,7 @@
 					              _effectPath="guid:d1cc457f18d12bcc89836e0633961a76"
 					              _seed="1"
 					              _bPlayOnBegin="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -37,11 +37,11 @@ namespace sw
         static constexpr size_t kBlockBytes = size_t{ 64 } * 1024;
 
         mutex                          _mutex;
-        vector<MemoryBlock> _listBlock SW_GUARDED_BY( _mutex );
+        vector<MemoryBlock> _blockList SW_GUARDED_BY( _mutex );
         /// 둔 글 자체가 열쇠다(블록 안을 가리키고 블록은 옮겨지지 않는다). 글 해시를 열쇠로 두면 해시가 같고 글이 다른 둘째 글이 표에 오르지 못해 올 때마다 다시 복사된다
-        unordered_set<string_view> _uniqueContent SW_GUARDED_BY( _mutex );
-        utf8* _pCursor                            SW_GUARDED_BY( _mutex ){ nullptr };
-        size_t _remainingBytes                    SW_GUARDED_BY( _mutex ){ 0 };
+        unordered_set<string_view> _contentSet SW_GUARDED_BY( _mutex );
+        utf8* _pCursor                         SW_GUARDED_BY( _mutex ){ nullptr };
+        size_t _remainingBytes                 SW_GUARDED_BY( _mutex ){ 0 };
     };
 
     /**
@@ -100,6 +100,6 @@ namespace sw
         LocalizedTextArena&  _arena; ///< 문자열 저장소(주인이 같다)
         mutable shared_mutex _mutex;
         /// @brief 키 해시 → 번역 문자열 테이블입니다. 문자열은 추가 전용 저장소(`LocalizedTextArena`)에 있어 테이블이 바뀌어도 관리자가 소멸할 때까지 사라지지 않습니다.
-        unordered_map<uint64, const utf8*> _mapTable SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, const utf8*> _tableMap SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

@@ -219,18 +219,18 @@ namespace sw
             /** @brief 배치 한 번이 읽는 셰이핑 결과입니다(엔진의 스크래치 목록을 읽기 전용으로 묶는다). 글리프마다 한 칸씩이다. */
             struct ShapedView
             {
-                const vector<ShapedGlyph>& _listShaped;     ///< 셰이핑 결과(논리 순서)
-                const vector<float32>&     _listWidth;      ///< 폭(UI 단위, 자간 포함)
-                const vector<float32>&     _listSize;       ///< 폰트 크기
-                const vector<uint32>&      _listColor;      ///< 색(0xFFFFFFFF = 위젯 색)
-                const vector<uint8>&       _listFaux;       ///< 가짜 굵게 · 기울임 비트
-                const vector<uint8>&       _listBreak;      ///< 뒤의 줄 바꿈 기회(`BreakKind`)
-                const vector<uint8>&       _listGlyphLevel; ///< 양방향 수준
+                const vector<ShapedGlyph>& _shapedList;  ///< 셰이핑 결과(논리 순서)
+                const vector<float32>&     _widths;      ///< 폭(UI 단위, 자간 포함)
+                const vector<float32>&     _sizes;       ///< 폰트 크기
+                const vector<uint32>&      _colorList;   ///< 색(0xFFFFFFFF = 위젯 색)
+                const vector<uint8>&       _fauxList;    ///< 가짜 굵게 · 기울임 비트
+                const vector<uint8>&       _breaks;      ///< 뒤의 줄 바꿈 기회(`BreakKind`)
+                const vector<uint8>&       _glyphLevels; ///< 양방향 수준
 
                 /** @brief 1) 욕심쟁이 줄 채우기: 폭이 넘치면 마지막 끊을 기회에서(없으면 금칙을 지키며 그 자리에서) 줄을 나눈다. 강제 줄 바꿈은 늘 나눈다. */
-                void breakIntoLines( float32 maxWidth, bool bWrap, vector<LineRange>& outListLine ) const
+                void breakIntoLines( float32 maxWidth, bool bWrap, vector<LineRange>& outLines ) const
                 {
-                    const uint32 glyphCount = static_cast<uint32>( _listShaped.size() );
+                    const uint32 glyphCount = static_cast<uint32>( _shapedList.size() );
                     uint32       lineStart  = 0;
                     float32      penX       = 0.0f;
                     bool         bHasBreak  = false;
@@ -238,8 +238,8 @@ namespace sw
                     uint32       glyphIndex = 0;
                     while ( glyphIndex < glyphCount )
                     {
-                        const uint32  codepoint = _listShaped[glyphIndex]._codepoint;
-                        const float32 width     = _listWidth[glyphIndex];
+                        const uint32  codepoint = _shapedList[glyphIndex]._codepoint;
+                        const float32 width     = _widths[glyphIndex];
                         const bool    bOverflow = bWrap && glyphIndex > lineStart && isTrailingBlank( codepoint ) == false && penX + width > maxWidth + MathUtil::kCoarseEpsilon;
                         if ( bOverflow )
                         {
@@ -253,20 +253,20 @@ namespace sw
                                 // 기회가 없다(한 단어가 줄보다 길다). 그 위치에서 끊되, 닫는 부호를 줄 머리로, 여는 부호를 줄 끝으로 보내지 않게 한 글자 물린다.
                                 while ( lineEnd > lineStart + 1 )
                                 {
-                                    const bool bBreakForbidden = isBreakForbiddenBefore( _listShaped[lineEnd]._codepoint ) || isBreakForbiddenAfter( _listShaped[lineEnd - 1]._codepoint );
+                                    const bool bBreakForbidden = isBreakForbiddenBefore( _shapedList[lineEnd]._codepoint ) || isBreakForbiddenAfter( _shapedList[lineEnd - 1]._codepoint );
                                     if ( bBreakForbidden == false )
                                         break;
                                     --lineEnd;
                                 }
                             }
-                            outListLine.push_back( LineRange{ lineStart, lineEnd, false } );
+                            outLines.push_back( LineRange{ lineStart, lineEnd, false } );
                             lineStart = lineEnd;
                             penX      = 0.0f;
                             bHasBreak = false;
                             for ( uint32 carried = lineStart; carried < glyphIndex; ++carried )
                             {
-                                penX += _listWidth[carried];
-                                if ( static_cast<BreakKind>( _listBreak[carried] ) == BreakKind::Allowed )
+                                penX += _widths[carried];
+                                if ( static_cast<BreakKind>( _breaks[carried] ) == BreakKind::Allowed )
                                 {
                                     bHasBreak = true;
                                     lastBreak = carried;
@@ -275,7 +275,7 @@ namespace sw
                             continue; // 이 글리프를 새 줄에서 다시 본다
                         }
                         penX += width;
-                        const BreakKind kind = static_cast<BreakKind>( _listBreak[glyphIndex] );
+                        const BreakKind kind = static_cast<BreakKind>( _breaks[glyphIndex] );
                         if ( kind == BreakKind::Allowed )
                         {
                             bHasBreak = true;
@@ -283,7 +283,7 @@ namespace sw
                         }
                         else if ( kind == BreakKind::Mandatory )
                         {
-                            outListLine.push_back( LineRange{ lineStart, glyphIndex + 1, false } );
+                            outLines.push_back( LineRange{ lineStart, glyphIndex + 1, false } );
                             lineStart = glyphIndex + 1;
                             penX      = 0.0f;
                             bHasBreak = false;
@@ -291,27 +291,27 @@ namespace sw
                         ++glyphIndex;
                     }
                     if ( lineStart < glyphCount )
-                        outListLine.push_back( LineRange{ lineStart, glyphCount, false } );
+                        outLines.push_back( LineRange{ lineStart, glyphCount, false } );
                 }
 
                 /** @brief 2) 줄 수와 너비 제한: 넘치면 자르고, 줄임표면 마지막(넘친) 줄에 붙인다. 잘렸으면 @p outResult 에 표시한다. */
-                void limitLines( const TextLayoutStyle& style, float32 maxWidth, bool bWrap, vector<LineRange>& inoutListLine, TextLayoutResult& outResult ) const
+                void limitLines( const TextLayoutStyle& style, float32 maxWidth, bool bWrap, vector<LineRange>& inoutLines, TextLayoutResult& outResult ) const
                 {
                     const bool bEllipsis = style._overflow == TextOverflow::Ellipsis;
-                    if ( style._maxLines > 0 && inoutListLine.size() > style._maxLines )
+                    if ( style._maxLines > 0 && inoutLines.size() > style._maxLines )
                     {
-                        inoutListLine.resize( style._maxLines );
-                        outResult._bTruncated           = SW_TRUE;
-                        inoutListLine.back()._bEllipsis = bEllipsis;
+                        inoutLines.resize( style._maxLines );
+                        outResult._bTruncated        = SW_TRUE;
+                        inoutLines.back()._bEllipsis = bEllipsis;
                     }
                     if ( bWrap == false && maxWidth > 0.0f )
                     {
-                        for ( LineRange& line : inoutListLine )
+                        for ( LineRange& line : inoutLines )
                         {
                             float32 lineWidth = 0.0f;
                             for ( uint32 index = line._begin; index < line._end; ++index )
                             {
-                                lineWidth += _listWidth[index];
+                                lineWidth += _widths[index];
                             }
                             if ( lineWidth > maxWidth + MathUtil::kCoarseEpsilon )
                             {
@@ -328,13 +328,13 @@ namespace sw
                     LineFit fit{};
                     fit._end        = range._end;
                     fit._visibleEnd = fit._end;
-                    while ( fit._visibleEnd > range._begin && isTrailingBlank( _listShaped[fit._visibleEnd - 1]._codepoint ) )
+                    while ( fit._visibleEnd > range._begin && isTrailingBlank( _shapedList[fit._visibleEnd - 1]._codepoint ) )
                     {
                         --fit._visibleEnd;
                     }
                     for ( uint32 index = range._begin; index < fit._visibleEnd; ++index )
                     {
-                        fit._trimmed += _listWidth[index];
+                        fit._trimmed += _widths[index];
                     }
                     if ( range._bEllipsis )
                     {
@@ -345,12 +345,12 @@ namespace sw
                             if ( bEllipsisOverflows == false )
                                 break;
                             --fit._visibleEnd;
-                            fit._trimmed -= _listWidth[fit._visibleEnd];
+                            fit._trimmed -= _widths[fit._visibleEnd];
                         }
-                        while ( fit._visibleEnd > range._begin && isTrailingBlank( _listShaped[fit._visibleEnd - 1]._codepoint ) )
+                        while ( fit._visibleEnd > range._begin && isTrailingBlank( _shapedList[fit._visibleEnd - 1]._codepoint ) )
                         {
                             --fit._visibleEnd;
-                            fit._trimmed -= _listWidth[fit._visibleEnd];
+                            fit._trimmed -= _widths[fit._visibleEnd];
                         }
                         fit._end = fit._visibleEnd;
                     }
@@ -359,48 +359,48 @@ namespace sw
 
                 /**
                  * @brief 3-3) 눈에 보이는 순서를 정합니다. 줄 안 글리프 [첫, end) 뒤에 줄임표(문단 수준)를 논리로 붙이고, 줄 끝 공백은 문단 수준(L1)으로 되돌린 뒤 뒤집는다(L2).
-                 * @param inoutLineLevel 한 줄의 수준 스크래치입니다. @param outListVisual 눈에 보이는 순서(줄 안 논리 번호)입니다.
+                 * @param inoutLineLevel 한 줄의 수준 스크래치입니다. @param outVisualList 눈에 보이는 순서(줄 안 논리 번호)입니다.
                  */
                 void orderLineVisually( const LineRange& range, uint32 lineGlyphCount, uint32 itemCount, bool bReorder, uint8 paragraphLevel,
-                                        vector<uint8>& inoutLineLevel, vector<uint32>& outListVisual ) const
+                                        vector<uint8>& inoutLineLevel, vector<uint32>& outVisualList ) const
                 {
-                    outListVisual.resize( itemCount );
+                    outVisualList.resize( itemCount );
                     if ( bReorder == false )
                     {
                         for ( uint32 index = 0; index < itemCount; ++index )
                         {
-                            outListVisual[index] = index;
+                            outVisualList[index] = index;
                         }
                         return;
                     }
                     inoutLineLevel.assign( itemCount, paragraphLevel );
                     for ( uint32 index = 0; index < lineGlyphCount; ++index )
                     {
-                        inoutLineLevel[index] = _listGlyphLevel[range._begin + index];
+                        inoutLineLevel[index] = _glyphLevels[range._begin + index];
                     }
-                    for ( uint32 index = lineGlyphCount; index > 0 && isTrailingBlank( _listShaped[range._begin + index - 1]._codepoint ); --index )
+                    for ( uint32 index = lineGlyphCount; index > 0 && isTrailingBlank( _shapedList[range._begin + index - 1]._codepoint ); --index )
                     {
                         inoutLineLevel[index - 1] = paragraphLevel;
                     }
-                    TextBidi::reorderVisually( inoutLineLevel, outListVisual );
+                    TextBidi::reorderVisually( inoutLineLevel, outVisualList );
                 }
 
                 /** @brief 3-4) 줄의 글리프를 눈에 보이는 순서대로 @p outResult 에 냅니다. RTL 문단의 끝 공백은 왼쪽 끝으로 가므로 너비에서 뺀 만큼 왼쪽 밖에서 시작해 보이는 글리프가 [0, 너비] 에 놓이게 한다. */
                 void appendLineGlyphs( const IFontRasterizer& rasterizer, const FontFallbackChain& chain, const TextLayoutStyle& style, const EllipsisGlyph& ellipsis,
-                                       const LineEmit& emit, uint32 textByteCount, const vector<uint32>& listVisual, TextLayoutResult& outResult ) const
+                                       const LineEmit& emit, uint32 textByteCount, const vector<uint32>& visualList, TextLayoutResult& outResult ) const
                 {
                     const LineRange& range      = *emit._pRange;
                     const uint32     end        = emit._fit._end;
-                    const uint32     glyphCount = static_cast<uint32>( _listShaped.size() );
+                    const uint32     glyphCount = static_cast<uint32>( _shapedList.size() );
                     float32          pen        = 0.0f;
                     if ( TextBidi::isRightToLeftLevel( emit._paragraphLevel ) )
                     {
                         for ( uint32 index = emit._fit._visibleEnd; index < end; ++index )
                         {
-                            pen -= _listWidth[index];
+                            pen -= _widths[index];
                         }
                     }
-                    for ( const uint32 item : listVisual )
+                    for ( const uint32 item : visualList )
                     {
                         if ( item >= emit._lineGlyphCount )
                         {
@@ -408,31 +408,31 @@ namespace sw
                             glyph._origin      = float2{ pen, emit._baseline };
                             glyph._fontSize    = style._fontSize;
                             glyph._glyphIndex  = ellipsis._glyphIndex;
-                            glyph._cluster     = end < glyphCount ? _listShaped[end]._cluster : textByteCount;
+                            glyph._cluster     = end < glyphCount ? _shapedList[end]._cluster : textByteCount;
                             glyph._face        = ellipsis._face;
                             glyph._bFauxBold   = chain.getFauxBold( ellipsis._face );
                             glyph._bFauxItalic = chain.getFauxItalic( ellipsis._face );
-                            outResult._listGlyph.push_back( glyph );
+                            outResult._glyphs.push_back( glyph );
                             pen += ellipsis._width;
                             continue;
                         }
                         const uint32       index  = range._begin + item;
-                        const ShapedGlyph& shaped = _listShaped[index];
+                        const ShapedGlyph& shaped = _shapedList[index];
                         if ( TextItemizer::isLineTerminator( shaped._codepoint ) == false )
                         {
                             LaidOutGlyph  glyph{};
-                            const float32 glyphSize = _listSize[index];
-                            const uint8   fauxBits  = _listFaux[index];
+                            const float32 glyphSize = _sizes[index];
+                            const uint8   fauxBits  = _fauxList[index];
                             glyph._origin           = float2{ pen + shaped._offset._x * glyphSize, emit._baseline - shaped._offset._y * glyphSize };
                             glyph._fontSize         = glyphSize;
                             glyph._glyphIndex       = shaped._glyphIndex;
                             glyph._cluster          = shaped._cluster;
-                            glyph._colorRGBA        = _listColor[index];
+                            glyph._colorRGBA        = _colorList[index];
                             glyph._face             = shaped._face;
                             glyph._bFauxBold        = ( fauxBits & kFauxBoldBit ) != 0 ? SW_TRUE : SW_FALSE;
                             glyph._bFauxItalic      = ( fauxBits & kFauxItalicBit ) != 0 ? SW_TRUE : SW_FALSE;
                             // RTL 수준의 괄호는 짝 글리프로 그린다(L4). 면에 짝이 없으면 그대로.
-                            const bool   bRightToLeftGlyph = emit._bReorder && TextBidi::isRightToLeftLevel( _listGlyphLevel[index] );
+                            const bool   bRightToLeftGlyph = emit._bReorder && TextBidi::isRightToLeftLevel( _glyphLevels[index] );
                             const uint32 mirrored          = bRightToLeftGlyph ? TextBidi::getMirroredCodepoint( shaped._codepoint ) : shaped._codepoint;
                             if ( mirrored != shaped._codepoint )
                             {
@@ -440,9 +440,9 @@ namespace sw
                                 if ( mirroredGlyph.has_value() )
                                     glyph._glyphIndex = *mirroredGlyph;
                             }
-                            outResult._listGlyph.push_back( glyph );
+                            outResult._glyphs.push_back( glyph );
                         }
-                        pen += _listWidth[index];
+                        pen += _widths[index];
                     }
                 }
             };
@@ -469,10 +469,10 @@ namespace sw
                                                      const EllipsisGlyph& ellipsis )
             {
                 LineFaceMetrics faceMetrics{};
-                faceMetrics.accumulate( rasterizer, chain._arrFace[0], style._fontSize );
+                faceMetrics.accumulate( rasterizer, chain._faceArray[0], style._fontSize );
                 for ( uint32 index = range._begin; index < end; ++index )
                 {
-                    faceMetrics.accumulate( rasterizer, view._listShaped[index]._face, view._listSize[index] );
+                    faceMetrics.accumulate( rasterizer, view._shapedList[index]._face, view._sizes[index] );
                 }
                 if ( range._bEllipsis )
                     faceMetrics.accumulate( rasterizer, ellipsis._face, style._fontSize );
@@ -490,12 +490,12 @@ namespace sw
                 const float32 alignFactor = bCenter ? 0.5f : ( bEnd ? 1.0f : 0.0f );
                 if ( alignFactor == 0.0f )
                     return;
-                for ( const LaidOutLine& line : inoutResult._listLine )
+                for ( const LaidOutLine& line : inoutResult._lines )
                 {
                     const float32 shift = MathUtil::max( 0.0f, boxWidth - line._width ) * alignFactor;
                     for ( uint32 index = line._firstGlyph; index < line._firstGlyph + line._glyphCount; ++index )
                     {
-                        inoutResult._listGlyph[index]._origin._x += shift;
+                        inoutResult._glyphs[index]._origin._x += shift;
                     }
                 }
             }
@@ -505,29 +505,29 @@ namespace sw
     TextLayoutEngine::TextLayoutEngine( FontSubsystem& fontService )
         : _fontService{ fontService }
         , _pShaper{ fontService.getRasterizer().createShaper() }
-        , _listRunScratch{}
-        , _listShapedScratch{}
-        , _listBreakScratch{}
-        , _listWidthScratch{}
-        , _listSizeScratch{}
-        , _listColorScratch{}
-        , _listFauxScratch{}
-        , _listCodepointScratch{}
-        , _listLevelScratch{}
-        , _listGlyphLevelScratch{}
-        , _listLineLevelScratch{}
-        , _listVisualScratch{}
+        , _runScratchList{}
+        , _shapedScratchList{}
+        , _breakScratchBytes{}
+        , _widthScratchList{}
+        , _sizeScratchList{}
+        , _colorScratchList{}
+        , _fauxScratchBytes{}
+        , _codepointScratchList{}
+        , _levelScratchBytes{}
+        , _glyphLevelScratchBytes{}
+        , _lineLevelScratchBytes{}
+        , _visualScratchList{}
         , _measureCache{ TextLayoutEngineInternal::kMeasureCacheCapacity, TextLayoutEngineInternal::kMeasureCacheStatsName }
         , _measureScratch{}
     {
     }
 
-    void TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
+    void TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pSpans )
     {
         (void)_fontService.getFallbackChain( style._font ); // 연쇄는 서비스가 들고 있다 — 다음 조회는 읽기만 한다
-        if ( pListSpan == nullptr )
+        if ( pSpans == nullptr )
             return;
-        for ( const RichTextSpan& span : *pListSpan )
+        for ( const RichTextSpan& span : *pSpans )
         {
             (void)_fontService.getFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) );
         }
@@ -540,32 +540,32 @@ namespace sw
         const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
         const float32           fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
         const uint32            colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
-        const size_t            firstGlyph   = _listShapedScratch.size();
-        TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _listRunScratch );
+        const size_t            firstGlyph   = _shapedScratchList.size();
+        TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _runScratchList );
         const IFontRasterizer& rasterizer = _fontService.getRasterizer();
-        for ( ShapingRun& run : _listRunScratch )
+        for ( ShapingRun& run : _runScratchList )
         {
             run._byteOffset += static_cast<uint32>( segmentStart ); // 클러스터를 전체 텍스트 기준으로 맞춘다
             run._language = style._language;
-            _pShaper->shape( rasterizer, run, _listShapedScratch );
+            _pShaper->shape( rasterizer, run, _shapedScratchList );
         }
-        for ( size_t index = firstGlyph; index < _listShapedScratch.size(); ++index )
+        for ( size_t index = firstGlyph; index < _shapedScratchList.size(); ++index )
         {
-            _listSizeScratch.push_back( fontSize );
-            _listColorScratch.push_back( colorRGBA );
-            _listFauxScratch.push_back( Internal::makeFauxBits( segmentChain, _listShapedScratch[index]._face ) );
+            _sizeScratchList.push_back( fontSize );
+            _colorScratchList.push_back( colorRGBA );
+            _fauxScratchBytes.push_back( Internal::makeFauxBits( segmentChain, _shapedScratchList[index]._face ) );
         }
     }
 
-    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pListSpan )
+    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pSpans )
     {
         using Internal = TextLayoutEngineInternal;
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 이 함수는 스크래치 배열만 채운다
-        _listShapedScratch.clear();
-        _listSizeScratch.clear();
-        _listColorScratch.clear();
-        _listFauxScratch.clear();
-        if ( pListSpan == nullptr || pListSpan->empty() )
+        _shapedScratchList.clear();
+        _sizeScratchList.clear();
+        _colorScratchList.clear();
+        _fauxScratchBytes.clear();
+        if ( pSpans == nullptr || pSpans->empty() )
         {
             shapeSegment( text, 0, text.size(), style, chain, nullptr );
         }
@@ -573,7 +573,7 @@ namespace sw
         {
             // 구간 경계에서 끊는다. 구간 밖은 기본 스타일, 구간 안은 그 구간의 폰트, 크기, 색을 쓴다.
             size_t cursor = 0;
-            for ( const RichTextSpan& span : *pListSpan )
+            for ( const RichTextSpan& span : *pSpans )
             {
                 const size_t spanStart = MathUtil::min( static_cast<size_t>( span._firstByte ), text.size() );
                 const size_t spanEnd   = MathUtil::min( spanStart + span._byteCount, text.size() );
@@ -586,19 +586,19 @@ namespace sw
             if ( cursor < text.size() )
                 shapeSegment( text, cursor, text.size(), style, chain, nullptr );
         }
-        const size_t glyphCount = _listShapedScratch.size();
-        _listWidthScratch.resize( glyphCount );
-        _listBreakScratch.resize( glyphCount );
+        const size_t glyphCount = _shapedScratchList.size();
+        _widthScratchList.resize( glyphCount );
+        _breakScratchBytes.resize( glyphCount );
         for ( size_t index = 0; index < glyphCount; ++index )
         {
-            const ShapedGlyph& glyph      = _listShapedScratch[index];
+            const ShapedGlyph& glyph      = _shapedScratchList[index];
             const bool         bLineBreak = TextItemizer::isLineTerminator( glyph._codepoint );
-            _listWidthScratch[index]      = bLineBreak ? 0.0f : ( glyph._advance + style._letterSpacing ) * _listSizeScratch[index];
-            const uint32        next      = index + 1 < glyphCount ? _listShapedScratch[index + 1]._codepoint : 0u;
+            _widthScratchList[index]      = bLineBreak ? 0.0f : ( glyph._advance + style._letterSpacing ) * _sizeScratchList[index];
+            const uint32        next      = index + 1 < glyphCount ? _shapedScratchList[index + 1]._codepoint : 0u;
             Internal::BreakKind kind      = Internal::classifyBreakAfter( glyph._codepoint, next, style._wordBreak );
             if ( index + 1 == glyphCount && kind == Internal::BreakKind::Allowed )
                 kind = Internal::BreakKind::None; // 텍스트 끝 뒤에는 끊을 것이 없다
-            _listBreakScratch[index] = static_cast<uint8>( kind );
+            _breakScratchBytes[index] = static_cast<uint8>( kind );
         }
     }
 
@@ -606,41 +606,41 @@ namespace sw
     {
         // 수준은 원문 코드 포인트로 정한다. 셰이퍼가 버린 폭 없는 방향 제어(RLO, PDF)도 수준을 바꾼다. 글리프는 클러스터(원문 바이트)로 짝짓는다.
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 이 함수는 스크래치 배열만 채운다
-        _listGlyphLevelScratch.assign( _listShapedScratch.size(), 0 );
-        _listCodepointScratch.clear();
+        _glyphLevelScratchBytes.assign( _shapedScratchList.size(), 0 );
+        _codepointScratchList.clear();
         bool   bAnyRightToLeft = paragraphDirection == TextDirection::RightToLeft;
         size_t offset          = 0;
         while ( offset < text.size() )
         {
             const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
             bAnyRightToLeft        = bAnyRightToLeft || TextItemizer::isStrongRightToLeft( codepoint ) || codepoint == PseudoLocalizer::kRightToLeftOverride;
-            _listCodepointScratch.push_back( codepoint );
+            _codepointScratchList.push_back( codepoint );
         }
         if ( bAnyRightToLeft == false )
             return; // LTR 문단에 RTL 문자나 RLO 가 없으면 모든 수준이 0 이다
-        TextBidi::resolveLevels( _listCodepointScratch, paragraphDirection, _listLevelScratch );
+        TextBidi::resolveLevels( _codepointScratchList, paragraphDirection, _levelScratchBytes );
 
         // 클러스터는 논리 순서라 줄어들지 않는다. 코드 포인트를 앞으로만 민다. codepointEnd 는 지금 코드 포인트 다음 바이트다.
         size_t codepointIndex = 0;
         size_t codepointEnd   = 0;
         (void)StringUtil::decodeUTF8( text, codepointEnd );
-        for ( size_t glyphIndex = 0; glyphIndex < _listShapedScratch.size(); ++glyphIndex )
+        for ( size_t glyphIndex = 0; glyphIndex < _shapedScratchList.size(); ++glyphIndex )
         {
-            const uint32 cluster = _listShapedScratch[glyphIndex]._cluster;
+            const uint32 cluster = _shapedScratchList[glyphIndex]._cluster;
             while ( codepointEnd <= cluster && codepointEnd < text.size() )
             {
                 (void)StringUtil::decodeUTF8( text, codepointEnd );
                 ++codepointIndex;
             }
-            _listGlyphLevelScratch[glyphIndex] = _listLevelScratch[codepointIndex];
+            _glyphLevelScratchBytes[glyphIndex] = _levelScratchBytes[codepointIndex];
         }
     }
 
-    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan )
+    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pSpans )
     {
         using Internal = TextLayoutEngineInternal;
-        outResult._listGlyph.clear();
-        outResult._listLine.clear();
+        outResult._glyphs.clear();
+        outResult._lines.clear();
         outResult._size       = float2{};
         outResult._bTruncated = SW_FALSE;
         if ( text.empty() || _fontService.isInitialized() == false )
@@ -649,19 +649,19 @@ namespace sw
         const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
         if ( chain._faceCount == 0 )
             return;
-        shapeText( text, style, chain, pListSpan );
-        const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
+        shapeText( text, style, chain, pSpans );
+        const uint32 glyphCount = static_cast<uint32>( _shapedScratchList.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
-        const bool                 bReorder       = ContainerUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
+        const bool                 bReorder       = ContainerUtil::containsIf( _glyphLevelScratchBytes, []( uint8 level )
         { return level != 0; } ); // 모두 0 이면 줄 안 재배열을 건너뛴다
         const uint8                paragraphLevel = TextBidi::getParagraphLevel( style._paragraphDirection );
         const bool                 bWrap          = style._bWrap && maxWidth > 0.0f;
-        const Internal::ShapedView view{ _listShapedScratch, _listWidthScratch, _listSizeScratch, _listColorScratch, _listFauxScratch, _listBreakScratch, _listGlyphLevelScratch };
+        const Internal::ShapedView view{ _shapedScratchList, _widthScratchList, _sizeScratchList, _colorScratchList, _fauxScratchBytes, _breakScratchBytes, _glyphLevelScratchBytes };
 
         // 1) 줄 채우기, 2) 줄 수와 너비 제한.
-        vector<Internal::LineRange> listLine;
-        view.breakIntoLines( maxWidth, bWrap, listLine );
-        view.limitLines( style, maxWidth, bWrap, listLine, outResult );
+        vector<Internal::LineRange> lines;
+        view.breakIntoLines( maxWidth, bWrap, lines );
+        view.limitLines( style, maxWidth, bWrap, lines, outResult );
 
         Internal::EllipsisGlyph ellipsis{};
         const bool              bAnyEllipsis = outResult._bTruncated == SW_TRUE && style._overflow == TextOverflow::Ellipsis;
@@ -672,9 +672,9 @@ namespace sw
         const IFontRasterizer& rasterizer   = _fontService.getRasterizer();
         float32                lineTop      = 0.0f;
         float32                maxLineWidth = 0.0f;
-        for ( size_t lineIndex = 0; lineIndex < listLine.size(); ++lineIndex )
+        for ( size_t lineIndex = 0; lineIndex < lines.size(); ++lineIndex )
         {
-            const Internal::LineRange& range         = listLine[lineIndex];
+            const Internal::LineRange& range         = lines[lineIndex];
             const float32              ellipsisWidth = range._bEllipsis ? ellipsis._width * static_cast<float32>( ellipsis._count ) : 0.0f;
             const Internal::LineFit    fit           = view.fitLine( range, maxWidth, ellipsisWidth );
 
@@ -684,13 +684,13 @@ namespace sw
             const float32                   lineHeight    = ( naturalHeight + faceMetrics._maxLineGap ) * style._lineHeight;
 
             LaidOutLine line{};
-            line._firstGlyph = static_cast<uint32>( outResult._listGlyph.size() );
+            line._firstGlyph = static_cast<uint32>( outResult._glyphs.size() );
             line._width      = fit._trimmed + ellipsisWidth;
             line._height     = lineHeight;
             line._baseline   = lineTop + ( lineHeight - naturalHeight ) * 0.5f + maxAscender;
-            line._firstByte  = range._begin < glyphCount ? _listShapedScratch[range._begin]._cluster : static_cast<uint32>( text.size() );
+            line._firstByte  = range._begin < glyphCount ? _shapedScratchList[range._begin]._cluster : static_cast<uint32>( text.size() );
             const uint32 nextByte =
-                lineIndex + 1 < listLine.size() && listLine[lineIndex + 1]._begin < glyphCount ? _listShapedScratch[listLine[lineIndex + 1]._begin]._cluster : static_cast<uint32>( text.size() );
+                lineIndex + 1 < lines.size() && lines[lineIndex + 1]._begin < glyphCount ? _shapedScratchList[lines[lineIndex + 1]._begin]._cluster : static_cast<uint32>( text.size() );
             line._byteCount = nextByte - line._firstByte;
 
             Internal::LineEmit emit{};
@@ -703,12 +703,12 @@ namespace sw
             const uint32 itemCount = emit._lineGlyphCount + ( range._bEllipsis ? ellipsis._count : 0u );
             {
                 const ScopedMemoryTag memoryScope{ kMemoryTag }; // 스크래치 두 배열만 자란다(아래 `outResult` 는 부른 쪽의 것이라 구간 밖)
-                view.orderLineVisually( range, emit._lineGlyphCount, itemCount, bReorder, paragraphLevel, _listLineLevelScratch, _listVisualScratch );
+                view.orderLineVisually( range, emit._lineGlyphCount, itemCount, bReorder, paragraphLevel, _lineLevelScratchBytes, _visualScratchList );
             }
-            view.appendLineGlyphs( rasterizer, chain, style, ellipsis, emit, static_cast<uint32>( text.size() ), _listVisualScratch, outResult );
+            view.appendLineGlyphs( rasterizer, chain, style, ellipsis, emit, static_cast<uint32>( text.size() ), _visualScratchList, outResult );
 
-            line._glyphCount = static_cast<uint32>( outResult._listGlyph.size() ) - line._firstGlyph;
-            outResult._listLine.push_back( line );
+            line._glyphCount = static_cast<uint32>( outResult._glyphs.size() ) - line._firstGlyph;
+            outResult._lines.push_back( line );
             lineTop += lineHeight;
             maxLineWidth = MathUtil::max( maxLineWidth, line._width );
         }
@@ -718,7 +718,7 @@ namespace sw
         Internal::alignLines( style, maxWidth, maxLineWidth, paragraphLevel, outResult );
     }
 
-    float2 TextLayoutEngine::measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan )
+    float2 TextLayoutEngine::measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pSpans )
     {
         using Internal = TextLayoutEngineInternal;
         if ( text.empty() || _fontService.isInitialized() == false )
@@ -729,11 +729,11 @@ namespace sw
         context        = Internal::hashFloat( context, maxWidth );
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            context = Hash::compute<HashAlgorithm::Local>( context, chain._arrFace[index].getValue() );
+            context = Hash::compute<HashAlgorithm::Local>( context, chain._faceArray[index].getValue() );
         }
-        if ( pListSpan != nullptr )
+        if ( pSpans != nullptr )
         {
-            for ( const RichTextSpan& span : *pListSpan )
+            for ( const RichTextSpan& span : *pSpans )
             {
                 context = Hash::compute<HashAlgorithm::Local>( context, ( static_cast<uint64>( span._firstByte ) << 32 ) | span._byteCount );
                 context = Hash::compute<HashAlgorithm::Local>( context, span._colorRGBA );
@@ -746,7 +746,7 @@ namespace sw
         if ( pCached != nullptr )
             return *pCached;
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
-        layout( text, style, maxWidth, _measureScratch, pListSpan );
+        layout( text, style, maxWidth, _measureScratch, pSpans );
         _measureCache.insert( key, _measureScratch._size );
         return _measureScratch._size;
     }

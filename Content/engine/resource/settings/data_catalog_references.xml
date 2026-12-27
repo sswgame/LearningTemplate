@@ -185,7 +185,7 @@
 	<!-- 카탈로그 키 칸(CatalogKey<Tag>) — 항목 종류 줄, 그 아래 그 종류를 쓰는 칸 줄. -->
 	<CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/>
 	<Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>
-	<Field owner="ArenaGameModeComponent" field="_arrAbilitySet" tag="AbilitySetDef"/>
+	<Field owner="ArenaGameModeComponent" field="_abilitySets" tag="AbilitySetDef"/>
 	<Field owner="ArenaGameModeComponent" field="_gruntMonster" tag="MonsterDef"/>
 	<Field owner="ArenaGameModeComponent" field="_casterMonster" tag="MonsterDef"/>
 	<Field owner="ArenaGameModeComponent" field="_linkEffect" tag="AbilityEffectDef"/>
@@ -239,7 +239,7 @@
 	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
 	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
 	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
-	<Field owner="CardRunGameModeComponent" field="_listOtherRun" tag="CardRunDef"/>
+	<Field owner="CardRunGameModeComponent" field="_otherRuns" tag="CardRunDef"/>
 	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
 	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
 	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>
@@ -252,8 +252,8 @@
 	<Field owner="FightingGameModeComponent" field="_opponentFighter" tag="FighterDef"/>
 	<CatalogKey tag="MechDef" catalog="MechCatalog" entry="Mech"/>
 	<CatalogKey tag="MechSkillDef" catalog="MechCatalog" entry="Skill"/>
-	<Field owner="MechArenaGameModeComponent" field="_listPlayerMech" tag="MechDef"/>
-	<Field owner="MechArenaGameModeComponent" field="_listPlayerSkill" tag="MechSkillDef"/>
+	<Field owner="MechArenaGameModeComponent" field="_playerMeches" tag="MechDef"/>
+	<Field owner="MechArenaGameModeComponent" field="_playerSkills" tag="MechSkillDef"/>
 	<Field owner="MechArenaPilotPlacement" field="_mechID" tag="MechDef"/>
 	<CatalogKey tag="MetroidvaniaEnemyDef" catalog="Metroidvania" entry="Enemy"/>
 	<CatalogKey tag="MetroidvaniaPickupDef" catalog="Metroidvania" entry="Pickup"/>
@@ -262,14 +262,14 @@
 	<Field owner="MetroidvaniaPickupPlacement" field="_pickupID" tag="MetroidvaniaPickupDef"/>
 	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
 	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
-	<Field owner="ShooterPlayerComponent" field="_listWeaponID" tag="WeaponDef"/>
-	<Field owner="ShooterPlayerComponent" field="_listThrowableID" tag="ProjectileDef"/>
-	<Field owner="BattleRoyaleGameModeComponent" field="_listWeaponID" tag="WeaponDef"/>
+	<Field owner="ShooterPlayerComponent" field="_weaponIDs" tag="WeaponDef"/>
+	<Field owner="ShooterPlayerComponent" field="_throwableIDs" tag="ProjectileDef"/>
+	<Field owner="BattleRoyaleGameModeComponent" field="_weaponIDs" tag="WeaponDef"/>
 	<CatalogKey tag="RTSUnitDef" catalog="RTSCatalog" entry="Unit"/>
 	<Field owner="FrontierSkirmishGameModeComponent" field="_workerUnit" tag="RTSUnitDef"/>
 	<Field owner="FrontierSkirmishGameModeComponent" field="_soldierUnit" tag="RTSUnitDef"/>
 	<Field owner="FrontierSkirmishGameModeComponent" field="_barracksUnit" tag="RTSUnitDef"/>
-	<Field owner="RTSCommandInputComponent" field="_listBuildUnitID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommandInputComponent" field="_buildUnitIDs" tag="RTSUnitDef"/>
 	<Field owner="RTSCommanderUnits" field="_workerID" tag="RTSUnitDef"/>
 	<Field owner="RTSCommanderUnits" field="_depotID" tag="RTSUnitDef"/>
 	<Field owner="RTSCommanderUnits" field="_supplyID" tag="RTSUnitDef"/>
@@ -288,7 +288,7 @@
 	<CatalogKey tag="CityBuildingDef" catalog="CityCatalog" entry="Building"/>
 	<Field owner="SharedCityGameModeComponent" field="_landmarkBuilding" tag="CityBuildingDef"/>
 	<CatalogKey tag="CityTerrainDef" catalog="CityCatalog" entry="Terrain"/>
-	<Field owner="NileGameModeComponent" field="_listTerrain" tag="CityTerrainDef"/>
+	<Field owner="NileGameModeComponent" field="_terrains" tag="CityTerrainDef"/>
 	<CatalogKey tag="CameraPresetDef" catalog="CameraPresetCatalog" entry="Preset"/>
 	<Field owner="CameraDirectorComponent" field="_initialPreset" tag="CameraPresetDef"/>
 	<Field owner="RTSCommandInputComponent" field="_watchCameraPreset" tag="CameraPresetDef"/>
@@ -348,9 +348,9 @@
 	<Field owner="VoxelOreLayer" field="_block" tag="VoxelBlockDef"/>
 	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainRules"/>
 	<Field owner="VoxelPlayerComponent" field="_waterBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelPlayerComponent" field="_listStartItem" tag="ItemDef"/>
+	<Field owner="VoxelPlayerComponent" field="_startItems" tag="ItemDef"/>
 	<CatalogKey tag="CharacterAppearanceDef" catalog="CharacterAppearanceCatalog" entry="CharacterAppearance"/>
-	<Field owner="FarmVillageGameModeComponent" field="_listVillagerPreset" tag="CharacterAppearanceDef"/>
+	<Field owner="FarmVillageGameModeComponent" field="_villagerPresets" tag="CharacterAppearanceDef"/>
 	<Field owner="CharacterAppearanceComponent" field="_presetID" tag="CharacterAppearanceDef"/>
 	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
 	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
@@ -376,7 +376,7 @@
 	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
 	<Element type="EvolutionDef" catalog="Taming" path="Species/Evolve"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
-	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
+	<Field owner="RestaurantGameModeComponent" field="_ingredients" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorInteractionPoint" field="_item" tag="ItemDef"/>
 	<Element type="SurvivalHorrorRecipeDef" catalog="SurvivalHorrorCatalog" path="Combine"/>
 	<Field owner="SurvivalHorrorRecipeDef" field="a" tag="ItemDef"/>
@@ -448,15 +448,15 @@
 	<CatalogKey tag="JRPGAreaDef" catalog="JRPGCatalog" entry="Area"/>
 	<CatalogKey tag="JRPGEnemyDef" catalog="JRPGCatalog" entry="Enemy"/>
 	<CatalogKey tag="JRPGComboDef" catalog="JRPGCatalog" entry="Combo"/>
-	<Field owner="JRPGGameModeComponent" field="_listHero" tag="JRPGClassDef"/>
+	<Field owner="JRPGGameModeComponent" field="_heroes" tag="JRPGClassDef"/>
 	<Field owner="JRPGGameModeComponent" field="_area" tag="JRPGAreaDef"/>
-	<Field owner="JRPGGameModeComponent" field="_listBoss" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGGameModeComponent" field="_bosses" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGGameModeComponent" field="_restClass" tag="JRPGClassDef"/>
 	<Field owner="JRPGGameModeComponent" field="_combo" tag="JRPGComboDef"/>
-	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
+	<Field owner="JRPGGameModeComponent" field="_startItems" tag="ItemDef"/>
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
-	<Field owner="JRPGGameModeComponent" field="_listDungeon" tag="JRPGEnemyDef"/>
-	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGGameModeComponent" field="_dungeons" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGChapterDef" field="_bosses" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGFieldNPCDef" field="_duelEnemy" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGFieldNPCDef" field="_item" tag="ItemDef"/>
 	<Field owner="JRPGPlaceDef" field="_area" tag="JRPGAreaDef"/>
@@ -480,11 +480,11 @@
 	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Out"/>
 	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
-	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_starters" tag="MonsterSpeciesDef"/>
 	<CatalogKey tag="MonsterTraitDef" catalog="MonsterCollectorCatalog" entry="Trait"/>
-	<Field owner="MonsterCollectorGameModeComponent" field="_listHeldItem" tag="MonsterTraitDef"/>
-	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
-	<Field owner="MonsterCollectorGameModeComponent" field="_listTwinFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_heldItems" tag="MonsterTraitDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_trainerFoes" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_twinFoes" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeWant" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeGive" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>
@@ -497,11 +497,11 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
 	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>
-	<Field owner="CharacterGrowthComponent" field="_listExtraSkillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_extraSkillTrees" tag="SkillTreeDef"/>
 	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
-	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>
-	<Field owner="MonsterHuntGameModeComponent" field="_listMutagen" tag="MonsterHuntMutagenDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_brewItems" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_mutagenList" tag="MonsterHuntMutagenDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_monster" tag="MonsterHuntMonsterDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_bomb" tag="ItemDef"/>

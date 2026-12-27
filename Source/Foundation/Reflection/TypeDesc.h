@@ -258,9 +258,9 @@ namespace sw
         uint32                   _flags{ 0 };                               ///< `TypeDescFlag` 비트
         uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
         // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
-        const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_listDevProperty`)
+        const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_devProperties`)
         uint32               _devPropertyCount{ 0 };
-        const DevMethodDesc* _pDevMethod{ nullptr }; ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_listDevMethod`)
+        const DevMethodDesc* _pDevMethod{ nullptr }; ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_devMethods`)
         uint32               _devMethodCount{ 0 };
 
         /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
@@ -310,10 +310,10 @@ namespace sw
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withProperties( const PropertyDesc ( &arrProperty )[N] ) const
+        constexpr TypeDesc withProperties( const PropertyDesc ( &properties )[N] ) const
         {
             TypeDesc copy       = *this;
-            copy._pProperty     = arrProperty;
+            copy._pProperty     = properties;
             copy._propertyCount = static_cast<uint32>( N );
             return copy;
         }
@@ -322,10 +322,10 @@ namespace sw
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>
-        constexpr TypeDesc withDevProperties( const PropertyDesc ( &arrProperty )[N] ) const
+        constexpr TypeDesc withDevProperties( const PropertyDesc ( &properties )[N] ) const
         {
             TypeDesc copy          = *this;
-            copy._pDevProperty     = arrProperty;
+            copy._pDevProperty     = properties;
             copy._devPropertyCount = static_cast<uint32>( N );
             return copy;
         }
@@ -334,58 +334,58 @@ namespace sw
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>
-        constexpr TypeDesc withDevMethods( const DevMethodDesc ( &arrMethod )[N] ) const
+        constexpr TypeDesc withDevMethods( const DevMethodDesc ( &methods )[N] ) const
         {
             TypeDesc copy        = *this;
-            copy._pDevMethod     = arrMethod;
+            copy._pDevMethod     = methods;
             copy._devMethodCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withMethods( const FunctionDesc ( &arrMethod )[N] ) const
+        constexpr TypeDesc withMethods( const FunctionDesc ( &methods )[N] ) const
         {
             TypeDesc copy     = *this;
-            copy._pMethod     = arrMethod;
+            copy._pMethod     = methods;
             copy._methodCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withEvents( const EventDesc ( &arrEvent )[N] ) const
+        constexpr TypeDesc withEvents( const EventDesc ( &events )[N] ) const
         {
             TypeDesc copy    = *this;
-            copy._pEvent     = arrEvent;
+            copy._pEvent     = events;
             copy._eventCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withInterfaces( const TypeInterfaceDesc ( &arrInterface )[N] ) const
+        constexpr TypeDesc withInterfaces( const TypeInterfaceDesc ( &interfaces )[N] ) const
         {
             TypeDesc copy        = *this;
-            copy._pInterface     = arrInterface;
+            copy._pInterface     = interfaces;
             copy._interfaceCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &arrName )[N] ) const
+        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &names )[N] ) const
         {
             TypeDesc copy           = *this;
-            copy._ppRemovedField    = arrName;
+            copy._ppRemovedField    = names;
             copy._removedFieldCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withAliases( const utf8* const ( &arrName )[N] ) const
+        constexpr TypeDesc withAliases( const utf8* const ( &names )[N] ) const
         {
             TypeDesc copy    = *this;
-            copy._ppAlias    = arrName;
+            copy._ppAlias    = names;
             copy._aliasCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &arrName )[N] ) const
+        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &names )[N] ) const
         {
             TypeDesc copy              = *this;
-            copy._ppRetiredTypeName    = arrName;
+            copy._ppRetiredTypeName    = names;
             copy._retiredTypeNameCount = static_cast<uint32>( N );
             return copy;
         }
@@ -412,8 +412,8 @@ namespace sw
         const utf8*                   _pName;
         const utf8*                   _pFullyQualifiedName;
         const utf8*                   _pModuleName;
-        span<const NamedValue<int64>> _listEntry;          ///< 선언 순서의 열거자 전부(표식 열거자 포함)
-        span<const NamedValue<int64>> _listRedirect;       ///< 옛 열거자 이름 → 지금 값(`ValueAlias` · `Removed`)
+        span<const NamedValue<int64>> _entryList;          ///< 선언 순서의 열거자 전부(표식 열거자 포함)
+        span<const NamedValue<int64>> _redirects;          ///< 옛 열거자 이름 → 지금 값(`ValueAlias` · `Removed`)
         const utf8*                   _pInvalidName;       ///< `Invalid` 표식 열거자 이름. 없으면 nullptr
         const utf8*                   _pCountName;         ///< `Count` 표식 열거자 이름(끝 열거자 `Count` 는 생성기가 자동으로 넣는다). 없으면 nullptr
         bool                          _bIsBitFlag;         //

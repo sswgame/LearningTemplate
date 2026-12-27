@@ -48,9 +48,9 @@ namespace
  */
 SW_TEST_CASE( PassKindExecutorTest, EveryKindHasCellForItsScope )
 {
-    const vector<RenderPassKindInfo>& listKind = RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind;
-    SW_REQUIRE_TRUE( listKind.empty() == false );
-    for ( const RenderPassKindInfo& info : listKind )
+    const vector<RenderPassKindInfo>& kinds = RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._kinds;
+    SW_REQUIRE_TRUE( kinds.empty() == false );
+    for ( const RenderPassKindInfo& info : kinds )
     {
         const hashed_string type{ info.getName() };
         SW_EXPECT_EQUAL( info.isViewPass(), PassKindExecutorTestAccess::findViewPassExecutor( type ) != nullptr );
@@ -107,7 +107,7 @@ SW_TEST_CASE( PassKindExecutorTest, GeometryExecutorDrawsKindsByTheirRow )
     {
         SW_EXPECT_TRUE_MSG( PassKindExecutorTestAccess::findViewPassExecutor( kind ) == geometry, kind.c_str() );
     }
-    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
+    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._kinds )
     {
         if ( PassKindExecutorTestAccess::findViewPassExecutor( hashed_string{ info.getName() } ) != geometry )
             continue;

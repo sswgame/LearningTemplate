@@ -33,7 +33,7 @@ namespace sw::editor
     {
         uint32         _id{ 0 };     ///< 편집 중에만 안정인 번호입니다.
         uint32         _parent{ 0 }; ///< 부모 번호입니다(루트는 `BehaviorTreeEditModel::kNoNode`).
-        vector<uint32> _listChild{}; ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
+        vector<uint32> _children{};  ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
     };
 
     /**
@@ -67,7 +67,7 @@ namespace sw::editor
         void setBaseID( string_view baseID ) { _baseID = string{ baseID }; }
 
         uint32                      getRootID() const { return _rootID; }
-        uint32                      getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
+        uint32                      getNodeCount() const { return static_cast<uint32>( _nodes.size() ); }
         const BehaviorTreeEditNode* find( uint32 id ) const;
         /** @brief 칸 그리드가 노드의 칸을 제자리에서 고치도록 내줍니다. 고쳤으면 `commitNodeParams` 를 부른다 — 그때 세대가 올라 `collectNodeIssues` 의 캐시가 버려진다. */
         BehaviorTreeEditNode* findForEdit( uint32 id );
@@ -80,7 +80,7 @@ namespace sw::editor
          */
         [[nodiscard]] expected<uint32> addNode( uint32 parentID, BehaviorNodeKind type );
         /** @brief 노드들과 그 아래를 모두 지웁니다(여럿이어도 되돌리기 한 단계). 지운 것이 없으면 false 입니다 — 앞서 부모와 함께 지워진 번호는 건너뛴다. 루트를 지우면 빈 문서가 됩니다. 아래 편집 연산은 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). */
-        [[nodiscard]] bool removeNodes( const vector<uint32>& listID );
+        [[nodiscard]] bool removeNodes( const vector<uint32>& ids );
         /** @brief 형제 사이에서 @p delta 칸(음수는 앞으로 = 우선순위 높게) 옮깁니다. 끝에 닿으면 거기서 멈추고, 움직였으면 true 입니다. */
         [[nodiscard]] bool moveChild( uint32 id, int32 delta );
         /**
@@ -120,9 +120,9 @@ namespace sw::editor
          * @details 세대가 그대로면 지난 결과를 돌려준다(조건식 컴파일을 프레임마다 되풀이하지 않는다).
          *          shortcut: 동작 · 플래그 등록이 바뀐 것(모듈 다시 읽기)은 키에 없다, 다음 편집이나 문서 읽기 때 갱신된다. 등록 변경 번호가 생기면 키에 넣는다.
          */
-        void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
+        void collectNodeIssues( vector<EditorGraphNodeIssue>& outIssues ) const;
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
-        void collectPreorder( vector<uint32>& outListID ) const;
+        void collectPreorder( vector<uint32>& outIDs ) const;
         /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 동작 이름, 없으면 종류 이름). 노드가 살아 있는 동안만 쓴다(복사하지 않는다). */
         static string_view getDisplayName( const BehaviorTreeEditNode& node );
 
@@ -142,7 +142,7 @@ namespace sw::editor
         [[nodiscard]] bool             canHoldChild( const BehaviorTreeEditNode& parent ) const;
         uint32                         getSubtreeHeight( uint32 id ) const;
         void                           detachFromParent( BehaviorTreeEditNode& node );
-        void                           collectSubtree( uint32 id, vector<uint32>& outListID ) const;
+        void                           collectSubtree( uint32 id, vector<uint32>& outIDs ) const;
         /** @brief @p source 의 노드 @p sourceID 와 그 아래를 새 번호로 이 모델에 더하고(부모 목록에는 넣지 않는다) 새 번호를 돌려줍니다. 자리 검사는 부르는 쪽이 했다. */
         uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
         [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth );
@@ -151,12 +151,12 @@ namespace sw::editor
         BehaviorTreeEditNode* findMutable( uint32 id );
 
     private:
-        vector<BehaviorTreeEditNode>         _listNode{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
+        vector<BehaviorTreeEditNode>         _nodes{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
         uint32                               _rootID{ kNoNode };
         uint32                               _nextID{ 1 };
         string                               _baseID{};             ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
         uint64                               _generation{ 1 };      ///< 노드 내용이 바뀔 때마다 오른다(`findMutable` · `commitNodeParams` · 읽기 · 비우기)
-        mutable uint64                       _issueGeneration{ 0 }; ///< `_listIssueCache` 를 만든 세대(0 은 아직 없음)
-        mutable vector<EditorGraphNodeIssue> _listIssueCache{};
+        mutable uint64                       _issueGeneration{ 0 }; ///< `_issueCaches` 를 만든 세대(0 은 아직 없음)
+        mutable vector<EditorGraphNodeIssue> _issueCaches{};
     };
 } // namespace sw::editor

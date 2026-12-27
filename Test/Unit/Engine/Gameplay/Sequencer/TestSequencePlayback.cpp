@@ -58,14 +58,14 @@ namespace
             clip._binding = heroID;
             clip._start   = 0;
             clip._end     = 10;
-            asset._listItem.push_back( clip );
+            asset._itemList.push_back( clip );
             SequenceKeyTrack track{};
             track._kind    = SequenceTrackKind::Transform;
             track._binding = heroID;
             track.fitChannelsToKind();
             (void)track.setChannelKey( 0, 0.0f, 5.0f );
             (void)track.setChannelKey( 0, 10.0f, 5.0f );
-            asset._listTrack.push_back( track );
+            asset._tracks.push_back( track );
             return asset;
         }
 
@@ -282,7 +282,7 @@ SW_TEST_CASE( SequencePlaybackTest, LensTrackKeysTheCameraAndRestores )
     lens.fitChannelsToKind();
     (void)lens.setChannelKey( 0, 0.0f, 0.5f ); // 화각
     (void)lens.setChannelKey( 2, 0.0f, 2.8f ); // 조리개
-    asset._listTrack.push_back( lens );
+    asset._tracks.push_back( lens );
     pPlayer->setSequence( asset );
     pPlayer->setBinding( lens._binding, pCut->getHandle() );
 
@@ -310,26 +310,26 @@ SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
     animation._clip    = "none";
     animation._start   = 2;
     animation._end     = 6;
-    asset._listItem.push_back( animation );
+    asset._itemList.push_back( animation );
 
-    vector<SequenceBindingSlot> listSlot( 1 );
-    listSlot[0]._binding = animation._binding;
-    listSlot[0]._object  = pHero->getHandle();
-    vector<SequenceSpawnedObject> listSpawned;
+    vector<SequenceBindingSlot> slots( 1 );
+    slots[0]._binding = animation._binding;
+    slots[0]._object  = pHero->getHandle();
+    vector<SequenceSpawnedObject> spawnedList;
     SequenceBindingView           view;
     view._pAsset       = &asset;
-    view._pListSlot    = &listSlot;
-    view._pListSpawned = &listSpawned;
-    vector<SequenceSpanState> listSpan;
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan.empty() ); // 아직 들어가지 않았다
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, 1.0f, listSpan );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSpan.size() );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_TRUE );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_FALSE );
-    SequenceTimelineUtil::releaseSpans( &manager, asset, view, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan.empty() );
+    view._pSlots    = &slots;
+    view._pSpawnedList = &spawnedList;
+    vector<SequenceSpanState> spans;
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, spans );
+    SW_EXPECT_TRUE( spans.empty() ); // 아직 들어가지 않았다
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, 1.0f, spans );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, spans.size() );
+    SW_EXPECT_TRUE( spans[0]._bInside == SW_TRUE );
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, spans );
+    SW_EXPECT_TRUE( spans[0]._bInside == SW_FALSE );
+    SequenceTimelineUtil::releaseSpans( &manager, asset, view, 30.0f, 1.0f, spans );
+    SW_EXPECT_TRUE( spans.empty() );
 }
 
 /** @brief [SequencePlaybackTest] 결함: 애니메이터의 시퀀서 자리가 하나라 먼저 끝난 구간 · 시퀀스가 뒤 것의 덮어쓰기를 지웠다 — 자리마다 주인이 있고 놓으면 제 것만 사라진다 */
@@ -360,16 +360,16 @@ SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRat
     const shared_ptr<Skeleton>   skeleton = make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) );
     const IAnimationCodec* const pCodec   = AnimationCodecRegistry::findCodecByName( "raw" );
     SW_REQUIRE_NOT_NULL( pCodec );
-    AnimationClip arrClip[2]{};
-    const float32 arrBoneX[2] = { 2.0f, 4.0f }; // 기준 포즈의 본 1 은 X 0 이다
+    AnimationClip clips[2]{};
+    const float32 boneXs[2] = { 2.0f, 4.0f }; // 기준 포즈의 본 1 은 X 0 이다
     for ( uint32 clipIndex = 0; clipIndex < 2; ++clipIndex )
     {
         AnimationRawClip raw = test::PlayableTestUtil::makeChainRawClip( *skeleton, 2u, 30.0f, 0.0f );
         for ( uint32 sampleIndex = 0; sampleIndex < 2; ++sampleIndex )
         {
-            raw._listSample[sampleIndex * 2 + 1]._translation._x = arrBoneX[clipIndex];
+            raw._samples[sampleIndex * 2 + 1]._translation._x = boneXs[clipIndex];
         }
-        SW_REQUIRE_TRUE( arrClip[clipIndex].compressFrom( raw, *pCodec, AnimationCodecSettings{}, nullptr ) );
+        SW_REQUIRE_TRUE( clips[clipIndex].compressFrom( raw, *pCodec, AnimationCodecSettings{}, nullptr ) );
     }
 
     GameObjectManager manager;
@@ -388,8 +388,8 @@ SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRat
     uint64       frame    = 0;
     const auto   evaluate = [&]( float32 weight ) -> float32
     {
-        pAnimator->setSequencerOverride( firstID, SharedAssetRef<AnimationClip>::borrow( &arrClip[0] ), 0.0f, weight );
-        pAnimator->setSequencerOverride( secondID, SharedAssetRef<AnimationClip>::borrow( &arrClip[1] ), 0.0f, weight );
+        pAnimator->setSequencerOverride( firstID, SharedAssetRef<AnimationClip>::borrow( &clips[0] ), 0.0f, weight );
+        pAnimator->setSequencerOverride( secondID, SharedAssetRef<AnimationClip>::borrow( &clips[1] ), 0.0f, weight );
         ++frame;
         SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, frame, frame ) );
         for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
@@ -467,7 +467,7 @@ namespace
                 item._name  = frame == 0 ? "E0" : ( frame == 5 ? "E5" : "E10" );
                 item._start = frame;
                 item._end   = frame;
-                asset._listItem.push_back( item );
+                asset._itemList.push_back( item );
             }
             return asset;
         }
@@ -475,18 +475,18 @@ namespace
         /** @brief 갱신 하나가 지난 이벤트의 시작 프레임들입니다(관리자 없이 — 문턱 판정만 본다). */
         static vector<int32> collectFired( const SequenceAsset& asset, const SequencePlaybackStep& step )
         {
-            vector<const SequenceTrackItem*> listCrossed;
+            vector<const SequenceTrackItem*> crossedList;
             Subscription                     cameraCut;
-            SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &listCrossed );
-            vector<int32> listFrame;
-            for ( const SequenceTrackItem* pItem : listCrossed )
+            SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &crossedList );
+            vector<int32> frames;
+            for ( const SequenceTrackItem* pItem : crossedList )
             {
-                listFrame.push_back( pItem->_start );
+                frames.push_back( pItem->_start );
             }
-            return listFrame;
+            return frames;
         }
 
-        static void append( vector<int32>& inoutList, const vector<int32>& listMore ) { inoutList.insert( inoutList.end(), listMore.begin(), listMore.end() ); }
+        static void append( vector<int32>& inoutList, const vector<int32>& moreList ) { inoutList.insert( inoutList.end(), moreList.begin(), moreList.end() ); }
     };
 } // namespace
 
@@ -499,17 +499,17 @@ SW_TEST_CASE( SequencePlaybackTest, ForwardFiresEveryEventOnce )
     player.setAsset( asset );
     SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
-    vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
+    vector<int32> firedList = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
     {
-        Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+        Util::append( firedList, Util::collectFired( asset, player.update( 0.05f ) ) );
     }
     SW_EXPECT_FALSE( player.isPlaying() );
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listFired.size() );
-    SW_EXPECT_EQUAL( 0, listFired[0] );
-    SW_EXPECT_EQUAL( 5, listFired[1] );
-    SW_EXPECT_EQUAL( 10, listFired[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), firedList.size() );
+    SW_EXPECT_EQUAL( 0, firedList[0] );
+    SW_EXPECT_EQUAL( 5, firedList[1] );
+    SW_EXPECT_EQUAL( 10, firedList[2] );
 }
 
 /** @brief [SequencePlaybackTest] 역재생: 끝에서 시작해 10 · 5 · 0 차례로 한 번씩 쏘고 처음 프레임에서 멈춘다(역방향 문턱 `to <= 시작 < from`) */
@@ -523,16 +523,16 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseFiresEveryEventOnceFromTheEnd )
     player.play( PlayDirection::Reverse );
     SW_EXPECT_TRUE( player.isReversed() );
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
-    vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
+    vector<int32> firedList = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
     {
-        Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+        Util::append( firedList, Util::collectFired( asset, player.update( 0.05f ) ) );
     }
     SW_EXPECT_EQUAL( 0, player.getCurrentFrame() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listFired.size() );
-    SW_EXPECT_EQUAL( 10, listFired[0] );
-    SW_EXPECT_EQUAL( 5, listFired[1] );
-    SW_EXPECT_EQUAL( 0, listFired[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), firedList.size() );
+    SW_EXPECT_EQUAL( 10, firedList[0] );
+    SW_EXPECT_EQUAL( 5, firedList[1] );
+    SW_EXPECT_EQUAL( 0, firedList[2] );
 }
 
 /** @brief [SequencePlaybackTest] 큰 dt 하나가 여러 문턱을 지나면 그 사이 이벤트를 모두 한 번씩 쏜다 */
@@ -545,10 +545,10 @@ SW_TEST_CASE( SequencePlaybackTest, LargeStepFiresEveryCrossedEventOnce )
     SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
-    const vector<int32> listFired = Util::collectFired( asset, player.update( 5.0f ) ); // 5 · 10 을 한 번에 지나 끝난다
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFired.size() );
-    SW_EXPECT_EQUAL( 5, listFired[0] );
-    SW_EXPECT_EQUAL( 10, listFired[1] );
+    const vector<int32> firedList = Util::collectFired( asset, player.update( 5.0f ) ); // 5 · 10 을 한 번에 지나 끝난다
+    SW_REQUIRE_EQUAL( size_t( 2 ), firedList.size() );
+    SW_EXPECT_EQUAL( 5, firedList[0] );
+    SW_EXPECT_EQUAL( 10, firedList[1] );
     SW_EXPECT_FALSE( player.isPlaying() );
 }
 
@@ -563,15 +563,15 @@ SW_TEST_CASE( SequencePlaybackTest, LoopWrapFiresTheBoundaryEventsOnce )
     player.setLoopMode( LoopMode::Loop );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
-    const vector<int32> listFirst = Util::collectFired( asset, player.update( 0.55f ) ); // 0 → 5.5
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
-    SW_EXPECT_EQUAL( 5, listFirst[0] );
+    const vector<int32> firstList = Util::collectFired( asset, player.update( 0.55f ) ); // 0 → 5.5
+    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
+    SW_EXPECT_EQUAL( 5, firstList[0] );
     const SequencePlaybackStep wrap     = player.update( 0.55f ); // 5.5 → 11 → 되감아 1
-    const vector<int32>        listWrap = Util::collectFired( asset, wrap );
+    const vector<int32>        wraps = Util::collectFired( asset, wrap );
     SW_EXPECT_EQUAL( 2u, wrap._segmentCount );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listWrap.size() );
-    SW_EXPECT_EQUAL( 10, listWrap[0] );
-    SW_EXPECT_EQUAL( 0, listWrap[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), wraps.size() );
+    SW_EXPECT_EQUAL( 10, wraps[0] );
+    SW_EXPECT_EQUAL( 0, wraps[1] );
     SW_EXPECT_EQUAL( 1, player.getCurrentFrame() );
     SW_EXPECT_TRUE( player.isPlaying() );
     SW_EXPECT_TRUE( Util::collectFired( asset, player.update( 0.2f ) ).empty() ); // 1 → 3
@@ -589,17 +589,17 @@ SW_TEST_CASE( SequencePlaybackTest, PingPongTurnsOnceAtEachEnd )
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
     (void)Util::collectFired( asset, player.update( 0.55f ) );                          // 0 → 5.5 (5)
-    const vector<int32> listTurn = Util::collectFired( asset, player.update( 0.55f ) ); // 5.5 → 11 → 꺾여 9
-    SW_REQUIRE_EQUAL( size_t( 1 ), listTurn.size() );
-    SW_EXPECT_EQUAL( 10, listTurn[0] );
+    const vector<int32> turns = Util::collectFired( asset, player.update( 0.55f ) ); // 5.5 → 11 → 꺾여 9
+    SW_REQUIRE_EQUAL( size_t( 1 ), turns.size() );
+    SW_EXPECT_EQUAL( 10, turns[0] );
     SW_EXPECT_TRUE( player.isReversed() );
     SW_EXPECT_EQUAL( 9, player.getCurrentFrame() );
-    const vector<int32> listBack = Util::collectFired( asset, player.update( 0.5f ) ); // 9 → 4
-    SW_REQUIRE_EQUAL( size_t( 1 ), listBack.size() );
-    SW_EXPECT_EQUAL( 5, listBack[0] );
-    const vector<int32> listStart = Util::collectFired( asset, player.update( 0.5f ) ); // 4 → -1 → 꺾여 1
-    SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
-    SW_EXPECT_EQUAL( 0, listStart[0] );
+    const vector<int32> backList = Util::collectFired( asset, player.update( 0.5f ) ); // 9 → 4
+    SW_REQUIRE_EQUAL( size_t( 1 ), backList.size() );
+    SW_EXPECT_EQUAL( 5, backList[0] );
+    const vector<int32> starts = Util::collectFired( asset, player.update( 0.5f ) ); // 4 → -1 → 꺾여 1
+    SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
+    SW_EXPECT_EQUAL( 0, starts[0] );
     SW_EXPECT_FALSE( player.isReversed() );
     SW_EXPECT_EQUAL( 1, player.getCurrentFrame() );
     SW_EXPECT_NEAR( 1.0f, player.getPlayRate(), 1e-6f ); // 속도 값은 그대로 — 방향 표지만 뒤집혔다
@@ -654,14 +654,14 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SW_EXPECT_FALSE( player.setPlaybackRange( 0, 11 ) );
     player.play();
     SW_EXPECT_EQUAL( 3, player.getCurrentFrame() );
-    vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
+    vector<int32> firedList = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
     {
-        Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+        Util::append( firedList, Util::collectFired( asset, player.update( 0.05f ) ) );
     }
     SW_EXPECT_EQUAL( 7, player.getCurrentFrame() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
-    SW_EXPECT_EQUAL( 5, listFired[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), firedList.size() );
+    SW_EXPECT_EQUAL( 5, firedList[0] );
     player.setAsset( asset ); // 에셋을 다시 주면 전체 범위다
     SW_EXPECT_EQUAL( 0, player.getPlaybackStart() );
     SW_EXPECT_EQUAL( 10, player.getPlaybackEnd() );
@@ -723,31 +723,31 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
         cut._name    = binding == cutA ? "A" : "B";
         cut._start   = binding == cutA ? 2 : 6;
         cut._end     = binding == cutA ? 4 : 8;
-        asset._listItem.push_back( cut );
+        asset._itemList.push_back( cut );
     }
     SequencePlayer player;
     player.setAsset( asset );
     SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play( PlayDirection::Reverse );
-    vector<SequenceCameraSignal> listSignal;
-    SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.getStartStep(), listSignal );
+    vector<SequenceCameraSignal> signals;
+    SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.getStartStep(), signals );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
     {
-        SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.update( 0.05f ), listSignal );
+        SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.update( 0.05f ), signals );
     }
-    vector<string> listCut;
+    vector<string> cuts;
     uint32         beginCount = 0;
     uint32         endCount   = 0;
-    for ( const SequenceCameraSignal& signal : listSignal )
+    for ( const SequenceCameraSignal& signal : signals )
     {
         if ( signal._kind == SequenceCameraSignalKind::CutBegin )
-            listCut.push_back( signal._item._name );
+            cuts.push_back( signal._item._name );
         beginCount += signal._kind == SequenceCameraSignalKind::CinematicBegin ? 1u : 0u;
         endCount += signal._kind == SequenceCameraSignalKind::CinematicEnd ? 1u : 0u;
     }
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCut.size() );
-    SW_EXPECT_TRUE( listCut[0] == "B" );
-    SW_EXPECT_TRUE( listCut[1] == "A" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), cuts.size() );
+    SW_EXPECT_TRUE( cuts[0] == "B" );
+    SW_EXPECT_TRUE( cuts[1] == "A" );
     // 컷 사이(5 프레임)는 덮는 컷이 없어 시네마틱이 두 번 열리고 닫힌다
     SW_EXPECT_EQUAL( 2u, beginCount );
     SW_EXPECT_EQUAL( 2u, endCount );
@@ -768,24 +768,24 @@ SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
     audio._sound = "Beat";
     audio._start = 2;
     audio._end   = 4;
-    asset._listItem.push_back( audio );
-    vector<SequenceBindingSlot>   listSlot;
-    vector<SequenceSpawnedObject> listSpawned;
+    asset._itemList.push_back( audio );
+    vector<SequenceBindingSlot>   slots;
+    vector<SequenceSpawnedObject> spawnedList;
     SequenceBindingView           view;
     view._pAsset       = &asset;
-    view._pListSlot    = &listSlot;
-    view._pListSpawned = &listSpawned;
-    vector<SequenceSpanState>        listSpan;
-    vector<const SequenceTrackItem*> listEntered;
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, listSpan, &listEntered );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, listSpan, &listEntered ); // 2..4 를 통째로 지나쳤다
-    SW_EXPECT_TRUE( listEntered.empty() );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, -1.0f, listSpan, &listEntered ); // 거꾸로 들어왔다
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 2, 30.0f, -1.0f, listSpan, &listEntered ); // 머문다
-    SW_EXPECT_EQUAL( size_t( 1 ), listEntered.size() );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 0, 30.0f, -1.0f, listSpan, &listEntered );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listSpan.size() );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_FALSE );
+    view._pSlots    = &slots;
+    view._pSpawnedList = &spawnedList;
+    vector<SequenceSpanState>        spans;
+    vector<const SequenceTrackItem*> enteredList;
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, spans, &enteredList );
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, spans, &enteredList ); // 2..4 를 통째로 지나쳤다
+    SW_EXPECT_TRUE( enteredList.empty() );
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, -1.0f, spans, &enteredList ); // 거꾸로 들어왔다
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 2, 30.0f, -1.0f, spans, &enteredList ); // 머문다
+    SW_EXPECT_EQUAL( size_t( 1 ), enteredList.size() );
+    SequenceTimelineUtil::applySpans( &manager, asset, view, 0, 30.0f, -1.0f, spans, &enteredList );
+    SW_REQUIRE_EQUAL( size_t( 1 ), spans.size() );
+    SW_EXPECT_TRUE( spans[0]._bInside == SW_FALSE );
 }
 
 /** @brief [SequencePlaybackTest] 컴포넌트의 끝으로 건너뛰기: 끝 상태를 적용하고(KeepState) 정상 끝 알림 · 기록이 한 번이다. 멈춤(`stop`)은 끝 알림이 아니다 */
@@ -868,22 +868,22 @@ SW_TEST_CASE( SequencePlaybackTest, RestoreKeepsLargeIntegerPropertiesExact )
     track._propertyPath = "CameraComponent._priority";
     track.fitChannelsToKind();
     (void)track.setChannelKey( 0, 0.0f, 3.0f );
-    asset._listTrack.push_back( track );
+    asset._tracks.push_back( track );
 
     SequenceBindingSlot slot;
     slot._binding = camID;
     slot._object  = pObject->getHandle();
-    vector<SequenceBindingSlot> listSlot;
-    listSlot.push_back( slot );
+    vector<SequenceBindingSlot> slots;
+    slots.push_back( slot );
     SequenceBindingView view;
     view._pAsset    = &asset;
-    view._pListSlot = &listSlot;
+    view._pSlots = &slots;
 
-    vector<SequenceRestoreEntry> listRestore;
-    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRestore.size() );
+    vector<SequenceRestoreEntry> restores;
+    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, restores );
+    SW_REQUIRE_EQUAL( size_t( 1 ), restores.size() );
     pCamera->setPriority( 3 );
-    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, restores );
     SW_EXPECT_EQUAL( kLargePriority, pCamera->getPriority() );
 }
 
@@ -921,9 +921,9 @@ SW_TEST_CASE( SequencePlaybackTest, EasedKeysGiveTheSameValueInReverse )
     track.fitChannelsToKind();
     (void)track.setChannelKey( 0, 0.0f, 0.0f );
     (void)track.setChannelKey( 0, 10.0f, 10.0f );
-    track._listChannel[0]._listKey[0]._interpolation = CurveInterpolation::Eased;
-    track._listChannel[0]._listKey[0]._easing        = BlendCurve::SmoothStep;
-    asset._listTrack.push_back( track );
+    track._channelList[0]._keys[0]._interpolation = CurveInterpolation::Eased;
+    track._channelList[0]._keys[0]._easing        = BlendCurve::SmoothStep;
+    asset._tracks.push_back( track );
     pPlayer->setSequence( asset );
     pPlayer->setBinding( heroID, pHero->getHandle() );
 
@@ -984,7 +984,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
 {
     using Util          = SequencePlaybackTestUtil;
     SequenceAsset asset = Util::makeMoveSequence( SequenceFinishPolicy::RestoreState );
-    (void)asset._listTrack[0].setChannelKey( 0, 10.0f, 10.0f ); // 0 프레임 5 → 10 프레임 10
+    (void)asset._tracks[0].setChannelKey( 0, 10.0f, 10.0f ); // 0 프레임 5 → 10 프레임 10
 
     GameObjectManager        recordManager;
     GameObject*              pRecordHero = nullptr;
@@ -1222,11 +1222,11 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     color._kind         = SequenceTrackKind::Property;
     color._binding      = lampID;
     color._propertyPath = "PointLightComponent._color";
-    color._listChannel.resize( 3 );
+    color._channelList.resize( 3 );
     (void)color.setChannelKey( 0, 0.0f, 0.0f );
     (void)color.setChannelKey( 0, 10.0f, 1.0f );
     (void)color.setChannelKey( 2, 0.0f, 0.5f );
-    asset._listTrack.push_back( color );
+    asset._tracks.push_back( color );
     SequenceKeyTrack flag{};
     flag._kind         = SequenceTrackKind::Property;
     flag._binding      = lampID;
@@ -1234,42 +1234,42 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     flag.fitChannelsToKind();
     (void)flag.setChannelKey( 0, 0.0f, 0.0f );
     (void)flag.setChannelKey( 0, 8.0f, 1.0f );
-    asset._listTrack.push_back( flag );
+    asset._tracks.push_back( flag );
 
     SequenceBindingSlot slot;
     slot._binding = lampID;
     slot._object  = pObject->getHandle();
-    vector<SequenceBindingSlot> listSlot;
-    listSlot.push_back( slot );
+    vector<SequenceBindingSlot> slots;
+    slots.push_back( slot );
     SequenceBindingView view;
     view._pAsset    = &asset;
-    view._pListSlot = &listSlot;
+    view._pSlots = &slots;
 
-    vector<SequenceRestoreEntry> listRestore;
-    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listRestore.size() );
+    vector<SequenceRestoreEntry> restores;
+    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, restores );
+    SW_REQUIRE_EQUAL( size_t( 2 ), restores.size() );
 
     Subscription cameraCut;
     SequenceTimelineUtil::applyFrame( &manager, asset, view, 5, cameraCut );
     AnimatedValue value{};
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
     SW_REQUIRE_EQUAL( 4u, value._channelCount );
-    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[0] ), 1e-3f );
-    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._arrChannel[1] ), 1e-4f );
-    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[2] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channelArray[0] ), 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._channelArray[1] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._channelArray[2] ), 1e-4f );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
 
     SequenceTimelineUtil::applyFrame( &manager, asset, view, 9, cameraCut );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 1.0, value._arrChannel[0] );
+    SW_EXPECT_EQUAL( 1.0, value._channelArray[0] );
 
-    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, restores );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
-    SW_EXPECT_EQUAL( 0.0, value._arrChannel[2] );
+    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channelArray[2] );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
-    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+    SW_EXPECT_EQUAL( 0.0, value._channelArray[0] );
 }
 
 /** @brief [SequencePlaybackTest] `TweenTiming` 은 지연 동안 시작하지 않고, 왕복의 둘째 바퀴는 거꾸로이며, 반복 수를 채우면 끝난다 */
@@ -1302,12 +1302,12 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     SW_REQUIRE_NOT_NULL( pTween );
     AnimatedValue value{};
     value._channelCount  = 1;
-    value._arrChannel[0] = 2.0;
+    value._channelArray[0] = 2.0;
     SW_REQUIRE_TRUE( pLight->writeAnimatedValue( "_radius", value ) );
-    value._arrChannel[0] = 0.0;
+    value._channelArray[0] = 0.0;
     (void)pLight->writeAnimatedValue( "_intensity", value ); // 기본값이 0 이면 바뀌지 않는다
 
-    vector<TweenDesc>& listTween = test::ReflectedFieldRead::edit<vector<TweenDesc>>( *pTween, "_listTween" );
+    vector<TweenDesc>& tweens = test::ReflectedFieldRead::edit<vector<TweenDesc>>( *pTween, "_tweens" );
     TweenDesc          intro{};
     intro._path             = "PointLightComponent._radius";
     intro._to               = float4{ 10.0f, 0.0f, 0.0f, 0.0f };
@@ -1315,7 +1315,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     intro._timing._curve    = BlendCurve::Linear;
     intro._group            = hashed_string( "intro" );
     intro._playOnFinish     = hashed_string( "ramp" );
-    listTween.push_back( intro );
+    tweens.push_back( intro );
     TweenDesc ramp{};
     ramp._path             = "PointLightComponent._intensity";
     ramp._to               = float4{ 8.0f, 0.0f, 0.0f, 0.0f };
@@ -1323,7 +1323,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     ramp._timing._curve    = BlendCurve::Linear;
     ramp._group            = hashed_string( "ramp" );
     ramp._bAutoPlay        = false;
-    listTween.push_back( ramp );
+    tweens.push_back( ramp );
     uint32             finishedCount = 0;
     const Subscription finished      = pTween->registerFinished( OnTweenFinishedDelegate( [&finishedCount]( const TweenDesc& )
     { ++finishedCount; } ) );
@@ -1347,7 +1347,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     {
         AnimatedValue current{};
         (void)pLight->readAnimatedValue( pPath, current ); // 못 읽으면 0 이라 부르는 쪽의 비교가 진다
-        return static_cast<float32>( current._arrChannel[0] );
+        return static_cast<float32>( current._channelArray[0] );
     };
 
     step( 0.5f );

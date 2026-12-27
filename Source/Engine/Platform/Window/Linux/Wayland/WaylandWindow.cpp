@@ -50,7 +50,7 @@ namespace sw
         wl_output*   _pOutput{ nullptr };
         uint32       _registryName{ 0 }; ///< 레지스트리 이름(`global_remove` 가 이것으로 알린다)
         string       _name;              ///< 제조사 · 모델(판 4 의 `name` 은 바인드하지 않는다)
-        vector<int2> _listResolution;    ///< 알린 모드(요즘 컴포지터는 지금 모드 하나만 알린다)
+        vector<int2> _resolutions;       ///< 알린 모드(요즘 컴포지터는 지금 모드 하나만 알린다)
         int2         _position{};        ///< 컴포지터 공간의 자리
         int2         _size{};            ///< 지금 모드의 픽셀 크기
         int32        _scale{ 1 };
@@ -78,7 +78,7 @@ namespace sw
         wl_data_offer*              _pIntroducedOffer{ nullptr }; ///< 방금 소개된 제안(`selection` 이 오기 전까지 형식을 모은다)
         wl_data_offer*              _pDragOffer{ nullptr };       ///< 지금 이 표면 위로 끌리는 파일 목록 제안(받는 끌기만 — `enter` 가 소개된 제안을 넘겨받는다)
         string                      _clipboardText;
-        vector<WindowFileDropEvent> _listPendingFileDrop;            ///< 리스너가 쌓고 `processMessages` 가 넘기는 끌어 놓기 사건
+        vector<WindowFileDropEvent> _pendingFileDrops;               ///< 리스너가 쌓고 `processMessages` 가 넘기는 끌어 놓기 사건
         int32                       _dragX{ 0 };                     ///< 마지막 끌기 위치(표면 좌표)
         int32                       _dragY{ 0 };                     ///< 위와 같다
         bool                        _bIntroducedHasURIList{ false }; ///< `_pIntroducedOffer` 가 text/uri-list 를 내놓는지
@@ -106,10 +106,10 @@ namespace sw
         WindowPointerLock                _pointerLock{ WindowPointerLock::Released }; ///< 걸어 둔 방식
         bool                             _bPointerLocked{ false };                    ///< 컴포지터가 잠금을 켰다(`locked`) — 이 동안 포인터 움직임 대신 상대 이동이 온다
 
-        vector<WaylandOutput> _listOutput;                   ///< 바인드한 출력과 그 값
+        vector<WaylandOutput> _outputs;                      ///< 바인드한 출력과 그 값
         bool                  _bOutputsChanged{ false };     ///< 출력 값이 바뀌었다 - `processMessages` 가 세대를 올린다
         PlatformInputQueue    _inputQueue;                   ///< 리스너가 쌓고 `processMessages` 가 넘긴다(글은 키 뒤에 와야 해서 한 큐에 함께 줄 선다)
-        vector<uint32>        _listPressedButton;            ///< 누름을 넘기고 뗌을 아직 넘기지 않은 버튼(리눅스 이벤트 버튼 번호)
+        vector<uint32>        _pressedButtons;               ///< 누름을 넘기고 뗌을 아직 넘기지 않은 버튼(리눅스 이벤트 버튼 번호)
         int2                  _lastPointer{};                ///< 포인터의 마지막 자리(표면 픽셀) — `wl_pointer.button` 에는 좌표가 없어 버튼 입력에 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다)
         uint32                _inputSerial{ 0 };             ///< 마지막 키 · 버튼 · 들어옴의 일련번호(선택을 내놓을 때 컴포지터가 요구한다)
         bool                  _bIntroducedHasUTF8{ false };  ///< `_pIntroducedOffer` 가 text/plain;charset=utf-8 을 내놓는지
@@ -157,11 +157,11 @@ namespace sw
             pushInput( event );
             if ( bDown == false )
                 return;
-            utf8        arrText[constant::buffer::kMax32]{};
-            const int32 byteCount = xkb_state_key_get_utf8( _pXkbState, keyCode, arrText, constant::buffer::kMax32 );
+            utf8        textArray[constant::buffer::kMax32]{};
+            const int32 byteCount = xkb_state_key_get_utf8( _pXkbState, keyCode, textArray, constant::buffer::kMax32 );
             if ( byteCount <= 0 )
                 return;
-            const string_view text( arrText, static_cast<size_t>( byteCount ) );
+            const string_view text( textArray, static_cast<size_t>( byteCount ) );
             size_t            offset = 0;
             if ( WindowTextInputEvent::isControlCodePoint( StringUtil::decodeUTF8( text, offset ) ) == false )
                 pushText( WindowTextInputKind::Commit, text );
@@ -212,13 +212,13 @@ namespace sw
 
         WaylandOutput* findOutput( const wl_output* pOutput )
         {
-            return VectorUtil::findBy<&WaylandOutput::_pOutput>( _listOutput, pOutput );
+            return VectorUtil::findBy<&WaylandOutput::_pOutput>( _outputs, pOutput );
         }
 
         /** @brief 표면이 어느 출력 위에 올라 있는지입니다(`wl_surface.enter`) — 첫 버퍼를 붙이기 전의 표면은 화면에 없다. */
         bool isOnAnyOutput() const
         {
-            return ContainerUtil::containsIf( _listOutput, []( const WaylandOutput& output )
+            return ContainerUtil::containsIf( _outputs, []( const WaylandOutput& output )
             { return output._bEntered; } );
         }
 
@@ -275,10 +275,10 @@ namespace sw
          */
         static bool mapButton( uint32 linuxButton, uint8& outButton )
         {
-            static constexpr uint32 kArrDomButton[]{ BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_SIDE, BTN_EXTRA }; // 인덱스가 DOM 번호(3 뒤로 · 4 앞으로)
-            for ( uint8 domButton = 0; domButton < SW_COUNT_OF( kArrDomButton ); ++domButton )
+            static constexpr uint32 kDomButtons[]{ BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_SIDE, BTN_EXTRA }; // 인덱스가 DOM 번호(3 뒤로 · 4 앞으로)
+            for ( uint8 domButton = 0; domButton < SW_COUNT_OF( kDomButtons ); ++domButton )
             {
-                if ( kArrDomButton[domButton] == linuxButton )
+                if ( kDomButtons[domButton] == linuxButton )
                 {
                     outButton = domButton;
                     return true;
@@ -294,9 +294,9 @@ namespace sw
             if ( mapButton( button, event._button ) == false )
                 return;
             if ( bDown )
-                (void)VectorUtil::addUnique( _listPressedButton, button );
+                (void)VectorUtil::addUnique( _pressedButtons, button );
             else
-                (void)VectorUtil::removeSingle( _listPressedButton, button );
+                (void)VectorUtil::removeSingle( _pressedButtons, button );
             event._kind = bDown ? PlatformInputKind::PointerDown : PlatformInputKind::PointerUp;
             event._x    = _lastPointer._x;
             event._y    = _lastPointer._y;
@@ -306,9 +306,9 @@ namespace sw
         /** @brief 포인터가 표면을 떠났습니다. 눌린 버튼의 뗌은 이 표면에 더 오지 않으므로(장치가 사라짐 · 컴포지터의 창 끌기) 나감보다 먼저 넘긴다. */
         void pushPointerLeave()
         {
-            while ( _listPressedButton.empty() == false )
+            while ( _pressedButtons.empty() == false )
             {
-                pushPointerButton( _listPressedButton.back(), false );
+                pushPointerButton( _pressedButtons.back(), false );
             }
             pushInput( PlatformInputKind::PointerLeave );
         }
@@ -366,7 +366,7 @@ namespace sw
             static constexpr uint32 kCursorShapeVersion        = 1; ///< 판 1 의 모양 목록만 쓴다(`mapCursorShape`)
 
             /** @brief 엔진 커서 모양을 `wp_cursor_shape_device_v1` 의 모양 번호로 바꿉니다. */
-            static constexpr auto kArrCursorShape = EnumArray<CursorShape, uint32>::makeKeyed( {
+            static constexpr auto kCursorShapes = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT},
                 {            CursorShape::Hand,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER},
                 {        CursorShape::TextBeam,        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT},
@@ -375,7 +375,7 @@ namespace sw
                 {      CursorShape::NotAllowed, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED},
             } );
 
-            static uint32 mapCursorShape( CursorShape shape ) { return kArrCursorShape[shape]; }
+            static uint32 mapCursorShape( CursorShape shape ) { return kCursorShapes[shape]; }
             /** @brief `wp_fractional_scale_v1.preferred_scale` 의 분모입니다(배율 = 값 / 120). */
             static constexpr float32 kFractionalScaleDenominator = 120.0f;
             /** @brief 클립보드 글 형식입니다(우선순위 순서). */
@@ -431,7 +431,7 @@ namespace sw
                     WaylandOutput output;
                     output._registryName = name;
                     output._pOutput      = static_cast<wl_output*>( wl_registry_bind( pRegistry, name, &wl_output_interface, version < kOutputVersion ? version : kOutputVersion ) );
-                    state._listOutput.push_back( output );
+                    state._outputs.push_back( output );
                     wl_output_add_listener( output._pOutput, &s_outputListener, &state );
                 }
             }
@@ -444,9 +444,9 @@ namespace sw
                 if ( pEntry == nullptr )
                     return;
                 pEntry->_position = int2{ x, y };
-                utf8 arrName[constant::buffer::kMax128]{};
-                formatTruncated( arrName, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
-                pEntry->_name = arrName;
+                utf8 names[constant::buffer::kMax128]{};
+                formatTruncated( names, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
+                pEntry->_name = names;
             }
 
             static void onOutputMode( void* pData, wl_output* pOutput, uint32 flags, int32 width, int32 height, int32 /*refresh*/ )
@@ -459,10 +459,10 @@ namespace sw
                 // 출처: https://wayland.app/protocols/wayland#wl_output:event:done
                 if ( pEntry->_bModesDone )
                 {
-                    pEntry->_listResolution.clear();
+                    pEntry->_resolutions.clear();
                     pEntry->_bModesDone = false;
                 }
-                pEntry->_listResolution.push_back( int2{ width, height } );
+                pEntry->_resolutions.push_back( int2{ width, height } );
                 if ( ( flags & WL_OUTPUT_MODE_CURRENT ) != 0 )
                     pEntry->_size = int2{ width, height };
             }
@@ -550,7 +550,7 @@ namespace sw
                 state._dragX      = wl_fixed_to_int( x );
                 state._dragY      = wl_fixed_to_int( y );
                 wl_data_offer_accept( pOffer, serial, kMimeURIList );
-                state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Enter, state._dragX, state._dragY, {} } );
+                state._pendingFileDrops.push_back( WindowFileDropEvent{ WindowFileDropPhase::Enter, state._dragX, state._dragY, {} } );
             }
 
             static void onDataDeviceLeave( void* pData, wl_data_device* /*pDevice*/ )
@@ -559,7 +559,7 @@ namespace sw
                 if ( state._pDragOffer == nullptr || state._bDropPending )
                     return; // 놓은 뒤의 나감은 끝이 아니다 — 목록은 `processMessages` 가 읽고 놓는다
                 state.dropDragOffer();
-                state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Leave, state._dragX, state._dragY, {} } );
+                state._pendingFileDrops.push_back( WindowFileDropEvent{ WindowFileDropPhase::Leave, state._dragX, state._dragY, {} } );
             }
 
             static void onDataDeviceMotion( void* pData, wl_data_device* /*pDevice*/, uint32 /*time*/, wl_fixed_t x, wl_fixed_t y )
@@ -569,7 +569,7 @@ namespace sw
                     return;
                 state._dragX = wl_fixed_to_int( x );
                 state._dragY = wl_fixed_to_int( y );
-                state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Over, state._dragX, state._dragY, {} } );
+                state._pendingFileDrops.push_back( WindowFileDropEvent{ WindowFileDropPhase::Over, state._dragX, state._dragY, {} } );
             }
 
             static void onDataDeviceDrop( void* pData, wl_data_device* /*pDevice*/ )
@@ -586,28 +586,28 @@ namespace sw
             static bool receiveOfferText( wl_display* pDisplay, wl_data_offer* pOffer, const utf8* pMime, string& outBytes )
             {
                 outBytes.clear();
-                int32 arrPipeEnd[2]{ -1, -1 };
-                if ( pipe( arrPipeEnd ) != 0 )
+                int32 pipeEnds[2]{ -1, -1 };
+                if ( pipe( pipeEnds ) != 0 )
                 {
                     SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardPipeCould", "Wayland data offer: a pipe could not be made - nothing received" );
                     return false;
                 }
-                wl_data_offer_receive( pOffer, pMime, arrPipeEnd[1] );
-                close( arrPipeEnd[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
+                wl_data_offer_receive( pOffer, pMime, pipeEnds[1] );
+                close( pipeEnds[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
                 const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
-                utf8           arrBuffer[4096];
+                utf8           buffers[4096];
                 while ( deadline.isExpired() == false )
                 {
                     // 신호가 끊은 기다림 · 읽기(EINTR)는 실패가 아니다 — 시한 안에서 다시 한다.
-                    pollfd      waitEntry{ arrPipeEnd[0], POLLIN, 0 };
+                    pollfd      waitEntry{ pipeEnds[0], POLLIN, 0 };
                     const int32 ready = poll( &waitEntry, 1, kClipboardWaitMs );
                     if ( ready < 0 && errno == EINTR )
                         continue;
                     if ( ready <= 0 )
                         break;
-                    const ssize_t count = read( arrPipeEnd[0], arrBuffer, sizeof( arrBuffer ) );
+                    const ssize_t count = read( pipeEnds[0], buffers, sizeof( buffers ) );
                     if ( count < 0 && errno == EINTR )
                         continue;
                     if ( count < 0 )
@@ -617,10 +617,10 @@ namespace sw
                         bCompleted = true;
                         break;
                     }
-                    if ( GenericWindow::appendClipboardChunk( outBytes, string_view( arrBuffer, static_cast<size_t>( count ) ) ) == false )
+                    if ( GenericWindow::appendClipboardChunk( outBytes, string_view( buffers, static_cast<size_t>( count ) ) ) == false )
                         break;
                 }
-                close( arrPipeEnd[0] );
+                close( pipeEnds[0] );
                 return bCompleted;
             }
 
@@ -745,12 +745,12 @@ namespace sw
             static void onRegistryGlobalRemove( WaylandShell& shell, uint32 name )
             {
                 State& state = static_cast<State&>( shell );
-                for ( size_t index = 0; index < state._listOutput.size(); ++index )
+                for ( size_t index = 0; index < state._outputs.size(); ++index )
                 {
-                    if ( state._listOutput[index]._registryName != name )
+                    if ( state._outputs[index]._registryName != name )
                         continue;
-                    wl_output_destroy( state._listOutput[index]._pOutput );
-                    VectorUtil::removeAt( state._listOutput, static_cast<size_t>( index ) );
+                    wl_output_destroy( state._outputs[index]._pOutput );
+                    VectorUtil::removeAt( state._outputs, static_cast<size_t>( index ) );
                     state._bOutputsChanged = true;
                     return;
                 }
@@ -1257,7 +1257,7 @@ namespace sw
             wl_data_device_destroy( state._pDataDevice );
         if ( state._pDataDeviceManager != nullptr )
             wl_data_device_manager_destroy( state._pDataDeviceManager );
-        for ( const WaylandOutput& output : state._listOutput )
+        for ( const WaylandOutput& output : state._outputs )
         {
             wl_output_destroy( output._pOutput );
         }
@@ -1319,15 +1319,15 @@ namespace sw
             // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다. 못 받았을 때 찍는 시한은 한 번 기다림(`kClipboardWaitMs`)이 아니라 전체 시한이다.
             const int64 timeoutMs = GenericWindow::kClipboardTransferTimeout.toMilliseconds();
             if ( WaylandWindowInternal::receiveOfferText( state._pDisplay, state._pDragOffer, WaylandWindowInternal::kMimeURIList, listText ) )
-                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath ); // 버린 줄 수는 쓰지 않는다(위 주석)
+                (void)WindowFileDropEvent::parseURIList( listText, drop._paths ); // 버린 줄 수는 쓰지 않는다(위 주석)
             else
                 SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", timeoutMs );
             state.dropDragOffer();
-            state._listPendingFileDrop.push_back( std::move( drop ) );
+            state._pendingFileDrops.push_back( std::move( drop ) );
         }
-        vector<WindowFileDropEvent> listFileDrop;
-        listFileDrop.swap( state._listPendingFileDrop );
-        for ( const WindowFileDropEvent& fileDrop : listFileDrop )
+        vector<WindowFileDropEvent> fileDrops;
+        fileDrops.swap( state._pendingFileDrops );
+        for ( const WindowFileDropEvent& fileDrop : fileDrops )
         {
             dispatchFileDrop( fileDrop );
         }
@@ -1437,7 +1437,7 @@ namespace sw
             return static_cast<float32>( _pState->_fractionalScale120 ) / WaylandWindowInternal::kFractionalScaleDenominator;
         // 소수 배율 프로토콜이 없는 컴포지터는 정상이다 — 정수 배율이 그 길이다.
         int32 scale = 1;
-        for ( const WaylandOutput& output : _pState->_listOutput )
+        for ( const WaylandOutput& output : _pState->_outputs )
         {
             if ( output._bEntered && output._scale > scale )
                 scale = output._scale;
@@ -1445,26 +1445,26 @@ namespace sw
         return static_cast<float32>( scale );
     }
 
-    bool WaylandWindow::tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const
+    bool WaylandWindow::tryGetMonitors( vector<WindowMonitor>& outMonitors ) const
     {
-        outListMonitor.clear();
+        outMonitors.clear();
         if ( _pState->_pDisplay == nullptr )
             return false;
         // 출력이 없는 컴포지터(모니터를 뺀 데스크톱 · 출력 없는 headless)는 정상이다 - 빈 목록을 돌려주고 값을 지어내지 않는다. 설정 화면은 스키마의 고정 선택지를 쓴다.
-        for ( const WaylandOutput& output : _pState->_listOutput )
+        for ( const WaylandOutput& output : _pState->_outputs )
         {
             if ( output._size._x <= 0 || output._size._y <= 0 )
                 continue; // `mode` 를 아직 받지 못했다
             WindowMonitor monitor;
-            monitor._name           = output._name;
-            monitor._area           = WindowMonitorRect{ output._position, output._size };
-            monitor._workArea       = monitor._area; // xdg-shell 에는 작업 영역을 알리는 길이 없다 - 패널을 피하는 일은 컴포지터가 창을 놓을 때 한다
-            monitor._contentScale   = static_cast<float32>( output._scale );
-            monitor._listResolution = output._listResolution;
+            monitor._name         = output._name;
+            monitor._area         = WindowMonitorRect{ output._position, output._size };
+            monitor._workArea     = monitor._area; // xdg-shell 에는 작업 영역을 알리는 길이 없다 - 패널을 피하는 일은 컴포지터가 창을 놓을 때 한다
+            monitor._contentScale = static_cast<float32>( output._scale );
+            monitor._resolutions  = output._resolutions;
             monitor.normalizeResolutions();
-            outListMonitor.push_back( std::move( monitor ) );
+            outMonitors.push_back( std::move( monitor ) );
         }
-        WindowMonitor::orderPrimaryFirst( outListMonitor ); // Wayland 에는 주 출력이 없다 - 첫 출력이다
+        WindowMonitor::orderPrimaryFirst( outMonitors ); // Wayland 에는 주 출력이 없다 - 첫 출력이다
         return true;
     }
 

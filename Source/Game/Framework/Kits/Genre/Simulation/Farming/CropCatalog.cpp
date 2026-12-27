@@ -19,18 +19,18 @@ namespace sw
 {
     CropCatalog::CropCatalog()
         : _catalog{}
-        , _mapSeedIndex{}
-        , _mapProduceIndex{}
-        , _listKnownSeason{}
+        , _seedIndexMap{}
+        , _produceIndexMap{}
+        , _knownSeasons{}
         , _currency{}
-        , _listQualityTier{}
+        , _qualityTiers{}
     {
     }
 
     int32 CropCatalog::findHarvestQuality( int32 dryDays ) const
     {
         int32 quality = 0;
-        for ( const CropQualityTier& tier : _listQualityTier )
+        for ( const CropQualityTier& tier : _qualityTiers )
         {
             if ( dryDays <= tier._maxDryDays )
                 quality = MathUtil::max( quality, tier._quality );
@@ -40,7 +40,7 @@ namespace sw
 
     int32 CropCatalog::findSellPercent( int32 quality ) const
     {
-        const CropQualityTier* const pTier = VectorUtil::findBy<&CropQualityTier::_quality>( _listQualityTier, quality );
+        const CropQualityTier* const pTier = VectorUtil::findBy<&CropQualityTier::_quality>( _qualityTiers, quality );
         return pTier != nullptr ? pTier->_sellPercent : CropQualityTier{}._sellPercent;
     }
 
@@ -54,17 +54,17 @@ namespace sw
 
     const CropDef* CropCatalog::findCropBySeed( const hashed_string& seedItem ) const
     {
-        const auto mapIter = _mapSeedIndex.find( seedItem );
-        return mapIter != _mapSeedIndex.end() ? &_catalog.getAt( mapIter->second ) : nullptr;
+        const auto mapIter = _seedIndexMap.find( seedItem );
+        return mapIter != _seedIndexMap.end() ? &_catalog.getAt( mapIter->second ) : nullptr;
     }
 
     int32 CropCatalog::findSellPrice( const hashed_string& itemID ) const
     {
-        const auto produceIter = _mapProduceIndex.find( itemID );
-        if ( produceIter != _mapProduceIndex.end() )
+        const auto produceIter = _produceIndexMap.find( itemID );
+        if ( produceIter != _produceIndexMap.end() )
             return _catalog.getAt( produceIter->second )._sellPrice;
-        const auto seedIter = _mapSeedIndex.find( itemID );
-        if ( seedIter != _mapSeedIndex.end() )
+        const auto seedIter = _seedIndexMap.find( itemID );
+        if ( seedIter != _seedIndexMap.end() )
             return _catalog.getAt( seedIter->second )._seedPrice / 2;
         return 0;
     }
@@ -73,14 +73,14 @@ namespace sw
     {
         // 같은 아이템을 두 작물이 쓰면 앞 작물이 이긴다(읽은 순서).
         const CropDef& crop = _catalog.getAt( cropIndex );
-        _mapSeedIndex.try_emplace( crop._seedItem, cropIndex );
-        _mapProduceIndex.try_emplace( crop._produceItem, cropIndex );
+        _seedIndexMap.try_emplace( crop._seedItem, cropIndex );
+        _produceIndexMap.try_emplace( crop._produceItem, cropIndex );
     }
 
     void CropCatalog::rebuildItemIndex()
     {
-        _mapSeedIndex.clear();
-        _mapProduceIndex.clear();
+        _seedIndexMap.clear();
+        _produceIndexMap.clear();
         for ( uint32 cropIndex = 0; cropIndex < static_cast<uint32>( _catalog.getCount() ); ++cropIndex )
         {
             indexCrop( cropIndex );
@@ -93,30 +93,30 @@ namespace sw
         auto [rootParams, bRootRead] = root.readProperties<CropCatalogRootParams>( context );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
-        _listKnownSeason                       = std::move( rootParams._listKnownSeason );
-        _currency                              = rootParams._currency;
-        using Element                          = XMLCatalogElement<CropCatalog>;
-        static constexpr Element kArrElement[] = {
+        _knownSeasons                        = std::move( rootParams._knownSeasons );
+        _currency                            = rootParams._currency;
+        using Element                        = XMLCatalogElement<CropCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
-            Element::of<&CropCatalog::_listQualityTier>( "HarvestQuality" ),
+            Element::of<&CropCatalog::_qualityTiers>( "HarvestQuality" ),
         };
         rebuildItemIndex(); // 작물이 없는 파일도 앞 읽기의 인덱스를 비운다. 읽는 작물은 `addCrop` 이 하나씩 더하며 인덱스를 맞춘다
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool CropCatalog::loadCrop( const XMLNode& node, ValidationContext& context )
     {
         auto [crop, bValid] = XMLFields::readProperties<CropDef>( node, context );
         // 자라는 계절은 반드시 적는다 — 적지 않은 작물을 봄 작물로 읽지 않는다.
-        for ( const hashed_string& season : crop._listSeason )
+        for ( const hashed_string& season : crop._seasons )
         {
-            if ( _listKnownSeason.empty() == false && VectorUtil::contains( _listKnownSeason, season ) == false )
+            if ( _knownSeasons.empty() == false && VectorUtil::contains( _knownSeasons, season ) == false )
             {
                 context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", crop._id.c_str(), season.c_str() );
                 bValid = false;
             }
         }
-        if ( bValid && crop._listSeason.empty() )
+        if ( bValid && crop._seasons.empty() )
         {
             context.addError( "CropCatalog.CropGrowsNoSeason", "crop '%#' grows in no season", crop._id.c_str() );
             bValid = false;

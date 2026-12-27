@@ -46,9 +46,9 @@ namespace sw::editor
         PROPERTY()
         LatticeBoxParams _box{};
         PROPERTY( Required, Name = "resolution" )
-        int32 _arrResolution[3]{ 0, 0, 0 };
+        int32 _resolutions[3]{ 0, 0, 0 };
         PROPERTY( Required, Name = "controlPoints" )
-        vector<float32> _listControlPoint{};
+        vector<float32> _controlPoints{};
     };
 
     namespace
@@ -70,7 +70,7 @@ namespace sw::editor
     LatticeModifier::LatticeModifier( int32 resolution )
         : MeshModifier()
         , _box{ AABB::empty() }
-        , _listControlPoint{}
+        , _controlPoints{}
         , _resolutionXParam{ 0 }
         , _resolutionYParam{ 0 }
         , _resolutionZParam{ 0 }
@@ -105,19 +105,19 @@ namespace sw::editor
 
     float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
     {
-        return LatticeDeform::deformPoint( point._position, getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _listControlPoint );
+        return LatticeDeform::deformPoint( point._position, getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _controlPoints );
     }
 
-    bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const
+    bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const
     {
         // CPU 와 같은 쓰는 상자(저장된 상자, 무효면 입력 정점 상자)를 싣는다 - 셰이더는 고르지 않는다
-        LatticeDeform::packInputs( getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _listControlPoint, outListValue );
+        LatticeDeform::packInputs( getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _controlPoints, outValues );
         return true;
     }
 
     float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
     {
-        return LatticeDeform::evaluate( normalizedPoint, _countX, _countY, _countZ, _listControlPoint );
+        return LatticeDeform::evaluate( normalizedPoint, _countX, _countY, _countZ, _controlPoints );
     }
 
     expected<void> LatticeModifier::writeExtraJSON( const JSONValue& object ) const
@@ -142,7 +142,7 @@ namespace sw::editor
         resolution.pushBack().setInt( _countZ );
         const JSONValue points = object.set( "controlPoints" );
         points.setArray();
-        for ( const float3& point : _listControlPoint )
+        for ( const float3& point : _controlPoints )
         {
             points.appendFloat3( point );
         }
@@ -153,23 +153,23 @@ namespace sw::editor
     {
         // 다 읽고 크기까지 맞을 때만 옮긴다 — 실패하면 쓰던 격자 그대로다.
         const auto [extra, bExtraRead] = JSONFields::readProperties<LatticeExtraParams>( object, "lattice extra" );
-        const int32 countX             = extra._arrResolution[0];
-        const int32 countY             = extra._arrResolution[1];
-        const int32 countZ             = extra._arrResolution[2];
+        const int32 countX             = extra._resolutions[0];
+        const int32 countY             = extra._resolutions[1];
+        const int32 countZ             = extra._resolutions[2];
         const bool  bValidSize         = clampResolution( countX ) == countX && clampResolution( countY ) == countY && clampResolution( countZ ) == countZ;
         if ( bExtraRead == false || bValidSize == false )
             return false;
-        if ( extra._listControlPoint.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
+        if ( extra._controlPoints.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
             return false;
         _box    = extra._box._bValid ? AABB{ extra._box._min, extra._box._max } : AABB::empty();
         _countX = countX;
         _countY = countY;
         _countZ = countZ;
-        _listControlPoint.clear();
-        _listControlPoint.reserve( MathUtil::multiplySize( countX, countY, countZ ) );
-        for ( size_t index = 0; index < extra._listControlPoint.size(); index += 3 )
+        _controlPoints.clear();
+        _controlPoints.reserve( MathUtil::multiplySize( countX, countY, countZ ) );
+        for ( size_t index = 0; index < extra._controlPoints.size(); index += 3 )
         {
-            _listControlPoint.push_back( float3{ extra._listControlPoint[index], extra._listControlPoint[index + 1], extra._listControlPoint[index + 2] } );
+            _controlPoints.push_back( float3{ extra._controlPoints[index], extra._controlPoints[index + 1], extra._controlPoints[index + 2] } );
         }
         syncResolutionParams();
         return true;
@@ -211,8 +211,8 @@ namespace sw::editor
         else
         {
             // 차수를 내리면 같은 다항식을 정확히 담을 수 없다 — 옛 변형을 새 항등 격자점에서 표본한다
-            vector<float3> listResampled;
-            listResampled.reserve( MathUtil::multiplySize( newX, newY, newZ ) );
+            vector<float3> resampledList;
+            resampledList.reserve( MathUtil::multiplySize( newX, newY, newZ ) );
             for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
             {
                 for ( int32 indexY = 0; indexY < newY; ++indexY )
@@ -222,24 +222,24 @@ namespace sw::editor
                         const float3 identity{ static_cast<float32>( indexX ) / static_cast<float32>( newX - 1 ),
                                                static_cast<float32>( indexY ) / static_cast<float32>( newY - 1 ),
                                                static_cast<float32>( indexZ ) / static_cast<float32>( newZ - 1 ) };
-                        listResampled.push_back( deformNormalized( identity ) );
+                        resampledList.push_back( deformNormalized( identity ) );
                     }
                 }
             }
-            _listControlPoint = std::move( listResampled );
-            _countX           = newX;
-            _countY           = newY;
-            _countZ           = newZ;
+            _controlPoints = std::move( resampledList );
+            _countX        = newX;
+            _countY        = newY;
+            _countZ        = newZ;
         }
         syncResolutionParams();
     }
 
     void LatticeModifier::resetToIdentity()
     {
-        _listControlPoint.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        _controlPoints.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
         for ( int32 index = 0; index < getControlPointCount(); ++index )
         {
-            _listControlPoint[static_cast<size_t>( index )] = getIdentityControlPoint( index );
+            _controlPoints[static_cast<size_t>( index )] = getIdentityControlPoint( index );
         }
     }
 
@@ -247,7 +247,7 @@ namespace sw::editor
     {
         if ( index < 0 || getControlPointCount() <= index )
             return;
-        _listControlPoint[static_cast<size_t>( index )] += delta;
+        _controlPoints[static_cast<size_t>( index )] += delta;
     }
 
     void LatticeModifier::collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const
@@ -258,10 +258,10 @@ namespace sw::editor
         outGrid._countY   = _countY;
         outGrid._countZ   = _countZ;
         const float3 size = outGrid._box.getSize();
-        outGrid._listLocal.reserve( _listControlPoint.size() );
-        for ( const float3& normalized : _listControlPoint )
+        outGrid._localList.reserve( _controlPoints.size() );
+        for ( const float3& normalized : _controlPoints )
         {
-            outGrid._listLocal.push_back( float3{ outGrid._box._min._x + normalized._x * size._x, outGrid._box._min._y + normalized._y * size._y,
+            outGrid._localList.push_back( float3{ outGrid._box._min._x + normalized._x * size._x, outGrid._box._min._y + normalized._y * size._y,
                                                   outGrid._box._min._z + normalized._z * size._z } );
         }
     }
@@ -271,9 +271,9 @@ namespace sw::editor
         moveControlPoints( vector<int32>{ index }, delta, bMirror, mirrorAxis );
     }
 
-    void LatticeModifier::moveControlPoints( const vector<int32>& listIndex, const float3& delta, bool bMirror, uint32 mirrorAxisIndex )
+    void LatticeModifier::moveControlPoints( const vector<int32>& indices, const float3& delta, bool bMirror, uint32 mirrorAxisIndex )
     {
-        for ( const int32 index : listIndex )
+        for ( const int32 index : indices )
         {
             moveControlPoint( index, delta );
         }
@@ -281,12 +281,12 @@ namespace sw::editor
             return;
         float3 mirroredDelta = delta;
         MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
-        for ( const int32 index : listIndex )
+        for ( const int32 index : indices )
         {
             const optional<int32> mirrorIndex = ModifierGizmoMath::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
             if ( mirrorIndex.has_value() == false )
                 continue;
-            const bool bSelected = *mirrorIndex == index || VectorUtil::contains( listIndex, *mirrorIndex );
+            const bool bSelected = *mirrorIndex == index || VectorUtil::contains( indices, *mirrorIndex );
             if ( bSelected == false )
                 moveControlPoint( *mirrorIndex, mirroredDelta );
         }
@@ -301,7 +301,7 @@ namespace sw::editor
     {
         if ( index < 0 || getControlPointCount() <= index )
             return;
-        _listControlPoint[static_cast<size_t>( index )] = normalizedPosition;
+        _controlPoints[static_cast<size_t>( index )] = normalizedPosition;
     }
 
     float3 LatticeModifier::getIdentityControlPoint( int32 index ) const
@@ -335,7 +335,7 @@ namespace sw::editor
         const int32    newZ    = axisIndex == 2 ? oldZ + 1 : oldZ;
         const int32    degree  = ( axisIndex == 0 ? oldX : ( axisIndex == 1 ? oldY : oldZ ) ) - 1; // 옛 차수 m
         const float32  divisor = static_cast<float32>( degree + 1 );
-        vector<float3> listElevated( MathUtil::multiplySize( newX, newY, newZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        vector<float3> elevatedList( MathUtil::multiplySize( newX, newY, newZ ), float3{ 0.0f, 0.0f, 0.0f } );
         for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
         {
             for ( int32 indexY = 0; indexY < newY; ++indexY )
@@ -350,18 +350,18 @@ namespace sw::editor
                         const int32 previousX = axisIndex == 0 ? indexX - 1 : indexX;
                         const int32 previousY = axisIndex == 1 ? indexY - 1 : indexY;
                         const int32 previousZ = axisIndex == 2 ? indexZ - 1 : indexZ;
-                        value += _listControlPoint[static_cast<size_t>( Internal::makeIndex( previousX, previousY, previousZ, oldX, oldY ) )] * ratio;
+                        value += _controlPoints[static_cast<size_t>( Internal::makeIndex( previousX, previousY, previousZ, oldX, oldY ) )] * ratio;
                     }
                     if ( along <= degree )
-                        value += _listControlPoint[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, oldX, oldY ) )] * ( 1.0f - ratio );
-                    listElevated[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, newX, newY ) )] = value;
+                        value += _controlPoints[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, oldX, oldY ) )] * ( 1.0f - ratio );
+                    elevatedList[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, newX, newY ) )] = value;
                 }
             }
         }
-        _listControlPoint = std::move( listElevated );
-        _countX           = newX;
-        _countY           = newY;
-        _countZ           = newZ;
+        _controlPoints = std::move( elevatedList );
+        _countX        = newX;
+        _countY        = newY;
+        _countZ        = newZ;
     }
 
     void LatticeModifier::syncResolutionParams()
@@ -399,13 +399,13 @@ namespace sw::editor
     {
     public:
         /** @brief Offsets 표의 열 — 제어점 하나의 dx · dy(stride 2, 상자 크기 비율). */
-        static constexpr MeshModifierListColumn kArrColumn[] = {
+        static constexpr MeshModifierListColumn kColumns[] = {
             {"dX", MeshModifierListColumnKind::Float},
             {"dY", MeshModifierListColumnKind::Float},
         };
 
         /** @brief 제어점 하나가 Offsets 에서 차지하는 원소 수입니다. */
-        static constexpr uint32 kOffsetStride = MeshModifierListColumn::computeStride( kArrColumn );
+        static constexpr uint32 kOffsetStride = MeshModifierListColumn::computeStride( kColumns );
 
         FFD2DModifier()
             : MeshModifier()
@@ -413,7 +413,7 @@ namespace sw::editor
                   addParam( makeResolutionParam( "Resolution X", "Control point count along X" ) )
         }
             , _resolutionYParam{ addParam( makeResolutionParam( "Resolution Y", "Control point count along Y" ) ) }
-            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamKind::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kArrColumn ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
+            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamKind::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kColumns ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
         {
         }
 
@@ -421,8 +421,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const vector<float32>& listOffset = getNumberList( _offsetsParam );
-            if ( listOffset.empty() )
+            const vector<float32>& offsets = getNumberList( _offsetsParam );
+            if ( offsets.empty() )
                 return point._position;
             const float3 size  = context._bounds.getSize();
             const bool   bUseX = context._bounds.isValid() && size._x > MathUtil::kEpsilon;
@@ -434,12 +434,12 @@ namespace sw::editor
             const float32 coordS = shadermath::MeshModifierMath::computeLatticeFraction( point._position._x, context._bounds._min._x, size._x, bUseX );
             const float32 coordT = shadermath::MeshModifierMath::computeLatticeFraction( point._position._y, context._bounds._min._y, size._y, bUseY );
 
-            float32 arrWeightX[LatticeModifier::kMaxResolution];
-            float32 arrWeightY[LatticeModifier::kMaxResolution];
-            LatticeDeform::computeBernstein( countX - 1, coordS, arrWeightX );
-            LatticeDeform::computeBernstein( countY - 1, coordT, arrWeightY );
+            float32 weightXs[LatticeModifier::kMaxResolution];
+            float32 weightYs[LatticeModifier::kMaxResolution];
+            LatticeDeform::computeBernstein( countX - 1, coordS, weightXs );
+            LatticeDeform::computeBernstein( countY - 1, coordT, weightYs );
 
-            const size_t pointCount = listOffset.size() / kOffsetStride;
+            const size_t pointCount = offsets.size() / kOffsetStride;
             float32      deltaS     = 0.0f;
             float32      deltaT     = 0.0f;
             for ( int32 indexY = 0; indexY < countY; ++indexY )
@@ -449,9 +449,9 @@ namespace sw::editor
                     const size_t controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( countX, indexY );
                     if ( controlIndex >= pointCount )
                         continue;
-                    const float32 weight = arrWeightX[indexX] * arrWeightY[indexY];
-                    deltaS += listOffset[controlIndex * kOffsetStride] * weight;
-                    deltaT += listOffset[controlIndex * kOffsetStride + 1] * weight;
+                    const float32 weight = weightXs[indexX] * weightYs[indexY];
+                    deltaS += offsets[controlIndex * kOffsetStride] * weight;
+                    deltaT += offsets[controlIndex * kOffsetStride + 1] * weight;
                 }
             }
             return float3{ shadermath::MeshModifierMath::computeFFDCoordinate( point._position._x, deltaS, size._x, bUseX ),
@@ -464,24 +464,24 @@ namespace sw::editor
             outGrid = MeshModifierControlGrid{};
             if ( inputBox.isValid() == false )
                 return;
-            outGrid._box                      = inputBox;
-            outGrid._countX                   = getCountX();
-            outGrid._countY                   = getCountY();
-            outGrid._bPlanar                  = true;
-            const float3           size       = inputBox.getSize();
-            const float32          middleZ    = inputBox.getCenter()._z;
-            const vector<float32>& listOffset = getNumberList( _offsetsParam );
+            outGrid._box                   = inputBox;
+            outGrid._countX                = getCountX();
+            outGrid._countY                = getCountY();
+            outGrid._bPlanar               = true;
+            const float3           size    = inputBox.getSize();
+            const float32          middleZ = inputBox.getCenter()._z;
+            const vector<float32>& offsets = getNumberList( _offsetsParam );
             for ( int32 indexY = 0; indexY < outGrid._countY; ++indexY )
             {
                 for ( int32 indexX = 0; indexX < outGrid._countX; ++indexX )
                 {
                     const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( outGrid._countX, indexY );
-                    const bool    bHasOffset   = controlIndex * kOffsetStride + 1 < listOffset.size();
-                    const float32 offsetX      = bHasOffset ? listOffset[controlIndex * kOffsetStride] : 0.0f;
-                    const float32 offsetY      = bHasOffset ? listOffset[controlIndex * kOffsetStride + 1] : 0.0f;
+                    const bool    bHasOffset   = controlIndex * kOffsetStride + 1 < offsets.size();
+                    const float32 offsetX      = bHasOffset ? offsets[controlIndex * kOffsetStride] : 0.0f;
+                    const float32 offsetY      = bHasOffset ? offsets[controlIndex * kOffsetStride + 1] : 0.0f;
                     const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( outGrid._countX - 1 ) + offsetX;
                     const float32 coordT       = static_cast<float32>( indexY ) / static_cast<float32>( outGrid._countY - 1 ) + offsetY;
-                    outGrid._listLocal.push_back( float3{ inputBox._min._x + coordS * size._x, inputBox._min._y + coordT * size._y, middleZ } );
+                    outGrid._localList.push_back( float3{ inputBox._min._x + coordS * size._x, inputBox._min._y + coordT * size._y, middleZ } );
                 }
             }
         }
@@ -494,23 +494,23 @@ namespace sw::editor
             const size_t pointCount = MathUtil::multiplySize( countX, countY );
             if ( index < 0 || static_cast<size_t>( index ) >= pointCount )
                 return;
-            vector<float32> listOffset = getNumberList( _offsetsParam );
-            if ( listOffset.size() < pointCount * kOffsetStride )
-                listOffset.resize( pointCount * kOffsetStride, 0.0f );
+            vector<float32> offsets = getNumberList( _offsetsParam );
+            if ( offsets.size() < pointCount * kOffsetStride )
+                offsets.resize( pointCount * kOffsetStride, 0.0f );
             const size_t point = static_cast<size_t>( index );
-            listOffset[point * kOffsetStride] += delta._x;
-            listOffset[point * kOffsetStride + 1] += delta._y;
+            offsets[point * kOffsetStride] += delta._x;
+            offsets[point * kOffsetStride + 1] += delta._y;
             if ( bMirror )
             {
                 const optional<int32> mirror = ModifierGizmoMath::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
                 if ( mirror.has_value() && *mirror != index )
                 {
                     const size_t mirrorPoint = static_cast<size_t>( *mirror );
-                    listOffset[mirrorPoint * kOffsetStride] += mirrorAxis == 0 ? -delta._x : delta._x;
-                    listOffset[mirrorPoint * kOffsetStride + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
+                    offsets[mirrorPoint * kOffsetStride] += mirrorAxis == 0 ? -delta._x : delta._x;
+                    offsets[mirrorPoint * kOffsetStride + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
                 }
             }
-            setNumberList( _offsetsParam, listOffset );
+            setNumberList( _offsetsParam, offsets );
             onParamsChanged();
         }
 

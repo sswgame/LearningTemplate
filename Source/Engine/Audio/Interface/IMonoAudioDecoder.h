@@ -25,7 +25,7 @@ namespace sw
          * @brief @p assetID 를 읽어 모노 샘플(-1..1)과 표본율로 풉니다.
          * @return 읽지 못했거나 풀 수 없는 형식이면 false 입니다(오류는 디코더가 남긴다).
          */
-        [[nodiscard]] virtual bool decodeMono( const AssetID& assetID, vector<float32>& outListSample, uint32& outSampleRate ) = 0;
+        [[nodiscard]] virtual bool decodeMono( const AssetID& assetID, vector<float32>& outSamples, uint32& outSampleRate ) = 0;
 
         /** @brief 등록된 창구입니다. 오디오를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         [[nodiscard]] static IMonoAudioDecoder* find();

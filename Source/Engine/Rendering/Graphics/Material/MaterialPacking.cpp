@@ -23,14 +23,14 @@ namespace sw
     {
         struct MaterialPackingInternal
         {
-            /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름 · 크기는 `kArrKindRow` 가 든다. */
+            /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름 · 크기는 `kKindRows` 가 든다. */
             struct PropertyTypeAlias
             {
                 const utf8*          _pName;
                 MaterialPropertyKind _type;
             };
 
-            static constexpr PropertyTypeAlias kArrPropertyTypeAlias[] = {
+            static constexpr PropertyTypeAlias kPropertyTypeAliases[] = {
                 {      "Scalar",       MaterialPropertyKind::Float},
                 {      "Vector",      MaterialPropertyKind::Float4},
                 {     "Vector2",      MaterialPropertyKind::Float2},
@@ -60,7 +60,7 @@ namespace sw
              */
             [[nodiscard]] static bool tryParseEnumToken( const MaterialProperty& prop, const EnumInfo* pInfo, string_view token, int64& outValue )
             {
-                for ( const MaterialEnumEntry& enumEntry : prop._listEnumEntry )
+                for ( const MaterialEnumEntry& enumEntry : prop._enumEntries )
                 {
                     if ( StringUtil::equals( token, enumEntry._name.c_str() ) )
                     {
@@ -201,10 +201,10 @@ namespace sw
             static void decodeSRGBWords( float32* pWord, uint32 wordCount )
             {
                 const float3  linear = Color::decodeSRGB( float3{ pWord[0], wordCount > 1 ? pWord[1] : 0.0f, wordCount > 2 ? pWord[2] : 0.0f } );
-                const float32 arrLinear[3]{ linear._x, linear._y, linear._z };
+                const float32 linearArray[3]{ linear._x, linear._y, linear._z };
                 for ( uint32 index = 0; index < wordCount && index < 3; ++index )
                 {
-                    pWord[index] = arrLinear[index];
+                    pWord[index] = linearArray[index];
                 }
             }
 
@@ -220,7 +220,7 @@ namespace sw
                     return false;
 
                 // 성분 종류는 종류 표의 칸이다(셰이더 타입은 `getDefaultShaderTypeFor` · 리플렉션이 정해 늘 수 칸 종류다).
-                const ShaderScalarKind scalar           = kArrKindRow[shaderType]._scalar;
+                const ShaderScalarKind scalar           = kKindRows[shaderType]._scalar;
                 const bool             bFloatPackedType = scalar == ShaderScalarKind::Float;
                 const bool             bUintPackedType  = scalar == ShaderScalarKind::Uint;
                 constexpr uint32       kMaxWords        = 16; // Float4x4
@@ -230,51 +230,51 @@ namespace sw
                     return false;
 
                 // 칸을 모두 읽은 뒤 한 번에 쓴다 — 못 읽은 칸이 있으면 0 으로 채우지 않고 버퍼를 건드리지 않은 채 실패한다. 글이 모자란 칸은 기본값(색의 알파는 1)이다.
-                const vector<string_view> listToken = StringUtil::split( value, " \t,", StringUtil::kSplitDropEmpty );
-                uint32                    arrWord[kMaxWords]{};
+                const vector<string_view> tokens = StringUtil::split( value, " \t,", StringUtil::kSplitDropEmpty );
+                uint32                    words[kMaxWords]{};
                 for ( uint32 wordIndex = 0; wordIndex < count; ++wordIndex )
                 {
-                    if ( wordIndex >= listToken.size() )
+                    if ( wordIndex >= tokens.size() )
                     {
                         const float32 alpha = 1.0f;
                         if ( wordIndex == 3 && cpuType == MaterialPropertyKind::Color )
-                            Memory::copy( &arrWord[wordIndex], &alpha, sizeof( alpha ) );
+                            Memory::copy( &words[wordIndex], &alpha, sizeof( alpha ) );
                         continue;
                     }
                     bool bRead{ false };
                     if ( bFloatPackedType )
                     {
                         float32 component{ 0.0f };
-                        bRead = StringUtil::parseFloat( listToken[wordIndex], component );
-                        Memory::copy( &arrWord[wordIndex], &component, sizeof( component ) );
+                        bRead = StringUtil::parseFloat( tokens[wordIndex], component );
+                        Memory::copy( &words[wordIndex], &component, sizeof( component ) );
                     }
                     else if ( bUintPackedType )
                     {
                         uint64 component{ 0 };
-                        bRead              = StringUtil::parseUint64( listToken[wordIndex], component, 10 ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
-                        arrWord[wordIndex] = static_cast<uint32>( component );
+                        bRead            = StringUtil::parseUint64( tokens[wordIndex], component, 10 ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
+                        words[wordIndex] = static_cast<uint32>( component );
                     }
                     else
                     {
                         int32 component{ 0 };
-                        bRead = StringUtil::parseInt( listToken[wordIndex], component, 10 );
-                        Memory::copy( &arrWord[wordIndex], &component, sizeof( component ) );
+                        bRead = StringUtil::parseInt( tokens[wordIndex], component, 10 );
+                        Memory::copy( &words[wordIndex], &component, sizeof( component ) );
                     }
                     if ( bRead == false )
                     {
-                        SW_LOG_ERROR_ID( "Material.VectorNumberUnreadable", "Material value '%#' has an unreadable number '%#'", value, listToken[wordIndex] );
+                        SW_LOG_ERROR_ID( "Material.VectorNumberUnreadable", "Material value '%#' has an unreadable number '%#'", value, tokens[wordIndex] );
                         return false;
                     }
                 }
                 if ( bDecodeSRGB && bFloatPackedType )
                 {
-                    float32      arrFloat[3]{};
+                    float32      floats[3]{};
                     const uint32 colorWords = MathUtil::min( count, 3u );
-                    Memory::copy( arrFloat, arrWord, colorWords * sizeof( float32 ) );
-                    decodeSRGBWords( arrFloat, colorWords );
-                    Memory::copy( arrWord, arrFloat, colorWords * sizeof( float32 ) );
+                    Memory::copy( floats, words, colorWords * sizeof( float32 ) );
+                    decodeSRGBWords( floats, colorWords );
+                    Memory::copy( words, floats, colorWords * sizeof( float32 ) );
                 }
-                Memory::copy( pDestination, arrWord, need );
+                Memory::copy( pDestination, words, need );
                 return true;
             }
             // `packPropertyIntoBuffer` 의 종류별 쓰기 — 셰이더 타입에 맞는 바이트를 pDestination 의 packSize 안에 쓴다.
@@ -338,13 +338,13 @@ namespace sw
                 }
                 if ( shaderType == MaterialPropertyKind::Float4 )
                 {
-                    float32 arrComp[4] = {
+                    float32 comps[4] = {
                         ( mask & 1 ) != 0 ? 1.0f : 0.0f,
                         ( mask & 2 ) != 0 ? 1.0f : 0.0f,
                         ( mask & 4 ) != 0 ? 1.0f : 0.0f,
                         ( mask & 8 ) != 0 ? 1.0f : 0.0f,
                     };
-                    return writeBoundedValue( pDestination, packSize, arrComp, sizeof( arrComp ) );
+                    return writeBoundedValue( pDestination, packSize, comps, sizeof( comps ) );
                 }
                 return writeBoundedValue( pDestination, packSize, &mask, sizeof( mask ) );
             }
@@ -425,15 +425,15 @@ namespace sw
 
             // clang-format off
 #define SW_MATERIAL_PROPERTY_KIND_ROW( id, size, defaultShaderType, scalar, packKind ) { MaterialPropertyKind::id, { #id, &pack##packKind, size, MaterialPropertyKind::defaultShaderType, ShaderScalarKind::scalar } },
-            static constexpr auto kArrKindRow = EnumArray<MaterialPropertyKind, KindRow>::makeKeyed( { SW_MATERIAL_PROPERTY_KIND_LIST( SW_MATERIAL_PROPERTY_KIND_ROW ) } );
+            static constexpr auto kKindRows = EnumArray<MaterialPropertyKind, KindRow>::makeKeyed( { SW_MATERIAL_PROPERTY_KIND_LIST( SW_MATERIAL_PROPERTY_KIND_ROW ) } );
 #undef SW_MATERIAL_PROPERTY_KIND_ROW
             // clang-format on
 
             /** @brief 글을 그대로 수로 읽는 종류면 true 입니다(목록의 쓰기 칸이 `Numeric`). */
-            static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kArrKindRow[type]._pPack == &packNumeric; }
+            static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kKindRows[type]._pPack == &packNumeric; }
 
             /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
-            static bool isFloatShaderType( MaterialPropertyKind shaderType ) { return shaderType < MaterialPropertyKind::Count && kArrKindRow[shaderType]._scalar == ShaderScalarKind::Float; }
+            static bool isFloatShaderType( MaterialPropertyKind shaderType ) { return shaderType < MaterialPropertyKind::Count && kKindRows[shaderType]._scalar == ShaderScalarKind::Float; }
 
             /**
              * @brief 행 하나짜리 성분 종류 · 열 수의 셰이더 타입입니다. 종류 표에서 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 행이다.
@@ -444,7 +444,7 @@ namespace sw
                 const ShaderScalarKind rowScalar = scalar == ShaderScalarKind::Bool ? ShaderScalarKind::Uint : scalar;
                 for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
                 {
-                    const KindRow& row          = kArrKindRow[kind];
+                    const KindRow& row          = kKindRows[kind];
                     const bool     bSelfDefault = row._defaultShaderType == kind;
                     const bool     bSameShape   = row._scalar == rowScalar && row._size == columns * sizeof( uint32 );
                     if ( bSelfDefault && bSameShape )
@@ -483,18 +483,18 @@ namespace sw
                 if ( need == 0 || packSize < need )
                     return false;
                 // 모자란 칸의 규칙은 `writeNumericValue` 와 같다(0, 색의 알파는 1).
-                float32      arrWord[16]{};
+                float32      words[16]{};
                 const uint32 wordCount = need / 4;
                 for ( uint32 index = 0; index < wordCount && index < count; ++index )
                 {
-                    arrWord[index] = pValue[index];
+                    words[index] = pValue[index];
                 }
                 const bool bAlphaNotGiven = count <= 3 && wordCount > 3;
                 if ( bAlphaNotGiven && prop._type == MaterialPropertyKind::Color )
-                    arrWord[3] = 1.0f;
+                    words[3] = 1.0f;
                 if ( bDecodeSRGB )
-                    decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
-                Memory::copy( pDestination, arrWord, need );
+                    decodeSRGBWords( words, MathUtil::min( wordCount, 3u ) );
+                Memory::copy( pDestination, words, need );
                 return true;
             }
         };
@@ -505,10 +505,10 @@ namespace sw
         MaterialPropertyKind type = MaterialPropertyKind::Unknown;
         for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
         {
-            if ( kind != MaterialPropertyKind::Unknown && StringUtil::equals( str, MaterialPackingInternal::kArrKindRow[kind]._pName ) )
+            if ( kind != MaterialPropertyKind::Unknown && StringUtil::equals( str, MaterialPackingInternal::kKindRows[kind]._pName ) )
                 type = kind;
         }
-        for ( const MaterialPackingInternal::PropertyTypeAlias& alias : MaterialPackingInternal::kArrPropertyTypeAlias )
+        for ( const MaterialPackingInternal::PropertyTypeAlias& alias : MaterialPackingInternal::kPropertyTypeAliases )
         {
             if ( StringUtil::equals( str, alias._pName ) )
                 type = alias._type;
@@ -519,12 +519,12 @@ namespace sw
 
     const utf8* MaterialPacking::typeToString( MaterialPropertyKind type )
     {
-        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[type]._pName : "Unknown";
+        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kKindRows[type]._pName : "Unknown";
     }
 
     uint32 MaterialPacking::computePackedSizeOf( MaterialPropertyKind type )
     {
-        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[type]._size : 0u;
+        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kKindRows[type]._size : 0u;
     }
 
     uint32 MaterialPacking::getFloatComponentCount( MaterialPropertyKind type )
@@ -532,7 +532,7 @@ namespace sw
         if ( type >= MaterialPropertyKind::Count )
             return 0;
         constexpr uint32                        kMaxVectorComponents = 4; // 벡터 한 줄 — `Float4x4` 는 실수여도 벡터 값으로 쓰지 않는다
-        const MaterialPackingInternal::KindRow& row                  = MaterialPackingInternal::kArrKindRow[type];
+        const MaterialPackingInternal::KindRow& row                  = MaterialPackingInternal::kKindRows[type];
         const uint32                            count                = row._size / static_cast<uint32>( sizeof( float32 ) );
         const bool                              bFloatVector         = row._scalar == ShaderScalarKind::Float && count <= kMaxVectorComponents;
         return bFloatVector ? count : 0u;
@@ -540,7 +540,7 @@ namespace sw
 
     bool MaterialPacking::isTextureType( MaterialPropertyKind type )
     {
-        return type < MaterialPropertyKind::Count && MaterialPackingInternal::kArrKindRow[type]._pPack == &MaterialPackingInternal::packTexture; // 목록의 쓰기 칸이 `Texture`
+        return type < MaterialPropertyKind::Count && MaterialPackingInternal::kKindRows[type]._pPack == &MaterialPackingInternal::packTexture; // 목록의 쓰기 칸이 `Texture`
     }
 
     bool MaterialPacking::isNonBufferType( MaterialPropertyKind type )
@@ -550,7 +550,7 @@ namespace sw
 
     MaterialPropertyKind MaterialPacking::getDefaultShaderTypeFor( MaterialPropertyKind cpuType )
     {
-        return cpuType < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[cpuType]._defaultShaderType : cpuType;
+        return cpuType < MaterialPropertyKind::Count ? MaterialPackingInternal::kKindRows[cpuType]._defaultShaderType : cpuType;
     }
 
     MaterialPropertyKind MaterialPacking::shaderTypeFromReflection( const ShaderVariableInfo& variable )
@@ -626,7 +626,7 @@ namespace sw
         uint8* pDestination = buffer.data() + prop._offset;
 
         // 종류의 쓰기 함수는 종류 표의 칸이다(목록 `SW_MATERIAL_PROPERTY_KIND_LIST` 의 마지막 칸).
-        return prop._type < MaterialPropertyKind::Count && MaterialPackingInternal::kArrKindRow[prop._type]._pPack( prop, value, shaderType, pDestination, packSize );
+        return prop._type < MaterialPropertyKind::Count && MaterialPackingInternal::kKindRows[prop._type]._pPack( prop, value, shaderType, pDestination, packSize );
     }
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )
@@ -634,14 +634,14 @@ namespace sw
         return MaterialPackingInternal::packFloats( prop, pValue, count, MaterialPackingInternal::isSRGBColor( prop ), buffer );
     }
 
-    bool MaterialPacking::packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &arrLinear )[4], vector<uint8>& buffer )
+    bool MaterialPacking::packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &linearArray )[4], vector<uint8>& buffer )
     {
         if ( prop._type != MaterialPropertyKind::Color )
         {
             SW_LOG_ERROR_ID( "Material.LinearColorNotColor", "Material parameter '%#' is not a Color - a linear color goes only to a Color parameter", prop._name );
             return false;
         }
-        return MaterialPackingInternal::packFloats( prop, arrLinear, 4, false, buffer );
+        return MaterialPackingInternal::packFloats( prop, linearArray, 4, false, buffer );
     }
 
     string MaterialPacking::formatFloats( const float32* pValue, uint32 count )

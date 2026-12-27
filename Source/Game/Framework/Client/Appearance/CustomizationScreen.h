@@ -95,10 +95,10 @@ namespace sw
         void endPreview();
 
     private:
-        vector<Row>                _listRow;
-        vector<Subscription>       _listSubscription; ///< 줄 위젯의 값 알림 — 트리(기반 멤버)보다 먼저 풀린다
-        WeakRef<WardrobeComponent> _wardrobe;         ///< 씬 소유 — 먼저 사라지면 아무것도 걸지 않는다
-        AppearanceSelection        _baseline;         ///< 열 때의 선택(취소가 돌아갈 값)
+        vector<Row>                _rows;
+        vector<Subscription>       _subscriptions; ///< 줄 위젯의 값 알림 — 트리(기반 멤버)보다 먼저 풀린다
+        WeakRef<WardrobeComponent> _wardrobe;      ///< 씬 소유 — 먼저 사라지면 아무것도 걸지 않는다
+        AppearanceSelection        _baseline;      ///< 열 때의 선택(취소가 돌아갈 값)
         GameObjectHandle           _user;
         Subscription               _saveBlock; ///< 화면이 열린 동안의 세이브 막기
         uint8                      _bEdited;

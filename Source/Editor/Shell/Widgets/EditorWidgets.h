@@ -584,7 +584,7 @@ namespace sw::editor
          */
         static void drawChip( const utf8* pLabel, const Color& color );
         /** @brief 칩 여러 개를 지금 줄에 이어 그립니다(칩마다 앞 항목 옆에 붙인다). */
-        static void drawChipsOnLine( span<const string> listLabel, const Color& color );
+        static void drawChipsOnLine( span<const string> labels, const Color& color );
 
         /**
          * @brief 프로퍼티 행의 라벨을 왼쪽에 그리고, 다음 항목이 라벨 열(테마 `Layout.PropertyLabelWidth` × DPI) 뒤의 남은 폭을 모두 쓰게 합니다.
@@ -633,20 +633,20 @@ namespace sw::editor
          */
         [[nodiscard]] static ScopedEditorMenu beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0, const Color* pTextColor = nullptr );
         /**
-         * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
+         * @brief @p columnList 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
-        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> columnList, int32 flags,
                                                                  const EditorSize& outerSize = EditorSize::inherit() );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static ScopedEditorTable beginHeaderTable( const utf8* pID, span<const EditorTableColumn> columnList, int32 flags, const EditorSize& outerSize );
         /**
-         * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
+         * @brief 머리 줄 없이 @p columnList 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(린트 `code-patterns`(imgui_calls)).
          */
-        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> columnList, int32 flags,
                                                            const EditorSize& outerSize = EditorSize::inherit() );
-        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, span<const EditorTableColumn> columnList, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
         [[nodiscard]] static ScopedEditorTable beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize = EditorSize::inherit() );
 
@@ -662,10 +662,10 @@ namespace sw::editor
 
         /** @brief 단계 단추(-, +)가 붙는 숫자 칸입니다. @p pMark 는 시나리오가 누를 레이블로, 글 칸 부분에 찍는다 — 부르는 쪽이 뒤에 찍으면 마지막 항목(단추 묶음)에 찍혀 클릭이 `+` 를 누른다. */
         static bool inputInt( EditorWidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputInt2( EditorWidgetID id, int32* arrValue, int32 flags = 0 );
+        static bool inputInt2( EditorWidgetID id, int32* valueArray, int32 flags = 0 );
         static bool inputFloat( EditorWidgetID id, float32* pValue, float32 step = 0.0f, float32 stepFast = 0.0f, const utf8* pFormat = "%.3f", int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputFloat2( EditorWidgetID id, float32* arrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool inputFloat4( EditorWidgetID id, float32* arrValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputFloat2( EditorWidgetID id, float32* valueArray, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputFloat4( EditorWidgetID id, float32* valueArray, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool inputScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pStep = nullptr, const void* pStepFast = nullptr, const utf8* pFormat = nullptr,
                                  int32 flags = 0, const utf8* pMark = nullptr );
         static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
@@ -695,11 +695,11 @@ namespace sw::editor
          * @details 인스펙터의 optional 행(`PropertyGridViewModel` 의 `_bOptional`)과 같은 꼴이다. 음수 같은 표지 값으로 "적지 않음" 을 나타내지 않는다.
          */
         static bool dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText );
-        static bool dragFloat2( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat2( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat3( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat3( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat4( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat4( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
         static bool dragInt( EditorWidgetID id, int32* pValue, float32 speed = 1.0f, int32 minValue = 0, int32 maxValue = 0, const utf8* pFormat = "%d", int32 flags = 0 );
         static bool dragScalar( EditorWidgetID id, int32 dataType, void* pData, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
@@ -710,7 +710,7 @@ namespace sw::editor
         static bool sliderInt( EditorWidgetID id, int32* pValue, int32 minValue, int32 maxValue, const utf8* pFormat = "%d", int32 flags = 0 );
         static bool sliderScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pMin, const void* pMax, const utf8* pFormat = nullptr, int32 flags = 0 );
         static bool vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
+        static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* items, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         /**
@@ -749,8 +749,8 @@ namespace sw::editor
         }
         /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
         static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
-        static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
-        static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
+        static bool        colorEdit3( EditorWidgetID id, float32* colorArray, int32 flags = 0 );
+        static bool        colorEdit4( EditorWidgetID id, float32* colorArray, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
         [[nodiscard]] static ScopedEditorMenu beginListBox( EditorWidgetID id, const EditorSize& size );
 
@@ -831,7 +831,7 @@ namespace sw::editor
          * @brief 실수 @p count 개(1..4)를 이름표 @p pLabel 의 끌기 칸 하나로 고칩니다. @p bColor 면 넷을 색 칸으로 고친다(머티리얼 창 · 머티리얼 그래프 창의 값 줄).
          * @param minValue 하나짜리 값의 범위입니다. @p minValue < @p maxValue 면 슬라이더다.
          */
-        static bool drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
+        static bool drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutValues )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
 
         /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).
@@ -1116,9 +1116,9 @@ namespace sw::editor
     {
     public:
         ScopedEditorStyle() = default;
-        ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor );
-        ScopedEditorStyle( std::initializer_list<EditorStyleVar> listVar );
-        ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar );
+        ScopedEditorStyle( std::initializer_list<EditorStyleColor> colorList );
+        ScopedEditorStyle( std::initializer_list<EditorStyleVar> vars );
+        ScopedEditorStyle( std::initializer_list<EditorStyleColor> colorList, std::initializer_list<EditorStyleVar> vars );
         explicit ScopedEditorStyle( const EditorStyleFont& font );
         explicit ScopedEditorStyle( const EditorStyleTextWrap& wrap );
         ScopedEditorStyle( const ScopedEditorStyle& )            = delete;
@@ -1140,7 +1140,7 @@ namespace sw::editor
          * @brief 열고 닫는 곳이 다른 구간(`ScopedEditorChrome` 가 드는 오버레이 · 도구줄 스타일)용입니다. 범위 없이 넣고, 넣은 개수를 돌려줍니다.
          * @details 개수는 손으로 세지 않고 돌려받은 값을 짝 함수까지 들고 가 `popDetached` 에 넘긴다. 한 함수 안에서 끝나는 구간은 범위를 쓴다.
          */
-        [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
+        [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> colorList, std::initializer_list<EditorStyleVar> vars = {} );
         static void                 popDetached( const Pushed& pushed );
         /** @brief 조건에 따라 `push` 한 범위를 떼어 냅니다. 범위가 사라져도 되돌리지 않고, 돌려받은 개수를 `popDetached` 에 넘긴다. 글꼴 · 줄바꿈을 넣은 범위는 떼지 못한다. */
         [[nodiscard]] Pushed detach();

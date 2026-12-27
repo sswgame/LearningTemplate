@@ -114,9 +114,9 @@ namespace
         {
             if ( _transport == nullptr )
                 return;
-            vector<ServerBusMessage> listMessage;
-            _transport->pollMessages( listMessage );
-            for ( const ServerBusMessage& message : listMessage )
+            vector<ServerBusMessage> messages;
+            _transport->pollMessages( messages );
+            for ( const ServerBusMessage& message : messages )
             {
                 _service.handleBusMessage( *_bus, message );
             }
@@ -133,15 +133,15 @@ namespace
         vector<SocialCompletion> takeAll()
         {
             poll();
-            vector<SocialCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            return listCompletion;
+            vector<SocialCompletion> completions;
+            _service.takeCompletions( completions );
+            return completions;
         }
 
         SocialCompletion take()
         {
-            vector<SocialCompletion> listCompletion = takeAll();
-            return test::OnlineCompletionTestUtil::takeOnly( listCompletion );
+            vector<SocialCompletion> completions = takeAll();
+            return test::OnlineCompletionTestUtil::takeOnly( completions );
         }
 
         SocialServiceResult change( SocialLinkOperation operation, AccountID accountID, AccountID otherID )
@@ -153,7 +153,7 @@ namespace
         vector<SocialLink> links( AccountID accountID )
         {
             _service.listLinks( accountID, _nextTag++ );
-            return take()._listLink;
+            return take()._linkList;
         }
 
         vector<SocialNotification> takeNotifications()
@@ -178,7 +178,7 @@ namespace
         vector<SocialPresence> queryPresence( AccountID accountID )
         {
             _service.queryFriendPresence( accountID, _nextTag++ );
-            return take()._listPresence;
+            return take()._presences;
         }
     };
 
@@ -201,13 +201,13 @@ namespace
         /** @brief 표 @p table 에서 계정 @p ownerID 로 시작하는 레코드 하나를 이 빌드가 모르는 형식 머리로 덮습니다. */
         void corruptOwnedRecord( const hashed_string& table, AccountID ownerID )
         {
-            vector<ServiceRecord> listRecord;
-            SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( _database, table, { ServiceKeyUtil::makeHex64( ownerID ), "", 100 }, listRecord ) == ServiceStoreResult::Ok );
-            SW_EXPECT_EQUAL( size_t( 1 ), listRecord.size() );
-            if ( listRecord.size() != 1 )
+            vector<ServiceRecord> records;
+            SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( _database, table, { ServiceKeyUtil::makeHex64( ownerID ), "", 100 }, records ) == ServiceStoreResult::Ok );
+            SW_EXPECT_EQUAL( size_t( 1 ), records.size() );
+            if ( records.size() != 1 )
                 return;
             ServiceTransaction transaction;
-            ServiceStoreTestAccess::putBytes( transaction, table, listRecord[0]._key, vector<uint8>{ 9 } );
+            ServiceStoreTestAccess::putBytes( transaction, table, records[0]._key, vector<uint8>{ 9 } );
             SW_EXPECT_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
         }
     };
@@ -222,31 +222,31 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
-    vector<SocialNotification> listNotification = rig.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendRequested );
-    SW_EXPECT_EQUAL( kBob, listNotification[0]._recipientID );
-    SW_EXPECT_EQUAL( kAlice, listNotification[0]._otherID );
+    vector<SocialNotification> notifications = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
+    SW_EXPECT_TRUE( notifications[0]._kind == SocialNotificationKind::FriendRequested );
+    SW_EXPECT_EQUAL( kBob, notifications[0]._recipientID );
+    SW_EXPECT_EQUAL( kAlice, notifications[0]._otherID );
 
-    vector<SocialLink> listAlice = rig.links( kAlice );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listAlice.size() );
-    SW_EXPECT_TRUE( listAlice[0]._state == SocialLinkState::Outgoing );
-    SW_EXPECT_EQUAL( kNow.count(), listAlice[0]._since.count() );
-    vector<SocialLink> listBob = rig.links( kBob );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listBob.size() );
-    SW_EXPECT_TRUE( listBob[0]._state == SocialLinkState::Incoming );
+    vector<SocialLink> alices = rig.links( kAlice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), alices.size() );
+    SW_EXPECT_TRUE( alices[0]._state == SocialLinkState::Outgoing );
+    SW_EXPECT_EQUAL( kNow.count(), alices[0]._since.count() );
+    vector<SocialLink> bobs = rig.links( kBob );
+    SW_REQUIRE_EQUAL( size_t( 1 ), bobs.size() );
+    SW_EXPECT_TRUE( bobs[0]._state == SocialLinkState::Incoming );
 
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
-    listNotification = rig.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendAdded );
-    SW_EXPECT_TRUE( listNotification[1]._kind == SocialNotificationKind::FriendAdded );
+    notifications = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
+    SW_EXPECT_TRUE( notifications[0]._kind == SocialNotificationKind::FriendAdded );
+    SW_EXPECT_TRUE( notifications[1]._kind == SocialNotificationKind::FriendAdded );
     SW_EXPECT_TRUE( rig.links( kAlice )[0]._state == SocialLinkState::Friend );
 
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Remove, kAlice, kBob ) == SocialResult::Ok );
-    listNotification = rig.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendRemoved );
+    notifications = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
+    SW_EXPECT_TRUE( notifications[0]._kind == SocialNotificationKind::FriendRemoved );
     SW_EXPECT_TRUE( rig.links( kBob ).empty() );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
@@ -439,9 +439,9 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
     SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
     world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
-    vector<ServiceRecord> listBlockedBy;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, SocialLogic::getBlockedByTable().getName(),{ "", "", 100 }, listBlockedBy ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listBlockedBy.empty() );
+    vector<ServiceRecord> blockedByList;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, SocialLogic::getBlockedByTable().getName(),{ "", "", 100 }, blockedByList ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( blockedByList.empty() );
 
     SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kCarol, kBob ) == SocialResult::Ok );
     (void)rig.takeNotifications();
@@ -473,17 +473,17 @@ SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
     SW_EXPECT_TRUE( listB[0]._kind == SocialNotificationKind::PresenceChanged );
     SW_EXPECT_EQUAL( string( "dungeon" ), listB[0]._presence._activity );
 
-    const vector<SocialPresence> listFromCache = rigB.queryPresence( kBob );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFromCache.size() );
-    SW_EXPECT_EQUAL( kAlice, listFromCache[0]._accountID );
-    SW_EXPECT_TRUE( listFromCache[0]._status == SocialPresenceStatus::Online );
-    SW_EXPECT_EQUAL( string( "dungeon" ), listFromCache[0]._activity );
+    const vector<SocialPresence> fromCacheList = rigB.queryPresence( kBob );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fromCacheList.size() );
+    SW_EXPECT_EQUAL( kAlice, fromCacheList[0]._accountID );
+    SW_EXPECT_TRUE( fromCacheList[0]._status == SocialPresenceStatus::Online );
+    SW_EXPECT_EQUAL( string( "dungeon" ), fromCacheList[0]._activity );
 
     SW_EXPECT_TRUE( rigA.setPresence( kBob, SocialPresenceStatus::Online, "same" ) == SocialResult::Ok ); // Bob 이 A 에도 있는 경우 메모리에서 읽는다
     (void)rigA.links( kAlice );
-    const vector<SocialPresence> listFromMemory = rigA.queryPresence( kAlice );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFromMemory.size() );
-    SW_EXPECT_EQUAL( string( "same" ), listFromMemory[0]._activity );
+    const vector<SocialPresence> fromMemoryList = rigA.queryPresence( kAlice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fromMemoryList.size() );
+    SW_EXPECT_EQUAL( string( "same" ), fromMemoryList[0]._activity );
 }
 
 /** @brief [SocialLogicTest] 접속 상태 전달은 친구 역색인을 따른다 — 관계를 다시 읽거나(끊음) 계정이 떠나면 받는 사람에서 빠지고, 다시 오면 돌아온다. 친구가 아닌 계정과 자신은 받지 않는다 */
@@ -503,34 +503,34 @@ SW_TEST_CASE( SocialLogicTest, PresenceFanoutFollowsFriendIndex )
     const auto collectRecipients = [&rig]( SocialPresenceStatus status )
     {
         SW_EXPECT_TRUE( rig.setPresence( kAlice, status ) == SocialResult::Ok );
-        vector<AccountID> listRecipient;
+        vector<AccountID> recipients;
         for ( const SocialNotification& notification : rig.takeNotifications() )
         {
             if ( notification._kind == SocialNotificationKind::PresenceChanged && notification._otherID == kAlice )
-                listRecipient.push_back( notification._recipientID );
+                recipients.push_back( notification._recipientID );
         }
-        VectorUtil::sort( listRecipient );
-        return listRecipient;
+        VectorUtil::sort( recipients );
+        return recipients;
     };
 
-    vector<AccountID> listRecipient = collectRecipients( SocialPresenceStatus::Online );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listRecipient.size() );
-    SW_EXPECT_EQUAL( kBob, listRecipient[0] );
-    SW_EXPECT_EQUAL( kCarol, listRecipient[1] );
+    vector<AccountID> recipients = collectRecipients( SocialPresenceStatus::Online );
+    SW_REQUIRE_EQUAL( size_t( 2 ), recipients.size() );
+    SW_EXPECT_EQUAL( kBob, recipients[0] );
+    SW_EXPECT_EQUAL( kCarol, recipients[1] );
 
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Remove, kBob, kAlice ) == SocialResult::Ok ); // 두 사람 모두 다시 읽는다
     (void)rig.takeNotifications();
-    listRecipient = collectRecipients( SocialPresenceStatus::Away );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRecipient.size() );
-    SW_EXPECT_EQUAL( kCarol, listRecipient[0] );
+    recipients = collectRecipients( SocialPresenceStatus::Away );
+    SW_REQUIRE_EQUAL( size_t( 1 ), recipients.size() );
+    SW_EXPECT_EQUAL( kCarol, recipients[0] );
 
     rig._service.removeAccount( kCarol ); // 접속 상태를 쓰지 않았으니 조용히 떠난다
     SW_EXPECT_TRUE( collectRecipients( SocialPresenceStatus::Busy ).empty() );
 
     (void)rig.links( kCarol ); // 다시 접속하면 역색인에 돌아온다
-    listRecipient = collectRecipients( SocialPresenceStatus::Online );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRecipient.size() );
-    SW_EXPECT_EQUAL( kCarol, listRecipient[0] );
+    recipients = collectRecipients( SocialPresenceStatus::Online );
+    SW_REQUIRE_EQUAL( size_t( 1 ), recipients.size() );
+    SW_EXPECT_EQUAL( kCarol, recipients[0] );
 
     (void)rig.links( kCarol ); // 같은 목록을 다시 읽어도 두 번 받지 않는다
     SW_EXPECT_EQUAL( size_t( 1 ), collectRecipients( SocialPresenceStatus::InGame ).size() );
@@ -549,13 +549,13 @@ SW_TEST_CASE( SocialLogicTest, LeavingGoesOffline )
 
     rig._service.removeAccount( kCarol ); // 모르는 계정
     rig._service.removeAccount( kAlice );
-    const vector<SocialNotification> listNotification = rig.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._presence._status == SocialPresenceStatus::Offline );
+    const vector<SocialNotification> notifications = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
+    SW_EXPECT_TRUE( notifications[0]._presence._status == SocialPresenceStatus::Offline );
 
-    const vector<SocialPresence> listPresence = rig.queryPresence( kBob );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listPresence.size() );
-    SW_EXPECT_TRUE( listPresence[0]._status == SocialPresenceStatus::Offline );
+    const vector<SocialPresence> presences = rig.queryPresence( kBob );
+    SW_REQUIRE_EQUAL( size_t( 1 ), presences.size() );
+    SW_EXPECT_TRUE( presences[0]._status == SocialPresenceStatus::Offline );
 
     rig._service.removeAccount( kBob ); // 쓰지 않았으니 알림이 없다
     SW_EXPECT_TRUE( rig.takeNotifications().empty() );
@@ -640,9 +640,9 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     const string aliceHex = ServiceKeyUtil::makeHex64( kAlice );
     for ( const hashed_string* pTable : { &SocialLogic::getLinkTable().getName(), &SocialLogic::getCountTable().getName(), &SocialLogic::getBlockedByTable().getName() } )
     {
-        vector<ServiceRecord> listRecord;
-        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable,{ "", "", 100 }, listRecord ) == ServiceStoreResult::Ok );
-        for ( const ServiceRecord& record : listRecord )
+        vector<ServiceRecord> records;
+        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable,{ "", "", 100 }, records ) == ServiceStoreResult::Ok );
+        for ( const ServiceRecord& record : records )
         {
             SW_EXPECT_TRUE( record._key.find( aliceHex ) == string::npos );
         }
@@ -671,10 +671,10 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
     SW_REQUIRE_TRUE( rigA._service.queryBlockLocal( kBlocker, kAlice ) == AccountBlockState::Blocked );
     SW_REQUIRE_TRUE( rigB._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Blocked );
 
-    vector<AccountID> listCounterpart;
-    SW_REQUIRE_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow, &listCounterpart ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), listCounterpart.size() );
-    rigA._service.queueDeletedLinks( kAlice, listCounterpart );
+    vector<AccountID> counterparts;
+    SW_REQUIRE_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow, &counterparts ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), counterparts.size() );
+    rigA._service.queueDeletedLinks( kAlice, counterparts );
     rigA._service.update( kNow );
     rigA.poll();
     rigB.poll();

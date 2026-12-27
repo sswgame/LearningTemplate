@@ -16,24 +16,24 @@
 namespace sw
 {
     ScopedGameFeature::ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
-                                          CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
+                                          CatalogRule catalogRule, vector<hashed_string> declaredCatalogs )
         : _gameScope( gameScope )
         , _variables( variables )
         , _gamePack( packConfig )
         , _pInputMap( pInputMap )
         , _name{ name }
-        , _listDeclaredCatalog{ std::move( listDeclaredCatalog ) }
-        , _listCleanup{}
-        , _listFollow{}
-        , _listHeldObject{}
-        , _listLoadedCatalog{}
+        , _declaredCatalogs{ std::move( declaredCatalogs ) }
+        , _cleanups{}
+        , _follows{}
+        , _heldObjects{}
+        , _loadedCatalogs{}
         , _before{}
         , _activated{}
         , _catalogRule{ catalogRule }
         , _bActivated{ SW_FALSE }
         , _bDeactivated{ SW_FALSE }
     {
-        SW_ASSERT( catalogRule == CatalogRule::Declared || _listDeclaredCatalog.empty() ); // 팩 데이터 규칙은 목록을 보지 않는다 — 적은 목록이 소리 없이 버려지지 않게
+        SW_ASSERT( catalogRule == CatalogRule::Declared || _declaredCatalogs.empty() ); // 팩 데이터 규칙은 목록을 보지 않는다 — 적은 목록이 소리 없이 버려지지 않게
         _before = captureState();
     }
 
@@ -42,19 +42,19 @@ namespace sw
         (void)deactivate(); // 남은 것은 검사가 이미 오류로 알렸다
     }
 
-    bool ScopedGameFeature::activateFeatures( const vector<hashed_string>& listFeature )
+    bool ScopedGameFeature::activateFeatures( const vector<hashed_string>& features )
     {
         // 같은 기능을 두 번 켜면 같은 서비스를 두 번 걸어 둘째가 진다 — 켜기 전에 막는다.
-        if ( const hashed_string* const pDuplicate = VectorUtil::findDuplicate( listFeature ) )
+        if ( const hashed_string* const pDuplicate = VectorUtil::findDuplicate( features ) )
         {
             SW_LOG_ERROR_ID( "ScopedGameFeature.DuplicateFeature", "Game feature scope '%#': feature '%#' is listed twice", _name.c_str(), pDuplicate->c_str() );
             return false;
         }
-        if ( listFeature.empty() )
+        if ( features.empty() )
             return true; // 기능 없는 게임 · 미니게임도 같은 길이다
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
         const GameFeatureSubsystem& registry = game::getSubsystem<GameFeatureSubsystem>();
-        for ( const hashed_string& featureName : listFeature )
+        for ( const hashed_string& featureName : features )
         {
             const GameFeatureRegistration* const pFeature = registry.findFeature( featureName.view() );
             if ( pFeature == nullptr )
@@ -124,7 +124,7 @@ namespace sw
 
     void ScopedGameFeature::addCleanup( Delegate<void()> cleanup )
     {
-        _listCleanup.push_back( std::move( cleanup ) );
+        _cleanups.push_back( std::move( cleanup ) );
     }
 
     void ScopedGameFeature::holdSubscription( Subscription subscription )
@@ -137,7 +137,7 @@ namespace sw
 
     void ScopedGameFeature::rebindReloadedCatalogs()
     {
-        for ( const Delegate<void()>& follow : _listFollow )
+        for ( const Delegate<void()>& follow : _follows )
         {
             follow();
         }
@@ -147,9 +147,9 @@ namespace sw
     {
         if ( _catalogRule != CatalogRule::Declared )
             return nullptr;
-        for ( const hashed_string& catalog : _listDeclaredCatalog )
+        for ( const hashed_string& catalog : _declaredCatalogs )
         {
-            if ( VectorUtil::contains( _listLoadedCatalog, catalog ) == false )
+            if ( VectorUtil::contains( _loadedCatalogs, catalog ) == false )
                 return &catalog;
         }
         return nullptr;
@@ -167,16 +167,16 @@ namespace sw
             return 0;
         if ( _bActivated == SW_FALSE )
             finishActivation(); // 켜기 도중에 진 범위 — 그때까지 건 것이 켠 몫이다
-        _listFollow.clear();    // 칸을 풀기 전에 따라가기를 멈춘다 — 푼 칸을 다시 걸지 않게
+        _follows.clear();       // 칸을 풀기 전에 따라가기를 멈춘다 — 푼 칸을 다시 걸지 않게
         // 되돌릴 일이 또 되돌릴 일을 더하지 않는다 — 그래도 끝에서부터 하나씩 빼며 부른다(도중에 늘어도 새 것부터 거둔다).
-        while ( _listCleanup.empty() == false )
+        while ( _cleanups.empty() == false )
         {
-            const Delegate<void()> cleanup = std::move( _listCleanup.back() );
-            _listCleanup.pop_back();
+            const Delegate<void()> cleanup = std::move( _cleanups.back() );
+            _cleanups.pop_back();
             cleanup();
         }
-        _listHeldObject.clear(); // 범위의 칸을 푼 뒤에 놓는다 — 찾는 쪽이 이제 없다
-        _listLoadedCatalog.clear();
+        _heldObjects.clear(); // 범위의 칸을 푼 뒤에 놓는다 — 찾는 쪽이 이제 없다
+        _loadedCatalogs.clear();
         _bDeactivated = SW_TRUE;
         return reportLeaks( captureState() );
     }
@@ -184,18 +184,18 @@ namespace sw
     ScopedGameFeature::StateSnapshot ScopedGameFeature::captureState() const
     {
         StateSnapshot snapshot;
-        _gameScope.collectBoundTypes( snapshot._listServiceType );
+        _gameScope.collectBoundTypes( snapshot._serviceTypes );
         if ( _pInputMap != nullptr )
         {
-            _pInputMap->collectLayerStack( snapshot._listInputLayer );
-            _pInputMap->collectLayerRequestIDs( snapshot._listInputLayerRequest );
-            _pInputMap->collectEnabledLayers( snapshot._listEnabledInputLayer );
+            _pInputMap->collectLayerStack( snapshot._inputLayers );
+            _pInputMap->collectLayerRequestIDs( snapshot._inputLayerRequests );
+            _pInputMap->collectEnabledLayers( snapshot._enabledInputLayers );
         }
-        vector<GlobalVariableInfo*> listVariable;
-        _variables.collectVariables( listVariable );
-        for ( const GlobalVariableInfo* pVariable : listVariable )
+        vector<GlobalVariableInfo*> variableList;
+        _variables.collectVariables( variableList );
+        for ( const GlobalVariableInfo* pVariable : variableList )
         {
-            snapshot._mapGlobalValue.try_emplace( string( pVariable->_name ), pVariable->getValueAsString() );
+            snapshot._globalValueMap.try_emplace( string( pVariable->_name ), pVariable->getValueAsString() );
         }
         return snapshot;
     }
@@ -203,40 +203,40 @@ namespace sw
     uint32 ScopedGameFeature::reportLeaks( const StateSnapshot& after ) const
     {
         uint32 leakCount = 0;
-        for ( const uint64 typeHash : _activated._listServiceType )
+        for ( const uint64 typeHash : _activated._serviceTypes )
         {
-            if ( VectorUtil::contains( _before._listServiceType, typeHash ) || VectorUtil::contains( after._listServiceType, typeHash ) == false )
+            if ( VectorUtil::contains( _before._serviceTypes, typeHash ) || VectorUtil::contains( after._serviceTypes, typeHash ) == false )
                 continue;
             SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedService", "Game feature scope '%#': a service of type hash %# is still bound in the game scope after leaving - it was bound outside ScopedGameFeature::registerService",
                              _name.c_str(), typeHash );
             ++leakCount;
         }
         // 이름으로 견주면 켠 뒤에 빙의한 폰이 같은 이름을 민 칸까지 누수로 센다 — push 요청 id 로 견준다.
-        for ( size_t index = 0; index < _activated._listInputLayerRequest.size(); ++index )
+        for ( size_t index = 0; index < _activated._inputLayerRequests.size(); ++index )
         {
-            const uint64 requestID = _activated._listInputLayerRequest[index];
-            if ( VectorUtil::contains( _before._listInputLayerRequest, requestID ) || VectorUtil::contains( after._listInputLayerRequest, requestID ) == false )
+            const uint64 requestID = _activated._inputLayerRequests[index];
+            if ( VectorUtil::contains( _before._inputLayerRequests, requestID ) || VectorUtil::contains( after._inputLayerRequests, requestID ) == false )
                 continue;
             SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedInputLayer", "Game feature scope '%#': input layer '%#' is still pushed after leaving - it was pushed without a scope cleanup", _name.c_str(),
-                             _activated._listInputLayer[index].c_str() );
+                             _activated._inputLayers[index].c_str() );
             ++leakCount;
         }
-        for ( const hashed_string& layer : _activated._listEnabledInputLayer )
+        for ( const hashed_string& layer : _activated._enabledInputLayers )
         {
             // 스택에 남은 것은 위에서 알렸다 — 여기는 push 없이 켠(`setLayerEnabled`) 레이어다.
-            const bool bLeftEnabled = VectorUtil::contains( _before._listEnabledInputLayer, layer ) == false && VectorUtil::contains( after._listEnabledInputLayer, layer );
-            if ( bLeftEnabled == false || VectorUtil::contains( after._listInputLayer, layer ) )
+            const bool bLeftEnabled = VectorUtil::contains( _before._enabledInputLayers, layer ) == false && VectorUtil::contains( after._enabledInputLayers, layer );
+            if ( bLeftEnabled == false || VectorUtil::contains( after._inputLayers, layer ) )
                 continue;
             SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedEnabledInputLayer",
                              "Game feature scope '%#': input layer '%#' is still enabled after leaving though it is not on the layer stack - it was enabled without a scope cleanup (hold the pushLayer subscription in the scope)",
                              _name.c_str(), layer.c_str() );
             ++leakCount;
         }
-        for ( const auto& [name, activatedValue] : _activated._mapGlobalValue )
+        for ( const auto& [name, activatedValue] : _activated._globalValueMap )
         {
-            const auto itBefore   = _before._mapGlobalValue.find( name );
-            const auto itAfter    = after._mapGlobalValue.find( name );
-            const bool bBothKnown = itBefore != _before._mapGlobalValue.end() && itAfter != after._mapGlobalValue.end();
+            const auto itBefore   = _before._globalValueMap.find( name );
+            const auto itAfter    = after._globalValueMap.find( name );
+            const bool bBothKnown = itBefore != _before._globalValueMap.end() && itAfter != after._globalValueMap.end();
             const bool bUnchanged = bBothKnown && ( itBefore->second == activatedValue || itAfter->second == itBefore->second );
             if ( bBothKnown == false || bUnchanged )
                 continue; // 켜기가 바꾸지 않았거나 되돌아왔다(켜는 사이 생기거나 사라진 변수는 모듈의 것이다)
@@ -251,7 +251,7 @@ namespace sw
     bool ScopedGameFeature::resolveCatalogPath( const utf8* pKind, string& outPath ) const
     {
         const hashed_string kind{ pKind };
-        if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _listDeclaredCatalog, kind ) == false )
+        if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _declaredCatalogs, kind ) == false )
         {
             SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
             return false;

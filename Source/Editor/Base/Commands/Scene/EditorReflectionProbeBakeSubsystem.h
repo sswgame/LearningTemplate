@@ -40,7 +40,7 @@ namespace sw::editor
         ~EditorReflectionProbeBakeSubsystem() override;
 
     protected:
-        void        collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;
+        void        collectTargets( GameObjectManager& manager, vector<uint64>& outObjectIDs ) const override;
         const utf8* findStartBlocker() const override;
         void        bakeSlice( Scene& scene ) override;
         /** @brief 접기 잡의 요청을 버립니다(`EditorBackgroundJob::discard`). 취소한 베이크의 접기 결과가 다음 베이크에서 옛 경로에 쓰이고 엉뚱한 프로브에 넘겨지지 않게 한다. */

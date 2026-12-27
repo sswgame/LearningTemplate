@@ -77,34 +77,34 @@ SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
     constexpr int32 kIDsPerThread = 5000;
     AtomicAllocator allocator;
 
-    vector<vector<uint32>> listThreadIDs( kThreadCount );
+    vector<vector<uint32>> threadIDs( kThreadCount );
     {
-        vector<thread> listThread;
+        vector<thread> threads;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            vector<uint32>& listID = listThreadIDs[static_cast<size_t>( threadIndex )];
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &listID]
+            vector<uint32>& ids = threadIDs[static_cast<size_t>( threadIndex )];
+            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &ids]
             {
-                listID.reserve( kIDsPerThread );
+                ids.reserve( kIDsPerThread );
                 for ( int32 index = 0; index < kIDsPerThread; ++index )
                 {
-                    listID.push_back( allocator.allocate() );
+                    ids.push_back( allocator.allocate() );
                 }
             } );
         }
     } // 스레드는 범위를 나가며 합류한다
 
     constexpr uint32 kTotal = static_cast<uint32>( kThreadCount * kIDsPerThread );
-    vector<uint8>    listSeen( kTotal + 1, 0 );
+    vector<uint8>    seenList( kTotal + 1, 0 );
     bool             bAllValid = true;
-    for ( const vector<uint32>& listID : listThreadIDs )
+    for ( const vector<uint32>& ids : threadIDs )
     {
-        for ( const uint32 id : listID )
+        for ( const uint32 id : ids )
         {
             const bool bInRange = id != 0 && id <= kTotal;
-            bAllValid           = bAllValid && bInRange && listSeen[bInRange ? id : 0] == 0;
+            bAllValid           = bAllValid && bInRange && seenList[bInRange ? id : 0] == 0;
             if ( bInRange )
-                listSeen[id] = 1;
+                seenList[id] = 1;
         }
     }
     SW_EXPECT_TRUE_MSG( bAllValid, "an id was zero, out of range or issued twice" );
@@ -155,15 +155,15 @@ SW_TEST_CASE( IDAllocatorTest, ReuseHandsOutLastReleasedSlotFirst )
     SW_EXPECT_FALSE( freeList.tryPop( popped ) );
     SW_EXPECT_EQUAL( 77u, popped );
 
-    deque<int32> listRegistered;
-    listRegistered.push_back( 0 );
-    listRegistered.push_back( 0 );
-    listRegistered.push_back( 0 );
-    SW_EXPECT_EQUAL( 3u, freeList.reserve( listRegistered ) );
+    deque<int32> registeredList;
+    registeredList.push_back( 0 );
+    registeredList.push_back( 0 );
+    registeredList.push_back( 0 );
+    SW_EXPECT_EQUAL( 3u, freeList.reserve( registeredList ) );
 
     freeList.push( 0u );
     freeList.push( 2u );
-    SW_EXPECT_EQUAL( 2u, freeList.reserve( listRegistered ) );
+    SW_EXPECT_EQUAL( 2u, freeList.reserve( registeredList ) );
     SW_EXPECT_TRUE( freeList.tryPop( popped ) );
     SW_EXPECT_EQUAL( 0u, popped );
     SW_EXPECT_TRUE( freeList.empty() );
@@ -171,7 +171,7 @@ SW_TEST_CASE( IDAllocatorTest, ReuseHandsOutLastReleasedSlotFirst )
     // 저장본 되돌리기: 스택 순서(끝이 다음에 나간다)가 그대로다.
     freeList.restore( vector<uint32>{ 5u, 1u } );
     SW_EXPECT_EQUAL( size_t( 2 ), freeList.getIndices().size() );
-    SW_EXPECT_EQUAL( 1u, freeList.reserve( listRegistered ) );
+    SW_EXPECT_EQUAL( 1u, freeList.reserve( registeredList ) );
 }
 
 /**
@@ -181,32 +181,32 @@ SW_TEST_CASE( IDAllocatorTest, ReuseHandsOutLastReleasedSlotFirst )
  */
 SW_TEST_CASE( IDAllocatorTest, ReuseRejectsDoubleRelease )
 {
-    vector<uint32> listRegistered;
+    vector<uint32> registeredList;
     ReuseAllocator freeList;
 
-    const uint32 indexA = freeList.allocate( listRegistered, 100u );
-    const uint32 indexB = freeList.allocate( listRegistered, 200u );
+    const uint32 indexA = freeList.allocate( registeredList, 100u );
+    const uint32 indexB = freeList.allocate( registeredList, 200u );
     SW_REQUIRE_TRUE( indexA != indexB );
 
-    SW_EXPECT_EQUAL( 100u, freeList.release( listRegistered, indexA, 0u ) );
+    SW_EXPECT_EQUAL( 100u, freeList.release( registeredList, indexA, 0u ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), freeList.size() );
 
     {
         test::ScopedAssertCapture assertCapture;
-        SW_EXPECT_EQUAL( 0u, freeList.release( listRegistered, indexA, 0u ) );
+        SW_EXPECT_EQUAL( 0u, freeList.release( registeredList, indexA, 0u ) );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
     SW_EXPECT_TRUE_MSG( freeList.size() == 1, "double release pushed the same index twice" );
 
-    const uint32 reused = freeList.allocate( listRegistered, 300u );
-    const uint32 fresh  = freeList.allocate( listRegistered, 400u );
+    const uint32 reused = freeList.allocate( registeredList, 300u );
+    const uint32 fresh  = freeList.allocate( registeredList, 400u );
     SW_EXPECT_EQUAL( indexA, reused );
     SW_EXPECT_TRUE_MSG( fresh != reused, "the same index was issued twice" );
     SW_EXPECT_TRUE( fresh != indexB );
 
     // 범위 밖은 조용히 무시한다(단언도 없다).
-    SW_EXPECT_EQUAL( 0u, freeList.release( listRegistered, 9999u, 0u ) );
+    SW_EXPECT_EQUAL( 0u, freeList.release( registeredList, 9999u, 0u ) );
 }
 
 SW_TEST_FILE_END()

@@ -6,141 +6,141 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="40,72,-6" _localRotation="0.9380474,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.9,-2.1,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.4" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-0.1,40" _localRotation="0,0,0" _localScale="80,0.2,80" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:24a3d9d850f0ad2d7b2f5afe788c4acd" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="10" name="AreaSurvivalGameMode">
 			<GameObject _schemaVersion="0" _name="AreaSurvivalGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<NetAreaSurvivalGameModeComponent _localID="5113020150877000101" _resultHold="3" _winReward="60" _dataPath="guid:3cf2907ec2c441d6925851fbbf6d0f4d" _recipePath="guid:5759a2fb65784de79451de85c7946adc" _lootPath="guid:e5eb6f7eba3d4b06971405ac1546e91a" _seed="11" />
-					<AreaSurvivalViewComponent _localID="5113020150877000102" _moveAction="Move" _attackAction="AreaSurvival.Attack" _interactAction="AreaSurvival.Interact" _craftAction="AreaSurvival.Craft" _useAction="AreaSurvival.Use"><_listSurvivorMarker><item>20</item><item>21</item><item>22</item><item>23</item><item>24</item><item>25</item><item>26</item><item>27</item></_listSurvivorMarker><_listWildMarker><item>40</item><item>41</item><item>42</item></_listWildMarker></AreaSurvivalViewComponent>
+					<AreaSurvivalViewComponent _localID="5113020150877000102" _moveAction="Move" _attackAction="AreaSurvival.Attack" _interactAction="AreaSurvival.Interact" _craftAction="AreaSurvival.Craft" _useAction="AreaSurvival.Use"><_survivorMarkers><item>20</item><item>21</item><item>22</item><item>23</item><item>24</item><item>25</item><item>26</item><item>27</item></_survivorMarkers><_wildMarkers><item>40</item><item>41</item><item>42</item></_wildMarkers></AreaSurvivalViewComponent>
 					<HUDControllerComponent _localID="5113020150877000103" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="20" name="Survivor0">
 			<GameObject _schemaVersion="0" _name="Survivor0" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="21" name="Survivor1">
 			<GameObject _schemaVersion="0" _name="Survivor1" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="5" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="22" name="Survivor2">
 			<GameObject _schemaVersion="0" _name="Survivor2" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="23" name="Survivor3">
 			<GameObject _schemaVersion="0" _name="Survivor3" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="24" name="Survivor4">
 			<GameObject _schemaVersion="0" _name="Survivor4" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="25" name="Survivor5">
 			<GameObject _schemaVersion="0" _name="Survivor5" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="26" name="Survivor6">
 			<GameObject _schemaVersion="0" _name="Survivor6" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="27" name="Survivor7">
 			<GameObject _schemaVersion="0" _name="Survivor7" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,-10,15" _localRotation="0,0,0" _localScale="1,2,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.111,0.556,1.111" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="40" name="Wild0">
 			<GameObject _schemaVersion="0" _name="Wild0" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,40" _localRotation="0,0,0" _localScale="1.2,1.2,1.2" _attachOwner="None" _attachComponent="None" _meshID="guid:18137fc4d8d1ef88b46c0ced3d9c2bd6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="41" name="Wild1">
 			<GameObject _schemaVersion="0" _name="Wild1" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,40" _localRotation="0,0,0" _localScale="1.2,1.2,1.2" _attachOwner="None" _attachComponent="None" _meshID="guid:248356a860f815ed5912b764ada0fffc" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="42" name="Wild2">
 			<GameObject _schemaVersion="0" _name="Wild2" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,40" _localRotation="0,0,0" _localScale="1.2,1.2,1.2" _attachOwner="None" _attachComponent="None" _meshID="guid:18137fc4d8d1ef88b46c0ced3d9c2bd6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

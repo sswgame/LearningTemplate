@@ -44,14 +44,14 @@ namespace sw
         TelemetryEvent& setString( const hashed_string& name, string_view value );
 
         const hashed_string&          getID() const { return _id; }
-        const vector<TelemetryValue>& getValues() const { return _listValue; }
+        const vector<TelemetryValue>& getValues() const { return _valueList; }
         const TelemetryValue*         findValue( const hashed_string& name ) const;
 
     private:
         TelemetryValue& emplaceValue( const hashed_string& name, TelemetryFieldKind type );
 
     private:
-        vector<TelemetryValue> _listValue;
+        vector<TelemetryValue> _valueList;
         hashed_string          _id;
     };
 } // namespace sw

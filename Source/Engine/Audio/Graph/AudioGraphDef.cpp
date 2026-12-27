@@ -28,7 +28,7 @@ namespace sw
         /** @brief 노드 하나의 이름 · 입력 규칙 · 값 · 클립을 검사합니다. */
         void validateAudioGraphNode( const AudioGraphDef& def, size_t nodeIndex, ValidationContext& context )
         {
-            const AudioGraphNodeDef& node  = def._listNode[nodeIndex];
+            const AudioGraphNodeDef& node  = def._nodes[nodeIndex];
             const utf8*              pName = node._name.c_str();
             if ( node._name.empty() )
             {
@@ -42,33 +42,33 @@ namespace sw
                 return;
             }
             const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-            if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphNodeDef::_name>( def._listNode, nodeIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphNodeDef::_name>( def._nodes, nodeIndex ) )
                 context.addError( "AudioGraphDef.NodeDeclaredTwice", "node '%#' is declared twice", pName );
             // 소스(오실레이터 · 노이즈 · 그래뉼러)는 입력을 받지 않고, 처리 노드는 입력이 하나 이상이어야 한다.
-            if ( typeInfo._bSource && node._listInput.empty() == false )
+            if ( typeInfo._bSource && node._inputs.empty() == false )
                 context.addError( "AudioGraphDef.NodeSourceTakesNo", "node '%#' (%#) is a source and takes no inputs", pName, typeInfo._pName );
-            if ( typeInfo._bSource == false && node._listInput.empty() )
+            if ( typeInfo._bSource == false && node._inputs.empty() )
                 context.addError( "AudioGraphDef.NodeNeedsLeastOne", "node '%#' (%#) needs at least one input", pName, typeInfo._pName );
-            for ( const hashed_string& input : node._listInput )
+            for ( const hashed_string& input : node._inputs )
             {
                 if ( input == node._name || def.findNodeIndex( input ).has_value() == false )
                     context.addError( "AudioGraphDef.NodeReadsWhichNot", "node '%#' reads '%#', which is not another node of the graph", pName, input.c_str() );
             }
             if ( typeInfo._bNeedsClip != node._clip.isSet() )
                 context.addError( "AudioGraphDef.Node", "node '%#' (%#) %#", pName, typeInfo._pName, typeInfo._bNeedsClip ? "needs a source clip (_clip)" : "does not take a clip" );
-            for ( size_t parameterIndex = 0; parameterIndex < node._listParameter.size(); ++parameterIndex )
+            for ( size_t parameterIndex = 0; parameterIndex < node._parameterList.size(); ++parameterIndex )
             {
-                const AudioGraphParameterDef& parameter = node._listParameter[parameterIndex];
+                const AudioGraphParameterDef& parameter = node._parameterList[parameterIndex];
                 if ( AudioGraphRegistry::findParameterIndex( typeInfo, parameter._name ).has_value() == false )
                     context.addError( "AudioGraphDef.NodeNoValueNamed", "node '%#' (%#) has no value named '%#'", pName, typeInfo._pName, parameter._name.c_str() );
-                if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphParameterDef::_name>( node._listParameter, parameterIndex ) )
+                if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphParameterDef::_name>( node._parameterList, parameterIndex ) )
                     context.addError( "AudioGraphDef.NodeSetsTwice", "node '%#' sets '%#' twice", pName, parameter._name.c_str() );
                 // 게임 파라미터가 움직이는 값은 곡선이 필수다(곡선 없는 연결을 "값 그대로" 로 읽지 않는다).
                 const bool bDriven      = parameter._parameter.empty() == false;
-                const bool bCurveUsable = parameter._curve._listKey.empty() == false && parameter._curve.isSorted();
+                const bool bCurveUsable = parameter._curve._keys.empty() == false && parameter._curve.isSorted();
                 if ( bDriven && bCurveUsable == false )
                     context.addError( "AudioGraphDef.NodeValueFollowsBut", "node '%#' value '%#' follows '%#' but its curve is empty or out of order", pName, parameter._name.c_str(), parameter._parameter.c_str() );
-                if ( bDriven == false && parameter._curve._listKey.empty() == false )
+                if ( bDriven == false && parameter._curve._keys.empty() == false )
                     context.addError( "AudioGraphDef.NodeValueCurveBut", "node '%#' value '%#' has a curve but no game parameter (_parameter)", pName, parameter._name.c_str() );
             }
         }
@@ -91,12 +91,12 @@ namespace sw
 
     void AudioGraphDef::validate( ValidationContext& context ) const
     {
-        if ( _listNode.empty() || _listNode.size() > kMaxNodeCount )
+        if ( _nodes.empty() || _nodes.size() > kMaxNodeCount )
         {
-            context.addError( "AudioGraphDef.AudioGraphNeedsNodes", "an audio graph needs 1 to %# nodes (has %#)", kMaxNodeCount, _listNode.size() );
+            context.addError( "AudioGraphDef.AudioGraphNeedsNodes", "an audio graph needs 1 to %# nodes (has %#)", kMaxNodeCount, _nodes.size() );
             return;
         }
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
             validateAudioGraphNode( *this, nodeIndex, context );
         }
@@ -111,9 +111,9 @@ namespace sw
             if ( order.isSorted() == false )
             {
                 string cycle;
-                for ( const uint32 nodeIndex : order._listCycle )
+                for ( const uint32 nodeIndex : order._cycles )
                 {
-                    cycle.append( cycle.empty() ? "" : " -> " ).append( _listNode[nodeIndex]._name.c_str() );
+                    cycle.append( cycle.empty() ? "" : " -> " ).append( _nodes[nodeIndex]._name.c_str() );
                 }
                 context.addError( "AudioGraphDef.NodeInputsFormCycle", "node inputs form a cycle: %#", cycle.c_str() );
             }
@@ -143,12 +143,12 @@ namespace sw
         return true;
     }
 
-    bool AudioGraphDef::makeProcessingOrder( vector<uint32>& outListNodeIndex ) const
+    bool AudioGraphDef::makeProcessingOrder( vector<uint32>& outNodeIndices ) const
     {
-        outListNodeIndex.clear();
-        for ( const AudioGraphNodeDef& node : _listNode )
+        outNodeIndices.clear();
+        for ( const AudioGraphNodeDef& node : _nodes )
         {
-            for ( const hashed_string& input : node._listInput )
+            for ( const hashed_string& input : node._inputs )
             {
                 if ( findNodeIndex( input ).has_value() == false )
                     return false;
@@ -157,16 +157,16 @@ namespace sw
         DependencyOrder order = makeDependencyGraph().sortInDataOrder();
         if ( order.isSorted() == false )
             return false;
-        outListNodeIndex = std::move( order._listOrder );
+        outNodeIndices = std::move( order._orders );
         return true;
     }
 
     DependencyGraph AudioGraphDef::makeDependencyGraph() const
     {
-        DependencyGraph graph{ static_cast<uint32>( _listNode.size() ) };
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        DependencyGraph graph{ static_cast<uint32>( _nodes.size() ) };
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            for ( const hashed_string& input : _listNode[nodeIndex]._listInput )
+            for ( const hashed_string& input : _nodes[nodeIndex]._inputs )
             {
                 const optional<uint32> inputIndex = findNodeIndex( input );
                 if ( inputIndex.has_value() )
@@ -178,6 +178,6 @@ namespace sw
 
     optional<uint32> AudioGraphDef::findNodeIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&AudioGraphNodeDef::_name, uint32>( _listNode, name );
+        return VectorUtil::findIndexBy<&AudioGraphNodeDef::_name, uint32>( _nodes, name );
     }
 } // namespace sw

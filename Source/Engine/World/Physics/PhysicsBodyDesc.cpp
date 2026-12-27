@@ -34,9 +34,9 @@ namespace sw
                 bool bUsable = isNonNegative( shape._halfExtents ) && isNonNegative( shape._radius ) && isNonNegative( shape._halfHeight ) && isFiniteValue( shape._localPosition );
                 if constexpr ( std::is_same_v<TShapeDesc, PhysicsShapeDesc3D> )
                     bUsable = bUsable && isFiniteValue( shape._localRotation );
-                for ( size_t pointIndex = 0; pointIndex < shape._listPoint.size() && bUsable; ++pointIndex )
+                for ( size_t pointIndex = 0; pointIndex < shape._pointList.size() && bUsable; ++pointIndex )
                 {
-                    bUsable = isFiniteValue( shape._listPoint[pointIndex] );
+                    bUsable = isFiniteValue( shape._pointList[pointIndex] );
                 }
                 return bUsable;
             }
@@ -52,19 +52,19 @@ namespace sw
                 return isFiniteValue( wheel._position ) && bSize && bSuspension && bControl;
             }
 
-            /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침(@p listPinned 는 정점마다의 고정 표시). 틀리면 오류를 남기고 false 입니다. */
-            static bool validateSkinning( const PhysicsSoftBodyDesc& desc, span<const uint8> listPinned )
+            /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침(@p pinnedList 는 정점마다의 고정 표시). 틀리면 오류를 남기고 false 입니다. */
+            static bool validateSkinning( const PhysicsSoftBodyDesc& desc, span<const uint8> pinnedList )
             {
-                if ( desc._listSkinnedVertex.empty() )
+                if ( desc._skinnedVertices.empty() )
                     return true;
-                if ( desc._listInverseBind.empty() )
+                if ( desc._inverseBinds.empty() )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertices", "Soft body has %# skinned vertices but no inverse bind matrices", desc._listSkinnedVertex.size() );
+                    SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertices", "Soft body has %# skinned vertices but no inverse bind matrices", desc._skinnedVertices.size() );
                     return false;
                 }
-                for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._listSkinnedVertex )
+                for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._skinnedVertices )
                 {
-                    const bool bBadVertex        = desc._listVertex.size() <= skinned._vertex || listPinned[skinned._vertex] != SW_FALSE;
+                    const bool bBadVertex        = desc._vertexList.size() <= skinned._vertex || pinnedList[skinned._vertex] != SW_FALSE;
                     const bool bBadCount         = skinned._weightCount == 0 || skinned._weightCount > PhysicsSoftBodySkinnedVertex::kMaxWeightCount;
                     const bool bBadSkinnedVertex = bBadVertex || bBadCount || isNonNegative( skinned._maxDistance ) == false;
                     if ( bBadSkinnedVertex )
@@ -75,10 +75,10 @@ namespace sw
                     float32 weightSum = 0.0f;
                     for ( uint32 weightIndex = 0; weightIndex < skinned._weightCount; ++weightIndex )
                     {
-                        const PhysicsSoftBodySkinWeight& weight = skinned._arrWeight[weightIndex];
-                        if ( desc._listInverseBind.size() <= weight._jointIndex || isNonNegative( weight._weight ) == false )
+                        const PhysicsSoftBodySkinWeight& weight = skinned._weights[weightIndex];
+                        if ( desc._inverseBinds.size() <= weight._jointIndex || isNonNegative( weight._weight ) == false )
                         {
-                            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex2", "Soft body skinned vertex %# names joint %# of %#", skinned._vertex, weight._jointIndex, desc._listInverseBind.size() );
+                            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex2", "Soft body skinned vertex %# names joint %# of %#", skinned._vertex, weight._jointIndex, desc._inverseBinds.size() );
                             return false;
                         }
                         weightSum += weight._weight;
@@ -97,8 +97,8 @@ namespace sw
     bool PhysicsSoftBodyDesc::validate() const
     {
         using Internal                = PhysicsBodyDescInternal;
-        const size_t vertexCount      = _listVertex.size();
-        const bool   bWholeTriangles  = _listTriangleIndex.empty() == false && ( _listTriangleIndex.size() % 3 ) == 0;
+        const size_t vertexCount      = _vertexList.size();
+        const bool   bWholeTriangles  = _triangleIndices.empty() == false && ( _triangleIndices.size() % 3 ) == 0;
         const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || Internal::isNonNegative( _vertexMass ) == false || _vertexMass == 0.0f;
         // 0 번 풀면 구속이 없는 점 무더기로 흩어진다 — 뒤에 바꾸는 길(`setSoftBodyIterationCount`)과 같은 규칙으로 거절한다.
         if ( _iterationCount == 0 )
@@ -108,13 +108,13 @@ namespace sw
         }
         if ( bInvalidSoftBody )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyNeedsVertices", "Soft body needs vertices, whole triangles and a positive vertex mass (%# vertices, %# indices, mass %#)", vertexCount, _listTriangleIndex.size(),
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyNeedsVertices", "Soft body needs vertices, whole triangles and a positive vertex mass (%# vertices, %# indices, mass %#)", vertexCount, _triangleIndices.size(),
                              _vertexMass );
             return false;
         }
-        if ( Internal::kMaxSoftBodyVertexCount < vertexCount || Internal::kMaxSoftBodyTriangleCount < _listTriangleIndex.size() / 3 )
+        if ( Internal::kMaxSoftBodyVertexCount < vertexCount || Internal::kMaxSoftBodyTriangleCount < _triangleIndices.size() / 3 )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyTooLarge", "Soft body has %# vertices and %# triangles (limits %# and %#)", vertexCount, _listTriangleIndex.size() / 3,
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyTooLarge", "Soft body has %# vertices and %# triangles (limits %# and %#)", vertexCount, _triangleIndices.size() / 3,
                              Internal::kMaxSoftBodyVertexCount, Internal::kMaxSoftBodyTriangleCount );
             return false;
         }
@@ -127,7 +127,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyValuesInvalid", "Soft body has a non-finite pose, a negative or non-finite compliance, damping, friction or radius, or layer %# out of range", _layer );
             return false;
         }
-        for ( const float3& vertex : _listVertex )
+        for ( const float3& vertex : _vertexList )
         {
             if ( Internal::isFiniteValue( vertex ) == false )
             {
@@ -135,9 +135,9 @@ namespace sw
                 return false;
             }
         }
-        for ( const vector<uint32>* pListIndex : { &_listTriangleIndex, &_listPinnedVertex } )
+        for ( const vector<uint32>* pIndices : { &_triangleIndices, &_pinnedVertices } )
         {
-            for ( const uint32 vertexIndex : *pListIndex )
+            for ( const uint32 vertexIndex : *pIndices )
             {
                 if ( vertexCount <= vertexIndex )
                 {
@@ -147,23 +147,23 @@ namespace sw
             }
         }
         // 고정은 정점마다 한 번이다(유니티 Cloth 의 정점별 고정 가중치와 같다). 두 번 적으면 고정 목록의 수가 고정 정점 수와 어긋난다.
-        vector<uint8> listPinned( vertexCount, SW_FALSE );
-        for ( const uint32 vertexIndex : _listPinnedVertex )
+        vector<uint8> pinnedList( vertexCount, SW_FALSE );
+        for ( const uint32 vertexIndex : _pinnedVertices )
         {
-            if ( listPinned[vertexIndex] != SW_FALSE )
+            if ( pinnedList[vertexIndex] != SW_FALSE )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyPinnedRepeats", "Soft body pins vertex %# twice", vertexIndex );
                 return false;
             }
-            listPinned[vertexIndex] = SW_TRUE;
+            pinnedList[vertexIndex] = SW_TRUE;
         }
-        if ( PhysicsBodyDescInternal::validateSkinning( *this, span<const uint8>{ listPinned.data(), listPinned.size() } ) == false )
+        if ( PhysicsBodyDescInternal::validateSkinning( *this, span<const uint8>{ pinnedList.data(), pinnedList.size() } ) == false )
             return false;
-        for ( size_t index = 0; index < _listTriangleIndex.size(); index += 3 )
+        for ( size_t index = 0; index < _triangleIndices.size(); index += 3 )
         {
-            const uint32 vertexA  = _listTriangleIndex[index];
-            const uint32 vertexB  = _listTriangleIndex[index + 1];
-            const uint32 vertexC  = _listTriangleIndex[index + 2];
+            const uint32 vertexA  = _triangleIndices[index];
+            const uint32 vertexB  = _triangleIndices[index + 1];
+            const uint32 vertexC  = _triangleIndices[index + 2];
             const bool   bRepeats = vertexA == vertexB || vertexB == vertexC || vertexA == vertexC;
             if ( bRepeats )
             {
@@ -196,11 +196,11 @@ namespace sw
         }
         if ( _sharedShape.isValid() )
             return true;
-        if ( validateShapes( span<const ShapeDesc>{ _listShape.data(), _listShape.size() } ) == false )
+        if ( validateShapes( span<const ShapeDesc>{ _shapeList.data(), _shapeList.size() } ) == false )
             return false;
         if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
         {
-            for ( const PhysicsShapeDesc3D& shape : _listShape )
+            for ( const PhysicsShapeDesc3D& shape : _shapeList )
             {
                 if ( _type == PhysicsBodyType::Dynamic && shape._type == PhysicsShapeType3D::TriangleMesh )
                 {
@@ -213,28 +213,28 @@ namespace sw
     }
 
     template <typename TDimension>
-    bool PhysicsBodyDesc<TDimension>::validateShapes( span<const ShapeDesc> listShape )
+    bool PhysicsBodyDesc<TDimension>::validateShapes( span<const ShapeDesc> shapes )
     {
-        if ( listShape.empty() )
+        if ( shapes.empty() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
             return false;
         }
-        for ( size_t shapeIndex = 0; shapeIndex < listShape.size(); ++shapeIndex )
+        for ( size_t shapeIndex = 0; shapeIndex < shapes.size(); ++shapeIndex )
         {
-            if ( PhysicsBodyDescInternal::isShapeUsable( listShape[shapeIndex] ) == false )
+            if ( PhysicsBodyDescInternal::isShapeUsable( shapes[shapeIndex] ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.ShapeValuesInvalid", "Shape %# has a negative or non-finite size, or a non-finite place or point", shapeIndex );
                 return false;
             }
             if constexpr ( std::is_same_v<TDimension, PhysicsDimension2D> )
             {
-                const PhysicsShapeDesc2D& shape          = listShape[shapeIndex];
-                const bool                bTooManyPoints = shape._type == PhysicsShapeType2D::Polygon && PhysicsShapeDesc2D::kMaxPolygonPointCount < shape._listPoint.size();
+                const PhysicsShapeDesc2D& shape          = shapes[shapeIndex];
+                const bool                bTooManyPoints = shape._type == PhysicsShapeType2D::Polygon && PhysicsShapeDesc2D::kMaxPolygonPointCount < shape._pointList.size();
                 if ( bTooManyPoints )
                 {
                     // 잘라서 지으면 저작한 것과 다른 충돌이 난다.
-                    SW_LOG_ERROR_ID( "PhysicsScene.PolygonTooManyPoints", "셰이프 %# 의 다각형 점이 %# 개입니다(최대 %#)", shapeIndex, shape._listPoint.size(), PhysicsShapeDesc2D::kMaxPolygonPointCount );
+                    SW_LOG_ERROR_ID( "PhysicsScene.PolygonTooManyPoints", "셰이프 %# 의 다각형 점이 %# 개입니다(최대 %#)", shapeIndex, shape._pointList.size(), PhysicsShapeDesc2D::kMaxPolygonPointCount );
                     return false;
                 }
             }
@@ -243,9 +243,9 @@ namespace sw
     }
 
     template <typename TDimension>
-    bool PhysicsBodyDesc<TDimension>::validateCompoundChildren( span<const PhysicsShapeHandle> listChild )
+    bool PhysicsBodyDesc<TDimension>::validateCompoundChildren( span<const PhysicsShapeHandle> children )
     {
-        if ( listChild.empty() )
+        if ( children.empty() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeNoChildShapes", "createCompoundShape: no child shapes" );
             return false;
@@ -347,22 +347,22 @@ namespace sw
     bool PhysicsWheeledVehicleDesc::validate() const
     {
         using Internal     = PhysicsBodyDescInternal;
-        const bool bPaired = ( _listDrivenAxle.size() % 2 ) == 0;
-        if ( _listWheel.empty() || bPaired == false )
+        const bool bPaired = ( _drivenAxles.size() % 2 ) == 0;
+        if ( _wheels.empty() || bPaired == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsWheels", "Wheeled vehicle needs wheels and driven axle pairs (%# wheels, %# driven axle entries)", _listWheel.size(), _listDrivenAxle.size() );
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsWheels", "Wheeled vehicle needs wheels and driven axle pairs (%# wheels, %# driven axle entries)", _wheels.size(), _drivenAxles.size() );
             return false;
         }
-        if ( kPhysicsMaxWheelPoseCount < _listWheel.size() )
+        if ( kPhysicsMaxWheelPoseCount < _wheels.size() )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleTooManyWheels", "Wheeled vehicle has %# wheels - the vehicle state carries %# wheel poses", _listWheel.size(), kPhysicsMaxWheelPoseCount );
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleTooManyWheels", "Wheeled vehicle has %# wheels - the vehicle state carries %# wheel poses", _wheels.size(), kPhysicsMaxWheelPoseCount );
             return false;
         }
-        const int32 wheelCount = static_cast<int32>( _listWheel.size() );
-        for ( size_t pairStart = 0; pairStart < _listDrivenAxle.size(); pairStart += 2 )
+        const int32 wheelCount = static_cast<int32>( _wheels.size() );
+        for ( size_t pairStart = 0; pairStart < _drivenAxles.size(); pairStart += 2 )
         {
-            const int32 left        = _listDrivenAxle[pairStart];
-            const int32 right       = _listDrivenAxle[pairStart + 1];
+            const int32 left        = _drivenAxles[pairStart];
+            const int32 right       = _drivenAxles[pairStart + 1];
             const bool  bBelow      = left < kPhysicsNoWheel || right < kPhysicsNoWheel;
             const bool  bAbove      = wheelCount <= left || wheelCount <= right;
             const bool  bNamesNoOne = left == kPhysicsNoWheel && right == kPhysicsNoWheel;
@@ -373,28 +373,28 @@ namespace sw
                 return false;
             }
         }
-        const bool bHasGear = _listGearRatio.empty() == false && _listReverseGearRatio.empty() == false;
+        const bool bHasGear = _gearRatios.empty() == false && _reverseGearRatios.empty() == false;
         const bool bDrive   = Internal::isNonNegative( _finalDriveRatio ) && _finalDriveRatio > 0.0f;
         const bool bSwitch  = Internal::isNonNegative( _gearSwitchTime );
         bool       bGearbox = bHasGear && bDrive;
         bGearbox            = bGearbox && bSwitch;
-        for ( const float32 ratio : _listGearRatio )
+        for ( const float32 ratio : _gearRatios )
         {
             bGearbox = bGearbox && Internal::isFiniteValue( ratio ) && ratio > 0.0f;
         }
-        for ( const float32 ratio : _listReverseGearRatio )
+        for ( const float32 ratio : _reverseGearRatios )
         {
             bGearbox = bGearbox && Internal::isFiniteValue( ratio ) && ratio < 0.0f;
         }
         if ( bGearbox == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleGearbox", "차량 변속 값이 틀렸습니다(전진 %# 단, 후진 %# 단, 감속비 %#)", _listGearRatio.size(), _listReverseGearRatio.size(), _finalDriveRatio );
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleGearbox", "차량 변속 값이 틀렸습니다(전진 %# 단, 후진 %# 단, 감속비 %#)", _gearRatios.size(), _reverseGearRatios.size(), _finalDriveRatio );
             return false;
         }
-        const bool bOneWheelLean = _maxLeanAngle > 0.0f && _listWheel.size() < 2;
+        const bool bOneWheelLean = _maxLeanAngle > 0.0f && _wheels.size() < 2;
         if ( Internal::isNonNegative( _maxLeanAngle ) == false || bOneWheelLean )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleLean", "이륜차 기울임 값이 틀렸습니다(%# 라디안, 바퀴 %# 개)", _maxLeanAngle, _listWheel.size() );
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleLean", "이륜차 기울임 값이 틀렸습니다(%# 라디안, 바퀴 %# 개)", _maxLeanAngle, _wheels.size() );
             return false;
         }
         // 백엔드는 아래 값을 Debug 단언으로만 본다.
@@ -405,9 +405,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleValuesInvalid", "차량 엔진 값이 틀렸습니다(토크 %#, 회전수 %# ~ %#, 기울기 한계 %#)", _engineMaxTorque, _engineMinRpm, _engineMaxRpm, _maxPitchRollAngle );
             return false;
         }
-        for ( size_t wheelIndex = 0; wheelIndex < _listWheel.size(); ++wheelIndex )
+        for ( size_t wheelIndex = 0; wheelIndex < _wheels.size(); ++wheelIndex )
         {
-            if ( Internal::isWheelValid( _listWheel[wheelIndex] ) == false )
+            if ( Internal::isWheelValid( _wheels[wheelIndex] ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleValuesInvalid", "차량 %# 번 바퀴의 자리 · 크기 · 서스펜션 · 토크 값이 틀렸습니다", wheelIndex );
                 return false;

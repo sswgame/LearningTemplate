@@ -76,9 +76,9 @@ namespace sw
         PROPERTY()
         float32 _elapsed{ 0.0f }; ///< 지금 단계에 든 뒤의 시간(초)
         PROPERTY()
-        vector<DispatchResponder> _listResponder{};
+        vector<DispatchResponder> _responders{};
         PROPERTY()
-        vector<DispatchBlock> _listBlock{};
+        vector<DispatchBlock> _blockList{};
         PROPERTY()
         DispatchPhase _phase{ DispatchPhase::Called };
         PROPERTY()

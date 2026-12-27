@@ -34,7 +34,7 @@ namespace sw
     vector<const GameObject*> TrafficLaneSpot::collectLanes( const GameObjectManager& manager, const float3& center, float32 radius )
     {
         using Candidate = TrafficLaneSpotInternal::Candidate;
-        vector<Candidate> listCandidate;
+        vector<Candidate> candidates;
         for ( const TrafficLaneComponent* pLane : manager.getComponentRegistry().getAll<TrafficLaneComponent>() )
         {
             const SplinePath* pPath = TrafficLaneComponent::findPath( &pLane->getOwner() );
@@ -42,21 +42,21 @@ namespace sw
                 continue;
             const float32 distance = float3::getHorizontalDistance( pPath->findClosest( center )._position, center );
             if ( distance <= radius )
-                listCandidate.push_back( Candidate{ &pLane->getOwner(), distance } );
+                candidates.push_back( Candidate{ &pLane->getOwner(), distance } );
         }
-        VectorUtil::sort( listCandidate, []( const Candidate& lhs, const Candidate& rhs )
+        VectorUtil::sort( candidates, []( const Candidate& lhs, const Candidate& rhs )
         { return lhs._distance != rhs._distance ? lhs._distance < rhs._distance : lhs._pLane->getObjectID() < rhs._pLane->getObjectID(); } );
-        vector<const GameObject*> listLane;
-        for ( const Candidate& candidate : listCandidate )
+        vector<const GameObject*> lanes;
+        for ( const Candidate& candidate : candidates )
         {
-            listLane.push_back( candidate._pLane );
+            lanes.push_back( candidate._pLane );
         }
-        return listLane;
+        return lanes;
     }
 
-    TrafficLaneSpot TrafficLaneSpot::pickNear( const vector<const GameObject*>& listLane, const float3& center, float32 radius, DeterministicRandom32& random )
+    TrafficLaneSpot TrafficLaneSpot::pickNear( const vector<const GameObject*>& lanes, const float3& center, float32 radius, DeterministicRandom32& random )
     {
-        const GameObject&  lane    = *listLane[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( listLane.size() ) - 1 ) )];
+        const GameObject&  lane    = *lanes[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( lanes.size() ) - 1 ) )];
         const SplinePath&  path    = *TrafficLaneComponent::findPath( &lane );
         const float32      nearest = path.findClosest( center )._distance;
         const float32      from    = MathUtil::max( nearest - radius, 0.0f );

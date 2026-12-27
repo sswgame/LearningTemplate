@@ -18,7 +18,7 @@ namespace sw
         struct DevConsoleControllerInternal
         {
             /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다. */
-            static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
+            static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kActionNames = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
                 {        DevConsoleController::ActionIndex::Toggle,         DefaultInputActions::kDevConsoleToggle},
                 {         DevConsoleController::ActionIndex::Close,          DefaultInputActions::kDevConsoleClose},
                 {        DevConsoleController::ActionIndex::Submit,         DefaultInputActions::kDevConsoleSubmit},
@@ -52,7 +52,7 @@ namespace sw
         , _textInputSubscription{}
         , _keyboardFocus{}
         , _shownOutputRevision{ 0 }
-        , _arrActionName{}
+        , _actionNames{}
         , _layerName{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
@@ -106,7 +106,7 @@ namespace sw
         if ( hasConsoleActions( shellMap ) )
         {
             const auto wasTriggered = [this, &shellMap]( ActionIndex action )
-            { return shellMap.wasActionTriggered( _arrActionName[action] ); };
+            { return shellMap.wasActionTriggered( _actionNames[action] ); };
             const bool bToggle = wasTriggered( ActionIndex::Toggle );
             const bool bClose  = isOpen() && wasTriggered( ActionIndex::Close );
             if ( bToggle || bClose )
@@ -159,9 +159,9 @@ namespace sw
         const uint64 outputRevision = _console.getOutputRevision();
         if ( _bLinesDirty == SW_FALSE && outputRevision == _shownOutputRevision )
             return;
-        vector<DevConsoleLine> listLine;
-        collectVisibleLines( listLine );
-        _pWindow->present( listLine );
+        vector<DevConsoleLine> lines;
+        collectVisibleLines( lines );
+        _pWindow->present( lines );
         _shownOutputRevision = outputRevision;
         _bLinesDirty         = SW_FALSE;
     }
@@ -200,11 +200,11 @@ namespace sw
 
     void DevConsoleController::completeInputLine()
     {
-        vector<string> listCandidate;
-        (void)_console.complete( _inputLine, listCandidate ); // 바뀌지 않아도 후보는 보여 준다
-        if ( listCandidate.size() <= 1 )
+        vector<string> candidates;
+        (void)_console.complete( _inputLine, candidates ); // 바뀌지 않아도 후보는 보여 준다
+        if ( candidates.size() <= 1 )
             return;
-        _console.appendNote( StringUtil::join( listCandidate, "  " ) );
+        _console.appendNote( StringUtil::join( candidates, "  " ) );
     }
 
     bool DevConsoleController::hasConsoleActions( const InputMap& shellMap )
@@ -222,9 +222,9 @@ namespace sw
         }
         for ( const ActionIndex actionIndex : EnumRange<ActionIndex>{} )
         {
-            const utf8* const pActionName = DevConsoleControllerInternal::kArrActionName[actionIndex];
-            _arrActionName[actionIndex]   = hashed_string( pActionName );
-            if ( shellMap.hasAction( _arrActionName[actionIndex] ) )
+            const utf8* const pActionName = DevConsoleControllerInternal::kActionNames[actionIndex];
+            _actionNames[actionIndex]     = hashed_string( pActionName );
+            if ( shellMap.hasAction( _actionNames[actionIndex] ) )
                 continue;
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo2", "Shell input map has no '%#' action - the dev console cannot be opened with keys", pActionName );
             _bShellMapComplete = SW_FALSE;
@@ -232,18 +232,18 @@ namespace sw
         return _bShellMapComplete == SW_TRUE;
     }
 
-    void DevConsoleController::collectVisibleLines( vector<DevConsoleLine>& outListLine ) const
+    void DevConsoleController::collectVisibleLines( vector<DevConsoleLine>& outLines ) const
     {
-        const vector<DevConsoleLine>& listOutput = _console.getOutput();
-        const size_t                  first      = listOutput.size() > kVisibleOutputCount ? listOutput.size() - kVisibleOutputCount : 0;
-        outListLine.clear();
-        for ( size_t index = first; index < listOutput.size(); ++index )
+        const vector<DevConsoleLine>& outputs = _console.getOutput();
+        const size_t                  first   = outputs.size() > kVisibleOutputCount ? outputs.size() - kVisibleOutputCount : 0;
+        outLines.clear();
+        for ( size_t index = first; index < outputs.size(); ++index )
         {
-            outListLine.push_back( listOutput[index] );
+            outLines.push_back( outputs[index] );
         }
         // 그리는 쪽(UI 글 위젯)은 글을 제 저장소에 담고 배치 캐시까지 만든다 — 비밀 인자는 가린 줄로 넘겨 거기에 닿지 않게 한다(암호 칸이 `*` 를 그리는 것과 같다).
         StringBuilder<constant::buffer::kMax256> inputLine;
         inputLine.appendFormat( "] %#_", _console.makeMaskedLine( _inputLine ) );
-        outListLine.push_back( DevConsoleLine{ inputLine.toString() } );
+        outLines.push_back( DevConsoleLine{ inputLine.toString() } );
     }
 } // namespace sw

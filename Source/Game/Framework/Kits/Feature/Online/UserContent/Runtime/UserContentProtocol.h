@@ -110,7 +110,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = UserContentProtocol::kMaxListCount )
-        vector<UserContentView> _listContent{};
+        vector<UserContentView> _contents{};
         PROPERTY( MaxCount = UserContentProtocol::kMaxContentKeySize )
         string _nextCursor{}; ///< 비면 더 없다
     };

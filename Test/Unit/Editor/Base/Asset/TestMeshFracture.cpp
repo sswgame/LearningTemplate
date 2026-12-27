@@ -30,9 +30,9 @@ namespace
         }
 
         /** @brief 바깥이 반시계인 상자 삼각형 목록과 인덱스(0 부터 차례)입니다. @p skipFaces 만큼 뒤 면을 뺍니다(열린 상자). */
-        static void makeBox( const float3& center, vector<MeshVertex>& outListVertex, vector<uint32>& outListIndex, uint32 skipFaces = 0 )
+        static void makeBox( const float3& center, vector<MeshVertex>& outVertices, vector<uint32>& outIndices, uint32 skipFaces = 0 )
         {
-            static constexpr int32 kArrFace[6][4][3] = {
+            static constexpr int32 kFaces[6][4][3] = {
                 { { -1, -1, 1 },   { 1, -1, 1 },   { 1, 1, 1 },  { -1, 1, 1 }},
                 { { 1, -1, -1 }, { -1, -1, -1 }, { -1, 1, -1 },  { 1, 1, -1 }},
                 {  { 1, -1, 1 },  { 1, -1, -1 },  { 1, 1, -1 },   { 1, 1, 1 }},
@@ -40,35 +40,35 @@ namespace
                 {  { -1, 1, 1 },    { 1, 1, 1 },  { 1, 1, -1 }, { -1, 1, -1 }},
                 {{ -1, -1, -1 },  { 1, -1, -1 },  { 1, -1, 1 }, { -1, -1, 1 }},
             };
-            outListVertex.clear();
-            outListIndex.clear();
+            outVertices.clear();
+            outIndices.clear();
             for ( uint32 face = 0; face < 6 - skipFaces; ++face )
             {
-                static constexpr uint32 kArrCorner[6] = { 0, 1, 2, 0, 2, 3 };
-                for ( const uint32 corner : kArrCorner )
+                static constexpr uint32 kCorners[6] = { 0, 1, 2, 0, 2, 3 };
+                for ( const uint32 corner : kCorners )
                 {
-                    const int32* pCorner = kArrFace[face][corner];
-                    outListIndex.push_back( static_cast<uint32>( outListVertex.size() ) );
-                    outListVertex.push_back( makeVertex( center + float3{ static_cast<float32>( pCorner[0] ), static_cast<float32>( pCorner[1] ), static_cast<float32>( pCorner[2] ) } ) );
+                    const int32* pCorner = kFaces[face][corner];
+                    outIndices.push_back( static_cast<uint32>( outVertices.size() ) );
+                    outVertices.push_back( makeVertex( center + float3{ static_cast<float32>( pCorner[0] ), static_cast<float32>( pCorner[1] ), static_cast<float32>( pCorner[2] ) } ) );
                 }
             }
         }
 
         static vector<MeshVertex> makeBoxVertices( const float3& center = float3{} )
         {
-            vector<MeshVertex> listVertex;
-            vector<uint32>     listIndex;
-            makeBox( center, listVertex, listIndex );
-            return listVertex;
+            vector<MeshVertex> vertices;
+            vector<uint32>     indices;
+            makeBox( center, vertices, indices );
+            return vertices;
         }
 
         /** @brief 상자 하나를 쪼갭니다. 실패하면 테스트가 집니다. */
         static FractureAsset fractureBox( const FractureSettings& fractureSettings )
         {
-            vector<MeshVertex> listVertex;
-            vector<uint32>     listIndex;
-            makeBox( float3{}, listVertex, listIndex );
-            expected<FractureAsset> asset = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, listIndex, fractureSettings );
+            vector<MeshVertex> vertices;
+            vector<uint32>     indices;
+            makeBox( float3{}, vertices, indices );
+            expected<FractureAsset> asset = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), vertices, indices, fractureSettings );
             SW_EXPECT_TRUE_MSG( asset.has_value(), asset.has_value() ? "" : asset.error().messageText() );
             return asset.has_value() ? std::move( *asset ) : FractureAsset{};
         }
@@ -87,22 +87,22 @@ namespace
         /** @brief 연결을 따라 첫 잎에서 닿는 잎 수입니다. */
         static uint32 countConnectedLeaves( const FractureGraph& graph )
         {
-            vector<uint8>  listSeen( graph._leafCount, 0 );
-            vector<uint32> listStack{ 0 };
+            vector<uint8>  seenList( graph._leafCount, 0 );
+            vector<uint32> stacks{ 0 };
             uint32         count = 0;
-            listSeen[0]          = 1;
-            while ( listStack.empty() == false )
+            seenList[0]          = 1;
+            while ( stacks.empty() == false )
             {
-                const uint32 leaf = listStack.back();
-                listStack.pop_back();
+                const uint32 leaf = stacks.back();
+                stacks.pop_back();
                 ++count;
-                for ( const FractureLink& link : graph._listLink )
+                for ( const FractureLink& link : graph._linkList )
                 {
                     const uint32 other = link._leafA == leaf ? link._leafB : ( link._leafB == leaf ? link._leafA : leaf );
-                    if ( listSeen[other] == 0 )
+                    if ( seenList[other] == 0 )
                     {
-                        listSeen[other] = 1;
-                        listStack.push_back( other );
+                        seenList[other] = 1;
+                        stacks.push_back( other );
                     }
                 }
             }
@@ -115,22 +115,22 @@ namespace
 // 닫힌 검사: 상자는 닫혔다. 면이 빠지면 열리고, 같은 위치의 정점을 쓴 퇴화 삼각형도 받지 않는다.
 SW_TEST_CASE( MeshFractureTest, ClosedChecks )
 {
-    vector<MeshVertex> listVertex = Util::makeBoxVertices();
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listVertex ) );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( listVertex ) );
+    vector<MeshVertex> vertices = Util::makeBoxVertices();
+    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( vertices ) );
+    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( vertices ) );
 
-    vector<MeshVertex> listOpen( listVertex.begin(), listVertex.end() - 3 );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listOpen ) );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( listOpen ) );
+    vector<MeshVertex> openList( vertices.begin(), vertices.end() - 3 );
+    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( openList ) );
+    SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( openList ) );
 
-    vector<MeshVertex> listShifted = listVertex;
-    listShifted[0]._arrPosition[0] += 1.0e-6f; // 비트 검사는 열렸다고 보고, 허용 오차 검사는 닫혔다고 본다
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listShifted ) );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( listShifted ) );
+    vector<MeshVertex> shiftedList = vertices;
+    shiftedList[0]._positionArray[0] += 1.0e-6f; // 비트 검사는 열렸다고 보고, 허용 오차 검사는 닫혔다고 본다
+    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( shiftedList ) );
+    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( shiftedList ) );
 
     const MeshVertex         point = Util::makeVertex( float3{} );
-    const vector<MeshVertex> listDegenerate{ point, point, point };
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listDegenerate ) );
+    const vector<MeshVertex> degenerates{ point, point, point };
+    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( degenerates ) );
     SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( vector<MeshVertex>{} ) );
     SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( vector<MeshVertex>{} ) );
 }
@@ -143,19 +143,19 @@ SW_TEST_CASE( MeshFractureTest, VolumeAndCentroid )
     SW_EXPECT_NEAR( centroid.getLength(), 0.0f, 1.0e-4f );
 
     const float3       center{ 5.0f, -3.0f, 2.0f };
-    vector<MeshVertex> listVertex = Util::makeBoxVertices( center );
-    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( listVertex, centroid ), 8.0f, 1.0e-3f );
+    vector<MeshVertex> vertices = Util::makeBoxVertices( center );
+    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( vertices, centroid ), 8.0f, 1.0e-3f );
     SW_EXPECT_NEAR( ( centroid - center ).getLength(), 0.0f, 1.0e-3f );
 
-    for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
+    for ( size_t index = 0; index + 2 < vertices.size(); index += 3 )
     {
-        std::swap( listVertex[index + 1], listVertex[index + 2] );
+        std::swap( vertices[index + 1], vertices[index + 2] );
     }
-    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( listVertex, centroid ), 8.0f, 1.0e-3f );
+    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( vertices, centroid ), 8.0f, 1.0e-3f );
     SW_EXPECT_NEAR( ( centroid - center ).getLength(), 0.0f, 1.0e-3f );
 
-    const vector<MeshVertex> listFlat{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 3.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 3.0f, 0.0f } ) };
-    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( listFlat, centroid ), 0.0f, 1.0e-6f );
+    const vector<MeshVertex> flatList{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 3.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 3.0f, 0.0f } ) };
+    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( flatList, centroid ), 0.0f, 1.0e-6f );
     SW_EXPECT_NEAR( centroid._x, 1.0f, 1.0e-5f );
     SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( vector<MeshVertex>{}, centroid ), 0.0f, 1.0e-6f );
 }
@@ -163,39 +163,39 @@ SW_TEST_CASE( MeshFractureTest, VolumeAndCentroid )
 // 볼록 껍질: 안쪽 점은 빠지고 닫혀 있으며 부피가 같다. 한 평면 · 점 부족은 비어 있다.
 SW_TEST_CASE( MeshFractureTest, ConvexHullDropsInnerPoints )
 {
-    vector<MeshVertex> listVertex = Util::makeBoxVertices();
-    listVertex.push_back( Util::makeVertex( float3{ 0.25f, 0.25f, 0.25f } ) );
-    vector<MeshVertex> listHull;
-    MeshFractureUtil::makeConvexHull( listVertex, listHull );
-    SW_REQUIRE_FALSE( listHull.empty() );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listHull ) );
+    vector<MeshVertex> vertices = Util::makeBoxVertices();
+    vertices.push_back( Util::makeVertex( float3{ 0.25f, 0.25f, 0.25f } ) );
+    vector<MeshVertex> hulls;
+    MeshFractureUtil::makeConvexHull( vertices, hulls );
+    SW_REQUIRE_FALSE( hulls.empty() );
+    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( hulls ) );
     float3 centroid{};
-    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( listHull, centroid ), 8.0f, 1.0e-3f );
-    for ( const MeshVertex& vertex : listHull )
+    SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( hulls, centroid ), 8.0f, 1.0e-3f );
+    for ( const MeshVertex& vertex : hulls )
     {
-        SW_EXPECT_NEAR( MathUtil::abs( vertex._arrPosition[0] ), 1.0f, 1.0e-5f );
+        SW_EXPECT_NEAR( MathUtil::abs( vertex._positionArray[0] ), 1.0f, 1.0e-5f );
     }
 
-    const vector<MeshVertex> listPlanar{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ),
+    const vector<MeshVertex> planarList{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ),
                                          Util::makeVertex( float3{ 1.0f, 1.0f, 0.0f } ), Util::makeVertex( float3{ 2.0f, 2.0f, 0.0f } ) };
-    MeshFractureUtil::makeConvexHull( listPlanar, listHull );
-    SW_EXPECT_TRUE( listHull.empty() );
+    MeshFractureUtil::makeConvexHull( planarList, hulls );
+    SW_EXPECT_TRUE( hulls.empty() );
 
-    const vector<MeshVertex> listFew{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ) };
-    MeshFractureUtil::makeConvexHull( listFew, listHull );
-    SW_EXPECT_TRUE( listHull.empty() );
+    const vector<MeshVertex> fewList{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ) };
+    MeshFractureUtil::makeConvexHull( fewList, hulls );
+    SW_EXPECT_TRUE( hulls.empty() );
 }
 
 SW_TEST_CASE( MeshFractureTest, PointInsideUsesWinding )
 {
-    vector<MeshVertex> listVertex = Util::makeBoxVertices();
-    SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( listVertex, float3{ 0.5f, 0.5f, 0.5f } ) );
-    SW_EXPECT_FALSE( MeshFractureUtil::isPointInside( listVertex, float3{ 1.5f, 0.0f, 0.0f } ) );
-    for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
+    vector<MeshVertex> vertices = Util::makeBoxVertices();
+    SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( vertices, float3{ 0.5f, 0.5f, 0.5f } ) );
+    SW_EXPECT_FALSE( MeshFractureUtil::isPointInside( vertices, float3{ 1.5f, 0.0f, 0.0f } ) );
+    for ( size_t index = 0; index + 2 < vertices.size(); index += 3 )
     {
-        std::swap( listVertex[index + 1], listVertex[index + 2] );
+        std::swap( vertices[index + 1], vertices[index + 2] );
     }
-    SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( listVertex, float3{ 0.5f, 0.5f, 0.5f } ) ); // 뒤집혀도 같다
+    SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( vertices, float3{ 0.5f, 0.5f, 0.5f } ) ); // 뒤집혀도 같다
 }
 
 // 고른 쪼개기: 조각들의 부피 합이 원래와 같고, 조각마다 닫혀 있고, 연결로 모두 이어지며, 안쪽 면이 생긴다.
@@ -218,14 +218,14 @@ SW_TEST_CASE( MeshFractureTest, UniformPiecesPartitionTheVolume )
 
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
-        const vector_reference<const MeshVertex> listVertex = asset.getPieceVertices( piece );
-        SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listVertex ) );
+        const vector_reference<const MeshVertex> vertices = asset.getPieceVertices( piece );
+        SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( vertices ) );
         float3        centroid{};
-        const float32 volume = MeshFractureUtil::computeVolume( listVertex, centroid );
+        const float32 volume = MeshFractureUtil::computeVolume( vertices, centroid );
         SW_EXPECT_TRUE( volume > 0.0f );
-        SW_EXPECT_NEAR( asset._graph._listNode[piece]._volume, volume, 1.0e-3f );
+        SW_EXPECT_NEAR( asset._graph._nodes[piece]._volume, volume, 1.0e-3f );
         SW_EXPECT_TRUE( asset.getPieceHull( piece ).size() >= 4 );
-        SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( listVertex, centroid ) ); // 볼록한 조각의 무게 중심은 안이다
+        SW_EXPECT_TRUE( MeshFractureUtil::isPointInside( vertices, centroid ) ); // 볼록한 조각의 무게 중심은 안이다
     }
 }
 
@@ -251,17 +251,17 @@ SW_TEST_CASE( MeshFractureTest, SlicesCutAlongTheGrid )
 {
     FractureSettings fractureSettings;
     fractureSettings._pattern          = FracturePattern::Slices;
-    fractureSettings._arrSliceCount[0] = 2;
-    fractureSettings._arrSliceCount[1] = 1;
-    fractureSettings._arrSliceCount[2] = 1;
+    fractureSettings._sliceCounts[0] = 2;
+    fractureSettings._sliceCounts[1] = 1;
+    fractureSettings._sliceCounts[2] = 1;
     fractureSettings._sliceJitter      = 0.0f;
     const FractureAsset asset          = Util::fractureBox( fractureSettings );
 
     SW_REQUIRE_EQUAL( asset.getPieceCount(), 2u );
-    SW_EXPECT_NEAR( asset._graph._listNode[0]._volume, 4.0f, 1.0e-3f );
-    SW_EXPECT_NEAR( asset._graph._listNode[1]._volume, 4.0f, 1.0e-3f );
-    SW_REQUIRE_EQUAL( asset._graph._listLink.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( asset._graph._listLink[0]._area, 4.0f, 1.0e-3f );
+    SW_EXPECT_NEAR( asset._graph._nodes[0]._volume, 4.0f, 1.0e-3f );
+    SW_EXPECT_NEAR( asset._graph._nodes[1]._volume, 4.0f, 1.0e-3f );
+    SW_REQUIRE_EQUAL( asset._graph._linkList.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( asset._graph._linkList[0]._area, 4.0f, 1.0e-3f );
     SW_EXPECT_EQUAL( asset.countTriangles( FractureSurfaceSlot::Interior ) % 2, 0u ); // 두 조각이 같은 면을 하나씩 막는다
 }
 
@@ -283,7 +283,7 @@ SW_TEST_CASE( MeshFractureTest, ClusteredPiecesAreSmallerNearTheImpact )
     uint32  farCount   = 0;
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
-        const FractureNode& node  = asset._graph._listNode[piece];
+        const FractureNode& node  = asset._graph._nodes[piece];
         const bool          bNear = ( node._centroid - fractureSettings._impactPoint ).getLength() < 1.0f;
         ( bNear ? nearVolume : farVolume ) += node._volume;
         ( bNear ? nearCount : farCount ) += 1;
@@ -298,7 +298,7 @@ SW_TEST_CASE( MeshFractureTest, HierarchyKeepsPiecesPaired )
 {
     FractureSettings fractureSettings;
     fractureSettings._pieceCount     = 16;
-    fractureSettings._listLevelCount = { 2, 4 };
+    fractureSettings._levelCounts = { 2, 4 };
     const FractureAsset asset        = Util::fractureBox( fractureSettings );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
     SW_EXPECT_TRUE( asset._graph.getDepthCount() >= 2 );
@@ -306,10 +306,10 @@ SW_TEST_CASE( MeshFractureTest, HierarchyKeepsPiecesPaired )
     {
         float3        centroid{};
         const float32 volume = MeshFractureUtil::computeVolume( asset.getPieceVertices( piece ), centroid );
-        SW_EXPECT_NEAR( asset._graph._listNode[piece]._volume, volume, 1.0e-3f );
-        SW_EXPECT_NEAR( ( asset._graph._listNode[piece]._centroid - centroid ).getLength(), 0.0f, 1.0e-3f );
+        SW_EXPECT_NEAR( asset._graph._nodes[piece]._volume, volume, 1.0e-3f );
+        SW_EXPECT_NEAR( ( asset._graph._nodes[piece]._centroid - centroid ).getLength(), 0.0f, 1.0e-3f );
     }
-    SW_EXPECT_NEAR( asset._graph._listNode[asset._graph.getRootNode()]._volume, 8.0f, 1.0e-2f );
+    SW_EXPECT_NEAR( asset._graph._nodes[asset._graph.getRootNode()]._volume, 8.0f, 1.0e-2f );
 }
 
 // 껍질 점은 상한을 넘지 않고, 무게 중심 기준이다.
@@ -321,36 +321,36 @@ SW_TEST_CASE( MeshFractureTest, HullPointsStayWithinTheLimit )
     const FractureAsset asset      = Util::fractureBox( fractureSettings );
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
-        const vector_reference<const float3> listHull = asset.getPieceHull( piece );
-        SW_EXPECT_TRUE( listHull.size() <= 8 );
+        const vector_reference<const float3> hulls = asset.getPieceHull( piece );
+        SW_EXPECT_TRUE( hulls.size() <= 8 );
         float3 sum{};
-        for ( const float3& point : listHull )
+        for ( const float3& point : hulls )
         {
             sum += point;
             SW_EXPECT_TRUE( point.getLength() < 4.0f );
         }
-        SW_EXPECT_TRUE( sum.getLength() / static_cast<float32>( listHull.size() ) < 2.0f );
+        SW_EXPECT_TRUE( sum.getLength() / static_cast<float32>( hulls.size() ) < 2.0f );
     }
 }
 
 // 입력 오류는 이유를 돌려준다.
 SW_TEST_CASE( MeshFractureTest, BadInputExplainsItself )
 {
-    vector<MeshVertex> listVertex;
-    vector<uint32>     listIndex;
-    Util::makeBox( float3{}, listVertex, listIndex );
+    vector<MeshVertex> vertices;
+    vector<uint32>     indices;
+    Util::makeBox( float3{}, vertices, indices );
     const FractureSettings fractureSettings;
 
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{}, fractureSettings ).has_value() );
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{ 0, 1 }, fractureSettings ).has_value() );
-    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{ 0, 1, 9999 }, fractureSettings );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), vertices, vector<uint32>{}, fractureSettings ).has_value() );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), vertices, vector<uint32>{ 0, 1 }, fractureSettings ).has_value() );
+    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), vertices, vector<uint32>{ 0, 1, 9999 }, fractureSettings );
     SW_REQUIRE_FALSE( pastEnd.has_value() );
     SW_EXPECT_TRUE( pastEnd.error().message().find( "index" ) != string_view::npos );
 
-    vector<MeshVertex> listOpen;
-    vector<uint32>     listOpenIndex;
-    Util::makeBox( float3{}, listOpen, listOpenIndex, 1 );
-    const expected<FractureAsset> open = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listOpen, listOpenIndex, fractureSettings );
+    vector<MeshVertex> openList;
+    vector<uint32>     openIndices;
+    Util::makeBox( float3{}, openList, openIndices, 1 );
+    const expected<FractureAsset> open = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), openList, openIndices, fractureSettings );
     SW_REQUIRE_FALSE( open.has_value() );
     SW_EXPECT_TRUE( open.error().message().find( "not closed" ) != string_view::npos );
 }
@@ -358,23 +358,23 @@ SW_TEST_CASE( MeshFractureTest, BadInputExplainsItself )
 // 열린 모델은 대리 부피로 쪼갠다: 부피는 대리의 것이고, 겉면은 원래 메시의 조각이다(열린 곳은 열린 채다).
 SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
 {
-    vector<MeshVertex> listOpen;
-    vector<uint32>     listOpenIndex;
-    Util::makeBox( float3{}, listOpen, listOpenIndex, 1 );
+    vector<MeshVertex> openList;
+    vector<uint32>     openIndices;
+    Util::makeBox( float3{}, openList, openIndices, 1 );
 
     for ( const FractureVolume volume : { FractureVolume::Bounds, FractureVolume::Hull } )
     {
         FractureSettings fractureSettings;
         fractureSettings._volume                = volume;
         fractureSettings._pieceCount            = 6;
-        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listOpen, listOpenIndex, fractureSettings );
+        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), openList, openIndices, fractureSettings );
         SW_REQUIRE_TRUE( fractured.has_value() );
         const FractureAsset& asset = *fractured;
         SW_EXPECT_TRUE( asset.getPieceCount() > 1 );
         float32 total = 0.0f;
         for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
         {
-            total += asset._graph._listNode[piece]._volume;
+            total += asset._graph._nodes[piece]._volume;
         }
         SW_EXPECT_NEAR( total, 8.0f, 1.0e-2f );
         SW_EXPECT_TRUE( asset.countTriangles( FractureSurfaceSlot::Outer ) > 0 );
@@ -382,11 +382,11 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
     }
 
     // 평면 메시는 껍질이 없고 경계 상자도 두께가 0 이다 - 자르기 전에 이유를 돌려준다.
-    const vector<MeshVertex> listFlat{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ) };
-    const vector<uint32>     listFlatIndex{ 0, 1, 2 };
+    const vector<MeshVertex> flatList{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ) };
+    const vector<uint32>     flatIndices{ 0, 1, 2 };
     FractureSettings         fractureSettings;
     fractureSettings._volume           = FractureVolume::Hull;
-    const expected<FractureAsset> flat = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listFlat, listFlatIndex, fractureSettings );
+    const expected<FractureAsset> flat = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), flatList, flatIndices, fractureSettings );
     SW_REQUIRE_FALSE( flat.has_value() );
     SW_EXPECT_TRUE( flat.error().message().find( "no volume" ) != string_view::npos );
 }
@@ -396,7 +396,7 @@ SW_TEST_CASE( FractureAssetTest, BytesRoundTrip )
 {
     FractureSettings fractureSettings;
     fractureSettings._pieceCount     = 6;
-    fractureSettings._listLevelCount = { 2 };
+    fractureSettings._levelCounts = { 2 };
     const FractureAsset asset        = Util::fractureBox( fractureSettings );
 
     vector<uint8> bytes;
@@ -405,7 +405,7 @@ SW_TEST_CASE( FractureAssetTest, BytesRoundTrip )
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( read.getPieceCount(), asset.getPieceCount() );
     SW_EXPECT_EQUAL( read._seed, asset._seed );
-    SW_EXPECT_EQUAL( read._graph._listLink.size(), asset._graph._listLink.size() );
+    SW_EXPECT_EQUAL( read._graph._linkList.size(), asset._graph._linkList.size() );
     SW_EXPECT_EQUAL( read.countTriangles( FractureSurfaceSlot::Interior ), asset.countTriangles( FractureSurfaceSlot::Interior ) );
 
     vector<uint8> again;
@@ -417,8 +417,8 @@ SW_TEST_CASE( FractureAssetTest, RefusesBadMagic )
 {
     SW_EXPECT_LOG( "Format.HeadRefused" );
     FractureAsset asset;
-    const uint8   arrBytes[16] = {};
-    SW_EXPECT_FALSE( asset.readFromBytes( arrBytes, sizeof( arrBytes ) ) );
+    const uint8   rawBytes[16] = {};
+    SW_EXPECT_FALSE( asset.readFromBytes( rawBytes, sizeof( rawBytes ) ) );
     SW_EXPECT_FALSE( asset.readFromBytes( nullptr, 0 ) );
 }
 

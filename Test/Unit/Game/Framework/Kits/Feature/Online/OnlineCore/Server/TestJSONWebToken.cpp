@@ -74,11 +74,11 @@ namespace
     /** @brief 읽고 ID 토큰 규칙으로 확인합니다. 읽기부터 틀리면 비어 있습니다. */
     sw::optional<sw::JWTVerified> verifyIDToken( sw::INetSecurityProvider& provider, sw::string_view compact, const sw::NetPublicKey& publicKey )
     {
-        static const sw::vector<sw::string> s_listAudience{ kAudience };
+        static const sw::vector<sw::string> s_audiences{ kAudience };
         sw::UnverifiedJWT                   token;
         if ( token.parse( compact ) == false )
             return sw::nullopt;
-        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
+        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_audiences, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
     }
 } // namespace
 

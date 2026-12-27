@@ -32,7 +32,7 @@ namespace
 {
     struct ConcurrencyBenchInternal
     {
-        static constexpr int32 kArrThreadCount[] = { 1, 4, 16 };
+        static constexpr int32 kThreadCounts[] = { 1, 4, 16 };
         static constexpr int32 kTotalCount       = 1600000; ///< 스레드가 나눠 맡는 전체 횟수(스레드 수로 나누어떨어진다)
 
         /**
@@ -44,10 +44,10 @@ namespace
         {
             atomic<int32>       readyCount{ 0 };
             atomic<bool>        bStarted{ false };
-            vector<thread> listThread;
+            vector<thread> threads;
             for ( int32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
             {
-                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
+                threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
                 {
                     readyCount.fetch_add( 1 );
                     while ( bStarted.load( std::memory_order_acquire ) == false )
@@ -63,7 +63,7 @@ namespace
             }
             const Stopwatch watch;
             bStarted.store( true, std::memory_order_release );
-            for ( thread& worker : listThread )
+            for ( thread& worker : threads )
             {
                 worker.join();
             }
@@ -78,7 +78,7 @@ namespace
 SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ConcurrencyBenchInternal;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : Internal::kThreadCounts )
     {
         SpinLock    spinLock;
         int64       counter = 0;
@@ -101,7 +101,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._tags = "bench", ._disabledRe
 SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ConcurrencyBenchInternal;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : Internal::kThreadCounts )
     {
         LockFreeObjectPool<int32, 256> pool;
         atomic<int32>                  missCount{ 0 };
@@ -128,13 +128,13 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._tags = "bench", ._dis
 {
     using Internal                    = ConcurrencyBenchInternal;
     static constexpr int32 kLiveCount = 1024;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : Internal::kThreadCounts )
     {
         SlotHandleTable<int32> table;
-        vector<SlotHandle>     listLive;
+        vector<SlotHandle>     liveList;
         for ( int32 index = 0; index < kLiveCount; ++index )
         {
-            listLive.push_back( table.insert( 1 ) );
+            liveList.push_back( table.insert( 1 ) );
         }
         atomic<int64> foundSum{ 0 };
         const int64   findNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
@@ -142,7 +142,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._tags = "bench", ._dis
             int64 localSum = 0;
             for ( int32 index = 0; index < count; ++index )
             {
-                const int32* const pValue = table.find( listLive[static_cast<size_t>( index % kLiveCount )] );
+                const int32* const pValue = table.find( liveList[static_cast<size_t>( index % kLiveCount )] );
                 localSum += pValue != nullptr ? *pValue : 0;
             }
             foundSum.fetch_add( localSum );
@@ -170,10 +170,10 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._tags = "bench", ._dis
 SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                          = ConcurrencyBenchInternal;
-    static constexpr int32 kArrLineCount[] = { 1600, 160000 };
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    static constexpr int32 kLineCounts[] = { 1600, 160000 };
+    for ( const int32 threadCount : Internal::kThreadCounts )
     {
-        for ( const int32 lineCount : kArrLineCount )
+        for ( const int32 lineCount : kLineCounts )
         {
             ConsoleLogOutput::setMuted( true ); // 줄을 테스트 출력에 쏟지 않는다. 파일에는 쓴다
             AsyncLogBackend logger( test::makeScratchPath( "concurrency_bench.log" ) );
@@ -202,9 +202,9 @@ SW_TEST_CASE( ConcurrencyBenchTest, OverflowQueueBacklogCost, ._tags = "bench", 
 {
     using Queue                             = ConcurrentQueue<uint64, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
     static constexpr int32 kRingCount       = 1024;
-    static constexpr int32 kArrBacklog[]    = { 0, 1000, 100000 };
+    static constexpr int32 kBacklogs[]    = { 0, 1000, 100000 };
     static constexpr int32 kSteadyPairCount = 2000000;
-    for ( const int32 backlogCount : kArrBacklog )
+    for ( const int32 backlogCount : kBacklogs )
     {
         const unique_ptr<Queue> pQueue    = make_unique<Queue>();
         const int32             heldCount = backlogCount > 0 ? kRingCount + backlogCount : 0;

@@ -60,14 +60,14 @@ namespace sw
         /** @brief 열린 그림자 패스의 타일마다 가닥을 그립니다(@p bLocalShadow 면 점광 · 스폿 타일, 아니면 캐스케이드). */
         static void drawStrandHairShadows( FrameRecorder& recorder, FramePassContext& context, bool bLocalShadow )
         {
-            if ( recorder._state._listFrameStrandHair.empty() )
+            if ( recorder._state._frameStrandHairs.empty() )
                 return;
             const ViewShadowData& shadow    = recorder._pActiveView->_shadow;
-            const uint32          tileCount = bLocalShadow ? static_cast<uint32>( recorder._state._frameShadow._listLocalTile.size() )
+            const uint32          tileCount = bLocalShadow ? static_cast<uint32>( recorder._state._frameShadow._localTiles.size() )
                                                            : MathUtil::min( shadow._cascadeCount, static_cast<uint32>( shaderslot::kShadowCascadeMax ) );
             for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
             {
-                const ShadowTileDraw& tile = bLocalShadow ? recorder._state._frameShadow._listLocalTile[tileIndex] : shadow._arrCascadeTile[tileIndex];
+                const ShadowTileDraw& tile = bLocalShadow ? recorder._state._frameShadow._localTiles[tileIndex] : shadow._cascadeTiles[tileIndex];
                 recorder.beginShadowTile( context, tile );
                 if ( recorder.drawStrandHairDepth( context, 2.0f / static_cast<float32>( tile._cell._size ) ) )
                     recorder._state._strandHairRenderer.recordShadowDraw();

@@ -86,15 +86,15 @@ namespace sw::editor
                 return true;
             }
 
-            static DevCommandResult runExplorerDryRun( const vector<string>& listArgument )
+            static DevCommandResult runExplorerDryRun( const vector<string>& arguments )
             {
                 bool                        bDryRun       = false;
-                const bool                  bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
+                const bool                  bReadArgument = StringUtil::tryParseBool( arguments[0], bDryRun );
                 EditorAssetSubsystem* const pAssets       = editor::findSubsystem<EditorAssetSubsystem>();
                 if ( bReadArgument == false || pAssets == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pAssets->getExplorerRecord()._bDryRun = bDryRun;
-                return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
+                return DevCommandReply::okFormat( "explorer dry run %#", arguments[0] );
             }
 
             /**
@@ -111,13 +111,13 @@ namespace sw::editor
                 pNotifications->push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
             }
 
-            static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
+            static DevCommandResult runNotifyReveal( const vector<string>& arguments )
             {
                 EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
-                EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
-                desc._revealPath = listArgument[0];
+                EditorNotificationDesc desc{ "Reveal", arguments[0], NotificationKind::Success };
+                desc._revealPath = arguments[0];
                 pNotifications->push( desc );
                 return DevCommandReply::ok( "toast with Show in Explorer pushed" );
             }
@@ -166,35 +166,35 @@ namespace sw::editor
              * @return 읽지 못한 참조 파일이 있으면 false 입니다(`_failure` 에 이유).
              */
             [[nodiscard]] static bool prepareRewrites( const AssetReferenceFields& params, const EditorAssetIndex& index, EditorAssetMovePlan& inoutPlan,
-                                                       vector<PreparedRewrite>& outListRewrite )
+                                                       vector<PreparedRewrite>& outRewrites )
             {
-                vector<AssetReferenceRewriteRule> listRule;
-                for ( const EditorAssetMove& move : inoutPlan._listMove )
+                vector<AssetReferenceRewriteRule> ruleList;
+                for ( const EditorAssetMove& move : inoutPlan._moveList )
                 {
-                    const vector<AssetReferenceRewriteRule> listMoveRule = params.makeRewriteRules( move._oldID, move._newID, false );
-                    listRule.insert( listRule.end(), listMoveRule.begin(), listMoveRule.end() );
+                    const vector<AssetReferenceRewriteRule> moveRules = params.makeRewriteRules( move._oldID, move._newID, false );
+                    ruleList.insert( ruleList.end(), moveRules.begin(), moveRules.end() );
                 }
                 // 폴더를 옮기면 옮기는 수 · 참조 파일 수가 함께 는다 — 참조 파일마다 옮기기 목록을 훑지 않게 옛 id 로 찾는다.
-                unordered_map<string, size_t> mapMoveIndex;
-                mapMoveIndex.reserve( inoutPlan._listMove.size() );
-                for ( size_t moveIndex = 0; moveIndex < inoutPlan._listMove.size(); ++moveIndex )
+                unordered_map<string, size_t> moveIndexMap;
+                moveIndexMap.reserve( inoutPlan._moveList.size() );
+                for ( size_t moveIndex = 0; moveIndex < inoutPlan._moveList.size(); ++moveIndex )
                 {
-                    mapMoveIndex.emplace( inoutPlan._listMove[moveIndex]._oldID, moveIndex );
+                    moveIndexMap.emplace( inoutPlan._moveList[moveIndex]._oldID, moveIndex );
                 }
                 // 참조자 파일 목록(지금 id) — 파일 하나가 여러 원본을 적어도 한 번 고친다
-                vector<string>        listReferrerID;
-                unordered_set<string> uniqueReferrerID;
-                for ( const EditorAssetMove& move : inoutPlan._listMove )
+                vector<string>        referrerIDs;
+                unordered_set<string> referrerIDSet;
+                for ( const EditorAssetMove& move : inoutPlan._moveList )
                 {
-                    vector<EditorAssetReference> listReference;
-                    index.findReferrers( move._oldID, listReference );
-                    for ( const EditorAssetReference& reference : listReference )
+                    vector<EditorAssetReference> references;
+                    index.findReferrers( move._oldID, references );
+                    for ( const EditorAssetReference& reference : references )
                     {
-                        if ( reference._bByGUID == false && uniqueReferrerID.insert( reference._referrerPath ).second ) // GUID 로 적은 참조는 옮겨도 그대로 맞다 — 고칠 글이 없다
-                            listReferrerID.push_back( reference._referrerPath );
+                        if ( reference._bByGUID == false && referrerIDSet.insert( reference._referrerPath ).second ) // GUID 로 적은 참조는 옮겨도 그대로 맞다 — 고칠 글이 없다
+                            referrerIDs.push_back( reference._referrerPath );
                     }
                 }
-                for ( const string& referrerID : listReferrerID )
+                for ( const string& referrerID : referrerIDs )
                 {
                     if ( AssetRedirect::isTable( referrerID ) )
                         continue; // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
@@ -210,42 +210,42 @@ namespace sw::editor
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
-                    const auto itMove      = mapMoveIndex.find( referrerID );
-                    if ( itMove != mapMoveIndex.end() )
+                    const auto itMove      = moveIndexMap.find( referrerID );
+                    if ( itMove != moveIndexMap.end() )
                     {
-                        rewrite._referrerID  = inoutPlan._listMove[itMove->second]._newID;
-                        rewrite._referrerAbs = inoutPlan._listMove[itMove->second]._destinationAbs;
+                        rewrite._referrerID  = inoutPlan._moveList[itMove->second]._newID;
+                        rewrite._referrerAbs = inoutPlan._moveList[itMove->second]._destinationAbs;
                     }
                     else
                     {
                         rewrite._referrerID  = referrerID;
                         rewrite._referrerAbs = *referrerFile;
-                        VectorUtil::addUnique( inoutPlan._listOutsideDomain, getDomainOf( referrerID ) );
+                        VectorUtil::addUnique( inoutPlan._outsideDomains, getDomainOf( referrerID ) );
                     }
-                    if ( params.rewrite( rewrite._rewrittenText, AssetReferenceFields::getSyntaxOf( referrerID ), listRule ) == 0 )
+                    if ( params.rewrite( rewrite._rewrittenText, AssetReferenceFields::getSyntaxOf( referrerID ), ruleList ) == 0 )
                     {
                         // 역색인은 글에서 경로 모양을 찾고, 고치기는 경로 칸만 본다 — 칸 밖(주석)이거나 목록에 없는 칸이다. 고치지 못한 참조를 남기고 옮기지 않는다.
-                        inoutPlan._listUnfixedReferrer.push_back( referrerID );
+                        inoutPlan._unfixedReferrers.push_back( referrerID );
                         continue;
                     }
-                    inoutPlan._listReferrerID.push_back( referrerID );
-                    outListRewrite.push_back( std::move( rewrite ) );
+                    inoutPlan._referrerIDs.push_back( referrerID );
+                    outRewrites.push_back( std::move( rewrite ) );
                 }
-                return prepareConfigRewrites( params, listRule, inoutPlan, outListRewrite );
+                return prepareConfigRewrites( params, ruleList, inoutPlan, outRewrites );
             }
 
             /**
-             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸 · 에셋 id glob 패턴 칸과 CMake 파일의 경로 인자를 같은 규칙으로 고칠 글을 @p outListRewrite 끝에 더합니다.
+             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸 · 에셋 id glob 패턴 칸과 CMake 파일의 경로 인자를 같은 규칙으로 고칠 글을 @p outRewrites 끝에 더합니다.
              * @details 에셋 색인(역참조)은 Content 만 보므로 여기서 훑는다 — 산출물 자리를 옮긴 뒤 팩 패턴이 옛 자리를 가리킨 일이 있었다.
              *          `py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙이다.
              * @return 설정 폴더 · 파일을 읽지 못하면 false 입니다(`_failure` 에 이유).
              */
-            [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceRewriteRule>& listRule, EditorAssetMovePlan& inoutPlan,
-                                                             vector<PreparedRewrite>& outListRewrite )
+            [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceRewriteRule>& ruleList, EditorAssetMovePlan& inoutPlan,
+                                                             vector<PreparedRewrite>& outRewrites )
             {
-                const AbsolutePath&            projectRoot    = ProcessRoots::get()._project;
-                const optional<vector<string>> listConfigFile = params.collectConfigFiles( projectRoot );
-                if ( listConfigFile.has_value() == false )
+                const AbsolutePath&            projectRoot = ProcessRoots::get()._project;
+                const optional<vector<string>> configFiles = params.collectConfigFiles( projectRoot );
+                if ( configFiles.has_value() == false )
                 {
                     inoutPlan._failure = "could not list the config files";
                     return false;
@@ -265,27 +265,27 @@ namespace sw::editor
                     rewrite._rewrittenText = rewrite._originalText;
                     if ( rewriteText( rewrite._rewrittenText ) == 0 )
                         return true;
-                    inoutPlan._listReferrerID.push_back( projectFile );
+                    inoutPlan._referrerIDs.push_back( projectFile );
                     // 설정 · CMake 파일은 어느 콘텐츠 도메인에도 들지 않는다 — 미리보기의 바깥 참조 목록에 파일 경로 그대로 보여 무엇을 고치는지 알린다.
-                    VectorUtil::addUnique( inoutPlan._listOutsideDomain, projectFile );
-                    outListRewrite.push_back( std::move( rewrite ) );
+                    VectorUtil::addUnique( inoutPlan._outsideDomains, projectFile );
+                    outRewrites.push_back( std::move( rewrite ) );
                     return true;
                 };
-                for ( const string& configFile : *listConfigFile )
+                for ( const string& configFile : *configFiles )
                 {
                     const bool bRead = addRewrite( configFile, [&]( string& inoutText )
                     {
-                        const uint32 count = params.isConfigReferrer( configFile ) ? params.rewrite( inoutText, AssetReferenceSyntax::JSON, listRule ) : 0u;
-                        return count + params.rewriteConfigPatterns( configFile, inoutText, listRule );
+                        const uint32 count = params.isConfigReferrer( configFile ) ? params.rewrite( inoutText, AssetReferenceSyntax::JSON, ruleList ) : 0u;
+                        return count + params.rewriteConfigPatterns( configFile, inoutText, ruleList );
                     } );
                     if ( bRead == false )
                         return false;
                 }
-                // CMake 파일(`_listCMakeFile`)도 에셋 색인 밖이라 여기서 고친다 — 커밋 전 검사 · move-asset 이 보는 참조 파일과 같은 목록이다.
+                // CMake 파일(`_cMakeFiles`)도 에셋 색인 밖이라 여기서 고친다 — 커밋 전 검사 · move-asset 이 보는 참조 파일과 같은 목록이다.
                 for ( const string& cmakeFile : params.getCMakeFiles() )
                 {
                     if ( addRewrite( cmakeFile, [&]( string& inoutText )
-                    { return params.rewrite( inoutText, AssetReferenceSyntax::CMake, listRule ); } ) == false )
+                    { return params.rewrite( inoutText, AssetReferenceSyntax::CMake, ruleList ); } ) == false )
                         return false;
                 }
                 return true;
@@ -297,7 +297,7 @@ namespace sw::editor
                 if ( text.empty() )
                     return false;
                 string scratch = text;
-                for ( const EditorAssetMove& move : plan._listMove )
+                for ( const EditorAssetMove& move : plan._moveList )
                 {
                     const string&             oldID             = move._oldID;
                     const optional<AssetGUID> guid              = AssetIndex::resolveGUID( oldID );
@@ -311,40 +311,40 @@ namespace sw::editor
             /** @brief 옮긴 에셋의 옛 id 들 뒤에 새 id 들을 이은 목록입니다(색인이 다시 읽을 줄). */
             static vector<string> collectMovedIDs( const EditorAssetMovePlan& plan )
             {
-                vector<string> listID;
-                listID.reserve( plan._listMove.size() * 2 );
-                for ( const EditorAssetMove& move : plan._listMove )
+                vector<string> ids;
+                ids.reserve( plan._moveList.size() * 2 );
+                for ( const EditorAssetMove& move : plan._moveList )
                 {
-                    listID.push_back( move._oldID );
+                    ids.push_back( move._oldID );
                 }
-                for ( const EditorAssetMove& move : plan._listMove )
+                for ( const EditorAssetMove& move : plan._moveList )
                 {
-                    listID.push_back( move._newID );
+                    ids.push_back( move._newID );
                 }
-                return listID;
+                return ids;
             }
 
             /**
-             * @brief 옮기는 모델 원본마다 그 모델이 꺼낸 이미지의 옮기기(`ModelImporter::collectImageMoves`)를 @p inoutListMove 끝에 더합니다. 이미 목록에 있는 파일은 더하지 않는다.
+             * @brief 옮기는 모델 원본마다 그 모델이 꺼낸 이미지의 옮기기(`ModelImporter::collectImageMoves`)를 @p inoutMoves 끝에 더합니다. 이미 목록에 있는 파일은 더하지 않는다.
              * @return 이미지 폴더를 훑지 못하면 false 입니다.
              */
-            [[nodiscard]] static bool appendModelImageMoves( vector<EditorAssetMove>& inoutListMove )
+            [[nodiscard]] static bool appendModelImageMoves( vector<EditorAssetMove>& inoutMoves )
             {
-                vector<pair<AbsolutePath, AbsolutePath>> listImage;
-                unordered_set<string>                    uniqueSource;
-                for ( const EditorAssetMove& move : inoutListMove )
+                vector<pair<AbsolutePath, AbsolutePath>> images;
+                unordered_set<string>                    sourceSet;
+                for ( const EditorAssetMove& move : inoutMoves )
                 {
-                    uniqueSource.insert( move._sourceAbs.str() );
-                    if ( ModelImporter::collectImageMoves( move._sourceAbs, move._destinationAbs, listImage ) == false )
+                    sourceSet.insert( move._sourceAbs.str() );
+                    if ( ModelImporter::collectImageMoves( move._sourceAbs, move._destinationAbs, images ) == false )
                         return false;
                 }
-                for ( const pair<AbsolutePath, AbsolutePath>& image : listImage )
+                for ( const pair<AbsolutePath, AbsolutePath>& image : images )
                 {
-                    if ( uniqueSource.insert( image.first.str() ).second == false )
+                    if ( sourceSet.insert( image.first.str() ).second == false )
                         continue;
                     EditorAssetMove move{ image.first, image.second };
                     move._bRenewGUID = AssetMeta::isSidecarPath( image.first.str() ) ? SW_TRUE : SW_FALSE;
-                    inoutListMove.push_back( std::move( move ) );
+                    inoutMoves.push_back( std::move( move ) );
                 }
                 return true;
             }
@@ -353,35 +353,35 @@ namespace sw::editor
              * @brief 옮기기 목록에 원본 곁 `.meta` 의 옮기기를 더한 목록입니다 — 정체성은 원본과 함께 간다(유니티가 .meta 를 함께 옮기는 것과 같다).
              * @details 폴더 옮기기(`collectFolderMoves`)는 안의 `.meta` 를 이미 들고 있으므로 겹치지 않게 더하지 않는다.
              */
-            static vector<EditorAssetMove> appendSidecarMoves( const vector<EditorAssetMove>& listMove )
+            static vector<EditorAssetMove> appendSidecarMoves( const vector<EditorAssetMove>& moves )
             {
-                vector<EditorAssetMove> listResult = listMove;
+                vector<EditorAssetMove> results = moves;
                 // 옮기기마다 목록을 훑지 않는다(폴더를 옮기면 옮기는 파일 수의 제곱) — 곁 파일 경로는 원본 경로에 접미를 붙인 것이라 구분자만 맞추면 같은 글이다.
-                unordered_set<string> uniqueSource;
-                for ( const EditorAssetMove& move : listMove )
+                unordered_set<string> sourceSet;
+                for ( const EditorAssetMove& move : moves )
                 {
-                    uniqueSource.insert( move._sourceAbs.str() );
+                    sourceSet.insert( move._sourceAbs.str() );
                 }
-                for ( const EditorAssetMove& move : listMove )
+                for ( const EditorAssetMove& move : moves )
                 {
                     const AbsolutePath sidecar = AssetMeta::makePath( move._sourceAbs );
                     if ( AssetMeta::isSidecarPath( move._sourceAbs.str() ) || FileUtil::isRegularFile( sidecar ) == false )
                         continue;
-                    if ( uniqueSource.count( sidecar.str() ) == 0 )
-                        listResult.push_back( EditorAssetMove{ sidecar, AssetMeta::makePath( move._destinationAbs ) } );
+                    if ( sourceSet.count( sidecar.str() ) == 0 )
+                        results.push_back( EditorAssetMove{ sidecar, AssetMeta::makePath( move._destinationAbs ) } );
                 }
-                return listResult;
+                return results;
             }
 
             /**
-             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
+             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutRewrites 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
              * @return `.meta` 를 읽지 못하면 false 입니다(`_failure` 에 이유 — 아무것도 옮기지 않는다).
              */
-            [[nodiscard]] static bool prepareSidecarRewrites( EditorAssetMovePlan& inoutPlan, vector<PreparedRewrite>& inoutListRewrite )
+            [[nodiscard]] static bool prepareSidecarRewrites( EditorAssetMovePlan& inoutPlan, vector<PreparedRewrite>& inoutRewrites )
             {
-                for ( size_t moveIndex = 0; moveIndex < inoutPlan._listMove.size(); ++moveIndex )
+                for ( size_t moveIndex = 0; moveIndex < inoutPlan._moveList.size(); ++moveIndex )
                 {
-                    const EditorAssetMove& move = inoutPlan._listMove[moveIndex];
+                    const EditorAssetMove& move = inoutPlan._moveList[moveIndex];
                     if ( AssetMeta::isSidecarPath( move._sourceAbs.str() ) == false )
                         continue;
                     PreparedRewrite     rewrite{};
@@ -403,7 +403,7 @@ namespace sw::editor
                         continue;
                     rewrite._referrerID  = move._newID;
                     rewrite._referrerAbs = move._destinationAbs;
-                    inoutListRewrite.push_back( std::move( rewrite ) );
+                    inoutRewrites.push_back( std::move( rewrite ) );
                 }
                 return true;
             }
@@ -482,9 +482,9 @@ namespace sw::editor
                 const string deletedID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( deletedID.empty() )
                     return false; // 콘텐츠 트리 밖 파일은 문서로 열 수 없다
-                vector<EditorOpenDocument> listOpen;
-                EditorAssetFileCommands::collectOpenDocuments( listOpen );
-                const optional<string> openDocument = EditorAssetFileCommands::findOpenDocumentAtOrUnder( deletedID, listOpen );
+                vector<EditorOpenDocument> openList;
+                EditorAssetFileCommands::collectOpenDocuments( openList );
+                const optional<string> openDocument = EditorAssetFileCommands::findOpenDocumentAtOrUnder( deletedID, openList );
                 if ( openDocument.has_value() == false )
                     return false;
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
@@ -638,10 +638,10 @@ namespace sw::editor
         return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
     }
 
-    bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
+    bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& moves, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
     {
         outPlan = EditorAssetMovePlan{};
-        if ( listMove.empty() )
+        if ( moves.empty() )
         {
             outPlan._failure = "nothing to move";
             return false;
@@ -664,16 +664,16 @@ namespace sw::editor
         }
         const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
         // 옮기기마다 계획한 id 목록을 훑지 않는다(폴더를 옮기면 옮기는 에셋 수의 제곱). 계획 목록의 순서는 그대로다.
-        unordered_set<string>   uniqueOldID;
-        unordered_set<string>   uniqueNewID;
-        vector<EditorAssetMove> listWithImage = listMove;
-        if ( EditorAssetFileCommandsInternal::appendModelImageMoves( listWithImage ) == false )
+        unordered_set<string>   oldIDSet;
+        unordered_set<string>   newIDSet;
+        vector<EditorAssetMove> withImageList = moves;
+        if ( EditorAssetFileCommandsInternal::appendModelImageMoves( withImageList ) == false )
         {
             outPlan._failure = "could not list the images extracted from a moved model";
             return false;
         }
-        const vector<EditorAssetMove> listExpanded = EditorAssetFileCommandsInternal::appendSidecarMoves( listWithImage );
-        for ( const EditorAssetMove& move : listExpanded )
+        const vector<EditorAssetMove> expandedList = EditorAssetFileCommandsInternal::appendSidecarMoves( withImageList );
+        for ( const EditorAssetMove& move : expandedList )
         {
             EditorAssetMove normalized{ move };
             const string    oldID          = assetPaths.toAssetID( normalized._sourceAbs );
@@ -689,12 +689,12 @@ namespace sw::editor
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathUtil::getFileNamePart( normalized._destinationAbs.str() ) );
                 return false;
             }
-            if ( FileUtil::exists( normalized._destinationAbs ) || uniqueOldID.insert( oldID ).second == false )
+            if ( FileUtil::exists( normalized._destinationAbs ) || oldIDSet.insert( oldID ).second == false )
             {
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' already exists or is moved twice - nothing was moved", newID );
                 return false;
             }
-            if ( uniqueNewID.insert( newID ).second == false )
+            if ( newIDSet.insert( newID ).second == false )
             {
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "two assets would move to '%#' - nothing was moved", newID );
                 return false;
@@ -703,7 +703,7 @@ namespace sw::editor
             normalized._newID = newID;
             if ( AssetMeta::isSidecarPath( oldID ) == false )
                 ++outPlan._assetCount;
-            outPlan._listMove.push_back( std::move( normalized ) );
+            outPlan._moveList.push_back( std::move( normalized ) );
         }
         // 고치는 규칙은 커밋 전 검사 · move-asset · 참조 검사와 같은 칸 목록이다 — 글을 찾아 바꾸지 않고 경로 칸의 값만 바꾼다. 목록이 없으면 옮기지 않는다(고치지 못한 참조를 남기지 않게).
         AssetReferenceFields params;
@@ -712,30 +712,30 @@ namespace sw::editor
             EditorAssetFileCommandsInternal::setFailure( outPlan, "could not read %#", AssetReferenceFields::kConfigFile );
             return false;
         }
-        vector<EditorAssetFileCommandsInternal::PreparedRewrite> listRewrite;
-        if ( EditorAssetFileCommandsInternal::prepareRewrites( params, index, outPlan, listRewrite ) == false )
+        vector<EditorAssetFileCommandsInternal::PreparedRewrite> rewrites;
+        if ( EditorAssetFileCommandsInternal::prepareRewrites( params, index, outPlan, rewrites ) == false )
             return false;
-        if ( outPlan._listUnfixedReferrer.empty() == false )
+        if ( outPlan._unfixedReferrers.empty() == false )
         {
             EditorAssetFileCommandsInternal::setFailure( outPlan, "%# file(s) name a moved asset outside a path field of %# (first: '%#') - fix them or declare the field as an AssetPath PROPERTY, nothing was moved",
-                                                         outPlan._listUnfixedReferrer.size(), AssetReferenceFields::kGeneratedFile, outPlan._listUnfixedReferrer.front() );
+                                                         outPlan._unfixedReferrers.size(), AssetReferenceFields::kGeneratedFile, outPlan._unfixedReferrers.front() );
             return false;
         }
         // 옮기는 파일과 고칠 참조 파일이 읽기 전용(잠그지 않음)이면 옮기지 않는다 — 저장 · 삭제와 같은 확인이다. 옮기는 참조자의 새 자리는 아직 없고 그 원본을 옮기는 쪽에서 본다.
-        for ( const EditorAssetMove& move : outPlan._listMove )
+        for ( const EditorAssetMove& move : outPlan._moveList )
         {
             if ( EditorAssetFileCommandsInternal::rejectReadOnly( move._sourceAbs, outPlan ) )
                 return false;
         }
-        for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : listRewrite )
+        for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : rewrites )
         {
             if ( EditorAssetFileCommandsInternal::rejectReadOnly( rewrite._referrerAbs, outPlan ) )
                 return false;
         }
         // 미저장 참조 문서는 옛 id 를 들고 있다 — 고친 디스크 글을 다음 저장이 덮지 않게 먼저 저장을 요구한다(감사 P0-4).
-        vector<EditorOpenDocument> listOpen;
-        collectOpenDocuments( listOpen );
-        const optional<string> dirtyReferrer = findDirtyReferrerDocument( outPlan, listOpen );
+        vector<EditorOpenDocument> openList;
+        collectOpenDocuments( openList );
+        const optional<string> dirtyReferrer = findDirtyReferrerDocument( outPlan, openList );
         if ( dirtyReferrer.has_value() )
         {
             EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' has unsaved edits and names a moved asset - save it first, nothing was moved", *dirtyReferrer );
@@ -756,12 +756,12 @@ namespace sw::editor
         outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneUnsaved(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
     }
 
-    optional<string> EditorAssetFileCommands::findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen )
+    optional<string> EditorAssetFileCommands::findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& openList )
     {
-        for ( const EditorOpenDocument& document : listOpen )
+        for ( const EditorOpenDocument& document : openList )
         {
-            const bool bReferrer    = VectorUtil::contains( plan._listReferrerID, document._assetID ) || VectorUtil::contains( plan._listUnfixedReferrer, document._assetID );
-            const bool bStaysBehind = document._bFollowsMove == false && VectorUtil::containsBy<&EditorAssetMove::_oldID>( plan._listMove, document._assetID );
+            const bool bReferrer    = VectorUtil::contains( plan._referrerIDs, document._assetID ) || VectorUtil::contains( plan._unfixedReferrers, document._assetID );
+            const bool bStaysBehind = document._bFollowsMove == false && VectorUtil::containsBy<&EditorAssetMove::_oldID>( plan._moveList, document._assetID );
             const bool bBlocksMove  = document._bDirty && ( bReferrer || bStaysBehind || EditorAssetFileCommandsInternal::hasMovedReference( document._unsavedText, plan ) );
             if ( bBlocksMove )
                 return document._assetID;
@@ -769,10 +769,10 @@ namespace sw::editor
         return nullopt;
     }
 
-    optional<string> EditorAssetFileCommands::findOpenDocumentAtOrUnder( string_view deletedID, const vector<EditorOpenDocument>& listOpen )
+    optional<string> EditorAssetFileCommands::findOpenDocumentAtOrUnder( string_view deletedID, const vector<EditorOpenDocument>& openList )
     {
         SW_ASSERT( deletedID.empty() == false );
-        for ( const EditorOpenDocument& document : listOpen )
+        for ( const EditorOpenDocument& document : openList )
         {
             const string_view documentID = document._assetID;
             // 같은 id 이거나 지우는 폴더 아래(`<폴더 id>/…`)다 — `a/b` 가 `a/bc` 를 덮지 않게 경계의 `/` 를 본다.
@@ -783,10 +783,10 @@ namespace sw::editor
         return nullopt;
     }
 
-    bool EditorAssetFileCommands::applyAssetMoves( const vector<EditorAssetMove>& listMove, EditorAssetIndex& inoutIndex, EditorAssetMovePlan& outPlan )
+    bool EditorAssetFileCommands::applyAssetMoves( const vector<EditorAssetMove>& moves, EditorAssetIndex& inoutIndex, EditorAssetMovePlan& outPlan )
     {
         // 계획을 다시 세운다 — 미리보기와 적용 사이(확인 대화상자)에 파일이 바뀌었을 수 있다. 쓸 글은 모두 미리 만들고 나서 디스크를 바꾼다.
-        if ( planAssetMoves( listMove, inoutIndex, outPlan ) == false )
+        if ( planAssetMoves( moves, inoutIndex, outPlan ) == false )
         {
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.NothingMoved", "Nothing was moved - %#", outPlan._failure );
             return false;
@@ -795,18 +795,18 @@ namespace sw::editor
         if ( params.load( ProcessRoots::get()._project ) == false )
             return false;
         EditorAssetMovePlan                                      rewritePlan = outPlan;
-        vector<EditorAssetFileCommandsInternal::PreparedRewrite> listRewrite;
-        rewritePlan._listReferrerID.clear();
-        rewritePlan._listOutsideDomain.clear();
-        if ( EditorAssetFileCommandsInternal::prepareRewrites( params, inoutIndex, rewritePlan, listRewrite ) == false || rewritePlan._listUnfixedReferrer.empty() == false )
+        vector<EditorAssetFileCommandsInternal::PreparedRewrite> rewrites;
+        rewritePlan._referrerIDs.clear();
+        rewritePlan._outsideDomains.clear();
+        if ( EditorAssetFileCommandsInternal::prepareRewrites( params, inoutIndex, rewritePlan, rewrites ) == false || rewritePlan._unfixedReferrers.empty() == false )
         {
             outPlan._failure = rewritePlan._failure.empty() ? string( "a referencing file changed while moving" ) : rewritePlan._failure;
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.NothingMoved", "Nothing was moved - %#", outPlan._failure );
             return false;
         }
         // 원본 곁 `.meta` 도 같은 트랜잭션으로 쓴다(참조 글 뒤에 붙인다 — 고친 참조 파일 수에는 세지 않는다).
-        const size_t referrerRewriteCount = listRewrite.size();
-        if ( EditorAssetFileCommandsInternal::prepareSidecarRewrites( outPlan, listRewrite ) == false )
+        const size_t referrerRewriteCount = rewrites.size();
+        if ( EditorAssetFileCommandsInternal::prepareSidecarRewrites( outPlan, rewrites ) == false )
         {
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.NothingMoved", "Nothing was moved - %#", outPlan._failure );
             return false;
@@ -821,9 +821,9 @@ namespace sw::editor
             outPlan._failure = "could not start the file journal";
 
         // ① 파일을 옮긴다.
-        for ( size_t movedCount = 0; bFailed == false && movedCount < outPlan._listMove.size(); ++movedCount )
+        for ( size_t movedCount = 0; bFailed == false && movedCount < outPlan._moveList.size(); ++movedCount )
         {
-            const EditorAssetMove& move = outPlan._listMove[movedCount];
+            const EditorAssetMove& move = outPlan._moveList[movedCount];
             if ( transaction.move( move._sourceAbs, move._destinationAbs ) )
                 continue;
             bFailed = true;
@@ -831,9 +831,9 @@ namespace sw::editor
         }
 
         // ② 참조 파일을 쓴다.
-        for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
+        for ( size_t writtenCount = 0; bFailed == false && writtenCount < rewrites.size(); ++writtenCount )
         {
-            const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
+            const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = rewrites[writtenCount];
             writer.captureLoaded( rewrite._referrerAbs, rewrite._originalHash );
             if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]
             { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
@@ -860,15 +860,15 @@ namespace sw::editor
         }
 
         // 옮긴 파일(옛 id 빠짐 · 새 id 생김)과 글을 고친 참조자만 다시 읽는다 — 다른 파일은 그대로다(색인이 대상의 있음을 물을 때 본다).
-        vector<string> listChanged = EditorAssetFileCommandsInternal::collectMovedIDs( outPlan );
-        for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : listRewrite )
+        vector<string> changedList = EditorAssetFileCommandsInternal::collectMovedIDs( outPlan );
+        for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : rewrites )
         {
             if ( rewrite._bConfig == false ) // 설정 파일은 에셋 색인의 줄이 아니다(설정 감시가 다시 읽는다)
-                listChanged.push_back( rewrite._referrerID );
+                changedList.push_back( rewrite._referrerID );
         }
-        inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
+        inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), changedList );
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
-        for ( const EditorAssetMove& move : outPlan._listMove )
+        for ( const EditorAssetMove& move : outPlan._moveList )
         {
             (void)AssetIndex::move( move._oldID, move._newID );
         }
@@ -878,27 +878,27 @@ namespace sw::editor
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.
             EditorAssetMoveEvent event{};
-            event._listMove.reserve( outPlan._listMove.size() );
-            for ( const EditorAssetMove& move : outPlan._listMove )
+            event._moveList.reserve( outPlan._moveList.size() );
+            for ( const EditorAssetMove& move : outPlan._moveList )
             {
-                event._listMove.push_back( EditorAssetIDMove{ move._oldID, move._newID } );
+                event._moveList.push_back( EditorAssetIDMove{ move._oldID, move._newID } );
             }
-            event._listRewrittenID.reserve( referrerRewriteCount );
+            event._rewrittenIDs.reserve( referrerRewriteCount );
             for ( size_t index = 0; index < referrerRewriteCount; ++index )
             {
-                if ( listRewrite[index]._bConfig == false )
-                    event._listRewrittenID.push_back( listRewrite[index]._referrerID );
+                if ( rewrites[index]._bConfig == false )
+                    event._rewrittenIDs.push_back( rewrites[index]._referrerID );
             }
             pWorkspace->notifyAssetsMoved( event );
         }
         if ( outPlan._assetCount == 1 )
         {
-            SW_LOG_INFO_ID( "Asset.Moved", "Moved '%#' to '%#' and fixed %# referencing file(s)", outPlan._listMove.front()._oldID, outPlan._listMove.front()._newID, outPlan._fixedFileCount );
+            SW_LOG_INFO_ID( "Asset.Moved", "Moved '%#' to '%#' and fixed %# referencing file(s)", outPlan._moveList.front()._oldID, outPlan._moveList.front()._newID, outPlan._fixedFileCount );
         }
         else
         {
-            SW_LOG_INFO_ID( "Asset.MovedSet", "Moved %# asset(s) (first '%#' to '%#') and fixed %# referencing file(s)", outPlan._assetCount, outPlan._listMove.front()._oldID,
-                            outPlan._listMove.front()._newID, outPlan._fixedFileCount );
+            SW_LOG_INFO_ID( "Asset.MovedSet", "Moved %# asset(s) (first '%#' to '%#') and fixed %# referencing file(s)", outPlan._assetCount, outPlan._moveList.front()._oldID,
+                            outPlan._moveList.front()._newID, outPlan._fixedFileCount );
         }
         return true;
     }
@@ -914,17 +914,17 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( source, "", listFile, ScanDepth::Recursive ) == false )
+        vector<AbsolutePath> files;
+        if ( FileUtil::collectFiles( source, "", files, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the folder", source.str() } );
-        vector<EditorAssetMove> listMove;
-        for ( const AbsolutePath& fileAbs : listFile )
+        vector<EditorAssetMove> moves;
+        for ( const AbsolutePath& fileAbs : files )
         {
-            listMove.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
+            moves.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
         }
-        if ( listMove.empty() )
+        if ( moves.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
-        return listMove;
+        return moves;
     }
 
     bool EditorAssetFileCommands::moveAsset( const AbsolutePath& sourceAbs, const AbsolutePath& destinationAbs, EditorAssetIndex& inoutIndex, uint32& outFixedFileCount )
@@ -949,10 +949,10 @@ namespace sw::editor
         {
             // 에셋과 곁의 정체성 서술(.meta)을 한 번에 보낸다. 휴지통에서 되살리면 둘이 함께 온다.
             const AbsolutePath   metaPath = AssetMeta::makePath( absolutePath );
-            vector<AbsolutePath> listPath{ absolutePath };
+            vector<AbsolutePath> paths{ absolutePath };
             if ( FileUtil::isRegularFile( metaPath ) )
-                listPath.push_back( metaPath );
-            if ( FileUtil::moveToRecycleBin( listPath ).has_value() )
+                paths.push_back( metaPath );
+            if ( FileUtil::moveToRecycleBin( paths ).has_value() )
             {
                 SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ) );
                 return true;
@@ -1003,7 +1003,7 @@ namespace sw::editor
         return *diskPath;
     }
 
-    uint32 EditorAssetFileCommands::importFiles( const AbsolutePath& destinationFolderAbs, const vector<AbsolutePath>& listSourcePath )
+    uint32 EditorAssetFileCommands::importFiles( const AbsolutePath& destinationFolderAbs, const vector<AbsolutePath>& sourcePaths )
     {
         if ( destinationFolderAbs.empty() )
         {
@@ -1012,7 +1012,7 @@ namespace sw::editor
         }
 
         uint32 copied{ 0 };
-        for ( const AbsolutePath& sourcePath : listSourcePath )
+        for ( const AbsolutePath& sourcePath : sourcePaths )
         {
             if ( FileUtil::exists( sourcePath ) == false )
             {

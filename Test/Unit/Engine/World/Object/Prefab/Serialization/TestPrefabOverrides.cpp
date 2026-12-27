@@ -20,24 +20,24 @@ namespace
     struct PrefabOverridesTestUtil
     {
         static constexpr const utf8* kBase = R"(<GameObject _schemaVersion="0" _name="Base" _bActive="true" _tag="a">
-            <_listComponent>
+            <_components>
                 <MeshComponent _componentName="Body" _mesh="body.mesh" _scale="1"/>
                 <MeshComponent _componentName="Body" _mesh="second.mesh" _scale="1"/>
                 <LightComponent _intensity="1"><Color r="1"/></LightComponent>
-            </_listComponent>
+            </_components>
             <Extra value="1"/>
         </GameObject>)";
 
         /** @brief `kBase` 의 @p index 번째 컴포넌트 키입니다 — id 를 적지 않은 컴포넌트는 이름과 순번에서 정한다(`ComponentStableKey::resolveLocalIDs`). */
         static string keyOfBase( size_t index )
         {
-            vector<ComponentLocalIDSlot> listSlot{
+            vector<ComponentLocalIDSlot> slots{
                 {          "Body", 0, 0},
                 {          "Body", 0, 0},
                 {"LightComponent", 0, 0}
             };
-            ComponentStableKey::resolveLocalIDs( listSlot );
-            return ComponentStableKey::formatKey( listSlot[index]._resolved );
+            ComponentStableKey::resolveLocalIDs( slots );
+            return ComponentStableKey::formatKey( slots[index]._resolved );
         }
 
         static string makeOverrides( string_view instance, string_view base )
@@ -50,7 +50,7 @@ namespace
         /** @brief 만든 상태를 읽어 @p index 번째 컴포넌트를 찾습니다. */
         static XMLNode findComponent( const XMLDocument& doc, uint32 index )
         {
-            XMLNode child = doc.getRoot().findChild( "_listComponent" ).findChild();
+            XMLNode child = doc.getRoot().findChild( "_components" ).findChild();
             for ( uint32 skip = 0; skip < index && child.isValid(); ++skip )
             {
                 child = child.findNextSibling();
@@ -68,7 +68,7 @@ namespace
 
         static uint32 countComponents( const XMLDocument& doc )
         {
-            return doc.getRoot().findChild( "_listComponent" ).children().count();
+            return doc.getRoot().findChild( "_components" ).children().count();
         }
     };
     using Util = PrefabOverridesTestUtil;
@@ -158,10 +158,10 @@ SW_TEST_CASE( PrefabOverridesTest, ChangedChildElementReplacesOnlyItself )
 SW_TEST_CASE( PrefabOverridesTest, RemovedComponentStaysRemoved )
 {
     const string instance = R"(<GameObject _schemaVersion="0" _name="Base" _bActive="true" _tag="a">
-        <_listComponent>
+        <_components>
             <MeshComponent _componentName="Body" _mesh="body.mesh" _scale="1"/>
             <MeshComponent _componentName="Body" _mesh="second.mesh" _scale="1"/>
-        </_listComponent>
+        </_components>
         <Extra value="1"/>
     </GameObject>)";
     XMLDocument  doc;
@@ -174,13 +174,13 @@ SW_TEST_CASE( PrefabOverridesTest, RemovedComponentStaysRemoved )
 SW_TEST_CASE( PrefabOverridesTest, AddedComponentKeepsItsPlace )
 {
     const string instance = R"(<GameObject _schemaVersion="0" _name="Base" _bActive="true" _tag="a">
-        <_listComponent>
+        <_components>
             <AudioComponent _componentName="First"/>
             <MeshComponent _componentName="Body" _mesh="body.mesh" _scale="1"/>
             <AudioComponent _componentName="Middle"/>
             <MeshComponent _componentName="Body" _mesh="second.mesh" _scale="1"/>
             <LightComponent _intensity="1"><Color r="1"/></LightComponent>
-        </_listComponent>
+        </_components>
         <Extra value="1"/>
     </GameObject>)";
     XMLDocument  doc;
@@ -257,21 +257,21 @@ SW_TEST_CASE( PrefabOverridesTest, PartOverridesRoundTrip )
     } ) );
     SW_EXPECT_TRUE( overrides.find( "#0000000000000002" ) != string::npos ); // 있던 것은 그대로다
 
-    vector<PrefabPartOverride> listPart;
-    SW_REQUIRE_TRUE( PrefabOverrides::collectPartOverrides( overrides, listPart ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPart.size() );
-    SW_EXPECT_TRUE( listPart[0]._partPath == "Arm/Hand" );
-    SW_EXPECT_TRUE( listPart[0]._overrideXML.find( "#0000000000000001" ) != string::npos );
+    vector<PrefabPartOverride> parts;
+    SW_REQUIRE_TRUE( PrefabOverrides::collectPartOverrides( overrides, parts ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, parts.size() );
+    SW_EXPECT_TRUE( parts[0]._partPath == "Arm/Hand" );
+    SW_EXPECT_TRUE( parts[0]._overrideXML.find( "#0000000000000001" ) != string::npos );
 
     string fromEmpty;
     SW_REQUIRE_TRUE( PrefabOverrides::appendPartOverrides( fromEmpty, {
                                                                           PrefabPartOverride{ "Leg", "<PrefabOverrides/>" }
     } ) );
-    SW_REQUIRE_TRUE( PrefabOverrides::collectPartOverrides( fromEmpty, listPart ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listPart.size() );
+    SW_REQUIRE_TRUE( PrefabOverrides::collectPartOverrides( fromEmpty, parts ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, parts.size() );
     SW_EXPECT_TRUE( PrefabOverrides::appendPartOverrides( fromEmpty, {} ) );
-    SW_EXPECT_TRUE( PrefabOverrides::collectPartOverrides( "", listPart ) );
-    SW_EXPECT_TRUE( listPart.empty() );
+    SW_EXPECT_TRUE( PrefabOverrides::collectPartOverrides( "", parts ) );
+    SW_EXPECT_TRUE( parts.empty() );
 }
 
 SW_TEST_CASE( PrefabOverridesTest, BrokenPartOverridesAreRefused )
@@ -285,9 +285,9 @@ SW_TEST_CASE( PrefabOverridesTest, BrokenPartOverridesAreRefused )
     } ) );
 
     SW_EXPECT_LOG( "PrefabOverrides.NestedPartOverrideNo" );
-    vector<PrefabPartOverride> listPart;
-    SW_EXPECT_FALSE( PrefabOverrides::collectPartOverrides( R"(<PrefabOverrides><Part path="Leg"/></PrefabOverrides>)", listPart ) );
-    SW_EXPECT_TRUE( listPart.empty() );
+    vector<PrefabPartOverride> parts;
+    SW_EXPECT_FALSE( PrefabOverrides::collectPartOverrides( R"(<PrefabOverrides><Part path="Leg"/></PrefabOverrides>)", parts ) );
+    SW_EXPECT_TRUE( parts.empty() );
 }
 
 // ---------------------------------------------------------------------- 고정 지역 id(감사 A-2)
@@ -299,25 +299,25 @@ SW_TEST_CASE( PrefabOverridesTest, BrokenPartOverridesAreRefused )
 SW_TEST_CASE( PrefabOverridesTest, OverrideFollowsComponentWhenAnEarlierSiblingIsRemoved )
 {
     const string base      = R"(<GameObject _schemaVersion="0" _name="Base">
-        <_listComponent>
+        <_components>
             <MeshComponent _componentName="Body" _localID="11" _mesh="body.mesh"/>
             <MeshComponent _componentName="Body" _localID="22" _mesh="second.mesh"/>
-        </_listComponent>
+        </_components>
     </GameObject>)";
     const string instance  = R"(<GameObject _schemaVersion="0" _name="Base">
-        <_listComponent>
+        <_components>
             <MeshComponent _componentName="Body" _localID="11" _mesh="body.mesh"/>
             <MeshComponent _componentName="Body" _localID="22" _mesh="changed.mesh"/>
-        </_listComponent>
+        </_components>
     </GameObject>)";
     const string overrides = Util::makeOverrides( instance, base );
     SW_REQUIRE_TRUE( overrides.find( "changed.mesh" ) != string::npos );
 
     // 프리팹에서 앞의 Body 를 지웠다 — 덮어쓰기는 id 22 를 따라간다.
     const string editedBase = R"(<GameObject _schemaVersion="0" _name="Base">
-        <_listComponent>
+        <_components>
             <MeshComponent _componentName="Body" _localID="22" _mesh="second.mesh"/>
-        </_listComponent>
+        </_components>
     </GameObject>)";
     string       state;
     SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( editedBase, overrides, "Inst", state ) );
@@ -330,7 +330,7 @@ SW_TEST_CASE( PrefabOverridesTest, OverrideFollowsComponentWhenAnEarlierSiblingI
 /** @brief [PrefabOverridesTest] 기본값을 뺀 글도 컴포넌트의 지역 id(`_localID`, 정체)를 남긴다. 빼면 다시 읽은 부착 키(#16진)가 컴포넌트를 찾지 못했다 */
 SW_TEST_CASE( PrefabOverridesTest, OmitDefaultValuesKeepsComponentLocalID )
 {
-    const string state = R"(<GameObject _schemaVersion="0" _name="Lamp"><_listComponent><SceneComponent _componentName="SceneComponent" _localID="9027683366464785044"/></_listComponent></GameObject>)";
+    const string state = R"(<GameObject _schemaVersion="0" _name="Lamp"><_components><SceneComponent _componentName="SceneComponent" _localID="9027683366464785044"/></_components></GameObject>)";
     string       trimmed;
     SW_REQUIRE_TRUE( PrefabOverrides::omitDefaultValues( state, trimmed ) );
     SW_EXPECT_TRUE( trimmed.find( "_localID=\"9027683366464785044\"" ) != string::npos );

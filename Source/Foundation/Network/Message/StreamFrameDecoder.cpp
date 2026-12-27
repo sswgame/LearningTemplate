@@ -7,11 +7,11 @@
 
 namespace sw
 {
-    void StreamFrameView::writeHeader( uint8 ( &arrOutHeader )[kHeaderSize], StreamFrameKind kind, uint8 flags, int32 bodySize )
+    void StreamFrameView::writeHeader( uint8 ( &outHeaders )[kHeaderSize], StreamFrameKind kind, uint8 flags, int32 bodySize )
     {
-        ByteOrderCodec::writeUint32( arrOutHeader, static_cast<uint32>( bodySize ) + 2 );
-        arrOutHeader[sizeof( uint32 )]     = static_cast<uint8>( kind );
-        arrOutHeader[sizeof( uint32 ) + 1] = flags;
+        ByteOrderCodec::writeUint32( outHeaders, static_cast<uint32>( bodySize ) + 2 );
+        outHeaders[sizeof( uint32 )]     = static_cast<uint8>( kind );
+        outHeaders[sizeof( uint32 ) + 1] = flags;
     }
 
     StreamFrameDecoder::StreamFrameDecoder( int32 maxBodySize )

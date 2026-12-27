@@ -22,6 +22,6 @@ namespace sw
          * @brief 기록(머리 · 상자 · 공간 행렬 넷)을 붙이고 기록의 시작을 돌려줍니다. 매개변수 길이(머리 y)와 가중치 거리(상자 최대 w)는 0 이며 부른 쪽이 채웁니다.
          * @param localToModifier 메시 로컬 → 모디파이어 공간(행 벡터). 법선 행렬은 여기서 역전치로 만듭니다.
          */
-        static size_t appendRecord( vector<float4>& listProgram, uint32 kind, uint32 axisIndex, const AABB& bounds, const float4x4& localToModifier );
+        static size_t appendRecord( vector<float4>& programs, uint32 kind, uint32 axisIndex, const AABB& bounds, const float4x4& localToModifier );
     };
 } // namespace sw

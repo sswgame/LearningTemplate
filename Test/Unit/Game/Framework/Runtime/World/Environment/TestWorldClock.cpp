@@ -21,17 +21,17 @@ namespace
         static WorldClockRules makeSettings()
         {
             WorldClockRules settings;
-            settings._listSeason    = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
+            settings._seasons    = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
             settings._dayLength     = Duration::fromSeconds( 24 );
             settings._startHour     = 0.0f;
             settings._daysPerSeason = 2;
             return settings;
         }
 
-        static uint32 countEvents( const vector<WorldClockEvent>& listEvent, WorldClockEvent::Kind kind )
+        static uint32 countEvents( const vector<WorldClockEvent>& events, WorldClockEvent::Kind kind )
         {
             uint32 count = 0;
-            for ( const WorldClockEvent& event : listEvent )
+            for ( const WorldClockEvent& event : events )
             {
                 count += event._kind == kind ? 1u : 0u;
             }
@@ -121,9 +121,9 @@ SW_TEST_CASE( WorldClockTest, RefusesToRunBeforeInitialize )
     SW_EXPECT_EQUAL( 0, clock.getSeasonIndex() );
     SW_EXPECT_TRUE( clock.getSeasonName().empty() );
     SW_EXPECT_EQUAL( 1, clock.getYear() );
-    vector<WorldClockEvent> listEvent;
-    clock.pollEvents( listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    vector<WorldClockEvent> events;
+    clock.pollEvents( events );
+    SW_EXPECT_TRUE( events.empty() );
 
     // 설정을 받으면 그때부터 흐른다.
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
@@ -135,7 +135,7 @@ SW_TEST_CASE( WorldClockTest, RefusesToRunBeforeInitialize )
 SW_TEST_CASE( WorldClockTest, EmptySeasonListBecomesOneDefaultSeason )
 {
     WorldClockRules settings = WorldClockTestUtil::makeSettings();
-    settings._listSeason.clear();
+    settings._seasons.clear();
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( settings ) );
     SW_EXPECT_TRUE( clock.getSeasonName() == hashed_string( "Default" ) );
@@ -161,13 +161,13 @@ SW_TEST_CASE( WorldClockTest, CrossingADayRaisesItsEvents )
 {
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
-    vector<WorldClockEvent> listEvent;
-    clock.pollEvents( listEvent );
-    listEvent.clear();
+    vector<WorldClockEvent> events;
+    clock.pollEvents( events );
+    events.clear();
     clock.update( 25.0f ); // 하루 하고 한 시간
-    clock.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::DayChanged ) );
-    SW_EXPECT_TRUE( WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::HourChanged ) >= 1u );
+    clock.pollEvents( events );
+    SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( events, WorldClockEvent::Kind::DayChanged ) );
+    SW_EXPECT_TRUE( WorldClockTestUtil::countEvents( events, WorldClockEvent::Kind::HourChanged ) >= 1u );
     SW_EXPECT_NEAR( 1.0f, clock.getHour(), 0.01f );
 }
 
@@ -222,10 +222,10 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
         {
             clock.advanceMinutes( 1.0f );
         }
-        vector<WorldClockEvent> listEvent;
-        clock.pollEvents( listEvent );
-        SW_EXPECT_EQUAL( 24u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::HourChanged ) );
-        SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::DayChanged ) );
+        vector<WorldClockEvent> events;
+        clock.pollEvents( events );
+        SW_EXPECT_EQUAL( 24u, WorldClockTestUtil::countEvents( events, WorldClockEvent::Kind::HourChanged ) );
+        SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( events, WorldClockEvent::Kind::DayChanged ) );
     }
 }
 

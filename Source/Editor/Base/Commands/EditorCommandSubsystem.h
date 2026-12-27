@@ -33,7 +33,7 @@ namespace sw::editor
          * @details 메인 메뉴바는 한 단계 메뉴만 그린다(하위 메뉴 없음). 커맨드 테이블의 경로가 이 목록에도 메인 메뉴바에도 없으면 그 항목은 화면 어디에도
          *          나오지 않으므로 `EditorCommandSubsystem::validate` 가 잡는다. 코드가 그리는 경로는 문자열을 두 곳에 적지 않도록 이 상수로 적는다.
          */
-        inline constexpr const utf8* kArrHostedMenuPath[] = { kViewportAlign };
+        inline constexpr const utf8* kHostedMenuPaths[] = { kViewportAlign };
         /** @brief 메뉴 순서를 묶는 폭입니다. 같은 메뉴에서 이웃한 두 항목의 `_menuOrder / kGroupSpan` 이 다르면 사이에 구분선이 들어갑니다. */
         inline constexpr int32 kGroupSpan = 100;
     } // namespace commandmenu
@@ -100,13 +100,13 @@ namespace sw::editor
      */
     struct EditorContextMenuState
     {
-        vector<EditorMenuItem> _listItem;    ///< `_contextMenuOrder` 순서
-        vector<uint8>          _listEnabled; ///< `_listItem` 과 같은 칸의 켜짐(1 = 켜짐)
+        vector<EditorMenuItem> _itemList;    ///< `_contextMenuOrder` 순서
+        vector<uint8>          _enabledList; ///< `_itemList` 과 같은 칸의 켜짐(1 = 켜짐)
 
         /** @brief 켜진 항목이 하나라도 있으면 true 입니다(R6 — 없으면 메뉴를 열지 않는다). */
         bool hasEnabledItem() const
         {
-            for ( const uint8 bEnabled : _listEnabled )
+            for ( const uint8 bEnabled : _enabledList )
             {
                 if ( bEnabled != 0 )
                     return true;
@@ -122,7 +122,7 @@ namespace sw::editor
         string                 _parentPath; ///< "MainMenu"
         string                 _name;       ///< "File" — 경로 마디이자 ImGui ID 다(언어와 무관)
         string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
-        vector<EditorMenuItem> _listItem;   ///< `_menuOrder` 순서
+        vector<EditorMenuItem> _itemList;   ///< `_menuOrder` 순서
     };
 
     /**
@@ -151,7 +151,7 @@ namespace sw::editor
         /** @brief 명령을 다시 만든 때의 등록 줄 세대와 현지화 글 판을 적습니다. */
         void markSynced( uint32 generation, uint32 textRevision );
         /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
-        void registerCommands( vector<EditorCommandDesc> listDesc );
+        void registerCommands( vector<EditorCommandDesc> descs );
 
         /** @brief id 로 커맨드를 찾습니다. 없으면 nullptr 입니다. */
         const EditorCommandDesc* find( string_view commandID ) const;
@@ -211,10 +211,10 @@ namespace sw::editor
         /** @brief 게임 스레드 쪽 — `request` · `requestSceneEdit` 가 넘긴 씬 편집을 요청한 순서대로 실행합니다(게임 단계가 부른다). */
         void runRequestedSceneCommands();
         /**
-         * @brief @p kind 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outListItem 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
+         * @brief @p kind 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outItems 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
          * @details 항목은 커맨드 인덱스만 가리킨다 — 라벨 · 켜짐 · 단축키 글자는 커맨드가 정한다(R4). 패널이 메뉴 글자를 적지 않는다.
          */
-        void collectContextMenuItems( EditorCommandTargetKind kind, vector<EditorMenuItem>& outListItem ) const;
+        void collectContextMenuItems( EditorCommandTargetKind kind, vector<EditorMenuItem>& outItems ) const;
         /**
          * @brief Model 쪽: @p target 의 종류 맥락 메뉴 항목과 그 대상에 대한 켜짐을 @p outState 에 모읍니다(`isEnabled( desc, target )` 는 씬 · 선택 · 세션을 읽는다).
          * @details 대상은 메뉴를 여는 순간에야 정해지므로 프레임 앞 값 묶음(`publishEnabledState`)에 담을 수 없다 — 같은 스레드의 ViewModel gather 처럼 여는 순간과 열린 프레임마다 그 자리에서 모은다.
@@ -222,9 +222,9 @@ namespace sw::editor
          */
         void gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const;
 
-        const vector<EditorCommandDesc>& getCommands() const { return _listCommand; }
+        const vector<EditorCommandDesc>& getCommands() const { return _commands; }
         /** @brief 커맨드의 메뉴 경로와 순서 필드에서 만든 메뉴 목록입니다. 메뉴 안에서 가장 작은 `_menuOrder` 가 작은 메뉴가 앞에 옵니다. */
-        const vector<EditorMenu>& getMenus() const { return _listMenu; }
+        const vector<EditorMenu>& getMenus() const { return _menus; }
         /** @brief 경로로 메뉴를 찾습니다. 그 경로에 커맨드가 하나도 없으면 nullptr 입니다. */
         const EditorMenu* findMenu( string_view menuPath ) const;
 
@@ -334,7 +334,7 @@ namespace sw::editor
         static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
 
     private:
-        /** @brief `_listCommand` 의 메뉴 경로와 순서 필드에서 `_listMenu` 를 다시 만듭니다. */
+        /** @brief `_commands` 의 메뉴 경로와 순서 필드에서 `_menus` 를 다시 만듭니다. */
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
         static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
@@ -351,19 +351,19 @@ namespace sw::editor
             Delegate<void()>                     _moveHistory; ///< `requestHistoryMove` 의 되돌리기 스택 움직임(거래 밖)
         };
 
-        vector<EditorCommandDesc>         _listCommand;
-        vector<EditorMenu>                _listMenu;
-        unordered_map<string, uint32>     _mapCommandIndex;       ///< 명령 id → `_listCommand` 번호(같은 id 가 둘이면 앞 것). `find` 는 툴바 · 메뉴 항목마다 프레임마다 부른다
-        unordered_map<string, uint32>     _mapMenuIndex;          ///< 메뉴 경로 → `_listMenu` 번호(`rebuildMenus` 가 짓는다)
-        vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
+        vector<EditorCommandDesc>         _commands;
+        vector<EditorMenu>                _menus;
+        unordered_map<string, uint32>     _commandIndexMap;       ///< 명령 id → `_commands` 번호(같은 id 가 둘이면 앞 것). `find` 는 툴바 · 메뉴 항목마다 프레임마다 부른다
+        unordered_map<string, uint32>     _menuIndexMap;          ///< 메뉴 경로 → `_menus` 번호(`rebuildMenus` 가 짓는다)
+        vector<uint8>                     _enabledSnapshotBytes;  ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
         uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
-        uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
-        vector<uint64>                    _listEnabledNanos;      ///< `-gv_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
+        uint32                            _snapshotRevision{ 0 }; ///< `_enabledSnapshotBytes` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
+        vector<uint64>                    _enabledNanosList;      ///< `-gv_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
         uint32                            _timedPublishCount{ 0 };
         uint32                            _syncedGeneration{ constant::invalid_index::kUint32 };   ///< 마지막으로 맞춘 커맨드 등록 세대
         uint32                            _syncedTextRevision{ constant::invalid_index::kUint32 }; ///< 마지막으로 푼 현지화 글 판(언어 · 표가 바뀌면 명령 글을 다시 푼다)
         LockedSwapQueue<RequestedCommand> _requestedQueue;                                         ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
-        vector<RequestedCommand>          _listRunning;                                            ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
+        vector<RequestedCommand>          _runningList;                                            ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
     };
 
     /**

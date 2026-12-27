@@ -69,7 +69,7 @@ namespace sw
          * @param outNextCursor 더 있을 수 있으면 다음 호출의 커서, 끝이면 빈 글
          */
         [[nodiscard]] static ServiceStoreResult listEntries( IServiceStoreConnection& connection, string_view subjectPrefix, string_view cursor, int32 maxCount,
-                                                             vector<ServiceAuditEntry>& outListEntry, string& outNextCursor );
+                                                             vector<ServiceAuditEntry>& outEntries, string& outNextCursor );
     };
 
     /**

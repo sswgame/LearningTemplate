@@ -50,7 +50,7 @@ namespace sw
         FUNCTION( Watch = "Killcam.Playing", Tooltip = "1 while the first killcam replays a shot" )
         bool isPlaying() const { return _bPlaying == SW_TRUE; }
         FUNCTION( Watch = "Killcam.ShotCount", Tooltip = "Shots the first killcam keeps" )
-        uint32 getShotCount() const { return static_cast<uint32>( _listShot.size() ); }
+        uint32 getShotCount() const { return static_cast<uint32>( _shots.size() ); }
         /** @brief 가장 최근 기록의 명중 수입니다(관통탄이면 2 이상). */
         FUNCTION( Watch = "Killcam.LastHitCount", Tooltip = "Hits of the most recent recorded shot (2 or more for a piercing shot)" )
         uint32 getLastHitCount() const;
@@ -76,7 +76,7 @@ namespace sw
         uint32 _shotCapacity{ 8 };
 
         PROPERTY( Transient )
-        vector<KillcamShot> _listShot; ///< 기록(가장 오래된 것이 앞)
+        vector<KillcamShot> _shots; ///< 기록(가장 오래된 것이 앞)
         PROPERTY( Transient )
         KillcamShot _playing; ///< 재생 중인 발(사본 — 기록이 덮여도 끝까지 간다)
         PROPERTY( Transient )

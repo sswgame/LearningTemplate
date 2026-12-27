@@ -81,11 +81,11 @@ SW_TEST_CASE( CharacterDataReaderTest, ElementErrorNamesElement )
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C/>", "C", root ) );
     reader.addError( "Character.TestElementError", root, "is wrong" );
     reader.addError( "Character.TestElementError", XMLNode{}, "is wrong" );
-    const vector<ValidationIssue>& listIssue = reader.getIssues().getIssues();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listIssue.size() );
-    SW_EXPECT_EQUAL( string( "<C> is wrong" ), listIssue[0]._message );
-    SW_EXPECT_EQUAL( string( "<?> is wrong" ), listIssue[1]._message );
-    SW_EXPECT_EQUAL( string( "test" ), listIssue[0]._sourceLabel );
+    const vector<ValidationIssue>& issues = reader.getIssues().getIssues();
+    SW_REQUIRE_EQUAL( size_t( 2 ), issues.size() );
+    SW_EXPECT_EQUAL( string( "<C> is wrong" ), issues[0]._message );
+    SW_EXPECT_EQUAL( string( "<?> is wrong" ), issues[1]._message );
+    SW_EXPECT_EQUAL( string( "test" ), issues[0]._sourceLabel );
 }
 
 namespace

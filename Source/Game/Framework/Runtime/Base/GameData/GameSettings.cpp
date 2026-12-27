@@ -42,14 +42,14 @@ namespace sw
     bool GameSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& issues )
     {
         // 엔진 칸(`<Engine>`)은 `PackEngineSettings` 가, 입력 맵 묶음(`<inputMap>`)은 `InputMapSourceList` 이 같은 파일에서 읽는다(게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다).
-        using Element                          = XMLCatalogElement<GameSettings>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<GameSettings>;
+        static constexpr Element kElements[] = {
             Element::of<&GameSettings::readRequiredData>( RequiredDataParams::kElementName ).uncounted(),
             Element::known( PackEngineSettings::kElementName ),
             Element::known( InputMapSourceList::kSettingsElement ),
         };
         const bool bPropertiesRead = root.overlayProperties( *this, issues );
-        const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kArrElement ).isClean();
+        const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kElements ).isClean();
         if ( bPropertiesRead == false || bElementsRead == false )
             return false;
 
@@ -67,7 +67,7 @@ namespace sw
             issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (kind='%#' pack='%#')", line._kind.c_str(), line._pack.c_str() );
             return false;
         }
-        if ( _mapRequiredDataPack.emplace( line._kind, line._pack ).second )
+        if ( _requiredDataPackMap.emplace( line._kind, line._pack ).second )
             return true;
         issues.addError( "GameSettings.GameSettingsRequiredDataKindAppears", "<RequiredData kind=\"%#\"> appears twice", line._kind.c_str() );
         return false;
@@ -80,8 +80,8 @@ namespace sw
 
     expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const
     {
-        const auto itShared = _data._mapRequiredDataPack.find( kindLabel );
-        if ( itShared == _data._mapRequiredDataPack.end() )
+        const auto itShared = _data._requiredDataPackMap.find( kindLabel );
+        if ( itShared == _data._requiredDataPackMap.end() )
             return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
         // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _packRoot.get() );

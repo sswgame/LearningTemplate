@@ -53,7 +53,7 @@ namespace
          * @brief 청크 @p chunkCount 개로 캐릭터 무리를 일괄 이동하며 월드를 스텝하고, 끝 자리(캐릭터마다 · 상자)를 냅니다.
          * @details 캐릭터 24 명이 둘레에서 가운데의 동적 상자로 걸어 서로 밀고 상자를 민다 — 캐릭터끼리 · 바디 쓰기가 모두 든다.
          */
-        static bool runCrowd( uint32 chunkCount, vector<float3>& outListPosition, float3& outCratePosition )
+        static bool runCrowd( uint32 chunkCount, vector<float3>& outPositions, float3& outCratePosition )
         {
             constexpr uint32        kCharacterCount  = 8; // 24 명은 반지름 2.4 m 에서 서로 막혀 고리가 되고 상자에 닿지 못한다 — 8 명이면 약 0.8 m 까지 좁혀 상자(x 0 ~ 1)를 민다
             constexpr float32       kRingRadius      = 4.0f;
@@ -67,13 +67,13 @@ namespace
             if ( pScene == nullptr )
                 return false;
             PhysicsBodyDesc3D floor;
-            floor._listShape.push_back( PhysicsShapeDesc3D{} );
-            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             PhysicsBodyDesc3D crate          = floor;
-            crate._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+            crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
             crate._position                  = float3{ 0.5f, 0.5f, 0.0f }; // 가운데에서 비켜 둔다 — 둘레의 미는 힘이 서로 지우지 않게
             crate._type                      = PhysicsBodyType::Dynamic;
             crate._mass                      = 20.0f;
@@ -82,7 +82,7 @@ namespace
             const PhysicsBodyHandle crateBody = pScene->createBody( crate );
             if ( crateBody.isValid() == false )
                 return false;
-            vector<PhysicsCharacterMove3D> listMove;
+            vector<PhysicsCharacterMove3D> moveList;
             for ( uint32 index = 0; index < kCharacterCount; ++index )
             {
                 const float32          angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( kCharacterCount );
@@ -92,22 +92,22 @@ namespace
                 const PhysicsCharacterHandle character = pScene->createCharacter( desc );
                 if ( character.isValid() == false )
                     return false;
-                listMove.push_back( PhysicsCharacterMove3D{
+                moveList.push_back( PhysicsCharacterMove3D{
                     character, direction * -kWalkSpeed + float3{ 0.0f, kFallSpeed, 0.0f }
                 } );
             }
             for ( uint32 step = 0; step < kStepCount; ++step )
             {
-                pScene->moveCharacters( listMove, kFrame );
+                pScene->moveCharacters( moveList, kFrame );
                 pScene->step( kFrame );
             }
-            outListPosition.clear();
-            for ( const PhysicsCharacterMove3D& move : listMove )
+            outPositions.clear();
+            for ( const PhysicsCharacterMove3D& move : moveList )
             {
                 PhysicsCharacterState3D state{};
                 if ( pScene->getCharacterState( move._character, state ) == false )
                     return false;
-                outListPosition.push_back( state._position );
+                outPositions.push_back( state._position );
             }
             quaternion crateRotation{};
             return pScene->getBodyTransform( crateBody, outCratePosition, crateRotation );
@@ -125,13 +125,13 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PhysicsSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings>
-        <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
-        <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
+        <_channelList><CollisionChannelDef _name="WorldDynamic" /></_channelList><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
+        <_materials><PhysicsMaterialDef _name="Default" /></_materials>
     </PhysicsSettings>)" ) );
     SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-        <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
-        <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
-        <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
+        <_channelList><CollisionChannelDef _name="WorldDynamic" /></_channelList><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
+        <_materials><PhysicsMaterialDef _name="Default" /></_materials>
+        <_groundQueryLayers><item>Default</item></_groundQueryLayers>
     </PhysicsSettings>)" ) );
 }
 
@@ -140,17 +140,17 @@ SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
 {
     const PhysicsSubsystem& system   = engine::getSubsystem<PhysicsSubsystem>();
     PhysicsSettings         settings = system.getSettings();
-    SW_REQUIRE_TRUE( settings._listMaterial.size() >= 2 );
-    const PhysicsMaterialDef& chosen = settings._listMaterial.back();
-    SW_REQUIRE_TRUE( chosen._density != settings._listMaterial.front()._density );
+    SW_REQUIRE_TRUE( settings._materials.size() >= 2 );
+    const PhysicsMaterialDef& chosen = settings._materials.back();
+    SW_REQUIRE_TRUE( chosen._density != settings._materials.front()._density );
     settings._defaultMaterial                = chosen._name;
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
 
     PhysicsBodyDesc3D cube;
-    cube._listShape.push_back( PhysicsShapeDesc3D{} );
-    cube._listShape[0]._type        = PhysicsShapeType3D::Box;
-    cube._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f }; // 부피 1 m3 — 질량 = 밀도
+    cube._shapeList.push_back( PhysicsShapeDesc3D{} );
+    cube._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    cube._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f }; // 부피 1 m3 — 질량 = 밀도
     cube._type                      = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body    = pScene->createBody( cube );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -174,13 +174,13 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
-    vector<PhysicsBodyDesc3D> listDesc;
+    vector<PhysicsBodyDesc3D> descs;
     PhysicsBodyDesc3D         floor;
-    floor._listShape.push_back( box );
-    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapeList.push_back( box );
+    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
-    listDesc.push_back( floor );
+    descs.push_back( floor );
     constexpr uint32 kSide = 8;
     for ( uint32 x = 0; x < kSide; ++x )
     {
@@ -189,23 +189,23 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
             for ( uint32 z = 0; z < kSide; ++z )
             {
                 PhysicsBodyDesc3D crate;
-                crate._listShape.push_back( box );
+                crate._shapeList.push_back( box );
                 crate._position = float3{ static_cast<float32>( x ), 0.5f + static_cast<float32>( y ), static_cast<float32>( z ) };
-                listDesc.push_back( crate );
+                descs.push_back( crate );
             }
         }
     }
-    vector<PhysicsBodyHandle> listBody;
-    pScene->createBodies( listDesc, listBody );
-    SW_REQUIRE_EQUAL( listDesc.size(), listBody.size() );
+    vector<PhysicsBodyHandle> bodies;
+    pScene->createBodies( descs, bodies );
+    SW_REQUIRE_EQUAL( descs.size(), bodies.size() );
     for ( uint32 step = 0; step < 10; ++step )
     {
         pScene->step( TestPhysicsScene3DInternal::kFrame );
     }
-    SW_EXPECT_EQUAL( static_cast<uint32>( listDesc.size() ), pScene->getBodyCount() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( descs.size() ), pScene->getBodyCount() );
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( listBody.back(), position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->getBodyTransform( bodies.back(), position, rotation ) );
     SW_EXPECT_TRUE( 0.0f < position._y && position._y < static_cast<float32>( kSide ) + 1.0f ); // 더미가 무너지지도 날아가지도 않았다
 }
 
@@ -220,50 +220,50 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
     {
         PhysicsSettings settings            = engine::getSubsystem<PhysicsSubsystem>().getSettings();
         settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
-        vector<float3>                    listPosition;
+        vector<float3>                    positions;
         const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
         if ( pScene == nullptr )
-            return listPosition;
+            return positions;
         PhysicsShapeDesc3D box;
         box._type        = PhysicsShapeType3D::Box;
         box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
-        vector<PhysicsBodyDesc3D> listDesc;
+        vector<PhysicsBodyDesc3D> descs;
         PhysicsBodyDesc3D         floor;
-        floor._listShape.push_back( box );
-        floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._shapeList.push_back( box );
+        floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
         floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
         floor._type                      = PhysicsBodyType::Static;
-        listDesc.push_back( floor );
+        descs.push_back( floor );
         for ( uint32 level = 0; level < 8; ++level )
         {
             PhysicsBodyDesc3D crate;
-            crate._listShape.push_back( box );
+            crate._shapeList.push_back( box );
             crate._position = float3{ 0.3f * static_cast<float32>( level ), 0.5f + 1.01f * static_cast<float32>( level ), 0.0f };
-            listDesc.push_back( crate );
+            descs.push_back( crate );
         }
-        vector<PhysicsBodyHandle> listBody;
-        pScene->createBodies( listDesc, listBody );
+        vector<PhysicsBodyHandle> bodies;
+        pScene->createBodies( descs, bodies );
         for ( uint32 step = 0; step < 120; ++step )
         {
             pScene->step( TestPhysicsScene3DInternal::kFrame );
         }
-        for ( const PhysicsBodyHandle body : listBody )
+        for ( const PhysicsBodyHandle body : bodies )
         {
             float3     position{};
             quaternion rotation{};
             if ( pScene->getBodyTransform( body, position, rotation ) )
-                listPosition.push_back( position );
+                positions.push_back( position );
         }
-        return listPosition;
+        return positions;
     };
-    const vector<float3> listSerial = simulate( 16 );
-    const vector<float3> listWorker = simulate( 0 );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 9 ), listSerial.size() );
-    SW_REQUIRE_EQUAL( listSerial.size(), listWorker.size() );
+    const vector<float3> serials = simulate( 16 );
+    const vector<float3> workers = simulate( 0 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 9 ), serials.size() );
+    SW_REQUIRE_EQUAL( serials.size(), workers.size() );
     uint32 mismatchCount = 0;
-    for ( size_t index = 0; index < listSerial.size(); ++index )
+    for ( size_t index = 0; index < serials.size(); ++index )
     {
-        const bool bSame = listSerial[index]._x == listWorker[index]._x && listSerial[index]._y == listWorker[index]._y && listSerial[index]._z == listWorker[index]._z;
+        const bool bSame = serials[index]._x == workers[index]._x && serials[index]._y == workers[index]._y && serials[index]._z == workers[index]._z;
         mismatchCount += bSame ? 0u : 1u;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
@@ -276,19 +276,19 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
  */
 SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
 {
-    vector<float3> listReference;
+    vector<float3> references;
     float3         crateReference{};
-    SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( 1, listReference, crateReference ) );
+    SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( 1, references, crateReference ) );
     SW_EXPECT_TRUE( MathUtil::abs( crateReference._x - 0.5f ) + MathUtil::abs( crateReference._z ) > 0.01f ); // 무리가 상자를 밀었다(바디 쓰기 경로를 탔다)
     for ( const uint32 chunkCount : { 4u, 8u } )
     {
-        vector<float3> listPosition;
+        vector<float3> positions;
         float3         cratePosition{};
-        SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( chunkCount, listPosition, cratePosition ) );
-        SW_REQUIRE_EQUAL( listReference.size(), listPosition.size() );
-        for ( size_t index = 0; index < listPosition.size(); ++index )
+        SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( chunkCount, positions, cratePosition ) );
+        SW_REQUIRE_EQUAL( references.size(), positions.size() );
+        for ( size_t index = 0; index < positions.size(); ++index )
         {
-            SW_EXPECT_TRUE( listPosition[index] == listReference[index] );
+            SW_EXPECT_TRUE( positions[index] == references[index] );
         }
         SW_EXPECT_TRUE( cratePosition == crateReference );
     }
@@ -308,7 +308,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     const PhysicsCharacterHandle batchB  = pBatch->createCharacter( desc );
     const float3                 velocityA{ 1.0f, 0.0f, 0.5f };
     const float3                 velocityB{ -1.0f, 0.0f, 0.0f };
-    const PhysicsCharacterMove3D arrMove[] = {
+    const PhysicsCharacterMove3D moveArray[] = {
         {batchA, velocityA},
         {batchB, velocityB}
     };
@@ -316,7 +316,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     {
         (void)pSingle->moveCharacter( singleA, velocityA, TestPhysicsScene3DInternal::kFrame );
         (void)pSingle->moveCharacter( singleB, velocityB, TestPhysicsScene3DInternal::kFrame );
-        pBatch->moveCharacters( arrMove, TestPhysicsScene3DInternal::kFrame );
+        pBatch->moveCharacters( moveArray, TestPhysicsScene3DInternal::kFrame );
     }
     PhysicsCharacterState3D single{};
     PhysicsCharacterState3D batch{};
@@ -388,16 +388,16 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsCharacterDesc3D         desc;
     const PhysicsCharacterHandle   walker = pScene->createCharacter( desc );
-    vector<PhysicsCharacterHandle> listCrowd;
+    vector<PhysicsCharacterHandle> crowds;
     constexpr uint32               kCrowdCount   = 64;
     constexpr uint32               kDestroyCount = 48;
-    const auto                     addCrowd      = [&pScene, &desc, &listCrowd]( uint32 firstIndex, uint32 endIndex )
+    const auto                     addCrowd      = [&pScene, &desc, &crowds]( uint32 firstIndex, uint32 endIndex )
     {
         for ( uint32 index = firstIndex; index < endIndex; ++index )
         {
             const uint32 gridRow = index / 8;
             desc._position       = float3{ -10.0f - 2.0f * static_cast<float32>( index % 8 ), 0.0f, 10.0f + 2.0f * static_cast<float32>( gridRow ) };
-            listCrowd.push_back( pScene->createCharacter( desc ) );
+            crowds.push_back( pScene->createCharacter( desc ) );
         }
     };
     addCrowd( 0, kCrowdCount / 2 );
@@ -422,16 +422,16 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
 
     for ( uint32 index = 0; index < kDestroyCount; ++index )
     {
-        pScene->destroyCharacter( listCrowd[index] );
+        pScene->destroyCharacter( crowds[index] );
     }
     SW_EXPECT_TRUE( walk() < blockedX ); // 당긴 뒤에도 가운데에 만든 캐릭터가 막는다
 
     pScene->destroyCharacter( blocker );
     SW_EXPECT_TRUE( walk() > 3.5f ); // 지운 캐릭터는 막지 않는다
 
-    pScene->setCharacterPosition( listCrowd[kCrowdCount - 1], float3{ 2.5f, 0.0f, 0.0f } );
+    pScene->setCharacterPosition( crowds[kCrowdCount - 1], float3{ 2.5f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( walk() < blockedX ); // 살아남은 캐릭터가 옮긴 자리에서 막는다
-    pScene->destroyCharacter( listCrowd[kCrowdCount - 1] );
+    pScene->destroyCharacter( crowds[kCrowdCount - 1] );
     SW_EXPECT_TRUE( walk() > 3.5f );
 
     desc._position = float3{ 2.5f, 0.0f, 0.0f };
@@ -522,13 +522,13 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
     desc._layer                            = 2;
     desc._position                         = float3{ 1.5f, 0.0f, 0.0f };
     const PhysicsCharacterHandle right     = pScene->createCharacter( desc );
-    const PhysicsCharacterMove3D arrMove[] = {
+    const PhysicsCharacterMove3D moveArray[] = {
         { left,  float3{ 2.0f, 0.0f, 0.0f }},
         {right, float3{ -2.0f, 0.0f, 0.0f }}
     };
     for ( uint32 step = 0; step < 90; ++step )
     {
-        pScene->moveCharacters( arrMove, TestPhysicsScene3DInternal::kFrame );
+        pScene->moveCharacters( moveArray, TestPhysicsScene3DInternal::kFrame );
     }
     PhysicsCharacterState3D leftState{};
     PhysicsCharacterState3D rightState{};
@@ -547,9 +547,9 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._listShape.push_back( PhysicsShapeDesc3D{} );
-    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+    floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
@@ -624,7 +624,7 @@ SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
 SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
 {
     using Internal = TestPhysicsScene3DInternal;
-    float32 arrDistance[2]{};
+    float32 distances[2]{};
     for ( uint32 run = 0; run < 2; ++run )
     {
         GameObjectManager manager;
@@ -640,10 +640,10 @@ SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
                 pWalker->setLocalRotation( float3{ 0.0f, 0.05f * static_cast<float32>( frame + 1u ), 0.0f } );
             manager.update( GameSeconds{ Internal::kFrame } );
         }
-        arrDistance[run] = pWalker->getSimulatedPosition()._z;
+        distances[run] = pWalker->getSimulatedPosition()._z;
     }
-    SW_EXPECT_TRUE( arrDistance[0] > 1.0f );
-    SW_EXPECT_NEAR( arrDistance[0], arrDistance[1], 1.0e-3f );
+    SW_EXPECT_TRUE( distances[0] > 1.0f );
+    SW_EXPECT_NEAR( distances[0], distances[1], 1.0e-3f );
 }
 
 /**
@@ -653,8 +653,8 @@ SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
 SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
 {
     using Internal = TestPhysicsScene3DInternal;
-    float3  arrFinalPosition[3]{};
-    float32 arrFinalYaw[3]{};
+    float3  finalPositions[3]{};
+    float32 finalYaws[3]{};
     for ( uint32 run = 0; run < 3; ++run )
     {
         GameObjectManager   manager;
@@ -676,14 +676,14 @@ SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
                 pBody->setLocalPosition( pBody->getLocalPosition() + float3{ 0.1f, 0.0f, 0.0f } );
             manager.update( GameSeconds{ Internal::kFrame } );
         }
-        arrFinalPosition[run] = pBody->getWorldPosition();
-        arrFinalYaw[run]      = pBody->getLocalRotation()._y;
+        finalPositions[run] = pBody->getWorldPosition();
+        finalYaws[run]      = pBody->getLocalRotation()._y;
     }
-    SW_EXPECT_TRUE( arrFinalPosition[0]._y < 49.0f );                          // 반 초 떨어졌다
-    SW_EXPECT_NEAR( arrFinalPosition[0]._y, arrFinalPosition[1]._y, 1.0e-3f ); // 회전만 썼다 — 그대로 떨어진다
-    SW_EXPECT_TRUE( arrFinalPosition[2]._x > 2.0f );                           // 자리를 썼다
-    SW_EXPECT_TRUE( arrFinalYaw[0] > 0.3f );                                   // 반 초 돌았다
-    SW_EXPECT_NEAR( arrFinalYaw[0], arrFinalYaw[2], 1.0e-3f );                 // 자리만 썼다 — 그대로 돈다
+    SW_EXPECT_TRUE( finalPositions[0]._y < 49.0f );                          // 반 초 떨어졌다
+    SW_EXPECT_NEAR( finalPositions[0]._y, finalPositions[1]._y, 1.0e-3f ); // 회전만 썼다 — 그대로 떨어진다
+    SW_EXPECT_TRUE( finalPositions[2]._x > 2.0f );                           // 자리를 썼다
+    SW_EXPECT_TRUE( finalYaws[0] > 0.3f );                                   // 반 초 돌았다
+    SW_EXPECT_NEAR( finalYaws[0], finalYaws[2], 1.0e-3f );                 // 자리만 썼다 — 그대로 돈다
 }
 
 /**
@@ -784,7 +784,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._listShape.push_back( box );
+    bodyDesc._shapeList.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -860,7 +860,7 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._listShape.push_back( box );
+    bodyDesc._shapeList.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -914,7 +914,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._listShape.push_back( box );
+    bodyDesc._shapeList.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -974,13 +974,13 @@ namespace
         /** @brief 처음 실행의 사용자 값 → 이 실행의 사용자 값 표입니다(`restoreSimulationState` 인자 — 씬 스냅숏 복원이 내는 오브젝트 id 표 자리). */
         static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
         {
-            unordered_map<uint64, uint64> mapUserData;
-            mapUserData[kFloorID] = toRunUserData( kFloorID, bOtherRun );
+            unordered_map<uint64, uint64> userDataMap;
+            userDataMap[kFloorID] = toRunUserData( kFloorID, bOtherRun );
             for ( uint64 userData = 1; userData <= kBoxCount; ++userData )
             {
-                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+                userDataMap[userData] = toRunUserData( userData, bOtherRun );
             }
-            return mapUserData;
+            return userDataMap;
         }
 
         /**
@@ -988,12 +988,12 @@ namespace
          * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
          *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
          */
-        static bool buildStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListBox )
+        static bool buildStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
         {
             PhysicsBodyDesc3D floor;
-            floor._listShape.push_back( PhysicsShapeDesc3D{} );
-            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = toRunUserData( kFloorID, bOtherRun );
@@ -1002,18 +1002,18 @@ namespace
             if ( scene.createBody( floor ).isValid() == false )
                 return false;
             scene.setContactStayListener( floor._userData, true );
-            outListBox.assign( kBoxCount, PhysicsBodyHandle{} );
+            outBoxes.assign( kBoxCount, PhysicsBodyHandle{} );
             for ( uint32 order = 0; order < kBoxCount; ++order )
             {
                 const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
                 PhysicsBodyDesc3D box          = floor;
-                box._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
                 box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
                 box._type                      = PhysicsBodyType::Dynamic;
                 box._mass                      = 1.0f;
                 box._userData                  = toRunUserData( index + 1, bOtherRun );
-                outListBox[index]              = scene.createBody( box );
-                if ( outListBox[index].isValid() == false )
+                outBoxes[index]              = scene.createBody( box );
+                if ( outBoxes[index].isValid() == false )
                     return false;
                 scene.setContactStayListener( box._userData, true );
             }
@@ -1043,40 +1043,40 @@ namespace
         };
 
         /**
-         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outListPosition 끝에, 접촉 이벤트를 @p outListContact 끝에 붙입니다.
+         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outPositions 끝에, 접촉 이벤트를 @p outContacts 끝에 붙입니다.
          * @details 이벤트 순서는 바디 핸들 차례라 다시 지은 씬에서 다를 수 있다. 처음 실행의 사용자 값으로 적어 스텝 안에서 정렬한다.
          */
-        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listBox, bool bOtherRun, uint32 stepCount, vector<float3>& outListPosition,
-                                   vector<ContactKey>& outListContact )
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& boxes, bool bOtherRun, uint32 stepCount, vector<float3>& outPositions,
+                                   vector<ContactKey>& outContacts )
         {
             for ( uint32 step = 0; step < stepCount; ++step )
             {
                 scene.step( kFrame );
-                for ( const PhysicsBodyHandle box : listBox )
+                for ( const PhysicsBodyHandle box : boxes )
                 {
                     float3     position{};
                     quaternion rotation{};
                     (void)scene.getBodyTransform( box, position, rotation );
-                    outListPosition.push_back( position );
+                    outPositions.push_back( position );
                 }
-                const size_t firstContact = outListContact.size();
+                const size_t firstContact = outContacts.size();
                 for ( const PhysicsContactEvent3D& event : scene.getContactEvents() )
                 {
                     const uint64 userDataA = toRunUserData( event._userDataA, bOtherRun );
                     const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
-                    outListContact.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
+                    outContacts.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
                 }
-                VectorUtil::sortRange( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
+                VectorUtil::sortRange( outContacts.begin() + static_cast<std::ptrdiff_t>( firstContact ), outContacts.end() );
             }
         }
 
         /** @brief 두 자리 목록에서 비트까지 같지 않은 칸 수입니다. */
-        static uint32 countDiffering( const vector<float3>& listActual, const vector<float3>& listExpected )
+        static uint32 countDiffering( const vector<float3>& actualList, const vector<float3>& expectedList )
         {
             uint32 differingCount = 0;
-            for ( size_t index = 0; index < listActual.size(); ++index )
+            for ( size_t index = 0; index < actualList.size(); ++index )
             {
-                const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+                const bool bSame = actualList[index]._x == expectedList[index]._x && actualList[index]._y == expectedList[index]._y && actualList[index]._z == expectedList[index]._z;
                 differingCount += bSame ? 0u : 1u;
             }
             return differingCount;
@@ -1095,18 +1095,18 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
-    vector<PhysicsBodyHandle> listRecordedBox;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
-    vector<float3>               listBeforeSave;
-    vector<Internal::ContactKey> listContactBeforeSave;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 30, listBeforeSave, listContactBeforeSave );
+    vector<PhysicsBodyHandle> recordedBoxes;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, recordedBoxes ) );
+    vector<float3>               beforeSaves;
+    vector<Internal::ContactKey> contactBeforeSaves;
+    Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 30, beforeSaves, contactBeforeSaves );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float3>               listExpected;
-    vector<Internal::ContactKey> listExpectedContact;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
-    SW_REQUIRE_TRUE( listExpectedContact.empty() == false ); // 닿은 쌍의 유지가 나와야 쌍을 잃은 것을 가려낸다
-    SW_EXPECT_TRUE( listExpectedContact.front()._phase != PhysicsContactPhase::Begin );
+    vector<float3>               expectedList;
+    vector<Internal::ContactKey> expectedContacts;
+    Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 300, expectedList, expectedContacts );
+    SW_REQUIRE_TRUE( expectedContacts.empty() == false ); // 닿은 쌍의 유지가 나와야 쌍을 잃은 것을 가려낸다
+    SW_EXPECT_TRUE( expectedContacts.front()._phase != PhysicsContactPhase::Begin );
 
     // 0 은 늘 잡 시스템(워커)으로, 큰 값은 늘 호출 스레드로 스텝한다. 기록은 기본값(작은 씬이라 한 스레드)이다.
     for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
@@ -1115,15 +1115,15 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
         settings._serialStepMaxActiveBodies       = serialStepMaxActiveBodies;
         const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( settings );
         SW_REQUIRE_TRUE( pReplay != nullptr );
-        vector<PhysicsBodyHandle> listReplayBox;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
+        vector<PhysicsBodyHandle> replayBoxes;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, replayBoxes ) );
         SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
-        vector<float3>               listActual;
-        vector<Internal::ContactKey> listActualContact;
-        Internal::stepAndRecord( *pReplay, listReplayBox, true, 300, listActual, listActualContact );
-        SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-        SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
-        SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+        vector<float3>               actualList;
+        vector<Internal::ContactKey> actualContacts;
+        Internal::stepAndRecord( *pReplay, replayBoxes, true, 300, actualList, actualContacts );
+        SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
+        SW_EXPECT_EQUAL( Internal::countDiffering( actualList, expectedList ), 0u );
+        SW_EXPECT_TRUE( actualContacts == expectedContacts );
     }
 }
 
@@ -1137,11 +1137,11 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
-    vector<PhysicsBodyHandle> listBox;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<PhysicsBodyHandle> boxes;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, boxes ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
-    pSaved->destroyBody( listBox[0] );
+    pSaved->destroyBody( boxes[0] );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
 }
 
@@ -1154,32 +1154,32 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateNotRestored" );
     using Internal                         = PhysicsSimulationStateTestInternal;
     const PhysicsSubsystem&      system    = engine::getSubsystem<PhysicsSubsystem>();
-    vector<float3>               listExpected;
-    vector<float3>               listActual;
-    vector<Internal::ContactKey> listExpectedContact;
-    vector<Internal::ContactKey> listActualContact;
+    vector<float3>               expectedList;
+    vector<float3>               actualList;
+    vector<Internal::ContactKey> expectedContacts;
+    vector<Internal::ContactKey> actualContacts;
     for ( const bool bRestore : { false, true } )
     {
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
-        vector<PhysicsBodyHandle> listBox;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, listBox ) );
-        vector<float3>               listIgnored;
-        vector<Internal::ContactKey> listIgnoredContact;
-        Internal::stepAndRecord( *pScene, listBox, false, 10, listIgnored, listIgnoredContact );
+        vector<PhysicsBodyHandle> boxes;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, boxes ) );
+        vector<float3>               ignoredList;
+        vector<Internal::ContactKey> ignoredContacts;
+        Internal::stepAndRecord( *pScene, boxes, false, 10, ignoredList, ignoredContacts );
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
-        Internal::stepAndRecord( *pScene, listBox, false, 30, listIgnored, listIgnoredContact );
+        Internal::stepAndRecord( *pScene, boxes, false, 30, ignoredList, ignoredContacts );
         if ( bRestore )
         {
             state.resize( state.size() - 8 );
             SW_EXPECT_FALSE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
         }
-        Internal::stepAndRecord( *pScene, listBox, false, 60, bRestore ? listActual : listExpected, bRestore ? listActualContact : listExpectedContact );
+        Internal::stepAndRecord( *pScene, boxes, false, 60, bRestore ? actualList : expectedList, bRestore ? actualContacts : expectedContacts );
     }
-    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-    SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
-    SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+    SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
+    SW_EXPECT_EQUAL( Internal::countDiffering( actualList, expectedList ), 0u );
+    SW_EXPECT_TRUE( actualContacts == expectedContacts );
 }
 
 /**
@@ -1194,9 +1194,9 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pScene != nullptr );
     PhysicsBodyDesc3D chassis;
-    chassis._listShape.push_back( PhysicsShapeDesc3D{} );
-    chassis._listShape[0]._type        = PhysicsShapeType3D::Box;
-    chassis._listShape[0]._halfExtents = float3{ 1.0f, 0.5f, 2.0f };
+    chassis._shapeList.push_back( PhysicsShapeDesc3D{} );
+    chassis._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    chassis._shapeList[0]._halfExtents = float3{ 1.0f, 0.5f, 2.0f };
     chassis._position                  = float3{ 0.0f, 2.0f, 0.0f };
     chassis._type                      = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body       = pScene->createBody( chassis );
@@ -1207,15 +1207,15 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     {
         PhysicsWheelDesc wheel;
         wheel._position = position;
-        vehicle._listWheel.push_back( wheel );
+        vehicle._wheels.push_back( wheel );
     }
-    vehicle._listDrivenAxle = { 0, 1 };
+    vehicle._drivenAxles = { 0, 1 };
     PhysicsWheeledVehicleDesc tooManyWheels = vehicle;
-    tooManyWheels._listWheel.resize( kPhysicsMaxWheelPoseCount + 1, vehicle._listWheel[2] );
+    tooManyWheels._wheels.resize( kPhysicsMaxWheelPoseCount + 1, vehicle._wheels[2] );
     SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, tooManyWheels ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleValuesInvalid" );
     PhysicsWheeledVehicleDesc negativeRadius = vehicle;
-    negativeRadius._listWheel[0]._radius     = -0.35f;
+    negativeRadius._wheels[0]._radius     = -0.35f;
     SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, negativeRadius ).isValid() );
 
     const PhysicsVehicleHandle first = pScene->createWheeledVehicle( body, vehicle );
@@ -1228,7 +1228,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     // 구동 차축이 없는 차(트레일러)와 외바퀴 차축 둘(이륜차)도 만든다. 차체 하나에 차 하나라 앞의 것을 지우고 잇는다.
     pScene->destroyVehicle( first );
     PhysicsWheeledVehicleDesc trailer = vehicle;
-    trailer._listDrivenAxle.clear();
+    trailer._drivenAxles.clear();
     const PhysicsVehicleHandle trailerVehicle = pScene->createWheeledVehicle( body, trailer );
     SW_REQUIRE_TRUE( trailerVehicle.isValid() );
     pScene->step( TestPhysicsScene3DInternal::kFrame );
@@ -1237,10 +1237,10 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     PhysicsWheeledVehicleDesc motorcycle;
     PhysicsWheelDesc          wheel;
     wheel._position = float3{ 0.0f, 0.0f, 0.8f };
-    motorcycle._listWheel.push_back( wheel );
+    motorcycle._wheels.push_back( wheel );
     wheel._position = float3{ 0.0f, 0.0f, -0.8f };
-    motorcycle._listWheel.push_back( wheel );
-    motorcycle._listDrivenAxle = { 1, kPhysicsNoWheel };
+    motorcycle._wheels.push_back( wheel );
+    motorcycle._drivenAxles = { 1, kPhysicsNoWheel };
     motorcycle._maxLeanAngle   = 0.7f;
     const PhysicsVehicleHandle motorcycleVehicle = pScene->createWheeledVehicle( body, motorcycle );
     SW_REQUIRE_TRUE( motorcycleVehicle.isValid() );
@@ -1260,24 +1260,24 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
-    vector<PhysicsBodyHandle> listRecordedBox;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
-    vector<float3>               listBeforeSave;
-    vector<Internal::ContactKey> listContactBeforeSave;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 30, listBeforeSave, listContactBeforeSave );
+    vector<PhysicsBodyHandle> recordedBoxes;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, recordedBoxes ) );
+    vector<float3>               beforeSaves;
+    vector<Internal::ContactKey> contactBeforeSaves;
+    Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 30, beforeSaves, contactBeforeSaves );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float3>               listExpected;
-    vector<Internal::ContactKey> listExpectedContact;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
+    vector<float3>               expectedList;
+    vector<Internal::ContactKey> expectedContacts;
+    Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 300, expectedList, expectedContacts );
 
     const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pReplay != nullptr );
     // 바닥에서 먼 진자 하나(월드에 경첩으로 매단 동적 바디). 먼저 지어 뜬 씬의 첫 Jolt 번호를 쥔다.
     PhysicsBodyDesc3D hingeBodyDesc;
-    hingeBodyDesc._listShape.push_back( PhysicsShapeDesc3D{} );
-    hingeBodyDesc._listShape[0]._type        = PhysicsShapeType3D::Box;
-    hingeBodyDesc._listShape[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+    hingeBodyDesc._shapeList.push_back( PhysicsShapeDesc3D{} );
+    hingeBodyDesc._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    hingeBodyDesc._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
     hingeBodyDesc._position                  = float3{ 60.5f, 10.0f, 0.0f };
     hingeBodyDesc._type                      = PhysicsBodyType::Dynamic;
     hingeBodyDesc._mass                      = 1.0f;
@@ -1291,18 +1291,18 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     hinge._type                         = PhysicsJointType::Hinge;
     const PhysicsJointHandle hingeJoint = pReplay->createJoint( hinge );
     SW_REQUIRE_TRUE( hingeJoint.isValid() );
-    vector<PhysicsBodyHandle> listReplayBox;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
+    vector<PhysicsBodyHandle> replayBoxes;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, replayBoxes ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
     SW_EXPECT_TRUE( pReplay->isBodyValid( hingeBody ) );
     SW_EXPECT_TRUE( pReplay->isJointValid( hingeJoint ) );
 
-    vector<float3>               listActual;
-    vector<Internal::ContactKey> listActualContact;
-    Internal::stepAndRecord( *pReplay, listReplayBox, true, 300, listActual, listActualContact );
-    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-    SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
-    SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+    vector<float3>               actualList;
+    vector<Internal::ContactKey> actualContacts;
+    Internal::stepAndRecord( *pReplay, replayBoxes, true, 300, actualList, actualContacts );
+    SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
+    SW_EXPECT_EQUAL( Internal::countDiffering( actualList, expectedList ), 0u );
+    SW_EXPECT_TRUE( actualContacts == expectedContacts );
     // 옮긴 진자는 관절에 매달린 채 흔들린다(관절이 옛 바디를 가리키면 떨어진다).
     float3     hingeBodyPosition{};
     quaternion hingeBodyRotation{};
@@ -1318,13 +1318,13 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
-    vector<PhysicsBodyHandle> listBox;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<PhysicsBodyHandle> boxes;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, boxes ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
-    unordered_map<uint64, uint64> mapUserData = Internal::makeUserDataMap( false );
-    mapUserData.erase( Internal::kFloorID );
-    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, mapUserData ) );
+    unordered_map<uint64, uint64> userDataMap = Internal::makeUserDataMap( false );
+    userDataMap.erase( Internal::kFloorID );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, userDataMap ) );
 }
 
 namespace
@@ -1337,50 +1337,50 @@ namespace
         static constexpr float32 kFrame       = 1.0f / 60.0f;
 
         /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
-        static bool buildPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outListCrate )
+        static bool buildPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
         {
             PhysicsBodyDesc3D floor;
-            floor._listShape.push_back( PhysicsShapeDesc3D{} );
-            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = kFloorID;
             if ( scene.createBody( floor ).isValid() == false )
                 return false;
-            outListCrate.clear();
+            outCrates.clear();
             for ( uint32 column = 0; column < kColumnCount; ++column )
             {
                 for ( uint32 level = 0; level < kLevelCount; ++level )
                 {
                     PhysicsBodyDesc3D crate          = floor;
-                    crate._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
                     crate._position                  = float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
                     crate._type                      = PhysicsBodyType::Dynamic;
                     crate._mass                      = 1.0f;
-                    crate._userData                  = outListCrate.size() + 1;
-                    outListCrate.push_back( scene.createBody( crate ) );
-                    if ( outListCrate.back().isValid() == false )
+                    crate._userData                  = outCrates.size() + 1;
+                    outCrates.push_back( scene.createBody( crate ) );
+                    if ( outCrates.back().isValid() == false )
                         return false;
                 }
             }
             return true;
         }
 
-        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리와 회전 성분을 @p outListValue 끝에 붙입니다. */
-        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listCrate, uint32 stepCount, vector<float32>& outListValue )
+        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리와 회전 성분을 @p outValues 끝에 붙입니다. */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& crates, uint32 stepCount, vector<float32>& outValues )
         {
             for ( uint32 step = 0; step < stepCount; ++step )
             {
                 scene.step( kFrame );
-                for ( const PhysicsBodyHandle crate : listCrate )
+                for ( const PhysicsBodyHandle crate : crates )
                 {
                     float3     position{};
                     quaternion rotation{};
                     (void)scene.getBodyTransform( crate, position, rotation );
                     for ( const float32 value : { position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w } )
                     {
-                        outListValue.push_back( value );
+                        outValues.push_back( value );
                     }
                 }
             }
@@ -1388,13 +1388,13 @@ namespace
 
         static unordered_map<uint64, uint64> makeUserDataMap()
         {
-            unordered_map<uint64, uint64> mapUserData;
-            mapUserData[kFloorID] = kFloorID;
+            unordered_map<uint64, uint64> userDataMap;
+            userDataMap[kFloorID] = kFloorID;
             for ( uint64 userData = 1; userData <= kColumnCount * kLevelCount; ++userData )
             {
-                mapUserData[userData] = userData;
+                userDataMap[userData] = userData;
             }
-            return mapUserData;
+            return userDataMap;
         }
     };
 } // namespace
@@ -1411,35 +1411,35 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
-    vector<PhysicsBodyHandle> listRecordedCrate;
-    SW_REQUIRE_TRUE( Internal::buildPile( *pRecorded, listRecordedCrate ) );
-    vector<float32> listBeforeSave;
-    Internal::stepAndRecord( *pRecorded, listRecordedCrate, 200, listBeforeSave );
+    vector<PhysicsBodyHandle> recordedCrates;
+    SW_REQUIRE_TRUE( Internal::buildPile( *pRecorded, recordedCrates ) );
+    vector<float32> beforeSaves;
+    Internal::stepAndRecord( *pRecorded, recordedCrates, 200, beforeSaves );
     uint32 sleepingCount = 0;
-    for ( const PhysicsBodyHandle crate : listRecordedCrate )
+    for ( const PhysicsBodyHandle crate : recordedCrates )
     {
         sleepingCount += pRecorded->isBodySleeping( crate ) ? 1u : 0u;
     }
-    SW_EXPECT_TRUE( 0 < sleepingCount && sleepingCount < listRecordedCrate.size() ); // 잠든 바디와 깨어 있는 바디가 섞여 있어야 이 케이스가 본다
+    SW_EXPECT_TRUE( 0 < sleepingCount && sleepingCount < recordedCrates.size() ); // 잠든 바디와 깨어 있는 바디가 섞여 있어야 이 케이스가 본다
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float32> listExpected;
-    Internal::stepAndRecord( *pRecorded, listRecordedCrate, 100, listExpected );
+    vector<float32> expectedList;
+    Internal::stepAndRecord( *pRecorded, recordedCrates, 100, expectedList );
 
     const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pReplay != nullptr );
-    vector<PhysicsBodyHandle> listReplayCrate;
-    SW_REQUIRE_TRUE( Internal::buildPile( *pReplay, listReplayCrate ) );
+    vector<PhysicsBodyHandle> replayCrates;
+    SW_REQUIRE_TRUE( Internal::buildPile( *pReplay, replayCrates ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap() ) );
-    vector<float32> listActual;
-    Internal::stepAndRecord( *pReplay, listReplayCrate, 100, listActual );
-    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-    size_t firstDiffering = listActual.size();
-    for ( size_t index = 0; index < listActual.size() && firstDiffering == listActual.size(); ++index )
+    vector<float32> actualList;
+    Internal::stepAndRecord( *pReplay, replayCrates, 100, actualList );
+    SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
+    size_t firstDiffering = actualList.size();
+    for ( size_t index = 0; index < actualList.size() && firstDiffering == actualList.size(); ++index )
     {
-        firstDiffering = listActual[index] == listExpected[index] ? listActual.size() : index;
+        firstDiffering = actualList[index] == expectedList[index] ? actualList.size() : index;
     }
-    SW_EXPECT_EQUAL( listActual.size(), firstDiffering ); // 다르면 첫 칸 ÷ (상자 수 × 7) 이 갈린 스텝이다
+    SW_EXPECT_EQUAL( actualList.size(), firstDiffering ); // 다르면 첫 칸 ÷ (상자 수 × 7) 이 갈린 스텝이다
 }
 
 namespace
@@ -1453,59 +1453,59 @@ namespace
 
         static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
         {
-            unordered_map<uint64, uint64> mapUserData;
+            unordered_map<uint64, uint64> userDataMap;
             for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
             {
-                mapUserData[userData] = PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun );
+                userDataMap[userData] = PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun );
             }
-            return mapUserData;
+            return userDataMap;
         }
 
         /**
          * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
          * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
          */
-        static bool buildChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListLink, PhysicsCharacterHandle& outCharacter )
+        static bool buildChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
         {
             PhysicsBodyDesc3D floor;
-            floor._listShape.push_back( PhysicsShapeDesc3D{} );
-            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( kFloorID, bOtherRun );
             if ( scene.createBody( floor ).isValid() == false )
                 return false;
-            outListLink.assign( kLinkCount, PhysicsBodyHandle{} );
+            outLinks.assign( kLinkCount, PhysicsBodyHandle{} );
             for ( uint32 index = 0; index < kLinkCount; ++index )
             {
                 PhysicsBodyDesc3D link          = floor;
-                link._listShape[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+                link._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
                 link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
                 link._type                      = PhysicsBodyType::Dynamic;
                 link._mass                      = 1.0f;
                 link._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( index + 1, bOtherRun );
-                outListLink[index]              = scene.createBody( link );
-                if ( outListLink[index].isValid() == false )
+                outLinks[index]              = scene.createBody( link );
+                if ( outLinks[index].isValid() == false )
                     return false;
             }
-            vector<PhysicsJointDesc3D> listJoint( kLinkCount );
-            listJoint[0]._bodyA   = outListLink[0];
-            listJoint[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
-            listJoint[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
-            listJoint[0]._type    = PhysicsJointType::Hinge;
-            listJoint[1]          = listJoint[0];
-            listJoint[1]._bodyA   = outListLink[0];
-            listJoint[1]._bodyB   = outListLink[1];
-            listJoint[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
-            listJoint[2]._bodyA   = outListLink[1];
-            listJoint[2]._bodyB   = outListLink[2];
-            listJoint[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
-            listJoint[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
-            listJoint[2]._type    = PhysicsJointType::Distance;
+            vector<PhysicsJointDesc3D> joints( kLinkCount );
+            joints[0]._bodyA   = outLinks[0];
+            joints[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
+            joints[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
+            joints[0]._type    = PhysicsJointType::Hinge;
+            joints[1]          = joints[0];
+            joints[1]._bodyA   = outLinks[0];
+            joints[1]._bodyB   = outLinks[1];
+            joints[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
+            joints[2]._bodyA   = outLinks[1];
+            joints[2]._bodyB   = outLinks[2];
+            joints[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
+            joints[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
+            joints[2]._type    = PhysicsJointType::Distance;
             if ( bOtherRun )
-                VectorUtil::reverse( listJoint );
-            for ( const PhysicsJointDesc3D& joint : listJoint )
+                VectorUtil::reverse( joints );
+            for ( const PhysicsJointDesc3D& joint : joints )
             {
                 if ( scene.createJoint( joint ).isValid() == false )
                     return false;
@@ -1517,23 +1517,23 @@ namespace
             return outCharacter.isValid();
         }
 
-        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outListPosition 끝에 붙입니다. */
-        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listLink, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outListPosition )
+        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outPositions 끝에 붙입니다. */
+        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& links, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outPositions )
         {
             for ( uint32 step = 0; step < stepCount; ++step )
             {
                 (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsSimulationStateTestInternal::kFrame );
                 scene.step( PhysicsSimulationStateTestInternal::kFrame );
-                for ( const PhysicsBodyHandle link : listLink )
+                for ( const PhysicsBodyHandle link : links )
                 {
                     float3     position{};
                     quaternion rotation{};
                     (void)scene.getBodyTransform( link, position, rotation );
-                    outListPosition.push_back( position );
+                    outPositions.push_back( position );
                 }
                 PhysicsCharacterState3D state{};
                 (void)scene.getCharacterState( character, state );
-                outListPosition.push_back( state._position );
+                outPositions.push_back( state._position );
             }
         }
     };
@@ -1550,26 +1550,26 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
-    vector<PhysicsBodyHandle> listRecordedLink;
+    vector<PhysicsBodyHandle> recordedLinks;
     PhysicsCharacterHandle    recordedCharacter{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pRecorded, false, listRecordedLink, recordedCharacter ) );
-    vector<float3> listBeforeSave;
-    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 30, listBeforeSave );
+    SW_REQUIRE_TRUE( Internal::buildChain( *pRecorded, false, recordedLinks, recordedCharacter ) );
+    vector<float3> beforeSaves;
+    Internal::walkAndRecord( *pRecorded, recordedLinks, recordedCharacter, 30, beforeSaves );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float3> listExpected;
-    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 300, listExpected );
+    vector<float3> expectedList;
+    Internal::walkAndRecord( *pRecorded, recordedLinks, recordedCharacter, 300, expectedList );
 
     const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pReplay != nullptr );
-    vector<PhysicsBodyHandle> listReplayLink;
+    vector<PhysicsBodyHandle> replayLinks;
     PhysicsCharacterHandle    replayCharacter{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pReplay, true, listReplayLink, replayCharacter ) );
+    SW_REQUIRE_TRUE( Internal::buildChain( *pReplay, true, replayLinks, replayCharacter ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
-    vector<float3> listActual;
-    Internal::walkAndRecord( *pReplay, listReplayLink, replayCharacter, 300, listActual );
-    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-    SW_EXPECT_EQUAL( PhysicsSimulationStateTestInternal::countDiffering( listActual, listExpected ), 0u );
+    vector<float3> actualList;
+    Internal::walkAndRecord( *pReplay, replayLinks, replayCharacter, 300, actualList );
+    SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
+    SW_EXPECT_EQUAL( PhysicsSimulationStateTestInternal::countDiffering( actualList, expectedList ), 0u );
 }
 
 /** @brief [PhysicsScene3DTest] 관절 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(구속 상태를 엇갈린 관절에 얹지 않는다) */
@@ -1580,13 +1580,13 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
-    vector<PhysicsBodyHandle> listLink;
+    vector<PhysicsBodyHandle> links;
     PhysicsCharacterHandle    character{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pSaved, false, listLink, character ) );
+    SW_REQUIRE_TRUE( Internal::buildChain( *pSaved, false, links, character ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     PhysicsJointDesc3D extra;
-    extra._bodyA  = listLink[2];
+    extra._bodyA  = links[2];
     extra._anchor = float3{ 0.9f, 1.0f, 0.0f };
     extra._type   = PhysicsJointType::Fixed;
     SW_REQUIRE_TRUE( pSaved->createJoint( extra ).isValid() );
@@ -1604,12 +1604,12 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         using Internal                           = PhysicsSimulationStateTestInternal;
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
-        vector<PhysicsBodyHandle> listBox;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, listBox ) );
-        vector<float3>               listIgnored;
-        vector<Internal::ContactKey> listContact;
-        Internal::stepAndRecord( *pScene, listBox, false, 30, listIgnored, listContact );
-        SW_REQUIRE_TRUE( listContact.empty() == false ); // 닿은 쌍이 있어야 접촉 쌍 칸을 본다
+        vector<PhysicsBodyHandle> boxes;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, boxes ) );
+        vector<float3>               ignoredList;
+        vector<Internal::ContactKey> contacts;
+        Internal::stepAndRecord( *pScene, boxes, false, 30, ignoredList, contacts );
+        SW_REQUIRE_TRUE( contacts.empty() == false ); // 닿은 쌍이 있어야 접촉 쌍 칸을 본다
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
         SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
@@ -1621,11 +1621,11 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         using Internal                           = PhysicsJointStateTestInternal;
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
-        vector<PhysicsBodyHandle> listLink;
+        vector<PhysicsBodyHandle> links;
         PhysicsCharacterHandle    character{};
-        SW_REQUIRE_TRUE( Internal::buildChain( *pScene, false, listLink, character ) );
-        vector<float3> listIgnored;
-        Internal::walkAndRecord( *pScene, listLink, character, 30, listIgnored );
+        SW_REQUIRE_TRUE( Internal::buildChain( *pScene, false, links, character ) );
+        vector<float3> ignoredList;
+        Internal::walkAndRecord( *pScene, links, character, 30, ignoredList );
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
         SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );

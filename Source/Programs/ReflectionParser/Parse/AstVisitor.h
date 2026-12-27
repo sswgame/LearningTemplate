@@ -27,9 +27,9 @@ namespace sw
     {
     public:
         /**
-         * @param listTargetFile 수집할 헤더 경로들. 비면 번역 단위의 주 파일 하나입니다. 결과는 이 순서로 나옵니다.
+         * @param targetFiles 수집할 헤더 경로들. 비면 번역 단위의 주 파일 하나입니다. 결과는 이 순서로 나옵니다.
          */
-        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& listTargetFile = {} );
+        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& targetFiles = {} );
 
         /** @brief AST 트리를 방문하며 리플렉션 정보를 수집합니다. 에러가 없으면 true를 반환합니다. */
         bool visit();
@@ -38,7 +38,7 @@ namespace sw
         bool hasError() const noexcept { return _bHasError == SW_TRUE; }
 
         /** @brief 대상 헤더마다 모은 것입니다(생성자에 준 순서, 주 파일 하나면 원소 하나). */
-        const vector<ParsedHeader>& getParsedHeaders() const noexcept { return _listHeader; }
+        const vector<ParsedHeader>& getParsedHeaders() const noexcept { return _headers; }
 
     private:
         static constexpr int32 kNoTarget = constant::invalid_index::kInt32;
@@ -84,16 +84,16 @@ namespace sw
         void onEnumDeclaration( CXCursor cursor, const string& spelling, ParsedHeader& outHeader );
         /**
          * @brief 열거자마다 이름 뒤의 `ENUMERATOR( … )` 를 읽어 @p inoutEnum 의 열거자에 넣습니다. 모르는 키가 있으면 false 입니다(알림은 이미 했다).
-         * @param listCursor `CursorReader::collectEnumerators` 가 돌려준 열거자 커서(열거자와 같은 순서).
+         * @param cursors `CursorReader::collectEnumerators` 가 돌려준 열거자 커서(열거자와 같은 순서).
          */
-        [[nodiscard]] static bool applyEnumeratorAnnotation( const vector<CXCursor>& listCursor, ParsedEnumInfo& inoutEnum );
+        [[nodiscard]] static bool applyEnumeratorAnnotation( const vector<CXCursor>& cursors, ParsedEnumInfo& inoutEnum );
 
     private:
         CXTranslationUnit      _translationUnit;
         const ParserSession*   _pSession;
-        vector<string>         _listTargetPath;
-        vector<CXFile>         _listTargetFile;
-        vector<ParsedHeader>   _listHeader;
+        vector<string>         _targetPaths;
+        vector<CXFile>         _targetFiles;
+        vector<ParsedHeader>   _headers;
         mutable CXFile         _pLastFile;       ///< 직전에 본 파일 — 같은 헤더의 선언은 몰려 나온다
         mutable int32          _lastTargetIndex; ///< `_pLastFile` 의 답
         PendingMarker          _pendingMarker;   ///< 짝을 기다리는 표식(없으면 `_pDesc` 가 nullptr)

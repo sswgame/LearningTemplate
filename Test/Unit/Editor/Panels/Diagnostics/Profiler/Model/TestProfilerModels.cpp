@@ -33,20 +33,20 @@ namespace
             return event;
         }
 
-        static ProfilerTimelineThread makeThread( const utf8* pName, const vector<ProfilerTimelineEvent>& listEvent )
+        static ProfilerTimelineThread makeThread( const utf8* pName, const vector<ProfilerTimelineEvent>& events )
         {
             ProfilerTimelineThread thread;
             thread._name      = pName;
-            thread._listEvent = listEvent;
+            thread._events = events;
             return thread;
         }
 
-        /** @brief 한 프레임(@p listThread)만 든 창의 노드입니다. */
-        static vector<ProfilerCallNode> foldOneFrame( const vector<ProfilerTimelineThread>& listThread )
+        /** @brief 한 프레임(@p threads)만 든 창의 노드입니다. */
+        static vector<ProfilerCallNode> foldOneFrame( const vector<ProfilerTimelineThread>& threads )
         {
             ProfilerCallTreeVisibleRange window;
             window.reset( 1 );
-            window.addFrame( listThread );
+            window.addFrame( threads );
             return window.getNodes();
         }
 
@@ -76,65 +76,65 @@ namespace
 // 같은 부모 아래 같은 구간은 접고, 자기 시간은 자식을 뺀 값이다.
 SW_TEST_CASE( ProfilerCallTreeTest, FoldsCallsAndComputesSelfTime )
 {
-    const vector<ProfilerCallNode> listNode = Util::foldOneFrame( { Util::makeThread( "Main", {
+    const vector<ProfilerCallNode> nodes = Util::foldOneFrame( { Util::makeThread( "Main", {
                                                                                                   Util::makeEvent( 0, 100, 1, 0 ),
                                                                                                   Util::makeEvent( 10, 30, 2, 1 ),
                                                                                                   Util::makeEvent( 40, 60, 2, 1 ),
                                                                                                   Util::makeEvent( 60, 80, 3, 1 ),
                                                                                                   Util::makeEvent( 100, 150, 1, 0 ),
                                                                                               } ) } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listNode.size() );
-    SW_EXPECT_EQUAL( uint64{ 150 }, listNode[0]._totalNanos );
-    SW_EXPECT_EQUAL( uint64{ 90 }, listNode[0]._selfNanos );
-    SW_EXPECT_EQUAL( 2u, listNode[0]._callCount );
-    SW_EXPECT_EQUAL( ProfilerCallNode::kNoParent, listNode[0]._parent );
-    SW_EXPECT_EQUAL( uint64{ 40 }, listNode[1]._totalNanos );
-    SW_EXPECT_EQUAL( 2u, listNode[1]._callCount );
-    SW_EXPECT_EQUAL( 0u, listNode[1]._parent );
-    SW_EXPECT_EQUAL( 1u, listNode[0]._firstChild );
-    SW_EXPECT_EQUAL( 2u, listNode[1]._nextSibling );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( listNode[2]._depth ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, nodes.size() );
+    SW_EXPECT_EQUAL( uint64{ 150 }, nodes[0]._totalNanos );
+    SW_EXPECT_EQUAL( uint64{ 90 }, nodes[0]._selfNanos );
+    SW_EXPECT_EQUAL( 2u, nodes[0]._callCount );
+    SW_EXPECT_EQUAL( ProfilerCallNode::kNoParent, nodes[0]._parent );
+    SW_EXPECT_EQUAL( uint64{ 40 }, nodes[1]._totalNanos );
+    SW_EXPECT_EQUAL( 2u, nodes[1]._callCount );
+    SW_EXPECT_EQUAL( 0u, nodes[1]._parent );
+    SW_EXPECT_EQUAL( 1u, nodes[0]._firstChild );
+    SW_EXPECT_EQUAL( 2u, nodes[1]._nextSibling );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( nodes[2]._depth ) );
 }
 
 // 스레드가 다르거나 부모가 다르면 같은 슬롯도 다른 노드다.
 SW_TEST_CASE( ProfilerCallTreeTest, ThreadsAndParentsKeepNodesApart )
 {
-    const vector<ProfilerCallNode> listNode =
+    const vector<ProfilerCallNode> nodes =
         Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ), Util::makeEvent( 1, 2, 5, 1 ), Util::makeEvent( 10, 20, 2, 0 ), Util::makeEvent( 11, 12, 5, 1 ) } ),
                               Util::makeThread( "B", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listNode.size() );
-    SW_EXPECT_EQUAL( 0u, listNode[1]._parent );
-    SW_EXPECT_EQUAL( 2u, listNode[3]._parent );
-    SW_EXPECT_EQUAL( 1u, listNode[4]._threadIndex );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, nodes.size() );
+    SW_EXPECT_EQUAL( 0u, nodes[1]._parent );
+    SW_EXPECT_EQUAL( 2u, nodes[3]._parent );
+    SW_EXPECT_EQUAL( 1u, nodes[4]._threadIndex );
 }
 
 // 녹화 링이 바깥 구간을 잃어도 있는 데까지만 붙이고, 틀린 시각에 감기지 않는다.
 SW_TEST_CASE( ProfilerCallTreeTest, ToleratesLostParentsAndBadTimes )
 {
-    const vector<ProfilerCallNode> listNode = Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 2 ), Util::makeEvent( 2, 500, 2, 3 ), Util::makeEvent( 30, 20, 3, 4 ) } ) } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listNode.size() );
-    SW_EXPECT_EQUAL( ProfilerCallNode::kNoParent, listNode[0]._parent ); // 앞이 덮였다 — 루트로 붙인다
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( listNode[0]._depth ) );
-    SW_EXPECT_EQUAL( 0u, listNode[1]._parent );
-    SW_EXPECT_EQUAL( uint64{ 0 }, listNode[0]._selfNanos );  // 자식이 더 길어도 감기지 않는다
-    SW_EXPECT_EQUAL( uint64{ 0 }, listNode[2]._totalNanos ); // 끝이 시작보다 빠르면 0
+    const vector<ProfilerCallNode> nodes = Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 2 ), Util::makeEvent( 2, 500, 2, 3 ), Util::makeEvent( 30, 20, 3, 4 ) } ) } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, nodes.size() );
+    SW_EXPECT_EQUAL( ProfilerCallNode::kNoParent, nodes[0]._parent ); // 앞이 덮였다 — 루트로 붙인다
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( nodes[0]._depth ) );
+    SW_EXPECT_EQUAL( 0u, nodes[1]._parent );
+    SW_EXPECT_EQUAL( uint64{ 0 }, nodes[0]._selfNanos );  // 자식이 더 길어도 감기지 않는다
+    SW_EXPECT_EQUAL( uint64{ 0 }, nodes[2]._totalNanos ); // 끝이 시작보다 빠르면 0
 }
 
 SW_TEST_CASE( ProfilerCallTreeTest, SortingPutsTheBiggestFirst )
 {
-    vector<ProfilerCallNode> listNode =
+    vector<ProfilerCallNode> nodes =
         Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 100, 1, 0 ), Util::makeEvent( 0, 10, 2, 1 ), Util::makeEvent( 10, 50, 3, 1 ), Util::makeEvent( 200, 500, 4, 0 ) } ),
                               Util::makeThread( "B", { Util::makeEvent( 0, 900, 5, 0 ) } ) } );
-    ProfilerCallNode::sortChildrenByTotal( listNode );
-    SW_EXPECT_EQUAL( 3u, listNode[listNode[0]._firstChild]._slot );
-    SW_EXPECT_EQUAL( 2u, listNode[listNode[listNode[0]._firstChild]._nextSibling]._slot );
+    ProfilerCallNode::sortChildrenByTotal( nodes );
+    SW_EXPECT_EQUAL( 3u, nodes[nodes[0]._firstChild]._slot );
+    SW_EXPECT_EQUAL( 2u, nodes[nodes[nodes[0]._firstChild]._nextSibling]._slot );
 
-    vector<uint32> listRoot;
-    ProfilerCallNode::collectRoots( listNode, listRoot );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listRoot.size() );
-    SW_EXPECT_EQUAL( 4u, listNode[listRoot[0]]._slot ); // 스레드 순, 그 안에서 긴 것
-    SW_EXPECT_EQUAL( 1u, listNode[listRoot[1]]._slot );
-    SW_EXPECT_EQUAL( 5u, listNode[listRoot[2]]._slot );
+    vector<uint32> roots;
+    ProfilerCallNode::collectRoots( nodes, roots );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, roots.size() );
+    SW_EXPECT_EQUAL( 4u, nodes[roots[0]]._slot ); // 스레드 순, 그 안에서 긴 것
+    SW_EXPECT_EQUAL( 1u, nodes[roots[1]]._slot );
+    SW_EXPECT_EQUAL( 5u, nodes[roots[2]]._slot );
 }
 
 SW_TEST_CASE( ProfilerCallTreeVisibleRangeTest, OldFramesLeaveTheTotals )
@@ -188,33 +188,33 @@ SW_TEST_CASE( ProfilerCallTreeVisibleRangeTest, ResetEmptiesAndCapacityIsAtLeast
 
 SW_TEST_CASE( ProfilerTimelineLayoutTest, EventsBecomeClippedRects )
 {
-    vector<ProfilerTimelineRect>         listRect;
-    vector<uint16>                       listLane;
-    const vector<ProfilerTimelineThread> listThread = { Util::makeThread( "A", {
+    vector<ProfilerTimelineRect>         rects;
+    vector<uint16>                       lanes;
+    const vector<ProfilerTimelineThread> threads = { Util::makeThread( "A", {
                                                                                    Util::makeEvent( 50, 150, 1, 0 ),   // 왼쪽이 잘린다
                                                                                    Util::makeEvent( 150, 151, 2, 1 ),  // 아주 좁다
                                                                                    Util::makeEvent( 900, 1000, 3, 2 ), // 범위 밖 — 줄 수에는 든다
                                                                                } ) };
-    ProfilerTimelineLayout::layoutRects( listThread, 100, 200, 1000.0f, listRect, listLane );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRect.size() );
-    SW_EXPECT_NEAR( 0.0f, listRect[0]._x0, 1e-3f );
-    SW_EXPECT_NEAR( 500.0f, listRect[0]._x1, 1e-3f );
-    SW_EXPECT_TRUE( listRect[0]._bShowsLabel == SW_TRUE );
-    SW_EXPECT_TRUE( listRect[1]._x1 - listRect[1]._x0 >= ProfilerTimelineLayout::kMinRectWidthPixels );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( listRect[1]._depth ) );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( listLane[0] ) );
+    ProfilerTimelineLayout::layoutRects( threads, 100, 200, 1000.0f, rects, lanes );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rects.size() );
+    SW_EXPECT_NEAR( 0.0f, rects[0]._x0, 1e-3f );
+    SW_EXPECT_NEAR( 500.0f, rects[0]._x1, 1e-3f );
+    SW_EXPECT_TRUE( rects[0]._bShowsLabel == SW_TRUE );
+    SW_EXPECT_TRUE( rects[1]._x1 - rects[1]._x0 >= ProfilerTimelineLayout::kMinRectWidthPixels );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( rects[1]._depth ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( lanes[0] ) );
 }
 
 SW_TEST_CASE( ProfilerTimelineLayoutTest, EmptyRangeOrWidthMakesNoRects )
 {
-    vector<ProfilerTimelineRect>         listRect;
-    vector<uint16>                       listLane;
-    const vector<ProfilerTimelineThread> listThread = { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ) } ) };
-    ProfilerTimelineLayout::layoutRects( listThread, 100, 100, 1000.0f, listRect, listLane );
-    SW_EXPECT_TRUE( listRect.empty() );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( listLane[0] ) );
-    ProfilerTimelineLayout::layoutRects( listThread, 0, 100, 0.0f, listRect, listLane );
-    SW_EXPECT_TRUE( listRect.empty() );
+    vector<ProfilerTimelineRect>         rects;
+    vector<uint16>                       lanes;
+    const vector<ProfilerTimelineThread> threads = { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ) } ) };
+    ProfilerTimelineLayout::layoutRects( threads, 100, 100, 1000.0f, rects, lanes );
+    SW_EXPECT_TRUE( rects.empty() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( lanes[0] ) );
+    ProfilerTimelineLayout::layoutRects( threads, 0, 100, 0.0f, rects, lanes );
+    SW_EXPECT_TRUE( rects.empty() );
     SW_EXPECT_EQUAL( 0.0f, ProfilerTimelineLayout::computeX( 5, 10, 10, 100.0f ) );
     SW_EXPECT_NEAR( 50.0f, ProfilerTimelineLayout::computeX( 150, 100, 200, 100.0f ), 1e-3f );
 }
@@ -299,19 +299,19 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, RowsSummariseTheWindow )
         Util::addFrame( *pProfiler, history, slot, micro );
     }
     ProfilerRowQuery         query;
-    vector<ProfilerScopeRow> listRow;
-    history.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_EQUAL( 4u, listRow[0]._sampleCount );
-    SW_EXPECT_NEAR( 4.0, listRow[0]._last, 1e-3 );
-    SW_EXPECT_NEAR( 2.5, listRow[0]._average, 1e-3 );
-    SW_EXPECT_NEAR( 2.0, listRow[0]._p50, 1e-3 );
-    SW_EXPECT_NEAR( 4.0, listRow[0]._p99, 1e-3 );
-    SW_EXPECT_NEAR( 4.0, listRow[0]._max, 1e-3 );
+    vector<ProfilerScopeRow> rows;
+    history.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_EQUAL( 4u, rows[0]._sampleCount );
+    SW_EXPECT_NEAR( 4.0, rows[0]._last, 1e-3 );
+    SW_EXPECT_NEAR( 2.5, rows[0]._average, 1e-3 );
+    SW_EXPECT_NEAR( 2.0, rows[0]._p50, 1e-3 );
+    SW_EXPECT_NEAR( 4.0, rows[0]._p99, 1e-3 );
+    SW_EXPECT_NEAR( 4.0, rows[0]._max, 1e-3 );
 
     query._frameOffset = 1; // 그래프에서 고른 프레임
-    history.makeRows( query, listRow );
-    SW_EXPECT_NEAR( 3.0, listRow[0]._last, 1e-3 );
+    history.makeRows( query, rows );
+    SW_EXPECT_NEAR( 3.0, rows[0]._last, 1e-3 );
 }
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
@@ -330,39 +330,39 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
     SW_REQUIRE_TRUE( history.capture( *pProfiler ) );
 
     ProfilerRowQuery         query;
-    vector<ProfilerScopeRow> listRow;
+    vector<ProfilerScopeRow> rows;
     query._sortColumn = ProfilerSortColumn::Last;
-    history.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "Beta" );
+    history.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._name == "Beta" );
 
     query._sortOrder = SortOrder::Ascending;
-    history.makeRows( query, listRow );
-    SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
+    history.makeRows( query, rows );
+    SW_EXPECT_TRUE( rows[0]._name == "Alpha" );
 
     query._sortColumn = ProfilerSortColumn::Name;
-    history.makeRows( query, listRow );
-    SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
+    history.makeRows( query, rows );
+    SW_EXPECT_TRUE( rows[0]._name == "Alpha" );
     query._sortOrder = SortOrder::Descending;
-    history.makeRows( query, listRow );
-    SW_EXPECT_TRUE( listRow[0]._name == "Beta" );
+    history.makeRows( query, rows );
+    SW_EXPECT_TRUE( rows[0]._name == "Beta" );
 
     query._filterText = "alp"; // 대소문자를 보지 않는다
-    history.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
+    history.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._name == "Alpha" );
 
     query._filterText.clear();
     query._kind = ProfilerScopeKind::GPU;
-    history.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "Pass" );
+    history.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._name == "Pass" );
 
     query._kind = ProfilerScopeKind::Counter;
-    history.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "Draws" );
-    SW_EXPECT_NEAR( 7.0, listRow[0]._last, 1e-3 );
+    history.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._name == "Draws" );
+    SW_EXPECT_NEAR( 7.0, rows[0]._last, 1e-3 );
 }
 
 // 고리가 돌면 오래된 값이 나가고, 안 불린 프레임은 그래프에서 0 이다.
@@ -377,15 +377,15 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, SeriesRunsOldestFirstThroughTheRing )
     Util::addFrame( *pProfiler, history, slot, 3 );
     Util::addFrame( *pProfiler, history, slot, 4 );
 
-    vector<float32> listValue;
-    SW_REQUIRE_TRUE( history.copySeries( "A", listValue ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listValue.size() );
-    SW_EXPECT_NEAR( 0.0f, listValue[0], 1e-3f );
-    SW_EXPECT_NEAR( 3.0f, listValue[1], 1e-3f );
-    SW_EXPECT_NEAR( 4.0f, listValue[2], 1e-3f );
+    vector<float32> values;
+    SW_REQUIRE_TRUE( history.copySeries( "A", values ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, values.size() );
+    SW_EXPECT_NEAR( 0.0f, values[0], 1e-3f );
+    SW_EXPECT_NEAR( 3.0f, values[1], 1e-3f );
+    SW_EXPECT_NEAR( 4.0f, values[2], 1e-3f );
     float32 value = 0.0f;
     SW_EXPECT_FALSE( history.readValue( "A", 2, value ) ); // 안 불린 프레임
-    SW_EXPECT_FALSE( history.copySeries( "NoSuchScope", listValue ) );
+    SW_EXPECT_FALSE( history.copySeries( "NoSuchScope", values ) );
 }
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, ResetForgetsEverything )
@@ -396,9 +396,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, ResetForgetsEverything )
     Util::addFrame( *pProfiler, history, slot, 1 );
     history.reset();
     SW_EXPECT_EQUAL( uint64{ 0 }, history.getCapturedFrameCount() );
-    vector<ProfilerScopeRow> listRow;
-    history.makeRows( ProfilerRowQuery{}, listRow );
-    SW_EXPECT_TRUE( listRow.empty() );
+    vector<ProfilerScopeRow> rows;
+    history.makeRows( ProfilerRowQuery{}, rows );
+    SW_EXPECT_TRUE( rows.empty() );
 }
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
@@ -419,21 +419,21 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
 
     SW_EXPECT_EQUAL( 4u, loaded.getFrameCapacity() );
     SW_EXPECT_EQUAL( uint64{ 2 }, loaded.getCapturedFrameCount() );
-    vector<float32> listExpected;
-    vector<float32> listLoaded;
-    SW_REQUIRE_TRUE( history.copySeries( "A", listExpected ) );
-    SW_REQUIRE_TRUE( loaded.copySeries( "A", listLoaded ) );
-    SW_REQUIRE_EQUAL( listExpected.size(), listLoaded.size() );
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    vector<float32> expectedList;
+    vector<float32> loadedList;
+    SW_REQUIRE_TRUE( history.copySeries( "A", expectedList ) );
+    SW_REQUIRE_TRUE( loaded.copySeries( "A", loadedList ) );
+    SW_REQUIRE_EQUAL( expectedList.size(), loadedList.size() );
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        SW_EXPECT_NEAR( listExpected[index], listLoaded[index], 1e-3f );
+        SW_EXPECT_NEAR( expectedList[index], loadedList[index], 1e-3f );
     }
     ProfilerRowQuery         query;
-    vector<ProfilerScopeRow> listRow;
+    vector<ProfilerScopeRow> rows;
     query._kind = ProfilerScopeKind::GPU;
-    loaded.makeRows( query, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() ); // 종류도 파일에 있다
-    SW_EXPECT_TRUE( listRow[0]._name == "GPU.Pass" );
+    loaded.makeRows( query, rows );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() ); // 종류도 파일에 있다
+    SW_EXPECT_TRUE( rows[0]._name == "GPU.Pass" );
 }
 
 // 틀린 파일은 거절하고 지금 내용을 건드리지 않는다.
@@ -447,7 +447,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
     const AbsolutePath path = test::makeScratchPath( "SwProfilerBad.txt" );
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_FALSE( history.loadFromFile( test::makeScratchPath( "SwProfilerNoSuchFile.txt" ) ) );
-    const utf8* const arrBad[] = {
+    const utf8* const badArray[] = {
         "NotACapture\nwindow 2\ncaptured 1\n",                         // 머리
         "SWProfilerCapture 0\nwindow 0\ncaptured 1\n",                 // 창 0
         "SWProfilerCapture 0\nwindow 200000\ncaptured 1\n",            // 창이 너무 크다
@@ -455,7 +455,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
         "SWProfilerCapture 0\nwindow 2\ncaptured 1\n9\tA\t1.0,2.0\n",  // 없는 종류
         "SWProfilerCapture 0\nwindow 2\ncaptured 1\n0\tA\t1.0,oops\n", // 숫자가 아니다
     };
-    for ( const utf8* pText : arrBad )
+    for ( const utf8* pText : badArray )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
         SW_EXPECT_FALSE( history.loadFromFile( path ) );
@@ -481,8 +481,8 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturingAfterALoadStartsANewRecording )
     float32 value = 0.0f;
     SW_EXPECT_TRUE( history.readValue( "Live", 0, value ) );
     SW_EXPECT_NEAR( 5.0f, value, 1e-3f );
-    vector<float32> listOld;
-    SW_EXPECT_FALSE( history.copySeries( "OldRun", listOld ) );
+    vector<float32> oldList;
+    SW_EXPECT_FALSE( history.copySeries( "OldRun", oldList ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, history.getCapturedFrameCount() );
 }
 
@@ -608,8 +608,8 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, RowsRefreshAtAnIntervalWhileRecordin
     };
     const auto lastValue = [&]( string_view filterText )
     {
-        const vector<ProfilerScopeRow>& listRow = model.syncRows( ProfilerScopeKind::CPU, filterText );
-        return listRow.empty() ? -1.0 : listRow[0]._last;
+        const vector<ProfilerScopeRow>& rows = model.syncRows( ProfilerScopeKind::CPU, filterText );
+        return rows.empty() ? -1.0 : rows[0]._last;
     };
 
     addFrame( 1 );

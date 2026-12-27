@@ -118,7 +118,7 @@ namespace sw::editor
         void pushAssetStep( UndoStep undo, UndoStep redo, string_view label );
 
     private:
-        vector<CommandStack*> _listStack; ///< 연 구간의 스택(만들 때 한 번 모은다 — 닫기 · 취소가 같은 스택에 한다)
+        vector<CommandStack*> _stacks; ///< 연 구간의 스택(만들 때 한 번 모은다 — 닫기 · 취소가 같은 스택에 한다)
         uint8                 _bCanceled : 1;
     };
 
@@ -135,7 +135,7 @@ namespace sw::editor
     public:
         SW_SUBSYSTEM_NAME( "EditorObjectEditBindingSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _selectionUpdates = EditorSelectionUpdateQueue{}; }
-        void shutdownSubsystem() override { _listSubscription.clear(); }
+        void shutdownSubsystem() override { _subscriptions.clear(); }
 
         /** @brief @p stack 의 알림 칸이 비어 있으면 이 모듈의 처리기를 겁니다(이미 걸려 있으면 아무것도 하지 않는다). */
         void ensureBound( CommandStack& stack );
@@ -145,7 +145,7 @@ namespace sw::editor
         void applySelectionUpdates( EditorSelectionSubsystem& selection ) { _selectionUpdates.applyTo( selection ); }
 
     private:
-        vector<Subscription>       _listSubscription; ///< 스택마다의 구독(스택이 먼저 사라지면 무효가 되고 다음 걸 때 걷힌다)
+        vector<Subscription>       _subscriptions;    ///< 스택마다의 구독(스택이 먼저 사라지면 무효가 되고 다음 걸 때 걷힌다)
         EditorSelectionUpdateQueue _selectionUpdates; ///< 전역 스택의 알림이 남긴 선택 고칠 일(메인 선택에 입힌다)
     };
 } // namespace sw::editor

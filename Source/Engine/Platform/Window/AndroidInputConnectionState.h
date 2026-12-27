@@ -43,15 +43,15 @@ namespace sw
         static constexpr uint32 kMaxDeleteKeys = 64;
 
         /** @brief 조합 글을 @p text 로 바꿉니다(`setComposingText`). 빈 글이면 조합 끝이고, 조합 중이 아니었으면 아무것도 내지 않는다. */
-        void setComposingText( string_view text, vector<AndroidTextAction>& outListAction );
+        void setComposingText( string_view text, vector<AndroidTextAction>& outActions );
         /** @brief 조합을 그대로 확정합니다(`finishComposingText`). 조합 중이면 확정(그 글) + 조합(빈 글)을 낸다. */
-        void finishComposingText( vector<AndroidTextAction>& outListAction );
+        void finishComposingText( vector<AndroidTextAction>& outActions );
         /** @brief @p text 를 확정합니다(`commitText` — 조합 중이었으면 조합을 갈음한다). 조합(빈 글, 조합 중이었으면) + 확정을 낸다. */
-        void commitText( string_view text, vector<AndroidTextAction>& outListAction );
+        void commitText( string_view text, vector<AndroidTextAction>& outActions );
         /** @brief 커서 앞 @p beforeLength · 뒤 @p afterLength 글자를 지웁니다(`deleteSurroundingText`). 조합은 그대로이고 지우기 키를 낸다(각 `kMaxDeleteKeys` 까지). */
-        void deleteSurroundingText( uint32 beforeLength, uint32 afterLength, vector<AndroidTextAction>& outListAction );
+        void deleteSurroundingText( uint32 beforeLength, uint32 afterLength, vector<AndroidTextAction>& outActions );
         /** @brief 포커스를 잃었거나 입력기가 닫혔습니다. 조합 중이었으면 조합(빈 글)을 내고 비운다(확정하지 않는다. 데스크톱 입력기의 취소와 같다). */
-        void cancelComposition( vector<AndroidTextAction>& outListAction );
+        void cancelComposition( vector<AndroidTextAction>& outActions );
 
         const string& getComposingText() const { return _composingText; }
 

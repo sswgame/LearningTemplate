@@ -50,123 +50,123 @@ namespace sw
             }
 
             /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
-            static DevCommandResult runGive( const vector<string>& listArgument )
+            static DevCommandResult runGive( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind                = InventoryCommandKind::Give;
-                command._itemID              = hashed_string( listArgument[1] );
+                command._itemID              = hashed_string( arguments[1] );
                 command._count               = 1;
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const EquipmentResult result = applyToEquipment( arguments[0], command );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "the bag cannot take '%#' (unknown item or no room)", listArgument[1] );
-                return DevCommandReply::okFormat( "gave %#", listArgument[1] );
+                    return DevCommandFailure::makeFormat( "the bag cannot take '%#' (unknown item or no room)", arguments[1] );
+                return DevCommandReply::okFormat( "gave %#", arguments[1] );
             }
 
             /** @brief `equipment.equip <object> <bagSlot> [slot]` — 가방 칸의 인스턴스를 낀다. 벗겨진 것은 가방으로 간다. */
-            static DevCommandResult runEquip( const vector<string>& listArgument )
+            static DevCommandResult runEquip( const vector<string>& arguments )
             {
                 int32 bagSlot = 0;
-                if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
+                if ( StringUtil::parseInt( arguments[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
                 InventoryCommand command{};
                 command._kind                = InventoryCommandKind::Equip;
                 command._fromSlot            = bagSlot;
-                command._equipSlot           = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                command._equipSlot           = arguments.size() == 3 ? hashed_string( arguments[2] ) : hashed_string{};
+                const EquipmentResult result = applyToEquipment( arguments[0], command );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "could not equip bag slot %# (%#)", listArgument[1], getEnumName( *result ) );
-                return DevCommandReply::okFormat( "equipped bag slot %#", listArgument[1] );
+                    return DevCommandFailure::makeFormat( "could not equip bag slot %# (%#)", arguments[1], getEnumName( *result ) );
+                return DevCommandReply::okFormat( "equipped bag slot %#", arguments[1] );
             }
 
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
-            static DevCommandResult runPickUp( const vector<string>& listArgument )
+            static DevCommandResult runPickUp( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind                = InventoryCommandKind::PickUp;
-                command._pickupName          = hashed_string( listArgument[1] );
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                command._pickupName          = hashed_string( arguments[1] );
+                const EquipmentResult result = applyToEquipment( arguments[0], command );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result == InventoryCommandResult::InvalidSlot )
-                    return DevCommandFailure::makeFormat( "no object named '%#' with a PickupComponent", listArgument[1] );
+                    return DevCommandFailure::makeFormat( "no object named '%#' with a PickupComponent", arguments[1] );
                 if ( *result != InventoryCommandResult::Ok )
                 {
-                    SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", listArgument[0].c_str(), listArgument[1].c_str() );
-                    return DevCommandFailure::makeFormat( "the bag has no room for %#", listArgument[1] );
+                    SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", arguments[0].c_str(), arguments[1].c_str() );
+                    return DevCommandFailure::makeFormat( "the bag has no room for %#", arguments[1] );
                 }
-                return DevCommandReply::okFormat( "picked up %#", listArgument[1] );
+                return DevCommandReply::okFormat( "picked up %#", arguments[1] );
             }
 
             /** @brief `item.spawn <prefab> <item> <count> <x> <y> <z>` — 플레이 중 떨군 것과 같은 길(`PickupComponent::spawn`)로 월드 아이템 하나를 세운다. 이름은 `PickupComponent::kSpawnedName` 이다. */
-            static DevCommandResult runSpawn( const vector<string>& listArgument )
+            static DevCommandResult runSpawn( const vector<string>& arguments )
             {
                 InventorySlot item;
-                item._itemID = hashed_string( listArgument[1] );
+                item._itemID = hashed_string( arguments[1] );
                 float3     position;
-                const bool bCount    = StringUtil::parseInt( listArgument[2], item._count ) && item._count > 0;
-                const bool bPosition = StringUtil::parseFloat( listArgument[3], position._x ) && StringUtil::parseFloat( listArgument[4], position._y ) && StringUtil::parseFloat( listArgument[5], position._z );
+                const bool bCount    = StringUtil::parseInt( arguments[2], item._count ) && item._count > 0;
+                const bool bPosition = StringUtil::parseFloat( arguments[3], position._x ) && StringUtil::parseFloat( arguments[4], position._y ) && StringUtil::parseFloat( arguments[5], position._z );
                 if ( bCount == false || bPosition == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<string, DevCommandFailure> prefabPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                const expected<string, DevCommandFailure> prefabPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( prefabPath.has_value() == false )
                     return DevCommandFailure::make( prefabPath.error() );
                 GameObjectManager* const pManager = game::getSubsystem<SceneSubsystem>().findActiveObjectManager();
                 if ( pManager == nullptr || PickupComponent::spawn( *pManager, *prefabPath, item, position ) == nullptr )
-                    return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", listArgument[1], listArgument[0] );
-                return DevCommandReply::okFormat( "spawned %# x%#", listArgument[1], item._count );
+                    return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", arguments[1], arguments[0] );
+                return DevCommandReply::okFormat( "spawned %# x%#", arguments[1], item._count );
             }
 
             /**
              * @brief `equipment.dye <object> <slot> <parameter> <value…>` — 낀 아이템 인스턴스의 꾸미기 값 하나를 바꾼다(염색). 값의 종류는 그 아이템 외형의 스키마가 정한다
              *        (슬라이더: 수 하나, 색: `r g b [a]`, 고르기: 항목 이름).
              */
-            static DevCommandResult runDye( const vector<string>& listArgument )
+            static DevCommandResult runDye( const vector<string>& arguments )
             {
-                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( arguments[0] );
                 if ( equipment.has_value() == false )
                     return DevCommandFailure::make( equipment.error() );
                 CharacterEquipmentComponent* const pEquipment = *equipment;
-                const hashed_string                slot       = hashed_string( listArgument[1] );
+                const hashed_string                slot       = hashed_string( arguments[1] );
                 const InventorySlot*               pWorn      = pEquipment->requireEquipment().findEquipped( slot );
                 const AppearanceDatabase*          pDatabase  = game::findSubsystem<AppearanceDatabase>();
                 const CustomizationSchemaDef*      pSchema    = pWorn != nullptr && pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
-                const CustomizationParamDef*       pParam     = pSchema != nullptr ? pSchema->findParameter( hashed_string( listArgument[2] ) ) : nullptr;
+                const CustomizationParamDef*       pParam     = pSchema != nullptr ? pSchema->findParameter( hashed_string( arguments[2] ) ) : nullptr;
                 if ( pParam == nullptr )
-                    return DevCommandFailure::makeFormat( "the item in '%#' has no customization parameter '%#'", listArgument[1], listArgument[2] );
+                    return DevCommandFailure::makeFormat( "the item in '%#' has no customization parameter '%#'", arguments[1], arguments[2] );
                 CustomizationValue value;
                 value._parameter       = pParam->_name;
-                const size_t valueSize = listArgument.size() - 3;
+                const size_t valueSize = arguments.size() - 3;
                 bool         bRead     = false;
                 if ( pParam->_kind == CustomizationKind::Slider )
                 {
-                    bRead = valueSize == 1 && StringUtil::parseFloat( listArgument[3], value._number._x );
+                    bRead = valueSize == 1 && StringUtil::parseFloat( arguments[3], value._number._x );
                 }
                 else if ( pParam->_kind == CustomizationKind::Color )
                 {
                     value._number._w = 1.0f;
-                    bRead            = ( valueSize == 3 || valueSize == 4 ) && StringUtil::parseFloat( listArgument[3], value._number._x ) &&
-                                       StringUtil::parseFloat( listArgument[4], value._number._y ) && StringUtil::parseFloat( listArgument[5], value._number._z ) &&
-                                       ( valueSize == 3 || StringUtil::parseFloat( listArgument[6], value._number._w ) );
+                    bRead            = ( valueSize == 3 || valueSize == 4 ) && StringUtil::parseFloat( arguments[3], value._number._x ) &&
+                                       StringUtil::parseFloat( arguments[4], value._number._y ) && StringUtil::parseFloat( arguments[5], value._number._z ) &&
+                                       ( valueSize == 3 || StringUtil::parseFloat( arguments[6], value._number._w ) );
                 }
                 else
                 {
-                    value._option = hashed_string( listArgument[3] );
+                    value._option = hashed_string( arguments[3] );
                     bRead         = valueSize == 1 && pParam->findOption( value._option ) != nullptr;
                 }
                 InventoryCommand command{};
                 command._kind                = InventoryCommandKind::SetCustomization;
                 command._equipSlot           = slot;
                 command._value               = value;
-                const EquipmentResult result = bRead ? applyToEquipment( listArgument[0], command ) : EquipmentResult( InventoryCommandResult::Refused );
+                const EquipmentResult result = bRead ? applyToEquipment( arguments[0], command ) : EquipmentResult( InventoryCommandResult::Refused );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", listArgument[2] );
-                return DevCommandReply::okFormat( "%# dyed", listArgument[2] );
+                    return DevCommandFailure::makeFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", arguments[2] );
+                return DevCommandReply::okFormat( "%# dyed", arguments[2] );
             }
 
             /** @brief @p command 를 넣고 `Ok` 가 아니면 명령 종류와 결과 이름으로 실패를 답합니다. */
@@ -191,87 +191,87 @@ namespace sw
             }
 
             /** @brief `equipment.unequip <object> <slot>` */
-            static DevCommandResult runUnequip( const vector<string>& listArgument )
+            static DevCommandResult runUnequip( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind      = InventoryCommandKind::Unequip;
-                command._equipSlot = hashed_string( listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                command._equipSlot = hashed_string( arguments[1] );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>` */
-            static DevCommandResult runSocket( const vector<string>& listArgument )
+            static DevCommandResult runSocket( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Socket;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._fromSlot ) == false || StringUtil::parseInt( listArgument[3], command._count ) == false )
+                setTarget( command, arguments[1] );
+                if ( StringUtil::parseInt( arguments[2], command._fromSlot ) == false || StringUtil::parseInt( arguments[3], command._count ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.enhance|devolve <object> <slot|bagSlot>` — 대상만 받는다. 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
             template <InventoryCommandKind kKind>
-            static DevCommandResult runOnTarget( const vector<string>& listArgument )
+            static DevCommandResult runOnTarget( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind = kKind;
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                setTarget( command, arguments[1] );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` · `equipment.reroll <object> <slot|bagSlot> <lockedCount>` — 대상과 수 하나(`_count`)를 받는다. */
             template <InventoryCommandKind kKind>
-            static DevCommandResult runOnTargetWithCount( const vector<string>& listArgument )
+            static DevCommandResult runOnTargetWithCount( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind = kKind;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
+                setTarget( command, arguments[1] );
+                if ( StringUtil::parseInt( arguments[2], command._count ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.evolve <object> <slot|bagSlot> <item>` */
-            static DevCommandResult runEvolve( const vector<string>& listArgument )
+            static DevCommandResult runEvolve( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind   = InventoryCommandKind::Evolve;
-                command._itemID = hashed_string( listArgument[2] );
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                command._itemID = hashed_string( arguments[2] );
+                setTarget( command, arguments[1] );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.disassemble <object> <bagSlot>` */
-            static DevCommandResult runDisassemble( const vector<string>& listArgument )
+            static DevCommandResult runDisassemble( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Disassemble;
-                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                if ( StringUtil::parseInt( arguments[1], command._fromSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.drop <object> <bagSlot>` — 가방 칸의 아이템 하나를 월드에 버린다(귀속 아이템은 거절). */
-            static DevCommandResult runDrop( const vector<string>& listArgument )
+            static DevCommandResult runDrop( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind  = InventoryCommandKind::Drop;
                 command._count = 1;
-                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                if ( StringUtil::parseInt( arguments[1], command._fromSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                return runAndReply( arguments[0], command );
             }
 
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
-            static DevCommandResult runSort( const vector<string>& listArgument )
+            static DevCommandResult runSort( const vector<string>& arguments )
             {
                 InventoryCommand command{};
                 command._kind                = InventoryCommandKind::Sort;
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const EquipmentResult result = applyToEquipment( arguments[0], command );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
-                return DevCommandReply::okFormat( "sorted the bag of %#", listArgument[0] );
+                return DevCommandReply::okFormat( "sorted the bag of %#", arguments[0] );
             }
         };
     } // namespace

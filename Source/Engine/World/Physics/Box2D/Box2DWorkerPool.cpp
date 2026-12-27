@@ -22,32 +22,32 @@ namespace sw
     } // namespace
 
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
-        : _listThread{}
+        : _threads{}
         , _stepThread{}
-        , _listTask{}
-        , _listFreeTask{}
-        , _listQueued{}
+        , _tasks{}
+        , _freeTasks{}
+        , _queuedList{}
         , _spinLock{}
         , _wakeWord{ 0 }
         , _nextQueuedIndex{ 0 }
         , _workerCount{ workerCount < 2 ? 2u : workerCount }
     {
-        _listThread.reserve( _workerCount - 1 );
+        _threads.reserve( _workerCount - 1 );
         for ( uint32 threadIndex = 1; threadIndex < _workerCount; ++threadIndex )
         {
-            _listThread.push_back( sw::thread( key, "Box2DWorker", &Box2DWorkerPool::runWorker, this ) );
+            _threads.push_back( sw::thread( key, "Box2DWorker", &Box2DWorkerPool::runWorker, this ) );
         }
     }
 
     Box2DWorkerPool::~Box2DWorkerPool()
     {
-        for ( sw::thread& thread : _listThread )
+        for ( sw::thread& thread : _threads )
         {
             thread.request_stop(); // 워드를 올리기 전에 — 깨어난 일꾼이 정지를 본다
         }
         _wakeWord.fetch_add( 1, std::memory_order_release );
         Futex::wakeAll( _wakeWord );
-        for ( sw::thread& thread : _listThread )
+        for ( sw::thread& thread : _threads )
         {
             thread.join();
         }
@@ -70,15 +70,15 @@ namespace sw
     Box2DWorkerPool::Task* Box2DWorkerPool::enqueue( b2TaskCallbackFcn* pTask, void* pTaskContext )
     {
         Task* pRecord = nullptr;
-        if ( _listFreeTask.empty() )
+        if ( _freeTasks.empty() )
         {
-            _listTask.push_back( make_unique<Task>() );
-            pRecord = _listTask.back().get();
+            _tasks.push_back( make_unique<Task>() );
+            pRecord = _tasks.back().get();
         }
         else
         {
-            pRecord = _listFreeTask.back();
-            _listFreeTask.pop_back();
+            pRecord = _freeTasks.back();
+            _freeTasks.pop_back();
         }
 
         pRecord->_pCallback = pTask;
@@ -86,7 +86,7 @@ namespace sw
         pRecord->_bDone.store( false, std::memory_order_relaxed );
         {
             ScopedLock<SpinLock> lock{ _spinLock };
-            _listQueued.push_back( pRecord );
+            _queuedList.push_back( pRecord );
             _wakeWord.fetch_add( 1, std::memory_order_release );
         }
         Futex::wakeOne( _wakeWord ); // 스텝 스레드는 finishTask 에서 함께 꺼낸다
@@ -103,7 +103,7 @@ namespace sw
             if ( tryRunOne() == false )
                 ThreadUtil::yield();
         }
-        _listFreeTask.push_back( pTask );
+        _freeTasks.push_back( pTask );
     }
 
     bool Box2DWorkerPool::tryRunOne()
@@ -111,14 +111,14 @@ namespace sw
         Task* pTask = nullptr;
         {
             ScopedLock<SpinLock> lock{ _spinLock };
-            if ( _nextQueuedIndex >= _listQueued.size() )
+            if ( _nextQueuedIndex >= _queuedList.size() )
                 return false;
-            pTask = _listQueued[_nextQueuedIndex];
+            pTask = _queuedList[_nextQueuedIndex];
             ++_nextQueuedIndex;
-            if ( _nextQueuedIndex == _listQueued.size() )
+            if ( _nextQueuedIndex == _queuedList.size() )
             {
                 // 다 꺼냈으면 처음으로 되돌린다(용량은 남아 다음 스텝이 할당하지 않는다).
-                _listQueued.clear();
+                _queuedList.clear();
                 _nextQueuedIndex = 0;
             }
         }

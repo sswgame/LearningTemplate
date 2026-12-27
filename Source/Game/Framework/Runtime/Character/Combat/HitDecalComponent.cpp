@@ -29,7 +29,7 @@ namespace sw
         struct HitDecalComponentInternal
         {
             /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
-            static bool traceStaticSurface( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+            static bool traceStaticSurface( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
                                             CharacterHitResult& outSurface )
             {
                 const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
@@ -37,9 +37,9 @@ namespace sw
                     return false;
                 PhysicsQueryFilter filter;
                 filter._ignoreUserData = ignoreObjectID;
-                inoutListScratch.clear();
-                (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutListScratch ); // 가까운 순서다
-                for ( const PhysicsCastHit3D& hit : inoutListScratch )
+                inoutScratchList.clear();
+                (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutScratchList ); // 가까운 순서다
+                for ( const PhysicsCastHit3D& hit : inoutScratchList )
                 {
                     const GameObject*         pObject = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
                     const RigidBodyComponent* pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
@@ -63,7 +63,7 @@ namespace sw
     HitDecalComponent::HitDecalComponent( GameObject& owner )
         : Component{ owner }
         , _random{}
-        , _listCastScratch{}
+        , _castScratchList{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
     {
@@ -77,15 +77,15 @@ namespace sw
         _hitSubscription = GameObjectEvents::listen<&HitDecalComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
     }
 
-    bool HitDecalComponent::findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+    bool HitDecalComponent::findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
                                          CharacterHitResult& outSurface )
     {
         if ( hit._bIs2D )
             return false;
         const bool bDirected = hit._direction.getLengthSquared() > MathUtil::kEpsilon;
-        if ( bDirected && HitDecalComponentInternal::traceStaticSurface( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutListScratch, outSurface ) )
+        if ( bDirected && HitDecalComponentInternal::traceStaticSurface( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutScratchList, outSurface ) )
             return true;
-        return HitDecalComponentInternal::traceStaticSurface( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutListScratch, outSurface );
+        return HitDecalComponentInternal::traceStaticSurface( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutScratchList, outSurface );
     }
 
     void HitDecalComponent::handleHit( const HitInfo& hit )
@@ -98,7 +98,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         CharacterHitResult       surface;
         const bool               bCanShow = pManager != nullptr && ContentRulesComponent::isBloodShown( pManager );
-        if ( bCanShow == false || findSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
+        if ( bCanShow == false || findSurface( *pManager, hit, _reach, owner.getObjectID(), _castScratchList, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
         const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
         const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );

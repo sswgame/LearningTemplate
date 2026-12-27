@@ -91,14 +91,14 @@ namespace sw::editor
             /** @brief `mods` 마스크(`EditorModifierBit`)를 ImGui 수정자 키 목록으로 바꿉니다. 읽기와 모르는 이름 검사는 `Validation::parseModifiers` 가 한다. */
             [[nodiscard]] static vector<int32> makeImGuiModifiers( uint8 modifierMask )
             {
-                vector<int32> listKey;
+                vector<int32> keys;
                 if ( ( modifierMask & EditorModifierBit::kCtrl ) != 0 )
-                    listKey.push_back( ImGuiKey_LeftCtrl );
+                    keys.push_back( ImGuiKey_LeftCtrl );
                 if ( ( modifierMask & EditorModifierBit::kShift ) != 0 )
-                    listKey.push_back( ImGuiKey_LeftShift );
+                    keys.push_back( ImGuiKey_LeftShift );
                 if ( ( modifierMask & EditorModifierBit::kAlt ) != 0 )
-                    listKey.push_back( ImGuiKey_LeftAlt );
-                return listKey;
+                    keys.push_back( ImGuiKey_LeftAlt );
+                return keys;
             }
 
             /** @brief "그런 레이블의 위젯이 없다" 실패를 남깁니다. @p pDetail 은 뒤에 붙일 글(없으면 nullptr)입니다. 레이블을 찾는 단계가 모두 같은 문장을 쓴다. */
@@ -301,10 +301,10 @@ namespace sw::editor
                 const string&           mark   = params._mark;
                 uint8                   modifierMask{ 0 };
                 (void)Validation::parseModifiers( params._mods, modifierMask ); // 시작 때 검사했다
-                const int32         button       = params._button;
-                const float2        anchor       = params._anchor;
-                const vector<int32> listModifier = makeImGuiModifiers( modifierMask );
-                const PressState    state        = params._state;
+                const int32         button    = params._button;
+                const float2        anchor    = params._anchor;
+                const vector<int32> modifiers = makeImGuiModifiers( modifierMask );
+                const PressState    state     = params._state;
                 if ( reportClippedMark( runner, step, mark ) )
                     return true;
                 // 누름과 뗌을 두 프레임으로 나누고, 뗌 앞에서 다시 레이블 위로 옮긴다. 그 사이에 플랫폼이 실제 커서를 넣기 때문이다.
@@ -322,7 +322,7 @@ namespace sw::editor
                     return true;
                 if ( state != PressState::Down )
                     EditorAutomationInput::releaseMouseHold(); // 아래 이동과 누름 이벤트가 이어받는다
-                for ( const int32 modifier : listModifier )
+                for ( const int32 modifier : modifiers )
                 {
                     EditorAutomationInput::setKey( modifier, true );
                 }
@@ -342,7 +342,7 @@ namespace sw::editor
                     EditorAutomationInput::waitNextFrame();
                     (void)EditorAutomationInput::releaseTag( mark, anchor, button );
                 }
-                for ( const int32 modifier : listModifier )
+                for ( const int32 modifier : modifiers )
                 {
                     EditorAutomationInput::setKey( modifier, false );
                 }
@@ -359,14 +359,14 @@ namespace sw::editor
                 EditorAutomationTag         found{};
                 if ( tryGetTag( runner, step, params._mark, found ) == false )
                     return true;
-                vector<string> listPath;
+                vector<string> paths;
                 for ( const string_view token : StringUtil::split( params._files, ";", StringUtil::kSplitDropEmpty ) )
                 {
                     const expected<AbsolutePath, DevCommandFailure> absolutePath = EditorAssetFileCommands::readSourceFileArgument( string( token ) );
-                    listPath.push_back( absolutePath.has_value() ? absolutePath->str() : string( token ) );
+                    paths.push_back( absolutePath.has_value() ? absolutePath->str() : string( token ) );
                 }
                 const float2 center{ ( found._min._x + found._max._x ) * 0.5f, ( found._min._y + found._max._y ) * 0.5f };
-                EditorAutomationInput::dropFiles( listPath, center );
+                EditorAutomationInput::dropFiles( paths, center );
                 return true;
             }
 
@@ -386,10 +386,10 @@ namespace sw::editor
                 EditorAutomationInput::releaseMouseHold(); // 조준 붙잡기를 놓는다 — 아래 누름 · 이동이 끌기 경로를 넣는다
                 uint8 modifierMask{ 0 };
                 (void)Validation::parseModifiers( params._mods, modifierMask ); // 시작 때 검사했다
-                float64             deltaX       = static_cast<float64>( params._dx.value_or( 0.0f ) );
-                float64             deltaY       = static_cast<float64>( params._dy.value_or( 0.0f ) );
-                const int32         button       = params._button;
-                const vector<int32> listModifier = makeImGuiModifiers( modifierMask );
+                float64             deltaX    = static_cast<float64>( params._dx.value_or( 0.0f ) );
+                float64             deltaY    = static_cast<float64>( params._dy.value_or( 0.0f ) );
+                const int32         button    = params._button;
+                const vector<int32> modifiers = makeImGuiModifiers( modifierMask );
                 // `anchor` 는 누르기 시작할 자리를 레이블 안 비율로 잡는다 — 넓은 캔버스(씬 뷰)의 빈 구석에서 끄는 상자 선택처럼 가운데가 아닌 곳에서 시작할 때.
                 const float2 start{ found._min._x + ( found._max._x - found._min._x ) * params._anchor._x, found._min._y + ( found._max._y - found._min._y ) * params._anchor._y };
                 // `toMark` 는 끝을 다른 위젯의 가운데로 잡는다 — 끌어 놓기(Hierarchy 행을 다른 행에, 에셋을 슬롯에)의 받는 쪽을 픽셀 거리로 세지 않는다.
@@ -405,7 +405,7 @@ namespace sw::editor
                 const float2 middle{ static_cast<float32>( deltaX ) * 0.5f, static_cast<float32>( deltaY ) * 0.5f };
                 const float2 end{ static_cast<float32>( deltaX ), static_cast<float32>( deltaY ) };
                 (void)EditorAutomationInput::moveByOffset( float2{} ); // 위 reportUnreachableMark 가 `start` 를 Reachable 로 판정했다
-                for ( const int32 modifier : listModifier )
+                for ( const int32 modifier : modifiers )
                 {
                     EditorAutomationInput::setKey( modifier, true );
                 }
@@ -419,7 +419,7 @@ namespace sw::editor
                 EditorAutomationInput::waitNextFrame();
                 (void)EditorAutomationInput::moveByOffset( end );
                 EditorAutomationInput::setMouseButton( button, false );
-                for ( const int32 modifier : listModifier )
+                for ( const int32 modifier : modifiers )
                 {
                     EditorAutomationInput::setKey( modifier, false );
                 }
@@ -456,18 +456,18 @@ namespace sw::editor
             }
 
             /** @brief "Ctrl+Z" 를 ImGuiKey 목록으로 해석합니다. 마지막이 키이고 앞은 수정자입니다. 모르는 이름이면 false 입니다(낱말 가르기는 `Validation::splitKeyChord`). */
-            [[nodiscard]] static bool parseKeyChord( string_view chord, vector<int32>& outListKey )
+            [[nodiscard]] static bool parseKeyChord( string_view chord, vector<int32>& outKeys )
             {
-                outListKey.clear();
-                vector<string_view> listToken;
-                if ( Validation::splitKeyChord( chord, listToken ) == false )
+                outKeys.clear();
+                vector<string_view> tokens;
+                if ( Validation::splitKeyChord( chord, tokens ) == false )
                     return false;
-                for ( const string_view token : listToken )
+                for ( const string_view token : tokens )
                 {
                     int32 key = 0;
                     if ( EditorAutomationInput::findKeyByName( token, key ) == false )
                         return false;
-                    outListKey.push_back( key );
+                    outKeys.push_back( key );
                 }
                 return true;
             }
@@ -475,7 +475,7 @@ namespace sw::editor
             /** @brief `EditorKey` 의 인자입니다. */
             struct KeyArgs
             {
-                vector<int32> _listKey{};
+                vector<int32> _keys{};
                 PressState    _state{ PressState::Tap };
             };
 
@@ -487,7 +487,7 @@ namespace sw::editor
                 const EditorKeyParams& params = *read;
                 KeyArgs                args;
                 args._state = params._state;
-                if ( parseKeyChord( params._key, args._listKey ) == false )
+                if ( parseKeyChord( params._key, args._keys ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
                 return args;
             }
@@ -513,20 +513,20 @@ namespace sw::editor
                     runner.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return true;
                 }
-                const vector<int32>& listKey = args->_listKey;
-                const PressState     state   = args->_state;
+                const vector<int32>& keys  = args->_keys;
+                const PressState     state = args->_state;
                 if ( state != PressState::Up )
                 {
-                    for ( const int32 key : listKey )
+                    for ( const int32 key : keys )
                     {
                         EditorAutomationInput::setKey( key, true );
                     }
                 }
                 if ( state == PressState::Down )
                     return true;
-                for ( size_t index = listKey.size(); index > 0; --index )
+                for ( size_t index = keys.size(); index > 0; --index )
                 {
-                    EditorAutomationInput::setKey( listKey[index - 1], false );
+                    EditorAutomationInput::setKey( keys[index - 1], false );
                 }
                 return true;
             }
@@ -561,15 +561,15 @@ namespace sw::editor
                     return true;
                 }
 
-                vector<GameObject*> listObject;
+                vector<GameObject*> objects;
                 if ( params._component.empty() == false )
-                    EditorSceneCommands::collectObjectsWithComponent( *pManager, editor::getSubsystem<TypeRegistry>().findType( hashed_string( params._component ) ), listObject );
+                    EditorSceneCommands::collectObjectsWithComponent( *pManager, editor::getSubsystem<TypeRegistry>().findType( hashed_string( params._component ) ), objects );
                 else
-                    pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+                    pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
 
                 uint32 foundCount = 0;
                 uint32 pickCount  = 0;
-                for ( const GameObject* pObject : listObject )
+                for ( const GameObject* pObject : objects )
                 {
                     const bool bNameMismatch = pObject == nullptr || pObject->isPendingDestroy() || pObject->getName().isEqual( name, TextCase::Exact ) == false;
                     if ( bNameMismatch )
@@ -623,10 +623,10 @@ namespace sw::editor
                     runner.recordFailure( step, "no main dockspace" );
                     return true;
                 }
-                vector<const ImGuiDockNode*> listLeaf;
-                EditorDockLayout::collectVisibleLeaves( pRoot, listLeaf );
+                vector<const ImGuiDockNode*> leaves;
+                EditorDockLayout::collectVisibleLeaves( pRoot, leaves );
                 const ImVec2 workMax{ pMain->WorkPos.x + pMain->WorkSize.x, pMain->WorkPos.y + pMain->WorkSize.y };
-                for ( const ImGuiDockNode* pLeaf : listLeaf )
+                for ( const ImGuiDockNode* pLeaf : leaves )
                 {
                     const bool  bInside     = pMain->WorkPos.x - kPixelTolerance <= pLeaf->Pos.x && pMain->WorkPos.y - kPixelTolerance <= pLeaf->Pos.y &&
                                               pLeaf->Pos.x + pLeaf->Size.x <= workMax.x + kPixelTolerance && pLeaf->Pos.y + pLeaf->Size.y <= workMax.y + kPixelTolerance;
@@ -688,13 +688,13 @@ namespace sw::editor
                 const bool                         bRequested = pState != nullptr && pState->_pRequestedStep == &step;
                 if ( pState != nullptr )
                     pState->_pRequestedStep = nullptr;
-                const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-                if ( bRequested == false || listResult.empty() )
+                const vector_reference<const EditorSelfTestResult> results = EditorSelfTestRunner::getResults();
+                if ( bRequested == false || results.empty() )
                 {
                     runner.recordFailureFormat( step, "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", getSelfTestFilter( step ) );
                     return true;
                 }
-                for ( const EditorSelfTestResult& result : listResult )
+                for ( const EditorSelfTestResult& result : results )
                 {
                     if ( result._bPassed == false )
                         runner.recordFailureFormat( step, "self test %#: %#", result._id, result._reason );

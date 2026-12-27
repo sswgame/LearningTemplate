@@ -62,7 +62,7 @@ namespace sw
             template <typename TGame>
             [[nodiscard]] static bool replayRecords( const TurnRoom& room, TGame& game )
             {
-                for ( const TurnAction& turn : room._listAction )
+                for ( const TurnAction& turn : room._actions )
                 {
                     CardAction action;
                     if ( CardAction::decodeAction( turn._buffer, action ) == false || game.applyAction( turn._seat, action ) == false )
@@ -111,14 +111,14 @@ namespace sw
                 outView._gameKind = HubCardGameKind::Shedding;
                 for ( const Card& card : game.getHand( seat ).getCards() )
                 {
-                    outView._listHandCardID.push_back( card._id );
+                    outView._handCardIDs.push_back( card._id );
                     CardAction play;
                     play._kind             = static_cast<uint8>( SheddingCardActionKind::Play );
                     play._cardID           = card._id;
                     play._targetID         = static_cast<uint16>( SheddingCardColor::Red );
                     SheddingCardGame trial = game;
                     if ( trial.applyAction( seat, play ) )
-                        outView._listPlayableCardID.push_back( card._id );
+                        outView._playableCardIDs.push_back( card._id );
                 }
                 outView._topCardID         = game.getTopCard()._id;
                 outView._opponentCardCount = game.getHand( HubCardTurnPolicy::kSeatCount - 1 - seat ).getCount();
@@ -133,16 +133,16 @@ namespace sw
                 const bool  bPlaying  = bMyTurn && game.getPhase() == MatgoPhase::Play;
                 for ( const Card& card : game.getPlayer( seat )._hand.getCards() )
                 {
-                    outView._listHandCardID.push_back( card._id );
+                    outView._handCardIDs.push_back( card._id );
                     if ( bPlaying == false )
                         continue;
                     MatgoGame trial = game;
                     if ( trial.playCard( seat, card._id ) )
-                        outView._listPlayableCardID.push_back( card._id );
+                        outView._playableCardIDs.push_back( card._id );
                 }
                 for ( const Card& card : game.getFloor().getCards() )
                 {
-                    outView._listTableCardID.push_back( card._id );
+                    outView._tableCardIDs.push_back( card._id );
                 }
                 outView._opponentCardCount = game.getPlayer( otherSeat )._hand.getCount();
                 outView._myValue           = game.computePlayerScore( seat )._total;
@@ -156,16 +156,16 @@ namespace sw
                 outView._gameKind      = HubCardGameKind::Poker;
                 const PokerSeat& mine  = game.getSeat( seat );
                 const PokerSeat& other = game.getSeat( HubCardTurnPolicy::kSeatCount - 1 - seat );
-                for ( const Card& hole : mine._arrHole )
+                for ( const Card& hole : mine._holes )
                 {
                     if ( hole.isValid() )
-                        outView._listHandCardID.push_back( hole._id );
+                        outView._handCardIDs.push_back( hole._id );
                 }
                 for ( const Card& card : game.getBoard().getCards() )
                 {
-                    outView._listTableCardID.push_back( card._id );
+                    outView._tableCardIDs.push_back( card._id );
                 }
-                outView._opponentCardCount = other._arrHole[0].isValid() ? static_cast<int32>( other._arrHole.size() ) : 0; // 상대의 홀 카드는 장수만 간다(쇼다운에도 보이지 않는다)
+                outView._opponentCardCount = other._holes[0].isValid() ? static_cast<int32>( other._holes.size() ) : 0; // 상대의 홀 카드는 장수만 간다(쇼다운에도 보이지 않는다)
                 outView._myValue           = mine._stack;
                 outView._opponentValue     = other._stack;
                 outView._pot               = game.computePotTotal();
@@ -210,8 +210,8 @@ namespace sw
 
     bool HubCardTurnPolicy::replay( const TurnRoom& room, PokerTable& outGame ) const
     {
-        const vector<int32> listStack( static_cast<size_t>( kSeatCount ), HubCardTableComponentInternal::kPokerStartingStack );
-        if ( outGame.initialize( PokerRules{}, listStack ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
+        const vector<int32> stacks( static_cast<size_t>( kSeatCount ), HubCardTableComponentInternal::kPokerStartingStack );
+        if ( outGame.initialize( PokerRules{}, stacks ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
             return false;
         return HubCardTableComponentInternal::replayRecords( room, outGame );
     }
@@ -300,7 +300,7 @@ namespace sw
             return false;
         const int32 deckCardCount = HubCardTableComponentInternal::getDeckCardCount( view._gameKind );
         bool        bInDeck       = view._topCardID < deckCardCount;
-        for ( const vector<uint16>* pList : { &view._listHandCardID, &view._listPlayableCardID, &view._listTableCardID } )
+        for ( const vector<uint16>* pList : { &view._handCardIDs, &view._playableCardIDs, &view._tableCardIDs } )
         {
             for ( const uint16 cardID : *pList )
             {
@@ -320,12 +320,12 @@ namespace sw
             case HubCardGameKind::Shedding:
             {
                 chosen._kind = static_cast<uint8>( SheddingCardActionKind::Draw );
-                if ( bAlternate == false && view._listPlayableCardID.empty() == false )
+                if ( bAlternate == false && view._playableCardIDs.empty() == false )
                 {
                     chosen._kind     = static_cast<uint8>( SheddingCardActionKind::Play );
-                    chosen._cardID   = view._listPlayableCardID.front();
+                    chosen._cardID   = view._playableCardIDs.front();
                     chosen._targetID = static_cast<uint16>( SheddingCardColor::Red );
-                    chosen._amount   = view._listHandCardID.size() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
+                    chosen._amount   = view._handCardIDs.size() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
                 }
                 break;
             }
@@ -337,10 +337,10 @@ namespace sw
                     break;
                 }
                 chosen._kind = static_cast<uint8>( MatgoActionKind::Play );
-                if ( view._listPlayableCardID.empty() == false )
-                    chosen._cardID = view._listPlayableCardID.front();
-                else if ( view._listHandCardID.empty() == false )
-                    chosen._cardID = view._listHandCardID.front(); // 내 차례가 아니다 — 서버가 거절한다
+                if ( view._playableCardIDs.empty() == false )
+                    chosen._cardID = view._playableCardIDs.front();
+                else if ( view._handCardIDs.empty() == false )
+                    chosen._cardID = view._handCardIDs.front(); // 내 차례가 아니다 — 서버가 거절한다
                 break;
             }
             case HubCardGameKind::Poker:
@@ -359,7 +359,7 @@ namespace sw
         , _client{}
         , _policy{}
         , _routerSubscription{}
-        , _listEventScratch{}
+        , _eventScratchList{}
         , _view{}
         , _hudViewModel{}
         , _roomID{ HubCardTurnPolicy::getFirstRoomID( HubCardGameKind::Shedding ) }
@@ -464,9 +464,9 @@ namespace sw
 
     void HubCardTableComponent::pollServerEvents()
     {
-        _listEventScratch.clear();
-        _server.pollEvents( _listEventScratch );
-        for ( const TurnRelayEvent& event : _listEventScratch )
+        _eventScratchList.clear();
+        _server.pollEvents( _eventScratchList );
+        for ( const TurnRelayEvent& event : _eventScratchList )
         {
             if ( event._kind == TurnRelayEvent::Kind::Joined )
                 SW_LOG_INFO_ID( "Hub.CardSeatTaken", "[Hub] seat %# of card table %# is taken", event._seat, event._roomID );
@@ -480,9 +480,9 @@ namespace sw
     void HubCardTableComponent::pollClientEvents()
     {
         bool bViewChanged = false;
-        _listEventScratch.clear();
-        _client.pollEvents( _listEventScratch );
-        for ( const TurnRelayEvent& event : _listEventScratch )
+        _eventScratchList.clear();
+        _client.pollEvents( _eventScratchList );
+        for ( const TurnRelayEvent& event : _eventScratchList )
         {
             const bool bDenied     = event._kind == TurnRelayEvent::Kind::Denied;
             const bool bRoomFull   = bDenied && event._reason == TurnRejectReason::RoomFull;

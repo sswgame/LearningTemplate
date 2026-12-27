@@ -31,8 +31,8 @@ namespace sw
         SW_ASSERT( step.count() > 0.0f && "the owner simulation passes its fixed step" );
         _settings = settings;
         _step     = step;
-        _listTeam.clear();
-        _listParticipant.clear();
+        _teams.clear();
+        _participants.clear();
         _eventBuffer.clear();
         _elapsedStep    = MatchStepCount{};
         _phaseStartStep = MatchStepCount{};
@@ -46,20 +46,20 @@ namespace sw
         team._name        = name;
         team._costPool    = MathUtil::max( 0, costPool );
         team._bIgnoreCost = costPool <= 0 ? SW_TRUE : SW_FALSE;
-        _listTeam.push_back( team );
-        return static_cast<int32>( _listTeam.size() ) - 1;
+        _teams.push_back( team );
+        return static_cast<int32>( _teams.size() ) - 1;
     }
 
     expected<int32> MatchState::addParticipant( int32 team, const hashed_string& role, int32 respawnCost )
     {
-        if ( VectorUtil::isValidIndex( _listTeam, team ) == false )
+        if ( VectorUtil::isValidIndex( _teams, team ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the team does not exist" } );
         MatchParticipant participant;
         participant._team        = team;
         participant._role        = role;
         participant._respawnCost = MathUtil::max( 0, respawnCost );
-        _listParticipant.push_back( participant );
-        return static_cast<int32>( _listParticipant.size() ) - 1;
+        _participants.push_back( participant );
+        return static_cast<int32>( _participants.size() ) - 1;
     }
 
     void MatchState::setPhase( MatchPhase phase )
@@ -103,9 +103,9 @@ namespace sw
                 setPhase( MatchPhase::InProgress );
             return;
         }
-        for ( size_t index = 0; index < _listParticipant.size(); ++index )
+        for ( size_t index = 0; index < _participants.size(); ++index )
         {
-            MatchParticipant& participant = _listParticipant[index];
+            MatchParticipant& participant = _participants[index];
             if ( participant._bAlive || participant._bEliminated )
                 continue;
             participant._respawnTimer.update( _step );
@@ -121,51 +121,51 @@ namespace sw
 
     void MatchState::reportDamage( optional<int32> attacker, int32 victim, float32 amount )
     {
-        const bool bIgnoreDamage = VectorUtil::isValidIndex( _listParticipant, victim ) == false || amount <= 0.0f || attacker.has_value() == false || VectorUtil::isValidIndex( _listParticipant, *attacker ) == false;
+        const bool bIgnoreDamage = VectorUtil::isValidIndex( _participants, victim ) == false || amount <= 0.0f || attacker.has_value() == false || VectorUtil::isValidIndex( _participants, *attacker ) == false;
         if ( bIgnoreDamage )
             return;
         const int32 source = *attacker;
-        _listParticipant[static_cast<size_t>( source )]._damageDealt += amount;
-        vector<MatchDamageRecord>& listDamage = _listParticipant[static_cast<size_t>( victim )]._listDamage;
-        MatchDamageRecord*         pRecord    = VectorUtil::findBy<&MatchDamageRecord::_attacker>( listDamage, source );
+        _participants[static_cast<size_t>( source )]._damageDealt += amount;
+        vector<MatchDamageRecord>& damages = _participants[static_cast<size_t>( victim )]._damages;
+        MatchDamageRecord*         pRecord = VectorUtil::findBy<&MatchDamageRecord::_attacker>( damages, source );
         if ( pRecord != nullptr )
             pRecord->_time = getElapsed();
         else
-            listDamage.push_back( MatchDamageRecord{ source, getElapsed() } );
+            damages.push_back( MatchDamageRecord{ source, getElapsed() } );
     }
 
     void MatchState::reportKill( int32 victim, optional<int32> killer )
     {
-        if ( _phase != MatchPhase::InProgress || VectorUtil::isValidIndex( _listParticipant, victim ) == false )
+        if ( _phase != MatchPhase::InProgress || VectorUtil::isValidIndex( _participants, victim ) == false )
             return;
-        MatchParticipant& dead = _listParticipant[static_cast<size_t>( victim )];
+        MatchParticipant& dead = _participants[static_cast<size_t>( victim )];
         if ( dead._bAlive == SW_FALSE )
             return;
         dead._bAlive = SW_FALSE;
         ++dead._deaths;
         pushEvent( MatchEvent::Kind::Killed, victim, killer, dead._team, 0 );
 
-        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && TeamAttitudeInfo::isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
+        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _participants, *killer ) && TeamAttitudeInfo::isHostileTeam( _participants[static_cast<size_t>( *killer )]._team, dead._team );
         if ( bEnemyKill )
         {
-            MatchParticipant& slayer = _listParticipant[static_cast<size_t>( *killer )];
+            MatchParticipant& slayer = _participants[static_cast<size_t>( *killer )];
             ++slayer._kills;
             if ( _settings._scorePerKill != 0 )
                 addScore( slayer._team, _settings._scorePerKill );
         }
-        for ( const MatchDamageRecord& record : dead._listDamage )
+        for ( const MatchDamageRecord& record : dead._damages )
         {
             if ( killer == record._attacker || getElapsed() - record._time > _settings._assistSpan.toSecondsFloat32() )
                 continue;
-            MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
+            MatchParticipant& helper = _participants[static_cast<size_t>( record._attacker )];
             if ( TeamAttitudeInfo::isHostileTeam( helper._team, dead._team ) == false )
                 continue;
             ++helper._assists;
             pushEvent( MatchEvent::Kind::Assisted, record._attacker, victim, helper._team, 0 );
         }
-        dead._listDamage.clear();
+        dead._damages.clear();
 
-        MatchTeam& team = _listTeam[static_cast<size_t>( dead._team )];
+        MatchTeam& team = _teams[static_cast<size_t>( dead._team )];
         if ( team._bIgnoreCost == SW_FALSE )
             team._costPool -= dead._respawnCost;
         if ( _settings._bRespawn == SW_FALSE )
@@ -183,9 +183,9 @@ namespace sw
 
     void MatchState::eliminate( int32 participant )
     {
-        if ( VectorUtil::isValidIndex( _listParticipant, participant ) == false )
+        if ( VectorUtil::isValidIndex( _participants, participant ) == false )
             return;
-        MatchParticipant& target = _listParticipant[static_cast<size_t>( participant )];
+        MatchParticipant& target = _participants[static_cast<size_t>( participant )];
         if ( target._bEliminated )
             return;
         target._bEliminated = SW_TRUE;
@@ -198,11 +198,11 @@ namespace sw
 
     void MatchState::eliminateTeam( int32 team )
     {
-        MatchTeam& target = _listTeam[static_cast<size_t>( team )];
+        MatchTeam& target = _teams[static_cast<size_t>( team )];
         if ( target._bEliminated )
             return;
         target._bEliminated = SW_TRUE;
-        for ( MatchParticipant& participant : _listParticipant )
+        for ( MatchParticipant& participant : _participants )
         {
             if ( participant._team == team && participant._bEliminated == SW_FALSE )
             {
@@ -210,7 +210,7 @@ namespace sw
                 participant._bAlive      = SW_FALSE;
             }
         }
-        const int32 remaining = ContainerUtil::countIf( _listTeam, []( const MatchTeam& other )
+        const int32 remaining = ContainerUtil::countIf( _teams, []( const MatchTeam& other )
         { return other._bEliminated == SW_FALSE; } );
         target._placement     = remaining + 1;
         pushEvent( MatchEvent::Kind::TeamEliminated, nullopt, nullopt, team, target._placement );
@@ -218,10 +218,10 @@ namespace sw
 
     void MatchState::addScore( int32 team, int32 amount )
     {
-        const bool bIgnoreScore = VectorUtil::isValidIndex( _listTeam, team ) == false || amount == 0 || _phase == MatchPhase::Ended;
+        const bool bIgnoreScore = VectorUtil::isValidIndex( _teams, team ) == false || amount == 0 || _phase == MatchPhase::Ended;
         if ( bIgnoreScore )
             return;
-        MatchTeam& target = _listTeam[static_cast<size_t>( team )];
+        MatchTeam& target = _teams[static_cast<size_t>( team )];
         target._score += amount;
         pushEvent( MatchEvent::Kind::ScoreChanged, nullopt, nullopt, team, target._score );
         if ( _settings._scoreLimit > 0 && target._score >= _settings._scoreLimit )
@@ -234,18 +234,18 @@ namespace sw
             return;
         optional<int32> standingTeam{};
         int32           standingCount = 0;
-        for ( size_t index = 0; index < _listTeam.size(); ++index )
+        for ( size_t index = 0; index < _teams.size(); ++index )
         {
-            if ( _listTeam[index]._bEliminated == SW_FALSE )
+            if ( _teams[index]._bEliminated == SW_FALSE )
             {
                 standingTeam = static_cast<int32>( index );
                 ++standingCount;
             }
         }
         // 게이지가 바닥난 팀이 생기면 항상 끝난다(기체 대전). 섬멸 규칙이면 팀이 하나 남을 때 끝난다.
-        const bool bAnyCostLoss      = ContainerUtil::containsIf( _listTeam, []( const MatchTeam& team )
+        const bool bAnyCostLoss      = ContainerUtil::containsIf( _teams, []( const MatchTeam& team )
         { return team._bEliminated && team._bIgnoreCost == SW_FALSE && team._costPool <= 0; } );
-        const bool bLastTeamStanding = standingCount == 1 && ( _settings._bLastTeamStandingWins || bAnyCostLoss ) && _listTeam.size() > 1;
+        const bool bLastTeamStanding = standingCount == 1 && ( _settings._bLastTeamStandingWins || bAnyCostLoss ) && _teams.size() > 1;
         if ( standingCount == 0 )
             finishMatch( nullopt );
         else if ( bLastTeamStanding )
@@ -256,14 +256,14 @@ namespace sw
     {
         // 탈락하지 않은 팀 중 점수가 가장 높은 한 팀이 이긴다. 동점이면 승자가 없다. 코스트제에서는 남은 게이지가 점수이다.
         const MaxIndexResult best = VectorUtil::findMaxIndex(
-            static_cast<int32>( _listTeam.size() ),
+            static_cast<int32>( _teams.size() ),
             [this]( int32 index )
         {
-            const MatchTeam& team = _listTeam[static_cast<size_t>( index )];
+            const MatchTeam& team = _teams[static_cast<size_t>( index )];
             return team._bIgnoreCost ? team._score : team._costPool;
         },
             [this]( int32 index )
-        { return _listTeam[static_cast<size_t>( index )]._bEliminated == SW_FALSE; } );
+        { return _teams[static_cast<size_t>( index )]._bEliminated == SW_FALSE; } );
         const int32 winner = best.findUniqueIndex();
         finishMatch( winner < 0 ? optional<int32>{} : optional<int32>{ winner } );
     }
@@ -272,10 +272,10 @@ namespace sw
     {
         if ( _phase == MatchPhase::Ended )
             return;
-        const bool bHasWinner = winningTeam.has_value() && VectorUtil::isValidIndex( _listTeam, *winningTeam );
+        const bool bHasWinner = winningTeam.has_value() && VectorUtil::isValidIndex( _teams, *winningTeam );
         _winningTeam          = bHasWinner ? *winningTeam : kNoTeam;
         if ( bHasWinner )
-            _listTeam[static_cast<size_t>( _winningTeam )]._placement = 1;
+            _teams[static_cast<size_t>( _winningTeam )]._placement = 1;
         setPhase( MatchPhase::Ended );
         pushEvent( MatchEvent::Kind::MatchEnded, nullopt, nullopt, getWinningTeam(), 0 );
     }
@@ -287,17 +287,17 @@ namespace sw
 
     const MatchTeam* MatchState::findTeam( int32 team ) const
     {
-        return VectorUtil::isValidIndex( _listTeam, team ) ? &_listTeam[static_cast<size_t>( team )] : nullptr;
+        return VectorUtil::isValidIndex( _teams, team ) ? &_teams[static_cast<size_t>( team )] : nullptr;
     }
 
     const MatchParticipant* MatchState::findParticipant( int32 participant ) const
     {
-        return VectorUtil::isValidIndex( _listParticipant, participant ) ? &_listParticipant[static_cast<size_t>( participant )] : nullptr;
+        return VectorUtil::isValidIndex( _participants, participant ) ? &_participants[static_cast<size_t>( participant )] : nullptr;
     }
 
     int32 MatchState::countStanding( int32 team ) const
     {
-        return ContainerUtil::countIf( _listParticipant, [team]( const MatchParticipant& participant )
+        return ContainerUtil::countIf( _participants, [team]( const MatchParticipant& participant )
         { return participant._team == team && participant._bEliminated == SW_FALSE; } );
     }
 
@@ -326,14 +326,14 @@ namespace sw
             return;
         }
         // 칸 사이 검사 — 번호는 목록 안이다
-        const int32 participantCount = static_cast<int32>( _listParticipant.size() );
-        const int32 teamCount        = static_cast<int32>( _listTeam.size() );
-        for ( const MatchParticipant& participant : _listParticipant )
+        const int32 participantCount = static_cast<int32>( _participants.size() );
+        const int32 teamCount        = static_cast<int32>( _teams.size() );
+        for ( const MatchParticipant& participant : _participants )
         {
             // 팀 없는 참가자는 `addParticipant` 가 만들지 않는다. −1 을 받으면 `reportKill` 이 팀 목록 밖을 읽는다.
             if ( participant._team < 0 || participant._team >= teamCount )
                 context.addError( "match participant names a team outside the team list" );
-            for ( const MatchDamageRecord& record : participant._listDamage )
+            for ( const MatchDamageRecord& record : participant._damages )
             {
                 // `reportKill` 이 이 번호로 참가자 목록을 그대로 찾는다. 범위 밖 번호는 목록 밖을 읽는다.
                 if ( record._attacker < 0 || record._attacker >= participantCount )

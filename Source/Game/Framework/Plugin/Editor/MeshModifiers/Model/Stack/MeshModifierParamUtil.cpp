@@ -50,16 +50,16 @@ namespace sw::editor
         return count;
     }
 
-    size_t MeshModifierParamUtil::getRowCount( const vector<float32>& listNumber, const MeshModifierParamDef& def )
+    size_t MeshModifierParamUtil::getRowCount( const vector<float32>& numbers, const MeshModifierParamDef& def )
     {
-        return listNumber.size() / def.getSafeStride();
+        return numbers.size() / def.getSafeStride();
     }
 
-    void MeshModifierParamUtil::appendRow( vector<float32>& inoutListNumber, const MeshModifierParamDef& def )
+    void MeshModifierParamUtil::appendRow( vector<float32>& inoutNumbers, const MeshModifierParamDef& def )
     {
         const size_t stride = def.getSafeStride();
-        inoutListNumber.resize( getRowCount( inoutListNumber, def ) * stride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
-        inoutListNumber.insert( inoutListNumber.end(), stride, 0.0f );
+        inoutNumbers.resize( getRowCount( inoutNumbers, def ) * stride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
+        inoutNumbers.insert( inoutNumbers.end(), stride, 0.0f );
     }
 
     bool MeshModifierParamUtil::matchesComponentHint( const GameObject& object, const utf8* pComponentHint )
@@ -82,21 +82,21 @@ namespace sw::editor
         return bFound;
     }
 
-    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string_view>& outListGroup )
+    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& defs, vector<string_view>& outGroups )
     {
-        outListGroup.clear();
+        outGroups.clear();
         bool bHasUngrouped = false;
-        for ( const MeshModifierParamDef& def : listDef )
+        for ( const MeshModifierParamDef& def : defs )
         {
             if ( def._pGroup == nullptr || def._pGroup[0] == '\0' )
             {
                 bHasUngrouped = true;
                 continue;
             }
-            VectorUtil::addUnique( outListGroup, string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
+            VectorUtil::addUnique( outGroups, string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
         }
         if ( bHasUngrouped )
-            outListGroup.insert( outListGroup.begin(), string_view() );
+            outGroups.insert( outGroups.begin(), string_view() );
     }
 
     bool MeshModifierParamUtil::isInGroup( const MeshModifierParamDef& def, string_view group )

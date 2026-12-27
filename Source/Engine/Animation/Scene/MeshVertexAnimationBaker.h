@@ -41,6 +41,6 @@ namespace sw
         [[nodiscard]] static bool bake( const Mesh& skinMesh, const Skeleton& skeleton, const AnimationClip& clip, float32 framesPerSecond, bool bAnchorRootMotion,
                                         MeshVertexAnimation& outAnimation );
         /** @brief 팔레트로 메시 정점을 스키닝합니다(mesh_skin.hlsl 과 같은 식). 위치 · 노멀을 정점 순서로 냅니다. 관절 번호는 팔레트 안이어야 한다(`bake` 가 먼저 본다). */
-        static void skinVertices( const Mesh& skinMesh, const vector<float4x4>& listPalette, vector<float3>& outListPosition, vector<float3>& outListNormal );
+        static void skinVertices( const Mesh& skinMesh, const vector<float4x4>& palettes, vector<float3>& outPositions, vector<float3>& outNormals );
     };
 } // namespace sw

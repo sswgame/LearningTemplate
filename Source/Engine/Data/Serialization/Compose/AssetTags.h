@@ -90,13 +90,13 @@ namespace sw
          */
         void overrideAxes( const AssetTagSet& overrideTags );
         /** @brief 켜진 태그가 모두 같으면 true 입니다. */
-        bool operator==( const AssetTagSet& other ) const { return _listTag == other._listTag; }
+        bool operator==( const AssetTagSet& other ) const { return _tagList == other._tagList; }
         bool operator!=( const AssetTagSet& other ) const { return ( *this == other ) == false; }
         /** @brief 켜진 태그입니다(이름 순). */
-        const vector<string>& getTags() const { return _listTag; }
+        const vector<string>& getTags() const { return _tagList; }
 
     private:
-        vector<string> _listTag;
+        vector<string> _tagList;
     };
 
     /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
@@ -161,7 +161,7 @@ namespace sw
     struct SW_API AssetTagTest
     {
         ConditionExpr  _expr{};                         ///< 컴파일한 식
-        vector<string> _listLoadTag{};                  ///< 식이 묻는 로드 축 태그(다시 읽기 · 접속 대조가 쓴다)
+        vector<string> _loadTags{};                     ///< 식이 묻는 로드 축 태그(다시 읽기 · 접속 대조가 쓴다)
         AssetTagTiming _timing{ AssetTagTiming::Cook }; ///< 묻는 태그가 모두 쿠킹 축이면 `Cook`
 
         /** @brief @p tags 로 평가합니다. */
@@ -182,7 +182,7 @@ namespace sw
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
         // 코드가 값을 넣거나 묻는 축과 그 닫힌 값이다. 데이터만 쓰는 축(`region` · `flag` …)의 이름은 축 표에만 있다.
-        static constexpr const utf8* kPlatformAxis         = "platform";    ///< 값은 `build::kArrPlatformID`
+        static constexpr const utf8* kPlatformAxis         = "platform";    ///< 값은 `build::kPlatformIDs`
         static constexpr const utf8* kTargetAxis           = "target";      ///< 값은 `kClientTarget` · `kServerTarget`
         static constexpr const utf8* kLocaleAxis           = "locale";      ///< 값은 현지화의 지금 언어
         static constexpr const utf8* kLayerAxis            = "layer";       ///< 값은 켜진 씬 데이터 레이어
@@ -207,7 +207,7 @@ namespace sw
         /** @brief 태그 @p tag(`축.값`)의 축입니다. 모양이 틀렸거나 모르는 축이면 nullptr 입니다. */
         [[nodiscard]] static const AssetTagAxis* findAxisOfTag( string_view tag );
         /** @brief 축 이름을 표 순서대로 뒤에 붙입니다(오류 문장 · 편집기 목록). */
-        static void collectAxisNames( vector<string>& outListName );
+        static void collectAxisNames( vector<string>& outNames );
         /** @brief 태그 글 @p tag(`축.값`)를 태그 칸 값으로 풉니다. 모양이 틀렸거나 모르는 축 · 닫힌 목록 밖의 값이면 그 까닭입니다. */
         [[nodiscard]] static expected<AssetTagName> resolveTag( string_view tag );
 
@@ -216,15 +216,15 @@ namespace sw
          * @return 모르는 축 · 여러 값 축 · 닫힌 목록에 없는 값이면 오류를 남기고 false 입니다(값을 바꾸지 않는다).
          */
         [[nodiscard]] bool setAxisValue( string_view axisName, string_view value );
-        /** @brief 여러 값 축 @p axisName 의 값을 @p listValue 로 바꿉니다. 틀리면 `setAxisValue` 처럼 false 입니다. */
-        [[nodiscard]] bool setAxisValues( string_view axisName, const vector<string>& listValue );
+        /** @brief 여러 값 축 @p axisName 의 값을 @p values 로 바꿉니다. 틀리면 `setAxisValue` 처럼 false 입니다. */
+        [[nodiscard]] bool setAxisValues( string_view axisName, const vector<string>& values );
         /**
-         * @brief 여러 값 축 @p axisName 에 값 @p listValue 를 더합니다. 돌려준 구독을 든 동안 켜지고, 구독이 사라지면 그 몫만 꺼집니다.
+         * @brief 여러 값 축 @p axisName 에 값 @p values 를 더합니다. 돌려준 구독을 든 동안 켜지고, 구독이 사라지면 그 몫만 꺼집니다.
          * @details 주인이 여럿인 축(씬마다의 데이터 레이어)의 길이다 — 켜진 태그는 넣어 둔 값과 살아 있는 몫의 합집합이라, 한 주인이 사라져도 남의 몫이 꺼지지 않는다.
          *          로드 워커의 씬도 부른다(몫은 잠금이 지킨다).
          * @return 모르는 축 · 값 하나 축 · 틀린 값이면 오류를 남기고 빈 구독입니다. 빈 목록도 빈 구독입니다.
          */
-        [[nodiscard]] Subscription addAxisValues( string_view axisName, const vector<string>& listValue );
+        [[nodiscard]] Subscription addAxisValues( string_view axisName, const vector<string>& values );
         /** @brief 여러 값 축 @p axisName 의 값 @p value 를 켜거나 끕니다. 틀리면 `setAxisValue` 처럼 false 입니다. */
         [[nodiscard]] bool setTagActive( string_view axisName, string_view value, bool bActive );
         /**
@@ -252,7 +252,7 @@ namespace sw
         struct Contribution
         {
             uint64         _id{ 0 };
-            vector<string> _listTag{}; ///< `축.값`
+            vector<string> _tagList{}; ///< `축.값`
         };
 
         /** @brief 더한 몫의 구독 @p id 가 풀렸습니다. 그 몫을 빼고 바뀐 태그를 알립니다(로드 워커에서도 온다). */
@@ -270,7 +270,7 @@ namespace sw
         AssetComposition&                                              _composition;
         mutable mutex                                                  _mutex;
         AssetTagSet _storedTags                                        SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
-        vector<Contribution> _listContribution                         SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
+        vector<Contribution> _contributions                            SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
         AssetTagSet _tags                                              SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
         IDAllocator<uint64> _contributionIDAllocator                   SW_GUARDED_BY( _mutex );
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _pSubscriptions; ///< 더한 몫의 구독 목록(`SubscriptionList<>`). 맨 끝 — 먼저 닫혀 진행 중인 해제를 기다린 뒤 위 멤버가 사라진다

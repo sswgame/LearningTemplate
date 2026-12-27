@@ -32,9 +32,9 @@ namespace sw
         /** @brief 기준 칸 @p anchor 에서 옆으로 @p radius, 위로 @p height 칸의 상자를 뜹니다. 앞서 뜬 것은 버립니다. 담은 블록 수를 돌려줍니다. */
         uint32 capture( const VoxelWorld& world, const VoxelCoord& anchor, int32 radius, int32 height );
 
-        const vector<VoxelBlueprintCell>& getCells() const { return _listCell; }
+        const vector<VoxelBlueprintCell>& getCells() const { return _cellList; }
 
     private:
-        vector<VoxelBlueprintCell> _listCell;
+        vector<VoxelBlueprintCell> _cellList;
     };
 } // namespace sw

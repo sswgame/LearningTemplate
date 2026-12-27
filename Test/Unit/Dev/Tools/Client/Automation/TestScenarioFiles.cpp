@@ -513,10 +513,10 @@ SW_TEST_CASE( ScenarioFilesTest, LoadMeasuresTheLaterScalesInOneProcess )
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
     const AutomationLoad& load      = *scenario.getTestParams()._load;
-    const vector<uint32>  listLater = load.collectRemainingScales( AutomationLoadRequest{} );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listLater.size() );
-    SW_EXPECT_EQUAL( 200u, listLater[0] );
-    SW_EXPECT_EQUAL( 800u, listLater[1] );
+    const vector<uint32>  laterList = load.collectRemainingScales( AutomationLoadRequest{} );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, laterList.size() );
+    SW_EXPECT_EQUAL( 200u, laterList[0] );
+    SW_EXPECT_EQUAL( 800u, laterList[1] );
     SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 50 } ).empty() );
     SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 0, 0, true } ).empty() );
 }
@@ -574,8 +574,8 @@ SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Launch variable=\"gv_a\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\"/><Launch variable=\"gv_a\" value=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.getTestParams()._load.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._listAllowedLog.size() );
-    SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._listAllowedLog[0]._value );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._allowedLogs.size() );
+    SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._allowedLogs[0]._value );
     SW_EXPECT_EQUAL( string( "-gv_a=1" ), scenario.getTestParams().makeLaunchArguments() );
 }
 
@@ -584,10 +584,10 @@ SW_TEST_CASE( ScenarioFilesTest, RequiredModulesAreCommaSeparated )
 {
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.getTestParams()._listRequiredModule.empty() );
+    SW_EXPECT_TRUE( scenario.getTestParams()._requiredModuleList.empty() );
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"A, B\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getTestParams()._listRequiredModule.size() );
-    SW_EXPECT_EQUAL( string( "B" ), scenario.getTestParams()._listRequiredModule[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getTestParams()._requiredModuleList.size() );
+    SW_EXPECT_EQUAL( string( "B" ), scenario.getTestParams()._requiredModuleList[1] );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
 }
 

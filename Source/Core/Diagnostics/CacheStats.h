@@ -44,7 +44,7 @@ namespace sw
             , _windowHitBase{ 0 }
             , _windowMissBase{ 0 }
             , _windowClearBase{ 0 }
-            , _arrName{}
+            , _nameArray{}
         {
         }
 
@@ -75,13 +75,13 @@ namespace sw
         {
             if ( name.empty() || kMaxNameLength < name.size() )
                 return false;
-            Memory::copy( _arrName, name.data(), name.size() );
-            _arrName[name.size()] = '\0';
+            Memory::copy( _nameArray, name.data(), name.size() );
+            _nameArray[name.size()] = '\0';
             return true;
         }
 
         /** @brief 이 칸의 이름입니다. */
-        string_view getName() const { return string_view{ _arrName }; }
+        string_view getName() const { return string_view{ _nameArray }; }
         /** @brief 지금까지 센 적중 수입니다. */
         uint64 getHitCount() const { return _hitCount.load( std::memory_order_relaxed ); }
         /** @brief 지금까지 센 실패 수입니다. */
@@ -100,7 +100,7 @@ namespace sw
         uint64         _windowHitBase;   ///< `CacheStats::markWindowStart` 때의 적중 수(레지스트리 잠금 아래)
         uint64         _windowMissBase;  ///< 같은 때의 실패 수
         uint64         _windowClearBase; ///< 같은 때의 비우기 수
-        utf8           _arrName[kMaxNameLength + 1];
+        utf8           _nameArray[kMaxNameLength + 1];
     };
 
     /**
@@ -187,8 +187,8 @@ namespace sw
 
         /** @brief 측정 창을 지금 시작합니다 — 이후 `collect` 의 적중 · 실패 · 비우기는 이 시점부터의 값입니다. 항목 수는 영향이 없습니다(지금 값). */
         static void markWindowStart();
-        /** @brief 올라 있는 칸 전부를 올린 순서대로 @p outListSnapshot 에 담습니다(비운 뒤 채웁니다). */
-        static void collect( vector<CacheStatsSnapshot>& outListSnapshot );
+        /** @brief 올라 있는 칸 전부를 올린 순서대로 @p outSnapshots 에 담습니다(비운 뒤 채웁니다). */
+        static void collect( vector<CacheStatsSnapshot>& outSnapshots );
         /** @brief 올라 있는 칸 수입니다. */
         static uint32 getCount();
     };

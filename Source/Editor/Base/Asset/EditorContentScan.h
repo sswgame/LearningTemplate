@@ -38,35 +38,35 @@ namespace sw::editor
         /** @brief 에셋 id @p assetID 가 자동화 폴더(`dev/<도메인>/automation/`)의 파일이면 true 입니다 — 시나리오와 그 픽스처라 게임이 싣지 않는다. */
         [[nodiscard]] static bool isAutomationAsset( string_view assetID );
         /** @brief @p folder(디스크 경로) 아래 파일입니다. 확장자 @p extension 이 비면 모두입니다. */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outFilePaths, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view extension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
-        /** @brief 확장자 표(@p pExtension, @p extensionCount 개, 보통 `kArrDataXMLExtension`) 가운데 하나에 맞는 파일입니다(열거 단계에서 거른다 — `FileUtil::collectFiles` 의 표 판). */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pExtension, size_t extensionCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view extension, vector<DiskPath>& outFilePaths, ScanDepth depth, const StopToken& stopToken = {} );
+        /** @brief 확장자 표(@p pExtension, @p extensionCount 개, 보통 `kDataXMLExtensions`) 가운데 하나에 맞는 파일입니다(열거 단계에서 거른다 — `FileUtil::collectFiles` 의 표 판). */
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pExtension, size_t extensionCount, vector<AbsolutePath>& outFilePaths, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 표 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pExtension, size_t extensionCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pExtension, size_t extensionCount, vector<DiskPath>& outFilePaths, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
 
         /** @brief Data 종류의 XML 문서 확장자입니다. 종류 등록(Data 의 판정 규칙)과 XML 데이터만 보는 곳(데이터 표 · 카탈로그 키 고르기 · 글 수집)이 이 한 표를 읽는다. */
-        static constexpr string_view kArrDataXMLExtension[] = { ".xml" };
+        static constexpr string_view kDataXMLExtensions[] = { ".xml" };
         /** @brief Data 종류의 JSON 문서 확장자입니다(상속 · 핫 리로드가 없다). */
-        static constexpr string_view kArrDataJSONExtension[] = { ".json" };
-        /** @brief @p path 가 XML 문서 확장자(`kArrDataXMLExtension`)로 끝나면 true 입니다. 전용 종류(`.scene.xml`)도 XML 이므로 참이다 — 종류는 `EditorAssetTypeRegistry::findKind` 가 가른다. */
+        static constexpr string_view kDataJSONExtensions[] = { ".json" };
+        /** @brief @p path 가 XML 문서 확장자(`kDataXMLExtensions`)로 끝나면 true 입니다. 전용 종류(`.scene.xml`)도 XML 이므로 참이다 — 종류는 `EditorAssetTypeRegistry::findKind` 가 가른다. */
         [[nodiscard]] static bool isDataXMLPath( string_view path );
         /** @brief @p folder(디스크 경로) 아래 원본 곁 서술(`.meta`)입니다 — 파일 없이 서술만 있는 원본을 찾는 쪽(`AssetSourceLocator`)과 원본과 서술을 함께 옮기는 쪽(`ModelImporter`)이 쓴다. */
-        [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath, ScanDepth depth );
+        [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outFilePaths, ScanDepth depth );
         /**
          * @brief @p folder(디스크 경로) 아래 목록 파일을 나열이 준 도장 · 읽기 전용 비트와 함께 더합니다(`collectFiles` 와 같은 거르기, 곁 서술 도장은 `_sidecarStat`).
          * @return 폴더가 없거나 끝까지 읽지 못했으면 false 입니다(모은 데까지는 남는다).
          */
-        [[nodiscard]] static bool collectListedFiles( const AbsolutePath& folder, ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectListedFiles( const AbsolutePath& folder, ScanDepth depth, vector<EditorContentFile>& outFiles, const StopToken& stopToken = {} );
         /** @brief @p folder(디스크 경로) 아래 폴더입니다. */
-        [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outFolders, ScanDepth depth );
         /**
          * @brief 에디터의 콘텐츠 트리 전체, 곧 콘텐츠 루트 @p contentRoot 와 작업 도메인 폴더(@p scratchFolder, 아직 없으면 뺀다) 아래 파일입니다.
          * @details 트리 전체를 보는 쪽(에셋 색인 · 빠른 열기)이 부른다. 임포트 원본 · 개발 전용 폴더도 콘텐츠 루트 아래라 함께 든다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
          */
-        [[nodiscard]] static bool collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outFiles, const StopToken& stopToken = {} );
     };
 } // namespace sw::editor

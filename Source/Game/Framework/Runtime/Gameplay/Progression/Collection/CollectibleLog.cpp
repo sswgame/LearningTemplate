@@ -10,12 +10,12 @@ namespace sw
     {
         if ( id.empty() || contains( id ) )
             return false;
-        _listFound.push_back( id );
+        _foundList.push_back( id );
         return true;
     }
 
     bool CollectibleLog::contains( const hashed_string& id ) const
     {
-        return VectorUtil::contains( _listFound, id );
+        return VectorUtil::contains( _foundList, id );
     }
 } // namespace sw

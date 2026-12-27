@@ -2,16 +2,16 @@
     "_name": "Game_BeastHunt",
     "_kind": "Kit",
     "_description": "수렵 액션 키트 — 무기 연속 동작 · 예리도 · 장전 · 부위 파괴/절단/갈무리 · 올라타기 · 함정과 포획 · 도주와 둥지 회복 · 영역 다툼 · 방어구 스킬과 식사 · 인원 비례 체력",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

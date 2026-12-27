@@ -136,7 +136,7 @@ namespace sw
          * @details 감지되지 않은 기억은 나이를 더하고, `_memoryDuration` 이 지나면 잊습니다.
          * @param pGrid 가림을 볼 격자(절대 자리)입니다. 없으면 가림을 보지 않습니다.
          */
-        void sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime );
+        void sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& candidates, const NavGrid* pGrid, float32 deltaTime );
         /**
          * @brief 씬 판: @p ownTeam 이 아닌 팀의 자극 원천을 공간 색인에서 직접 골라(`AIStimulusSourceComponent::collectStimuli`, 시야 상자) 한 번 감지합니다.
          *        연막(`SmokeCloudComponent`)에 가린 몸은 보이지 않습니다(`_minSightTransmittance`). 열린 링크(`SceneLinkComponent`) 너머의 원천은 문 너머의 겉보기 자리로 잡습니다.
@@ -147,11 +147,11 @@ namespace sw
         /** @brief 이 위치와 방향에서 @p target 이 보이는지입니다. 기억과는 상관없습니다. @p bAlreadySeen 이면 놓치는 거리를 씁니다. */
         bool canSee( const float3& eyePosition, const float3& forward, const float3& target, const NavGrid* pGrid, bool bAlreadySeen ) const;
 
-        const vector<AIPerceivedTarget>& getTargets() const { return _listTarget; }
+        const vector<AIPerceivedTarget>& getTargets() const { return _targets; }
         const AIPerceivedTarget*         findTarget( uint64 id ) const;
         /** @brief 지금 보이는 대상 중 @p origin 에 가장 가까운 것입니다. 없으면 nullptr 입니다. */
         const AIPerceivedTarget* findNearestSeen( const float3& origin ) const;
-        void                     clearAll() { _listTarget.clear(); }
+        void                     clearAll() { _targets.clear(); }
         /** @brief 읽은 기억의 대상 id 를 지금 오브젝트 id 로 옮깁니다. id 가 오브젝트 id 인 쪽(씬 감각)만 부릅니다. */
         void remapObjectIDs( const StateIO& io );
         /** @brief 기억한 대상(절대 자리 · 나이 · 보임)입니다. 감각 설정은 쓰는 쪽이 감지마다 넣는다. */
@@ -165,13 +165,13 @@ namespace sw
 
     private:
         AIPerceptionSettings      _settings;
-        vector<AIPerceivedTarget> _listTarget;
-        vector<AIStimulus>        _listCandidate;   ///< 씬 판 `sense` 의 후보 버퍼
-        vector<AIStimulus>        _listThroughLink; ///< 링크 출구 둘레에서 고른 후보 버퍼
-        vector<Component*>        _listQueryKey;    ///< 씬 판 `sense` 의 색인 질의 버퍼
-        double3                   _worldOrigin;     ///< 기억한 자리가 기준한 월드 원점의 절대 자리
-        float32                   _sightScale;      ///< 씬 판 `sense` 가 안개에서 읽은 시야 배율(감각마다 읽으므로 저장하지 않는다)
-        uint8                     _bBlinded;        ///< `setSenseBlock` — 감지마다 넣으므로 저장하지 않는다
+        vector<AIPerceivedTarget> _targets;
+        vector<AIStimulus>        _candidates;   ///< 씬 판 `sense` 의 후보 버퍼
+        vector<AIStimulus>        _throughLinks; ///< 링크 출구 둘레에서 고른 후보 버퍼
+        vector<Component*>        _queryKeys;    ///< 씬 판 `sense` 의 색인 질의 버퍼
+        double3                   _worldOrigin;  ///< 기억한 자리가 기준한 월드 원점의 절대 자리
+        float32                   _sightScale;   ///< 씬 판 `sense` 가 안개에서 읽은 시야 배율(감각마다 읽으므로 저장하지 않는다)
+        uint8                     _bBlinded;     ///< `setSenseBlock` — 감지마다 넣으므로 저장하지 않는다
         uint8                     _bDeafened;
     };
 

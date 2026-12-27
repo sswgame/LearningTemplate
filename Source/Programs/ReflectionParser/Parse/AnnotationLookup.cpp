@@ -81,18 +81,18 @@ namespace sw
             static void collectValue( AnnotationOutput& outOutput, const string_view member, const uint8 value )
             {
                 if ( value == SW_TRUE )
-                    outOutput._listFlag.push_back( makeOutputName( member, "_b" ) );
+                    outOutput._flagList.push_back( makeOutputName( member, "_b" ) );
             }
 
             static void collectValue( AnnotationOutput& outOutput, const string_view member, const string& value )
             {
                 if ( value.empty() == false )
-                    outOutput._listText.emplace_back( makeOutputName( member, "_" ), value );
+                    outOutput._texts.emplace_back( makeOutputName( member, "_" ), value );
             }
 
-            static void collectValue( AnnotationOutput& outOutput, const string_view, const vector<pair<string, string>>& listPair )
+            static void collectValue( AnnotationOutput& outOutput, const string_view, const vector<pair<string, string>>& pairs )
             {
-                outOutput._listCustomMeta.insert( outOutput._listCustomMeta.end(), listPair.begin(), listPair.end() );
+                outOutput._customMetas.insert( outOutput._customMetas.end(), pairs.begin(), pairs.end() );
             }
 
             static void collectValue( AnnotationOutput& outOutput, const string_view, const FunctionNetRole role ) { outOutput._netRole = role; }
@@ -116,19 +116,19 @@ namespace sw
             template <typename TParsed>
             static void appendAlias( TParsed& target, const string_view value )
             {
-                appendNameList( target._listAlias, value );
+                appendNameList( target._aliases, value );
             }
 
             /** @brief 지운 필드 이름입니다. `RemovedField = "_<옛 이름>, _<옛 이름>"`. */
             static void appendRemovedField( ParsedTypeInfo& target, const string_view value )
             {
-                appendNameList( target._listRemovedField, value );
+                appendNameList( target._removedFieldList, value );
             }
 
             /** @brief 지운 타입 이름입니다. `RemovedType = "sw::OldThing"`. */
             static void appendRemovedType( ParsedTypeInfo& target, const string_view value )
             {
-                appendNameList( target._listRemovedType, value );
+                appendNameList( target._removedTypes, value );
             }
 
             /** @brief `Key=Value, Key2` 를 커스텀 메타 쌍으로 붙입니다. 값이 없는 키는 "1" 입니다. */
@@ -140,13 +140,13 @@ namespace sw
                     const size_t equalsPosition = token.find( '=' );
                     if ( equalsPosition == string_view::npos )
                     {
-                        target._listCustomMeta.emplace_back( string( token ), "1" );
+                        target._customMetas.emplace_back( string( token ), "1" );
                         continue;
                     }
                     const string_view key       = StringUtil::trim( token.substr( 0, equalsPosition ) );
                     const string_view metaValue = StringUtil::trim( token.substr( equalsPosition + 1 ) );
                     if ( key.empty() == false )
-                        target._listCustomMeta.emplace_back( string( key ), string( metaValue ) );
+                        target._customMetas.emplace_back( string( key ), string( metaValue ) );
                 }
             }
 
@@ -154,30 +154,30 @@ namespace sw
              * @brief `Old:Target` 목록을 (옛 이름, 대상 열거자) 쌍으로 붙입니다. 꼴이 틀린 항목도 빈 칸을 남겨 그대로 붙입니다.
              * @details 여기서 버리면 선언한 리다이렉트가 말없이 사라집니다. 꼴과 대상은 `DeclarationValidator` 가 열거자 목록과 함께 검사해 그 헤더를 실패로 끝냅니다.
              */
-            static void appendEnumeratorRedirect( vector<pair<string, string>>& outListRedirect, const string_view value )
+            static void appendEnumeratorRedirect( vector<pair<string, string>>& outRedirects, const string_view value )
             {
                 for ( const string_view token : splitList( value ) )
                 {
                     const size_t colon = token.find( ':' );
                     if ( colon == string_view::npos )
                     {
-                        outListRedirect.emplace_back( string( token ), string() );
+                        outRedirects.emplace_back( string( token ), string() );
                         continue;
                     }
-                    outListRedirect.emplace_back( string( StringUtil::trim( token.substr( 0, colon ) ) ), string( StringUtil::trim( token.substr( colon + 1 ) ) ) );
+                    outRedirects.emplace_back( string( StringUtil::trim( token.substr( 0, colon ) ) ), string( StringUtil::trim( token.substr( colon + 1 ) ) ) );
                 }
             }
 
             /** @brief 이름을 바꾼 열거자입니다. `ValueAlias = "OldIdle:Idle"`. */
             static void appendValueAlias( ParsedEnumInfo& target, const string_view value )
             {
-                appendEnumeratorRedirect( target._listValueAlias, value );
+                appendEnumeratorRedirect( target._valueAliases, value );
             }
 
             /** @brief 지운 열거자와 대신 읽을 열거자입니다. `Removed = "OldRunning:Moving"`. */
             static void appendRemovedEnumerator( ParsedEnumInfo& target, const string_view value )
             {
-                appendEnumeratorRedirect( target._listRemovedEnumerator, value );
+                appendEnumeratorRedirect( target._removedEnumerators, value );
             }
 
             /** @brief 받은 값의 알림 함수를 적으면 복제 대상이기도 합니다. */
@@ -400,13 +400,13 @@ namespace sw
              */
             static bool isRangeExpression( const string_view value )
             {
-                const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( value );
-                for ( const ParsedRangeTerm& term : listTerm )
+                const vector<ParsedRangeTerm> terms = ParsedRangeExpr::splitTerms( value );
+                for ( const ParsedRangeTerm& term : terms )
                 {
                     if ( term._kind == RangeTermKind::Invalid )
                         return false;
                 }
-                return listTerm.empty() == false;
+                return terms.empty() == false;
             }
         };
 
@@ -452,7 +452,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Enum( Row )
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row )
-        constexpr AnnotationField<ParsedTypeInfo> kArrReflectField[] = {
+        constexpr AnnotationField<ParsedTypeInfo> kReflectFieldArray[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Reflect
@@ -461,7 +461,7 @@ namespace sw
         // ── ENUM ──
 #define SW_ANNOTATION_IN_Reflect( Row )
 #define SW_ANNOTATION_IN_Enum( Row ) Row
-        constexpr AnnotationField<ParsedEnumInfo> kArrEnumField[] = {
+        constexpr AnnotationField<ParsedEnumInfo> kEnumFieldArray[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Enum
@@ -470,7 +470,7 @@ namespace sw
         // ── PROPERTY ──
 #define SW_ANNOTATION_IN_Enum( Row )
 #define SW_ANNOTATION_IN_Property( Row ) Row
-        constexpr AnnotationField<ParsedPropertyInfo> kArrPropertyField[] = {
+        constexpr AnnotationField<ParsedPropertyInfo> kPropertyFieldArray[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Property
@@ -479,7 +479,7 @@ namespace sw
         // ── FUNCTION ──
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row ) Row
-        constexpr AnnotationField<ParsedFunctionInfo> kArrFunctionField[] = {
+        constexpr AnnotationField<ParsedFunctionInfo> kFunctionFieldArray[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Function
@@ -488,7 +488,7 @@ namespace sw
         // ── ENUMERATOR ──
 #define SW_ANNOTATION_IN_Function( Row )
 #define SW_ANNOTATION_IN_Enumerator( Row ) Row
-        constexpr AnnotationField<ParsedEnumeratorInfo> kArrEnumeratorField[] = {
+        constexpr AnnotationField<ParsedEnumeratorInfo> kEnumeratorFieldArray[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 
@@ -510,14 +510,14 @@ namespace sw
 #undef SW_ANNOTATION_TARGET_Function
 #undef SW_ANNOTATION_TARGET_Enumerator
 
-        /** @brief 표의 Runtime 줄이 모두 @p arrKind 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
+        /** @brief 표의 Runtime 줄이 모두 @p kinds 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
         template <typename TParsed, size_t N, size_t KindCount>
-        constexpr bool hasOnlyRuntimeKinds( const AnnotationField<TParsed> ( &arrField )[N], const AnnotationValue ( &arrKind )[KindCount] )
+        constexpr bool hasOnlyRuntimeKinds( const AnnotationField<TParsed> ( &fieldArray )[N], const AnnotationValue ( &kinds )[KindCount] )
         {
-            for ( const AnnotationField<TParsed>& field : arrField )
+            for ( const AnnotationField<TParsed>& field : fieldArray )
             {
                 bool bCarried = field._emit != AnnotationEmit::Runtime;
-                for ( const AnnotationValue kind : arrKind )
+                for ( const AnnotationValue kind : kinds )
                 {
                     bCarried = bCarried || field._value == kind;
                 }
@@ -529,9 +529,9 @@ namespace sw
 
         /** @brief 표에 Runtime 줄이 없는지 봅니다 — 타입 · 열거형 · 열거자의 서술자는 애노테이션 표에서 오는 런타임 칸이 없다. */
         template <typename TParsed, size_t N>
-        constexpr bool hasNoRuntimeField( const AnnotationField<TParsed> ( &arrField )[N] )
+        constexpr bool hasNoRuntimeField( const AnnotationField<TParsed> ( &fieldArray )[N] )
         {
-            for ( const AnnotationField<TParsed>& field : arrField )
+            for ( const AnnotationField<TParsed>& field : fieldArray )
             {
                 if ( field._emit == AnnotationEmit::Runtime )
                     return false;
@@ -539,11 +539,11 @@ namespace sw
             return true;
         }
 
-        constexpr AnnotationValue kArrPropertyRuntimeKind[] = { AnnotationValue::Bool, AnnotationValue::String };
-        constexpr AnnotationValue kArrFunctionRuntimeKind[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
-        static_assert( hasOnlyRuntimeKinds( kArrPropertyField, kArrPropertyRuntimeKind ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
-        static_assert( hasOnlyRuntimeKinds( kArrFunctionField, kArrFunctionRuntimeKind ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
-        static_assert( hasNoRuntimeField( kArrReflectField ) && hasNoRuntimeField( kArrEnumField ) && hasNoRuntimeField( kArrEnumeratorField ),
+        constexpr AnnotationValue kPropertyRuntimeKinds[] = { AnnotationValue::Bool, AnnotationValue::String };
+        constexpr AnnotationValue kFunctionRuntimeKinds[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
+        static_assert( hasOnlyRuntimeKinds( kPropertyFieldArray, kPropertyRuntimeKinds ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
+        static_assert( hasOnlyRuntimeKinds( kFunctionFieldArray, kFunctionRuntimeKinds ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
+        static_assert( hasNoRuntimeField( kReflectFieldArray ) && hasNoRuntimeField( kEnumFieldArray ) && hasNoRuntimeField( kEnumeratorFieldArray ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );
 
         /** @brief 수집 DTO 형식의 스코프입니다. 아래 다섯 DTO 만 채운다(명시적 인스턴스화도 그 다섯뿐이다). */
@@ -551,19 +551,19 @@ namespace sw
         constexpr AnnotationScope<TParsed> kAnnotationScope{};
         template <>
         constexpr AnnotationScope<ParsedTypeInfo> kAnnotationScope<ParsedTypeInfo>{
-            &annotation::kReflect, kArrReflectField, static_cast<uint32>( SW_COUNT_OF( kArrReflectField ) ) };
+            &annotation::kReflect, kReflectFieldArray, static_cast<uint32>( SW_COUNT_OF( kReflectFieldArray ) ) };
         template <>
         constexpr AnnotationScope<ParsedEnumInfo> kAnnotationScope<ParsedEnumInfo>{
-            &annotation::kEnum, kArrEnumField, static_cast<uint32>( SW_COUNT_OF( kArrEnumField ) ) };
+            &annotation::kEnum, kEnumFieldArray, static_cast<uint32>( SW_COUNT_OF( kEnumFieldArray ) ) };
         template <>
         constexpr AnnotationScope<ParsedPropertyInfo> kAnnotationScope<ParsedPropertyInfo>{
-            &annotation::kProperty, kArrPropertyField, static_cast<uint32>( SW_COUNT_OF( kArrPropertyField ) ) };
+            &annotation::kProperty, kPropertyFieldArray, static_cast<uint32>( SW_COUNT_OF( kPropertyFieldArray ) ) };
         template <>
         constexpr AnnotationScope<ParsedFunctionInfo> kAnnotationScope<ParsedFunctionInfo>{
-            &annotation::kFunction, kArrFunctionField, static_cast<uint32>( SW_COUNT_OF( kArrFunctionField ) ) };
+            &annotation::kFunction, kFunctionFieldArray, static_cast<uint32>( SW_COUNT_OF( kFunctionFieldArray ) ) };
         template <>
         constexpr AnnotationScope<ParsedEnumeratorInfo> kAnnotationScope<ParsedEnumeratorInfo>{
-            &annotation::kEnumerator, kArrEnumeratorField, static_cast<uint32>( SW_COUNT_OF( kArrEnumeratorField ) ) };
+            &annotation::kEnumerator, kEnumeratorFieldArray, static_cast<uint32>( SW_COUNT_OF( kEnumeratorFieldArray ) ) };
     } // namespace
 
     template <typename TParsed>
@@ -651,12 +651,12 @@ namespace sw
 
     bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerKind& outKind, string& outWrapperStem )
     {
-        const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
-        if ( listToken.empty() || listToken.size() > 2 )
+        const vector<string> tokens = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
+        if ( tokens.empty() || tokens.size() > 2 )
             return false;
-        if ( AnnotationLookupInternal::tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
+        if ( AnnotationLookupInternal::tryParseContainerKind( tokens[0], outKind ) == false || outKind == ContainerKind::None )
             return false;
-        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outKind ) );
+        outWrapperStem = ( tokens.size() == 2 ) ? tokens[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outKind ) );
         return true;
     }
 
@@ -665,7 +665,7 @@ namespace sw
      *          줄 이름이고, 그 줄이 값을 넣습니다. 네 스코프가 이 루프 하나를 씁니다(같은 철자가 스코프마다 다르게 동작하지 않게).
      */
     template <typename TParsed>
-    void AnnotationLookup::apply( const string_view annotationSpelling, TParsed& target, vector<string>& outListUnknownToken )
+    void AnnotationLookup::apply( const string_view annotationSpelling, TParsed& target, vector<string>& outUnknownTokens )
     {
         const AnnotationScope<TParsed>& scope = kAnnotationScope<TParsed>;
         for ( const string& token : splitAnnotationArgs( annotationArgumentText( annotationSpelling, scope._pDesc->_pPrefix ) ) )
@@ -701,7 +701,7 @@ namespace sw
 
             if ( pField == nullptr )
             {
-                outListUnknownToken.push_back( token );
+                outUnknownTokens.push_back( token );
                 continue;
             }
             // 숫자를 받는 줄에 숫자가 아닌 값(`Min = 0.5f` · `Max = ten`)은 거절한다(조용히 0 이 되지 않게).
@@ -723,7 +723,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> entry;
                 entry.appendFormat( "%#  (%#)", token, pRejectReason );
-                outListUnknownToken.emplace_back( entry.view() );
+                outUnknownTokens.emplace_back( entry.view() );
                 continue;
             }
             pField->_pApply( target, value );
@@ -736,9 +736,9 @@ namespace sw
     template void AnnotationLookup::apply<ParsedFunctionInfo>( string_view, ParsedFunctionInfo&, vector<string>& );
     template void AnnotationLookup::apply<ParsedEnumeratorInfo>( string_view, ParsedEnumeratorInfo&, vector<string>& );
 
-    void AnnotationLookup::reportUnknownTokens( const ReflectAnnotationDesc& desc, const string_view owner, const string_view site, const vector<string>& listUnknownToken )
+    void AnnotationLookup::reportUnknownTokens( const ReflectAnnotationDesc& desc, const string_view owner, const string_view site, const vector<string>& unknownTokens )
     {
-        for ( const string& token : listUnknownToken )
+        for ( const string& token : unknownTokens )
         {
             const size_t equalsPosition = token.find( '=' );
             if ( StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) ) == annotation::kRemovedValidateKey )
@@ -760,10 +760,10 @@ namespace sw
     template <typename TParsed>
     bool AnnotationLookup::applyAnnotation( const string_view spelling, TParsed& target, const string_view owner, const string_view site )
     {
-        vector<string> listUnknownToken;
-        apply( spelling, target, listUnknownToken );
-        reportUnknownTokens( *kAnnotationScope<TParsed>._pDesc, owner, site, listUnknownToken );
-        return listUnknownToken.empty();
+        vector<string> unknownTokens;
+        apply( spelling, target, unknownTokens );
+        reportUnknownTokens( *kAnnotationScope<TParsed>._pDesc, owner, site, unknownTokens );
+        return unknownTokens.empty();
     }
 
     template bool AnnotationLookup::applyAnnotation<ParsedTypeInfo>( string_view, ParsedTypeInfo&, string_view, string_view );

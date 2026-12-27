@@ -56,11 +56,11 @@ namespace sw::editor
 
     void CatalogPanel::updateCatalog()
     {
-        vector<EditorAssetIndexEntry> listEntry;
-        const EditorJobPoll           poll = _indexJob.take( listEntry );
+        vector<EditorAssetIndexEntry> entries;
+        const EditorJobPoll           poll = _indexJob.take( entries );
         if ( poll == EditorJobPoll::Ready )
         {
-            rebuildFileList( listEntry );
+            rebuildFileList( entries );
             _bIndexLoaded = SW_TRUE;
         }
     }
@@ -72,17 +72,17 @@ namespace sw::editor
             _indexJob.request();
     }
 
-    void CatalogPanel::rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry )
+    void CatalogPanel::rebuildFileList( const vector<EditorAssetIndexEntry>& entries )
     {
-        vector<CatalogFileRow> listRow;
-        for ( const EditorAssetIndexEntry& entry : listEntry )
+        vector<CatalogFileRow> rows;
+        for ( const EditorAssetIndexEntry& entry : entries )
         {
             const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( entry._path );
             if ( pKind == nullptr )
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
-            listRow.push_back( CatalogFileRow{ entry._path, string{ pKind->_name } } );
+            rows.push_back( CatalogFileRow{ entry._path, string{ pKind->_name } } );
         }
-        _fileList.setRows( std::move( listRow ) );
+        _fileList.setRows( std::move( rows ) );
     }
 
     void CatalogPanel::drawToolbarLead()
@@ -118,27 +118,27 @@ namespace sw::editor
             return;
         }
 
-        const vector<CatalogFileGroup>& listGroup = _fileList.updateGroups( _filter.c_str() );
-        if ( listGroup.empty() )
+        const vector<CatalogFileGroup>& groups = _fileList.updateGroups( _filter.c_str() );
+        if ( groups.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( _filter.c_str() ); // 머리만 남으면 왜 비었는지 알 수 없다
             return;
         }
-        for ( const CatalogFileGroup& group : listGroup )
+        for ( const CatalogFileGroup& group : groups )
         {
             StringBuilder<constant::buffer::kMax128> header;
-            header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._listRow.size(), group._kindLabel );
+            header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._rows.size(), group._kindLabel );
             // 종류는 트리 노드(띠 없는 머리)로, 줄은 파일 이름 + 회색 폴더 — 좁은 왼쪽 칸에서 전체 경로가 잘려 같은 종류의 파일이 구분되지 않았다(ui_audit 24).
             const ScopedEditorTreeNode kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
             if ( kindNode.isOpen() == false )
                 continue;
             // 팩의 모든 카탈로그 파일이라 길이가 묶이지 않는다. 종류마다 보이는 줄만 그린다.
-            EditorVirtualList virtualList( static_cast<int32>( group._listRow.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( group._rows.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 groupRow = virtualList.getBegin(); groupRow < virtualList.getEnd(); ++groupRow )
                 {
-                    drawCatalogFileRow( group._listRow[static_cast<size_t>( groupRow )], &group == &listGroup.front() && groupRow == 0 );
+                    drawCatalogFileRow( group._rows[static_cast<size_t>( groupRow )], &group == &groups.front() && groupRow == 0 );
                 }
             }
         }

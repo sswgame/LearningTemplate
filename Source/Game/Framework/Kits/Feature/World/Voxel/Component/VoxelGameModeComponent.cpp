@@ -88,9 +88,9 @@ namespace sw
         {
             const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
             const float3                feet    = pPlayer != nullptr ? pPlayer->getBody().getPosition() : float3{};
-            vector<VoxelCoord>          listMoved; // 피스톤이 블록을 옮긴 걸음에만 채워진다
-            _signal.step( _world, VoxelCoord::fromPosition( feet ), listMoved );
-            for ( const VoxelCoord& coord : listMoved )
+            vector<VoxelCoord>          movedList; // 피스톤이 블록을 옮긴 걸음에만 채워진다
+            _signal.step( _world, VoxelCoord::fromPosition( feet ), movedList );
+            for ( const VoxelCoord& coord : movedList )
             {
                 _fluid.notifyEdit( coord ); // 옮겨진 칸의 흐름 단계를 지우고 둘레의 물을 다시 흐르게 한다
             }
@@ -221,7 +221,7 @@ namespace sw
     void VoxelGameModeComponent::onIslandRead( const LocalStoreCompletion& completion )
     {
         if ( completion._result == LocalStoreResult::Ok )
-            _listLoadedByte = completion._bytes; // 월드는 다음 걸음(`updateIsland`)에서 바꾼다
+            _loadedBytes = completion._bytes; // 월드는 다음 걸음(`updateIsland`)에서 바꾼다
         else
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandMissing", "[Voxel] 섬 슬롯 '%#' 이 없거나 깨졌다", completion._slot.c_str() );
     }
@@ -240,10 +240,10 @@ namespace sw
             const string text = SW_LOCALIZED_MESSAGE( "Voxel", "IslandSlot" ).addInteger( "slot", _islandSlot + 1 ).addInteger( "count", kIslandSlotCount ).str();
             (void)LocalPlayerNotificationUtil::post( pPawn->getOwner(), text, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
         }
-        if ( _listLoadedByte.empty() )
+        if ( _loadedBytes.empty() )
             return;
-        const bool bRead = readIsland( _listLoadedByte, _terrain._seed, _world );
-        _listLoadedByte.clear();
+        const bool bRead = readIsland( _loadedBytes, _terrain._seed, _world );
+        _loadedBytes.clear();
         if ( bRead == false )
         {
             ++_islandRejectCount;

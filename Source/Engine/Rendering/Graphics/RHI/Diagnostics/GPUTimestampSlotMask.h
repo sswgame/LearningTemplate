@@ -22,25 +22,25 @@ namespace sw
      */
     struct GPUTimestampSlotAtomicMask
     {
-        atomic<uint64> _arrWord[GPUTimestampSlotMask::kWordCount]{};
+        atomic<uint64> _words[GPUTimestampSlotMask::kWordCount]{};
 
         void set( uint32 slotIndex )
         {
             if ( slotIndex < constant::render::kMaxGPUTimestampSlot )
-                _arrWord[slotIndex / GPUTimestampSlotMask::kBitsPerWord].fetch_or( uint64{ 1 } << ( slotIndex % GPUTimestampSlotMask::kBitsPerWord ), std::memory_order_relaxed );
+                _words[slotIndex / GPUTimestampSlotMask::kBitsPerWord].fetch_or( uint64{ 1 } << ( slotIndex % GPUTimestampSlotMask::kBitsPerWord ), std::memory_order_relaxed );
         }
         [[nodiscard]] GPUTimestampSlotMask load() const
         {
             GPUTimestampSlotMask mask;
             for ( uint32 wordIndex = 0; wordIndex < GPUTimestampSlotMask::kWordCount; ++wordIndex )
             {
-                mask._arrWord[wordIndex] = _arrWord[wordIndex].load( std::memory_order_relaxed );
+                mask._words[wordIndex] = _words[wordIndex].load( std::memory_order_relaxed );
             }
             return mask;
         }
         void clear()
         {
-            for ( atomic<uint64>& word : _arrWord )
+            for ( atomic<uint64>& word : _words )
             {
                 word.store( 0, std::memory_order_relaxed );
             }

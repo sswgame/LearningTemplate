@@ -88,10 +88,10 @@ namespace sw
         NileCityPlanner();
 
         /**
-         * @brief 타일맵 @p tileMap 의 데이터 레이어 `kTerrainLayer` 대로 땅을 칠합니다. 칸 값은 @p listTerrain(도시 카탈로그의 `<Terrain>` id)의 번호입니다.
+         * @brief 타일맵 @p tileMap 의 데이터 레이어 `kTerrainLayer` 대로 땅을 칠합니다. 칸 값은 @p terrains(도시 카탈로그의 `<Terrain>` id)의 번호입니다.
          * @return 레이어가 없거나 크기가 도시와 다르거나 목록의 땅이 카탈로그에 없거나 칸 값이 목록 밖이면 오류를 남기고 false 이며 칠하지 않습니다.
          */
-        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain );
+        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& terrains );
 
         /**
          * @brief 순서표를 데이터 @p assetID(자동 계획 XML)와 @p layout 으로 처음부터 다시 짓습니다. 만든 직후에는 순서표가 비어 있습니다.
@@ -102,17 +102,17 @@ namespace sw
         [[nodiscard]] bool reset( const NileCityLayout& layout, const AssetID& assetID );
         /**
          * @brief 자동 계획 파일 @p assetID 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
-         * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataKinds.cpp`)도 이것으로 읽어 본다.
+         * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outSteps 은 빈다. 데이터 종류 등록(`NileAutoPlanDataKinds.cpp`)도 이것으로 읽어 본다.
          */
-        [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep );
+        [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outSteps );
         /**
          * @brief 돈 · 인구가 되는 데까지 순서표를 실행합니다. 이번에 지은(또는 깐) 단계 수입니다.
          * @details 돈이 모자라거나 인구 임계값에 못 미치면 멈추고 다음 부름에 이어 갑니다. 놓을 수 없는 자리(겹침 · 땅)는 경고 없이 건너뜁니다.
          */
         int32 advance( CitySimulation& city, const Wallet& wallet, int32 roadCost );
-        bool  isFinished() const { return _nextStep >= static_cast<int32>( _listStep.size() ); }
+        bool  isFinished() const { return _nextStep >= static_cast<int32>( _steps.size() ); }
         int32 getSkippedCount() const { return _skippedCount; }
-        int32 getStepCount() const { return static_cast<int32>( _listStep.size() ); }
+        int32 getStepCount() const { return static_cast<int32>( _steps.size() ); }
         int32 getNextStep() const { return _nextStep; }
 
         /**
@@ -136,7 +136,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<PlanStep> _listStep; ///< 계획표다. 상태에는 싣지 않고 `reset` 이 데이터로 다시 짓는다(디렉터의 `valueInitialized`)
+        vector<PlanStep> _steps; ///< 계획표다. 상태에는 싣지 않고 `reset` 이 데이터로 다시 짓는다(디렉터의 `valueInitialized`)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextStep{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

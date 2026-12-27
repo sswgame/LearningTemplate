@@ -2,7 +2,7 @@
     "_uiPreviewDocument": "guid:042f0aebab522b80e56176bc8b5be9de",
     "_inputReplayFile": "engine/replay/demo_01.swreplay",
     "_editorInputMap": "guid:8fea94df0816fd9fb307e7f486658d4c",
-    "_listPreviewSky": [
+    "_previewSkies": [
         "guid:18c173f5f57e06e6922499fd0e6d8b76",
         "guid:e687674d7d474658b6ff0073be3f4e63",
         "guid:0b130d11116dfdab3aef5b41fcae87bd",

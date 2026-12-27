@@ -23,18 +23,18 @@ namespace sw::editor
         const JSONValue root = document.getRoot();
         // 원소는 리플렉션 형식 `ModuleOverride` 로 읽고 쓴다. 칸 이름을 손으로 적지 않는다.
         const TypeInfo&        overrideType = *ModuleOverride::StaticType();
-        vector<ModuleOverride> listOverride;
-        const JSONValue        listOld = root.get( ModuleManifestKey::kListModuleOverride );
-        if ( listOld.isValid() && listOld.isArray() )
+        vector<ModuleOverride> overrides;
+        const JSONValue        oldList = root.get( ModuleManifestKey::kModuleOverrides );
+        if ( oldList.isValid() && oldList.isArray() )
         {
-            for ( size_t index = 0; index < listOld.size(); ++index )
+            for ( size_t index = 0; index < oldList.size(); ++index )
             {
                 // 읽지 못한 줄(모르는 키 · 불리언이 아닌 켬 · 끔)이 있으면 고쳐 쓰지 않고 실패한다.
                 ModuleOverride entry;
-                if ( JSONSerializer::readObject( listOld.at( index ), &entry, overrideType ) != FieldReadResult::Read )
+                if ( JSONSerializer::readObject( oldList.at( index ), &entry, overrideType ) != FieldReadResult::Read )
                     return false;
                 if ( entry._name != moduleName )
-                    listOverride.push_back( std::move( entry ) );
+                    overrides.push_back( std::move( entry ) );
             }
         }
         if ( bEnabled != bEnabledByDefault )
@@ -42,14 +42,14 @@ namespace sw::editor
             ModuleOverride added;
             added._name     = string( moduleName );
             added._bEnabled = bEnabled;
-            listOverride.push_back( std::move( added ) );
+            overrides.push_back( std::move( added ) );
         }
 
-        const JSONValue listNew = root.set( ModuleManifestKey::kListModuleOverride );
-        listNew.setArray();
-        for ( const ModuleOverride& entry : listOverride )
+        const JSONValue newList = root.set( ModuleManifestKey::kModuleOverrides );
+        newList.setArray();
+        for ( const ModuleOverride& entry : overrides )
         {
-            JSONSerializer::writeObject( listNew.pushBack(), &entry, overrideType );
+            JSONSerializer::writeObject( newList.pushBack(), &entry, overrideType );
         }
         const expected<string> manifestText = document.dump( 4 );
         if ( manifestText.has_value() == false )
@@ -58,20 +58,20 @@ namespace sw::editor
         return true;
     }
 
-    void EditorModuleDetail::diffResolution( const ModuleResolution& before, const ModuleResolution& after, vector<ModuleInactiveEntry>& outListNewlyInactive,
-                                             vector<string>& outListNewlyActive )
+    void EditorModuleDetail::diffResolution( const ModuleResolution& before, const ModuleResolution& after, vector<ModuleInactiveEntry>& outNewlyInactiveList,
+                                             vector<string>& outNewlyActiveList )
     {
-        outListNewlyInactive.clear();
-        outListNewlyActive.clear();
-        for ( const ModuleInactiveEntry& entry : after._listInactive )
+        outNewlyInactiveList.clear();
+        outNewlyActiveList.clear();
+        for ( const ModuleInactiveEntry& entry : after._inactiveList )
         {
             if ( before.isActive( entry._name ) )
-                outListNewlyInactive.push_back( entry );
+                outNewlyInactiveList.push_back( entry );
         }
-        for ( const string& name : after._listLoadOrder )
+        for ( const string& name : after._loadOrders )
         {
             if ( before.isActive( name ) == false )
-                outListNewlyActive.push_back( name );
+                outNewlyActiveList.push_back( name );
         }
     }
 
@@ -84,16 +84,16 @@ namespace sw::editor
         outDetail._name              = pManifest->_name;
         outDetail._description       = pManifest->_description;
         outDetail._version           = pManifest->_version.toString();
-        outDetail._listDependency    = pManifest->_listDependency;
+        outDetail._dependencies      = pManifest->_dependencies;
         outDetail._bEnabledByDefault = pManifest->_bEnabledByDefault;
         outDetail._bHasOverride      = pManifest->_bHasOverride;
         outDetail._bOverrideEnabled  = pManifest->_bOverrideEnabled;
         for ( const ModuleManifest& other : catalog.getManifests() )
         {
-            if ( VectorUtil::contains( other._listDependency, pManifest->_name ) )
-                outDetail._listDependent.push_back( other._name );
+            if ( VectorUtil::contains( other._dependencies, pManifest->_name ) )
+                outDetail._dependentList.push_back( other._name );
         }
-        VectorUtil::sort( outDetail._listDependent );
+        VectorUtil::sort( outDetail._dependentList );
         return true;
     }
 } // namespace sw::editor

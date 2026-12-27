@@ -49,8 +49,8 @@ namespace
 
     struct EndpointRecord final : public IStreamEndpointListener
     {
-        vector<vector<uint8>>     _listMessage{};
-        vector<StreamCloseReason> _listClosedReason{};
+        vector<vector<uint8>>     _messages{};
+        vector<StreamCloseReason> _closedReasons{};
         int32                     _openedCount{ 0 };
 
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
@@ -64,12 +64,12 @@ namespace
         {
             (void)handle;
             (void)kind;
-            _listMessage.emplace_back( pBody, pBody + bodySize );
+            _messages.emplace_back( pBody, pBody + bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)handle;
-            _listClosedReason.push_back( reason );
+            _closedReasons.push_back( reason );
         }
     };
 
@@ -118,30 +118,30 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
     SecretBuffer       restoredBytes;
 
     // 바르면 푼다 — 코덱이 한 번 불린다. [Custom][varuint 4][4 바이트]
-    const uint8 arrValid[6] = { 255, 4, 1, 2, 3, 4 };
-    SW_EXPECT_TRUE( NetCompressionDesc::decompressEnvelope( arrValid, 6, 1024, 1024, restoredBytes, &registry ) );
+    const uint8 validArray[6] = { 255, 4, 1, 2, 3, 4 };
+    SW_EXPECT_TRUE( NetCompressionDesc::decompressEnvelope( validArray, 6, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
 
     // 폭탄 — 원래 크기 칸(1025)이 상한(1024)을 넘는다: 크기가 거짓이어도 코덱을 부르지 않는다.
-    const uint8 arrBomb[7] = { 255, 0x81, 0x08, 1, 2, 3, 4 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrBomb, 7, 1024, 1024, restoredBytes, &registry ) );
+    const uint8 bombs[7] = { 255, 0x81, 0x08, 1, 2, 3, 4 };
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( bombs, 7, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
     SW_EXPECT_TRUE( restoredBytes.empty() );
 
     // 모르는 코덱 · None 표식 · 5 바이트를 넘는 varuint · 원래 크기 0.
-    const uint8 arrUnknown[6]  = { 200, 4, 1, 2, 3, 4 };
-    const uint8 arrNone[6]     = { 0, 4, 1, 2, 3, 4 };
-    const uint8 arrLongSize[8] = { 255, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 1 };
-    const uint8 arrZero[3]     = { 255, 0, 1 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrUnknown, 6, 1024, 1024, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrNone, 6, 1024, 1024, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrLongSize, 8, 1 << 30, 1024, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrZero, 3, 1024, 1024, restoredBytes, &registry ) );
+    const uint8 unknownArray[6]  = { 200, 4, 1, 2, 3, 4 };
+    const uint8 noneArray[6]     = { 0, 4, 1, 2, 3, 4 };
+    const uint8 longSizes[8] = { 255, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 1 };
+    const uint8 zeros[3]     = { 255, 0, 1 };
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( unknownArray, 6, 1024, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( noneArray, 6, 1024, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( longSizes, 8, 1 << 30, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( zeros, 3, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
 
     // 압축 3 바이트로는 나올 수 없는 원래 크기(8, 이 코덱의 상한은 1 배) — 상한 안이어도 할당 · 코덱 호출 전에 끊는다(B-5).
-    const uint8 arrShort[5] = { 255, 8, 1, 2, 3 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrShort, 5, 1024, 1024, restoredBytes, &registry ) );
+    const uint8 shortArray[5] = { 255, 8, 1, 2, 3 };
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( shortArray, 5, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_TRUE( restoredBytes.empty() );
     SW_EXPECT_EQUAL( 1, decompressCount );
 }
@@ -182,9 +182,9 @@ SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
         SW_REQUIRE_EQUAL( 1, serverRecord._openedCount );
         SW_EXPECT_TRUE( pair._client.sendMessage( pair._clientHandle, messageBytes.data(), 4000 ) != StreamSendResult::Closed );
         pair.step( 20 );
-        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listMessage.size() ) );
-        SW_EXPECT_TRUE( serverRecord._listMessage[0] == messageBytes );
-        SW_EXPECT_TRUE( pair._clientTransport->getStats()._arrTotal[StreamTransportStat::SentBytes] < 4000u ); // 선 위에는 봉투
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._messages.size() ) );
+        SW_EXPECT_TRUE( serverRecord._messages[0] == messageBytes );
+        SW_EXPECT_TRUE( pair._clientTransport->getStats()._totals[StreamTransportStat::SentBytes] < 4000u ); // 선 위에는 봉투
     }
     {
         // 받는 쪽 몸 상한 1024 — 압축된 몸은 작아도 푼 크기가 넘으면 풀기 전에 끊는다.
@@ -199,9 +199,9 @@ SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
         SW_EXPECT_TRUE( pair._client.sendMessage( pair._clientHandle, messageBytes.data(), 4000 ) != StreamSendResult::Closed );
         SW_EXPECT_LOG( "Stream.ClosedForError" ); // 서버가 폭탄을 보낸 스트림을 끊으며 남긴다
         pair.step( 20 );
-        SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
-        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
-        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
+        SW_EXPECT_TRUE( serverRecord._messages.empty() );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
+        SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::ProtocolError );
     }
 }
 
@@ -231,12 +231,12 @@ SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget
         (void)pair._serverTransport->pollIO( 0 );
         SW_EXPECT_EQUAL( 2, pair._server.poll( serverRecord ) );
         pair.step( 40 );
-        SW_REQUIRE_EQUAL( 16, static_cast<int32>( serverRecord._listMessage.size() ) );
-        for ( const vector<uint8>& message : serverRecord._listMessage )
+        SW_REQUIRE_EQUAL( 16, static_cast<int32>( serverRecord._messages.size() ) );
+        for ( const vector<uint8>& message : serverRecord._messages )
         {
             SW_EXPECT_TRUE( message == messageBytes );
         }
-        SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+        SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
     }
     {
         // 상한 4 x ( 4000 + 64 ) — 푼 프레임 넷까지 든다. 다섯째 · 여섯째 연결은 풀기 전에 끊긴다.
@@ -248,15 +248,15 @@ SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget
         EndpointRecord           clientRecord;
         test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );
         SW_REQUIRE_TRUE( pair._bReady );
-        vector<StreamConnectionHandle> listClient{ pair._clientHandle };
-        while ( listClient.size() < 6 )
+        vector<StreamConnectionHandle> clients{ pair._clientHandle };
+        while ( clients.size() < 6 )
         {
-            listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+            clients.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
         }
         pair.step( 2 );
         SW_REQUIRE_EQUAL( 6, serverRecord._openedCount );
         SW_EXPECT_LOG( "Stream.ClosedForError" );
-        for ( const StreamConnectionHandle client : listClient )
+        for ( const StreamConnectionHandle client : clients )
         {
             SW_EXPECT_TRUE( isQueued( pair._client.sendMessage( client, messageBytes.data(), 4000 ) ) );
         }
@@ -266,9 +266,9 @@ SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget
             (void)pair._clientTransport->pollIO( 0 );
         }
         SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
-        SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._listClosedReason.size() ) );
-        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ReceiveOverflow );
-        SW_EXPECT_TRUE( serverRecord._listClosedReason[1] == StreamCloseReason::ReceiveOverflow );
+        SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._closedReasons.size() ) );
+        SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::ReceiveOverflow );
+        SW_EXPECT_TRUE( serverRecord._closedReasons[1] == StreamCloseReason::ReceiveOverflow );
     }
 }
 

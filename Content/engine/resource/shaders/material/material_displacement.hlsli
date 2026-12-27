@@ -61,7 +61,7 @@ struct MaterialControlPoint
 /** @brief 헐의 패치 상수 — 변 i 는 꼭짓점 i 의 맞은편(SV_DomainLocation 의 i 성분이 0 인 변)이다. */
 struct DisplacementPatchConstants
 {
-    float _arrEdge[3] : SV_TessFactor;
+    float _edges[3] : SV_TessFactor;
     float _inside : SV_InsideTessFactor;
 };
 
@@ -226,10 +226,10 @@ DisplacementPatchConstants DisplacementPatchConstantMain( InputPatch<MaterialCon
     const float                density   = material._tessellationDensity;
     const float                maxFactor = material._tessellationMaxFactor;
     DisplacementPatchConstants constants;
-    constants._arrEdge[0] = Displacement::computeEdgeFactor( patch[1]._worldPosition, patch[2]._worldPosition, patch[1]._viewDepth, patch[2]._viewDepth, density, maxFactor );
-    constants._arrEdge[1] = Displacement::computeEdgeFactor( patch[2]._worldPosition, patch[0]._worldPosition, patch[2]._viewDepth, patch[0]._viewDepth, density, maxFactor );
-    constants._arrEdge[2] = Displacement::computeEdgeFactor( patch[0]._worldPosition, patch[1]._worldPosition, patch[0]._viewDepth, patch[1]._viewDepth, density, maxFactor );
-    constants._inside     = DisplacementMath::computeInsideFactor( constants._arrEdge[0], constants._arrEdge[1], constants._arrEdge[2] );
+    constants._edges[0] = Displacement::computeEdgeFactor( patch[1]._worldPosition, patch[2]._worldPosition, patch[1]._viewDepth, patch[2]._viewDepth, density, maxFactor );
+    constants._edges[1] = Displacement::computeEdgeFactor( patch[2]._worldPosition, patch[0]._worldPosition, patch[2]._viewDepth, patch[0]._viewDepth, density, maxFactor );
+    constants._edges[2] = Displacement::computeEdgeFactor( patch[0]._worldPosition, patch[1]._worldPosition, patch[0]._viewDepth, patch[1]._viewDepth, density, maxFactor );
+    constants._inside   = DisplacementMath::computeInsideFactor( constants._edges[0], constants._edges[1], constants._edges[2] );
     return constants;
 }
 
@@ -316,9 +316,9 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
     const MaterialData   material     = SW_MATERIAL( controlPoint._materialIndex );
     // 도메인 스테이지에는 화면 미분이 없다 — 정점 간격에 맞춘 밉으로 읽는다. 변 i 는 꼭짓점 i 의 맞은편이다(헐의 변 계수와 같은 짝).
     const float2 heightSize    = MaterialTexture::computeSize( material._displacementMap );
-    const float  edgeMip0      = Displacement::computeEdgeHeightMipLevel( patch[1]._uv, patch[2]._uv, constants._arrEdge[0], heightSize );
-    const float  edgeMip1      = Displacement::computeEdgeHeightMipLevel( patch[2]._uv, patch[0]._uv, constants._arrEdge[1], heightSize );
-    const float  edgeMip2      = Displacement::computeEdgeHeightMipLevel( patch[0]._uv, patch[1]._uv, constants._arrEdge[2], heightSize );
+    const float  edgeMip0      = Displacement::computeEdgeHeightMipLevel( patch[1]._uv, patch[2]._uv, constants._edges[0], heightSize );
+    const float  edgeMip1      = Displacement::computeEdgeHeightMipLevel( patch[2]._uv, patch[0]._uv, constants._edges[1], heightSize );
+    const float  edgeMip2      = Displacement::computeEdgeHeightMipLevel( patch[0]._uv, patch[1]._uv, constants._edges[2], heightSize );
     const float  density       = material._tessellationDensity;
     const float  maxFactor     = material._tessellationMaxFactor;
     const float3 vertexMip     = float3( Displacement::computeVertexHeightMipLevel( patch[0]._viewDepth, patch[0]._meanEdge, density, maxFactor, heightSize ),
@@ -329,7 +329,7 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
     const float3 seam          = saturate( float3( patch[0]._seam, patch[1]._seam, patch[2]._seam ) );
     const float3 edgeSeam      = float3( Displacement::computeEdgeSeam( patch[1]._seam, patch[2]._seam ), Displacement::computeEdgeSeam( patch[2]._seam, patch[0]._seam ),
                                          Displacement::computeEdgeSeam( patch[0]._seam, patch[1]._seam ) );
-    const float  seamFade      = Displacement::computeSeamFade( barycentric, seam, edgeSeam, constants._arrEdge[0], constants._arrEdge[1], constants._arrEdge[2] );
+    const float  seamFade      = Displacement::computeSeamFade( barycentric, seam, edgeSeam, constants._edges[0], constants._edges[1], constants._edges[2] );
     const float  offset        = Displacement::computeOffset( height, material._displacementScale, material._displacementMidLevel ) * seamFade;
     const float3 meshNormal    = normalize( controlPoint._normal );
     const float4 worldPosition = float4( controlPoint._worldPosition + meshNormal * offset, 1.0f );

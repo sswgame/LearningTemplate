@@ -1,8 +1,8 @@
 <AssetMeta _guid="f4b5de09f5074cad95cd3c4d0f02597c" _source="shield.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="3c14131e9c1e4a68b5fda43452cc841a" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

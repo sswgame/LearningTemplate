@@ -37,12 +37,12 @@ namespace sw::editor
         : _sockets{}
         , _kinds{}
         , _mirrorRules{}
-        , _listBoneName{}
+        , _boneNames{}
         , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
         , _revision{ 0 }
         , _issueRevision{ 0 }
-        , _listIssue{}
+        , _issues{}
         , _bIssueFresh{ SW_FALSE }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -111,21 +111,21 @@ namespace sw::editor
     const vector<string>& SocketEditModel::pollIssues()
     {
         if ( _bIssueFresh != SW_FALSE && _issueRevision == _revision )
-            return _listIssue;
+            return _issues;
         // 검사는 엔진의 두 함수가 정한다(`SocketSet::validateReferences` · `validateBones`) — 게임이 읽을 때와 같은 규칙이다. 종류 표 · 스켈레톤을 아직 못 받았으면 그 검사는 하지 않는다.
         ValidationContext issues;
         if ( _kinds.getKinds().empty() == false )
             (void)_sockets.validateReferences( _kinds, &issues );
-        if ( _listBoneName.empty() == false )
-            (void)_sockets.validateBones( _listBoneName, &issues );
-        _listIssue.clear();
+        if ( _boneNames.empty() == false )
+            (void)_sockets.validateBones( _boneNames, &issues );
+        _issues.clear();
         for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            _listIssue.push_back( issue._message );
+            _issues.push_back( issue._message );
         }
         _issueRevision = _revision;
         _bIssueFresh   = SW_TRUE;
-        return _listIssue;
+        return _issues;
     }
 
     expected<void> SocketEditModel::addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind )
@@ -152,13 +152,13 @@ namespace sw::editor
     {
         if ( _sockets.findSocket( name ) == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
-        vector<SocketDef> listKept;
+        vector<SocketDef> keptList;
         for ( const SocketDef& socket : _sockets.getSockets() )
         {
             if ( ( socket._name == name ) == false )
-                listKept.push_back( socket );
+                keptList.push_back( socket );
         }
-        commitSockets( "Remove Socket", listKept );
+        commitSockets( "Remove Socket", keptList );
         return {};
     }
 
@@ -173,18 +173,18 @@ namespace sw::editor
         if ( bSameSocket == false && _sockets.findSocket( newName ) != nullptr )
             return unexpected( Error{ ErrorKind::AlreadyExists, "Socket already exists", newName.view() } );
 
-        vector<SocketDef> listRenamed = _sockets.getSockets();
-        for ( SocketDef& socket : listRenamed )
+        vector<SocketDef> renamedList = _sockets.getSockets();
+        for ( SocketDef& socket : renamedList )
         {
             if ( socket._name == oldName )
                 socket._name = newName;
-            for ( hashed_string& fallback : socket._listFallback )
+            for ( hashed_string& fallback : socket._fallbacks )
             {
                 if ( fallback == oldName )
                     fallback = newName;
             }
         }
-        commitSockets( "Rename Socket", listRenamed );
+        commitSockets( "Rename Socket", renamedList );
         return {};
     }
 
@@ -269,15 +269,15 @@ namespace sw::editor
         { socket._anchor = anchor; } );
     }
 
-    expected<void> SocketEditModel::setFallback( const hashed_string& name, const vector<hashed_string>& listFallback )
+    expected<void> SocketEditModel::setFallback( const hashed_string& name, const vector<hashed_string>& fallbacks )
     {
-        for ( const hashed_string& fallback : listFallback )
+        for ( const hashed_string& fallback : fallbacks )
         {
             if ( fallback == name )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
         }
         return editField( name, "Set Socket Fallback", SocketFieldBit::kFallback, [&]( SocketDef& socket )
-        { socket._listFallback = listFallback; } );
+        { socket._fallbacks = fallbacks; } );
     }
 
     expected<hashed_string> SocketEditModel::mirrorSocket( const hashed_string& name )
@@ -298,7 +298,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
         mirrored._translation = MirrorPoseUtil::mirrorTranslation( source._translation, _mirrorAxis );
         mirrored._rotation    = MirrorPoseUtil::mirrorRotation( source._rotation, _mirrorAxis );
-        for ( hashed_string& fallback : mirrored._listFallback )
+        for ( hashed_string& fallback : mirrored._fallbacks )
         {
             fallback = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, fallback );
         }
@@ -317,11 +317,11 @@ namespace sw::editor
         } );
     }
 
-    void SocketEditModel::commitSockets( string_view label, const vector<SocketDef>& listSocket )
+    void SocketEditModel::commitSockets( string_view label, const vector<SocketDef>& socketList )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &listSocket]
+        (void)_state.getEditRecorder().edit( label, [this, &socketList]
         {
-            replaceSockets( listSocket );
+            replaceSockets( socketList );
             ++_revision;
             return true;
         } );
@@ -341,15 +341,15 @@ namespace sw::editor
         return *pSocket;
     }
 
-    void SocketEditModel::replaceSockets( const vector<SocketDef>& listSocket )
+    void SocketEditModel::replaceSockets( const vector<SocketDef>& socketList )
     {
-        const vector<VirtualBoneDef> listVirtualBone = _sockets.getVirtualBones();
+        const vector<VirtualBoneDef> virtualBones = _sockets.getVirtualBones();
         _sockets.clear();
-        for ( const VirtualBoneDef& virtualBone : listVirtualBone )
+        for ( const VirtualBoneDef& virtualBone : virtualBones )
         {
             _sockets.addVirtualBone( virtualBone );
         }
-        for ( const SocketDef& socket : listSocket )
+        for ( const SocketDef& socket : socketList )
         {
             _sockets.addSocket( socket );
         }
@@ -358,9 +358,9 @@ namespace sw::editor
     bool SocketEditModel::isParentAllowed( const hashed_string& parent ) const
     {
         // 비어 있으면 메시 루트이고, 본 목록이 없으면 검증하지 않는다. 가상 본도 부모가 될 수 있다.
-        if ( parent.empty() || _listBoneName.empty() )
+        if ( parent.empty() || _boneNames.empty() )
             return true;
-        return VectorUtil::contains( _listBoneName, parent ) || _sockets.findVirtualBone( parent ) != nullptr;
+        return VectorUtil::contains( _boneNames, parent ) || _sockets.findVirtualBone( parent ) != nullptr;
     }
 
     bool SocketEditModel::isKindAllowed( const hashed_string& kind ) const

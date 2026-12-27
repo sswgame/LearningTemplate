@@ -39,22 +39,22 @@ namespace sw
                 return ( source & AINPUT_SOURCE_GAMEPAD ) == AINPUT_SOURCE_GAMEPAD || ( source & AINPUT_SOURCE_JOYSTICK ) == AINPUT_SOURCE_JOYSTICK;
             }
 
-            /** @brief 지금 붙은 패드 · 조이스틱 입력 장치 번호를 @p outListID 에 담습니다(`InputDevice.getDeviceIds` · `getSources`). 못 읽으면 false 입니다. */
-            static bool readGamepadDeviceIDs( vector<int32>& outListID )
+            /** @brief 지금 붙은 패드 · 조이스틱 입력 장치 번호를 @p outIDs 에 담습니다(`InputDevice.getDeviceIds` · `getSources`). 못 읽으면 false 입니다. */
+            static bool readGamepadDeviceIDs( vector<int32>& outIDs )
             {
-                outListID.clear();
+                outIDs.clear();
                 const ScopedAndroidJNI      jni;
                 const AndroidJNIClassTable& table      = ScopedAndroidJNI::getClassTable();
                 const jclass                deviceC    = table._inputDevice;
                 const jmethodID             getDevice  = table._inputDeviceGetDevice;
                 const jmethodID             getSources = table._inputDeviceGetSources;
-                const jintArray             arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
+                const jintArray             ids        = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
                 const bool                  bNoMethods = getDevice == nullptr || getSources == nullptr;
-                if ( arrID == nullptr || bNoMethods )
+                if ( ids == nullptr || bNoMethods )
                     return false;
                 JNIEnv* const pEnv  = jni.getEnv();
-                const jsize   count = pEnv->GetArrayLength( arrID );
-                jint* const   pId   = pEnv->GetIntArrayElements( arrID, nullptr );
+                const jsize   count = pEnv->GetArrayLength( ids );
+                jint* const   pId   = pEnv->GetIntArrayElements( ids, nullptr );
                 if ( pId == nullptr )
                     return false;
                 for ( jsize index = 0; index < count; ++index )
@@ -64,10 +64,10 @@ namespace sw
                         continue;
                     const optional<jint> sources = jni.callInt( device, getSources );
                     if ( sources.has_value() && isGamepadSource( *sources ) )
-                        outListID.push_back( static_cast<int32>( pId[index] ) );
+                        outIDs.push_back( static_cast<int32>( pId[index] ) );
                     pEnv->DeleteLocalRef( device );
                 }
-                pEnv->ReleaseIntArrayElements( arrID, pId, JNI_ABORT );
+                pEnv->ReleaseIntArrayElements( ids, pId, JNI_ABORT );
                 return true;
             }
 
@@ -140,14 +140,14 @@ namespace sw
 
     AndroidWindow::AndroidWindow()
         : CallbackInputWindow{}
-        , _arrGamepadDeviceID{}
+        , _gamepadDeviceIDs{}
         , _gamepadScanCountdown{ 0 }
         , _pInputView{}
         , _gyroSensor{}
-        , _arrPadGyro{}
+        , _padGyros{}
         , _displayQuarterTurns{ 0 }
     {
-        for ( int32& deviceId : _arrGamepadDeviceID )
+        for ( int32& deviceId : _gamepadDeviceIDs )
         {
             deviceId = AndroidWindowInternal::kEmptyGamepadSlot;
         }
@@ -251,7 +251,7 @@ namespace sw
         for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
             float3 rate;
-            if ( _arrPadGyro[slot].read( rate ) )
+            if ( _padGyros[slot].read( rate ) )
                 queueGamepadGyroRate( slot, rate );
         }
     }
@@ -261,7 +261,7 @@ namespace sw
         PlatformInputEvent input{};
         input._kind         = PlatformInputKind::GamepadGyro;
         input._pointerIndex = static_cast<uint16>( slot );
-        input._keyCode      = _arrPadGyro[slot].getVendorID();
+        input._keyCode      = _padGyros[slot].getVendorID();
         input._relativeX    = MathUtil::toDegree( rate._x );
         input._relativeY    = MathUtil::toDegree( rate._y );
         input._wheel        = MathUtil::toDegree( rate._z );
@@ -270,18 +270,18 @@ namespace sw
 
     void AndroidWindow::syncPadGyro( uint32 slot )
     {
-        const bool bPresent = _arrGamepadDeviceID[slot] != AndroidWindowInternal::kEmptyGamepadSlot;
+        const bool bPresent = _gamepadDeviceIDs[slot] != AndroidWindowInternal::kEmptyGamepadSlot;
         const bool bWanted  = isMotionSensorWanted() && hasFocus();
         if ( bPresent && bWanted )
-            _arrPadGyro[slot].open( _arrGamepadDeviceID[slot] );
-        else if ( _arrPadGyro[slot].close() )
+            _padGyros[slot].open( _gamepadDeviceIDs[slot] );
+        else if ( _padGyros[slot].close() )
             queueGamepadGyroRate( slot, float3{} );
     }
 
     void AndroidWindow::destroy()
     {
         _gyroSensor.setEnabled( false );
-        for ( AndroidPadGyro& padGyro : _arrPadGyro )
+        for ( AndroidPadGyro& padGyro : _padGyros )
         {
             (void)padGyro.close();
         }
@@ -326,9 +326,9 @@ namespace sw
         optional<uint32> emptySlot;
         for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
-            if ( _arrGamepadDeviceID[slot] == deviceId )
+            if ( _gamepadDeviceIDs[slot] == deviceId )
                 return slot;
-            if ( emptySlot.has_value() == false && _arrGamepadDeviceID[slot] == AndroidWindowInternal::kEmptyGamepadSlot )
+            if ( emptySlot.has_value() == false && _gamepadDeviceIDs[slot] == AndroidWindowInternal::kEmptyGamepadSlot )
                 emptySlot = slot;
         }
         if ( emptySlot.has_value() == false )
@@ -336,7 +336,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AndroidWindow.GamepadSlotsFull", "Android: gamepad device %# has no free slot (%# slots) - its input is ignored", deviceId, kMaxGamepadSlot );
             return nullopt;
         }
-        _arrGamepadDeviceID[*emptySlot] = deviceId;
+        _gamepadDeviceIDs[*emptySlot] = deviceId;
         PlatformInputEvent connected{};
         connected._kind         = PlatformInputKind::GamepadConnected;
         connected._pointerIndex = static_cast<uint16>( *emptySlot );
@@ -347,22 +347,22 @@ namespace sw
 
     void AndroidWindow::syncGamepadDevices()
     {
-        vector<int32> listPresentID;
-        if ( AndroidWindowInternal::readGamepadDeviceIDs( listPresentID ) == false )
+        vector<int32> presentIDs;
+        if ( AndroidWindowInternal::readGamepadDeviceIDs( presentIDs ) == false )
             return; // 못 읽은 차례는 칸을 건드리지 않는다 — 없다고 보고 끊으면 붙은 패드가 끊긴다
         for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
-            const int32 deviceId = _arrGamepadDeviceID[slot];
-            if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || VectorUtil::contains( listPresentID, deviceId ) )
+            const int32 deviceId = _gamepadDeviceIDs[slot];
+            if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || VectorUtil::contains( presentIDs, deviceId ) )
                 continue;
-            _arrGamepadDeviceID[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
+            _gamepadDeviceIDs[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
             syncPadGyro( slot ); // 끊김보다 먼저 0 을 싣는다
             PlatformInputEvent disconnected{};
             disconnected._kind         = PlatformInputKind::GamepadDisconnected;
             disconnected._pointerIndex = static_cast<uint16>( slot );
             queueInput( disconnected );
         }
-        for ( const int32 deviceId : listPresentID )
+        for ( const int32 deviceId : presentIDs )
         {
             (void)findOrAssignGamepadSlot( deviceId ); // 입력 전에 붙은 패드도 칸을 받는다(연결 알림)
         }
@@ -433,9 +433,9 @@ namespace sw
     {
         if ( _pInputView == nullptr )
             return;
-        vector<AndroidTextAction> listAction;
-        _pInputView->takePendingActions( listAction );
-        queueTextActions( listAction );
+        vector<AndroidTextAction> actions;
+        _pInputView->takePendingActions( actions );
+        queueTextActions( actions );
     }
 
     void AndroidWindow::onInputViewReady( android_app* pApp, android_poll_source* /*pSource*/ )

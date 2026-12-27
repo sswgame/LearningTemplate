@@ -9,7 +9,7 @@ namespace sw
 {
     MemoryLocalStoreBackend::MemoryLocalStoreBackend()
         : _mutex{}
-        , _mapSlot{}
+        , _slotMap{}
         , _bFailNextWrite{ SW_FALSE }
     {
     }
@@ -22,8 +22,8 @@ namespace sw
     LocalStoreResult MemoryLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        slotIt = _mapSlot.find( slot );
-        if ( slotIt == _mapSlot.end() )
+        const auto        slotIt = _slotMap.find( slot );
+        if ( slotIt == _slotMap.end() )
             return LocalStoreResult::NotFound;
         outEnvelopeBytes = slotIt->second._envelope;
         return LocalStoreResult::Ok;
@@ -37,7 +37,7 @@ namespace sw
             _bFailNextWrite = SW_FALSE;
             return LocalStoreResult::IOError;
         }
-        SlotEntry& entry = _mapSlot[slot];
+        SlotEntry& entry = _slotMap[slot];
         entry._envelope  = envelopeBytes;
         entry._writtenAt = FileUtil::toFileTimeMilliseconds( FileUtil::getCurrentFileWriteTime() );
         return LocalStoreResult::Ok;
@@ -46,17 +46,17 @@ namespace sw
     LocalStoreResult MemoryLocalStoreBackend::eraseSlot( const string& slot )
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _mapSlot.erase( slot ) > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
+        return _slotMap.erase( slot ) > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
     }
 
-    LocalStoreResult MemoryLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
+    LocalStoreResult MemoryLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const auto& [slot, entry] : _mapSlot )
+        for ( const auto& [slot, entry] : _slotMap )
         {
             if ( StringUtil::startsWith( slot, groupPrefix ) == false )
                 continue;
-            LocalSlotEntry& slotInfo = outListSlotInfo.emplace_back();
+            LocalSlotEntry& slotInfo = outSlotInfos.emplace_back();
             slotInfo._slot           = slot;
             slotInfo._byteCount      = static_cast<int64>( entry._envelope.size() );
             slotInfo._writtenAt      = entry._writtenAt;

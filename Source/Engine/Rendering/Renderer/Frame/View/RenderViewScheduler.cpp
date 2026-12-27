@@ -20,74 +20,74 @@ namespace sw
     } // namespace
 
     RenderViewScheduler::RenderViewScheduler()
-        : _listEntry{}
-        , _listScratchListOverdue{}
-        , _listScratchRenderCount{}
-        , _listScratchEntryIndex{}
-        , _listScratchListOrder{}
-        , _listScratchCandidate{}
-        , _listScratchCameraOutput{}
-        , _listScratchListed{}
-        , _listScratchRender{}
+        : _entryList{}
+        , _scratchListOverdueList{}
+        , _scratchRenderCounts{}
+        , _scratchEntryIndices{}
+        , _scratchListOrders{}
+        , _scratchCandidates{}
+        , _scratchCameraOutputs{}
+        , _scratchListedList{}
+        , _scratchRenders{}
     {
     }
 
     uint32 RenderViewScheduler::getOrCreateEntryIndex( uint64 viewID )
     {
-        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _listEntry, viewID );
+        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _entryList, viewID );
         if ( pFound != nullptr )
-            return static_cast<uint32>( pFound - _listEntry.data() );
+            return static_cast<uint32>( pFound - _entryList.data() );
         Entry entry;
         entry._viewID = viewID;
-        _listEntry.push_back( entry );
-        return static_cast<uint32>( _listEntry.size() - 1 );
+        _entryList.push_back( entry );
+        return static_cast<uint32>( _entryList.size() - 1 );
     }
 
     uint32 RenderViewScheduler::schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed,
                                           uint8* pOutRender )
     {
         uint32 chosenCount = 0;
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
             entry._bSeen = SW_FALSE;
         }
 
         // 후보마다 늦은 정도를 먼저 구하고(기록도 이때 본 것으로 적는다), 자리를 보이는 것 → 늦은 것 → 덜 그린 것 순으로 준다.
-        _listScratchListOverdue.resize( candidateCount );
-        _listScratchListOrder.resize( candidateCount );
-        _listScratchRenderCount.resize( candidateCount );
-        _listScratchEntryIndex.resize( candidateCount ); // 기록은 이 반복에서만 늘고 지우기는 맨 끝이라 번호가 끝까지 유효하다
+        _scratchListOverdueList.resize( candidateCount );
+        _scratchListOrders.resize( candidateCount );
+        _scratchRenderCounts.resize( candidateCount );
+        _scratchEntryIndices.resize( candidateCount ); // 기록은 이 반복에서만 늘고 지우기는 맨 끝이라 번호가 끝까지 유효하다
         for ( uint32 index = 0; index < candidateCount; ++index )
         {
-            const Candidate& candidate    = pCandidate[index];
-            const uint32     entryIndex   = getOrCreateEntryIndex( candidate._viewID );
-            Entry&           entry        = _listEntry[entryIndex];
-            entry._bSeen                  = SW_TRUE;
-            _listScratchEntryIndex[index] = entryIndex;
-            float64 overdue               = RenderViewSchedulerInternal::kNeverRenderedOverdue;
+            const Candidate& candidate  = pCandidate[index];
+            const uint32     entryIndex = getOrCreateEntryIndex( candidate._viewID );
+            Entry&           entry      = _entryList[entryIndex];
+            entry._bSeen                = SW_TRUE;
+            _scratchEntryIndices[index] = entryIndex;
+            float64 overdue             = RenderViewSchedulerInternal::kNeverRenderedOverdue;
             if ( entry._lastRenderTime >= 0.0 )
             {
                 const float64 interval = candidate._updateRate > 0.0f ? 1.0 / static_cast<float64>( candidate._updateRate ) : 0.0;
                 overdue                = ( now - entry._lastRenderTime ) - interval;
             }
-            _listScratchListOverdue[index] = overdue;
-            _listScratchListOrder[index]   = index;
-            _listScratchRenderCount[index] = entry._renderCount;
+            _scratchListOverdueList[index] = overdue;
+            _scratchListOrders[index]      = index;
+            _scratchRenderCounts[index]    = entry._renderCount;
             pOutListed[index]              = SW_FALSE;
             pOutRender[index]              = SW_FALSE;
         }
-        VectorUtil::sort<SortStability::Stable>( _listScratchListOrder, [&]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort<SortStability::Stable>( _scratchListOrders, [&]( uint32 lhs, uint32 rhs )
         {
             if ( pCandidate[lhs]._bVisible != pCandidate[rhs]._bVisible )
                 return pCandidate[lhs]._bVisible != SW_FALSE;
-            if ( _listScratchListOverdue[lhs] != _listScratchListOverdue[rhs] )
-                return _listScratchListOverdue[lhs] > _listScratchListOverdue[rhs];
-            return _listScratchRenderCount[lhs] < _listScratchRenderCount[rhs];
+            if ( _scratchListOverdueList[lhs] != _scratchListOverdueList[rhs] )
+                return _scratchListOverdueList[lhs] > _scratchListOverdueList[rhs];
+            return _scratchRenderCounts[lhs] < _scratchRenderCounts[rhs];
         } );
         const uint32 listedCount = candidateCount < maxListed ? candidateCount : maxListed;
         for ( uint32 order = 0; order < listedCount; ++order )
         {
-            pOutListed[_listScratchListOrder[order]] = SW_TRUE;
+            pOutListed[_scratchListOrders[order]] = SW_TRUE;
         }
 
         // 자리 순서(보이는 것 → 늦은 것 → 덜 그린 것)가 곧 예산을 채우는 순서다. 가장 늦은 것부터 예산이 찰 때까지 고르고,
@@ -97,11 +97,11 @@ namespace sw
         bool   bBudgetFull   = false;
         for ( uint32 order = 0; order < listedCount; ++order )
         {
-            const uint32     index     = _listScratchListOrder[order];
+            const uint32     index     = _scratchListOrders[order];
             const Candidate& candidate = pCandidate[index];
             if ( candidate._bVisible == SW_FALSE )
                 break; // 보이는 뷰가 앞에 모여 있다
-            if ( _listScratchListOverdue[index] + RenderViewSchedulerInternal::kTimeSlack < 0.0 )
+            if ( _scratchListOverdueList[index] + RenderViewSchedulerInternal::kTimeSlack < 0.0 )
                 continue; // 아직 때가 아니다
             if ( candidate._bBudgeted == SW_FALSE )
             {
@@ -128,12 +128,12 @@ namespace sw
         {
             if ( pOutRender[index] == SW_FALSE )
                 continue;
-            Entry& entry          = _listEntry[_listScratchEntryIndex[index]];
+            Entry& entry          = _entryList[_scratchEntryIndices[index]];
             entry._lastRenderTime = now;
             ++entry._renderCount;
         }
         // 이번 후보에 없는 뷰(카메라가 사라졌다)는 잊는다.
-        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        VectorUtil::removeIf( _entryList, []( const Entry& entry )
         { return entry._bSeen == SW_FALSE; } );
         return chosenCount;
     }

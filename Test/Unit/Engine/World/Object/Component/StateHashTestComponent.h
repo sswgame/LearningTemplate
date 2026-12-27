@@ -57,7 +57,7 @@ namespace sw
         StateHashTestPart _part;
 
         PROPERTY( RuntimeState )
-        vector<int32> _listVisited;
+        vector<int32> _visitedList;
 
         PROPERTY()
         float32 _tuning = 0.5f; ///< 저작 값 — 상태가 아니다

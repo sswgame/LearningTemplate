@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="3,7.5,-3.2"
 					                 _localRotation="1.1,0,0"
 					                 _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<!-- 공유 땅 16 x 16 칸(칸 1 m) — 전장은 땅 칸 0,0 에 얹혀 차지한다(작전마다 앞 전장을 놓고 다시 차지한다) -->
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
 						<_openSettings _landWidth="16" _landHeight="16" _landCellSize="1" _landOrigin="0,0,0" />
@@ -42,7 +42,7 @@
 					                       _wonSound="MetroidvaniaWon"
 					                       _lostSound="CardBattleLost">
 						<_speedRange _minTimeScale="0.5" _maxTimeScale="4" _stepFactor="2" />
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="PhaseStarted">SRPGPhase</entry>
 							<entry key="UnitTurnStarted">SRPGPhase</entry>
 							<entry key="Moved">SRPGMoved</entry>
@@ -58,81 +58,81 @@
 							<entry key="ExtraAction">SRPGLevelUp</entry>
 							<entry key="MoraleTier">SRPGLevelUp</entry>
 							<entry key="Supported">SRPGMoved</entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<!-- 작전 지도: 세 층. 노드 종류는 나올 수 있는 층으로 가른다 -->
-						<_listNodeRule>
+						<_nodeRules>
 							<RunNodeRule _kind="Skirmish" _weight="1" _minFloor="0" _maxFloor="0" />
 							<RunNodeRule _kind="Convoy" _weight="1" _minFloor="1" _maxFloor="1" />
 							<RunNodeRule _kind="Stronghold" _weight="1" _minFloor="2" _maxFloor="2" />
-						</_listNodeRule>
+						</_nodeRules>
 						<!-- 시작 명단: 선봉(지휘관)과 야전 정비차. 노획 · 뽑기로 는다 -->
-						<_listRosterStart>
+						<_rosterStarts>
 							<SRPGRosterStart _unitID="if_vanguard" _bCommander="1" />
 							<SRPGRosterStart _unitID="if_tender" />
-						</_listRosterStart>
-						<_listMission>
+						</_rosterStarts>
+						<_missions>
 							<!-- 1 작전 전초전: 지휘관(감시관)만 격파하면 남은 약탈병이 항복해 명단에 든다. 모두 격파하면 전멸 도전 조건의 자금을 받는다 -->
 							<SRPGMissionLayout _kind="Skirmish" _width="7" _height="3" _defaultTerrain="if_plain">
-								<_listTerrainPatch>
+								<_terrainPatches>
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,0" _to="5,0" />
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,2" _to="5,2" />
-								</_listTerrainPatch>
+								</_terrainPatches>
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1" _bCaptureOnWin="1">
-									<_listChallenge>
+									<_challenges>
 										<SRPGChallenge _kind="WithinTurns" _value="2" _reward="200" />
 										<SRPGChallenge _kind="NoUnitLost" _reward="100" />
 										<SRPGChallenge _kind="DefeatAll" _reward="300" />
-									</_listChallenge>
+									</_challenges>
 								</_missionRule>
-								<_listDeployCell>
+								<_deployCells>
 									<SRPGDeployCell _cell="0,1" />
 									<SRPGDeployCell _cell="0,0" />
 									<SRPGDeployCell _cell="0,2" />
-								</_listDeployCell>
-								<_listEnemyPlacement>
+								</_deployCells>
+								<_enemyPlacements>
 									<SRPGUnitPlacement _unitID="if_raider" _cell="2,1" />
 									<SRPGUnitPlacement _unitID="if_warden" _cell="4,1" _bCommander="1" />
 									<SRPGUnitPlacement _unitID="if_raider" _cell="6,1" />
-								</_listEnemyPlacement>
+								</_enemyPlacements>
 							</SRPGMissionLayout>
 							<!-- 2 작전 호송대: 약탈병 뒤의 감시관을 격파한다 -->
 							<SRPGMissionLayout _kind="Convoy" _width="7" _height="3" _defaultTerrain="if_plain">
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1">
-									<_listChallenge>
+									<_challenges>
 										<SRPGChallenge _kind="WithinTurns" _value="2" _reward="100" />
-									</_listChallenge>
+									</_challenges>
 								</_missionRule>
-								<_listDeployCell>
+								<_deployCells>
 									<SRPGDeployCell _cell="0,1" />
 									<SRPGDeployCell _cell="0,0" />
 									<SRPGDeployCell _cell="0,2" />
-								</_listDeployCell>
-								<_listEnemyPlacement>
+								</_deployCells>
+								<_enemyPlacements>
 									<SRPGUnitPlacement _unitID="if_raider" _cell="3,1" />
 									<SRPGUnitPlacement _unitID="if_warden" _cell="6,1" _bCommander="1" />
-								</_listEnemyPlacement>
+								</_enemyPlacements>
 							</SRPGMissionLayout>
 							<!-- 3 작전 요새: 움직이지 않는 거상. 한 번에 쓰러지지 않아 반격을 받고, 정비차가 곁에서 고쳐야 버틴다 -->
 							<SRPGMissionLayout _kind="Stronghold" _width="7" _height="3" _defaultTerrain="if_plain">
-								<_listTerrainPatch>
+								<_terrainPatches>
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,0" _to="6,2" />
-								</_listTerrainPatch>
+								</_terrainPatches>
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1">
-									<_listChallenge>
+									<_challenges>
 										<SRPGChallenge _kind="NoUnitLost" _reward="200" />
-									</_listChallenge>
+									</_challenges>
 								</_missionRule>
-								<_listDeployCell>
+								<_deployCells>
 									<SRPGDeployCell _cell="0,1" />
 									<SRPGDeployCell _cell="0,0" />
 									<SRPGDeployCell _cell="0,2" />
-								</_listDeployCell>
-								<_listEnemyPlacement>
+								</_deployCells>
+								<_enemyPlacements>
 									<SRPGUnitPlacement _unitID="if_colossus" _cell="3,1" _bCommander="1" />
-								</_listEnemyPlacement>
+								</_enemyPlacements>
 							</SRPGMissionLayout>
-						</_listMission>
+						</_missions>
 					</SRPGGameModeComponent>
 					<HUDControllerComponent _localID="7401958266113029751" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:7a478e41983f47ca9cfd33122cac6be0" />
 					<SRPGCursorComponent _localID="8684156954649958172" _componentName="SRPGCursorComponent"
@@ -159,12 +159,12 @@
 					                     _thirdColor="0.9,0.8,0.2,1"
 					                     _cursorColor="1,0.95,0.3,1"
 					                     _threatColor="0.55,0.2,0.1,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -179,7 +179,7 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

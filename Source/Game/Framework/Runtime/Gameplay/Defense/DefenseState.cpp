@@ -26,7 +26,7 @@ namespace sw
     bool DefenseRules::load( const XMLNode& node, ValidationContext& context )
     {
         bool bValid = XMLFields::overlayProperties( node, *this, context );
-        _listCue.clear();
+        _cues.clear();
         for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
         {
             if ( child.isElement() == false )
@@ -43,7 +43,7 @@ namespace sw
             {
                 auto [cue, bCueRead] = XMLFields::readProperties<DefenseCueDef>( child, context );
                 bValid               = bCueRead && bValid;
-                _listCue.push_back( cue );
+                _cues.push_back( cue );
             }
             else
             {
@@ -56,7 +56,7 @@ namespace sw
 
     const DefenseCueDef* DefenseRules::findCue( DefenseKind kind ) const
     {
-        return VectorUtil::findBy<&DefenseCueDef::_kind>( _listCue, kind );
+        return VectorUtil::findBy<&DefenseCueDef::_kind>( _cues, kind );
     }
 
     void DefenseRules::presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const

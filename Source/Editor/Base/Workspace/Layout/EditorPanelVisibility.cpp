@@ -21,8 +21,8 @@ namespace sw::editor
 
     bool EditorPanelVisibility::findOpen( string_view panelID, bool& bOutOpen ) const
     {
-        const auto iter = _mapOpen.find( panelID );
-        if ( iter == _mapOpen.end() )
+        const auto iter = _openMap.find( panelID );
+        if ( iter == _openMap.end() )
             return false;
         bOutOpen = iter->second;
         return true;

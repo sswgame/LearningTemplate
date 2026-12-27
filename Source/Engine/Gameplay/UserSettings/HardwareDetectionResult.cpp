@@ -64,11 +64,11 @@ namespace sw
                 for ( int32 cardIndex = 0; cardIndex < 8; ++cardIndex )
                 {
                     string text;
-                    utf8   arrPath[constant::buffer::kMax128]{};
+                    utf8   paths[constant::buffer::kMax128]{};
                     // 잘린 경로는 다른 파일이다
-                    if ( formatInto( arrPath, constant::buffer::kMax128, "/sys/class/drm/card%#/device/mem_info_vram_total", cardIndex ).isTruncated() )
+                    if ( formatInto( paths, constant::buffer::kMax128, "/sys/class/drm/card%#/device/mem_info_vram_total", cardIndex ).isTruncated() )
                         continue;
-                    if ( Process::readKernelFile( arrPath, text ) != ReadResult::Read ) // 없는 카드는 오류가 아니라 건너뜀
+                    if ( Process::readKernelFile( paths, text ) != ReadResult::Read ) // 없는 카드는 오류가 아니라 건너뜀
                         continue;
                     int64 bytes{ 0 };
                     if ( StringUtil::parseInt64( StringUtil::trim( text ), bytes ) && bytes > 0 )

@@ -18,7 +18,7 @@ namespace sw
         class MonoAudioDecoder final : public IMonoAudioDecoder
         {
         public:
-            bool decodeMono( const AssetID& assetID, vector<float32>& outListSample, uint32& outSampleRate ) override
+            bool decodeMono( const AssetID& assetID, vector<float32>& outSamples, uint32& outSampleRate ) override
             {
                 vector<uint8> bytes;
                 AudioPCM      pcm;
@@ -27,7 +27,7 @@ namespace sw
                     return false;
                 if ( AudioPCM::decode( assetID.view(), bytes.data(), bytes.size(), pcm ) == false || AudioClipData::convertPCM( pcm, clip ) == false )
                     return false;
-                clip.copyMonoSamples( outListSample );
+                clip.copyMonoSamples( outSamples );
                 outSampleRate = clip._sampleRate;
                 return true;
             }

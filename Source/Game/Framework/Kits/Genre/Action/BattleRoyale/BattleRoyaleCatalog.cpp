@@ -43,8 +43,8 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _mapSize = rootDef._mapSize;
 
-        using Element                          = XMLCatalogElement<BattleRoyaleCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<BattleRoyaleCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&BattleRoyaleCatalog::_lootSpotCatalog>( "LootSpot" ),
             Element::of<&BattleRoyaleCatalog::_player>( "Player" ),
             Element::of<&BattleRoyaleCatalog::_flight>( "Flight" ),
@@ -59,8 +59,8 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ),
             Element::of<&BattleRoyaleCatalog::loadSeason>( "Season" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        if ( _zone._listPhase.empty() )
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        if ( _zone._phases.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result;
     }
@@ -68,7 +68,7 @@ namespace sw
     bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )
     {
         auto [zone, bValid] = XMLFields::readProperties<BattleRoyaleZoneDef>( node, context );
-        bValid              = GameDataXML::readChildrenInto( node, "Phase", context, zone._listPhase ) && bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Phase", context, zone._phases ) && bValid;
         if ( bValid == false )
             return false;
         _zone = zone;
@@ -80,7 +80,7 @@ namespace sw
         auto [supplyDrop, bSupplyDropRead] = XMLFields::readProperties<BattleRoyaleSupplyDropDef>( node, context );
         if ( bSupplyDropRead == false )
             return false;
-        VectorUtil::sort( supplyDrop._listTime );
+        VectorUtil::sort( supplyDrop._times );
         _supplyDrop = supplyDrop;
         return true;
     }
@@ -90,7 +90,7 @@ namespace sw
         auto [bombing, bBombingRead] = XMLFields::readProperties<BattleRoyaleBombingDef>( node, context );
         if ( bBombingRead == false )
             return false;
-        VectorUtil::sort( bombing._listTime );
+        VectorUtil::sort( bombing._times );
         _bombing = bombing;
         return true;
     }
@@ -98,10 +98,10 @@ namespace sw
     bool BattleRoyaleCatalog::loadSeason( const XMLNode& node, ValidationContext& context )
     {
         auto [season, bValid] = XMLFields::readProperties<BattleRoyaleSeasonDef>( node, context );
-        bValid                = GameDataXML::readChildrenInto( node, "Reward", context, season._listReward ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( node, "Reward", context, season._rewards ) && bValid;
         if ( bValid == false )
             return false;
-        for ( const BattleRoyaleSeasonRewardDef& reward : season._listReward )
+        for ( const BattleRoyaleSeasonRewardDef& reward : season._rewards )
         {
             if ( reward._lastTier > season._maxTier )
                 context.addWarning( "BattleRoyaleCatalog.SeasonRewardPastMaxTier", "보상 줄의 lastTier 가 maxTier 를 넘습니다. 넘은 단계의 보상은 나오지 않습니다" );

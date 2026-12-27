@@ -79,11 +79,11 @@ SW_TEST_CASE( TextureLayerBakeTest, LastDrawLandsOnResult )
     sw::TextureLayerBakeRequest request{};
     SW_EXPECT_EQUAL( 1u, request.getDrawCount() );
     SW_EXPECT_TRUE( request.writesResult( 0 ) );
-    request._listLayer.resize( 3 );
+    request._layers.resize( 3 );
     SW_EXPECT_TRUE( request.writesResult( 0 ) );
     SW_EXPECT_FALSE( request.writesResult( 1 ) );
     SW_EXPECT_TRUE( request.writesResult( 2 ) );
-    request._listLayer.resize( 4 );
+    request._layers.resize( 4 );
     SW_EXPECT_FALSE( request.writesResult( 0 ) );
     SW_EXPECT_TRUE( request.writesResult( 3 ) );
 }
@@ -101,12 +101,12 @@ SW_TEST_CASE( TextureLayerBakeTest, OnlySelectedBakesAreTaken )
     request._surfaceTarget = "rendertarget/test_bake_surface";
     cache.requestLayerBake( request );
     SW_EXPECT_EQUAL( 1u, cache.countLoadsInFlight() ); // 사진은 굽기를 기다린다
-    sw::vector<sw::TextureLayerBakeRequest> listTaken;
-    cache.takeLayerBakes( listTaken );
-    SW_EXPECT_TRUE( listTaken.empty() ); // 아직 고르지 않았다
+    sw::vector<sw::TextureLayerBakeRequest> takenList;
+    cache.takeLayerBakes( takenList );
+    SW_EXPECT_TRUE( takenList.empty() ); // 아직 고르지 않았다
     cache.selectReadyLayerBakes();       // 결과 타깃을 쥔 곳이 없다
-    cache.takeLayerBakes( listTaken );
-    SW_EXPECT_TRUE( listTaken.empty() );
+    cache.takeLayerBakes( takenList );
+    SW_EXPECT_TRUE( takenList.empty() );
 }
 
 SW_TEST_FILE_END()

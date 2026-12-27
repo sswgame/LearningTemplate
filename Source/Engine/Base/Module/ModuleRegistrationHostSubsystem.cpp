@@ -27,10 +27,10 @@ namespace sw
         : _pProcessScope{ &processScope }
         , _pEngineScope{ &engineScope }
         , _hostMask{ hostMask }
-        , _arrPhaseSubscriber{}
-        , _mapHead{}
-        , _mapAttachedObject{}
-        , _mapImageKey{}
+        , _phaseSubscribers{}
+        , _headMap{}
+        , _attachedObjectMap{}
+        , _imageKeyMap{}
         , _mountedLocator{ *this, ModuleLocatorKind::GameModules }
         , _hostModuleLocator{ *this, ModuleLocatorKind::HostModules }
     {
@@ -38,7 +38,7 @@ namespace sw
 
     ModuleRegistrationHostSubsystem::HeadRecord ModuleRegistrationHostSubsystem::mergeHeads( string_view moduleName, HeadRecord received )
     {
-        HeadRecord& cached = _mapHead[string{ moduleName }]; // 없으면 빈 칸을 만든다 — 찾고 넣는 조회 둘을 하나로
+        HeadRecord& cached = _headMap[string{ moduleName }]; // 없으면 빈 칸을 만든다 — 찾고 넣는 조회 둘을 하나로
         if ( received._pTypeHead != nullptr )
             cached._pTypeHead = received._pTypeHead;
         if ( received._pEnumHead != nullptr )
@@ -54,30 +54,30 @@ namespace sw
 
     vector<string> ModuleRegistrationHostSubsystem::collectImageKeys()
     {
-        unordered_map<const void*, string> mapImageKey;
-        vector<string>                     listImageKey;
-        const auto                         addImage = [this, &mapImageKey, &listImageKey]( const void* pAddress )
+        unordered_map<const void*, string> imageKeyMap;
+        vector<string>                     imageKeys;
+        const auto                         addImage = [this, &imageKeyMap, &imageKeys]( const void* pAddress )
         {
-            const auto   cachedIt = _mapImageKey.find( pAddress );
-            const string imageKey = cachedIt != _mapImageKey.end() ? cachedIt->second : ModuleBuildID::find( pAddress )._id;
-            mapImageKey[pAddress] = imageKey;
-            listImageKey.push_back( imageKey );
+            const auto   cachedIt = _imageKeyMap.find( pAddress );
+            const string imageKey = cachedIt != _imageKeyMap.end() ? cachedIt->second : ModuleBuildID::find( pAddress )._id;
+            imageKeyMap[pAddress] = imageKey;
+            imageKeys.push_back( imageKey );
         };
         // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다(겹친 이미지는 접을 때 한 번만 센다).
-        for ( const auto& entry : _mapHead )
+        for ( const auto& entry : _headMap )
         {
             if ( entry.second._pTypeHead != nullptr )
                 addImage( entry.second._pTypeHead );
             if ( entry.second._pEnumHead != nullptr )
                 addImage( entry.second._pEnumHead );
         }
-        for ( const auto& entry : _mapAttachedObject )
+        for ( const auto& entry : _attachedObjectMap )
         {
             if ( entry.second.empty() == false )
                 addImage( entry.second.front() );
         }
-        _mapImageKey = std::move( mapImageKey );
-        return listImageKey;
+        _imageKeyMap = std::move( imageKeyMap );
+        return imageKeys;
     }
 
     string ModuleRegistrationHostSubsystem::findThisBuildIDText()
@@ -92,14 +92,14 @@ namespace sw
 
     Subscription ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase phase, const ModulePhaseDelegate& delegate )
     {
-        return _arrPhaseSubscriber[static_cast<uint32>( phase )].add( delegate );
+        return _phaseSubscribers[static_cast<uint32>( phase )].add( delegate );
     }
 
     void ModuleRegistrationHostSubsystem::publishModulePhase( const ModulePhasePublishKey& /*key*/, ModulePhase phase, string_view moduleName )
     {
         if ( phase == ModulePhase::ImagesChanged )
             (void)collectImageKeys(); // 빌드 id 를 적는 쪽이 없는 호스트도 내린 이미지의 주소를 캐시에 남기지 않는다
-        _arrPhaseSubscriber[static_cast<uint32>( phase )].broadcast( moduleName );
+        _phaseSubscribers[static_cast<uint32>( phase )].broadcast( moduleName );
     }
 
     SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( ModuleSubsystemScope scope ) const
@@ -110,10 +110,10 @@ namespace sw
     bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemAutoRegister* pHead )
     {
         // 사슬은 나중에 만든 것이 앞이다 — 만든 순서(정적 초기화 순서)로 더한다. 초기화 순서는 그와 상관없이 의존이 정한다.
-        vector<const ModuleSubsystemAutoRegister*> listAutoRegister;
+        vector<const ModuleSubsystemAutoRegister*> autoRegisters;
         for ( const ModuleSubsystemAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
         {
-            listAutoRegister.push_back( pAutoRegister );
+            autoRegisters.push_back( pAutoRegister );
         }
         bool bMounted = true;
         for ( uint8 scopeIndex = 0; scopeIndex < kScopeCount; ++scopeIndex )
@@ -121,7 +121,7 @@ namespace sw
             const ModuleSubsystemScope scope            = static_cast<ModuleSubsystemScope>( scopeIndex );
             SubsystemCollection&       target           = resolveScope( scope );
             bool                       bHasAutoRegister = false;
-            for ( const ModuleSubsystemAutoRegister* pAutoRegister : listAutoRegister )
+            for ( const ModuleSubsystemAutoRegister* pAutoRegister : autoRegisters )
             {
                 bHasAutoRegister = bHasAutoRegister || pAutoRegister->getTargetScope() == scope;
             }
@@ -135,10 +135,10 @@ namespace sw
                 continue;
             }
             SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
-            for ( size_t index = listAutoRegister.size(); index > 0; --index )
+            for ( size_t index = autoRegisters.size(); index > 0; --index )
             {
-                if ( listAutoRegister[index - 1]->getTargetScope() == scope )
-                    listAutoRegister[index - 1]->addTo( moduleScope );
+                if ( autoRegisters[index - 1]->getTargetScope() == scope )
+                    autoRegisters[index - 1]->addTo( moduleScope );
             }
             if ( moduleScope.initializeAll( _hostMask ) == false )
             {

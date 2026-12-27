@@ -50,7 +50,7 @@ namespace sw::editor
     {
     public:
         SW_SUBSYSTEM_NAME( "EditorSelectionSyncSubsystem", MemoryTag::Editor );
-        void resetToFreshEditor() override { _arrEntry = EnumArray<EditorSelectionContext, EditorSelectionSyncEntry>{}; }
+        void resetToFreshEditor() override { _entryArray = EnumArray<EditorSelectionContext, EditorSelectionSyncEntry>{}; }
 
         /** @brief 선택 @p selection 이 바뀌었다. 미리보기에 묶인 선택이면 미리보기 문맥, 아니면 메인 씬 문맥의 칸을 고칩니다(고른 첫 오브젝트의 애셋). */
         void onSelectionChanged( const EditorSelectionSubsystem& selection );
@@ -62,7 +62,7 @@ namespace sw::editor
         [[nodiscard]] static string findObjectAssetPath( const GameObject& object );
 
     private:
-        EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _arrEntry{};
+        EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _entryArray{};
         IDAllocator<uint64>                                         _sequenceIDs{}; ///< 칸 번호(0 은 "아직 없다" 라 1 부터)
     };
 } // namespace sw::editor

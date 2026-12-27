@@ -66,7 +66,7 @@ namespace sw
         , _writtenPosition{}
         , _linkTraversal{}
         , _linkType{}
-        , _listRoutePoint{}
+        , _routePoints{}
         , _routeTarget{}
         , _pendingCrowdState{}
         , _crowdAgentID{ NavCrowdAgentID{} }
@@ -119,7 +119,7 @@ namespace sw
         {
             *pPosition = *pPosition + delta;
         }
-        for ( float3& point : _listRoutePoint )
+        for ( float3& point : _routePoints )
         {
             point = point + delta;
         }

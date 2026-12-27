@@ -27,10 +27,10 @@ namespace sw
 
     void CapturePointComponent::advance( GameObjectManager& manager )
     {
-        TagProximityUtil::collectWithin( manager, _firstTeamTags, getOwner(), _radius, _listTagged );
-        _firstCount = static_cast<int32>( _listTagged.size() );
-        TagProximityUtil::collectWithin( manager, _secondTeamTags, getOwner(), _radius, _listTagged );
-        _secondCount = static_cast<int32>( _listTagged.size() );
+        TagProximityUtil::collectWithin( manager, _firstTeamTags, getOwner(), _radius, _taggedList );
+        _firstCount = static_cast<int32>( _taggedList.size() );
+        TagProximityUtil::collectWithin( manager, _secondTeamTags, getOwner(), _radius, _taggedList );
+        _secondCount = static_cast<int32>( _taggedList.size() );
 
         CaptureProgress state{};
         state._owner     = _ownerTeam;

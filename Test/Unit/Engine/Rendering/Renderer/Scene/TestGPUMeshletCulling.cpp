@@ -15,10 +15,10 @@ using namespace sw;
  */
 SW_TEST_CASE( GPUMeshletCullingTest, JobsGetContiguousArgsAndShareMeshlets )
 {
-    const shadermath::GPUMeshlet arrMeshlet[5]{};
+    const shadermath::GPUMeshlet meshlets[5]{};
     GPUMeshletCulling            culling;
-    SW_REQUIRE_TRUE( culling.tryAddJob( 3u, 10u, 0u, span<const shadermath::GPUMeshlet>( arrMeshlet, 3u ) ) );
-    SW_REQUIRE_TRUE( culling.tryAddJob( 4u, 2u, 96u, span<const shadermath::GPUMeshlet>( arrMeshlet, 3u ) ) );
+    SW_REQUIRE_TRUE( culling.tryAddJob( 3u, 10u, 0u, span<const shadermath::GPUMeshlet>( meshlets, 3u ) ) );
+    SW_REQUIRE_TRUE( culling.tryAddJob( 4u, 2u, 96u, span<const shadermath::GPUMeshlet>( meshlets, 3u ) ) );
     SW_EXPECT_EQUAL( 0u, culling.getJobs()[0]._argsOffset );
     // 일 0: 개수 1 + 드로우 30 + 스크래치 8 바이트(원소 1). 일 1: 1 + 6 + 1.
     SW_EXPECT_EQUAL( 32u, culling.getJobs()[1]._argsOffset );
@@ -26,7 +26,7 @@ SW_TEST_CASE( GPUMeshletCullingTest, JobsGetContiguousArgsAndShareMeshlets )
     SW_EXPECT_EQUAL( 0u, culling.getJobs()[1]._meshletBase );
     SW_EXPECT_EQUAL( size_t{ 3 }, culling.getMeshlets().size() );
 
-    SW_REQUIRE_TRUE( culling.tryAddJob( 5u, 1u, 0u, span<const shadermath::GPUMeshlet>( arrMeshlet, 5u ) ) );
+    SW_REQUIRE_TRUE( culling.tryAddJob( 5u, 1u, 0u, span<const shadermath::GPUMeshlet>( meshlets, 5u ) ) );
     SW_EXPECT_EQUAL( 3u, culling.getJobs()[2]._meshletBase );
     SW_EXPECT_EQUAL( size_t{ 8 }, culling.getMeshlets().size() );
 
@@ -38,12 +38,12 @@ SW_TEST_CASE( GPUMeshletCullingTest, JobsGetContiguousArgsAndShareMeshlets )
 /** @brief [GPUMeshletCullingTest] 배치 상한 · 전체 상한을 넘거나 그릴 것이 없으면 받지 않는다(그 배치는 배치 단위 인자로 그린다) */
 SW_TEST_CASE( GPUMeshletCullingTest, RejectsBatchesOverTheDrawLimits )
 {
-    const shadermath::GPUMeshlet                 arrMeshlet[2]{};
-    const span<const shadermath::GPUMeshlet>     one( arrMeshlet, 1u );
+    const shadermath::GPUMeshlet                 meshlets[2]{};
+    const span<const shadermath::GPUMeshlet>     one( meshlets, 1u );
     GPUMeshletCulling                            culling;
     SW_EXPECT_FALSE( culling.tryAddJob( 0u, 0u, 0u, one ) );
     SW_EXPECT_FALSE( culling.tryAddJob( 0u, 1u, 0u, span<const shadermath::GPUMeshlet>() ) );
-    SW_EXPECT_FALSE( culling.tryAddJob( 0u, GPUMeshletCulling::kMaxDrawsPerBatch, 0u, span<const shadermath::GPUMeshlet>( arrMeshlet, 2u ) ) );
+    SW_EXPECT_FALSE( culling.tryAddJob( 0u, GPUMeshletCulling::kMaxDrawsPerBatch, 0u, span<const shadermath::GPUMeshlet>( meshlets, 2u ) ) );
 
     // 일마다 66356 원소(개수 1 + 드로우 65535 + 스크래치 820)라 2^18 안에 세 번 든다.
     uint32 accepted = 0;

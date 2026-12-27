@@ -49,7 +49,7 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
     InteractionStepDef step;
     step._mode     = InteractionInputMode::Hold;
     step._duration = Duration::fromSeconds( 10 );
-    def._listStep.push_back( step );
+    def._steps.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
 
@@ -82,7 +82,7 @@ SW_TEST_CASE( InteractorEffectTest, DeathEndsTheInteraction )
     InteractionStepDef step;
     step._mode     = InteractionInputMode::Hold;
     step._duration = Duration::fromSeconds( 10 );
-    def._listStep.push_back( step );
+    def._steps.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredS
     InteractionStepDef step;
     step._mode     = InteractionInputMode::Hold;
     step._duration = Duration::fromSeconds( 10 );
-    def._listStep.push_back( step );
+    def._steps.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
 
@@ -160,7 +160,7 @@ SW_TEST_CASE( InteractorEffectTest, ServerInteractionStartsOnlyInTheAuthorityWor
         InteractionStepDef step;
         step._mode     = InteractionInputMode::Hold;
         step._duration = Duration::fromSeconds( 10 );
-        def._listStep.push_back( step );
+        def._steps.push_back( step );
         pChest->addComponent<InteractableComponent>()->setDefinition( def );
         manager.beginPlay();
 

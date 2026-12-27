@@ -51,7 +51,7 @@ namespace sw
         void remove( SlotHandle handle );
         void clear();
 
-        void queryAABB( float32 minX, float32 minY, float32 maxX, float32 maxY, vector<SlotHandle>& outListHandle ) const;
+        void queryAABB( float32 minX, float32 minY, float32 maxX, float32 maxY, vector<SlotHandle>& outHandles ) const;
         /**
          * @brief 상자에 걸친 핸들마다 @p func( SlotHandle ) 를 부릅니다(min ≤ max). 차례는 정해져 있지 않고 같은 핸들이 여러 번 올 수 있습니다.
          * @details `queryAABB` 의 좁힘까지만 한다 — 결과를 자기 버퍼(`small_vector` 등)에 모아 정렬 · 유일화하는 쪽이 쓴다. 읽기만 하므로 여러 스레드가 함께 불러도 된다.
@@ -66,16 +66,16 @@ namespace sw
             } );
         }
         /** @brief 원에 걸친 핸들을 찾습니다. @p radius 가 0 이하이면 빈 결과입니다(`BVHTree3D::querySphere` 와 같다). */
-        void queryCircle( float32 centerX, float32 centerY, float32 radius, vector<SlotHandle>& outListHandle ) const;
-        void queryRay( float32 startX, float32 startY, float32 dirX, float32 dirY, float32 maxDist, vector<SlotHandle>& outListHandle ) const;
+        void queryCircle( float32 centerX, float32 centerY, float32 radius, vector<SlotHandle>& outHandles ) const;
+        void queryRay( float32 startX, float32 startY, float32 dirX, float32 dirY, float32 maxDist, vector<SlotHandle>& outHandles ) const;
 
         float32 getCellSize() const { return _cellSize; }
-        size_t  getHandleCount() const { return _mapHandleBound.size(); }
+        size_t  getHandleCount() const { return _handleBoundMap.size(); }
 
     private:
         /**
          * @struct CellEntry
-         * @brief 칸 목록 · 넘친 목록의 원소입니다. 경계 사본을 함께 들어 후보마다 `_mapHandleBound` 를 다시 찾지 않는다.
+         * @brief 칸 목록 · 넘친 목록의 원소입니다. 경계 사본을 함께 들어 후보마다 `_handleBoundMap` 를 다시 찾지 않는다.
          * @details 사본은 경계를 바꾸는 모든 길(`insert` · `update` 의 같은 범위 지름길)이 함께 고친다.
          */
         struct CellEntry
@@ -141,8 +141,8 @@ namespace sw
         {
             if ( shouldScanAllHandles( range ) )
             {
-                // 전부 도는 길에는 넘친 핸들도 이미 들어 있다(`_mapHandleBound` 는 모두를 든다).
-                for ( const auto& pair : _mapHandleBound )
+                // 전부 도는 길에는 넘친 핸들도 이미 들어 있다(`_handleBoundMap` 는 모두를 든다).
+                for ( const auto& pair : _handleBoundMap )
                 {
                     func( pair.first, pair.second );
                 }
@@ -150,15 +150,15 @@ namespace sw
             }
 
             // 그리드에 흩뿌리기에는 너무 큰 핸들은 어느 셀에도 없다. 항상 함께 본다.
-            for ( const CellEntry& entry : _listOversizedHandle )
+            for ( const CellEntry& entry : _oversizedHandles )
             {
                 func( entry._handle, entry._bounds );
             }
 
             range.forEachCell( [this, &func]( int32 cellX, int32 cellY )
             {
-                const auto bucketIt = _mapBucket.find( getCellKey( cellX, cellY ) );
-                if ( bucketIt == _mapBucket.end() )
+                const auto bucketIt = _bucketMap.find( getCellKey( cellX, cellY ) );
+                if ( bucketIt == _bucketMap.end() )
                     return;
                 for ( const CellEntry& entry : bucketIt->second )
                 {
@@ -175,11 +175,11 @@ namespace sw
 
     private:
         float32                                  _cellSize;
-        unordered_map<uint64, vector<CellEntry>> _mapBucket;
-        unordered_map<SlotHandle, AABB2D>        _mapHandleBound;
+        unordered_map<uint64, vector<CellEntry>> _bucketMap;
+        unordered_map<SlotHandle, AABB2D>        _handleBoundMap;
         /** @brief 그리드에 흩뿌리기에는 너무 큰 핸들들입니다. 그리드를 보는 질의가 항상 함께 봅니다. */
-        vector<CellEntry> _listOversizedHandle;
-        /** @brief 넘친 핸들 → `_listOversizedHandle` 안 자리입니다. 옮기기 · 빼기가 목록을 훑지 않는다(훑으면 넘친 핸들 N 개가 틱마다 움직일 때 N² 이다). */
-        unordered_map<SlotHandle, uint32> _mapOversizedIndex;
+        vector<CellEntry> _oversizedHandles;
+        /** @brief 넘친 핸들 → `_oversizedHandles` 안 자리입니다. 옮기기 · 빼기가 목록을 훑지 않는다(훑으면 넘친 핸들 N 개가 틱마다 움직일 때 N² 이다). */
+        unordered_map<SlotHandle, uint32> _oversizedIndexMap;
     };
 } // namespace sw

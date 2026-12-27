@@ -2,7 +2,7 @@
     "_name": "Game_Server_Social",
     "_kind": "Kit",
     "_description": "친구 키트(서버) — 관계 규칙 · 관계 저장(양쪽 레코드 + 개수 한 트랜잭션) · 접속 상태(캐시 · 버스) · 길드 · 서비스 호스트 바인딩 (온라인 게임)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -13,11 +13,11 @@
             "_name": "Game_Social"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Server"
     ]
 }

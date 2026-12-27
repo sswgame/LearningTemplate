@@ -61,8 +61,8 @@ namespace sw
         PROPERTY()
         hashed_string _category{}; ///< "Necrophage", "Specter" 같은 도감 분류
         PROPERTY( Name = "elements" )
-        vector<hashed_string>       _listElement{}; ///< 방어 속성(기반 `ElementChart` 의 방어 쪽이며, 비어 있으면 분류 하나를 쓴다)
-        vector<MonsterHuntWeakness> _listWeakness{};
+        vector<hashed_string>       _elements{}; ///< 방어 속성(기반 `ElementChart` 의 방어 쪽이며, 비어 있으면 분류 하나를 쓴다)
+        vector<MonsterHuntWeakness> _weaknesses{};
         PROPERTY( Min = 1 )
         int32 _maxKnowledge{ 3 };
         PROPERTY( Required, Min = 0, Max = "_maxKnowledge" )
@@ -197,7 +197,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "alcohol" )
-        vector<hashed_string> _listAlcohol{}; ///< 명상에 쓰는 술(앞에서부터 찾는다)
+        vector<hashed_string> _alcohols{}; ///< 명상에 쓰는 술(앞에서부터 찾는다)
         PROPERTY( Min = 1.0 )
         float32 _maxToxicity{ 100.0f };
         PROPERTY( Min = 0.0 )
@@ -263,7 +263,7 @@ namespace sw
         hashed_string _statID{}; ///< 능력치 이름
         PROPERTY( Name = "value" )
         float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
-        vector<JobRequirement> _listRequire{};
+        vector<JobRequirement> _requires{};
     };
 
     /** @brief 계약의 단서 하나입니다. */
@@ -290,7 +290,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string              _id{};
-        vector<MonsterHuntClueDef> _listClue{};
+        vector<MonsterHuntClueDef> _clues{};
     };
 
     /** @brief 계약 하나입니다. */
@@ -303,7 +303,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Name = "quest" )
         hashed_string                      _questID{};
-        vector<MonsterHuntContractStepDef> _listStep{};
+        vector<MonsterHuntContractStepDef> _steps{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상
         PROPERTY( Min = 0 )
@@ -353,19 +353,19 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "monsterhunt";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterHuntCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".monsterhunt.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MonsterHuntCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monsterhunt.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         MonsterHuntCatalog();
 
         /** @brief 오일 · 폭탄 약점이 @p items 의 연금술 조각을 든 아이템인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
-        /** @brief 변이원 · 직업이 주는 능력치가 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool            validateStatNames( vector_reference<const utf8* const> listName ) const;
+        /** @brief 변이원 · 직업이 주는 능력치가 모두 판이 읽는 @p names 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool            validateStatNames( vector_reference<const utf8* const> names ) const;
         const MonsterHuntMonsterDef*  findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
         const MonsterHuntSignDef*     findSign( const hashed_string& id ) const { return _signCatalog.find( id ); }
         const MonsterHuntStatusDef*   findStatus( const hashed_string& id ) const { return _statusCatalog.find( id ); }
@@ -377,7 +377,7 @@ namespace sw
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
         hashed_string getSkillColor( const hashed_string& skillID ) const;
 
-        const vector<MonsterHuntSlotGroupDef>& getSlotGroups() const { return _listSlotGroup; }
+        const vector<MonsterHuntSlotGroupDef>& getSlotGroups() const { return _slotGroups; }
         const MonsterHuntCombatDef&            getCombat() const { return _combat; }
         const MonsterHuntAlchemyRuleDef&       getAlchemy() const { return _alchemy; }
 
@@ -397,7 +397,7 @@ namespace sw
         GameCatalog<MonsterHuntSkillColorDef> _skillColorCatalog;
         GameCatalog<MonsterHuntJobDef>        _jobCatalog;
         JobTreeRules                          _jobTree;
-        vector<MonsterHuntSlotGroupDef>       _listSlotGroup; ///< 읽은 순서(그룹 번호)
+        vector<MonsterHuntSlotGroupDef>       _slotGroups; ///< 읽은 순서(그룹 번호)
         MonsterHuntCombatDef                  _combat;
         MonsterHuntAlchemyRuleDef             _alchemy;
     };

@@ -38,10 +38,10 @@ SW_TEST_FILE_BEGIN( TestMonsterHuntRules )
 namespace
 {
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
-    constexpr const utf8* kEffectListField = "_listEffect";
+    constexpr const utf8* kEffectListField = "_effectList";
     constexpr const utf8* kStepIndexField  = "_stepIndex";
 
-    /** @brief 지금 돌고 있는 효과 목록입니다(`_listEffect`). */
+    /** @brief 지금 돌고 있는 효과 목록입니다(`_effectList`). */
     const sw::vector<sw::MonsterHuntActiveEffect>& getActiveEffects( const sw::MonsterHuntAlchemy& alchemy )
     {
         return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MonsterHuntActiveEffect>>( alchemy, kEffectListField );
@@ -160,8 +160,8 @@ namespace
             effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
             effect._lockedToxicity = lockedToxicity;
             sw::MonsterHuntAlchemy    reflected{ _catalog, _recipeCatalog, _itemCatalog };
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( reflected, "_listCharge" ).push_back( entry );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntActiveEffect>>( reflected, "_listEffect" ).push_back( effect );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( reflected, "_chargeList" ).push_back( entry );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntActiveEffect>>( reflected, "_effectList" ).push_back( effect );
             sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_oilID" ) = oilID;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_oilHits" )           = oilHits;
             sw::Archive written;
@@ -218,12 +218,12 @@ namespace
 
         static sw::vector<sw::MonsterHuntInvestigationEvent> pollAll( sw::MonsterHuntInvestigation& investigation )
         {
-            sw::vector<sw::MonsterHuntInvestigationEvent> listEvent;
-            investigation.pollEvents( listEvent );
-            return listEvent;
+            sw::vector<sw::MonsterHuntInvestigationEvent> events;
+            investigation.pollEvents( events );
+            return events;
         }
 
-        bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& listFound )
+        bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& foundList )
         {
             sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog ); // 칸은 아래에서 덮는다
             if ( made.has_value() == false )
@@ -231,7 +231,7 @@ namespace
             sw::MonsterHuntInvestigation& reflected = *made;
             sw::ClueBoard&                board     = sw::test::ReflectedFieldRead::edit<sw::ClueBoard>( reflected, "_clueBoard" );
             board.clear();
-            for ( const sw::hashed_string& clueID : listFound )
+            for ( const sw::hashed_string& clueID : foundList )
             {
                 (void)board.addClue( clueID ); // 겹친 단서를 넣는 사례는 없다
             }
@@ -277,16 +277,16 @@ namespace
         {
             // 상태는 전부 리플렉션 칸(그룹 · 캐릭터 레벨)이라 변이 슬롯 하나의 칸을 바꿔 writeState 로 쓴다
             sw::MonsterHuntMutagens::Group group0;
-            group0._listSkill.push_back( slot00 );
-            group0._listSkill.push_back( slot01 );
+            group0._skillList.push_back( slot00 );
+            group0._skillList.push_back( slot01 );
             group0._mutagenID = mutagen0;
             sw::MonsterHuntMutagens::Group group1;
-            group1._listSkill.push_back( slot10 );
+            group1._skillList.push_back( slot10 );
             sw::MonsterHuntMutagens                     source{ _catalog, 3 };
-            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntMutagens::Group>>( source, "_listGroup" );
-            listGroup.clear(); // 카탈로그가 깐 빈 그룹을 비우고 고른 칸으로 채운다
-            listGroup.push_back( group0 );
-            listGroup.push_back( group1 );
+            sw::vector<sw::MonsterHuntMutagens::Group>& groups = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntMutagens::Group>>( source, "_groupList" );
+            groups.clear(); // 카탈로그가 깐 빈 그룹을 비우고 고른 칸으로 채운다
+            groups.push_back( group0 );
+            groups.push_back( group1 );
             sw::test::ReflectedFieldRead::edit<int32>( source, "_characterLevel" ) = level;
             sw::Archive written;
             source.writeState( written );
@@ -506,13 +506,13 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
     SW_EXPECT_TRUE( bestiary.recordKill( "ghoul" ) );
     SW_EXPECT_EQUAL( 1, bestiary.getKnowledge( "ghoul" ) );
 
-    sw::vector<sw::MonsterHuntBestiaryEvent> listEvent;
-    bestiary.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::KnowledgeRaised, listEvent[0]._kind );
-    SW_EXPECT_EQUAL( 1, listEvent[0]._value );
-    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::WeaknessRevealed, listEvent[1]._kind );
-    SW_EXPECT_EQUAL( sw::hashed_string( "necro_oil" ), listEvent[1]._weaknessID );
+    sw::vector<sw::MonsterHuntBestiaryEvent> events;
+    bestiary.pollEvents( events );
+    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::KnowledgeRaised, events[0]._kind );
+    SW_EXPECT_EQUAL( 1, events[0]._value );
+    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::WeaknessRevealed, events[1]._kind );
+    SW_EXPECT_EQUAL( sw::hashed_string( "necro_oil" ), events[1]._weaknessID );
 
     for ( int32 kill = 0; kill < 8; ++kill )
     {
@@ -527,9 +527,9 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
     SW_EXPECT_FALSE( bestiary.investigate( "ghoul" ) ); // 조사 단계(1)는 더 낮다
     SW_EXPECT_EQUAL( 3, bestiary.getKnowledge( "ghoul" ) );
 
-    sw::vector<const sw::MonsterHuntWeakness*> listWeakness;
-    bestiary.collectKnownWeaknesses( "ghoul", listWeakness );
-    SW_EXPECT_EQUAL( size_t( 3 ), listWeakness.size() );
+    sw::vector<const sw::MonsterHuntWeakness*> weaknesses;
+    bestiary.collectKnownWeaknesses( "ghoul", weaknesses );
+    SW_EXPECT_EQUAL( size_t( 3 ), weaknesses.size() );
 
     SW_EXPECT_FALSE( bestiary.recordKill( "nobody" ) );
     SW_EXPECT_FALSE( bestiary.readBook( "nobody" ) );
@@ -546,23 +546,23 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, JumpRevealsEveryWeaknessInBetween )
     const sw::ElementChart  chart{}; // 상성이 없는 판
     sw::MonsterHuntBestiary bestiary{ catalog, chart };
 
-    sw::vector<const sw::MonsterHuntWeakness*> listWeakness;
-    bestiary.collectKnownWeaknesses( "ghoul", listWeakness );
-    SW_EXPECT_TRUE( listWeakness.empty() );
+    sw::vector<const sw::MonsterHuntWeakness*> weaknesses;
+    bestiary.collectKnownWeaknesses( "ghoul", weaknesses );
+    SW_EXPECT_TRUE( weaknesses.empty() );
 
     SW_EXPECT_TRUE( bestiary.investigate( "ghoul" ) );
-    bestiary.collectKnownWeaknesses( "ghoul", listWeakness );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listWeakness.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "necro_oil" ), listWeakness[0]->_id );
+    bestiary.collectKnownWeaknesses( "ghoul", weaknesses );
+    SW_REQUIRE_EQUAL( size_t( 1 ), weaknesses.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "necro_oil" ), weaknesses[0]->_id );
 
-    sw::vector<sw::MonsterHuntBestiaryEvent> listEvent;
-    bestiary.pollEvents( listEvent );
-    listEvent.clear();
+    sw::vector<sw::MonsterHuntBestiaryEvent> events;
+    bestiary.pollEvents( events );
+    events.clear();
     SW_EXPECT_TRUE( bestiary.readBook( "ghoul" ) );
-    bestiary.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() ); // 단계 하나 + 새 약점 둘(앞서 본 것은 다시 알리지 않는다)
-    SW_EXPECT_EQUAL( sw::hashed_string( "igni" ), listEvent[1]._weaknessID );
-    SW_EXPECT_EQUAL( sw::hashed_string( "grapeshot" ), listEvent[2]._weaknessID );
+    bestiary.pollEvents( events );
+    SW_REQUIRE_EQUAL( size_t( 3 ), events.size() ); // 단계 하나 + 새 약점 둘(앞서 본 것은 다시 알리지 않는다)
+    SW_EXPECT_EQUAL( sw::hashed_string( "igni" ), events[1]._weaknessID );
+    SW_EXPECT_EQUAL( sw::hashed_string( "grapeshot" ), events[2]._weaknessID );
 }
 
 /**
@@ -615,7 +615,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
         entry._knowledge = knowledge;
         entry._killCount = kills;
         sw::MonsterHuntBestiary source{ catalog, chart };
-        sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntBestiary::Entry>>( source, "_listEntry" ).push_back( entry );
+        sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntBestiary::Entry>>( source, "_entryList" ).push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );
@@ -663,7 +663,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
     sw::SkillTreeDef tree;
     sw::SkillDef     firestream;
     firestream._id = "firestream";
-    tree._listSkill.push_back( firestream );
+    tree._skillList.push_back( firestream );
     sw::SkillTreeState skills;
     skills.initialize( &tree );
     skills.addPoints( 1 );
@@ -786,11 +786,11 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
 
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "feather", atFeather ) );
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
-        SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::ClueFound, listEvent[0]._kind );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::StepCompleted, listEvent[1]._kind );
-        SW_EXPECT_EQUAL( sw::hashed_string( "tracks" ), listEvent[1]._stepID );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> events = pollAll( investigation );
+        SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::ClueFound, events[0]._kind );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::StepCompleted, events[1]._kind );
+        SW_EXPECT_EQUAL( sw::hashed_string( "tracks" ), events[1]._stepID );
     }
     SW_EXPECT_EQUAL( 1, getStepIndex( investigation ) );
     SW_EXPECT_TRUE( investigation.isClueFound( "blood" ) ); // 지난 단계의 단서는 찾은 것이다
@@ -798,9 +798,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
 
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "eggs", atEggs ) );
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
-        SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[2]._kind );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> events = pollAll( investigation );
+        SW_REQUIRE_EQUAL( size_t( 3 ), events.size() );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, events[2]._kind );
     }
     SW_EXPECT_TRUE( investigation.isSolved() );
     SW_EXPECT_TRUE( investigation.getStepID().empty() );
@@ -817,27 +817,27 @@ SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
     sw::MonsterHuntInvestigation& investigation = *made;
     SW_EXPECT_EQUAL( sw::hashed_string( "search" ), investigation.getStepID() );
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
-        SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::hashed_string( "talk" ), listEvent[0]._stepID );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> events = pollAll( investigation );
+        SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
+        SW_EXPECT_EQUAL( sw::hashed_string( "talk" ), events[0]._stepID );
     }
 
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "note", sw::float3{ 0.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( investigation.isSolved() ); // 뒤의 빈 단계도 넘긴다
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
-        SW_REQUIRE_EQUAL( size_t( 4 ), listEvent.size() ); // 단서, search, report, 끝
-        SW_EXPECT_EQUAL( sw::hashed_string( "report" ), listEvent[2]._stepID );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[3]._kind );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> events = pollAll( investigation );
+        SW_REQUIRE_EQUAL( size_t( 4 ), events.size() ); // 단서, search, report, 끝
+        SW_EXPECT_EQUAL( sw::hashed_string( "report" ), events[2]._stepID );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, events[3]._kind );
     }
 
     sw::optional<sw::MonsterHuntInvestigation> madeNoSteps = sw::MonsterHuntInvestigation::make( _catalog, "no_steps", _questLog );
     SW_REQUIRE_TRUE( madeNoSteps.has_value() );
     SW_EXPECT_TRUE( madeNoSteps->isSolved() );
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( *madeNoSteps );
-        SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[0]._kind );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> events = pollAll( *madeNoSteps );
+        SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, events[0]._kind );
     }
 
     SW_EXPECT_FALSE( sw::MonsterHuntInvestigation::make( _catalog, "nothing", _questLog ).has_value() ); // 없는 계약은 열리지 않는다
@@ -852,22 +852,22 @@ SW_TEST_CASE_F( MonsterHuntContractTest, SenseOnlyOpenCluesWithinRadius )
     SW_REQUIRE_TRUE( made.has_value() );
     sw::MonsterHuntInvestigation& investigation = *made;
 
-    sw::vector<const sw::MonsterHuntClueDef*> listClue;
-    investigation.senseClues( sw::float3{}, 100.0f, listClue );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClue.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "blood" ), listClue[0]->_id );
+    sw::vector<const sw::MonsterHuntClueDef*> clues;
+    investigation.senseClues( sw::float3{}, 100.0f, clues );
+    SW_REQUIRE_EQUAL( size_t( 1 ), clues.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "blood" ), clues[0]->_id );
 
-    investigation.senseClues( sw::float3{}, 0.0f, listClue ); // 그 자리에서는 반지름 0 으로도 보인다
-    SW_EXPECT_EQUAL( size_t( 1 ), listClue.size() );
-    investigation.senseClues( sw::float3{}, -100.0f, listClue );
-    SW_EXPECT_TRUE( listClue.empty() );
+    investigation.senseClues( sw::float3{}, 0.0f, clues ); // 그 자리에서는 반지름 0 으로도 보인다
+    SW_EXPECT_EQUAL( size_t( 1 ), clues.size() );
+    investigation.senseClues( sw::float3{}, -100.0f, clues );
+    SW_EXPECT_TRUE( clues.empty() );
 
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "blood", sw::float3{} ) );
-    investigation.senseClues( sw::float3{}, 100.0f, listClue );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClue.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "feather" ), listClue[0]->_id );
-    investigation.senseClues( sw::float3{}, 5.0f, listClue );
-    SW_EXPECT_TRUE( listClue.empty() );
+    investigation.senseClues( sw::float3{}, 100.0f, clues );
+    SW_REQUIRE_EQUAL( size_t( 1 ), clues.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "feather" ), clues[0]->_id );
+    investigation.senseClues( sw::float3{}, 5.0f, clues );
+    SW_EXPECT_TRUE( clues.empty() );
 }
 
 /**
@@ -1087,9 +1087,9 @@ SW_TEST_CASE_F( MonsterHuntMutagensTest, StatsCountMatchingColorsInOpenGroups )
     stats.clear();
     _mutagens->addStats( stats );
     SW_EXPECT_NEAR( 0.0f, stats.getValue( "attackPower" ), kMonsterHuntTolerance );
-    sw::vector<sw::hashed_string> listSkill;
-    _mutagens->collectEquippedSkills( listSkill );
-    SW_EXPECT_TRUE( listSkill.empty() );
+    sw::vector<sw::hashed_string> skillList;
+    _mutagens->collectEquippedSkills( skillList );
+    SW_EXPECT_TRUE( skillList.empty() );
     SW_EXPECT_EQUAL( sw::hashed_string( "red_a" ), _mutagens->getSkill( 0, 0 ) );
 }
 
@@ -1145,10 +1145,10 @@ SW_TEST_CASE_F( SkillTreeStateTest, RankUpChecksEveryCondition )
     SW_EXPECT_NEAR( 10.0f, stats.getValue( "attack" ), kMonsterHuntTolerance );
     SW_EXPECT_FALSE( stats.hasValue( "stale" ) );
 
-    sw::vector<sw::SkillRank> listAbility;
-    _state.collectAbilities( listAbility );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listAbility.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "PowerStrike" ), listAbility[0]._id );
+    sw::vector<sw::SkillRank> abilities;
+    _state.collectAbilities( abilities );
+    SW_REQUIRE_EQUAL( size_t( 1 ), abilities.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "PowerStrike" ), abilities[0]._id );
 
     SW_EXPECT_EQUAL( 5, _state.refundAll() );
     SW_EXPECT_EQUAL( 10, _state.getPoints() );
@@ -1252,8 +1252,8 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
     SW_REQUIRE_TRUE( pTree != nullptr );
     const sw::SkillDef* pPlain = pTree->findSkill( "plain" );
     SW_REQUIRE_TRUE( pPlain != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pPlain->_listRequirement.size() );
-    SW_EXPECT_EQUAL( 1, pPlain->_listRequirement[0]._rank );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pPlain->_requirements.size() );
+    SW_EXPECT_EQUAL( 1, pPlain->_requirements[0]._rank );
 
     // 없는 선행 스킬(missing)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="lost"><Skill id="orphan" requires="missing:1"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
@@ -1282,13 +1282,13 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
 
     // 판정 자체는 같은 트리를 코드로 지어 본다
     sw::SkillTreeDef tree;
-    const auto       addSkill = [&tree]( const utf8* pID, int32 maxRank, std::initializer_list<sw::SkillRequirement> listRequirement )
+    const auto       addSkill = [&tree]( const utf8* pID, int32 maxRank, std::initializer_list<sw::SkillRequirement> requirements )
     {
         sw::SkillDef skill;
         skill._id              = sw::hashed_string( pID );
         skill._maxRank         = maxRank;
-        skill._listRequirement = listRequirement;
-        tree._listSkill.push_back( skill );
+        skill._requirements = requirements;
+        tree._skillList.push_back( skill );
     };
     addSkill( "late", 1, {
                              { sw::hashed_string( "early" ), 2 }
@@ -1310,11 +1310,11 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
                                   {sw::hashed_string( "ringA" ), 1},
                                   {sw::hashed_string( "early" ), 1}
     } );
-    const sw::vector<sw::hashed_string> listUnlearnable = tree.collectUnlearnableSkills();
-    SW_EXPECT_EQUAL( size_t( 5 ), listUnlearnable.size() );
+    const sw::vector<sw::hashed_string> unlearnableList = tree.collectUnlearnableSkills();
+    SW_EXPECT_EQUAL( size_t( 5 ), unlearnableList.size() );
     for ( const utf8* pLearnable : { "late", "early" } )
     {
-        SW_EXPECT_FALSE( sw::VectorUtil::contains( listUnlearnable, sw::hashed_string( pLearnable ) ) );
+        SW_EXPECT_FALSE( sw::VectorUtil::contains( unlearnableList, sw::hashed_string( pLearnable ) ) );
     }
 }
 
@@ -1332,7 +1332,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
 </MonsterHuntCatalog>)";
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLaterXML, "MonsterHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findMonster( "early" ) != nullptr );
-    SW_EXPECT_EQUAL( size_t( 2 ), catalog.findMonster( "early" )->_listWeakness.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), catalog.findMonster( "early" )->_weaknesses.size() );
 
     sw::ItemCatalog withOil;
     SW_REQUIRE_TRUE( withOil.loadFromDetachedText( R"(<ItemCatalog><Item id="later_oil"><MonsterHuntAlchemy kind="Oil" hits="1"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
@@ -1421,9 +1421,9 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
     const auto step = [this]( MonsterHuntCombatRun& run, int32 stepIndex )
     {
         sw::MonsterHuntCombat&      combat      = *run._combat;
-        const sw::MonsterHuntAction arrAction[] = { sw::MonsterHuntAction::FastAttack, sw::MonsterHuntAction::StrongAttack, sw::MonsterHuntAction::Dodge, sw::MonsterHuntAction::Roll };
+        const sw::MonsterHuntAction actions[] = { sw::MonsterHuntAction::FastAttack, sw::MonsterHuntAction::StrongAttack, sw::MonsterHuntAction::Dodge, sw::MonsterHuntAction::Roll };
         if ( stepIndex % 6 == 0 )
-            (void)combat.spendActionCost( arrAction[( stepIndex / 6 ) % 4] );
+            (void)combat.spendActionCost( actions[( stepIndex / 6 ) % 4] );
         if ( stepIndex % 10 == 3 )
             (void)combat.castSign( "igni", stepIndex % 20 == 3, nullptr, _stats, &_chart ); // 대체 시전은 스킬이 없어 거절된다
         if ( stepIndex % 13 == 7 )

@@ -65,7 +65,7 @@ namespace sw
             static void stageListingRemoval( const string& listingKey, const EconomyListingRecord& listing, uint64 listingVersion, EconomySellerRecord& inoutSeller, uint64 sellerVersion,
                                              ServiceTransaction& inoutTransaction )
             {
-                VectorUtil::removeIf( inoutSeller._listKey, [&listingKey]( const string& key )
+                VectorUtil::removeIf( inoutSeller._keys, [&listingKey]( const string& key )
                 { return key == listingKey; } );
                 inoutTransaction.erase( EconomyMarketLogic::getListingTable(), listingKey, listingVersion );
                 inoutTransaction.erase( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, listingKey ) );
@@ -121,7 +121,7 @@ namespace sw
                         return LedgerStore::toRequestResult<EconomyResult>( moved );
                     if ( bBurned == false )
                     {
-                        ledger.appendAccountChanges( inoutStats._listChange );
+                        ledger.appendAccountChanges( inoutStats._changes );
                         ++inoutStats._returnedCount;
                     }
                     return EconomyServiceResult{ EconomyResult::Ok };
@@ -214,12 +214,12 @@ namespace sw
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Sell", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
-            outReply._listBalance.clear();
+            outReply._balances.clear();
             EconomySellerRecord seller;
             uint64              sellerVersion = ServiceRecord::kAbsentVersion;
             if ( Internal::readSeller( attempt, input._accountID, seller, sellerVersion ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
-            if ( static_cast<int32>( seller._listKey.size() ) >= policy._maxListingCount )
+            if ( static_cast<int32>( seller._keys.size() ) >= policy._maxListingCount )
                 return EconomyServiceResult{ EconomyResult::ListingLimit };
             LedgerTransferRequest request = Internal::makeRequest( currencies, input, "market.sell", memoText );
             request.addPosting( LedgerHolder::makeAccount( input._accountID ), makeEscrowHolder( input._listingID ), input._assetID, input._amount );
@@ -230,7 +230,7 @@ namespace sw
             listing._amount     = input._amount;
             listing._price      = input._price;
             listing._expires    = input._now + policy._listingDuration;
-            seller._listKey.push_back( listingKey );
+            seller._keys.push_back( listingKey );
             ServiceTransaction transaction;
             transaction.put( getListingTable(), listingKey, listing, ServiceRecord::kAbsentVersion );
             transaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, listingKey ), ServiceRecord::kAbsentVersion );
@@ -238,19 +238,19 @@ namespace sw
             LedgerTransferResult                 ledger;
             const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._balances );
             return done;
         } );
         return Internal::finish( outReply, result );
     }
 
     EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
-                                                  const EconomyMarketInput& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange )
+                                                  const EconomyMarketInput& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outSellerChanges )
     {
         using Internal = EconomyMarketLogicInternal;
         outReply       = EconomyPurchaseReply{};
         outSellerID    = 0;
-        outListSellerChange.clear();
+        outSellerChanges.clear();
         const optional<ServiceKeySegment> scopeKey = policy.makeScopeKey();
         if ( scopeKey.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
@@ -263,8 +263,8 @@ namespace sw
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Buy", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
-            outReply._listBalance.clear();
-            outListSellerChange.clear();
+            outReply._balances.clear();
+            outSellerChanges.clear();
             EconomyListingRecord     listing;
             uint64                   listingVersion = ServiceRecord::kAbsentVersion;
             const ServiceStoreResult read           = getListingTable().read( attempt, listingKey, listing, &listingVersion );
@@ -296,8 +296,8 @@ namespace sw
             if ( done.has_value() && *done == EconomyResult::Ok )
             {
                 outSellerID = listing._sellerID;
-                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
-                EconomyStoreLogic::collectAccountBalances( ledger, listing._sellerID, outListSellerChange );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._balances );
+                EconomyStoreLogic::collectAccountBalances( ledger, listing._sellerID, outSellerChanges );
             }
             return done;
         } );
@@ -321,7 +321,7 @@ namespace sw
         const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.CancelListing", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
-            outReply._listBalance.clear();
+            outReply._balances.clear();
             EconomyListingRecord     listing;
             uint64                   listingVersion = ServiceRecord::kAbsentVersion;
             const ServiceStoreResult read           = getListingTable().read( attempt, listingKey, listing, &listingVersion );
@@ -340,7 +340,7 @@ namespace sw
             LedgerTransferResult                 ledger;
             const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._balances );
             return done;
         } );
         return Internal::finish( outReply, result );
@@ -357,7 +357,7 @@ namespace sw
 
         const auto append = [&outReply, accountID]( string_view listingID, const EconomyListingRecord& listing )
         {
-            EconomyListingView& view = outReply._listListing.emplace_back();
+            EconomyListingView& view = outReply._listings.emplace_back();
             view._listingID          = string( listingID );
             view._assetID            = listing._assetID;
             view._currencyID         = listing._currencyID;
@@ -373,7 +373,7 @@ namespace sw
             uint64              version = ServiceRecord::kAbsentVersion;
             if ( Internal::readSeller( connection, accountID, seller, version ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            for ( const string& key : seller._listKey )
+            for ( const string& key : seller._keys )
             {
                 // 다른 판매처에 올린 것은 그 판매처에서 거둔다. 읽기는 계정당 등록 상한(`_maxListingCount`)만큼이다
                 string_view keyScope;
@@ -385,7 +385,7 @@ namespace sw
                 const ServiceStoreResult read = getListingTable().read( connection, key, listing );
                 if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                 {
-                    outReply._listListing.clear(); // 읽지 못한 등록을 빼고 Ok 로 답하면 맡긴 자산이 사라진 것으로 보인다
+                    outReply._listings.clear(); // 읽지 못한 등록을 빼고 Ok 로 답하면 맡긴 자산이 사라진 것으로 보인다
                     return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
                 }
                 if ( read == ServiceStoreResult::Ok ) // 목록을 읽은 뒤 팔린 등록은 뺀다
@@ -396,11 +396,11 @@ namespace sw
 
         // 기간이 끝난 등록은 다음 정리(`_expirySweepInterval`)까지만 남으므로 쪽이 덜 차는 것도 그동안이다
         const int32             maxCount = MathUtil::clamp( request._maxCount, 1, EconomyListingLimit::kMaxPageCount );
-        vector<ServiceRecord>   listRecord;
-        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getListingTable(), EconomyListingKey::makePrefix( *scopeKey ), request._cursor, maxCount, SortOrder::Ascending, listRecord );
+        vector<ServiceRecord>   records;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getListingTable(), EconomyListingKey::makePrefix( *scopeKey ), request._cursor, maxCount, SortOrder::Ascending, records );
         if ( page.isOk() == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-        for ( const ServiceRecord& record : listRecord )
+        for ( const ServiceRecord& record : records )
         {
             string_view          keyScope;
             string_view          listingID;
@@ -429,7 +429,7 @@ namespace sw
         uint64              version = ServiceRecord::kAbsentVersion;
         if ( Internal::readSeller( connection, accountID, seller, version ) == false )
             return ServiceStoreResult::Unavailable;
-        for ( const string& key : seller._listKey )
+        for ( const string& key : seller._keys )
         {
             string_view keyScope;
             string_view listingID;

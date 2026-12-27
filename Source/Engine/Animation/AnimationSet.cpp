@@ -40,7 +40,7 @@ namespace sw
             {
                 DataInheritanceSchema schema{ kRootName };
                 schema._keyAttribute = "name";
-                schema._listKeptAttribute.emplace_back( "formatVersion" );
+                schema._keptAttributes.emplace_back( "formatVersion" );
                 return schema;
             }
         };
@@ -49,8 +49,8 @@ namespace sw
 
     struct AnimationSet::ChainLoad
     {
-        unordered_map<string, AnimationSet> _mapLoaded;   ///< 다 읽은 셋(경로 → 표). 줄마다 다시 읽으면 줄 수 k 에 깊이 d 면 k^d 번 읽는다
-        vector<string>                      _listLoading; ///< 읽는 중인 경로. 여기 있는 경로를 다시 열면 순환이다
+        unordered_map<string, AnimationSet> _loadedMap;   ///< 다 읽은 셋(경로 → 표). 줄마다 다시 읽으면 줄 수 k 에 깊이 d 면 k^d 번 읽는다
+        vector<string>                      _loadingList; ///< 읽는 중인 경로. 여기 있는 경로를 다시 열면 순환이다
     };
 
     AnimationSetClipParams::AnimationSetClipParams() = default;
@@ -58,17 +58,17 @@ namespace sw
     const string* AnimationSet::findClipPath( const hashed_string& name ) const
     {
         const string lowered = StringUtil::toLower( name.c_str() );
-        const auto   it      = _uniqueEntry.find( string_view{ lowered } );
-        return it != _uniqueEntry.end() ? &it->_clipPath : nullptr;
+        const auto   it      = _entrySet.find( string_view{ lowered } );
+        return it != _entrySet.end() ? &it->_clipPath : nullptr;
     }
 
     void AnimationSet::insertEntry( AnimationSetEntry entry )
     {
         // 집합의 원소는 고치지 못하므로 같은 이름의 줄을 빼고 새 줄을 넣는다.
-        const auto it = _uniqueEntry.find( string_view{ entry._name } );
-        if ( it != _uniqueEntry.end() )
-            _uniqueEntry.erase( it );
-        (void)_uniqueEntry.insert( std::move( entry ) );
+        const auto it = _entrySet.find( string_view{ entry._name } );
+        if ( it != _entrySet.end() )
+            _entrySet.erase( it );
+        (void)_entrySet.insert( std::move( entry ) );
     }
 
     void AnimationSet::setClip( string_view name, string_view clipPath )
@@ -82,10 +82,10 @@ namespace sw
         const XMLNode root = document.appendRoot( AnimationSetInternal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
         AnimationSetRootParams params;
-        params._listClip.reserve( _uniqueEntry.size() );
-        for ( const AnimationSetEntry& entry : _uniqueEntry )
+        params._clips.reserve( _entrySet.size() );
+        for ( const AnimationSetEntry& entry : _entrySet )
         {
-            AnimationSetClipParams& clip = params._listClip.emplace_back();
+            AnimationSetClipParams& clip = params._clips.emplace_back();
             clip._name                   = entry._name;
             clip._path                   = entry._clipPath;
         }
@@ -111,7 +111,7 @@ namespace sw
         }
         const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
         ChainLoad                 chain;
-        chain._listLoading.emplace_back( assetID.view() );
+        chain._loadingList.emplace_back( assetID.view() );
         return StagedRead::into( *this, [&]( AnimationSet& staged )
         { return staged.parseChained( text, assetID.view(), 0, context, chain ); } );
     }
@@ -119,10 +119,10 @@ namespace sw
     const AnimationSet* AnimationSet::loadChained( string_view path, uint32 depth, ChainLoad& chain )
     {
         const string key{ path };
-        const auto   itLoaded = chain._mapLoaded.find( key );
-        if ( itLoaded != chain._mapLoaded.end() )
+        const auto   itLoaded = chain._loadedMap.find( key );
+        if ( itLoaded != chain._loadedMap.end() )
             return &itLoaded->second;
-        if ( VectorUtil::contains( chain._listLoading, key ) )
+        if ( VectorUtil::contains( chain._loadingList, key ) )
         {
             SW_LOG_ERROR_ID( "AnimationSet.ChainLoop", "Animation set 'set' chain comes back to '%#' - the set is not loaded", path );
             return nullptr;
@@ -132,7 +132,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationSet.ChainTooDeep", "Animation set 'set' chain is deeper than %# at '%#' - the set is not loaded", kChainLimits._maxDepth, path );
             return nullptr;
         }
-        if ( chain._mapLoaded.size() + chain._listLoading.size() >= kChainLimits._maxCount )
+        if ( chain._loadedMap.size() + chain._loadingList.size() >= kChainLimits._maxCount )
         {
             SW_LOG_ERROR_ID( "AnimationSet.TooManyChainedSets", "Animation set reaches more than %# sets through 'set' at '%#' - the set is not loaded", kChainLimits._maxCount, path );
             return nullptr;
@@ -144,13 +144,13 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationSet.ChainNotFound", "Animation set '%#' could not be read - the set that points at it is not loaded", path );
             return nullptr;
         }
-        chain._listLoading.push_back( key );
+        chain._loadingList.push_back( key );
         AnimationSet loaded;
         const bool   bParsed = loaded.parseChained( text, path, depth, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ), chain );
-        chain._listLoading.pop_back();
+        chain._loadingList.pop_back();
         if ( bParsed == false )
             return nullptr;
-        return &chain._mapLoaded.emplace( key, std::move( loaded ) ).first->second;
+        return &chain._loadedMap.emplace( key, std::move( loaded ) ).first->second;
     }
 
     bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain )
@@ -177,8 +177,8 @@ namespace sw
         if ( bRootRead == false )
             return issues.report();
 
-        set<string> uniqueSeen;
-        for ( const AnimationSetClipParams& params : rootParams._listClip )
+        set<string> seenSet;
+        for ( const AnimationSetClipParams& params : rootParams._clips )
         {
             const string name = StringUtil::toLower( params._name.c_str() );
             if ( StringUtil::contains( name, "/" ) )
@@ -186,7 +186,7 @@ namespace sw
                 issues.addError( "AnimationSet.NameHasPath", "clip name '%#' holds a path - a name with '/' means a clip file to the animator", name.c_str() );
                 return issues.report();
             }
-            if ( uniqueSeen.insert( name ).second == false )
+            if ( seenSet.insert( name ).second == false )
             {
                 issues.addError( "AnimationSet.DuplicateClip", "the set lists clip '%#' twice", name.c_str() );
                 return issues.report();

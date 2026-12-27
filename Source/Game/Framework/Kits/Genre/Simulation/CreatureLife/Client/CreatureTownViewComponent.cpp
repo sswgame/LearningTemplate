@@ -90,14 +90,14 @@ namespace sw
     private:
         static constexpr float32 kHalfCell = 0.5f;
 
-        static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& listView, const hashed_string& object )
+        static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& views, const hashed_string& object )
         {
-            return VectorUtil::findBy<&CreatureTownObjectView::_object>( listView, CatalogKey<HabitatCell>{ object } );
+            return VectorUtil::findBy<&CreatureTownObjectView::_object>( views, CatalogKey<HabitatCell>{ object } );
         }
 
-        static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& listView, const hashed_string& species )
+        static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& views, const hashed_string& species )
         {
-            return VectorUtil::findBy<&CreatureTownCreatureView::_species>( listView, CatalogKey<CreatureSpeciesDef>{ species } );
+            return VectorUtil::findBy<&CreatureTownCreatureView::_species>( views, CatalogKey<CreatureSpeciesDef>{ species } );
         }
 
     public:
@@ -142,9 +142,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Object Views", Tooltip = "Town object id -> prefab; every habitat key object of the creature catalog needs a row" )
-        vector<CreatureTownObjectView> _listObjectView{};
+        vector<CreatureTownObjectView> _objectViewList{};
         PROPERTY( Category = "Prefabs", DisplayName = "Creature Views", Tooltip = "Species id -> prefab; every species of the creature catalog needs a row" )
-        vector<CreatureTownCreatureView> _listCreatureView{};
+        vector<CreatureTownCreatureView> _creatureViewList{};
         PROPERTY( Category = "Layout", DisplayName = "Town Origin", Tooltip = "World position of the corner of town cell (0, 0)", Units = m )
         float3 _townOrigin{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Action", Tooltip = "InputMap action that talks to the creature (required)" )
@@ -176,7 +176,7 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "House Capacity", Tooltip = "Residents the house takes", Min = 1 )
         int32 _houseCapacity{ 1 };
         PROPERTY( Category = "Input", DisplayName = "Raising Inputs", Tooltip = "Actions that spend a raising schedule slot; empty when the town raises nothing" )
-        vector<CreatureCareInput> _listRaisingInput{};
+        vector<CreatureCareInput> _raisingInputs{};
         PROPERTY( Category = "Input", DisplayName = "Invite Action", Tooltip = "InputMap action that invites the next party member whose conditions hold; empty is none" )
         hashed_string _inviteAction{};
         PROPERTY( Category = "Input", DisplayName = "Inherit Action", Tooltip = "InputMap action that starts the next generation with the partner; empty is none" )
@@ -259,7 +259,7 @@ namespace sw
         if ( pPlayer == nullptr )
             return;
         RaisingComponent* const pRaising = pPlayer->getComponent<RaisingComponent>();
-        for ( const CreatureCareInput& raisingInput : _listRaisingInput )
+        for ( const CreatureCareInput& raisingInput : _raisingInputs )
         {
             if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
                 (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
@@ -278,9 +278,9 @@ namespace sw
         bool bValid = true;
         for ( const HabitatDef& habitat : catalog.getHabitats() )
         {
-            for ( const HabitatCell& cell : habitat._listCell )
+            for ( const HabitatCell& cell : habitat._cellList )
             {
-                if ( cell._object.empty() || findView( _listObjectView, cell._object ) != nullptr )
+                if ( cell._object.empty() || findView( _objectViewList, cell._object ) != nullptr )
                     continue;
                 SW_LOG_ERROR_ID( "CreatureTown.ObjectViewMissing", "Creature town view: object '%#' of habitat '%#' has no row in Object Views - the town is not shown", cell._object.c_str(), habitat._id.c_str() );
                 bValid = false;
@@ -288,7 +288,7 @@ namespace sw
         }
         for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
         {
-            if ( findView( _listCreatureView, species._id ) != nullptr )
+            if ( findView( _creatureViewList, species._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "CreatureTown.CreatureViewMissing", "Creature town view: species '%#' has no row in Creature Views - the town is not shown", species._id.c_str() );
             bValid = false;
@@ -306,16 +306,16 @@ namespace sw
                 _objectViews.show( MathUtil::multiplySize( y, town.getWidth() ) + static_cast<size_t>( x ), pObject != nullptr ? *pObject : hashed_string{} );
             }
         }
-        const vector<TownCreature>& listCreature = town.getCreatures();
+        const vector<TownCreature>& creatures = town.getCreatures();
         _creatureViews.beginCollect();
-        for ( size_t creatureIndex = 0; creatureIndex < listCreature.size(); ++creatureIndex )
+        for ( size_t creatureIndex = 0; creatureIndex < creatures.size(); ++creatureIndex )
         {
-            _creatureViews.show( creatureIndex, CreatureView{ listCreature[creatureIndex]._speciesID, listCreature[creatureIndex]._habitat } );
+            _creatureViews.show( creatureIndex, CreatureView{ creatures[creatureIndex]._speciesID, creatures[creatureIndex]._habitat } );
         }
         _creatureViews.endCollect();
         _objectViews.flush( manager, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
         {
-            const CreatureTownObjectView* const pRow = findView( _listObjectView, object );
+            const CreatureTownObjectView* const pRow = findView( _objectViewList, object );
             if ( pRow == nullptr )
             {
                 // 서식지 키에 없는 오브젝트(집 · 능력이 만든 것)가 놓였다 — 카탈로그 검사가 보지 못하는 줄이다.
@@ -330,23 +330,23 @@ namespace sw
         } );
         _creatureViews.flush( manager, [this, &manager, &town]( size_t, const CreatureView& view )
         {
-            const CreatureTownCreatureView* const pRow = findView( _listCreatureView, view._speciesID ); // 검사했다 — 있다
+            const CreatureTownCreatureView* const pRow = findView( _creatureViewList, view._speciesID ); // 검사했다 — 있다
             return pRow != nullptr ? spawnView( manager, pRow->_prefab, computeCreatureCenter( town, town.findHabitat( view._habitat ) ) ) : GameObjectHandle{};
         } );
     }
 
     float2 CreatureTownViewComponent::computeCreatureCenter( const CreatureTown& town, const HabitatInstance* pHabitat )
     {
-        if ( pHabitat == nullptr || pHabitat->_listTile.empty() )
+        if ( pHabitat == nullptr || pHabitat->_tiles.empty() )
             return float2{ kHalfCell, kHalfCell };
         float2 center{ 0.0f, 0.0f };
-        for ( const int32 tile : pHabitat->_listTile )
+        for ( const int32 tile : pHabitat->_tiles )
         {
             const int32 tileRow = tile / town.getWidth();
             center._x += static_cast<float32>( tile % town.getWidth() ) + kHalfCell;
             center._y += static_cast<float32>( tileRow ) + kHalfCell;
         }
-        const float32 count = static_cast<float32>( pHabitat->_listTile.size() );
+        const float32 count = static_cast<float32>( pHabitat->_tiles.size() );
         return float2{ center._x / count, center._y / count };
     }
 

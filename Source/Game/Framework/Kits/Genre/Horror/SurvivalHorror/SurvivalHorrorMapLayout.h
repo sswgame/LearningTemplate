@@ -74,7 +74,7 @@ namespace sw
         PROPERTY()
         hashed_string _darkRegion{}; ///< 방 그래프에서 어두운 지역(`Area region`)
         PROPERTY()
-        vector<SurvivalHorrorInteractionPoint> _listSpot{};
+        vector<SurvivalHorrorInteractionPoint> _spots{};
 
         /** @brief 방과 카탈로그 id(줍는 아이템은 @p items)가 모두 있는지 봅니다. 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. */
         [[nodiscard]] bool validate( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const AreaGraph& graph ) const;

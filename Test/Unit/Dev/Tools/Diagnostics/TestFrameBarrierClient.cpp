@@ -73,8 +73,8 @@ SW_TEST_CASE( FrameBarrierClientTest, ReportsOneLinePerFrame )
     fixture._client.reportFrame( Duration::fromMicroseconds( 1500 ) );
     SW_REQUIRE_TRUE( test::waitUntil( [&fixture, kExpected]()
     { return fixture._recorder.getReceivedCount() >= static_cast<int32>( kExpected.size() ); } ) );
-    const vector<uint8> listReceived = fixture._recorder.copyReceived();
-    SW_EXPECT_EQUAL( string( kExpected ), string( reinterpret_cast<const utf8*>( listReceived.data() ), listReceived.size() ) );
+    const vector<uint8> receivedList = fixture._recorder.copyReceived();
+    SW_EXPECT_EQUAL( string( kExpected ), string( reinterpret_cast<const utf8*>( receivedList.data() ), receivedList.size() ) );
 }
 
 /** @brief [FrameBarrierClientTest] `go` 줄이 바이트마다 나뉘어 와도 다 받은 때 한 번만 풀린다 — 앞 바이트에서 풀리면 프레임이 서로 어긋난다 */

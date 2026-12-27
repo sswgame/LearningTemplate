@@ -20,23 +20,23 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorUICommandQueueSubsystemTest, PostedCommandAppearsNextFrame )
 {
     EditorUICommandQueueSubsystem queue;
-    vector<EditorUICommand>       listDue;
+    vector<EditorUICommand>       dueList;
     const uint32                  firstFrame = queue.getCollectingFrame();
 
     // 게임 틱 1 시작 — 앞 UI 프레임이 없어 아무것도 없다.
-    queue.takeDue( listDue );
-    SW_EXPECT_TRUE( listDue.empty() );
+    queue.takeDue( dueList );
+    SW_EXPECT_TRUE( dueList.empty() );
     SW_EXPECT_EQUAL( firstFrame + 1, queue.getCollectingFrame() );
 
     // UI 프레임 1 이 Pause 를 넣는다 — 바로 뒤의 게임 틱 2 시작에 나온다(그 틱이 멈춤을 본다).
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Pause ) ) );
-    queue.takeDue( listDue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::Pause );
+    queue.takeDue( dueList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, dueList.size() );
+    SW_EXPECT_TRUE( dueList[0]._kind == EditorUICommandKind::Pause );
 
     // 한 번 꺼낸 명령은 다시 나오지 않는다.
-    queue.takeDue( listDue );
-    SW_EXPECT_TRUE( listDue.empty() );
+    queue.takeDue( dueList );
+    SW_EXPECT_TRUE( dueList.empty() );
 }
 
 /**
@@ -45,27 +45,27 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, PostedCommandAppearsNextFrame )
 SW_TEST_CASE( EditorUICommandQueueSubsystemTest, KeepsOrderAndValues )
 {
     EditorUICommandQueueSubsystem queue;
-    vector<EditorUICommand>       listDue;
+    vector<EditorUICommand>       dueList;
 
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeFitViewTarget( EditorViewKind::Game, 640, 360 ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( false, true ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStep( 7 ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( true, false ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Stop ) ) );
-    queue.takeDue( listDue );
+    queue.takeDue( dueList );
 
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::FitViewTarget );
-    SW_EXPECT_TRUE( listDue[0]._view == EditorViewKind::Game );
-    SW_EXPECT_EQUAL( 640u, listDue[0]._width );
-    SW_EXPECT_EQUAL( 360u, listDue[0]._height );
-    SW_EXPECT_TRUE( listDue[1]._kind == EditorUICommandKind::StartPlay );
-    SW_EXPECT_TRUE( listDue[1]._bStartAtCamera == SW_TRUE );
-    SW_EXPECT_TRUE( listDue[2]._kind == EditorUICommandKind::Step );
-    SW_EXPECT_EQUAL( 7u, listDue[2]._stepFrameCount );
-    SW_EXPECT_TRUE( listDue[3]._kind == EditorUICommandKind::StartSimulate );
-    SW_EXPECT_TRUE( listDue[3]._bStartAtCamera == SW_FALSE );
-    SW_EXPECT_TRUE( listDue[4]._kind == EditorUICommandKind::Stop );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, dueList.size() );
+    SW_EXPECT_TRUE( dueList[0]._kind == EditorUICommandKind::FitViewTarget );
+    SW_EXPECT_TRUE( dueList[0]._view == EditorViewKind::Game );
+    SW_EXPECT_EQUAL( 640u, dueList[0]._width );
+    SW_EXPECT_EQUAL( 360u, dueList[0]._height );
+    SW_EXPECT_TRUE( dueList[1]._kind == EditorUICommandKind::StartPlay );
+    SW_EXPECT_TRUE( dueList[1]._bStartAtCamera == SW_TRUE );
+    SW_EXPECT_TRUE( dueList[2]._kind == EditorUICommandKind::Step );
+    SW_EXPECT_EQUAL( 7u, dueList[2]._stepFrameCount );
+    SW_EXPECT_TRUE( dueList[3]._kind == EditorUICommandKind::StartSimulate );
+    SW_EXPECT_TRUE( dueList[3]._bStartAtCamera == SW_FALSE );
+    SW_EXPECT_TRUE( dueList[4]._kind == EditorUICommandKind::Stop );
 }
 
 /**
@@ -74,25 +74,25 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, KeepsOrderAndValues )
 SW_TEST_CASE( EditorUICommandQueueSubsystemTest, FrameNumberedCommands )
 {
     EditorUICommandQueueSubsystem queue;
-    vector<EditorUICommand>       listDue;
+    vector<EditorUICommand>       dueList;
     const uint32                  frame = queue.getCollectingFrame();
 
     SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::makeStep( 1 ), frame + 1 ) );
     SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::makeStep( 2 ), frame ) );
-    queue.takeDue( listDue ); // 프레임 frame
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDue.size() );
-    SW_EXPECT_EQUAL( 2u, listDue[0]._stepFrameCount );
+    queue.takeDue( dueList ); // 프레임 frame
+    SW_REQUIRE_EQUAL( size_t{ 1 }, dueList.size() );
+    SW_EXPECT_EQUAL( 2u, dueList[0]._stepFrameCount );
 
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStep( 3 ) ) ); // 프레임 frame + 1 에 모은다 — 남은 칸 뒤에 선다
-    queue.takeDue( listDue );                                        // 프레임 frame + 1
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDue.size() );
-    SW_EXPECT_EQUAL( 1u, listDue[0]._stepFrameCount );
-    SW_EXPECT_EQUAL( 3u, listDue[1]._stepFrameCount );
+    queue.takeDue( dueList );                                        // 프레임 frame + 1
+    SW_REQUIRE_EQUAL( size_t{ 2 }, dueList.size() );
+    SW_EXPECT_EQUAL( 1u, dueList[0]._stepFrameCount );
+    SW_EXPECT_EQUAL( 3u, dueList[1]._stepFrameCount );
 
     SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::makeStep( 4 ), frame ) ); // 이미 지난 번호
-    queue.takeDue( listDue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDue.size() );
-    SW_EXPECT_EQUAL( 4u, listDue[0]._stepFrameCount );
+    queue.takeDue( dueList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, dueList.size() );
+    SW_EXPECT_EQUAL( 4u, dueList[0]._stepFrameCount );
 }
 
 /**
@@ -101,18 +101,18 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, FrameNumberedCommands )
 SW_TEST_CASE( EditorUICommandQueueSubsystemTest, ShutdownDropsPending )
 {
     EditorUICommandQueueSubsystem queue;
-    vector<EditorUICommand>       listDue;
+    vector<EditorUICommand>       dueList;
     const uint32                  frame = queue.getCollectingFrame();
 
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Pause ) ) );
     SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::make( EditorUICommandKind::Stop ), frame + 3 ) );
-    queue.takeDue( listDue );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listDue.size() );
+    queue.takeDue( dueList );
+    SW_EXPECT_EQUAL( size_t{ 1 }, dueList.size() );
     queue.shutdownSubsystem();
     for ( uint32 index = 0; index < 4; ++index )
     {
-        queue.takeDue( listDue );
-        SW_EXPECT_TRUE( listDue.empty() );
+        queue.takeDue( dueList );
+        SW_EXPECT_TRUE( dueList.empty() );
     }
     SW_EXPECT_EQUAL( 0u, queue.getDroppedCount() );
 }
@@ -123,14 +123,14 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, ShutdownDropsPending )
 SW_TEST_CASE( EditorUICommandQueueSubsystemTest, EjectIsOneCommand )
 {
     EditorUICommandQueueSubsystem queue;
-    vector<EditorUICommand>       listDue;
+    vector<EditorUICommand>       dueList;
 
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( false, false ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::ToggleEject ) ) );
-    queue.takeDue( listDue );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::StartPlay );
-    SW_EXPECT_TRUE( listDue[1]._kind == EditorUICommandKind::ToggleEject );
+    queue.takeDue( dueList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, dueList.size() );
+    SW_EXPECT_TRUE( dueList[0]._kind == EditorUICommandKind::StartPlay );
+    SW_EXPECT_TRUE( dueList[1]._kind == EditorUICommandKind::ToggleEject );
 }
 
 SW_TEST_FILE_END()

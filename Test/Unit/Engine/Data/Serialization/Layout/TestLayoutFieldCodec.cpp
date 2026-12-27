@@ -110,8 +110,8 @@ SW_TEST_CASE( LayoutFieldCodecTest, OneSidedBoundRefusesInfinity )
  */
 SW_TEST_CASE( LayoutFieldCodecTest, BoundedFloatRefusesNonFiniteAndOutOfRange )
 {
-    const float32 arrBad[] = { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity(), 4.0f, -4.0f };
-    for ( const float32 bad : arrBad )
+    const float32 badArray[] = { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity(), 4.0f, -4.0f };
+    for ( const float32 bad : badArray )
     {
         BitWriter writer;
         writer.writeFloat( bad );

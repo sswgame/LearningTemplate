@@ -121,8 +121,8 @@ SW_TEST_CASE( AutomationLogCaptureTest, LinesPastTheCaptureLimitFailTheLogGate )
     capture.stop();
 
     const AutomationLogCheckResult result = capture.evaluateLines( policy );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, result._listUnhandled.size() );
-    SW_EXPECT_TRUE( result._listUnhandled[0].find( "Automation.LogCaptureOverflow" ) != string::npos );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result._unhandledList.size() );
+    SW_EXPECT_TRUE( result._unhandledList[0].find( "Automation.LogCaptureOverflow" ) != string::npos );
 }
 
 SW_TEST_FILE_END()

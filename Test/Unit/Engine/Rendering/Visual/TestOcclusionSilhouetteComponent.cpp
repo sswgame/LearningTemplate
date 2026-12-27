@@ -28,11 +28,11 @@ SW_TEST_CASE( OcclusionSilhouetteComponentTest, AppliesTheWrittenModeAndColorToE
     const test::ScopedScratchDomain domain;
     const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Silhouette",
                                                                                             "<gameObjects>"
-                                                                                            "<node id=\"1\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                                            "<node id=\"1\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_components>"
                                                                                             "<MeshComponent _localID=\"11\" _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
                                                                                             "<MeshComponent _localID=\"12\" _localPosition=\"0,1,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
                                                                                             "<OcclusionSilhouetteComponent _localID=\"13\" _color=\"1,0.5,0,0.25\" _mode=\"Outline\" _bEnabled=\"true\" />"
-                                                                                            "</_listComponent></GameObject></node>"
+                                                                                            "</_components></GameObject></node>"
                                                                                             "</gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "silhouette.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};

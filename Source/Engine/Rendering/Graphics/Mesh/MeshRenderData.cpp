@@ -44,53 +44,53 @@ namespace sw
         if ( _owner.ensureCPUVertices() == false )
             return false;
         // 업로드는 CPU 사본을 읽기만 한다 - 원본 메시를 워커(외형 조립)가 함께 읽으므로 const 로 받아 경합 검출기가 쓰기로 보지 않게 한다.
-        const vector<uint32>&     listIndex     = _owner.getIndices();
-        const vector<uint32>&     listLODIndex  = _owner.getLODIndices();
-        const vector<MeshVertex>& listVertex    = _owner._listVertex;
-        const vector<MeshVertex>& listLODVertex = _owner._listLODVertex;
+        const vector<uint32>&     indices     = _owner.getIndices();
+        const vector<uint32>&     lodIndices  = _owner.getLODIndices();
+        const vector<MeshVertex>& vertices    = _owner._vertexList;
+        const vector<MeshVertex>& lodVertices = _owner._lodVertices;
         // GPU 정점 = [위치 구간][속성 구간](RHIMeshVertexStreams) — 형식은 메시가 정한다. 그릴 정점 흐름은 LOD 0 뒤에 낮은 단계다(배치가 단계의 범위로 그린다).
         const MeshVertexFormat format          = _owner.getVertexFormat();
         const uint32           drawVertexCount = _owner.getDrawVertexCount();
-        const uint32           lod0Count       = static_cast<uint32>( listVertex.size() );
-        vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, drawVertexCount ) );
-        RHIMeshVertexStreams::write( format, listVertex.data(), lod0Count, 0, drawVertexCount, listStreamByte.data() );
-        RHIMeshVertexStreams::write( format, listLODVertex.data(), drawVertexCount - lod0Count, lod0Count, drawVertexCount, listStreamByte.data() );
+        const uint32           lod0Count       = static_cast<uint32>( vertices.size() );
+        vector<uint8>          streamBytes( RHIMeshVertexStreams::computeBufferBytes( format, drawVertexCount ) );
+        RHIMeshVertexStreams::write( format, vertices.data(), lod0Count, 0, drawVertexCount, streamBytes.data() );
+        RHIMeshVertexStreams::write( format, lodVertices.data(), drawVertexCount - lod0Count, lod0Count, drawVertexCount, streamBytes.data() );
         // 인덱스 폭은 그릴 정점 수가 정한다(파일과 같은 규칙 — `MeshAssetFormat::getIndexBytes`). 작은 메시는 uint16 으로 올려 인덱스 바이트가 절반이다(R-15).
         // 그릴 인덱스 흐름은 LOD 0 뒤에 낮은 단계다. 두 원본에서 올릴 폭으로 바로 옮겨 이어 붙인 사본을 따로 만들지 않는다(LOD 가 없는 uint32 는 원본 그대로).
         const uint32   indexStride = MeshAssetFormat::getIndexBytes( drawVertexCount );
         const uint32   indexCount  = _owner.getDrawIndexCount();
-        vector<uint16> listShortIndex;
-        vector<uint32> listDrawIndex;
-        const void*    pIndexBytes = listIndex.data();
+        vector<uint16> shortIndices;
+        vector<uint32> drawIndices;
+        const void*    pIndexBytes = indices.data();
         if ( indexStride == sizeof( uint16 ) )
         {
             // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
-            VectorUtil::resizeForOverwrite( listShortIndex, indexCount );
-            uint16* pShort = listShortIndex.data();
-            for ( const uint32 index : listIndex )
+            VectorUtil::resizeForOverwrite( shortIndices, indexCount );
+            uint16* pShort = shortIndices.data();
+            for ( const uint32 index : indices )
             {
                 *pShort = static_cast<uint16>( index );
                 ++pShort;
             }
-            for ( const uint32 index : listLODIndex )
+            for ( const uint32 index : lodIndices )
             {
                 *pShort = static_cast<uint16>( index );
                 ++pShort;
             }
-            pIndexBytes = listShortIndex.data();
+            pIndexBytes = shortIndices.data();
         }
-        else if ( listLODIndex.empty() == false )
+        else if ( lodIndices.empty() == false )
         {
-            listDrawIndex.reserve( indexCount );
-            listDrawIndex.insert( listDrawIndex.end(), listIndex.begin(), listIndex.end() );
-            listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
-            pIndexBytes = listDrawIndex.data();
+            drawIndices.reserve( indexCount );
+            drawIndices.insert( drawIndices.end(), indices.begin(), indices.end() );
+            drawIndices.insert( drawIndices.end(), lodIndices.begin(), lodIndices.end() );
+            pIndexBytes = drawIndices.data();
         }
         const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};
         vertexDesc._kind         = RHIBufferKind::Vertex;
-        vertexDesc._sizeBytes    = static_cast<uint32>( listStreamByte.size() );
-        vertexDesc._pInitialData = listStreamByte.data();
+        vertexDesc._sizeBytes    = static_cast<uint32>( streamBytes.size() );
+        vertexDesc._pInitialData = streamBytes.data();
         RHIBufferDesc indexDesc{};
         indexDesc._kind                    = RHIBufferKind::Index;
         indexDesc._sizeBytes               = indexBytes;
@@ -99,7 +99,7 @@ namespace sw
         const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pDevice->createBuffer( RHIResourceCreateKey{}, indexDesc ) : nullptr;
         if ( vertexBuffer == nullptr || indexBuffer == nullptr )
         {
-            SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createBuffer(Vertex / Index) failed (%# verts, %# indices)", listVertex.size(), listIndex.size() );
+            SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createBuffer(Vertex / Index) failed (%# verts, %# indices)", vertices.size(), indices.size() );
             if ( vertexBuffer != nullptr )
                 pDevice->releaseHandle( vertexBuffer );
             if ( indexBuffer != nullptr )
@@ -109,9 +109,9 @@ namespace sw
         // meshlet 경계는 CPU 정점이 있는 지금 만든다. 버퍼를 붙이기 전에 채워, 올라갔다고 보이는 메시에는 늘 있다.
         if ( MeshletSet::isEligible( _owner ) )
         {
-            vector<uint32> listBoundary;
-            MeshletSet::collectBoundaries( _owner, listBoundary );
-            _meshlets.build( listVertex, listLODVertex, listIndex, listLODIndex, listBoundary );
+            vector<uint32> boundaries;
+            MeshletSet::collectBoundaries( _owner, boundaries );
+            _meshlets.build( vertices, lodVertices, indices, lodIndices, boundaries );
         }
         _vertex.attach( pDevice, vertexBuffer );
         _index.attach( pDevice, indexBuffer );
@@ -127,10 +127,10 @@ namespace sw
         if ( _pUploadedDynamic == pVertices )
             return DynamicUpload::Kept;
         const MeshVertexFormat format = _owner.getVertexFormat();
-        const uint32           count  = static_cast<uint32>( pVertices->_listVertex.size() );
-        vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, count ) );
-        RHIMeshVertexStreams::write( format, pVertices->_listVertex.data(), count, 0, count, listStreamByte.data() );
-        if ( pDevice->updateBufferRange( _vertex._buffer, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ), 0 ) != RHISubmitResult::Accepted )
+        const uint32           count  = static_cast<uint32>( pVertices->_vertexList.size() );
+        vector<uint8>          streamBytes( RHIMeshVertexStreams::computeBufferBytes( format, count ) );
+        RHIMeshVertexStreams::write( format, pVertices->_vertexList.data(), count, 0, count, streamBytes.data() );
+        if ( pDevice->updateBufferRange( _vertex._buffer, streamBytes.data(), static_cast<uint32>( streamBytes.size() ), 0 ) != RHISubmitResult::Accepted )
             return _pUploadedDynamic != nullptr ? DynamicUpload::Kept : DynamicUpload::NoBuffer; // 한 번도 못 올렸으면 버퍼는 첫 기하다 - 그리지 않는다
         _pUploadedDynamic = pVertices;
         return DynamicUpload::Uploaded;
@@ -164,7 +164,7 @@ namespace sw
         _vertex.release();
         _index.release();
         _pUploadedDynamic.reset();
-        _meshlets._listMeshlet.clear();
+        _meshlets._meshletList.clear();
     }
 
     void RHIDeviceBuffer::release()

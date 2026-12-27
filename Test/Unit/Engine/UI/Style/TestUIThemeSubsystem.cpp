@@ -27,7 +27,7 @@ namespace
             {
                 UIThemeDef theme;
                 theme._name = hashed_string( pName );
-                catalog._listTheme.push_back( theme );
+                catalog._themes.push_back( theme );
             }
             return catalog;
         }

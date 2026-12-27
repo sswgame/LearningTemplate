@@ -55,8 +55,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<RunNodeRule>   _listRule{};
-        vector<hashed_string> _listForcedFloor{}; ///< 층 번호별로 그 층 전체를 이 종류로 고정한다. 비어 있으면 규칙대로 정한다. 첫 층은 전투, 마지막 층은 보스에 쓴다
+        vector<RunNodeRule>   _ruleList{};
+        vector<hashed_string> _forcedFloors{}; ///< 층 번호별로 그 층 전체를 이 종류로 고정한다. 비어 있으면 규칙대로 정한다. 첫 층은 전투, 마지막 층은 보스에 쓴다
         PROPERTY( Name = "floors", Min = 2 )
         int32 _floorCount{ 15 };
         PROPERTY( Name = "columns", Min = 1 )
@@ -65,14 +65,14 @@ namespace sw
         int32 _pathCount{ 6 }; ///< 아래에서 위로 그을 길의 수. 길이 지나간 노드만 남는다
 
         /** @brief 판 정의의 칸으로 지도 설정을 만듭니다. 지도 밖의 고정 층은 정의를 읽을 때 거절했으므로 건너뜁니다. */
-        static RunMapRules make( int32 floorCount, int32 columnCount, int32 pathCount, const vector<RunNodeRule>& listRule, const vector<RunForcedFloorDef>& listForced )
+        static RunMapRules make( int32 floorCount, int32 columnCount, int32 pathCount, const vector<RunNodeRule>& ruleList, const vector<RunForcedFloorDef>& forcedList )
         {
             RunMapRules rules;
             rules._floorCount  = floorCount;
             rules._columnCount = columnCount;
             rules._pathCount   = pathCount;
-            rules._listRule    = listRule;
-            for ( const RunForcedFloorDef& forced : listForced )
+            rules._ruleList    = ruleList;
+            for ( const RunForcedFloorDef& forced : forcedList )
             {
                 (void)rules.forceFloor( forced );
             }
@@ -85,13 +85,13 @@ namespace sw
             const int32 index = forced._index < 0 ? forced._index + _floorCount : forced._index;
             if ( index < 0 || index >= _floorCount )
                 return false;
-            _listForcedFloor.resize( static_cast<size_t>( _floorCount ) );
-            _listForcedFloor[static_cast<size_t>( index )] = forced._kind;
+            _forcedFloors.resize( static_cast<size_t>( _floorCount ) );
+            _forcedFloors[static_cast<size_t>( index )] = forced._kind;
             return true;
         }
 
         /** @brief @p floor 층을 고정한 종류입니다. 고정하지 않았거나 표 밖이면 빈 이름입니다. */
-        hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
+        hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _forcedFloors.size() ? _forcedFloors[static_cast<size_t>( floor )] : hashed_string{}; }
 
         /** @brief 종류 @p kind 의 노드가 나올 수 있는 층이 하나라도 있으면 true 입니다(고정 층, 또는 고정하지 않은 층의 범위 · 무게). */
         [[nodiscard]] bool canAppear( const hashed_string& kind ) const;
@@ -104,7 +104,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0 )
-        vector<int32> _listNext{}; ///< 위층에서 이어진 노드 번호
+        vector<int32> _nextList{}; ///< 위층에서 이어진 노드 번호
         PROPERTY()
         hashed_string _kind{};
         PROPERTY( Min = 0 )
@@ -135,11 +135,11 @@ namespace sw
          */
         [[nodiscard]] bool generate( const RunMapRules& settings, uint32 seed );
         /** @brief 현재 위치에서 갈 수 있는 노드입니다. 시작 상태이면 첫 층 전체입니다. */
-        void collectChoices( vector<int32>& outListNode ) const;
+        void collectChoices( vector<int32>& outNodes ) const;
         /** @brief 노드로 이동합니다. 갈 수 없는 노드이면 false 입니다. */
         [[nodiscard]] bool moveTo( int32 nodeIndex );
 
-        const vector<RunNode>& getNodes() const { return _listNode; }
+        const vector<RunNode>& getNodes() const { return _nodes; }
         const RunNode*         findNode( int32 nodeIndex ) const;
         int32                  getCurrent() const { return _current; }
         int32                  getFloorCount() const { return _floorCount; }
@@ -161,9 +161,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<RunNode> _listNode;
+        vector<RunNode> _nodes;
         PROPERTY( RuntimeState, Min = -1 )
-        vector<int32> _listCell; ///< 층과 열에서 노드 번호로의 대응(없으면 −1)
+        vector<int32> _cellList; ///< 층과 열에서 노드 번호로의 대응(없으면 −1)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _floorCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

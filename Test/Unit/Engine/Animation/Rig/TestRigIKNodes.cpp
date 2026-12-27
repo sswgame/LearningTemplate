@@ -99,13 +99,13 @@ namespace
         Skeleton         _skeleton;
         RigInstance      _instance;
         Pose             _pose;
-        vector<float4x4> _listModel;
+        vector<float4x4> _models;
 
         RigIKTest()
             : _skeleton{}
             , _instance{}
             , _pose{}
-            , _listModel{}
+            , _models{}
         {
             const auto add = [this]( const utf8* pName, int32 parent, const float3& offset )
             {
@@ -175,10 +175,10 @@ namespace
             refreshModel();
         }
 
-        void refreshModel() { _pose.computeModelSpace( _skeleton.getParentIndices(), _listModel ); }
+        void refreshModel() { _pose.computeModelSpace( _skeleton.getParentIndices(), _models ); }
 
-        [[nodiscard]] float3     position( uint32 bone ) const { return _listModel[bone].getTranslation(); }
-        [[nodiscard]] quaternion rotation( uint32 bone ) const { return _listModel[bone].getRotationLossy(); }
+        [[nodiscard]] float3     position( uint32 bone ) const { return _models[bone].getTranslation(); }
+        [[nodiscard]] quaternion rotation( uint32 bone ) const { return _models[bone].getRotationLossy(); }
         [[nodiscard]] float32    segment( uint32 from, uint32 to ) const { return ( position( to ) - position( from ) ).getLength(); }
 
         /** @brief 두 회전이 같으면(부호 무시) 1 에 가까운 값입니다. */
@@ -646,21 +646,21 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
 // 출력 핀 표의 이름 풀이: 번호 핀은 꼬리 전체를 수로 읽는다(결함: 마지막 한 글자만 읽어 `foot_offset_12` 가 둘째 발이 됐다). 수가 아닌 꼬리 · 표에 없는 이름은 값이 없다.
 SW_TEST_CASE( RigOutputPinTest, FindReadsTheWholeElementNumber )
 {
-    static constexpr RigOutputPin kArrPin[] = {
+    static constexpr RigOutputPin kPins[] = {
         {     "pelvis"},
         {"foot_offset", true},
     };
-    const optional<RigOutputPinRef> pelvis = RigOutputPin::find( kArrPin, "pelvis" );
+    const optional<RigOutputPinRef> pelvis = RigOutputPin::find( kPins, "pelvis" );
     SW_REQUIRE_TRUE( pelvis.has_value() );
     SW_EXPECT_EQUAL( pelvis->_pin, 0u );
-    const optional<RigOutputPinRef> foot = RigOutputPin::find( kArrPin, "foot_offset_12" );
+    const optional<RigOutputPinRef> foot = RigOutputPin::find( kPins, "foot_offset_12" );
     SW_REQUIRE_TRUE( foot.has_value() );
     SW_EXPECT_EQUAL( foot->_pin, 1u );
     SW_EXPECT_EQUAL( foot->_element, 12u );
-    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset_" ).has_value() );
-    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset_x" ).has_value() );
-    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset" ).has_value() );
-    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "pelvis_0" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kPins, "foot_offset_" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kPins, "foot_offset_x" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kPins, "foot_offset" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kPins, "pelvis_0" ).has_value() );
 }
 
 // 접촉 대상 + 2 본 IK: 엉덩이에서 +Z 로 쏜 광선이 벽에 닿으면 발이 벽 앞(법선 × surface_offset)에 붙는다. 닿지 않으면 애니메이션 그대로다.

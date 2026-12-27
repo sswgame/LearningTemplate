@@ -25,22 +25,22 @@ namespace sw
     {
         // 서비스가 없으면(엔진 없는 테스트) 슬롯 하나 + 넘침이다.
         const uint32                                       slotCount = engine::getParallelScratchSlotCount() + 1;
-        vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> listSlot;
-        listSlot.reserve( slotCount );
+        vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> slots;
+        slots.reserve( slotCount );
         for ( uint32 slot = 0; slot < slotCount; ++slot )
         {
-            listSlot.push_back( make_unique<LockedSwapQueue<KeyedCallback>>() );
+            slots.push_back( make_unique<LockedSwapQueue<KeyedCallback>>() );
         }
-        return listSlot;
+        return slots;
     }
 
     DeferredDelegateQueue::DeferredDelegateQueue()
-        : _listSlot{ makeSlotList() }
+        : _slots{ makeSlotList() }
         , _sequence{ 0 }
-        , _listTaken{}
-        , _listProcessing{}
+        , _takenList{}
+        , _processingList{}
     {
-        _listProcessing.reserve( 128 );
+        _processingList.reserve( 128 );
     }
 
     void DeferredDelegateQueue::push( Callback callback )
@@ -91,26 +91,26 @@ namespace sw
         keyed._writerID                    = threadState._pTickWriter != nullptr ? threadState._pTickWriter->getObjectID() : 0;
         keyed._sequence                    = _sequence.fetch_add( 1, std::memory_order_relaxed );
         // 슬롯을 받지 못한 스레드(도우미 칸이 다 찬 드문 경우)는 끝의 넘침 큐로 간다 — 같은 키로 정렬되므로 순서는 같다.
-        const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _listSlot.size() - 1 ) );
-        _listSlot[slot]->push( std::move( keyed ) );
+        const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _slots.size() - 1 ) );
+        _slots[slot]->push( std::move( keyed ) );
     }
 
     void DeferredDelegateQueue::flush()
     {
         _flushThread.assertHeld(); // drain 은 한 스레드(게임 스레드)만 부른다
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
         {
-            if ( pSlot->takeAll( _listTaken ) == false )
+            if ( pSlot->takeAll( _takenList ) == false )
                 continue;
-            for ( KeyedCallback& keyed : _listTaken )
+            for ( KeyedCallback& keyed : _takenList )
             {
-                _listProcessing.push_back( std::move( keyed ) );
+                _processingList.push_back( std::move( keyed ) );
             }
-            _listTaken.clear();
+            _takenList.clear();
         }
-        if ( _listProcessing.empty() )
+        if ( _processingList.empty() )
             return;
-        VectorUtil::sort( _listProcessing, []( const KeyedCallback& left, const KeyedCallback& right )
+        VectorUtil::sort( _processingList, []( const KeyedCallback& left, const KeyedCallback& right )
         {
             if ( left._dispatchOrdinal != right._dispatchOrdinal )
                 return left._dispatchOrdinal < right._dispatchOrdinal;
@@ -118,7 +118,7 @@ namespace sw
                 return left._writerID < right._writerID;
             return left._sequence < right._sequence;
         } );
-        for ( KeyedCallback& keyed : _listProcessing )
+        for ( KeyedCallback& keyed : _processingList )
         {
             Callback*          pCallback          = std::get_if<Callback>( &keyed._callback );
             ComponentCallback* pComponentCallback = std::get_if<ComponentCallback>( &keyed._callback );
@@ -145,12 +145,12 @@ namespace sw
                 ( *pSceneCallback )( *keyed._pTargetManager );
             }
         }
-        _listProcessing.clear();
+        _processingList.clear();
     }
 
     bool DeferredDelegateQueue::isEmpty()
     {
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
         {
             if ( pSlot->isEmpty() == false )
                 return false;
@@ -161,7 +161,7 @@ namespace sw
     void DeferredDelegateQueue::clear()
     {
         // 처리 목록은 건드리지 않는다. 비우기 밖에서는 늘 비어 있고, 비우는 중(콜백이 씬을 비우는 경우)이면 지금 도는 목록이다.
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
         {
             pSlot->clear();
         }

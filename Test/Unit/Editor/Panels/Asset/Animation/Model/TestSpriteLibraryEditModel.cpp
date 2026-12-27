@@ -21,15 +21,15 @@ namespace
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     constexpr const utf8* kBodyXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\">\n"
-                                     "  <_listCategory>\n"
+                                     "  <_categories>\n"
                                      "    <!-- 몸 -->\n"
                                      "    <SpriteLibraryCategory _name=\"Body\">\n"
-                                     "      <_listLabel>\n"
+                                     "      <_labels>\n"
                                      "        <SpriteLibraryLabel _name=\"Idle\" _uvRect=\"0,0,0.5,0.5\"/>\n"
                                      "        <SpriteLibraryLabel _name=\"Run\" _uvRect=\"0,0.5,0.5,0.5\"/>\n"
-                                     "      </_listLabel>\n"
+                                     "      </_labels>\n"
                                      "    </SpriteLibraryCategory>\n"
-                                     "  </_listCategory>\n"
+                                     "  </_categories>\n"
                                      "</SpriteLibrary>\n";
 
     constexpr float32 kTolerance = 1.0e-5f;
@@ -66,13 +66,13 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, AddsAndRemovesLabels )
     SW_REQUIRE_TRUE( category.has_value() );
     SpriteLibrary reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "SpriteLibraryEditModelTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), reloaded._listCategory.size() );
-    SW_EXPECT_EQUAL( size_t( 4 ), reloaded._listCategory[0]._listLabel.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), reloaded._listCategory[1]._listLabel.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), reloaded._categories.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), reloaded._categories[0]._labels.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), reloaded._categories[1]._labels.size() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 몸 -->" ) != string::npos );
 
     SW_REQUIRE_TRUE( model.removeLabel( *category ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), model.getLibrary()._listCategory.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getLibrary()._categories.size() );
     SW_EXPECT_FALSE( model.addLabel( 99 ).has_value() );
 
     for ( uint32 step = 0; step < 4; ++step )
@@ -184,7 +184,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantRemovesTheEmptiedCategory )
     SW_REQUIRE_TRUE( model.removeLabel( 1 ) );
     SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
     SW_EXPECT_TRUE( model.getRows().empty() );
-    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
+    SW_EXPECT_TRUE( model.getLibrary()._categories.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() );
 
@@ -193,16 +193,16 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantRemovesTheEmptiedCategory )
     SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() );
     SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
-    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
+    SW_EXPECT_TRUE( model.getLibrary()._categories.empty() );
 }
 
 // 뺀 이름으로 다시 더한 라벨 · 분류는 부모의 것이 아니라 새 것이다. 뺀 표시(`_op="Remove"`)가 남으면 더한 것이 보이지 않는다. 그것을 다시 빼도 부모의 것은 돌아오지 않는다.
 SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
 {
     const test::ScopedScratchDomain domain;
-    const string                    parentXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\"><_listCategory><SpriteLibraryCategory _name=\"Category\"><_listLabel>"
+    const string                    parentXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\"><_categories><SpriteLibraryCategory _name=\"Category\"><_labels>"
                              "<SpriteLibraryLabel _name=\"Label\" _uvRect=\"0.5,0,0.5,0.5\"/><SpriteLibraryLabel _name=\"Idle\" _uvRect=\"0,0,0.5,0.5\"/>"
-                             "</_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>\n";
+                             "</_labels></SpriteLibraryCategory></_categories></SpriteLibrary>\n";
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.spritelib.xml" ), parentXML ).has_value() );
     string variant = "<SpriteLibrary _base=\"";
     variant += test::ScopedScratchDomain::makeID( "base.spritelib.xml" ).str();
@@ -230,7 +230,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() ); // 부모의 Idle 은 돌아오지 않는다
     SW_EXPECT_EQUAL( string( "Category" ), model.getCategory( model.getRows()[*category] )._name );
     SW_REQUIRE_TRUE( model.removeLabel( *category ) );
-    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
+    SW_EXPECT_TRUE( model.getLibrary()._categories.empty() );
 }
 
 SW_TEST_FILE_END()

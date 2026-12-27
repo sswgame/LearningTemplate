@@ -50,28 +50,28 @@ SW_TEST_CASE( InteractionProgressTest, RestoreRefusesASkillCheckForSomeoneNotInt
 
     Archive written;
     progress.writeState( written );
-    vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
+    vector<uint8> byteList( written.getData(), written.getData() + written.getSize() );
 
     // 참가자 목록과 체크 대상 둘에만 이 id 가 있다. 어느 쪽이 앞이든 하나를 바꾸면 체크 대상이 목록 밖이 된다.
-    vector<size_t> listOffset;
-    for ( size_t offset = 0; offset + sizeof( uint32 ) <= listByte.size(); ++offset )
+    vector<size_t> offsets;
+    for ( size_t offset = 0; offset + sizeof( uint32 ) <= byteList.size(); ++offset )
     {
         uint32 value = 0;
-        Memory::copy( &value, listByte.data() + offset, sizeof( uint32 ) );
+        Memory::copy( &value, byteList.data() + offset, sizeof( uint32 ) );
         if ( value == kSurvivorID )
-            listOffset.push_back( offset );
+            offsets.push_back( offset );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listOffset.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, offsets.size() );
 
     InteractionProgress intact;
     SW_REQUIRE_TRUE( intact.initialize( makeSkillCheckDesc(), &judge, 7u ) );
-    Archive intactReading( listByte.data(), listByte.size() );
+    Archive intactReading( byteList.data(), byteList.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) ); // 고치지 않은 바이트는 읽힌다
 
-    Memory::copy( listByte.data() + listOffset[0], &kStrangerID, sizeof( uint32 ) );
+    Memory::copy( byteList.data() + offsets[0], &kStrangerID, sizeof( uint32 ) );
     InteractionProgress restored;
     SW_REQUIRE_TRUE( restored.initialize( makeSkillCheckDesc(), &judge, 7u ) );
-    Archive patchedReading( listByte.data(), listByte.size() );
+    Archive patchedReading( byteList.data(), byteList.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_FALSE( restored.hasPendingSkillCheck() ); // 거절하면 상태는 그대로다
 }

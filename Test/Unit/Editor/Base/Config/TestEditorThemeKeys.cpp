@@ -34,8 +34,8 @@ namespace
 {
     struct ThemeKeyScan
     {
-        unordered_set<string> _uniqueColorKey;  ///< 코드의 색 매크로 호출(이름공간 리터럴, 키 리터럴) → `Ns.Key`
-        unordered_set<string> _uniqueMetricKey; ///< 코드의 수치 매크로 호출
+        unordered_set<string> _colorKeySet;  ///< 코드의 색 매크로 호출(이름공간 리터럴, 키 리터럴) → `Ns.Key`
+        unordered_set<string> _metricKeySet; ///< 코드의 수치 매크로 호출
         string                _allText;         ///< 소스 전체 — 매크로 밖에서 키 글자(`"Typography.FontSize"`)로 쓰는 곳을 찾는다
     };
 
@@ -57,7 +57,7 @@ namespace
     }
 
     /** @brief @p text 에서 매크로 호출(리터럴 둘)의 키를 모읍니다. 매크로 정의 · 주석처럼 리터럴 둘이 오지 않는 자리는 건너뛴다. */
-    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outUniqueKey )
+    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outKeySet )
     {
         for ( size_t position = text.find( macro ); position != string_view::npos; position = text.find( macro, position + 1 ) )
         {
@@ -84,7 +84,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#", ns, key );
-                outUniqueKey.insert( string( keyBuilder.view() ) );
+                outKeySet.insert( string( keyBuilder.view() ) );
             }
         }
     }
@@ -92,21 +92,21 @@ namespace
     ThemeKeyScan scanSource()
     {
         ThemeKeyScan         scan;
-        vector<AbsolutePath> listFile;
+        vector<AbsolutePath> files;
         // SW_ASSERT 안에 두면 Release 에서 식째 빠져 파일을 하나도 모으지 않는다 — 부르고 나서 결과를 단언한다.
-        const bool bCollected = FileUtil::collectFiles( ProcessRoots::get()._project.join( "Source" ), "", listFile, ScanDepth::Recursive );
+        const bool bCollected = FileUtil::collectFiles( ProcessRoots::get()._project.join( "Source" ), "", files, ScanDepth::Recursive );
         SW_EXPECT_TRUE( bCollected );
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const AbsolutePath& filePath : files )
         {
             const bool bCode = PathUtil::hasExtension( filePath.str(), ".cpp" ) || PathUtil::hasExtension( filePath.str(), ".h" ) || PathUtil::hasExtension( filePath.str(), ".inl" );
             string     text;
             const bool bSkipped = bCode == false || StringUtil::contains( filePath.str(), "graphify-out" );
             if ( bSkipped || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
-            collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._uniqueColorKey );
-            collectMacroKeys( text, "SW_THEME_COLOR", scan._uniqueColorKey );
-            collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._uniqueMetricKey );
-            collectMacroKeys( text, "SW_THEME_METRIC", scan._uniqueMetricKey );
+            collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._colorKeySet );
+            collectMacroKeys( text, "SW_THEME_COLOR", scan._colorKeySet );
+            collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._metricKeySet );
+            collectMacroKeys( text, "SW_THEME_METRIC", scan._metricKeySet );
             scan._allText += text; // 키 목록은 생성 헤더(빌드 폴더)라 Source 에 없다. 여기 모이는 글은 모두 쓰임이다
         }
         // 데이터가 이름으로 드는 색: 컴포넌트 아이콘 표의 색과 컴포넌트 선언의 `IconColor=` 메타(키는 `Component.<이름>`).
@@ -114,26 +114,26 @@ namespace
         EditorDefaultAssets      assets;
         SW_EXPECT_TRUE( EditorDefaultAssets::load( assets ) );
         SW_EXPECT_TRUE( componentTable.loadFromAsset( AssetID{ assets._componentIconTable.get() } ) );
-        scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( componentTable._neutralColor ) );
-        for ( const EditorComponentCategoryIcon& row : componentTable._listCategory )
+        scan._colorKeySet.insert( EditorComponentIconTable::makeColorKey( componentTable._neutralColor ) );
+        for ( const EditorComponentCategoryIcon& row : componentTable._categories )
         {
-            scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( row._color ) );
+            scan._colorKeySet.insert( EditorComponentIconTable::makeColorKey( row._color ) );
         }
         editor::getSubsystem<TypeRegistry>().forEachType(
             [&scan]( const TypeInfo& type )
         {
             if ( const string* pColor = type.findCustomMeta( "IconColor" ) )
-                scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( *pColor ) );
+                scan._colorKeySet.insert( EditorComponentIconTable::makeColorKey( *pColor ) );
         } );
         // 열거값마다 적은 색(`ENUMERATOR( Color = "Signal.Error" )`)도 데이터가 이름으로 드는 색이다 — 컴파일러가 목록과 대조하지 못한다.
         editor::getSubsystem<TypeRegistry>().forEachEnum(
             [&scan]( const EnumInfo& info )
         {
-            for ( const EnumeratorInfo& enumerator : info._listEnumerator )
+            for ( const EnumeratorInfo& enumerator : info._enumerators )
             {
                 const hashed_string& color = info.findEnumeratorEditorMetadata( enumerator._name )._color;
                 if ( color.empty() == false )
-                    scan._uniqueColorKey.insert( string( color.toString() ) );
+                    scan._colorKeySet.insert( string( color.toString() ) );
             }
         } );
         return scan;
@@ -142,17 +142,17 @@ namespace
     /** @brief 토큰 벌을 모두 읽습니다 — 에디터가 쓰는 길(`EditorThemeTokens` 의 폴더 찾기 · 읽기)과 같다. 프로젝트 루트로 경로를 지으면 Release 의 콘텐츠 탑재와 어긋났다. */
     vector<EditorThemeConfig> loadAllThemes()
     {
-        vector<string> listName;
-        EditorThemeTokens::listThemeNames( listName );
-        vector<EditorThemeConfig> listTheme;
-        for ( const string& name : listName )
+        vector<string> names;
+        EditorThemeTokens::listThemeNames( names );
+        vector<EditorThemeConfig> themes;
+        for ( const string& name : names )
         {
             expected<EditorThemeConfig> config = EditorThemeTokens::loadTheme( name );
             SW_EXPECT_TRUE_MSG( config.has_value(), config.has_value() ? string_view{} : config.error().message() );
             if ( config.has_value() )
-                listTheme.push_back( std::move( *config ) );
+                themes.push_back( std::move( *config ) );
         }
-        return listTheme;
+        return themes;
     }
 } // namespace
 
@@ -161,18 +161,18 @@ SW_TEST_CASE( EditorThemeKeys, EveryCodeKeyIsInEveryTheme )
     static_assert( EditorThemeColorKey::findIndex( "Base.Nothing" ) == EditorThemeColorKey::kCount, "a key outside the list is not found" );
     static_assert( SW_THEME_COLOR_KEY( "Base", "Accent" ).isEmpty() == false && EditorThemeMetricKey{}.isEmpty(), "keys come from the list" );
     const ThemeKeyScan              scan      = scanSource();
-    const vector<EditorThemeConfig> listTheme = loadAllThemes();
-    SW_REQUIRE_TRUE( listTheme.size() >= 3 );
-    SW_REQUIRE_TRUE( scan._uniqueColorKey.size() > 10 ); // 소스를 못 훑었으면 아래가 아무것도 증명하지 못한다
-    for ( const EditorThemeConfig& theme : listTheme )
+    const vector<EditorThemeConfig> themes = loadAllThemes();
+    SW_REQUIRE_TRUE( themes.size() >= 3 );
+    SW_REQUIRE_TRUE( scan._colorKeySet.size() > 10 ); // 소스를 못 훑었으면 아래가 아무것도 증명하지 못한다
+    for ( const EditorThemeConfig& theme : themes )
     {
-        for ( const string& key : scan._uniqueColorKey )
+        for ( const string& key : scan._colorKeySet )
         {
             fixed_string<constant::buffer::kMax256> message;
             formatTruncated( message, "%# has no _color %#", theme._name, key );
             SW_EXPECT_TRUE_MSG( theme.findColor( hashed_string( string_view( key ) ) ) != nullptr, message.c_str() );
         }
-        for ( const string& key : scan._uniqueMetricKey )
+        for ( const string& key : scan._metricKeySet )
         {
             fixed_string<constant::buffer::kMax256> message;
             formatTruncated( message, "%# has no _metric %#", theme._name, key );
@@ -184,34 +184,34 @@ SW_TEST_CASE( EditorThemeKeys, EveryCodeKeyIsInEveryTheme )
 SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
 {
     const ThemeKeyScan              scan      = scanSource();
-    const vector<EditorThemeConfig> listTheme = loadAllThemes();
-    SW_REQUIRE_TRUE( listTheme.empty() == false );
-    for ( const EditorThemeConfig& theme : listTheme )
+    const vector<EditorThemeConfig> themes = loadAllThemes();
+    SW_REQUIRE_TRUE( themes.empty() == false );
+    for ( const EditorThemeConfig& theme : themes )
     {
         string                                  mismatchKey;
-        const bool                              bMismatch = EditorThemeTokens::findKeyMismatch( listTheme.front(), theme, mismatchKey );
+        const bool                              bMismatch = EditorThemeTokens::findKeyMismatch( themes.front(), theme, mismatchKey );
         fixed_string<constant::buffer::kMax256> message;
         formatTruncated( message, "%# differs in key %#", theme._name, mismatchKey );
         SW_EXPECT_FALSE_MSG( bMismatch, message.c_str() );
     }
     // 남은 키: 매크로로도, 키 글자로도(`"Typography.FontSize"` — 테마 서브시스템보다 먼저 읽는 곳) 쓰지 않는 토큰은 지운다.
-    const auto isUsed = [&scan]( const string& key, const unordered_set<string>& uniqueMacroKey )
+    const auto isUsed = [&scan]( const string& key, const unordered_set<string>& macroKeySet )
     {
         fixed_string<constant::buffer::kMax128> quotedKey;
         formatTruncated( quotedKey, "\"%#\"", key );
-        return uniqueMacroKey.count( key ) > 0 || scan._allText.find( quotedKey.view() ) != string::npos;
+        return macroKeySet.count( key ) > 0 || scan._allText.find( quotedKey.view() ) != string::npos;
     };
-    for ( const auto& [key, color] : listTheme.front()._mapColor )
+    for ( const auto& [key, color] : themes.front()._colorMap )
     {
         fixed_string<constant::buffer::kMax256> message;
         formatTruncated( message, "_color %# is in the theme but no code uses it", key.c_str() );
-        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueColorKey ), message.c_str() );
+        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._colorKeySet ), message.c_str() );
     }
-    for ( const auto& [key, value] : listTheme.front()._mapMetric )
+    for ( const auto& [key, value] : themes.front()._metricMap )
     {
         fixed_string<constant::buffer::kMax256> message;
         formatTruncated( message, "_metric %# is in the theme but no code uses it", key.c_str() );
-        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueMetricKey ), message.c_str() );
+        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._metricKeySet ), message.c_str() );
     }
 }
 
@@ -227,11 +227,11 @@ SW_TEST_CASE( EditorThemeKeys, InternedKeyOfAnEmptyNameIsEmpty )
 /** @brief 테마 이름은 테마 폴더 안 파일 이름 하나다 — 환경설정에 적힌 `../` · 구분자 · 드라이브 이름으로 폴더 밖 파일을 읽지 않는다 */
 SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
 {
-    vector<string> listName;
-    EditorThemeTokens::listThemeNames( listName );
-    SW_REQUIRE_TRUE( listName.empty() == false );
+    vector<string> names;
+    EditorThemeTokens::listThemeNames( names );
+    SW_REQUIRE_TRUE( names.empty() == false );
     StringBuilder<constant::buffer::kMax256> outsideName;
-    outsideName.appendFormat( "../%#/%#", EditorThemeTokens::kFolderName, listName.front() ); // 폴더 밖으로 나갔다 들어오면 같은 파일이라 이름 검사만 거절할 수 있다
+    outsideName.appendFormat( "../%#/%#", EditorThemeTokens::kFolderName, names.front() ); // 폴더 밖으로 나갔다 들어오면 같은 파일이라 이름 검사만 거절할 수 있다
     for ( const string_view name : { outsideName.view(), string_view{ ".." }, string_view{ "a/b" }, string_view{ "a\\b" }, string_view{ "C:dark" }, string_view{} } )
     {
         const expected<EditorThemeConfig> config = EditorThemeTokens::loadTheme( name );
@@ -239,7 +239,7 @@ SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
         if ( config.has_value() == false )
             SW_EXPECT_TRUE( config.error().kind() == ErrorKind::InvalidArgument );
     }
-    SW_EXPECT_TRUE( EditorThemeTokens::loadTheme( listName.front() ).has_value() );
+    SW_EXPECT_TRUE( EditorThemeTokens::loadTheme( names.front() ).has_value() );
 }
 
 SW_TEST_FILE_END()

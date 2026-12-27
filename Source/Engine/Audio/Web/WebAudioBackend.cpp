@@ -109,14 +109,14 @@ namespace sw
     /** @brief 웹 백엔드의 상태 전부입니다. */
     struct WebAudioBackendImpl
     {
-        vector<float32>      _listRender;   /**< 엔진이 렌더한 블록(인터리브)입니다. */
+        vector<float32>      _renders;      /**< 엔진이 렌더한 블록(인터리브)입니다. */
         thread               _mixerThread;  /**< 믹서 스레드입니다. */
         WebAudioStreamState* _pState;       /**< 열린 스트림의 공유 상태입니다. 닫으면 브라우저 쪽에 넘기고 비운다. */
         int32                _contextID;    /**< JS 쪽 AudioContext 번호입니다(0 은 없음). */
         uint32               _channelCount; /**< 스트림의 채널 수입니다. */
 
         WebAudioBackendImpl()
-            : _listRender{}
+            : _renders{}
             , _mixerThread{}
             , _pState{ nullptr }
             , _contextID{ 0 }
@@ -164,7 +164,7 @@ namespace sw
         _impl->_pState       = state.release(); // 이제 링은 워클릿도 본다 — 놓는 것은 브라우저 쪽이다(`swWebAudioReleaseStream`)
         _impl->_contextID    = contextID;
         _impl->_channelCount = channelCount;
-        _impl->_listRender.assign( static_cast<size_t>( kMixFrameCount ) * channelCount, 0.0f );
+        _impl->_renders.assign( static_cast<size_t>( kMixFrameCount ) * channelCount, 0.0f );
         _impl->_mixerThread = thread( EngineThreadAccess::getKey(), "WebAudioMixer", &WebAudioBackend::runMixer, this );
         SW_LOG_INFO_ID( "WebAudioBackend.StreamReady", "Web Audio stream ready (%# Hz, %# channels, ring %# frames). Sound starts after the first user gesture.", AudioBlockView::kSampleRate,
                         channelCount, kRingFrameCount );
@@ -175,7 +175,7 @@ namespace sw
     {
         WebAudioStreamState&                                                                    state   = *_impl->_pState;
         RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>& ring    = state._ring;
-        const uint32                                                                            samples = static_cast<uint32>( _impl->_listRender.size() );
+        const uint32                                                                            samples = static_cast<uint32>( _impl->_renders.size() );
         while ( stopToken.isStopRequested() == false )
         {
             if ( state._status.load( std::memory_order_acquire ) != 0 )
@@ -190,8 +190,8 @@ namespace sw
                 (void)emscripten_atomic_wait_u32( ring.getReadIndexAddress(), readIndex, kWaitNanoseconds );
                 continue;
             }
-            _service.getEngine().render( _impl->_listRender.data(), kMixFrameCount );
-            [[maybe_unused]] const uint32 pushed = ring.push( _impl->_listRender );
+            _service.getEngine().render( _impl->_renders.data(), kMixFrameCount );
+            [[maybe_unused]] const uint32 pushed = ring.push( _impl->_renders );
             SW_ASSERT( pushed == samples ); // 소비자는 자리를 늘리기만 하므로 위에서 본 자리가 그대로 있다
         }
     }

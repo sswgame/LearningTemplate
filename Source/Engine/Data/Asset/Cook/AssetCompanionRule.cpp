@@ -8,13 +8,13 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AssetCompanionRule::getEntries, const AssetCompanionRule, "AssetCompanionRule", RegistrationOrder::Insertion )
 
-    void AssetCompanionRule::appendCompanionPaths( string_view assetID, vector<string>& outListPath )
+    void AssetCompanionRule::appendCompanionPaths( string_view assetID, vector<string>& outPaths )
     {
         for ( const AssetCompanionRule* pRule : getEntries().getItems() )
         {
             string path = pRule->_pMakePath( assetID );
             if ( path.empty() == false && string_view( path ) != assetID )
-                outListPath.push_back( std::move( path ) );
+                outPaths.push_back( std::move( path ) );
         }
     }
 } // namespace sw

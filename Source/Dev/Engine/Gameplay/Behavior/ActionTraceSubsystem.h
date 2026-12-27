@@ -51,8 +51,8 @@ namespace sw
         bool isEnabled() const;
         /** @brief 호출 하나를 적습니다(엔진 창구가 켜졌을 때만 부른다). */
         void record( const ActionEntry& entry, const ActionContext& context, ActionResult result );
-        /** @brief 최근 호출(오래된 것부터)을 @p outListEntry 에 채웁니다(먼저 비운다). */
-        void collect( vector<ActionTraceEntry>& outListEntry ) const;
+        /** @brief 최근 호출(오래된 것부터)을 @p outEntries 에 채웁니다(먼저 비운다). */
+        void collect( vector<ActionTraceEntry>& outEntries ) const;
         /** @brief 기록을 비웁니다(켜고 끄기는 그대로). */
         void clear();
         /** @brief 엔진 창구(`IActionCallListener`)로 이 추적을 봅니다. 등록이 이것을 그 칸에 건다. */
@@ -80,7 +80,7 @@ namespace sw
 
     private:
         mutable mutex                                      _mutex;
-        RingBuffer<ActionTraceEntry, kCapacity> _listEntry SW_GUARDED_BY( _mutex );
+        RingBuffer<ActionTraceEntry, kCapacity> _entryList SW_GUARDED_BY( _mutex );
         uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
         ActionCallListener                                 _actionCallListener;
 

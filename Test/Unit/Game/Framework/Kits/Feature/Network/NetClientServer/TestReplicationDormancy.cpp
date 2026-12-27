@@ -81,7 +81,7 @@ SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnCl
     SW_EXPECT_EQUAL( size_t{ Rig::kChangedCount }, lastEvaluated ); // 연결당 평가 수 = 깨어 있는(바뀐) 수(전체 100 이 아니다)
     const NetSnapshot* pLatest = rig._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
-    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() ); // 휴면 복제 객체는 받는 쪽 기준에 그대로 있다
+    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() ); // 휴면 복제 객체는 받는 쪽 기준에 그대로 있다
 }
 
 /** @brief [ReplicationDormancyTest] 휴면 복제 객체는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
@@ -102,7 +102,7 @@ SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapsho
     SW_REQUIRE_NOT_NULL( pWoken );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pWoken->_buffer.size() );
     SW_EXPECT_EQUAL( uint8{ 11 }, pWoken->_buffer[0] );
-    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() );
+    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() );
 }
 
 SW_TEST_FILE_END()

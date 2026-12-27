@@ -20,7 +20,7 @@ namespace sw::editor
     CatalogDomainPanel::CatalogDomainPanel( const CatalogPanelDesc& desc )
         : CatalogPanelBase( desc )
         , _pMarkPrefix{ desc._pMarkPrefix }
-        , _listFieldRow{}
+        , _fieldRows{}
         , _fieldEdit{}
         , _fieldDraft{}
     {
@@ -61,11 +61,11 @@ namespace sw::editor
 
     void CatalogDomainPanel::drawFieldRows( const utf8* pGroup, int32 element, const TypeInfo& type, const void* pValue )
     {
-        getDomainModel().collectFieldRows( element, type, pValue, _listFieldRow );
+        getDomainModel().collectFieldRows( element, type, pValue, _fieldRows );
         // 원소 번호가 칸 id 에 든다 — 다른 항목을 고르면 치던 글이 새 항목의 칸으로 확정되지 않는다
         const ScopedEditorID groupID( pGroup );
         const ScopedEditorID elementID( element );
-        for ( const CatalogFieldRow& row : _listFieldRow )
+        for ( const CatalogFieldRow& row : _fieldRows )
         {
             const ScopedEditorID rowID( row._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( row._name.c_str(), row._tooltip.empty() ? nullptr : row._tooltip.c_str() );
@@ -79,7 +79,7 @@ namespace sw::editor
 
     void CatalogDomainPanel::drawItemList( const CatalogItemListDesc& desc, uint32& inoutSelected )
     {
-        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##catalogItems", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##catalogItems", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             string label;
             for ( uint32 index = 0; index < desc._count; ++index )

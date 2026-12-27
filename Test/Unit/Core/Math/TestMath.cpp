@@ -425,12 +425,12 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
         float32 _time;
         float32 _value;
     };
-    const sw::vector<Key> listKey{ Key{ 0.0f, 0.0f }, Key{ 1.0f, 10.0f }, Key{ 1.0f, 20.0f }, Key{ 3.0f, 0.0f } };
-    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, -1.0f ) );
-    SW_EXPECT_NEAR( 5.0f, sw::MathUtil::lerpKeys( listKey, 0.5f ), 1e-4f );
-    SW_EXPECT_EQUAL( 10.0f, sw::MathUtil::lerpKeys( listKey, 1.0f ) );
-    SW_EXPECT_NEAR( 10.0f, sw::MathUtil::lerpKeys( listKey, 2.0f ), 1e-4f );
-    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, 5.0f ) );
+    const sw::vector<Key> keys{ Key{ 0.0f, 0.0f }, Key{ 1.0f, 10.0f }, Key{ 1.0f, 20.0f }, Key{ 3.0f, 0.0f } };
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( keys, -1.0f ) );
+    SW_EXPECT_NEAR( 5.0f, sw::MathUtil::lerpKeys( keys, 0.5f ), 1e-4f );
+    SW_EXPECT_EQUAL( 10.0f, sw::MathUtil::lerpKeys( keys, 1.0f ) );
+    SW_EXPECT_NEAR( 10.0f, sw::MathUtil::lerpKeys( keys, 2.0f ), 1e-4f );
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( keys, 5.0f ) );
 
     float32 invLerp = sw::MathUtil::inverseLerp( 10.0f, 20.0f, 15.0f );
     SW_EXPECT_NEAR( 0.5f, invLerp, 1e-4f );
@@ -474,16 +474,16 @@ SW_TEST_CASE( MathTest, MathUtilComparisonEdges )
  */
 SW_TEST_CASE( MathTest, ForEachSetBitAndMipExtent )
 {
-    sw::vector<uint32> listBit;
-    sw::MathUtil::forEachSetBit( ( uint64{ 1 } << 63 ) | 0b1010u, [&listBit]( uint32 bit )
-    { listBit.push_back( bit ); } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listBit.size() );
-    SW_EXPECT_EQUAL( 1u, listBit[0] );
-    SW_EXPECT_EQUAL( 3u, listBit[1] );
-    SW_EXPECT_EQUAL( 63u, listBit[2] );
-    sw::MathUtil::forEachSetBit( 0u, [&listBit]( uint32 bit )
-    { listBit.push_back( bit ); } );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listBit.size() );
+    sw::vector<uint32> bits;
+    sw::MathUtil::forEachSetBit( ( uint64{ 1 } << 63 ) | 0b1010u, [&bits]( uint32 bit )
+    { bits.push_back( bit ); } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, bits.size() );
+    SW_EXPECT_EQUAL( 1u, bits[0] );
+    SW_EXPECT_EQUAL( 3u, bits[1] );
+    SW_EXPECT_EQUAL( 63u, bits[2] );
+    sw::MathUtil::forEachSetBit( 0u, [&bits]( uint32 bit )
+    { bits.push_back( bit ); } );
+    SW_EXPECT_EQUAL( size_t{ 3 }, bits.size() );
 
     SW_EXPECT_EQUAL( 0u, sw::MathUtil::countSetBits( 0u ) );
     SW_EXPECT_EQUAL( 64u, sw::MathUtil::countSetBits( ~uint64{ 0 } ) );
@@ -572,13 +572,13 @@ SW_TEST_CASE( MathTest, PerspectiveFieldOfViewNearFarEdgeCase )
  */
 SW_TEST_CASE( MathTest, ProjectionWithZeroSpanStaysFinite )
 {
-    const sw::float4x4 arrProj[] = {
+    const sw::float4x4 projs[] = {
         sw::float4x4::makePerspective( 0.0f, 0.0f, 1.0f, 1.0f ),
         sw::float4x4::makePerspectiveOffCenter( 2.0f, 2.0f, 3.0f, 3.0f, 1.0f, 1.0f ),
         sw::float4x4::makeOrthographic( 0.0f, 0.0f, 5.0f, 5.0f ),
         sw::float4x4::makeOrthographicOffCenter( 2.0f, 2.0f, 3.0f, 3.0f, 5.0f, 5.0f ),
     };
-    for ( const sw::float4x4& proj : arrProj )
+    for ( const sw::float4x4& proj : projs )
     {
         const float32* pElement = &proj._11;
         for ( uint32 index = 0; index < 16; ++index )
@@ -588,8 +588,8 @@ SW_TEST_CASE( MathTest, ProjectionWithZeroSpanStaysFinite )
     }
 
     // 폭 1 로 계산된다: 직교의 x 배율은 2 / 1, 비대칭 원근의 x 배율은 2 * near / 1 이다.
-    SW_EXPECT_NEAR( 2.0f, arrProj[2]._11, 1e-6f );
-    SW_EXPECT_NEAR( 2.0f, arrProj[1]._11, 1e-6f );
+    SW_EXPECT_NEAR( 2.0f, projs[2]._11, 1e-6f );
+    SW_EXPECT_NEAR( 2.0f, projs[1]._11, 1e-6f );
 }
 
 /**
@@ -749,21 +749,21 @@ SW_TEST_CASE( MathTest, CreateTrsMatchesTheProductOfThree )
 SW_TEST_CASE( MathTest, CreateTrsWithoutRotationMatchesIdentityQuaternion )
 {
     const sw::float3 position{ -4.0f, 12.5f, 0.75f };
-    const sw::float3 arrScale[] = {
+    const sw::float3 scales[] = {
         sw::float3{ 1.0f, 1.0f,   1.0f},
         sw::float3{ 2.0f, 0.5f,  3.25f},
         sw::float3{-1.5f, 2.0f, -0.25f}
     };
-    const sw::float3 arrRotation[] = {
+    const sw::float3 rotations[] = {
         sw::float3{ 0.0f, 0.0f,  0.0f},
         sw::float3{-0.0f, 0.0f, -0.0f}
     };
 
-    for ( const sw::float3& scale : arrScale )
+    for ( const sw::float3& scale : scales )
     {
         const sw::float4x4 expected  = sw::float4x4::makeTrs( position, sw::quaternion{ 0.0f, 0.0f, 0.0f, 1.0f }, scale );
         const float32*     pExpected = &expected._11;
-        for ( const sw::float3& rotation : arrRotation )
+        for ( const sw::float3& rotation : rotations )
         {
             const sw::float4x4 actual  = sw::float4x4::makeTrs( position, rotation, scale );
             const float32*     pActual = &actual._11;
@@ -856,8 +856,8 @@ static_assert( sw::MathUtil::kSqrt2 == 1.41421356f, "kSqrt2 는 옛 kDiagonalFac
 SW_TEST_CASE( MathTest, XorShift32SequenceMatchesTheRecordedValues )
 {
     uint32           state          = 1u;
-    constexpr uint32 kArrExpected[] = { 0x00042021u, 0x04080601u, 0x9DCCA8C5u, 0x1255994Fu };
-    for ( const uint32 expected : kArrExpected )
+    constexpr uint32 kExpectedArray[] = { 0x00042021u, 0x04080601u, 0x9DCCA8C5u, 0x1255994Fu };
+    for ( const uint32 expected : kExpectedArray )
     {
         state = sw::DeterministicRandom32::step( state );
         SW_EXPECT_EQUAL( expected, state );
@@ -903,11 +903,11 @@ SW_TEST_CASE( MathTest, ClosestSegmentRatioClampsToEnds )
 namespace
 {
     /** @brief 같은 길이의 두 바이트 배열에 다른 바이트가 하나라도 있는지입니다. */
-    bool hasDifferentByte( const uint8 ( &arrLhs )[32], const uint8 ( &arrRhs )[32] )
+    bool hasDifferentByte( const uint8 ( &lhsArray )[32], const uint8 ( &rhsArray )[32] )
     {
         for ( size_t index = 0; index < 32; ++index )
         {
-            if ( arrLhs[index] != arrRhs[index] )
+            if ( lhsArray[index] != rhsArray[index] )
                 return true;
         }
         return false;
@@ -920,15 +920,15 @@ namespace
  */
 SW_TEST_CASE( MathTest, SecureRandomFillsEveryByteWithFreshValues )
 {
-    uint8 arrFirst[32]{};
-    uint8 arrSecond[32]{};
-    sw::SecureRandom::fill( arrFirst, sizeof( arrFirst ) );
-    sw::SecureRandom::fill( arrSecond, sizeof( arrSecond ) );
-    SW_EXPECT_TRUE( hasDifferentByte( arrFirst, arrSecond ) );
+    uint8 firstArray[32]{};
+    uint8 seconds[32]{};
+    sw::SecureRandom::fill( firstArray, sizeof( firstArray ) );
+    sw::SecureRandom::fill( seconds, sizeof( seconds ) );
+    SW_EXPECT_TRUE( hasDifferentByte( firstArray, seconds ) );
     const uint8 kZero[32]{};
-    SW_EXPECT_TRUE( hasDifferentByte( arrFirst, kZero ) );
+    SW_EXPECT_TRUE( hasDifferentByte( firstArray, kZero ) );
     SW_EXPECT_TRUE( sw::SecureRandom::nextUint64() != sw::SecureRandom::nextUint64() );
-    sw::SecureRandom::fill( arrFirst, 0 ); // 0 바이트는 아무것도 하지 않는다
+    sw::SecureRandom::fill( firstArray, 0 ); // 0 바이트는 아무것도 하지 않는다
 }
 
 /**
@@ -1364,9 +1364,9 @@ SW_TEST_CASE( MathTest, CubicBezierEndsAndClampedToLength )
  */
 SW_TEST_CASE( MathTest, TangentBasisIsOrthonormalForEveryAxisNormal )
 {
-    const float3 arrNormal[] = { float3( 0.0f, 0.0f, 1.0f ), float3( 0.0f, 0.0f, -1.0f ), float3( 0.0f, 1.0f, 0.0f ),
+    const float3 normals[] = { float3( 0.0f, 0.0f, 1.0f ), float3( 0.0f, 0.0f, -1.0f ), float3( 0.0f, 1.0f, 0.0f ),
                                  float3( 0.0f, -1.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), float3( 1.0f, 2.0f, 3.0f ).normalized() };
-    for ( const float3& normal : arrNormal )
+    for ( const float3& normal : normals )
     {
         float3 tangent;
         float3 bitangent;
@@ -1387,17 +1387,17 @@ SW_TEST_CASE( MathTest, TangentBasisIsOrthonormalForEveryAxisNormal )
  */
 SW_TEST_CASE( MathTest, AABBFromPointsAndOriginRadius )
 {
-    const vector<float3> listNone;
-    SW_EXPECT_FALSE( AABB::fromPoints( listNone ).isValid() );
+    const vector<float3> noneList;
+    SW_EXPECT_FALSE( AABB::fromPoints( noneList ).isValid() );
 
-    const float3 arrSingle[] = { float3( 2.0f, -1.0f, 3.0f ) };
-    const AABB   single      = AABB::fromPoints( arrSingle );
+    const float3 singleArray[] = { float3( 2.0f, -1.0f, 3.0f ) };
+    const AABB   single      = AABB::fromPoints( singleArray );
     SW_EXPECT_TRUE( single.isValid() );
-    SW_EXPECT_TRUE( single._min == arrSingle[0] );
-    SW_EXPECT_TRUE( single._max == arrSingle[0] );
+    SW_EXPECT_TRUE( single._min == singleArray[0] );
+    SW_EXPECT_TRUE( single._max == singleArray[0] );
 
-    const float3 arrMany[] = { float3( 1.0f, 5.0f, -2.0f ), float3( -3.0f, 0.0f, 4.0f ), float3( 2.0f, -1.0f, 1.0f ) };
-    const AABB   many      = AABB::fromPoints( arrMany );
+    const float3 manyArray[] = { float3( 1.0f, 5.0f, -2.0f ), float3( -3.0f, 0.0f, 4.0f ), float3( 2.0f, -1.0f, 1.0f ) };
+    const AABB   many      = AABB::fromPoints( manyArray );
     SW_EXPECT_TRUE( many._min == float3( -3.0f, -1.0f, -2.0f ) );
     SW_EXPECT_TRUE( many._max == float3( 2.0f, 5.0f, 4.0f ) );
 

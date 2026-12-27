@@ -99,7 +99,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "unlocks" )
-        vector<hashed_string> _listUnlock{}; ///< 이 단계에서 열리는 능력(뒷발 들기, 드리프트, 피아페 등)
+        vector<hashed_string> _unlocks{}; ///< 이 단계에서 열리는 능력(뒷발 들기, 드리프트, 피아페 등)
         PROPERTY( Name = "xp", Min = 0.0 )
         float32 _experience{ 0.0f }; ///< 이 단계가 되는 누적 경험치(정수로 반올림해 `getBondCurve` 의 테이블이 된다)
         PROPERTY( Name = "stamina" )
@@ -290,7 +290,7 @@ namespace sw
         static constexpr const utf8* kFragmentName = "WesternHuntWeapon";
 
         PROPERTY( Name = "sizes" )
-        vector<WesternAnimalSize> _listSize{ WesternAnimalSize::Small, WesternAnimalSize::Medium, WesternAnimalSize::Large }; ///< 알맞은 크기(`sizes="Small,Medium"`)이며, 아니면 한 단계 떨어진다
+        vector<WesternAnimalSize> _sizes{ WesternAnimalSize::Small, WesternAnimalSize::Medium, WesternAnimalSize::Large }; ///< 알맞은 크기(`sizes="Small,Medium"`)이며, 아니면 한 단계 떨어진다
         PROPERTY()
         bool _bRuinsPelt{ false }; ///< 폭발물이라 가죽을 못 쓴다
 
@@ -317,7 +317,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "scales" )
-        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
+        vector<float32> _scales{}; ///< 0..3 성의 값 배율 넷
     };
 
     /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
@@ -381,7 +381,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _bagItem{}; ///< 짐을 든 동안 몸에 함께 그리는 봉투(진열 메시 이름의 아이템 자리)
         PROPERTY( Required, Name = "styleCategories" )
-        vector<hashed_string> _listStyleCategory{}; ///< 시술로 다루는 아이템 분류(분류마다 하나만 걸치고 훔치지 못한다)
+        vector<hashed_string> _styleCategories{}; ///< 시술로 다루는 아이템 분류(분류마다 하나만 걸치고 훔치지 못한다)
     };
 
     /** @brief 살 수 있는 부동산 · 사업 하나입니다. 산 뒤 `periodDays` 게임 일마다 `income` 이 들어옵니다. */
@@ -488,7 +488,7 @@ namespace sw
         /** @brief 유대 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternBondLevelDef* findBondLevel( int32 level ) const;
 
-        const vector<WesternBondLevelDef>& getBondLevels() const { return _listBondLevel; }
+        const vector<WesternBondLevelDef>& getBondLevels() const { return _bondLevels; }
         /** @brief 유대 단계 사이의 경험치 테이블(기반 `ExperienceCurve`)입니다. 레벨 L 은 `getBondLevels()[L − 1]` 단계입니다. */
         const ExperienceCurve&       getBondCurve() const { return _bondCurve; }
         const WesternBondExperience& getBondExperience() const { return _bondExperience; }
@@ -526,14 +526,14 @@ namespace sw
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
         GameCatalog<WesternBusinessDef>    _businessCatalog;
         GameCatalog<WesternRaiderDef>      _raiderCatalog;
-        vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터
-        vector<WesternBondLevelDef>        _listBondLevel;    ///< 낮은 단계부터
-        vector<WesternSlowAimLevelDef>     _listSlowAimLevel; ///< 낮은 단계부터
-        vector<float32>                    _listGradeScale;   ///< 등급 0..3
+        vector<WesternHonorTierDef>        _honorTiers;    ///< 낮은 값부터
+        vector<WesternBondLevelDef>        _bondLevels;    ///< 낮은 단계부터
+        vector<WesternSlowAimLevelDef>     _slowAimLevels; ///< 낮은 단계부터
+        vector<float32>                    _gradeScales;   ///< 등급 0..3
         ReputationCatalog                  _honorReputation;
         WesternBondExperience              _bondExperience;
         WesternBreedingDef                 _breeding;
-        ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
+        ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_bondLevels` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
         WesternWeaponCareDef               _weaponCare;
         WesternStoreDef                    _store;

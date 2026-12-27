@@ -50,8 +50,8 @@ namespace sw
 
     private:
         /// 이미 알린 키를 다시 묻는 일(같은 줄이 프레임마다 도는 길)이 대부분이라 공유 잠금으로 찾고, 처음 받는 키만 독점 잠금으로 넣는다.
-        mutable shared_mutex                 _mutex;
-        unordered_set<uint64> _uniqueClaimed SW_GUARDED_BY( _mutex );
+        mutable shared_mutex              _mutex;
+        unordered_set<uint64> _claimedSet SW_GUARDED_BY( _mutex );
     };
 
     /**
@@ -70,7 +70,7 @@ namespace sw
     private:
         static constexpr size_t kKindCount = kEnumCount<LogOnceKind>;
 
-        OnceKeySet _arrClaimed[kKindCount];
+        OnceKeySet _claimedArray[kKindCount];
     };
 
     /**

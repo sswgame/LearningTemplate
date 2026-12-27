@@ -1,7 +1,7 @@
 <Prefab formatVersion="0" name="RescuedController">
 	<GameObject _schemaVersion="0" _name="RescuedController" _bActive="true">
-		<_listComponent>
+		<_components>
 			<FollowOwnerAIControllerComponent _localID="6170423982215531002" _componentName="FollowOwnerAIControllerComponent" _bActive="true" _behaviorTree="guid:d4b1e8a7c3f249568a0b2e6d9c17f354" _arriveDistance="1.2" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

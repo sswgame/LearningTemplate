@@ -132,20 +132,20 @@ namespace sw
          */
         [[nodiscard]] string describe() const;
 
-        [[nodiscard]] const AutomationTimelineSlice& getSlice( AutomationFrameKind kind ) const { return _arrSlice[static_cast<uint32>( kind )]; }
+        [[nodiscard]] const AutomationTimelineSlice& getSlice( AutomationFrameKind kind ) const { return _slices[static_cast<uint32>( kind )]; }
         /** @brief 단계 앞 대기, 긴 순입니다(최대 `kSlowestWaitKeep` 개). */
-        [[nodiscard]] const vector<AutomationSlowWait>& getSlowestWaits() const { return _listSlowestWait; }
+        [[nodiscard]] const vector<AutomationSlowWait>& getSlowestWaits() const { return _slowestWaits; }
         /** @brief 가장 오래 걸린 프레임, 긴 순입니다(최대 `kSlowestFrameKeep` 개). */
-        [[nodiscard]] const vector<AutomationSlowFrame>& getSlowestFrames() const { return _listSlowestFrame; }
+        [[nodiscard]] const vector<AutomationSlowFrame>& getSlowestFrames() const { return _slowestFrames; }
 
         /** @brief 보고 JSON 칸 이름의 앞머리입니다(`held` → `heldFrames` · `heldMilliseconds`). */
         [[nodiscard]] static const utf8* getKindKey( AutomationFrameKind kind );
 
     private:
-        AutomationTimelineSlice        _arrSlice[kFrameKindCount];
-        vector<AutomationSlowWait>     _listSlowestWait;
-        vector<AutomationSlowFrame>    _listSlowestFrame;
-        vector<AutomationStepKindCost> _listStepKindCost;
+        AutomationTimelineSlice        _slices[kFrameKindCount];
+        vector<AutomationSlowWait>     _slowestWaits;
+        vector<AutomationSlowFrame>    _slowestFrames;
+        vector<AutomationStepKindCost> _stepKindCosts;
         uint32                         _pendingWaitFrameCount;
         Duration                       _pendingWait;
     };

@@ -23,8 +23,8 @@ namespace sw
         // 슬롯이 정말 이 레지스트리에서 자기를 가리키고 있을 때만 "이미 등록됨"이다. 인덱스는 컴포넌트가 들고 있어서, 목록이 다른 것을
         // 가리키는데 그대로 믿으면 조용히 미등록으로 남는다(컴포넌트 이동은 막혀 있지만 인덱스를 그대로 믿지 않는다).
         const uint32 existing           = pComp->getPrimitiveIndex();
-        const bool   bAlreadyRegistered = existing != PrimitiveComponent::kInvalidPrimitiveIndex && existing < _listPrimitive.size() &&
-                                          _listPrimitive[existing] == mesh._pMesh;
+        const bool   bAlreadyRegistered = existing != PrimitiveComponent::kInvalidPrimitiveIndex && existing < _primitives.size() &&
+                                          _primitives[existing] == mesh._pMesh;
         if ( bAlreadyRegistered )
             return;
 
@@ -33,9 +33,9 @@ namespace sw
             growMeshRegion();
         uint32 slot{ 0 };
         (void)_freePrimitiveSlot.tryPop( slot ); // 위에서 늘려 비지 않았다
-        _listPrimitive[slot]              = mesh._pMesh;
-        _listPrimitiveTransformSlot[slot] = pComp->getTransformSlot();
-        ++_listPrimitiveSerial[slot]; // 다시 쓰는 칸이면 지난 물체의 칸 상태(LOD 전환 · 칸 순 인스턴스)를 이어받지 않게 차례가 바뀐다
+        _primitives[slot]              = mesh._pMesh;
+        _primitiveTransformSlots[slot] = pComp->getTransformSlot();
+        ++_primitiveSerials[slot]; // 다시 쓰는 칸이면 지난 물체의 칸 상태(LOD 전환 · 칸 순 인스턴스)를 이어받지 않게 차례가 바뀐다
         pComp->setPrimitiveIndex( slot );
         // 집합 세대만으로 알리면 빌더가 모든 칸을 다시 모은다. 새 칸 하나를 더티로 올려 그 칸만 모으게 한다.
         markSlotDirty( slot );
@@ -53,18 +53,18 @@ namespace sw
     void PrimitiveRegistry::recordMeshSetChange( uint32 slot )
     {
         markSetDirty();
-        _listMeshChangeGeneration[slot] = ++_meshChangeGeneration;
+        _meshChangeGenerations[slot] = ++_meshChangeGeneration;
     }
 
     void PrimitiveRegistry::growMeshRegion()
     {
-        const uint32 oldCount = static_cast<uint32>( _listPrimitive.size() );
+        const uint32 oldCount = static_cast<uint32>( _primitives.size() );
         const uint32 newCount = ( oldCount == 0 ) ? kInitialMeshSlotCount : oldCount * 2u;
-        _listPrimitive.resize( newCount, nullptr );
-        _listPrimitiveTransformSlot.resize( newCount, SceneTransformStorageSubsystem::Pool::kInvalidSlot );
-        _listPrimitiveSerial.resize( newCount, 0u );
+        _primitives.resize( newCount, nullptr );
+        _primitiveTransformSlots.resize( newCount, SceneTransformStorageSubsystem::Pool::kInvalidSlot );
+        _primitiveSerials.resize( newCount, 0u );
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
-        _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
+        _meshChangeGenerations.assign( newCount, ++_meshChangeGeneration );
         // 스택이라 끝에서 꺼낸다 — 작은 번호부터 쓰이게 큰 번호를 먼저 넣는다. 빈 스택일 때만 부르므로(`add`) 새 칸 수가 곧 총량이다.
         SW_ASSERT( _freePrimitiveSlot.empty() );
         for ( uint32 slot = newCount; slot > oldCount; --slot )
@@ -82,22 +82,22 @@ namespace sw
         if ( count <= _dirtyFlagCapacity )
             return;
         // 두 배씩 늘린다. 프리미티브가 하나씩 늘 때마다 배열을 다시 만들지 않는다. 용량은 워드 단위(64 칸)다.
-        const uint32                 capacity        = MathUtil::max( 64u, MathUtil::roundUpToPowerOfTwo( count ) );
-        const uint32                 oldWordCount    = _dirtyFlagCapacity / 64u;
-        const uint32                 wordCount       = capacity / 64u;
-        unique_ptr<atomic<uint64>[]> arrNew          = make_unique<atomic<uint64>[]>( wordCount );
-        unique_ptr<atomic<uint64>[]> arrNewTransform = make_unique<atomic<uint64>[]>( wordCount );
+        const uint32                 capacity      = MathUtil::max( 64u, MathUtil::roundUpToPowerOfTwo( count ) );
+        const uint32                 oldWordCount  = _dirtyFlagCapacity / 64u;
+        const uint32                 wordCount     = capacity / 64u;
+        unique_ptr<atomic<uint64>[]> newArray      = make_unique<atomic<uint64>[]>( wordCount );
+        unique_ptr<atomic<uint64>[]> newTransforms = make_unique<atomic<uint64>[]>( wordCount );
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
             const bool   bOld              = wordIndex < oldWordCount;
-            const uint64 previous          = bOld ? _arrDirtyWord[wordIndex].load( std::memory_order_relaxed ) : 0u;
-            const uint64 previousTransform = bOld ? _arrTransformDirtyWord[wordIndex].load( std::memory_order_relaxed ) : 0u;
-            arrNew[wordIndex].store( previous, std::memory_order_relaxed );
-            arrNewTransform[wordIndex].store( previousTransform, std::memory_order_relaxed );
+            const uint64 previous          = bOld ? _dirtyWords[wordIndex].load( std::memory_order_relaxed ) : 0u;
+            const uint64 previousTransform = bOld ? _transformDirtyWords[wordIndex].load( std::memory_order_relaxed ) : 0u;
+            newArray[wordIndex].store( previous, std::memory_order_relaxed );
+            newTransforms[wordIndex].store( previousTransform, std::memory_order_relaxed );
         }
-        _arrDirtyWord          = std::move( arrNew );
-        _arrTransformDirtyWord = std::move( arrNewTransform );
-        _dirtyFlagCapacity     = capacity;
+        _dirtyWords          = std::move( newArray );
+        _transformDirtyWords = std::move( newTransforms );
+        _dirtyFlagCapacity   = capacity;
     }
 
     void PrimitiveRegistry::remove( MeshSlot mesh )
@@ -113,20 +113,20 @@ namespace sw
         const uint32 slot = pComp->getPrimitiveIndex();
         // 슬롯이 정말 이 레지스트리의 것인지 확인한다. 인덱스는 컴포넌트가 들고 있어서, 다른 레지스트리가
         // 실수로 불리면 남의 목록을 그럴듯한 인덱스로 훼손할 수 있다.
-        const bool bSlotNotOwned = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= _listPrimitive.size() ||
-                                   _listPrimitive[slot] != mesh._pMesh;
+        const bool bSlotNotOwned = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= _primitives.size() ||
+                                   _primitives[slot] != mesh._pMesh;
         if ( bSlotNotOwned )
             return;
 
         // 칸을 비우고 프리리스트에 돌려준다 — 다른 프리미티브는 옮기지 않으므로 번호가 그대로다(옮기면 옮긴 칸과 그 뒤 인스턴스 항목이 모두 바뀐다).
         // 빈 칸을 더티로 올려 빌더가 그 칸의 후보를 빼게 한다. 트랜스폼 비트는 뜻이 없어 내린다.
-        _listPrimitive[slot]              = nullptr;
-        _listPrimitiveTransformSlot[slot] = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
+        _primitives[slot]              = nullptr;
+        _primitiveTransformSlots[slot] = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
         _freePrimitiveSlot.push( slot );
         if ( slot < _dirtyFlagCapacity )
         {
-            (void)takeWordBit( _arrTransformDirtyWord.get(), slot );
-            markWordBit( _arrDirtyWord.get(), slot );
+            (void)takeWordBit( _transformDirtyWords.get(), slot );
+            markWordBit( _dirtyWords.get(), slot );
         }
         pComp->setPrimitiveIndex( PrimitiveComponent::kInvalidPrimitiveIndex );
         --_liveSlotCount;
@@ -137,13 +137,13 @@ namespace sw
     {
         SW_ASSERT( pComponent != nullptr && pFunction != nullptr );
         ScopedLock<mutex> lock{ _mutex };
-        const auto        inserted = _mapAssetWaiterToIndex.try_emplace( pComponent, static_cast<uint32>( _listAssetWaiter.size() ) );
+        const auto        inserted = _assetWaiterToIndex.try_emplace( pComponent, static_cast<uint32>( _assetWaiters.size() ) );
         if ( inserted.second == false )
         {
-            _listAssetWaiter[inserted.first->second]._pFunction = pFunction;
+            _assetWaiters[inserted.first->second]._pFunction = pFunction;
             return;
         }
-        AssetWaiter& added = _listAssetWaiter.emplace_back();
+        AssetWaiter& added = _assetWaiters.emplace_back();
         added._pComponent  = pComponent;
         added._pFunction   = pFunction;
     }
@@ -156,31 +156,31 @@ namespace sw
 
     void PrimitiveRegistry::removeAssetWaiterLocked( const Component* pComponent )
     {
-        const auto found = _mapAssetWaiterToIndex.find( pComponent );
-        if ( found == _mapAssetWaiterToIndex.end() )
+        const auto found = _assetWaiterToIndex.find( pComponent );
+        if ( found == _assetWaiterToIndex.end() )
             return;
         const size_t waiterIndex = found->second;
-        _mapAssetWaiterToIndex.erase( found );
+        _assetWaiterToIndex.erase( found );
         // 도는 중(`updateAssetWaiters`)에는 자리를 당기지 않고 비워 둔다 — 당기면 도는 쪽의 번호가 다른 대기자를 가리켜, 그 대기자를 부르지 않고 빼 버린다.
         if ( _bWalkingAssetWaiters != SW_FALSE )
-            _listAssetWaiter[waiterIndex] = AssetWaiter{};
+            _assetWaiters[waiterIndex] = AssetWaiter{};
         else
             removeAssetWaiterSlotLocked( waiterIndex );
     }
 
     void PrimitiveRegistry::removeAssetWaiterSlotLocked( size_t waiterIndex )
     {
-        VectorUtil::removeAtSwap( _listAssetWaiter, waiterIndex );
-        if ( waiterIndex < _listAssetWaiter.size() && _listAssetWaiter[waiterIndex]._pComponent != nullptr )
-            _mapAssetWaiterToIndex.insert_or_assign( _listAssetWaiter[waiterIndex]._pComponent, static_cast<uint32>( waiterIndex ) );
+        VectorUtil::removeAtSwap( _assetWaiters, waiterIndex );
+        if ( waiterIndex < _assetWaiters.size() && _assetWaiters[waiterIndex]._pComponent != nullptr )
+            _assetWaiterToIndex.insert_or_assign( _assetWaiters[waiterIndex]._pComponent, static_cast<uint32>( waiterIndex ) );
     }
 
     void PrimitiveRegistry::addLODPrimitive( MeshComponent* pMesh )
     {
         SW_ASSERT( pMesh != nullptr );
         ScopedLock<mutex> lock{ _mutex };
-        if ( _mapLODPrimitiveToIndex.try_emplace( pMesh, static_cast<uint32>( _listLODPrimitive.size() ) ).second )
-            _listLODPrimitive.push_back( pMesh ); // 이미 걸려 있으면 무시한다
+        if ( _lodPrimitiveToIndex.try_emplace( pMesh, static_cast<uint32>( _lodPrimitives.size() ) ).second )
+            _lodPrimitives.push_back( pMesh ); // 이미 걸려 있으면 무시한다
     }
 
     void PrimitiveRegistry::removeLODPrimitive( MeshComponent* pMesh )
@@ -191,14 +191,14 @@ namespace sw
 
     void PrimitiveRegistry::removeLODPrimitiveLocked( const MeshComponent* pMesh )
     {
-        const auto found = _mapLODPrimitiveToIndex.find( pMesh );
-        if ( found == _mapLODPrimitiveToIndex.end() )
+        const auto found = _lodPrimitiveToIndex.find( pMesh );
+        if ( found == _lodPrimitiveToIndex.end() )
             return; // 걸려 있지 않았으면 할 일이 없다
         const uint32 index = found->second;
-        _mapLODPrimitiveToIndex.erase( found );
-        VectorUtil::removeAtSwap( _listLODPrimitive, index );
-        if ( index < _listLODPrimitive.size() )
-            _mapLODPrimitiveToIndex.insert_or_assign( _listLODPrimitive[index], index );
+        _lodPrimitiveToIndex.erase( found );
+        VectorUtil::removeAtSwap( _lodPrimitives, index );
+        if ( index < _lodPrimitives.size() )
+            _lodPrimitiveToIndex.insert_or_assign( _lodPrimitives[index], index );
     }
 
     void PrimitiveRegistry::updateAssetWaiters( GameSeconds deltaTime )
@@ -211,13 +211,13 @@ namespace sw
             _bWalkingAssetWaiters = SW_TRUE;
         }
         size_t waiterIndex = 0;
-        while ( waiterIndex < _listAssetWaiter.size() )
+        while ( waiterIndex < _assetWaiters.size() )
         {
-            const AssetWaiter waiter      = _listAssetWaiter[waiterIndex];
+            const AssetWaiter waiter      = _assetWaiters[waiterIndex];
             const bool        bStillWaits = waiter._pComponent != nullptr && waiter._pFunction( *waiter._pComponent, deltaTime );
             // 함수가 이 자리를 비웠으면(자기를 뺐다) 남기지 않는다. 다시 걸었으면(같은 컴포넌트, 다른 함수) 그 자리는 그대로 산다.
             // 남기는 자리(대부분)는 목록을 바꾸지 않아 잠그지 않는다 — 대기자 목록은 게임 스레드만 쓴다. 함수가 같은 잠금을 잡으므로 순회 전체를 잠글 수는 없다.
-            const bool bKeep = bStillWaits && _listAssetWaiter[waiterIndex]._pComponent != nullptr;
+            const bool bKeep = bStillWaits && _assetWaiters[waiterIndex]._pComponent != nullptr;
             if ( bKeep )
             {
                 ++waiterIndex;
@@ -225,8 +225,8 @@ namespace sw
             }
             ScopedLock<mutex> lock{ _mutex };
             // 이 자리의 대기자가 아직 걸려 있으면(더 기다리지 않는다) 번호도 지운다. 비운 자리는 빼기가 이미 지웠다.
-            if ( _listAssetWaiter[waiterIndex]._pComponent != nullptr )
-                (void)_mapAssetWaiterToIndex.erase( _listAssetWaiter[waiterIndex]._pComponent );
+            if ( _assetWaiters[waiterIndex]._pComponent != nullptr )
+                (void)_assetWaiterToIndex.erase( _assetWaiters[waiterIndex]._pComponent );
             removeAssetWaiterSlotLocked( waiterIndex );
         }
         ScopedLock<mutex> lock{ _mutex };
@@ -237,9 +237,9 @@ namespace sw
     {
         if ( mesh._pBase == nullptr )
             return;
-        const vector<MeshComponent*>& listPrimitive     = std::as_const( _listPrimitive );
+        const vector<MeshComponent*>& primitives        = std::as_const( _primitives );
         const uint32                  slot              = mesh._pBase->getPrimitiveIndex();
-        const bool                    bInvalidDirtySlot = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= listPrimitive.size() || listPrimitive[slot] != mesh._pMesh;
+        const bool                    bInvalidDirtySlot = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= primitives.size() || primitives[slot] != mesh._pMesh;
         if ( bInvalidDirtySlot )
             return;
         markSlotDirty( slot );
@@ -249,19 +249,19 @@ namespace sw
     {
         if ( slot >= _dirtyFlagCapacity )
             return;
-        markWordBit( _arrDirtyWord.get(), slot );
+        markWordBit( _dirtyWords.get(), slot );
     }
 
     void PrimitiveRegistry::markTransformDirty( uint32 primitiveIndex )
     {
         if ( primitiveIndex >= _dirtyFlagCapacity )
             return;
-        markWordBit( _arrTransformDirtyWord.get(), primitiveIndex );
+        markWordBit( _transformDirtyWords.get(), primitiveIndex );
     }
 
-    void PrimitiveRegistry::markWordBit( atomic<uint64>* pArrWord, uint32 slot )
+    void PrimitiveRegistry::markWordBit( atomic<uint64>* pWords, uint32 slot )
     {
-        atomic<uint64>& word = pArrWord[slot >> 6];
+        atomic<uint64>& word = pWords[slot >> 6];
         const uint64    bit  = static_cast<uint64>( 1 ) << ( slot & 63u );
         // 이미 서 있으면 읽기만 한다. 같은 워드의 이웃 칸을 찍는 워커와 캐시 라인을 다투지 않는다.
         if ( ( word.load( std::memory_order_relaxed ) & bit ) != 0u )
@@ -272,15 +272,15 @@ namespace sw
             _bAnyDirty.store( 1u, std::memory_order_release );
     }
 
-    bool PrimitiveRegistry::takeWordBit( atomic<uint64>* pArrWord, uint32 slot )
+    bool PrimitiveRegistry::takeWordBit( atomic<uint64>* pWords, uint32 slot )
     {
         const uint64 bit = static_cast<uint64>( 1 ) << ( slot & 63u );
-        return ( pArrWord[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel ) & bit ) != 0u;
+        return ( pWords[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel ) & bit ) != 0u;
     }
 
     PrimitiveRegistry::~PrimitiveRegistry()
     {
-        for ( const BatchSlot& batch : _listInstanceBatch )
+        for ( const BatchSlot& batch : _instanceBatches )
         {
             if ( batch._pBase != nullptr && batch._pBase->_pRegistry == this )
                 batch._pBase->_pRegistry = nullptr;
@@ -303,15 +303,15 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             // 차례는 칸에 남아 있던 값에서 잇는다(지운 배치의 항목도 차례를 남겨 둔다).
-            PrimitiveInstanceEntry& entry = _listInstanceEntry[first + index];
+            PrimitiveInstanceEntry& entry = _instanceEntries[first + index];
             entry._pBatch                 = batch._pMesh;
             entry._index                  = index;
             ++entry._serial;
         }
-        _listInstanceBatch.push_back( batch );
+        _instanceBatches.push_back( batch );
         growDirtyFlags( getSlotCount() );
         // 새 항목 칸만 더티로 올린다 — 다른 칸의 번호는 그대로이므로 빌더가 이 칸들만 모은다.
-        const uint32 firstSlot = static_cast<uint32>( _listPrimitive.size() ) + first;
+        const uint32 firstSlot = static_cast<uint32>( _primitives.size() ) + first;
         for ( uint32 index = 0; index < count; ++index )
         {
             markSlotDirty( firstSlot + index );
@@ -322,7 +322,7 @@ namespace sw
 
     uint32 PrimitiveRegistry::allocateEntrySpan( uint32 count )
     {
-        const uint32 entryTotal = static_cast<uint32>( _listInstanceEntry.size() );
+        const uint32 entryTotal = static_cast<uint32>( _instanceEntries.size() );
         if ( count == 0 )
             return entryTotal;
         // 지운 배치의 자리를 다시 쓴다(언리얼 GPUScene 의 `FSpanAllocator`). 맞는 구간이 없으면 끝을 늘린다(다른 칸은 그대로다).
@@ -330,7 +330,7 @@ namespace sw
         if ( start == SpanAllocator::kInvalidOffset )
         {
             _entrySpan.grow( entryTotal + count );
-            _listInstanceEntry.resize( _entrySpan.getCapacity() );
+            _instanceEntries.resize( _entrySpan.getCapacity() );
             start = _entrySpan.allocate( count ); // 늘린 꼬리 구간이 count 이상이라 늘 맞는다
         }
         return start;
@@ -341,14 +341,14 @@ namespace sw
         removeInstanceBatches( vector_reference<PrimitiveBatch* const>( &pBatch, 1 ) );
     }
 
-    void PrimitiveRegistry::removeInstanceBatches( vector_reference<PrimitiveBatch* const> listBatch )
+    void PrimitiveRegistry::removeInstanceBatches( vector_reference<PrimitiveBatch* const> batches )
     {
-        if ( listBatch.empty() )
+        if ( batches.empty() )
             return;
         ScopedLock<mutex> lock{ _mutex };
         // 이 레지스트리에 든 배치만 표시한다(널 · 다른 레지스트리 · 미등록 · 두 번 넘긴 배치는 건너뛴다). `_pRegistry` 를 비워 "빠질 배치" 표시로 쓴다.
         bool bAnyRemoved = false;
-        for ( PrimitiveBatch* pBatch : listBatch )
+        for ( PrimitiveBatch* pBatch : batches )
         {
             if ( pBatch == nullptr || pBatch->_pRegistry != this )
                 continue;
@@ -361,15 +361,15 @@ namespace sw
         // 등록 목록을 한 번 돌며 표시된 배치의 항목 구간을 비우고 그 칸들을 더티로 올린 뒤 빈 구간 목록에 돌려준다. 남은 배치는 순서대로 당긴다.
         // 항목과 견줄 실제 형식 포인터가 등록 목록에만 있어서 인자 목록이 아니라 이 목록을 돈다(배치마다 찾지 않으니 대량 해제도 O(등록 + 해제)).
         // 항목 자리는 옮기지 않는다 — 옮기면 그 뒤 항목 전부의 칸 번호가 바뀐다. 빈 구간은 자리 순으로 합쳐지므로 비우는 차례는 결과를 바꾸지 않는다.
-        const uint32 entryTotal = static_cast<uint32>( _listInstanceEntry.size() );
-        const uint32 meshRegion = static_cast<uint32>( _listPrimitive.size() );
+        const uint32 entryTotal = static_cast<uint32>( _instanceEntries.size() );
+        const uint32 meshRegion = static_cast<uint32>( _primitives.size() );
         size_t       keepCount  = 0;
-        for ( const BatchSlot batch : _listInstanceBatch ) // 사본으로 읽는다 — 남길 것은 아래에서 앞 칸에 다시 쓴다
+        for ( const BatchSlot batch : _instanceBatches ) // 사본으로 읽는다 — 남길 것은 아래에서 앞 칸에 다시 쓴다
         {
             PrimitiveBatch* pBatch = batch._pBase;
             if ( pBatch->_pRegistry == this )
             {
-                _listInstanceBatch[keepCount++] = batch;
+                _instanceBatches[keepCount++] = batch;
                 continue;
             }
             // 위에서 표시한 배치만 `_pRegistry` 가 널이다. 다른 레지스트리가 가져간 배치(`addInstanceBatch` 단언 뒤)는 목록에서만 뺀다. 첫 자리 · 항목은 그쪽 것이다.
@@ -377,22 +377,22 @@ namespace sw
                 continue;
             const uint32 first           = pBatch->_firstEntry;
             const uint32 count           = pBatch->getCount();
-            const bool   bOutsideEntries = first > entryTotal || count > entryTotal - first || ( count > 0 && _listInstanceEntry[first]._pBatch != batch._pMesh );
+            const bool   bOutsideEntries = first > entryTotal || count > entryTotal - first || ( count > 0 && _instanceEntries[first]._pBatch != batch._pMesh );
             pBatch->_firstEntry          = 0;
             if ( bOutsideEntries )
                 continue; // 항목 목록과 어긋난 배치 — 항목은 건드리지 않는다
             for ( uint32 index = 0; index < count; ++index )
             {
                 // 차례는 남긴다 — 다음에 이 칸을 받는 항목이 다른 차례가 되게.
-                _listInstanceEntry[first + index]._pBatch = nullptr;
-                _listInstanceEntry[first + index]._index  = 0;
+                _instanceEntries[first + index]._pBatch = nullptr;
+                _instanceEntries[first + index]._index  = 0;
                 markSlotDirty( meshRegion + first + index );
             }
             _liveSlotCount -= count;
             _entrySpan.free( first, count );
         }
         // `resize` 는 슬롯의 기본 생성자를 요구한다. 빈 슬롯을 만들 수 없게 기본 생성자를 두지 않아서 뒤를 지운다.
-        _listInstanceBatch.erase( _listInstanceBatch.begin() + static_cast<ptrdiff_t>( keepCount ), _listInstanceBatch.end() );
+        _instanceBatches.erase( _instanceBatches.begin() + static_cast<ptrdiff_t>( keepCount ), _instanceBatches.end() );
         _setGeneration.fetch_add( 1, std::memory_order_relaxed );
     }
 
@@ -403,7 +403,7 @@ namespace sw
             return;
         // 잠금 없이 메시 칸 영역의 크기를 읽는다. 영역이 그 사이 늘면 번호가 어긋나지만, 늘리기는 배치 세대를 올려
         // 다음 빌드가 전체 수집으로 가므로 깃발 하나가 엉뚱한 자리에 서도 답은 틀리지 않는다.
-        const uint32 slot = static_cast<uint32>( std::as_const( _listPrimitive ).size() ) + pBatch->_firstEntry + index;
+        const uint32 slot = static_cast<uint32>( std::as_const( _primitives ).size() ) + pBatch->_firstEntry + index;
         markSlotDirty( slot );
     }
 
@@ -412,10 +412,10 @@ namespace sw
         return _bAnyDirty.load( std::memory_order_acquire ) != 0u;
     }
 
-    void PrimitiveRegistry::consumeDirty( vector<uint32>& outListStateSlot, vector<uint32>& outListTransformSlot )
+    void PrimitiveRegistry::consumeDirty( vector<uint32>& outStateSlots, vector<uint32>& outTransformSlots )
     {
-        outListStateSlot.clear();
-        outListTransformSlot.clear();
+        outStateSlots.clear();
+        outTransformSlots.clear();
         ScopedLock<mutex> lock{ _mutex };
         if ( hasDirty() == false )
             return;
@@ -428,8 +428,8 @@ namespace sw
         const uint32 wordCount = ( count + 63u ) / 64u;
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
-            atomic<uint64>& stateWord     = _arrDirtyWord[wordIndex];
-            atomic<uint64>& transformWord = _arrTransformDirtyWord[wordIndex];
+            atomic<uint64>& stateWord     = _dirtyWords[wordIndex];
+            atomic<uint64>& transformWord = _transformDirtyWords[wordIndex];
             if ( stateWord.load( std::memory_order_relaxed ) == 0u && transformWord.load( std::memory_order_relaxed ) == 0u )
                 continue;
             const uint64 stateBits = stateWord.exchange( 0u, std::memory_order_acq_rel );
@@ -439,75 +439,75 @@ namespace sw
             {
                 const uint32 slot = wordIndex * 64u + bit;
                 if ( slot < count )
-                    outListStateSlot.push_back( slot );
+                    outStateSlots.push_back( slot );
             } );
             MathUtil::forEachSetBit( transformBits, [&]( uint32 bit )
             {
                 const uint32 slot = wordIndex * 64u + bit;
                 if ( slot < count )
-                    outListTransformSlot.push_back( slot );
+                    outTransformSlots.push_back( slot );
             } );
         }
         ++_meshChangeGeneration;
-        recordMeshChanges( outListStateSlot );
-        recordMeshChanges( outListTransformSlot );
+        recordMeshChanges( outStateSlots );
+        recordMeshChanges( outTransformSlots );
     }
 
-    void PrimitiveRegistry::markMeshChanged( const vector<uint32>& listSlot )
+    void PrimitiveRegistry::markMeshChanged( const vector<uint32>& slots )
     {
-        if ( listSlot.empty() )
+        if ( slots.empty() )
             return;
         ScopedLock<mutex> lock{ _mutex };
         ++_meshChangeGeneration;
-        for ( const uint32 slot : listSlot )
+        for ( const uint32 slot : slots )
         {
-            if ( slot < _listMeshChangeGeneration.size() )
-                _listMeshChangeGeneration[slot] = _meshChangeGeneration;
+            if ( slot < _meshChangeGenerations.size() )
+                _meshChangeGenerations[slot] = _meshChangeGeneration;
         }
     }
 
-    void PrimitiveRegistry::recordMeshChanges( const vector<uint32>& listSlot )
+    void PrimitiveRegistry::recordMeshChanges( const vector<uint32>& slots )
     {
         // 목록은 오름차순이고 메시 칸이 인스턴스 항목보다 앞이다.
-        for ( const uint32 slot : listSlot )
+        for ( const uint32 slot : slots )
         {
-            if ( slot >= _listMeshChangeGeneration.size() )
+            if ( slot >= _meshChangeGenerations.size() )
                 break;
-            _listMeshChangeGeneration[slot] = _meshChangeGeneration;
+            _meshChangeGenerations[slot] = _meshChangeGeneration;
         }
     }
 
-    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
+    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outSlots ) const
     {
-        outListSlot.clear();
+        outSlots.clear();
         // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 칸 세대로 거슬러 갈 수 없다 — 다시 만든다.
         const bool bOtherRegistry = sinceGeneration < _meshChangeGenerationStart || sinceGeneration > _meshChangeGeneration;
         if ( bOtherRegistry )
             return false;
         if ( sinceGeneration == _meshChangeGeneration )
             return true;
-        for ( uint32 slot = 0; slot < static_cast<uint32>( _listMeshChangeGeneration.size() ); ++slot )
+        for ( uint32 slot = 0; slot < static_cast<uint32>( _meshChangeGenerations.size() ); ++slot )
         {
-            if ( _listMeshChangeGeneration[slot] > sinceGeneration )
-                outListSlot.push_back( slot );
+            if ( _meshChangeGenerations[slot] > sinceGeneration )
+                outSlots.push_back( slot );
         }
         return true;
     }
 
-    void PrimitiveRegistry::appendPendingMeshSlots( vector<uint32>& inoutListSlot ) const
+    void PrimitiveRegistry::appendPendingMeshSlots( vector<uint32>& inoutSlots ) const
     {
         if ( hasDirty() == false )
             return;
-        const uint32     count         = MathUtil::min( static_cast<uint32>( _listPrimitive.size() ), _dirtyFlagCapacity );
+        const uint32     count         = MathUtil::min( static_cast<uint32>( _primitives.size() ), _dirtyFlagCapacity );
         constexpr uint32 kSlotsPerWord = 64u;
         for ( uint32 wordIndex = 0; wordIndex * kSlotsPerWord < count; ++wordIndex )
         {
-            const uint64 bits = _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) | _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire );
+            const uint64 bits = _dirtyWords[wordIndex].load( std::memory_order_acquire ) | _transformDirtyWords[wordIndex].load( std::memory_order_acquire );
             MathUtil::forEachSetBit( bits, [&]( uint32 bit )
             {
                 const uint32 slot = wordIndex * kSlotsPerWord + bit;
                 if ( slot < count )
-                    inoutListSlot.push_back( slot );
+                    inoutSlots.push_back( slot );
             } );
         }
     }
@@ -518,10 +518,10 @@ namespace sw
         const uint32 wordCount = _dirtyFlagCapacity / 64u;
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
-            if ( _arrDirtyWord[wordIndex].load( std::memory_order_relaxed ) != 0u )
-                _arrDirtyWord[wordIndex].store( 0u, std::memory_order_release );
-            if ( _arrTransformDirtyWord[wordIndex].load( std::memory_order_relaxed ) != 0u )
-                _arrTransformDirtyWord[wordIndex].store( 0u, std::memory_order_release );
+            if ( _dirtyWords[wordIndex].load( std::memory_order_relaxed ) != 0u )
+                _dirtyWords[wordIndex].store( 0u, std::memory_order_release );
+            if ( _transformDirtyWords[wordIndex].load( std::memory_order_relaxed ) != 0u )
+                _transformDirtyWords[wordIndex].store( 0u, std::memory_order_release );
         }
     }
 } // namespace sw

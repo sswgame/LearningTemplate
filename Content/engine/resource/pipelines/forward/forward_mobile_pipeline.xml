@@ -10,14 +10,14 @@
 	고르는 법: `-gv_renderPipeline=engine/pipelines/forward/forward_mobile_pipeline.xml`. 시나리오: dev/game/automation/outdoor/forward_mobile.
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardMobilePipeline">
-	<_listUnsupportedFeature>
+	<_unsupportedFeatures>
 		<item>TAA</item>
 		<item>MotionBlur</item>
 		<item>DepthOfField</item>
 		<item>VolumetricClouds</item>
 		<item>VolumetricFog</item>
-	</_listUnsupportedFeature>
-	<_listAttachment>
+	</_unsupportedFeatures>
+	<_attachments>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
 		<!-- 지수 · 분산 그림자는 두지 않는다 — 그림자 맵 크기의 RG32F 둘을 쓰고 다시 읽는 왕복이 타일 GPU 에 비싸다(gv_shadowFilter 2 · 3 은 PCF 로 그린다). -->
 		<RenderPassAttachment _name="ShadowMomentHorizontal" _op="Remove" />
@@ -37,8 +37,8 @@
 		<!-- 톤맵 출력 · 톤맵 뒤 머티리얼 출력도 원본과 같은 렌더 공간이다(화면 크기로 키우는 것은 Present). -->
 		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
-	</_listAttachment>
-	<_listPass>
+	</_attachments>
+	<_passList>
 		<RenderGraphPassDesc _name="ShadowMomentHorizontal" _op="Remove" />
 		<RenderGraphPassDesc _name="ShadowMomentVertical" _op="Remove" />
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
@@ -54,35 +54,35 @@
 		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
 		<!-- 화면 속도를 읽는 패스(모션 블러 · TAA)가 없어 둘째 컬러 출력을 뺀다. 불투명 패스는 색과 깊이만 쓴다. -->
 		<RenderGraphPassDesc _name="ForwardOpaque">
-			<_listInput>
+			<_inputs>
 				<item>ShadowMap</item>
 				<item>LocalShadowMap</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
-			</_listOutput>
+			</_outputs>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Sky">
-			<_listInput>
+			<_inputs>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyViewLUT</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Fog">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
 				<item>SkyAerialPerspectiveLUT</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
 		<!-- 모션 블러가 없어 후처리 머티리얼은 장면 색을 읽는다. 뒤의 블룸 · 톤맵은 그 출력을 읽는다. -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
-			<_listInput>
+			<_inputs>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown5" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomDown6" _op="Remove" />
@@ -90,11 +90,11 @@
 		<RenderGraphPassDesc _name="BloomUp4" _op="Remove" />
 		<!-- 체인(블룸 · 외곽선 · 톤맵)은 그대로 두고 블룸은 피라미드 결과(1/4 BloomBright)를 업샘플한다. -->
 		<RenderGraphPassDesc _name="Tonemap">
-			<_listInput>
+			<_inputs>
 				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
-	</_listPass>
+	</_passList>
 </RenderPipelineDesc>

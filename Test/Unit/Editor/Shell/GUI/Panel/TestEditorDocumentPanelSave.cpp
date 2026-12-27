@@ -50,7 +50,7 @@ namespace
         void          setOutsideWriteAfterRead( string_view text ) { _outsideTextAfterRead = string{ text }; }
         uint32        getSavedCount() const { return _savedCount; }
         const string& getText() const { return _text; }
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
 
     protected:
         void                drawDocumentContent() override {}
@@ -105,7 +105,7 @@ namespace
             _text = string{ text };
             markDocumentDirty();
         }
-        void                           collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
+        void                           collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
 
     protected:
         void                           drawContent() override {}
@@ -254,19 +254,19 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
     const test::ScopedScratchDomain     domain;
     const AbsolutePath                  file = domain.makeDiskPath( "state.txt" );
     StateProbePanel                     panel{ file };
-    vector<EditorDocumentAutosaveEntry> listCopy;
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listCopy ) == DocumentAutosaveResult::Nothing );
+    vector<EditorDocumentAutosaveEntry> copies;
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Nothing );
 
     panel.edit( "state" );
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listCopy ) == DocumentAutosaveResult::Ready );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCopy.size() );
-    SW_EXPECT_EQUAL( listCopy[0]._text, string( "state" ) );
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Ready );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, copies.size() );
+    SW_EXPECT_EQUAL( copies[0]._text, string( "state" ) );
 
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() );
-    SW_EXPECT_EQUAL( readText( file ), listCopy[0]._text );
-    listCopy.clear();
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listCopy ) == DocumentAutosaveResult::Nothing );
-    SW_EXPECT_TRUE( listCopy.empty() );
+    SW_EXPECT_EQUAL( readText( file ), copies[0]._text );
+    copies.clear();
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Nothing );
+    SW_EXPECT_TRUE( copies.empty() );
 }
 
 /**
@@ -277,24 +277,24 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AnUnconfirmedCopyIsTakenAgain )
 {
     const test::ScopedScratchDomain     domain;
     StateProbePanel                     panel{ domain.makeDiskPath( "state.txt" ) };
-    vector<EditorDocumentAutosaveEntry> listCopy;
+    vector<EditorDocumentAutosaveEntry> copies;
     panel.edit( "state" );
-    SW_REQUIRE_TRUE( panel.takeAutosaveCopies( listCopy ) == DocumentAutosaveResult::Ready );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCopy.size() );
-    SW_EXPECT_TRUE( listCopy[0]._textHash != 0 );
+    SW_REQUIRE_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Ready );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, copies.size() );
+    SW_EXPECT_TRUE( copies[0]._textHash != 0 );
 
-    vector<EditorDocumentAutosaveEntry> listRetry; // 쓰기가 졌다 — 확정이 오지 않았다
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listRetry ) == DocumentAutosaveResult::Ready );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRetry.size() );
-    SW_EXPECT_EQUAL( listCopy[0]._documentPath, listRetry[0]._documentPath );
+    vector<EditorDocumentAutosaveEntry> retries; // 쓰기가 졌다 — 확정이 오지 않았다
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( retries ) == DocumentAutosaveResult::Ready );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, retries.size() );
+    SW_EXPECT_EQUAL( copies[0]._documentPath, retries[0]._documentPath );
 
-    panel.confirmAutosaveCopy( listRetry[0]._documentPath, listRetry[0]._textHash );
-    vector<EditorDocumentAutosaveEntry> listAfter;
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listAfter ) == DocumentAutosaveResult::Nothing );
-    SW_EXPECT_TRUE( listAfter.empty() );
+    panel.confirmAutosaveCopy( retries[0]._documentPath, retries[0]._textHash );
+    vector<EditorDocumentAutosaveEntry> afterList;
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( afterList ) == DocumentAutosaveResult::Nothing );
+    SW_EXPECT_TRUE( afterList.empty() );
 
     panel.edit( "state 2" ); // 쓴 사본과 글이 다르다
-    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listAfter ) == DocumentAutosaveResult::Ready );
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( afterList ) == DocumentAutosaveResult::Ready );
 }
 
 SW_TEST_FILE_END()

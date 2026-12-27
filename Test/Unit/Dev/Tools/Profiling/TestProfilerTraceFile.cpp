@@ -22,17 +22,17 @@ namespace
 {
     sw::vector<sw::ProfilerTimelineThread> makeThreads()
     {
-        sw::vector<sw::ProfilerTimelineThread> listThread;
+        sw::vector<sw::ProfilerTimelineThread> threads;
         sw::ProfilerTimelineThread             main;
         main._name = "Main \"GT\"";
-        main._listEvent.push_back( { 1000, 5500, 0, 0 } );
-        main._listEvent.push_back( { 2000, 2500, 1, 1 } );
-        listThread.push_back( main );
+        main._events.push_back( { 1000, 5500, 0, 0 } );
+        main._events.push_back( { 2000, 2500, 1, 1 } );
+        threads.push_back( main );
         sw::ProfilerTimelineThread worker;
         worker._name = "Worker 1";
-        worker._listEvent.push_back( { 3000, 3001, 9, 0 } ); // 이름 표 밖의 슬롯
-        listThread.push_back( worker );
-        return listThread;
+        worker._events.push_back( { 3000, 3001, 9, 0 } ); // 이름 표 밖의 슬롯
+        threads.push_back( worker );
+        return threads;
     }
 
     sw::ProfilerTraceMeta makeMeta()
@@ -51,8 +51,8 @@ namespace
  */
 SW_TEST_CASE( ProfilerTraceExportTest, EmitsCompleteEventsMetaAndFrameMarks )
 {
-    const sw::vector<sw::string> listName{ "GT.Frame", "GT.Scene.tick" };
-    const sw::string             json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000, 6000 }, listName, makeMeta() );
+    const sw::vector<sw::string> names{ "GT.Frame", "GT.Scene.tick" };
+    const sw::string             json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000, 6000 }, names, makeMeta() );
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( json ) );
@@ -116,9 +116,9 @@ SW_TEST_CASE( ProfilerTraceExportTest, OutputBytesMatchTheConcatenatedFormat )
     sw::ProfilerTraceMeta meta = makeMeta();
     meta._hostName             = "PC\t1";
     meta._bTruncated           = true;
-    meta._listMarker.push_back( { "Slow \"tick\"", 2000 } );
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
+    meta._markers.push_back( { "Slow \"tick\"", 2000 } );
+    meta._flows.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._flows.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000 }, { "GT.Frame", "GT.Scene.tick" }, meta );
 
     const sw::string expected =
@@ -206,8 +206,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, TruncatedCaptureIsMarked )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, WrittenFileParsesBackWithDepthAndNames )
 {
-    const sw::vector<sw::string> listName{ "GT.Frame", "GT.Scene.tick" };
-    const sw::string             json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000, 6000 }, listName, makeMeta() );
+    const sw::vector<sw::string> names{ "GT.Frame", "GT.Scene.tick" };
+    const sw::string             json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000, 6000 }, names, makeMeta() );
 
     const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFile::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
@@ -215,19 +215,19 @@ SW_TEST_CASE( ProfilerTraceExportTest, WrittenFileParsesBackWithDepthAndNames )
     SW_EXPECT_EQUAL( sw::string( "Game" ), trace._meta._processName );
     SW_EXPECT_EQUAL( static_cast<int32>( 4242 ), trace._meta._processID );
     SW_EXPECT_EQUAL( static_cast<int64>( 1700000000123 ), trace._meta._wallUnixMilliseconds );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._listThread.size() );
-    SW_EXPECT_EQUAL( sw::string( "Main \"GT\"" ), trace._listThread[0]._name );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._listThread[0]._listEvent.size() );
-    const sw::ProfilerTimelineEvent& outer = trace._listThread[0]._listEvent[0];
-    const sw::ProfilerTimelineEvent& inner = trace._listThread[0]._listEvent[1];
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._threads.size() );
+    SW_EXPECT_EQUAL( sw::string( "Main \"GT\"" ), trace._threads[0]._name );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._threads[0]._events.size() );
+    const sw::ProfilerTimelineEvent& outer = trace._threads[0]._events[0];
+    const sw::ProfilerTimelineEvent& inner = trace._threads[0]._events[1];
     SW_EXPECT_EQUAL( 1000ull, outer._beginNanos );
     SW_EXPECT_EQUAL( 5500ull, outer._endNanos );
     SW_EXPECT_EQUAL( static_cast<uint16>( 0 ), outer._depth );
     SW_EXPECT_EQUAL( static_cast<uint16>( 1 ), inner._depth ); // 겹침으로 다시 센다
-    SW_EXPECT_EQUAL( sw::string( "GT.Frame" ), trace._listSlotName[outer._slot] );
-    SW_EXPECT_EQUAL( sw::string( "GT.Scene.tick" ), trace._listSlotName[inner._slot] );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._listFrameBegin.size() );
-    SW_EXPECT_EQUAL( 6000ull, trace._listFrameBegin[1] );
+    SW_EXPECT_EQUAL( sw::string( "GT.Frame" ), trace._slotNames[outer._slot] );
+    SW_EXPECT_EQUAL( sw::string( "GT.Scene.tick" ), trace._slotNames[inner._slot] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), trace._frameBegins.size() );
+    SW_EXPECT_EQUAL( 6000ull, trace._frameBegins[1] );
     SW_EXPECT_EQUAL( 1000ull, trace._beginNanos );
     SW_EXPECT_EQUAL( 5500ull, trace._endNanos );
 }
@@ -246,8 +246,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, ParseRejectsBrokenAndEmptyInput )
     // 배열만 있는 형식과 다른 도구가 낸 최소 파일도 읽는다.
     const sw::expected<sw::ProfilerLoadedTrace> trace = sw::ProfilerTraceFile::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":1,\"tid\":7,\"ts\":5,\"dur\":2}]" );
     SW_REQUIRE_TRUE( trace.has_value() );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), trace->_listThread.size() );
-    SW_EXPECT_EQUAL( sw::string( "tid 7" ), trace->_listThread[0]._name );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), trace->_threads.size() );
+    SW_EXPECT_EQUAL( sw::string( "tid 7" ), trace->_threads[0]._name );
     // 음수 · int64 나노초를 넘는 시각은 정수로 바꾸지 않고 거절한다(그대로 바꾸면 정의되지 않은 값이 들어갔다).
     SW_EXPECT_FALSE( sw::ProfilerTraceFile::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":-2}]" ).has_value() );
     SW_EXPECT_FALSE( sw::ProfilerTraceFile::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":1e30,\"dur\":2}]" ).has_value() );
@@ -288,11 +288,11 @@ namespace
  */
 SW_TEST_CASE( ProfilerTraceExportTest, MergeKeepsSameHostTimestamps )
 {
-    const sw::vector<sw::ProfilerTraceMergeInput> listInput{
+    const sw::vector<sw::ProfilerTraceMergeInput> inputs{
         {makeProcessTrace( "Server", "PC1", 100, 1700000000000, 987654321 ),        ""},
         {makeProcessTrace( "Client", "PC1", 200, 1700000000999, 987654321 ), "Client1"},
     };
-    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceFile::mergeTraceJSON( listInput );
+    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceFile::mergeTraceJSON( inputs );
     SW_REQUIRE_TRUE( merged.has_value() );
     const sw::string& json = merged->_json;
 
@@ -319,9 +319,9 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeKeepsSameHostTimestamps )
     const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFile::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     const sw::ProfilerLoadedTrace& trace = *parsed;
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), trace._listThread.size() );
-    SW_EXPECT_TRUE( trace._listThread[0]._name.find( "Server" ) == 0 );
-    SW_EXPECT_TRUE( trace._listThread[2]._name.find( "Client1" ) == 0 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), trace._threads.size() );
+    SW_EXPECT_TRUE( trace._threads[0]._name.find( "Server" ) == 0 );
+    SW_EXPECT_TRUE( trace._threads[2]._name.find( "Client1" ) == 0 );
 }
 
 /**
@@ -336,11 +336,11 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeShiftsOtherHostsByWallClock )
     SW_REQUIRE_TRUE( closing != sw::string::npos );
     clientJSON.insert( closing, ",{\"name\":\"msg\",\"cat\":\"net\",\"ph\":\"f\",\"bp\":\"e\",\"id\":77,\"pid\":100,\"tid\":1,\"ts\":2}" );
 
-    const sw::vector<sw::ProfilerTraceMergeInput> listInput{
+    const sw::vector<sw::ProfilerTraceMergeInput> inputs{
         { makeProcessTrace( "Server", "PC1", 100, 1700000000000, 987654321 ), "" },
         { clientJSON, "" },
     };
-    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceFile::mergeTraceJSON( listInput );
+    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceFile::mergeTraceJSON( inputs );
     SW_REQUIRE_TRUE( merged.has_value() );
 
     sw::JSONDocument document;
@@ -372,23 +372,23 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeShiftsOtherHostsByWallClock )
 SW_TEST_CASE( ProfilerTraceExportTest, MergeRejectsBadInput )
 {
     SW_EXPECT_LOG( "JSON.ParseError" ); // 깨진 입력을 읽는 JSON 문서가 알린다
-    sw::vector<sw::ProfilerTraceMergeInput> listInput;
-    listInput.push_back( { makeProcessTrace( "A", "PC1", 1, 0, 0 ), "" } );
-    const sw::expected<sw::ProfilerTraceMerged> single = sw::ProfilerTraceFile::mergeTraceJSON( listInput );
+    sw::vector<sw::ProfilerTraceMergeInput> inputs;
+    inputs.push_back( { makeProcessTrace( "A", "PC1", 1, 0, 0 ), "" } );
+    const sw::expected<sw::ProfilerTraceMerged> single = sw::ProfilerTraceFile::mergeTraceJSON( inputs );
     SW_REQUIRE_FALSE( single.has_value() );
     SW_EXPECT_FALSE( single.error().message().empty() );
-    listInput.push_back( { "not json", "" } );
-    const sw::expected<sw::ProfilerTraceMerged> broken = sw::ProfilerTraceFile::mergeTraceJSON( listInput );
+    inputs.push_back( { "not json", "" } );
+    const sw::expected<sw::ProfilerTraceMerged> broken = sw::ProfilerTraceFile::mergeTraceJSON( inputs );
     SW_REQUIRE_FALSE( broken.has_value() );
     SW_EXPECT_TRUE( broken.error().detail().find( "input 1" ) == 0 ); // 어느 입력이 깨졌는지 까닭 앞에 붙는다
 
     // 시계 머리말 · 시각이 범위를 넘는 파일은 옮길 양을 셈하다 넘치지 않고 거절한다
-    listInput[1] = { makeProcessTrace( "B", "PC2", 2, 9000000000000000000, 0 ), "" };
-    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( listInput ).has_value() );
-    listInput[1] = { makeProcessTrace( "B", "PC2", 2, 1700000000000, 1700000000000 * 1000000ull + 1 ), "" }; // 단조 시계가 벽시계보다 크다
-    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( listInput ).has_value() );
-    listInput[1] = { "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":2,\"ts\":1e30,\"dur\":2}]", "" };
-    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( listInput ).has_value() );
+    inputs[1] = { makeProcessTrace( "B", "PC2", 2, 9000000000000000000, 0 ), "" };
+    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( inputs ).has_value() );
+    inputs[1] = { makeProcessTrace( "B", "PC2", 2, 1700000000000, 1700000000000 * 1000000ull + 1 ), "" }; // 단조 시계가 벽시계보다 크다
+    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( inputs ).has_value() );
+    inputs[1] = { "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":2,\"ts\":1e30,\"dur\":2}]", "" };
+    SW_EXPECT_FALSE( sw::ProfilerTraceFile::mergeTraceJSON( inputs ).has_value() );
 }
 
 /**
@@ -398,7 +398,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, MarkersAndHostNameAreWritten )
 {
     sw::ProfilerTraceMeta meta = makeMeta();
     meta._hostName             = "PC1";
-    meta._listMarker.push_back( { "Slow tick 45.2 ms", 2000 } );
+    meta._markers.push_back( { "Slow tick 45.2 ms", 2000 } );
     const sw::string json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), {}, { "a", "b" }, meta );
 
     sw::JSONDocument document;
@@ -431,8 +431,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, MarkersAndHostNameAreWritten )
 SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
 {
     sw::ProfilerTraceMeta meta = makeMeta();
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
+    meta._flows.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._flows.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), {}, { "a", "b" }, meta );
 
     sw::JSONDocument document;
@@ -492,8 +492,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
     const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFile::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_EQUAL( sw::string( "Client1" ), parsed->_meta._processName );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread[0]._listEvent.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), parsed->_threads.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), parsed->_threads[0]._events.size() );
 }
 
 /**
@@ -533,7 +533,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
     const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFile::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
-    SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
+    SW_EXPECT_TRUE( parsed->_threads.empty() == false );
 }
 
 /**

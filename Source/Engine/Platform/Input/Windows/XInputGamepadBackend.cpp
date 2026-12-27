@@ -88,7 +88,7 @@ namespace sw
                 GamepadButton _button;
             };
 
-            static constexpr ButtonBit kArrButtonBit[] = {
+            static constexpr ButtonBit kButtonBits[] = {
                 {             XINPUT_GAMEPAD_A,             GamepadButton::A},
                 {             XINPUT_GAMEPAD_B,             GamepadButton::B},
                 {             XINPUT_GAMEPAD_X,             GamepadButton::X},
@@ -163,7 +163,7 @@ namespace sw
 
         const WORD buttons = state.Gamepad.wButtons;
         uint32     mask    = 0;
-        for ( const XInputGamepadBackendInternal::ButtonBit& entry : XInputGamepadBackendInternal::kArrButtonBit )
+        for ( const XInputGamepadBackendInternal::ButtonBit& entry : XInputGamepadBackendInternal::kButtonBits )
         {
             if ( ( buttons & entry._platformBit ) != 0 )
                 mask |= EnumUtil::bit<uint32>( entry._button );
@@ -249,22 +249,22 @@ namespace sw
         XINPUT_BATTERY_INFORMATION batteryInfo{};
         if ( pfnGetBatteryInformation( *_xInputUser, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
-            static const map<BYTE, GamepadBatteryType> s_mapBatteryType{
+            static const map<BYTE, GamepadBatteryType> s_batteryTypeMap{
                 {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},
                 {    BATTERY_TYPE_ALKALINE,     GamepadBatteryType::Alkaline},
                 {        BATTERY_TYPE_NIMH,         GamepadBatteryType::Nimh},
                 {BATTERY_TYPE_DISCONNECTED, GamepadBatteryType::Disconnected},
             };
-            static const map<BYTE, GamepadBatteryLevel> s_mapBatteryLevel{
+            static const map<BYTE, GamepadBatteryLevel> s_batteryLevelMap{
                 { BATTERY_LEVEL_EMPTY,  GamepadBatteryLevel::Empty},
                 {   BATTERY_LEVEL_LOW,    GamepadBatteryLevel::Low},
                 {BATTERY_LEVEL_MEDIUM, GamepadBatteryLevel::Medium},
                 {  BATTERY_LEVEL_FULL,   GamepadBatteryLevel::Full},
             };
-            const auto iterType  = s_mapBatteryType.find( batteryInfo.BatteryType );
-            const auto iterLevel = s_mapBatteryLevel.find( batteryInfo.BatteryLevel );
-            info._type           = iterType != s_mapBatteryType.end() ? iterType->second : GamepadBatteryType::Unknown;
-            info._level          = iterLevel != s_mapBatteryLevel.end() ? iterLevel->second : GamepadBatteryLevel::Empty;
+            const auto iterType  = s_batteryTypeMap.find( batteryInfo.BatteryType );
+            const auto iterLevel = s_batteryLevelMap.find( batteryInfo.BatteryLevel );
+            info._type           = iterType != s_batteryTypeMap.end() ? iterType->second : GamepadBatteryType::Unknown;
+            info._level          = iterLevel != s_batteryLevelMap.end() ? iterLevel->second : GamepadBatteryLevel::Empty;
         }
         return info;
     }

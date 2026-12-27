@@ -50,8 +50,8 @@ namespace
                 name.appendFormat( "Crate%#", static_cast<int64>( x ) );
                 StringBuilder<constant::buffer::kMax32> position;
                 position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
-                doc._listStreamingCell.push_back( std::move( cell ) );
+                cell._gameObjectNodes.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+                doc._streamingCells.push_back( std::move( cell ) );
             }
             return doc;
         }
@@ -79,17 +79,17 @@ SW_TEST_CASE( SceneStreamingSourcesTest, LoadedCellsAreUnionOfSourceRadii )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
     // A: 셀 0 가운데, 반경 0 → 셀 0. B: 셀 4 가운데, 반경 12 → 셀 3 · 4 · 5(셀 2 는 15 m 떨어졌다).
-    const StreamingSource arrSource[] = {
+    const StreamingSource sources[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f },  0.0f, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 5.0f }, 12.0f, Priority::Normal}
     };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 3 ) | ( 1u << 4 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
 
     // B 만 남으면 A 의 셀 0 만 내린다.
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &sources[1], 1 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 3 ) | ( 1u << 4 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
 }
@@ -107,14 +107,14 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &valid, 1 ) ) );
 
-    const float32 arrBadRadius[] = { std::numeric_limits<float32>::quiet_NaN(), -1.0f, std::numeric_limits<float32>::infinity() };
-    for ( const float32 badRadius : arrBadRadius )
+    const float32 badRadii[] = { std::numeric_limits<float32>::quiet_NaN(), -1.0f, std::numeric_limits<float32>::infinity() };
+    for ( const float32 badRadius : badRadii )
     {
-        const StreamingSource arrSource[] = {
+        const StreamingSource sources[] = {
             StreamingSource{float3{ 45.0f, 0.0f, 5.0f },     12.0f, Priority::Normal},
             StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, badRadius, Priority::Normal}
         };
-        SW_EXPECT_FALSE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+        SW_EXPECT_FALSE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
     }
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u << 0, Internal::collectLoadedMask( streaming ) );
@@ -131,11 +131,11 @@ SW_TEST_CASE( SceneStreamingSourcesTest, UrgentSourceCellsBuildFirst )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
     // 셀 0 은 Low 원점 바로 위(거리 0), 셀 5 는 Highest 원점 바로 위(거리 0) — 같은 거리면 셀 순서로 0 이 먼저였다.
-    const StreamingSource arrSource[] = {
+    const StreamingSource sources[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u << 5, Internal::collectLoadedMask( streaming ) );
     streaming.update( GameSeconds{ 0.0f } );
@@ -216,9 +216,9 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     const float3 good{ 5.0f, 0.0f, 5.0f };
     SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( &good, 1 ) ) );
 
-    const float3 arrListNaN[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
+    const float3 nanPositions[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
     const float3 infinitePoint{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() };
-    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( arrListNaN, 2 ) ) );
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( nanPositions, 2 ) ) );
     SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( &infinitePoint, 1 ) ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
@@ -236,34 +236,34 @@ SW_TEST_CASE( SceneStreamingSourcesTest, FrameViewsListScreenRectCameras )
     Scene scene{ "Views" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     GameObjectManager& manager      = *scene.getObjectManager();
-    const utf8*        arrName[4]   = { "Primary", "RectLow", "RectHigh", "OwnMainView" };
-    CameraComponent*   arrCamera[4] = {};
+    const utf8*        names[4]   = { "Primary", "RectLow", "RectHigh", "OwnMainView" };
+    CameraComponent*   cameras[4] = {};
     for ( uint32 index = 0; index < 4; ++index )
     {
-        GameObject* pObject = manager.createGameObject( hashed_string( arrName[index] ) );
+        GameObject* pObject = manager.createGameObject( hashed_string( names[index] ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        arrCamera[index] = pObject->addComponent<CameraComponent>();
-        SW_REQUIRE_NOT_NULL( arrCamera[index] );
+        cameras[index] = pObject->addComponent<CameraComponent>();
+        SW_REQUIRE_NOT_NULL( cameras[index] );
     }
     manager.mergePendingAdds();
     CameraRenderOutput screenRect{};
     screenRect._target = CameraOutputTarget::ScreenRect;
-    arrCamera[1]->setRenderOutput( screenRect );
-    arrCamera[1]->setPriority( 1 );
-    arrCamera[2]->setRenderOutput( screenRect );
-    arrCamera[2]->setPriority( 5 );
+    cameras[1]->setRenderOutput( screenRect );
+    cameras[1]->setPriority( 1 );
+    cameras[2]->setRenderOutput( screenRect );
+    cameras[2]->setPriority( 5 );
 
-    manager.collectFrameViews( arrCamera[0] );
-    SW_REQUIRE_EQUAL( 3u, manager.getFrameViewCount() ); // arrCamera[3] 은 주 시점 출력이라 빠진다
-    SW_EXPECT_TRUE( manager.getFrameView( 0 ) == arrCamera[0] );
-    SW_EXPECT_TRUE( manager.getFrameView( 1 ) == arrCamera[2] );
-    SW_EXPECT_TRUE( manager.getFrameView( 2 ) == arrCamera[1] );
+    manager.collectFrameViews( cameras[0] );
+    SW_REQUIRE_EQUAL( 3u, manager.getFrameViewCount() ); // cameras[3] 은 주 시점 출력이라 빠진다
+    SW_EXPECT_TRUE( manager.getFrameView( 0 ) == cameras[0] );
+    SW_EXPECT_TRUE( manager.getFrameView( 1 ) == cameras[2] );
+    SW_EXPECT_TRUE( manager.getFrameView( 2 ) == cameras[1] );
     manager.collectFrameViews( nullptr );
     SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
 
     SceneStreamingSubsystem& streaming  = manager.getSubsystem<SceneStreamingSubsystem>();
-    const float3             arrListView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
-    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( arrListView, 2 ) ) );
+    const float3             viewPositions[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
+    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( viewPositions, 2 ) ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 35.0f, streaming.getActiveSources()[1]._position._x );
 }
@@ -284,9 +284,9 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Bridge", "5,0,5" ) );
+    cell._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Bridge", "5,0,5" ) );
     cell._contentBounds = StreamingCellBounds{ 2.0f, 4.0f, 45.0f, 6.0f }; // 피벗 셀 (0,0) 에서 X 45 까지 뻗은 다리
-    doc._listStreamingCell.push_back( std::move( cell ) );
+    doc._streamingCells.push_back( std::move( cell ) );
 
     Scene scene{ "LargeBody" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
@@ -315,21 +315,21 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
 /** @brief [SceneStreamingSourcesTest] 셀 하나의 사각형은 셀 하나만 덮는다 — 위 끝이 이웃 셀 경계에 닿아도 이웃을 세지 않고, 나눗셈 반올림이 다른 셀 크기 · 음수 셀에서도 같다 */
 SW_TEST_CASE( SceneStreamingSourcesTest, CellBoundsCoverOnlyThatCell )
 {
-    const float32 arrCellSize[] = { 10.0f, 0.1f, 3.3f };
-    for ( const float32 cellSize : arrCellSize )
+    const float32 cellSizes[] = { 10.0f, 0.1f, 3.3f };
+    for ( const float32 cellSize : cellSizes )
     {
         StreamingCellGridDef def{};
         def._cellSize = cellSize;
         StreamingCellGrid grid;
         SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( def, grid ) );
-        vector<StreamingCellCoord> listCovered;
+        vector<StreamingCellCoord> coveredList;
         for ( int32 index = -9; index <= 9; ++index )
         {
             const StreamingCellCoord cell{ index, -index };
             SW_EXPECT_EQUAL( int64{ 1 }, grid.countCoveredCells( grid.computeCellBounds( cell ) ) );
-            grid.collectCoveredCells( grid.computeCellBounds( cell ), listCovered );
-            SW_REQUIRE_EQUAL( size_t{ 1 }, listCovered.size() );
-            SW_EXPECT_TRUE( listCovered[0] == cell );
+            grid.collectCoveredCells( grid.computeCellBounds( cell ), coveredList );
+            SW_REQUIRE_EQUAL( size_t{ 1 }, coveredList.size() );
+            SW_EXPECT_TRUE( coveredList[0] == cell );
         }
     }
     // 이웃 셀 안까지 넘어가면 그 이웃도 덮는다.
@@ -345,7 +345,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellOnUndeclaredLayerIsRefused )
 {
     SW_EXPECT_LOG( "SceneStreaming.CellLayerNotDeclared" );
     SceneDocument doc = Internal::makeDocument( Internal::kWholeBudgetMicroseconds );
-    doc._listStreamingCell[1]._listDataLayer.push_back( "Wintr" );
+    doc._streamingCells[1]._dataLayerList.push_back( "Wintr" );
     Scene scene{ "UndeclaredCellLayer" };
     SW_EXPECT_FALSE( scene.instantiate( doc ) );
     SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getCellCount() );

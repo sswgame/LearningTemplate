@@ -26,7 +26,7 @@ namespace sw::editor
     void EditorAssetSubsystem::resetToFreshEditor()
     {
         _explorerRecord = EditorExplorerRecord{};
-        _mapScratchSnapshot.clear();
+        _scratchSnapshotMap.clear();
         _lastTempAssetPath = AbsolutePath{};
         _saveFileLock.release();
         _previewMaterial.release();

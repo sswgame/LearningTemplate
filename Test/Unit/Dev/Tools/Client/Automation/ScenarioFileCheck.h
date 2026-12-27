@@ -32,15 +32,15 @@ namespace sw::test
         {
             StringBuilder<constant::buffer::kMax64> automationID;
             automationID.appendFormat( "dev/%#/automation", domain );
-            vector<AbsolutePath> listDiskFolder;
-            SW_EXPECT_TRUE( FileUtil::collectFolders( AssetPaths::joinContentPath( contentRoot, automationID.view() ), listDiskFolder, ScanDepth::TopOnly ) );
-            vector<string> listFolder;
-            for ( const AbsolutePath& diskFolder : listDiskFolder )
+            vector<AbsolutePath> diskFolders;
+            SW_EXPECT_TRUE( FileUtil::collectFolders( AssetPaths::joinContentPath( contentRoot, automationID.view() ), diskFolders, ScanDepth::TopOnly ) );
+            vector<string> folders;
+            for ( const AbsolutePath& diskFolder : diskFolders )
             {
                 const string folderID = AssetPaths::toContentAssetID( contentRoot, diskFolder.str() );
-                listFolder.push_back( subFolder.empty() ? folderID : PathUtil::joinPath( folderID, subFolder ) );
+                folders.push_back( subFolder.empty() ? folderID : PathUtil::joinPath( folderID, subFolder ) );
             }
-            return listFolder;
+            return folders;
         }
 
         /** @brief 통과면 빈 글, 아니면 `<앞머리>: <오류>` 입니다 — 실패 글에 어느 파일 · 단계인지 쓴다. */
@@ -62,7 +62,7 @@ namespace sw::test
         /** @brief @p scenario 의 `needsModule` 이 모두 켜졌으면 true 입니다 — 실행기(`AutomationRunner::skipIfThisBuildCannotRun`)와 같은 판정이다. 호스트가 없으면(nullptr) 꺼짐으로 본다. */
         static bool isEveryRequiredModuleActive( const AutomationScenario& scenario, const ModuleLoaderSubsystem* pModuleLoader )
         {
-            for ( const string& moduleName : scenario.getTestParams()._listRequiredModule )
+            for ( const string& moduleName : scenario.getTestParams()._requiredModuleList )
             {
                 if ( pModuleLoader == nullptr || pModuleLoader->isModuleActive( moduleName ) == false )
                     return false;
@@ -92,10 +92,10 @@ namespace sw::test
          */
         static bool validateFolder( string_view folder, const ModuleLoaderSubsystem* pModuleLoader )
         {
-            vector<AssetID> listScenario;
-            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", listScenario ) != AssetFolderListing::Listed )
+            vector<AssetID> scenarios;
+            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != AssetFolderListing::Listed )
                 return false;
-            for ( const AssetID& scenarioID : listScenario )
+            for ( const AssetID& scenarioID : scenarios )
             {
                 const string path( scenarioID.view() );
                 string       text;
@@ -144,7 +144,7 @@ namespace sw::test
                     SW_EXPECT_EQUAL( string(), makeFailureText( pRegistration->_schema.validate( step ), location.view() ) );
                 }
             }
-            return listScenario.empty() == false;
+            return scenarios.empty() == false;
         }
     };
 

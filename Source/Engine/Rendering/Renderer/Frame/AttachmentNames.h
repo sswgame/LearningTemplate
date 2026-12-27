@@ -60,16 +60,16 @@ namespace sw
             return s_names;
         }
 
-        EnumArray<EngineConstant, hashed_string> _arrConstant{ makeConstantNames() };
+        EnumArray<EngineConstant, hashed_string> _constants{ makeConstantNames() };
 
         /** @brief PassCB 필드의 셰이더 이름입니다. */
-        const hashed_string& get( EngineConstant constant ) const { return _arrConstant[constant]; }
+        const hashed_string& get( EngineConstant constant ) const { return _constants[constant]; }
         /** @brief 번호가 붙은 필드 묶음(캐스케이드 · 그레이딩)에서 @p first 부터 @p offset 번째 필드의 이름입니다. 묶음 크기는 부르는 쪽이 `EngineConstantInfo::getRunLength` 로 맞춘다. */
         const hashed_string& get( EngineConstant first, uint32 offset ) const
         {
             const uint32 index = static_cast<uint32>( first ) + offset;
             SW_ASSERT( index < kEnumCount<EngineConstant> );
-            return _arrConstant[static_cast<EngineConstant>( index )];
+            return _constants[static_cast<EngineConstant>( index )];
         }
         /**
          * @brief 이름 @p name 의 열거자입니다. 엔진 상수 칸이 아니면(패스 값 · 확장 상수) 없음입니다.
@@ -78,10 +78,10 @@ namespace sw
          */
         optional<EngineConstant> find( const hashed_string& name ) const
         {
-            for ( size_t slot = name.getIndex() & ( kSlotCount - 1u ); _arrSlot[slot] != 0; slot = ( slot + 1u ) & ( kSlotCount - 1u ) )
+            for ( size_t slot = name.getIndex() & ( kSlotCount - 1u ); _slots[slot] != 0; slot = ( slot + 1u ) & ( kSlotCount - 1u ) )
             {
-                const EngineConstant constant = static_cast<EngineConstant>( _arrSlot[slot] - 1u );
-                if ( _arrConstant[constant] == name )
+                const EngineConstant constant = static_cast<EngineConstant>( _slots[slot] - 1u );
+                if ( _constants[constant] == name )
                     return constant;
             }
             return nullopt;
@@ -94,30 +94,30 @@ namespace sw
 
         static EnumArray<EngineConstant, hashed_string> makeConstantNames()
         {
-            EnumArray<EngineConstant, hashed_string> arrName{};
+            EnumArray<EngineConstant, hashed_string> names{};
             for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
             {
-                arrName[constant] = hashed_string( shaderslot::kEngineConstants[constant]._pName );
+                names[constant] = hashed_string( shaderslot::kEngineConstants[constant]._pName );
             }
-            return arrName;
+            return names;
         }
         /** @brief 이름 번호(`hashed_string::getIndex`) → 열거자 + 1 의 열린 주소 표를 짓습니다(0 = 빈 칸). */
-        static array<uint16, kSlotCount> makeSlots( const EnumArray<EngineConstant, hashed_string>& arrConstant )
+        static array<uint16, kSlotCount> makeSlots( const EnumArray<EngineConstant, hashed_string>& constants )
         {
-            array<uint16, kSlotCount> arrSlot{};
+            array<uint16, kSlotCount> slots{};
             for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
             {
-                size_t slot = arrConstant[constant].getIndex() & ( kSlotCount - 1u );
-                while ( arrSlot[slot] != 0 )
+                size_t slot = constants[constant].getIndex() & ( kSlotCount - 1u );
+                while ( slots[slot] != 0 )
                 {
                     slot = ( slot + 1u ) & ( kSlotCount - 1u );
                 }
-                arrSlot[slot] = static_cast<uint16>( static_cast<uint32>( constant ) + 1u );
+                slots[slot] = static_cast<uint16>( static_cast<uint32>( constant ) + 1u );
             }
-            return arrSlot;
+            return slots;
         }
 
     private:
-        array<uint16, kSlotCount> _arrSlot{ makeSlots( _arrConstant ) }; ///< `find` 의 표 — `_arrConstant` 뒤에 선언해 그 뒤에 짓는다
+        array<uint16, kSlotCount> _slots{ makeSlots( _constants ) }; ///< `find` 의 표 — `_constants` 뒤에 선언해 그 뒤에 짓는다
     };
 } // namespace sw

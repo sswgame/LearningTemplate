@@ -45,34 +45,34 @@ namespace sw
             }
 
             /** @brief `cheat.give <itemID> [count]` — 플레이어 가방에 아이템을 넣습니다(슬롯 · 무게가 모자라면 일부만). */
-            static DevCommandResult runGive( const vector<string>& listArgument )
+            static DevCommandResult runGive( const vector<string>& arguments )
             {
                 int32      count                  = 1;
-                const bool bInvalidCountArguments = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, count ) == false;
+                const bool bInvalidCountArguments = arguments.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, MathUtil::kMaxInt32, count ) == false;
                 if ( bInvalidCountArguments )
                     return DevCommandFailure::invalidArguments();
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
                 if ( bag.has_value() == false )
                     return DevCommandFailure::make( bag.error() );
-                const int32 addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
-                return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
+                const int32 addedCount = ( *bag )->requireInventory().addItem( hashed_string( arguments[0] ), count );
+                return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, arguments[0] );
             }
 
             /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 지갑의 통화(`WalletComponent::getCurrency`)입니다. */
-            static DevCommandResult runMoney( const vector<string>& listArgument )
+            static DevCommandResult runMoney( const vector<string>& arguments )
             {
                 int64      amount                  = 0;
-                const bool bInvalidAmountArguments = DevCommandRegistrySubsystem::readInt64Argument( listArgument[0], 1, MathUtil::kMaxInt64, amount ) == false;
+                const bool bInvalidAmountArguments = DevCommandRegistrySubsystem::readInt64Argument( arguments[0], 1, MathUtil::kMaxInt64, amount ) == false;
                 if ( bInvalidAmountArguments )
                     return DevCommandFailure::invalidArguments();
                 const expected<WalletComponent*, DevCommandFailure> walletComponent = findInActiveScene<WalletComponent>();
                 if ( walletComponent.has_value() == false )
                     return DevCommandFailure::make( walletComponent.error() );
-                const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : ( *walletComponent )->getCurrency();
+                const hashed_string currency = arguments.size() == 2 ? hashed_string( arguments[1] ) : ( *walletComponent )->getCurrency();
                 Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );
-                if ( listArgument.size() == 2 )
-                    return DevCommandReply::okFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
+                if ( arguments.size() == 2 )
+                    return DevCommandReply::okFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), arguments[1] );
                 return DevCommandReply::okFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
             }
 
@@ -80,19 +80,19 @@ namespace sw
              * @brief `cheat.playerflag <object> <flag> <value>` — 이름 붙은 오브젝트의 플레이어 상태(`PlayerStateComponent`)에 진행 플래그를 정합니다. 선언되지 않은 플래그면 실패입니다.
              * @details 플레이어 상태는 조종자마다 하나라 씬에 여럿일 수 있다. 그래서 오브젝트를 이름으로 받는다(`findOpen` 으로 하나를 고르지 않는다).
              */
-            static DevCommandResult runPlayerFlag( const vector<string>& listArgument )
+            static DevCommandResult runPlayerFlag( const vector<string>& arguments )
             {
                 int32 value = 0;
-                if ( StringUtil::parseInt( listArgument[2], value ) == false )
+                if ( StringUtil::parseInt( arguments[2], value ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<PlayerStateComponent*> state = AutomationTarget::findComponentInActiveScene<PlayerStateComponent>( listArgument[0] );
+                const expected<PlayerStateComponent*> state = AutomationTarget::findComponentInActiveScene<PlayerStateComponent>( arguments[0] );
                 if ( state.has_value() == false )
                     return DevCommandFailure::make( state.error() );
-                const optional<FlagName> flag = FlagRegistry::find( listArgument[1] );
+                const optional<FlagName> flag = FlagRegistry::find( arguments[1] );
                 if ( flag.has_value() == false )
-                    return DevCommandFailure::makeFormat( "cheat.playerflag: flag '%#' is not declared in a flags table", listArgument[1] );
+                    return DevCommandFailure::makeFormat( "cheat.playerflag: flag '%#' is not declared in a flags table", arguments[1] );
                 ( *state )->getProgressFlags().setFlag( *flag, value );
-                return DevCommandReply::okFormat( "cheat.playerflag %# = %#", listArgument[1], value );
+                return DevCommandReply::okFormat( "cheat.playerflag %# = %#", arguments[1], value );
             }
         };
     } // namespace

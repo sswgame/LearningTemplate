@@ -52,24 +52,24 @@ namespace sw
             pShown = pCursor != nullptr ? pCursor : field.findUnit( 0 );
         const SRPGCatalog* const pCatalog    = director.findCatalog();
         int32                    branchCount = 0;
-        string                   arrLine[kMaxDevelopBranch + 1];
+        string                   lines[kMaxDevelopBranch + 1];
         if ( pShown != nullptr && pCatalog != nullptr )
         {
             const int32 unitLevel = pShown->_unitLevel.getLevel();
-            arrLine[0]            = SW_LOCALIZED_MESSAGE( "SRPG", "DevelopUnit" ).addKey( "name", pShown->_pDef->_name ).addInteger( "level", unitLevel ).str();
-            for ( const SRPGUpgradePath& path : pShown->_pDef->_listDevelop )
+            lines[0]              = SW_LOCALIZED_MESSAGE( "SRPG", "DevelopUnit" ).addKey( "name", pShown->_pDef->_name ).addInteger( "level", unitLevel ).str();
+            for ( const SRPGUpgradePath& path : pShown->_pDef->_develops )
             {
                 const SRPGUnitDef* const pTarget = pCatalog->findUnit( path._unitID );
                 if ( pTarget == nullptr || branchCount >= kMaxDevelopBranch )
                     continue;
                 ++branchCount;
                 LocalizedMessage branch = unitLevel >= path._requiredLevel ? SW_LOCALIZED_MESSAGE( "SRPG", "DevelopReady" ) : SW_LOCALIZED_MESSAGE( "SRPG", "DevelopLocked" );
-                arrLine[branchCount]    = branch.addKey( "name", pTarget->_name ).addInteger( "level", path._requiredLevel ).str();
+                lines[branchCount]      = branch.addKey( "name", pTarget->_name ).addInteger( "level", path._requiredLevel ).str();
             }
         }
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree1, string_view{ arrLine[0] } );
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree2, string_view{ arrLine[1] } );
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree3, string_view{ arrLine[2] } );
+        (void)SW_SET_VIEW_MODEL_FIELD( _developTree1, string_view{ lines[0] } );
+        (void)SW_SET_VIEW_MODEL_FIELD( _developTree2, string_view{ lines[1] } );
+        (void)SW_SET_VIEW_MODEL_FIELD( _developTree3, string_view{ lines[2] } );
 
         const string draw = SW_LOCALIZED_MESSAGE( "SRPG", "Draw" )
                                 .addInteger( "cost", field.getSettings()._drawCost )

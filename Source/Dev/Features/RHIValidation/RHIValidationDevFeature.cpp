@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief `rhi.validation` — 검사 칸의 지은 겹 수와 붙은 기능이 쥔 토큰 수를 답합니다(리로드 뒤에도 붙어 있는지 시나리오가 부른다). */
-            static DevCommandResult runValidation( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runValidation( const vector<string>& /*arguments*/ )
             {
                 const DevFeatureRegistrySubsystem* const pRegistry = engine::findSubsystem<DevFeatureRegistrySubsystem>();
                 RHI* const                               pRHI      = findCurrentRHI();

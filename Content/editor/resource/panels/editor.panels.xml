@@ -1,7 +1,7 @@
 <!-- 패널 · 팝업 창의 보이는 이름과 아이콘(EditorPanelTitles.h) — _title 은 코드의 getPanelTitle(창 ID · 도킹 · 테스트가 찾는 이름), _label 은 탭에 보일 영어 원문(현지화 키),
      _icon 은 아이콘 표(editor/fonts/sw_editor_icons.glyphs.xml)의 이름이다. 탭 · Panel 메뉴 · 패널의 빈 상태 그림이 이 한 줄에서 온다. -->
 <EditorPanelTitleTable>
-	<_listPanel>
+	<_panels>
 		<EditorPanelTitles _title="Ability Catalog" _label="Ability Catalog" _icon="Ability" />
 		<EditorPanelTitles _title="Ability Debugger" _label="Ability Debugger" _icon="Bug" />
 		<EditorPanelTitles _title="Animation Graph" _label="Animation Graph" _icon="AnimationGraph" />
@@ -89,5 +89,5 @@
 		<EditorPanelTitles _title="User Settings" _label="User Settings" _icon="User" />
 		<EditorPanelTitles _title="VFX Preview" _label="VFX Preview" _icon="Ability" />
 		<EditorPanelTitles _title="Volumetric Fog" _label="Volumetric Fog" _icon="Fog" />
-	</_listPanel>
+	</_panels>
 </EditorPanelTitleTable>

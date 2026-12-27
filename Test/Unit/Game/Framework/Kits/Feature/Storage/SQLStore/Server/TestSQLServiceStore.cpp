@@ -114,7 +114,7 @@ namespace
         FakeStoreFixture()
         {
             const AbsolutePath folder = _domain.makeDiskFolder( "sql" );
-            SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration name=\"0000_fake\" compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kFileNames ), "<SQLMigrationList><Migration name=\"0000_fake\" compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
             SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
             _driver.addRows( test::FakeSQLDriver::kNextCommitVersion, { vector<SQLValue>{ SQLValue::makeInt64( 77 ) } }, 1 );
             SQLConnectionPoolDesc settings;
@@ -153,152 +153,152 @@ namespace
      */
     struct ServiceStoreParity
     {
-        static void addLine( vector<string>& inoutListLine, string_view step, ServiceStoreResult result, int32 detail = 0 )
+        static void addLine( vector<string>& inoutLines, string_view step, ServiceStoreResult result, int32 detail = 0 )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%#: %# %#", step, static_cast<int32>( result ), detail );
-            inoutListLine.push_back( string( textBuilder.view() ) );
+            inoutLines.push_back( string( textBuilder.view() ) );
         }
 
         /** @brief 커밋하고 결과와 어긋난 쓰기 번호를 적습니다. 커밋 정보는 @p outInfo 에 남습니다. */
-        static void recordCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, const ServiceTransaction& transaction, ServiceCommitResult& outInfo )
+        static void recordCommit( vector<string>& inoutLines, IServiceStoreConnection& connection, string_view step, const ServiceTransaction& transaction, ServiceCommitResult& outInfo )
         {
             outInfo                         = ServiceCommitResult{};
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( connection, transaction, &outInfo );
-            addLine( inoutListLine, step, result, outInfo._conflictIndex );
+            addLine( inoutLines, step, result, outInfo._conflictIndex );
         }
 
         /** @brief 읽고 결과와 바이트 수를 적습니다. 레코드는 @p outRecord 에 남습니다. */
-        static void recordRead( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, const hashed_string& table, string_view key, ServiceRecord& outRecord )
+        static void recordRead( vector<string>& inoutLines, IServiceStoreConnection& connection, string_view step, const hashed_string& table, string_view key, ServiceRecord& outRecord )
         {
             const ServiceStoreResult result = connection.readRecord( table, key, outRecord );
-            addLine( inoutListLine, step, result, static_cast<int32>( ServiceStoreTestAccess::getBytes( outRecord ).size() ) );
+            addLine( inoutLines, step, result, static_cast<int32>( ServiceStoreTestAccess::getBytes( outRecord ).size() ) );
         }
 
         static vector<string> runScenario( IServiceStoreConnection& connection )
         {
-            vector<string>        listLine;
+            vector<string>        lines;
             ServiceRecord         record;
             ServiceCommitResult info;
 
-            recordRead( listLine, connection, "read missing", kTable, "a", record );
-            listLine.push_back( record._version == ServiceRecord::kAbsentVersion ? "absent version" : "some version" );
+            recordRead( lines, connection, "read missing", kTable, "a", record );
+            lines.push_back( record._version == ServiceRecord::kAbsentVersion ? "absent version" : "some version" );
 
             ServiceTransaction create;
             ServiceStoreTestAccess::putBytes( create, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ), ServiceRecord::kAbsentVersion );
-            recordCommit( listLine, connection, "create", create, info );
+            recordCommit( lines, connection, "create", create, info );
             const uint64 firstVersion = info._commitVersion;
-            listLine.push_back( firstVersion > 0 ? "version given" : "no version" );
-            recordCommit( listLine, connection, "create again", create, info );
+            lines.push_back( firstVersion > 0 ? "version given" : "no version" );
+            recordCommit( lines, connection, "create again", create, info );
 
-            recordRead( listLine, connection, "read", kTable, "a", record );
-            listLine.push_back( record._version == firstVersion ? "read the commit version" : "read another version" );
-            listLine.push_back( string( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
+            recordRead( lines, connection, "read", kTable, "a", record );
+            lines.push_back( record._version == firstVersion ? "read the commit version" : "read another version" );
+            lines.push_back( string( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
 
             ServiceTransaction update;
             ServiceStoreTestAccess::putBytes( update, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "2" ), firstVersion );
-            recordCommit( listLine, connection, "update", update, info );
+            recordCommit( lines, connection, "update", update, info );
             const uint64 secondVersion = info._commitVersion;
-            listLine.push_back( secondVersion > firstVersion ? "version rose" : "version did not rise" );
-            recordCommit( listLine, connection, "stale update", update, info );
+            lines.push_back( secondVersion > firstVersion ? "version rose" : "version did not rise" );
+            recordCommit( lines, connection, "stale update", update, info );
 
             ServiceTransaction mixed;
             ServiceStoreTestAccess::putBytes( mixed, kTable, "fresh", SQLServiceStoreTestUtil::makeBytes( "x" ) );
             ServiceStoreTestAccess::putBytes( mixed, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "3" ), firstVersion );
-            recordCommit( listLine, connection, "mixed", mixed, info );
-            recordRead( listLine, connection, "mixed left nothing", kTable, "fresh", record );
+            recordCommit( lines, connection, "mixed", mixed, info );
+            recordRead( lines, connection, "mixed left nothing", kTable, "fresh", record );
 
             ServiceTransaction require;
             require.requireVersion( kTable, "a", secondVersion );
             ServiceStoreTestAccess::putBytes( require, kTable, "b", SQLServiceStoreTestUtil::makeBytes( "b" ) );
-            recordCommit( listLine, connection, "require", require, info );
+            recordCommit( lines, connection, "require", require, info );
             ServiceTransaction staleRequire;
             staleRequire.requireVersion( kTable, "a", firstVersion );
-            recordCommit( listLine, connection, "stale require", staleRequire, info );
+            recordCommit( lines, connection, "stale require", staleRequire, info );
             ServiceTransaction requireAbsent;
             requireAbsent.requireVersion( kTable, "nothing", ServiceRecord::kAbsentVersion );
-            recordCommit( listLine, connection, "require absent", requireAbsent, info );
+            recordCommit( lines, connection, "require absent", requireAbsent, info );
 
             ServiceTransaction staleErase;
             staleErase.erase( kTable, "b", firstVersion );
-            recordCommit( listLine, connection, "stale erase", staleErase, info );
+            recordCommit( lines, connection, "stale erase", staleErase, info );
             ServiceTransaction eraseAbsentButThere;
             eraseAbsentButThere.erase( kTable, "b", ServiceRecord::kAbsentVersion );
-            recordCommit( listLine, connection, "erase expecting absent", eraseAbsentButThere, info );
+            recordCommit( lines, connection, "erase expecting absent", eraseAbsentButThere, info );
             ServiceTransaction eraseMissing;
             eraseMissing.erase( kTable, "nothing" );
-            recordCommit( listLine, connection, "erase missing", eraseMissing, info );
+            recordCommit( lines, connection, "erase missing", eraseMissing, info );
             ServiceTransaction erase;
             erase.erase( kTable, "b" );
-            recordCommit( listLine, connection, "erase", erase, info );
-            recordRead( listLine, connection, "erased", kTable, "b", record );
+            recordCommit( lines, connection, "erase", erase, info );
+            recordRead( lines, connection, "erased", kTable, "b", record );
 
             // 지웠다 다시 만들어도 옛 버전을 받지 않는다(ABA 없음).
             ServiceTransaction recreate;
             ServiceStoreTestAccess::putBytes( recreate, kTable, "b", SQLServiceStoreTestUtil::makeBytes( "again" ), ServiceRecord::kAbsentVersion );
-            recordCommit( listLine, connection, "recreate", recreate, info );
-            listLine.push_back( info._commitVersion > secondVersion ? "new version" : "old version" );
+            recordCommit( lines, connection, "recreate", recreate, info );
+            lines.push_back( info._commitVersion > secondVersion ? "new version" : "old version" );
 
             ServiceTransaction empty;
             ServiceStoreTestAccess::putBytes( empty, kTable, "emptybytes", vector<uint8>{} );
-            recordCommit( listLine, connection, "empty bytes", empty, info );
-            recordRead( listLine, connection, "read empty bytes", kTable, "emptybytes", record );
+            recordCommit( lines, connection, "empty bytes", empty, info );
+            recordRead( lines, connection, "read empty bytes", kTable, "emptybytes", record );
 
             for ( const utf8* pKey : { "k/1", "k/2", "k/3", "l/1", "k0" } )
             {
                 ServiceTransaction seed;
                 ServiceStoreTestAccess::putBytes( seed, kTable, pKey, SQLServiceStoreTestUtil::makeBytes( pKey ) );
-                recordCommit( listLine, connection, pKey, seed, info );
+                recordCommit( lines, connection, pKey, seed, info );
             }
-            recordList( listLine, connection, "first page", "k/", "", 2, SortOrder::Ascending );
-            recordList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
-            recordList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
-            recordList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
+            recordList( lines, connection, "first page", "k/", "", 2, SortOrder::Ascending );
+            recordList( lines, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
+            recordList( lines, connection, "last two", "k/", "", 2, SortOrder::Descending );
+            recordList( lines, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
             // 커서가 접두어 범위 밖이어도 읽기는 접두어를 떠나지 않는다(클라이언트가 보낸 커서가 다른 계정 · 채널의 행을 읽는 길이었다). "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
-            recordList( listLine, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
-            recordList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
-            recordList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
-            recordList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
+            recordList( lines, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
+            recordList( lines, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
+            recordList( lines, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
+            recordList( lines, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
             // 오름차순도 같다 — 커서가 접두어 범위 아래면 커서가 없는 것과 같고(예전 메모리는 빈 결과였다), 범위 위면 빈 결과다. "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
-            recordList( listLine, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
-            recordList( listLine, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
-            recordList( listLine, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
+            recordList( lines, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
+            recordList( lines, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
+            recordList( lines, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
             // 개수 · 키 길이 상한은 읽기 입구에서 거절한다(자르지 않는다)
-            recordList( listLine, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
-            recordList( listLine, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
-            recordList( listLine, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
-            recordList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
+            recordList( lines, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
+            recordList( lines, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
+            recordList( lines, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
+            recordList( lines, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
 
             // 키 규칙은 DB 에 닿기 전에 거른다.
-            recordRead( listLine, connection, "bad key read", kTable, "Bad Key'; DROP TABLE sw_record; --", record );
-            recordRead( listLine, connection, "empty table read", hashed_string{}, "a", record );
+            recordRead( lines, connection, "bad key read", kTable, "Bad Key'; DROP TABLE sw_record; --", record );
+            recordRead( lines, connection, "empty table read", hashed_string{}, "a", record );
             ServiceTransaction badKey;
             ServiceStoreTestAccess::putBytes( badKey, kTable, "Bad Key'; DROP TABLE sw_record; --", SQLServiceStoreTestUtil::makeBytes( "x" ) );
-            recordCommit( listLine, connection, "bad key commit", badKey, info );
+            recordCommit( lines, connection, "bad key commit", badKey, info );
             ServiceTransaction twice;
             ServiceStoreTestAccess::putBytes( twice, kTable, "dup", SQLServiceStoreTestUtil::makeBytes( "1" ) );
             ServiceStoreTestAccess::putBytes( twice, kTable, "dup", SQLServiceStoreTestUtil::makeBytes( "2" ) );
-            recordCommit( listLine, connection, "same key twice", twice, info );
-            recordCommit( listLine, connection, "empty transaction", ServiceTransaction{}, info );
-            vector<ServiceRecord> listRecord;
-            addLine( listLine, "list zero", ServiceRecordReader::readPage( connection, kTable, "", "", 0, SortOrder::Ascending, listRecord )._result );
-            return listLine;
+            recordCommit( lines, connection, "same key twice", twice, info );
+            recordCommit( lines, connection, "empty transaction", ServiceTransaction{}, info );
+            vector<ServiceRecord> records;
+            addLine( lines, "list zero", ServiceRecordReader::readPage( connection, kTable, "", "", 0, SortOrder::Ascending, records )._result );
+            return lines;
         }
 
     private:
-        static void recordList( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, SortOrder order,
+        static void recordList( vector<string>& inoutLines, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, SortOrder order,
                               const hashed_string& table = kTable )
         {
-            vector<ServiceRecord>                    listRecord;
-            const ServiceStoreResult                 result = ServiceRecordReader::readPage( connection, table, prefix, cursor, maxCount, order, listRecord )._result;
+            vector<ServiceRecord>                    records;
+            const ServiceStoreResult                 result = ServiceRecordReader::readPage( connection, table, prefix, cursor, maxCount, order, records )._result;
             StringBuilder<constant::buffer::kMax256> lineBuilder;
             lineBuilder.appendFormat( "%#: %#", step, static_cast<int32>( result ) );
-            for ( const ServiceRecord& record : listRecord )
+            for ( const ServiceRecord& record : records )
             {
                 lineBuilder.appendFormat( " %#=", record._key );
                 lineBuilder.append( string_view( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
             }
-            inoutListLine.push_back( string( lineBuilder.view() ) );
+            inoutLines.push_back( string( lineBuilder.view() ) );
         }
     };
 } // namespace
@@ -312,19 +312,19 @@ SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Durat
     SW_EXPECT_LOG( "ServiceRecordReader.QueryOutOfLimit" ); // 시나리오의 "over cap" · "long cursor" 가 읽기 입구에서 거절되며 한 번 남긴다
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };
-    vector<string>        listMemoryLine;
+    vector<string>        memoryLines;
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
-    { listMemoryLine = ServiceStoreParity::runScenario( connection ); } ) );
+    { memoryLines = ServiceStoreParity::runScenario( connection ); } ) );
 
     SQLiteStoreFixture fixture;
-    vector<string>     listSQLLine;
+    vector<string>     sqlLines;
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
-    { listSQLLine = ServiceStoreParity::runScenario( connection ); } ) );
+    { sqlLines = ServiceStoreParity::runScenario( connection ); } ) );
 
-    SW_REQUIRE_EQUAL( listMemoryLine.size(), listSQLLine.size() );
-    for ( size_t index = 0; index < listMemoryLine.size(); ++index )
+    SW_REQUIRE_EQUAL( memoryLines.size(), sqlLines.size() );
+    for ( size_t index = 0; index < memoryLines.size(); ++index )
     {
-        SW_EXPECT_EQUAL( listMemoryLine[index], listSQLLine[index] );
+        SW_EXPECT_EQUAL( memoryLines[index], sqlLines[index] );
     }
 }
 
@@ -333,10 +333,10 @@ SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout 
 {
     SQLiteStoreFixture         fixture;
     constexpr int32            kJobCount = 16;
-    vector<ServiceStoreResult> listResult( kJobCount, ServiceStoreResult::Invalid );
+    vector<ServiceStoreResult> resultList( kJobCount, ServiceStoreResult::Invalid );
     int32                      completeCount  = 0;
     int32                      cancelledCount = 0;
-    for ( ServiceStoreResult& result : listResult )
+    for ( ServiceStoreResult& result : resultList )
     {
         auto function = [&result]( IServiceStoreConnection& connection )
         {
@@ -354,7 +354,7 @@ SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout 
     SW_REQUIRE_EQUAL( kJobCount, completeCount );
     int32 okCount       = 0;
     int32 conflictCount = 0;
-    for ( const ServiceStoreResult result : listResult )
+    for ( const ServiceStoreResult result : resultList )
     {
         okCount += result == ServiceStoreResult::Ok ? 1 : 0;
         conflictCount += result == ServiceStoreResult::Conflict ? 1 : 0;
@@ -370,11 +370,11 @@ namespace
     /** @brief 범위 조건(`requireRange`)의 약속을 글 줄로 적습니다. 메모리와 SQL 이 같은 줄을 내야 합니다. 저장소 일 안(읽기 집합 연결)에서 돈다. */
     struct ServiceRangeParity
     {
-        static uint64 listDigest( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, SortOrder order )
+        static uint64 digests( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, SortOrder order )
         {
-            vector<ServiceRecord> listRecord;
-            SW_EXPECT_TRUE( ServiceRecordReader::readPage( connection, kRangeTable, "q/", cursor, maxCount, order, listRecord )._result == ServiceStoreResult::Ok );
-            return ServiceTransaction::computeRangeDigest( listRecord, 0 );
+            vector<ServiceRecord> records;
+            SW_EXPECT_TRUE( ServiceRecordReader::readPage( connection, kRangeTable, "q/", cursor, maxCount, order, records )._result == ServiceStoreResult::Ok );
+            return ServiceTransaction::computeRangeDigest( records, 0 );
         }
 
         static void put( IServiceStoreConnection& connection, string_view key, string_view text )
@@ -385,7 +385,7 @@ namespace
         }
 
         /** @brief "q/" 범위를 @p digest 로 걸고 범위 밖 키 @p otherKey 를 쓰는(비면 조건만) 커밋의 결과 줄입니다. */
-        static void recordGuardedCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view cursor, int32 maxCount, SortOrder order,
+        static void recordGuardedCommit( vector<string>& inoutLines, IServiceStoreConnection& connection, string_view step, string_view cursor, int32 maxCount, SortOrder order,
                                          uint64 digest, string_view writeKey )
         {
             ServiceTransaction transaction;
@@ -394,56 +394,56 @@ namespace
                 ServiceStoreTestAccess::putBytes( transaction, kRangeTable, writeKey, SQLServiceStoreTestUtil::makeBytes( "w" ) );
             ServiceCommitResult    info;
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( connection, transaction, &info ); // 인자 자리에 두면 info 를 커밋 앞에 읽을 수 있다(인자 평가 순서는 정해지지 않는다)
-            ServiceStoreParity::addLine( inoutListLine, step, result, info._conflictIndex );
+            ServiceStoreParity::addLine( inoutLines, step, result, info._conflictIndex );
         }
 
         static vector<string> runScenario( IServiceStoreConnection& connection )
         {
-            vector<string> listLine;
+            vector<string> lines;
             put( connection, "q/1", "1" );
             put( connection, "q/2", "2" );
 
-            uint64 digest = listDigest( connection, "", 10, SortOrder::Ascending );
-            recordGuardedCommit( listLine, connection, "unchanged", "", 10, SortOrder::Ascending, digest, "z/a" );
+            uint64 digest = digests( connection, "", 10, SortOrder::Ascending );
+            recordGuardedCommit( lines, connection, "unchanged", "", 10, SortOrder::Ascending, digest, "z/a" );
 
-            digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            digest = digests( connection, "", 10, SortOrder::Ascending );
             put( connection, "q/3", "3" ); // 범위에 끼어든 삽입(팬텀)
-            recordGuardedCommit( listLine, connection, "inserted", "", 10, SortOrder::Ascending, digest, "z/b" );
+            recordGuardedCommit( lines, connection, "inserted", "", 10, SortOrder::Ascending, digest, "z/b" );
 
-            digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            digest = digests( connection, "", 10, SortOrder::Ascending );
             put( connection, "z/c", "c" ); // 범위 밖
-            recordGuardedCommit( listLine, connection, "outside", "", 10, SortOrder::Ascending, digest, "z/d" );
+            recordGuardedCommit( lines, connection, "outside", "", 10, SortOrder::Ascending, digest, "z/d" );
 
-            digest = listDigest( connection, "", 10, SortOrder::Ascending );
-            recordGuardedCommit( listLine, connection, "own write", "", 10, SortOrder::Ascending, digest, "q/4" ); // 이 트랜잭션의 쓰기는 견줄 대상이 아니다
+            digest = digests( connection, "", 10, SortOrder::Ascending );
+            recordGuardedCommit( lines, connection, "own write", "", 10, SortOrder::Ascending, digest, "q/4" ); // 이 트랜잭션의 쓰기는 견줄 대상이 아니다
 
-            digest = listDigest( connection, "", 1, SortOrder::Ascending );
+            digest = digests( connection, "", 1, SortOrder::Ascending );
             put( connection, "q/9", "9" ); // 본 쪽(첫 줄) 밖
-            recordGuardedCommit( listLine, connection, "past the page", "", 1, SortOrder::Ascending, digest, "z/e" );
+            recordGuardedCommit( lines, connection, "past the page", "", 1, SortOrder::Ascending, digest, "z/e" );
 
-            digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            digest = digests( connection, "", 10, SortOrder::Ascending );
             put( connection, "q/1", "one" ); // 범위 안 레코드가 바뀌었다
-            recordGuardedCommit( listLine, connection, "updated", "", 10, SortOrder::Ascending, digest, "" );
+            recordGuardedCommit( lines, connection, "updated", "", 10, SortOrder::Ascending, digest, "" );
 
-            digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            digest = digests( connection, "", 10, SortOrder::Ascending );
             {
                 ServiceTransaction erase;
                 erase.erase( kRangeTable, "q/2" );
                 SW_EXPECT_TRUE( ServiceCommitRunner::commitOnce( connection, erase ) == ServiceStoreResult::Ok );
             }
-            recordGuardedCommit( listLine, connection, "erased", "", 10, SortOrder::Ascending, digest, "" );
+            recordGuardedCommit( lines, connection, "erased", "", 10, SortOrder::Ascending, digest, "" );
 
-            digest = listDigest( connection, "q/4", 10, SortOrder::Descending ); // 커서 앞(작은 키)을 거꾸로
+            digest = digests( connection, "q/4", 10, SortOrder::Descending ); // 커서 앞(작은 키)을 거꾸로
             put( connection, "q/0", "0" );
-            recordGuardedCommit( listLine, connection, "inserted before cursor", "q/4", 10, SortOrder::Descending, digest, "" );
+            recordGuardedCommit( lines, connection, "inserted before cursor", "q/4", 10, SortOrder::Descending, digest, "" );
 
-            digest = listDigest( connection, "q/4", 10, SortOrder::Descending );
+            digest = digests( connection, "q/4", 10, SortOrder::Descending );
             put( connection, "q/5", "5" ); // 커서 뒤
-            recordGuardedCommit( listLine, connection, "inserted after cursor", "q/4", 10, SortOrder::Descending, digest, "" );
+            recordGuardedCommit( lines, connection, "inserted after cursor", "q/4", 10, SortOrder::Descending, digest, "" );
 
             // 읽을 수 없는 질의(개수가 상한 위)는 조건으로도 걸 수 없다 — 읽기 입구와 같은 판정이다
-            recordGuardedCommit( listLine, connection, "range over cap", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending, 0, "z/f" );
-            return listLine;
+            recordGuardedCommit( lines, connection, "range over cap", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending, 0, "z/f" );
+            return lines;
         }
     };
 } // namespace
@@ -453,28 +453,28 @@ SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout
 {
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };
-    vector<string>        listMemoryLine;
+    vector<string>        memoryLines;
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
-    { listMemoryLine = ServiceRangeParity::runScenario( connection ); } ) );
+    { memoryLines = ServiceRangeParity::runScenario( connection ); } ) );
     // 어긋난 쓰기 번호(`ServiceCommitResult::_conflictIndex`)는 먼저 건 범위 조건의 번호 0 이다.
-    vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
+    vector<string> expectedList{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
                                  "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
                                  "inserted after cursor: 0 -1" };
-    ServiceStoreParity::addLine( listExpected, "range over cap", ServiceStoreResult::Invalid, -1 ); // 읽을 수 없는 질의는 조건으로도 걸 수 없다
-    SW_REQUIRE_EQUAL( listExpected.size(), listMemoryLine.size() );
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    ServiceStoreParity::addLine( expectedList, "range over cap", ServiceStoreResult::Invalid, -1 ); // 읽을 수 없는 질의는 조건으로도 걸 수 없다
+    SW_REQUIRE_EQUAL( expectedList.size(), memoryLines.size() );
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        SW_EXPECT_EQUAL( listExpected[index], listMemoryLine[index] );
+        SW_EXPECT_EQUAL( expectedList[index], memoryLines[index] );
     }
 
     SQLiteStoreFixture fixture;
-    vector<string>     listSQLLine;
+    vector<string>     sqlLines;
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
-    { listSQLLine = ServiceRangeParity::runScenario( connection ); } ) );
-    SW_REQUIRE_EQUAL( listMemoryLine.size(), listSQLLine.size() );
-    for ( size_t index = 0; index < listMemoryLine.size(); ++index )
+    { sqlLines = ServiceRangeParity::runScenario( connection ); } ) );
+    SW_REQUIRE_EQUAL( memoryLines.size(), sqlLines.size() );
+    for ( size_t index = 0; index < memoryLines.size(); ++index )
     {
-        SW_EXPECT_EQUAL( listMemoryLine[index], listSQLLine[index] );
+        SW_EXPECT_EQUAL( memoryLines[index], sqlLines[index] );
     }
 }
 
@@ -484,8 +484,8 @@ SW_TEST_CASE( ServiceStoreParityTest, ReadSetConditionsTheListedRange )
     MemoryServiceDatabase database;
     ServiceRangeParity::put( database, "q/1", "1" );
     ServiceReadSetConnection readSet( database );
-    vector<ServiceRecord>    listRecord;
-    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( readSet, kRangeTable, "q/", "", 10, SortOrder::Ascending, listRecord )._result == ServiceStoreResult::Ok );
+    vector<ServiceRecord>    records;
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( readSet, kRangeTable, "q/", "", 10, SortOrder::Ascending, records )._result == ServiceStoreResult::Ok );
     ServiceRangeParity::put( database, "q/2", "2" ); // 다른 서버의 삽입
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kRangeTable, "z/a", SQLServiceStoreTestUtil::makeBytes( "a" ) );
@@ -510,14 +510,14 @@ SW_TEST_CASE( SQLServiceStoreTest, CommitWrapsWritesInOneTransaction )
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( uint64( 77 ), info._commitVersion );
 
-    const vector<string> listSQL = fixture._driver.getSQLLog();
-    SW_REQUIRE_EQUAL( size_t( 6 ), listSQL.size() );
-    SW_EXPECT_EQUAL( string( "BEGIN WRITE" ), listSQL[0] );
-    SW_EXPECT_EQUAL( string( test::FakeSQLDriver::kNextCommitVersion ), listSQL[1] );
-    SW_EXPECT_TRUE( listSQL[2].find( "DO UPDATE" ) != string::npos );
-    SW_EXPECT_TRUE( listSQL[3].find( "DO NOTHING" ) != string::npos );
-    SW_EXPECT_TRUE( listSQL[4].find( "DELETE" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "COMMIT" ), listSQL[5] );
+    const vector<string> sqls = fixture._driver.getSQLLog();
+    SW_REQUIRE_EQUAL( size_t( 6 ), sqls.size() );
+    SW_EXPECT_EQUAL( string( "BEGIN WRITE" ), sqls[0] );
+    SW_EXPECT_EQUAL( string( test::FakeSQLDriver::kNextCommitVersion ), sqls[1] );
+    SW_EXPECT_TRUE( sqls[2].find( "DO UPDATE" ) != string::npos );
+    SW_EXPECT_TRUE( sqls[3].find( "DO NOTHING" ) != string::npos );
+    SW_EXPECT_TRUE( sqls[4].find( "DELETE" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "COMMIT" ), sqls[5] );
 }
 
 /** @brief 키와 바이트는 문장이 아니라 매개변수로 간다 — 문장은 상수 그대로다(키 규칙을 지나지 않는 목록 접두어 · 커서도). */
@@ -527,23 +527,23 @@ SW_TEST_CASE( SQLServiceStoreTest, ValuesTravelAsParameters )
     const string_view hostile = "x'; DROP TABLE sw_record; --";
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
     {
-        vector<ServiceRecord> listRecord;
-        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Ascending, listRecord )._result; // 문장만 본다
-        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Descending, listRecord )._result; // 문장만 본다
+        vector<ServiceRecord> records;
+        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Ascending, records )._result; // 문장만 본다
+        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Descending, records )._result; // 문장만 본다
     } ) );
-    const vector<test::FakeSQLDriver::Statement> listStatement = fixture._driver.getStatements();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listStatement.size() );
-    for ( const test::FakeSQLDriver::Statement& statement : listStatement )
+    const vector<test::FakeSQLDriver::Statement> statements = fixture._driver.getStatements();
+    SW_REQUIRE_EQUAL( size_t( 2 ), statements.size() );
+    for ( const test::FakeSQLDriver::Statement& statement : statements )
     {
         SW_EXPECT_TRUE( statement._sql.find( "DROP" ) == string::npos );
     }
-    SW_REQUIRE_EQUAL( size_t( 5 ), listStatement[0]._listParam.size() );
-    SW_EXPECT_TRUE( listStatement[0]._listParam[0].getText() == "parity" );
-    SW_EXPECT_TRUE( listStatement[0]._listParam[1].getText() == hostile );
-    SW_EXPECT_TRUE( listStatement[0]._listParam[3].getText() == hostile );
-    SW_EXPECT_EQUAL( int64( 3 ), listStatement[0]._listParam[4]._integer );
-    SW_REQUIRE_EQUAL( size_t( 4 ), listStatement[1]._listParam.size() );
-    SW_EXPECT_TRUE( listStatement[1]._listParam[2].getText() == hostile ); // 내림차순은 커서가 범위 끝이다
+    SW_REQUIRE_EQUAL( size_t( 5 ), statements[0]._paramList.size() );
+    SW_EXPECT_TRUE( statements[0]._paramList[0].getText() == "parity" );
+    SW_EXPECT_TRUE( statements[0]._paramList[1].getText() == hostile );
+    SW_EXPECT_TRUE( statements[0]._paramList[3].getText() == hostile );
+    SW_EXPECT_EQUAL( int64( 3 ), statements[0]._paramList[4]._integer );
+    SW_REQUIRE_EQUAL( size_t( 4 ), statements[1]._paramList.size() );
+    SW_EXPECT_TRUE( statements[1]._paramList[2].getText() == hostile ); // 내림차순은 커서가 범위 끝이다
 }
 
 /** @brief 키 규칙을 어긴 커밋 · 읽기는 DB 에 닿지 않는다. */
@@ -565,14 +565,14 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedWriteRollsBackAndNeverCommits )
         SQLResult          _driverResult;
         ServiceStoreResult _storeResult;
     };
-    const FailureCase arrCase[] = {
+    const FailureCase cases[] = {
         {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
         {SQLResult::SerializationFailure,    ServiceStoreResult::Conflict},
         {                SQLResult::Busy, ServiceStoreResult::Unavailable},
         {      SQLResult::ConnectionLost, ServiceStoreResult::Unavailable},
         {               SQLResult::Error, ServiceStoreResult::Unavailable},
     };
-    for ( const FailureCase& failure : arrCase )
+    for ( const FailureCase& failure : cases )
     {
         FakeStoreFixture fixture;
         fixture._driver.addResult( "INSERT INTO sw_record", failure._driverResult );
@@ -609,14 +609,14 @@ SW_TEST_CASE( SQLServiceStoreTest, CommitVersionFailuresRollBack )
         SQLResult          _driverResult;
         ServiceStoreResult _storeResult;
     };
-    const FailureCase arrCase[] = {
+    const FailureCase cases[] = {
         {               SQLResult::Error, ServiceStoreResult::Unavailable},
         {          SQLResult::Constraint, ServiceStoreResult::Unavailable},
         {SQLResult::SerializationFailure,    ServiceStoreResult::Conflict},
     };
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
-    for ( const FailureCase& failure : arrCase )
+    for ( const FailureCase& failure : cases )
     {
         FakeStoreFixture fixture;
         fixture._driver.addResult( test::FakeSQLDriver::kNextCommitVersion, failure._driverResult );
@@ -678,20 +678,20 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedBeginHasNothingToRollBack )
  */
 SW_TEST_CASE( SQLServiceStoreTest, ReadFailuresAreUnavailable )
 {
-    const SQLResult arrResult[] = { SQLResult::SerializationFailure, SQLResult::Constraint, SQLResult::Busy, SQLResult::ConnectionLost, SQLResult::Error };
-    for ( const SQLResult result : arrResult )
+    const SQLResult resultArray[] = { SQLResult::SerializationFailure, SQLResult::Constraint, SQLResult::Busy, SQLResult::ConnectionLost, SQLResult::Error };
+    for ( const SQLResult result : resultArray )
     {
         FakeStoreFixture fixture;
         fixture._driver.addResult( "SELECT", result );
         ServiceRecord record;
         SW_EXPECT_TRUE( SQLServiceStoreTestUtil::read( fixture._store, "a", record ) == ServiceStoreResult::Unavailable );
-        ServiceStoreResult listResult = ServiceStoreResult::Ok;
+        ServiceStoreResult resultList = ServiceStoreResult::Ok;
         SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
         {
-            vector<ServiceRecord> listRecord;
-            listResult = ServiceRecordReader::readPage( connection, kTable, "", "", 1, SortOrder::Ascending, listRecord )._result;
+            vector<ServiceRecord> records;
+            resultList = ServiceRecordReader::readPage( connection, kTable, "", "", 1, SortOrder::Ascending, records )._result;
         } ) );
-        SW_EXPECT_TRUE( listResult == ServiceStoreResult::Unavailable );
+        SW_EXPECT_TRUE( resultList == ServiceStoreResult::Unavailable );
     }
 }
 
@@ -758,7 +758,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
 {
     test::ScopedScratchDomain domain;
     const AbsolutePath        folder = domain.makeDiskFolder( "sql" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration name=\"0000_fake\" compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kFileNames ), "<SQLMigrationList><Migration name=\"0000_fake\" compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
     test::FakeSQLDriver         driver;
     const SQLDriverRegistration registration{ driver };

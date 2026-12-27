@@ -19,14 +19,14 @@ namespace sw
     ShaderCompileClaims::ShaderCompileClaims()
         : _mutex{}
         , _cvReleased{}
-        , _uniqueTextKey{}
+        , _textKeySet{}
     {
     }
 
     void ShaderCompileClaims::acquire( uint64 textKey )
     {
         UniqueLock<mutex> lock{ _mutex };
-        while ( _uniqueTextKey.insert( textKey ).second == false )
+        while ( _textKeySet.insert( textKey ).second == false )
         {
             _cvReleased.wait( lock );
         }
@@ -36,7 +36,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _uniqueTextKey.erase( textKey );
+            _textKeySet.erase( textKey );
         }
         _cvReleased.notify_all();
     }

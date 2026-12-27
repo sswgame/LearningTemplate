@@ -214,11 +214,11 @@ namespace sw
         PROPERTY( Required )
         GuildRole _minWarRole{ GuildRole::Officer };
         PROPERTY( MaxCount = GuildLimit::kMaxQuest )
-        vector<GuildQuestDef> _listQuest{};
+        vector<GuildQuestDef> _quests{};
         PROPERTY( MaxCount = GuildLimit::kMaxBuff )
-        vector<GuildBuffDef> _listBuff{};
+        vector<GuildBuffDef> _buffs{};
         PROPERTY( MaxCount = GuildLimit::kMaxBase )
-        vector<GuildBaseDef> _listBase{};
+        vector<GuildBaseDef> _bases{};
 
         /** @brief 칸 사이 규칙(재화 id, 겹치지 않는 id, 거점 id 는 저장소 키라 `[a-z0-9_]`)을 봅니다. */
         [[nodiscard]] expected<void> validate() const;
@@ -283,13 +283,13 @@ namespace sw
     struct GuildCompletion
     {
         GuildInfo                   _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
-        vector<GuildStorageItem>    _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
-        vector<GuildApplication>    _listApplication{};   ///< ListApplications 의 결과이다
-        vector<GuildStorageGrant>   _listGrant{};         ///< ListStorage 첫 쪽의 내가 준 허용이다
+        vector<GuildStorageItem>    _storages{};          ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
+        vector<GuildApplication>    _applications{};      ///< ListApplications 의 결과이다
+        vector<GuildStorageGrant>   _grants{};            ///< ListStorage 첫 쪽의 내가 준 허용이다
         GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
         GuildActivityInfo           _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
         GuildBrowseInfo             _browse{};            ///< Browse 의 결과이다
-        vector<LedgerBalanceChange> _listBalanceChange{}; ///< 창고 · 납품 · 몫 돌려주기가 바꾼 계정 잔액이다. 서비스가 경제 키트의 알림 창구에 넘긴다
+        vector<LedgerBalanceChange> _balanceChanges{};    ///< 창고 · 납품 · 몫 돌려주기가 바꾼 계정 잔액이다. 서비스가 경제 키트의 알림 창구에 넘긴다
         uint64                      _requestTag{ 0 };
         SocialServiceResult         _result{ SocialResult::Ok };
     };
@@ -298,14 +298,14 @@ namespace sw
     struct GuildResult
     {
         GuildInfo                   _info{};
-        vector<GuildStorageItem>    _listStorage{};
-        vector<GuildApplication>    _listApplication{};
-        vector<GuildStorageGrant>   _listGrant{};
-        vector<AccountID>           _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
+        vector<GuildStorageItem>    _storages{};
+        vector<GuildApplication>    _applications{};
+        vector<GuildStorageGrant>   _grants{};
+        vector<AccountID>           _notifyMembers{};     ///< GuildChanged 를 받을 멤버이다
         GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
         GuildActivityInfo           _activity{};
         GuildBrowseInfo             _browse{};
-        vector<LedgerBalanceChange> _listBalanceChange{};
+        vector<LedgerBalanceChange> _balanceChanges{};
         AccountID                   _invitedID{ kInvalidAccountID };
         AccountID                   _joinedID{ kInvalidAccountID };
         AccountID                   _leftID{ kInvalidAccountID };
@@ -354,16 +354,16 @@ namespace sw
         /** @brief 서버 시스템(퀘스트, 전투)이 길드 경험치를 @p amount(1 이상)만큼 늘립니다. 완료는 없고 멤버에게 GuildChanged 를 알립니다. */
         void addExperience( uint64 guildID, int64 amount, UnixMilliseconds now );
         /**
-         * @brief 레벨 테이블을 정합니다. @p listLevelExperience 의 i 번째 값은 레벨 i + 2 가 되는 누적 경험치이며 1 이상이고 늘어나야 합니다.
+         * @brief 레벨 테이블을 정합니다. @p levelExperiences 의 i 번째 값은 레벨 i + 2 가 되는 누적 경험치이며 1 이상이고 늘어나야 합니다.
          * @return 규칙에 맞지 않으면 오류(대상에 틀린 값)이고 테이블을 바꾸지 않습니다. 비어 있으면 모든 길드가 레벨 1 입니다.
          */
-        [[nodiscard]] expected<void> setLevelTable( const vector<int64>& listLevelExperience );
+        [[nodiscard]] expected<void> setLevelTable( const vector<int64>& levelExperiences );
         /** @brief 경험치에 맞는 레벨입니다(1 부터). */
         int32 computeLevel( int64 experience ) const;
         /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
         [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
-        void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
-        void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
+        void                       takeCompletions( vector<GuildCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void                       pollNotifications( vector<SocialNotification>& outNotifications ) { _notificationBuffer.takeAll( outNotifications ); }
         int32                      getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이름 규칙을 검사합니다. 1~24바이트이고, 올바른 UTF-8 이며, 제어 문자가 없고, 앞뒤 공백이 없어야 합니다. */

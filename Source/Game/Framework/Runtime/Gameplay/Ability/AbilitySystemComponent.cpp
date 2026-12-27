@@ -58,15 +58,15 @@ namespace sw
 
     AbilitySystemComponent::AbilitySystemComponent( GameObject& owner )
         : Component{ owner }
-        , _listAttributeSet{}
+        , _attributeSets{}
         , _activeEffects{}
         , _abilitySpecs{}
         , _ownedTagCounts{}
         , _ownedTagSubscription{}
         , _moduleUnloadingSubscription{}
         , _blockedAbilityTagCounts{}
-        , _mapAttributeChangedMulticast{}
-        , _mapGameplayEventMulticast{}
+        , _attributeChangedMulticastMap{}
+        , _gameplayEventMulticastMap{}
         , _anyAttributeChangedMulticast{}
         , _effectAppliedMulticast{}
         , _effectRemovedMulticast{}
@@ -77,11 +77,11 @@ namespace sw
         , _pClassRegistry{ nullptr }
         , _time{ 0.0f }
         , _handleIDAllocator{}
-        , _listEffectLog{}
+        , _effectLogs{}
         , _listLockDepth{ 0 }
         , _blockedHealthDecreaseCount{ 0 }
         , _pExecutingContext{ nullptr }
-        , _listModifierScratch{}
+        , _modifierScratchList{}
         , _bHasPendingRemoval{ SW_FALSE }
         , _bRefreshingOngoingTags{ SW_FALSE }
         , _bRestoringState{ SW_FALSE }
@@ -109,13 +109,13 @@ namespace sw
         _abilityActivatedMulticast.removeAll();
         _abilityEndedMulticast.removeAll();
         _gameplayCueMulticast.removeAll();
-        _mapAttributeChangedMulticast.clear();
+        _attributeChangedMulticastMap.clear();
         _bManualTime = SW_TRUE; // 지우는 동안 틱 설정을 건드리지 않는다(`refreshTickEnabled` 가 아무것도 하지 않는다) — 소유 오브젝트가 해체 중일 수 있다
         _bWantsTick  = SW_FALSE;
         clearAllAbilities();
         _activeEffects.clear();
-        _listAttributeSet.clear();
-        _mapGameplayEventMulticast.clear();
+        _attributeSets.clear();
+        _gameplayEventMulticastMap.clear();
     }
 
     void AbilitySystemComponent::onBeginPlay()
@@ -147,11 +147,11 @@ namespace sw
         // 이펙트 · 어빌리티가 준 몫을 걷은 뒤 남은 태그는 코드가 붙인 것(쓰러짐 표시)이다 — 개수째 거둔다(사라짐 알림은 보낸다).
         _ownedTagCounts.removeAll();
         _blockedAbilityTagCounts.removeAll();
-        _listAttributeSet.clear();
+        _attributeSets.clear();
         _restore.reset();
         _pendingCatchUp = GameSeconds{};
         _time           = 0.0f;
-        _listEffectLog.clear();
+        _effectLogs.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
             (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다
@@ -169,15 +169,15 @@ namespace sw
         _bHasPendingRemoval = SW_FALSE;
 
         // 지울 것을 목록 밖으로 먼저 옮긴다. 소멸자(어빌리티의 작업 정리)가 이 컴포넌트를 불러도 목록은 이미 정리된 상태이다.
-        vector<unique_ptr<ActiveEffect>> listRemovedEffect;
-        _activeEffects.takePendingRemovals( listRemovedEffect );
-        vector<unique_ptr<AbilitySpec>> listRemovedSpec;
-        _abilitySpecs.takePendingRemovals( listRemovedSpec );
+        vector<unique_ptr<ActiveEffect>> removedEffects;
+        _activeEffects.takePendingRemovals( removedEffects );
+        vector<unique_ptr<AbilitySpec>> removedSpecs;
+        _abilitySpecs.takePendingRemovals( removedSpecs );
 
         // 소멸 중에 다시 지우기가 표시되면(드문 경우) 잠금 밖이므로 한 번 더 정리한다.
         ++_listLockDepth;
-        listRemovedSpec.clear();
-        listRemovedEffect.clear();
+        removedSpecs.clear();
+        removedEffects.clear();
         --_listLockDepth;
         if ( _bHasPendingRemoval == SW_TRUE )
             compactPendingRemovals();
@@ -294,8 +294,8 @@ namespace sw
                 attributeSet.setAttributeRange( attributeEntry._attribute, attributeEntry._minValue.value_or( -MathUtil::kMaxFloat ), attributeEntry._maxValue.value_or( MathUtil::kMaxFloat ) );
         };
         bool                             bRowUsed = rowValues._className.empty(); // 행이 없으면 쓸 자리도 필요 없다
-        vector<unique_ptr<AttributeSet>> listCreated;
-        for ( const AbilitySetAttributeSetEntry& setEntry : pSet->_listAttributeSet )
+        vector<unique_ptr<AttributeSet>> createdList;
+        for ( const AbilitySetAttributeSetEntry& setEntry : pSet->_attributeSets )
         {
             unique_ptr<AttributeSet> pAttributeSet = pClasses->createAttributeSet( setEntry._className );
             if ( pAttributeSet == nullptr )
@@ -303,17 +303,17 @@ namespace sw
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.GiveAbilitySetAttributeSetClass", "giveAbilitySet '%#': 어트리뷰트 세트 클래스 '%#' 가 등록되지 않았다 - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str() );
                 return false;
             }
-            for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
+            for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._attributes )
             {
                 defineEntry( *pAttributeSet, attributeEntry );
             }
             if ( rowValues._className.empty() == false && rowValues._className == setEntry._className )
             {
                 bRowUsed = true;
-                for ( const AbilitySetAttributeEntry& rowEntry : rowValues._listAttribute )
+                for ( const AbilitySetAttributeEntry& rowEntry : rowValues._attributes )
                 {
                     // 세트가 이미 적은 어트리뷰트를 행이 또 적으면 정본이 둘이다 — 어느 쪽이 이기는지 정하지 않고 거절한다.
-                    const AbilitySetAttributeEntry* const pWrittenBySet = VectorUtil::findIf( setEntry._listAttribute, [&rowEntry]( const AbilitySetAttributeEntry& setAttribute )
+                    const AbilitySetAttributeEntry* const pWrittenBySet = VectorUtil::findIf( setEntry._attributes, [&rowEntry]( const AbilitySetAttributeEntry& setAttribute )
                     { return setAttribute._attribute == rowEntry._attribute; } );
                     if ( pWrittenBySet != nullptr )
                     {
@@ -330,7 +330,7 @@ namespace sw
                                  pAttributeSet->getUndefinedAttributes().front().c_str() );
                 return false;
             }
-            listCreated.push_back( std::move( pAttributeSet ) );
+            createdList.push_back( std::move( pAttributeSet ) );
         }
         if ( bRowUsed == false )
         {
@@ -338,7 +338,7 @@ namespace sw
                              rowValues._className.c_str() );
             return false;
         }
-        for ( unique_ptr<AttributeSet>& pAttributeSet : listCreated )
+        for ( unique_ptr<AttributeSet>& pAttributeSet : createdList )
         {
             (void)addAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
         }
@@ -347,11 +347,11 @@ namespace sw
         {
             _ownedTagCounts.updateCount( tag, 1 );
         }
-        for ( const AbilitySetAbilityEntry& abilityEntry : pSet->_listAbility )
+        for ( const AbilitySetAbilityEntry& abilityEntry : pSet->_abilityList )
         {
             (void)giveAbilityByID( abilityEntry._abilityID, abilityEntry._level, abilityEntry._inputID ); // 실패는 안에서 알린다
         }
-        for ( const AbilitySetEffectEntry& effectEntry : pSet->_listEffect )
+        for ( const AbilitySetEffectEntry& effectEntry : pSet->_effectList )
         {
             (void)applyEffectToSelf( effectEntry._effectID, effectEntry._level ); // 태그 조건에 막힌 시작 이펙트는 걸리지 않는다
         }
@@ -500,7 +500,7 @@ namespace sw
                 ActiveEffect& activeEffect = *_activeEffects[effectIndex];
                 if ( activeEffect._bPendingRemove == SW_TRUE )
                     continue;
-                for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : activeEffect._spec._pDef->_listExecution )
+                for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : activeEffect._spec._pDef->_executions )
                 {
                     if ( isOfModule( pExecution->getTypeInfo() ) )
                     {
@@ -512,7 +512,7 @@ namespace sw
         }
 
         // 3) 그 모듈이 정의한 어트리뷰트 세트: 값도 함께 사라진다. 모듈을 다시 로드하면 게임이 세트를 다시 준다.
-        VectorUtil::removeIf( _listAttributeSet, [&isOfModule]( const unique_ptr<AttributeSet>& pSet )
+        VectorUtil::removeIf( _attributeSets, [&isOfModule]( const unique_ptr<AttributeSet>& pSet )
         { return isOfModule( pSet->getTypeInfo() ); } );
     }
 
@@ -608,7 +608,7 @@ namespace sw
     {
         for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
-            if ( pActiveEffect->_bPendingRemove == SW_FALSE && VectorUtil::contains( pActiveEffect->_listGrantedAbilityHandle, handle ) )
+            if ( pActiveEffect->_bPendingRemove == SW_FALSE && VectorUtil::contains( pActiveEffect->_grantedAbilityHandles, handle ) )
                 return true;
         }
         return false;
@@ -688,18 +688,18 @@ namespace sw
 
         // 계산해 둔 목록은 정의 순서이고 계산하지 못한 칸만 빠졌다 — 같은 차례로 짚어 레벨에서 나오는 크기만 고친다.
         size_t cursor = 0;
-        for ( const AbilityEffectModifier& modifier : pActiveEffect->_spec._pDef->_listModifier )
+        for ( const AbilityEffectModifier& modifier : pActiveEffect->_spec._pDef->_modifiers )
         {
-            if ( cursor >= pActiveEffect->_listEvaluatedModifier.size() )
+            if ( cursor >= pActiveEffect->_evaluatedModifiers.size() )
                 break;
-            EvaluatedModifier& evaluated = pActiveEffect->_listEvaluatedModifier[cursor];
+            EvaluatedModifier& evaluated = pActiveEffect->_evaluatedModifiers[cursor];
             if ( evaluated._attribute != modifier._attribute || evaluated._op != modifier._op )
                 continue;
             ++cursor;
             if ( modifier._magnitudeSource == EffectMagnitudeSource::ScalableFloat )
                 evaluated._magnitude = modifier._scalableMagnitude.compute( level );
         }
-        for ( const AbilitySpecHandle& granted : pActiveEffect->_listGrantedAbilityHandle )
+        for ( const AbilitySpecHandle& granted : pActiveEffect->_grantedAbilityHandles )
         {
             (void)setAbilityLevel( granted, level );
         }
@@ -764,17 +764,17 @@ namespace sw
     bool AbilitySystemComponent::tryActivateAbilitiesByTag( const TagContainer& tags )
     {
         const ScopedListLock      lock{ *this };
-        vector<AbilitySpecHandle> listCandidate;
+        vector<AbilitySpecHandle> candidates;
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             const bool bMatches = pSpec->_bPendingRemove == SW_FALSE &&
                                   pSpec->_pAbility->getDef()._abilityTags.hasAnyTag( tags );
             if ( bMatches )
-                listCandidate.push_back( pSpec->_handle );
+                candidates.push_back( pSpec->_handle );
         }
 
         bool bAnyActivated = false;
-        for ( const AbilitySpecHandle& handle : listCandidate )
+        for ( const AbilitySpecHandle& handle : candidates )
         {
             if ( tryActivateAbility( handle ) == AbilityActivationResult::Activated )
                 bAnyActivated = true;
@@ -861,13 +861,13 @@ namespace sw
         { return pSpec->_bPendingRemove == SW_FALSE; } ) );
     }
 
-    void AbilitySystemComponent::getAbilitySpecHandles( vector<AbilitySpecHandle>& outListHandle ) const
+    void AbilitySystemComponent::getAbilitySpecHandles( vector<AbilitySpecHandle>& outHandles ) const
     {
-        outListHandle.clear();
+        outHandles.clear();
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             if ( pSpec->_bPendingRemove == SW_FALSE )
-                outListHandle.push_back( pSpec->_handle );
+                outHandles.push_back( pSpec->_handle );
         }
     }
 
@@ -944,8 +944,8 @@ namespace sw
         // 2) 구독자: 같은 태그와 그 조상 태그마다 호출한다("Event.Hit.Fire", "Event.Hit", "Event" 순).
         for ( TagID tag = eventTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapGameplayEventMulticast.find( tag );
-            if ( mapIter != _mapGameplayEventMulticast.end() && mapIter->second != nullptr )
+            const auto mapIter = _gameplayEventMulticastMap.find( tag );
+            if ( mapIter != _gameplayEventMulticastMap.end() && mapIter->second != nullptr )
                 mapIter->second->broadcast( eventData );
         }
         return triggeredCount;
@@ -986,7 +986,7 @@ namespace sw
         if ( eventTag.isValid() == false )
             return Subscription{}; // 빈 구독 — `isActive` 가 false 다
         // 멀티캐스트는 힙에 두어 맵이 다시 해시해도 구독이 가리키는 주소가 그대로다.
-        unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>& pMulticast = _mapGameplayEventMulticast[eventTag];
+        unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>& pMulticast = _gameplayEventMulticastMap[eventTag];
         if ( pMulticast == nullptr )
             pMulticast = make_unique<MulticastDelegate<void( const AbilityEventData& )>>();
         return pMulticast->add( delegate );
@@ -1162,7 +1162,7 @@ namespace sw
 
         AttributeSet* pRaw = pAttributeSet.get();
         pRaw->setOwningAbilitySystem( this );
-        _listAttributeSet.push_back( std::move( pAttributeSet ) );
+        _attributeSets.push_back( std::move( pAttributeSet ) );
 
         // 먼저 걸린 지속 이펙트가 이 세트의 어트리뷰트를 바꾸고 있었을 수 있으므로, current 를 지금 다시 집계한다.
         for ( const hashed_string& name : pRaw->getAttributeNames() )
@@ -1175,7 +1175,7 @@ namespace sw
 
     AttributeSet* AbilitySystemComponent::findAttributeSetFor( const hashed_string& name ) const
     {
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             if ( pAttributeSet->hasAttribute( name ) )
                 return pAttributeSet.get();
@@ -1266,7 +1266,7 @@ namespace sw
             return _anyAttributeChangedMulticast.add( delegate );
 
         // 멀티캐스트는 힙에 두어 맵이 다시 해시해도 구독이 가리키는 주소가 그대로다.
-        unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>& pMulticast = _mapAttributeChangedMulticast[name];
+        unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>& pMulticast = _attributeChangedMulticastMap[name];
         if ( pMulticast == nullptr )
             pMulticast = make_unique<MulticastDelegate<void( const AttributeChangeData& )>>();
         return pMulticast->add( delegate );
@@ -1302,7 +1302,7 @@ namespace sw
             if ( bContributes == false )
                 continue;
             const float32 stackScale = static_cast<float32>( pActiveEffect->_stackCount );
-            for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
+            for ( const EvaluatedModifier& modifier : pActiveEffect->_evaluatedModifiers )
             {
                 if ( modifier._attribute == name )
                     aggregation.accumulate( modifier, stackScale );
@@ -1320,7 +1320,7 @@ namespace sw
 
     AttributeData* AbilitySystemComponent::findAttributeDataMutable( const hashed_string& name, AttributeSet** ppOutSet )
     {
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             AttributeData* pData = pAttributeSet->findAttributeMutable( name );
             if ( pData == nullptr )
@@ -1342,8 +1342,8 @@ namespace sw
         changeData._oldValue       = oldValue;
         changeData._newValue       = newValue;
 
-        const auto mapIter = _mapAttributeChangedMulticast.find( name );
-        if ( mapIter != _mapAttributeChangedMulticast.end() && mapIter->second != nullptr )
+        const auto mapIter = _attributeChangedMulticastMap.find( name );
+        if ( mapIter != _attributeChangedMulticastMap.end() && mapIter->second != nullptr )
             mapIter->second->broadcast( changeData );
         _anyAttributeChangedMulticast.broadcast( changeData );
 
@@ -1424,7 +1424,7 @@ namespace sw
         pExecution->setParameters( names._damage, 0.0f, 0.0f );
         shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
         pDef->_id                         = names._hitDamageID;
-        pDef->_listExecution.push_back( std::move( pExecution ) );
+        pDef->_executions.push_back( std::move( pExecution ) );
 
         AbilityEffectSpec spec;
         spec._pDef                  = std::move( pDef );
@@ -1446,13 +1446,13 @@ namespace sw
         spec._level   = level;
         spec._context = makeEffectContext();
         // 쏜 쪽 어트리뷰트를 지금 저장해 둔다. 투사체가 나는 동안 쏜 쪽이 사라져도 공식은 이 값을 쓴다.
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
                 if ( pData != nullptr )
-                    spec._mapSourceAttribute.try_emplace( name, pData->_currentValue );
+                    spec._sourceAttributeMap.try_emplace( name, pData->_currentValue );
             }
         }
         return spec;
@@ -1654,7 +1654,7 @@ namespace sw
     {
         if ( spec.isValid() == false )
             return false;
-        for ( const AbilityEffectModifier& modifier : spec._pDef->_listModifier )
+        for ( const AbilityEffectModifier& modifier : spec._pDef->_modifiers )
         {
             if ( modifier._op != AttributeModOp::Add )
                 continue;
@@ -1666,7 +1666,7 @@ namespace sw
                 return false;
             // 같은 어트리뷰트의 변경은 합으로 본다. 하나씩 보면 각각 통과한 뒤 합쳐서 음수가 된다.
             float32 total = magnitude;
-            for ( const AbilityEffectModifier& earlier : spec._pDef->_listModifier )
+            for ( const AbilityEffectModifier& earlier : spec._pDef->_modifiers )
             {
                 if ( &earlier == &modifier )
                     break;
@@ -1711,15 +1711,15 @@ namespace sw
         entry._sourceName = spec._context._sourceName;
         entry._time       = _time;
         entry._kind       = kind;
-        _listEffectLog.push( entry );
+        _effectLogs.push( entry );
     }
 
-    void AbilitySystemComponent::collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const
+    void AbilitySystemComponent::collectEffectLog( vector<AbilityEffectLogEntry>& outEntries ) const
     {
-        outListEntry.clear();
-        for ( const AbilityEffectLogEntry& entry : _listEffectLog )
+        outEntries.clear();
+        for ( const AbilityEffectLogEntry& entry : _effectLogs )
         {
-            outListEntry.push_back( entry );
+            outEntries.push_back( entry );
         }
     }
 
@@ -1752,8 +1752,8 @@ namespace sw
             }
             case EffectMagnitudeSource::SetByCaller:
             {
-                const auto mapIter = spec._mapSetByCaller.find( modifier._setByCallerName );
-                if ( mapIter == spec._mapSetByCaller.end() )
+                const auto mapIter = spec._setByCallerMap.find( modifier._setByCallerName );
+                if ( mapIter == spec._setByCallerMap.end() )
                 {
                     // 0 으로 채우지 않는다 — Add 에서는 영향 없음이지만 Multiply · Override 의 0 은 어트리뷰트를 0 으로 만든다(이동 속도 · 최대 체력).
                     SW_LOG_ERROR_ID( "AbilitySystemComponent.EffectSetByCallerNotSet", "이펙트 '%#': SetByCaller '%#' 를 넣지 않았다 - 이 모디파이어는 빠진다", spec._pDef->_id.c_str(), modifier._setByCallerName.c_str() );
@@ -1766,38 +1766,38 @@ namespace sw
         return false;
     }
 
-    void AbilitySystemComponent::evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outListModifier ) const
+    void AbilitySystemComponent::evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outModifiers ) const
     {
-        for ( const AbilityEffectModifier& modifier : spec._pDef->_listModifier )
+        for ( const AbilityEffectModifier& modifier : spec._pDef->_modifiers )
         {
             EvaluatedModifier evaluated;
             evaluated._attribute = modifier._attribute;
             evaluated._op        = modifier._op;
             if ( tryComputeModifierMagnitude( modifier, spec, evaluated._magnitude ) )
-                outListModifier.push_back( evaluated );
+                outModifiers.push_back( evaluated );
         }
     }
 
-    void AbilitySystemComponent::evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outListModifier ) const
+    void AbilitySystemComponent::evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outModifiers ) const
     {
-        evaluateDefModifiers( spec, outListModifier );
+        evaluateDefModifiers( spec, outModifiers );
         AbilityEffectExecutionParams params;
         params._pSpec      = &spec;
         params._pTarget    = this;
         params._stackCount = stackCount;
-        for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : spec._pDef->_listExecution )
+        for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : spec._pDef->_executions )
         {
             if ( pExecution != nullptr )
-                pExecution->execute( params, outListModifier );
+                pExecution->execute( params, outModifiers );
         }
     }
 
     void AbilitySystemComponent::executeSpec( const AbilityEffectSpec& spec, int32 stackCount )
     {
         // 지역으로 옮겨 쓰고 끝에 돌려놓는다: 훅 안에서 이펙트를 다시 걸면 멤버가 비어 있어 안쪽이 새 목록을 쓰므로 재진입에도 서로 덮지 않는다.
-        vector<EvaluatedModifier> listModifier = std::move( _listModifierScratch );
-        listModifier.clear();
-        evaluateExecutionModifiers( spec, stackCount, listModifier );
+        vector<EvaluatedModifier> modifiers = std::move( _modifierScratchList );
+        modifiers.clear();
+        evaluateExecutionModifiers( spec, stackCount, modifiers );
 
         const float32 stackScale     = static_cast<float32>( MathUtil::max( 1, stackCount ) );
         float32       totalMagnitude = 0.0f;
@@ -1805,14 +1805,14 @@ namespace sw
         // 이 이펙트로 체력이 0 에 닿으면 맞힌 자리로 치명 신호를 낸다(`notifyAttributeChanged`). 이펙트 안에서 다른 이펙트를 걸면 그 컨텍스트로 바뀌었다가 돌아온다.
         const AbilityEffectContext* pOuterContext = _pExecutingContext;
         _pExecutingContext                        = &spec._context;
-        for ( const EvaluatedModifier& modifier : listModifier )
+        for ( const EvaluatedModifier& modifier : modifiers )
         {
             applyModifierToBase( modifier, stackScale, spec );
             if ( modifier._op == AttributeModOp::Add )
                 totalMagnitude += modifier._magnitude * stackScale;
         }
         _pExecutingContext   = pOuterContext;
-        _listModifierScratch = std::move( listModifier );
+        _modifierScratchList = std::move( modifiers );
         // 결정: 무적이 체력 내림을 막은 피격은 맞은 것이 아니므로 즉시 큐(피격 섬광 · 소리)를 내지 않는다 — 언리얼 Lyra 의 `Gameplay.DamageImmunity` 가 이펙트를 막아 큐도 안 나가는 것과 같은 결과다.
         if ( _blockedHealthDecreaseCount != blockedBefore )
             return;
@@ -1896,7 +1896,7 @@ namespace sw
 
         // 주기 이펙트의 모디파이어는 주기마다 base 에 쓴다(도트 대미지). 걸려 있는 동안 current 에는 반영하지 않는다(언리얼과 같음).
         if ( def.isPeriodic() == false )
-            evaluateDefModifiers( spec, pNewEffect->_listEvaluatedModifier );
+            evaluateDefModifiers( spec, pNewEffect->_evaluatedModifiers );
 
         // 걸린 동안의 태그 조건을 지금 못 맞추면 멈춘 채로 건다 — 태그가 생기면 `refreshOngoingTagRequirements` 가 붙인다.
         pNewEffect->_bInhibited = _ownedTagCounts.hasAllMatchingTags( def._ongoingRequiredTags ) ? SW_FALSE : SW_TRUE;
@@ -1936,11 +1936,11 @@ namespace sw
     void AbilitySystemComponent::addActiveEffectGrants( ActiveEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kGrantDelta );
-        for ( const hashed_string& abilityID : activeEffect._spec._pDef->_listGrantedAbility )
+        for ( const hashed_string& abilityID : activeEffect._spec._pDef->_grantedAbilities )
         {
             const AbilitySpecHandle handle = giveAbilityByID( abilityID, activeEffect._spec._level );
             if ( handle.isValid() )
-                activeEffect._listGrantedAbilityHandle.push_back( handle );
+                activeEffect._grantedAbilityHandles.push_back( handle );
         }
         computeModifiedAttributes( activeEffect );
     }
@@ -1948,17 +1948,17 @@ namespace sw
     void AbilitySystemComponent::removeActiveEffectGrants( ActiveEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kRevokeDelta );
-        for ( const AbilitySpecHandle& handle : activeEffect._listGrantedAbilityHandle )
+        for ( const AbilitySpecHandle& handle : activeEffect._grantedAbilityHandles )
         {
             (void)clearAbility( handle ); // 게임이 먼저 거뒀으면 없다 — 거둔 것이 뜻이다
         }
-        activeEffect._listGrantedAbilityHandle.clear();
+        activeEffect._grantedAbilityHandles.clear();
         computeModifiedAttributes( activeEffect );
     }
 
     void AbilitySystemComponent::computeModifiedAttributes( const ActiveEffect& activeEffect )
     {
-        for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
+        for ( const EvaluatedModifier& modifier : activeEffect._evaluatedModifiers )
         {
             computeAttribute( modifier._attribute );
         }
@@ -2123,13 +2123,13 @@ namespace sw
     bool AbilitySystemComponent::captureSaveState( AbilitySaveState& outState ) const
     {
         outState._time = _time;
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
                 if ( pData != nullptr )
-                    outState._listBaseValue.push_back( SavedAttributeValue{ name, pData->_baseValue } );
+                    outState._baseValues.push_back( SavedAttributeValue{ name, pData->_baseValue } );
             }
         }
 
@@ -2163,9 +2163,9 @@ namespace sw
             saved._remainingTime = activeEffect._remaining._remaining;
             saved._periodTimer   = activeEffect._periodTimer;
             saved._startTime     = activeEffect._startTime;
-            saved._listModifier  = activeEffect._listEvaluatedModifier;
+            saved._modifiers     = activeEffect._evaluatedModifiers;
             saved._sourceAbility = spec._context._sourceAbility;
-            outState._listEffect.push_back( std::move( saved ) );
+            outState._effectList.push_back( std::move( saved ) );
         }
 
         // 실행 중 어빌리티는 진행과 함께 싣고, 그 발동이 붙인 태그는 이펙트 밖 몫에서 뺀다 — 다시 세운 발동이 붙인다.
@@ -2189,18 +2189,18 @@ namespace sw
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.ActivationNotCaptured", "Ability state of '%#': the running ability '%#' could not write its activation, so the state is not saved", getOwnerName().c_str(), ability.getDef()._id.c_str() );
                 return false;
             }
-            outState._listActiveAbility.push_back( std::move( saved ) );
+            outState._activeAbilities.push_back( std::move( saved ) );
         }
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             const hashed_string& abilityID = pSpec->_pAbility->getDef()._id;
             const bool           bSaved    = pSpec->_bPendingRemove == SW_FALSE && abilityID.empty() == false && isEffectGrantedSpec( pSpec->_handle ) == false;
             if ( bSaved )
-                outState._listAbility.push_back( SavedGrantedAbility{ abilityID, pSpec->_level, pSpec->_bLearned } );
+                outState._abilityList.push_back( SavedGrantedAbility{ abilityID, pSpec->_level, pSpec->_bLearned } );
         }
         for ( const TagID& tag : looseTagCounts.getTags().getTags() )
         {
-            outState._listLooseTag.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
+            outState._looseTagList.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
         }
         return true;
     }
@@ -2210,7 +2210,7 @@ namespace sw
         const hashed_string ownerName = getOwnerName();
 
         // 1) 맞추기 — 아무것도 바꾸기 전에 끝낸다. 세이브의 값을 받을 자리가 없으면 조용히 건너뛰지 않고 통째로 거절한다.
-        for ( const SavedAttributeValue& saved : state._listBaseValue )
+        for ( const SavedAttributeValue& saved : state._baseValues )
         {
             if ( findAttributeSetFor( saved._attribute ) == nullptr )
             {
@@ -2219,14 +2219,14 @@ namespace sw
             }
         }
         const AbilityCatalog* pCatalog = findCatalog();
-        if ( state._listEffect.empty() == false && pCatalog == nullptr )
+        if ( state._effectList.empty() == false && pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectsNoCatalog", "Ability state of '%#': the save has active effects but there is no AbilityCatalog - refused", ownerName.c_str() );
             return false;
         }
-        vector<shared_ptr<const AbilityEffectDef>> listDef;
-        listDef.reserve( state._listEffect.size() );
-        for ( const SavedAbilityEffect& saved : state._listEffect )
+        vector<shared_ptr<const AbilityEffectDef>> defs;
+        defs.reserve( state._effectList.size() );
+        for ( const SavedAbilityEffect& saved : state._effectList )
         {
             shared_ptr<const AbilityEffectDef> pDef = pCatalog->findEffect( saved._spec._effectID );
             if ( pDef == nullptr || pDef->_durationPolicy == EffectDurationPolicy::Instant )
@@ -2246,19 +2246,19 @@ namespace sw
             // 스택 수는 모디파이어 · 주기 실행에 곱해진다. 쌓지 않는 이펙트는 1, 쌓는 이펙트는 상한까지이고 대상에 하나뿐이다(다시 걸 때 앞의 것만 찾는다).
             const bool  bAggregate   = pDef->_stackingPolicy == EffectStackingPolicy::AggregateByTarget;
             const int32 maxStack     = bAggregate ? pDef->_stackLimit : 1;
-            const bool  bSecondStack = bAggregate && VectorUtil::contains( listDef, pDef );
+            const bool  bSecondStack = bAggregate && VectorUtil::contains( defs, pDef );
             if ( saved._stackCount > maxStack || bSecondStack )
             {
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectStackOutOfRange", "'%#' 의 어빌리티 상태: 이펙트 '%#' 의 스택 %# 가 상한 %# 를 넘거나 쌓는 이펙트가 둘 실렸다 - 거절한다", ownerName.c_str(), saved._spec._effectID.c_str(),
                                  saved._stackCount, maxStack );
                 return false;
             }
-            listDef.push_back( std::move( pDef ) );
+            defs.push_back( std::move( pDef ) );
         }
         // 배운 어빌리티 가운데 여기 없는 것은 바꾸기 전에 만들어 둔다.
-        vector<unique_ptr<Ability>>        listLearnedAbility;
-        vector<const SavedGrantedAbility*> listLearnedSaved;
-        for ( const SavedGrantedAbility& saved : state._listAbility )
+        vector<unique_ptr<Ability>>        learnedAbilities;
+        vector<const SavedGrantedAbility*> learnedSavedList;
+        for ( const SavedGrantedAbility& saved : state._abilityList )
         {
             if ( saved._bLearned == SW_FALSE || findOwnSpec( saved._abilityID ) != nullptr )
                 continue;
@@ -2269,19 +2269,19 @@ namespace sw
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedLearnedAbilityUnknown", "Ability state of '%#': learned ability '%#' cannot be created - refused", ownerName.c_str(), saved._abilityID.c_str() );
                 return false;
             }
-            listLearnedAbility.push_back( std::move( pAbility ) );
-            listLearnedSaved.push_back( &saved );
+            learnedAbilities.push_back( std::move( pAbility ) );
+            learnedSavedList.push_back( &saved );
         }
-        for ( const SavedActiveAbility& saved : state._listActiveAbility )
+        for ( const SavedActiveAbility& saved : state._activeAbilities )
         {
             bool bGranted = findOwnSpec( saved._abilityID ) != nullptr;
-            for ( const SavedGrantedAbility* const pLearned : listLearnedSaved )
+            for ( const SavedGrantedAbility* const pLearned : learnedSavedList )
             {
                 bGranted = bGranted || pLearned->_abilityID == saved._abilityID;
             }
-            for ( const shared_ptr<const AbilityEffectDef>& pDef : listDef )
+            for ( const shared_ptr<const AbilityEffectDef>& pDef : defs )
             {
-                bGranted = bGranted || VectorUtil::contains( pDef->_listGrantedAbility, saved._abilityID );
+                bGranted = bGranted || VectorUtil::contains( pDef->_grantedAbilities, saved._abilityID );
             }
             if ( bGranted == false )
             {
@@ -2290,18 +2290,18 @@ namespace sw
             }
         }
         // 태그는 상태 읽기가 이미 표와 대조했다(`StateIO::declaredName` — 표에 없는 이름은 상태째 거절).
-        const vector<SavedAbilityTag>& listTarget = state._listLooseTag;
+        const vector<SavedAbilityTag>& targets = state._looseTagList;
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
-        vector<AbilitySystemComponentInternal::PreviousValue> listPrevious;
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        vector<AbilitySystemComponentInternal::PreviousValue> previousList;
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
                 if ( pData != nullptr )
-                    listPrevious.push_back( AbilitySystemComponentInternal::PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
+                    previousList.push_back( AbilitySystemComponentInternal::PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
             }
         }
 
@@ -2317,50 +2317,50 @@ namespace sw
             for ( size_t specIndex = 0; specIndex < specCount && specIndex < _abilitySpecs.size(); ++specIndex )
             {
                 const AbilitySpec&               spec   = *_abilitySpecs[specIndex];
-                const SavedGrantedAbility* const pSaved = VectorUtil::findBy<&SavedGrantedAbility::_abilityID>( state._listAbility, spec._pAbility->getDef()._id );
+                const SavedGrantedAbility* const pSaved = VectorUtil::findBy<&SavedGrantedAbility::_abilityID>( state._abilityList, spec._pAbility->getDef()._id );
                 const bool                       bKept  = pSaved != nullptr && pSaved->_bLearned == SW_TRUE;
                 const bool                       bHeld  = spec._bPendingRemove == SW_FALSE && spec._bLearned == SW_TRUE;
                 if ( bHeld && bKept == false )
                     (void)clearAbility( spec._handle );
             }
-            for ( size_t learnedIndex = 0; learnedIndex < listLearnedAbility.size(); ++learnedIndex )
+            for ( size_t learnedIndex = 0; learnedIndex < learnedAbilities.size(); ++learnedIndex )
             {
-                const AbilitySpecHandle handle = giveAbility( std::move( listLearnedAbility[learnedIndex] ), listLearnedSaved[learnedIndex]->_level );
+                const AbilitySpecHandle handle = giveAbility( std::move( learnedAbilities[learnedIndex] ), learnedSavedList[learnedIndex]->_level );
                 if ( AbilitySpec* const pSpec = findAbilitySpecMutable( handle ) )
                     pSpec->_bLearned = SW_TRUE;
             }
-            for ( const SavedGrantedAbility& saved : state._listAbility )
+            for ( const SavedGrantedAbility& saved : state._abilityList )
             {
                 if ( const AbilitySpec* const pSpec = findOwnSpec( saved._abilityID ) )
                     (void)setAbilityLevel( pSpec->_handle, saved._level );
             }
 
             // 이제 가진 태그는 이펙트 밖 몫뿐이다 — 세이브의 개수로 맞춘다(세트의 태그도 세이브에 들어 있어 두 번 붙지 않는다).
-            _ownedTagCounts.removeIf( [&listTarget]( TagID tag )
-            { return VectorUtil::containsBy<&SavedAbilityTag::_tag>( listTarget, tag ) == false; } );
-            for ( const SavedAbilityTag& target : listTarget )
+            _ownedTagCounts.removeIf( [&targets]( TagID tag )
+            { return VectorUtil::containsBy<&SavedAbilityTag::_tag>( targets, tag ) == false; } );
+            for ( const SavedAbilityTag& target : targets )
             {
                 const int32 delta = target._count - _ownedTagCounts.getCount( target._tag );
                 if ( delta != 0 )
                     _ownedTagCounts.updateCount( target._tag, delta );
             }
 
-            for ( const SavedAttributeValue& saved : state._listBaseValue )
+            for ( const SavedAttributeValue& saved : state._baseValues )
             {
                 findAttributeDataMutable( saved._attribute, nullptr )->_baseValue = saved._value; // 1) 에서 있음을 봤다
             }
             _time = state._time;
 
-            for ( size_t savedIndex = 0; savedIndex < state._listEffect.size(); ++savedIndex )
+            for ( size_t savedIndex = 0; savedIndex < state._effectList.size(); ++savedIndex )
             {
-                const SavedAbilityEffect& saved           = state._listEffect[savedIndex];
-                const AbilityEffectDef&   def             = *listDef[savedIndex];
+                const SavedAbilityEffect& saved           = state._effectList[savedIndex];
+                const AbilityEffectDef&   def             = *defs[savedIndex];
                 unique_ptr<ActiveEffect>  pNewEffect      = make_unique<ActiveEffect>();
                 pNewEffect->_handle                       = ActiveEffectHandle{ _handleIDAllocator.allocate() };
-                pNewEffect->_spec                         = saved._spec.makeSpec( listDef[savedIndex] );
+                pNewEffect->_spec                         = saved._spec.makeSpec( defs[savedIndex] );
                 pNewEffect->_spec._context._sourceAbility = saved._sourceAbility;
                 pNewEffect->assignGrantedTags();
-                pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
+                pNewEffect->_evaluatedModifiers.insert( pNewEffect->_evaluatedModifiers.end(), saved._modifiers.begin(), saved._modifiers.end() );
                 pNewEffect->_duration             = saved._duration;
                 pNewEffect->_remaining._remaining = saved._remainingTime; // 초를 Duration 으로 돌리면 ns 반올림이 생겨 저장 → 읽기 → 저장 바이트가 달라진다(상태 코덱과 같이 칸을 그대로 옮긴다)
                 pNewEffect->_periodTimer          = saved._periodTimer;
@@ -2380,7 +2380,7 @@ namespace sw
             refreshOngoingTagRequirements();
 
             // 실행 중이던 어빌리티를 같은 단계로 다시 세운다. 이펙트 · 태그가 다 선 뒤라 발동이 보는 상태가 기록과 같다.
-            for ( const SavedActiveAbility& saved : state._listActiveAbility )
+            for ( const SavedActiveAbility& saved : state._activeAbilities )
             {
                 Ability* pAbility = findAbility( findAbilitySpecHandle( saved._abilityID ) ); // 1) 에서 있음을 봤다
                 // 바꾸기를 시작한 뒤라 통째로 거절하지 못한다. 못 이은 어빌리티만 끝낸 채 두고 알린다(다음 틱이 기록과 갈릴 수 있다).
@@ -2391,7 +2391,7 @@ namespace sw
         }
 
         // 3) 한 번에 집계 · 클램프 — 먼저 모든 current 를 훅 없이 세운 뒤(체력 클램프가 읽는 최대 체력이 버프 · 레벨 업을 반영한다) base 와 current 를 훅으로 자른다.
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
@@ -2399,7 +2399,7 @@ namespace sw
                 pData->_currentValue = computeAggregatedValue( name, pData->_baseValue );
             }
         }
-        for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
+        for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributeSets )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
@@ -2413,7 +2413,7 @@ namespace sw
             }
         }
         // 알림은 값이 다 선 뒤에 낸다. 훅이 다시 쓰는 값(최대 체력이 줄어 체력을 다시 씀)은 이미 맞아 집계를 미뤄도 잃는 것이 없다.
-        for ( const AbilitySystemComponentInternal::PreviousValue& previous : listPrevious )
+        for ( const AbilitySystemComponentInternal::PreviousValue& previous : previousList )
         {
             const AttributeData* pData = previous._pSet->findAttribute( previous._attribute );
             if ( pData->_currentValue != previous._value )

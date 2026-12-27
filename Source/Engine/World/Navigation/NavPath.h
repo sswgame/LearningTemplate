@@ -2,7 +2,7 @@
  * @file NavPath.h
  * @brief 내비메시의 공통 정의입니다. 폴리곤 참조, 영역, 질의 필터, 경로, 레이캐스트 결과, 군중 에이전트 값을 담습니다.
  * @details 백엔드(`Navigation/Recast/`)의 타입은 이 파일 밖으로 나오지 않는다. 폴리곤 참조는 64 비트 불투명 형식이고(백엔드도 64 비트로 짓는다 — 좁히면 컴파일이 멈춘다),
- *          영역 번호는 설정 테이블(`NavMeshSettings::_listArea`)의 순서다.
+ *          영역 번호는 설정 테이블(`NavMeshSettings::_areas`)의 순서다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -50,8 +50,8 @@ namespace sw
      */
     struct NavQueryFilter
     {
-        float32 _arrAreaCost[NavigationConstant::kMaxAreaCount]{ 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
-                                                                 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+        float32 _areaCosts[NavigationConstant::kMaxAreaCount]{ 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+                                                               1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
         uint16  _includeAreaMask{ 0xFFFF }; ///< 이 비트의 영역만 지난다
         uint16  _excludeAreaMask{ 0 };      ///< 이 비트의 영역은 지나지 않는다(포함보다 앞선다)
 
@@ -96,24 +96,24 @@ namespace sw
      */
     struct NavPath
     {
-        vector<float3>              _listPoint;
-        vector<NavPathLinkCrossing> _listLinkCrossing; ///< 오프 메시 링크를 건너는 곳(경로 순서)
-        vector<float3>              _listCoarsePoint;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
+        vector<float3>              _pointList;
+        vector<NavPathLinkCrossing> _linkCrossings; ///< 오프 메시 링크를 건너는 곳(경로 순서)
+        vector<float3>              _coarsePoints;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
         NavPathStatus               _status{ NavPathStatus::Failed };
         uint32                      _polyCount{ 0 }; ///< 지나는 폴리곤 수(진단)
 
         /** @brief 끝까지 이어진 길이면 true 입니다 — 세밀 경로가 끝에 닿았거나(`Complete`), 그 너머를 대략 점이 끝까지 잇는다(계층 경로). */
-        bool isEndReachable() const { return _status == NavPathStatus::Complete || ( _status == NavPathStatus::Partial && _listCoarsePoint.empty() == false ); }
+        bool isEndReachable() const { return _status == NavPathStatus::Complete || ( _status == NavPathStatus::Partial && _coarsePoints.empty() == false ); }
         /** @brief 세밀 경로에 대략 점까지 이은 길이입니다(대략 점이 없으면 `computeLength` 와 같다). */
         float32 computeRouteLength() const
         {
             float32 length = computeLength();
-            float3  from   = _listPoint.empty() ? float3{} : _listPoint.back();
-            for ( size_t pointIndex = 0; pointIndex < _listCoarsePoint.size(); ++pointIndex )
+            float3  from   = _pointList.empty() ? float3{} : _pointList.back();
+            for ( size_t pointIndex = 0; pointIndex < _coarsePoints.size(); ++pointIndex )
             {
-                if ( pointIndex > 0 || _listPoint.empty() == false )
-                    length += ( _listCoarsePoint[pointIndex] - from ).getLength();
-                from = _listCoarsePoint[pointIndex];
+                if ( pointIndex > 0 || _pointList.empty() == false )
+                    length += ( _coarsePoints[pointIndex] - from ).getLength();
+                from = _coarsePoints[pointIndex];
             }
             return length;
         }
@@ -122,9 +122,9 @@ namespace sw
         float32 computeLength() const
         {
             float32 length = 0.0f;
-            for ( size_t pointIndex = 1; pointIndex < _listPoint.size(); ++pointIndex )
+            for ( size_t pointIndex = 1; pointIndex < _pointList.size(); ++pointIndex )
             {
-                length += ( _listPoint[pointIndex] - _listPoint[pointIndex - 1] ).getLength();
+                length += ( _pointList[pointIndex] - _pointList[pointIndex - 1] ).getLength();
             }
             return length;
         }

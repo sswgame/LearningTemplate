@@ -52,7 +52,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, AdminToolPanelInternal::kInitialSize )
         , _gmAddressText{}
         , _loginNameText{}
-        , _arrPassword{}
+        , _passwords{}
         , _accountText{ "100" } // 메모리 제공자의 첫 계정(`FakeAdminProvider::kSeedPlayerID`)이다
         , _assetText{ "cur.gold" }
         , _memoText{}
@@ -108,12 +108,12 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::TextDisabled( "(no server needed)" );
             // 메모리 제공자일 때만 보내는 GM 의 등급을 고른다. 서버에서는 계정의 등급을 서버가 읽는다.
-            FakeAdminProvider&  fake       = session.getFakeProvider();
-            constexpr AdminRole kArrRole[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
+            FakeAdminProvider&  fake     = session.getFakeProvider();
+            constexpr AdminRole kRoles[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
             EditorChrome::setNextItemWidthColumns( 19.0f );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
             {
-                for ( const AdminRole role : kArrRole )
+                for ( const AdminRole role : kRoles )
                 {
                     if ( EditorWidgets::drawSelectable( { toString( role ), role == fake.getActingRole() } ) )
                         fake.setActingRole( role );
@@ -127,13 +127,13 @@ namespace sw::editor
         EditorWidgets::drawTextField( "GM account", _loginNameText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "GMPassword" ) );
         EditorChrome::setNextItemWidthColumns( 19.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##GMpassword" ), _arrPassword, kPasswordCapacity, ImGuiInputTextFlags_Password );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##GMpassword" ), _passwords, kPasswordCapacity, ImGuiInputTextFlags_Password );
         // 실패한 연결도 다시 걸 수 있다 - 예전에는 Failed 를 연결된 것으로 보아 Connect 단추가 사라져 Disconnect 를 먼저 눌러야 했다.
         const bool bCanOpen = session.getConnection().canOpen();
         if ( bCanOpen && EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
         {
-            const expected<void> opened = session.connectWithLogin( _gmAddressText, "editor", _loginNameText, _arrPassword );
-            Memory::secureZero( _arrPassword, sizeof( _arrPassword ) ); // 비밀번호를 입력 칸에 남기지 않는다(로그인 도우미가 받아 갔다)
+            const expected<void> opened = session.connectWithLogin( _gmAddressText, "editor", _loginNameText, _passwords );
+            Memory::secureZero( _passwords, sizeof( _passwords ) ); // 비밀번호를 입력 칸에 남기지 않는다(로그인 도우미가 받아 갔다)
             if ( opened.has_value() == false )
                 SW_LOG_WARNING_ID( "AdminToolPanel.AdminToolGMConnection", "Admin tool: GM connection failed - %#", opened.error() );
         }
@@ -173,7 +173,7 @@ namespace sw::editor
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp;
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
         {
-            for ( const LedgerBalance& balance : lookup._listBalance )
+            for ( const LedgerBalance& balance : lookup._balances )
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
@@ -188,7 +188,7 @@ namespace sw::editor
         {
             if ( kind != ServiceSanctionKind{} )
                 ImGui::SameLine();
-            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._arrUntil[kind], now );
+            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._untilArray[kind], now );
             ImGui::Text( "%s: %s", getEnumName( kind ), state.c_str() );
         }
     }
@@ -239,10 +239,10 @@ namespace sw::editor
         }
 
         const AdminReply& rollback = session.getRollback();
-        for ( const AdminRollbackLine& line : rollback._listRollback )
+        for ( const AdminRollbackLine& line : rollback._rollbacks )
         {
             ImGui::Text( "%s %s: %s", AdminToolSubsystem::formatClock( line._time ).c_str(), line._reason.c_str(), getEnumName( line._status ) );
-            for ( const LedgerPosting& posting : line._listPosting )
+            for ( const LedgerPosting& posting : line._postings )
             {
                 ImGui::BulletText( "%s -> %s: %s %lld", getEnumName( posting._from._kind ), getEnumName( posting._to._kind ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
             }
@@ -250,7 +250,7 @@ namespace sw::editor
         if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
             session.requestRollbackNextPage();
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._listRollback.empty() );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._rollbacks.empty() );
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ApplyRollback" ) } ) )
                 session.requestRollbackApply( _memoText );
             EditorAutomationTags::record( "admin.rollback.apply" );
@@ -340,13 +340,13 @@ namespace sw::editor
                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 6.0f ) } );
         if ( table.isOpen() == false )
             return;
-        const vector<ServiceAuditEntry>& listAudit = session.getAuditRows();
-        EditorVirtualList                list( static_cast<int32>( listAudit.size() ) ); // 보이는 줄만 시각 글을 만든다
+        const vector<ServiceAuditEntry>& audits = session.getAuditRows();
+        EditorVirtualList                list( static_cast<int32>( audits.size() ) ); // 보이는 줄만 시각 글을 만든다
         while ( list.step() )
         {
             for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
             {
-                const ServiceAuditEntry& entry = listAudit[static_cast<size_t>( row )];
+                const ServiceAuditEntry& entry = audits[static_cast<size_t>( row )];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time ).c_str() );
@@ -382,13 +382,13 @@ namespace sw::editor
                                                                              EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
             if ( table.isOpen() == false )
                 return;
-            const vector<ServiceReport>& listReport = session.getReports();
-            EditorVirtualList            list( static_cast<int32>( listReport.size() ) ); // 보이는 줄만 시각 · 계정 글을 만든다
+            const vector<ServiceReport>& reports = session.getReports();
+            EditorVirtualList            list( static_cast<int32>( reports.size() ) ); // 보이는 줄만 시각 · 계정 글을 만든다
             while ( list.step() )
             {
                 for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
                 {
-                    const ServiceReport& report = listReport[static_cast<size_t>( row )];
+                    const ServiceReport& report = reports[static_cast<size_t>( row )];
                     const ScopedEditorID idScope( report._reportKey.c_str() );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
@@ -398,7 +398,7 @@ namespace sw::editor
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextUnformatted( AdminToolSubsystem::formatAccountID( report._targetID ).c_str() );
                     ImGui::TableSetColumnIndex( 3 );
-                    ImGui::TextUnformatted( report._listLine.empty() ? "" : report._listLine.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
+                    ImGui::TextUnformatted( report._lines.empty() ? "" : report._lines.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
                     ImGui::TableSetColumnIndex( 4 );
                     const bool bOpen = report._status == ServiceReportStatus::Open;
                     {
@@ -415,11 +415,11 @@ namespace sw::editor
                         }
                     }
                     // 콘텐츠 신고는 마지막 줄이 콘텐츠 키다. 처리한 신고의 콘텐츠도 내릴 수 있다
-                    if ( report._category == ServiceReportConstant::kUserContentCategory && report._listLine.empty() == false )
+                    if ( report._category == ServiceReportConstant::kUserContentCategory && report._lines.empty() == false )
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
                         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "TakeDownContent" ) } ) )
-                            takeDownKey = report._listLine.back()._text;
+                            takeDownKey = report._lines.back()._text;
                     }
                 }
             }
@@ -475,13 +475,13 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
             session.requestLiveEvents();
         EditorAutomationTags::record( "admin.liveevent.list" );
-        const vector<AdminLiveEventView>& listView = session.getLiveEvents();
-        EditorVirtualList                 list( static_cast<int32>( listView.size() ) ); // 이벤트마다 JSON 글(최대 `kMaxEventJSONSize`)을 그리므로 보이는 줄만 그린다
+        const vector<AdminLiveEventView>& views = session.getLiveEvents();
+        EditorVirtualList                 list( static_cast<int32>( views.size() ) ); // 이벤트마다 JSON 글(최대 `kMaxEventJSONSize`)을 그리므로 보이는 줄만 그린다
         while ( list.step() )
         {
             for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
             {
-                const AdminLiveEventView& view = listView[static_cast<size_t>( row )];
+                const AdminLiveEventView& view = views[static_cast<size_t>( row )];
                 const ScopedEditorID      idScope( view._definitionJSON.c_str() );
                 if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
                     _eventJSONText = view._definitionJSON; // 고쳐서 다시 올린다(같은 id 는 덮어쓴다)

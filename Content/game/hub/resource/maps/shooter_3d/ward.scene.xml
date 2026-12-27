@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="3,8,-12"
 					                 _localRotation="0.5,0,0"
 					                 _localScale="1,1,1"
@@ -19,169 +19,169 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="30,0.5,30" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:7f65eed56e2b728e068074b8080fa1f3" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="60" name="Ally">
 			<GameObject _schemaVersion="0" _name="Ally" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-2,0.9,-1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="61" name="Terminal">
 			<GameObject _schemaVersion="0" _name="Terminal" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,0.6,-1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,-0" _localRotation="0,0,0" _localScale="0.3,1.2,0.399" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<VoiceLogComponent _localID="6603118840027719555" _speaker="병동 기록"><_listLine><item>격리 문은 단말에서만 열린다.</item><item>아이 곁의 그것을 먼저 건드리지 마라.</item></_listLine></VoiceLogComponent>
-				</_listComponent>
+					<VoiceLogComponent _localID="6603118840027719555" _speaker="병동 기록"><_lines><item>격리 문은 단말에서만 열린다.</item><item>아이 곁의 그것을 먼저 건드리지 마라.</item></_lines></VoiceLogComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="62" name="Door">
 			<GameObject _schemaVersion="0" _name="Door" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1.5,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="-1,-1.5,0" _localRotation="0,0,0" _localScale="1.25,1.071,0.519" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:65518f4f3edc25160392107e8f6069c5" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="3.248" _gpuSpinSeed="0" _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="1,1.5,0.2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="63" name="Guardian">
 			<GameObject _schemaVersion="0" _name="Guardian" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1.1,7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-1.1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
-				</_listComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Team.Enemy</item></_tagList></_tags></TagComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="64" name="Child">
 			<GameObject _schemaVersion="0" _name="Child" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.6,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.667,0.667,0.667" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="65" name="Puddle">
 			<GameObject _schemaVersion="0" _name="Puddle" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.03,7.5" _localRotation="0,0,0" _localScale="1.2,0.05,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<ElementStatusComponent _localID="11244445018458652199" _componentName="ElementStatusComponent" _bActive="true" _tablePath="guid:ac01140596a95e56bae3086435957f8a" _elementMaterial="Water" _signalStatus="Charged" _startStimulus="None" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="66" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1.5,0.4,7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
 					<ElementStatusComponent _localID="11244445018458652199" _componentName="ElementStatusComponent" _bActive="true" _tablePath="guid:ac01140596a95e56bae3086435957f8a" _elementMaterial="Wood" _signalStatus="Burning" _startStimulus="None" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="67" name="RealWall">
 			<GameObject _schemaVersion="0" _name="RealWall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-4,1.5,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.5,0" _localRotation="0,1.5708,0" _localScale="0.5,0.75,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _gpuSpinSeed="0" _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.2,1.5,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="68" name="OtherWall">
 			<GameObject _schemaVersion="0" _name="OtherWall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-4,-8.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.5,0" _localRotation="0,1.5708,0" _localScale="0.5,0.75,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _gpuSpinSeed="0" _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.2,1.5,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="70" name="Dial_0">
 			<GameObject _schemaVersion="0" _name="Dial_0" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.6,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="71" name="Dial_1">
 			<GameObject _schemaVersion="0" _name="Dial_1" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.85,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="72" name="Dial_2">
 			<GameObject _schemaVersion="0" _name="Dial_2" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="2.1,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="73" name="Dial_3">
 			<GameObject _schemaVersion="0" _name="Dial_3" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="2.35,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="80" name="Spine_0">
 			<GameObject _schemaVersion="0" _name="Spine_0" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0.3,1.3,0.6" _localRotation="0,0,0" _localScale="0.03,0.03,0.03" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="81" name="Spine_1">
 			<GameObject _schemaVersion="0" _name="Spine_1" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0.3,1.345,0.6" _localRotation="0,0,0" _localScale="0.03,0.03,0.03" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="82" name="Spine_2">
 			<GameObject _schemaVersion="0" _name="Spine_2" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0.3,1.39,0.6" _localRotation="0,0,0" _localScale="0.03,0.03,0.03" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="83" name="Spine_3">
 			<GameObject _schemaVersion="0" _name="Spine_3" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0.3,1.435,0.6" _localRotation="0,0,0" _localScale="0.03,0.03,0.03" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="90" name="ZeroGravityZone">
 			<GameObject _schemaVersion="0" _name="ZeroGravityZone" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ZoneVolumeComponent _localID="2305843009213693952" _componentName="ZoneVolumeComponent" _bActive="true" _localPosition="8,3,6.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _zoneProfile="guid:11cb7b65740a4252879f08da86e4e438" _shape="Box" _halfExtents="2,3,2.5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="50" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,0,0"
@@ -235,7 +235,7 @@
 					               _maxPitch="85"
 					               _autoPossess="Player0"
 					               _bLockMouse="true">
-						<_listButton>
+						<_buttons>
 							<item>Jump</item>
 							<item>Sprint</item>
 							<item>Fire</item>
@@ -252,10 +252,10 @@
 							<item>WardFinish</item>
 							<item>WardShift</item>
 							<item>WardHarvest</item>
-						</_listButton>
-						<_listAnalog>
+						</_buttons>
+						<_analogList>
 							<item>SwitchWeapon</item>
-						</_listAnalog>
+						</_analogList>
 					</PawnComponent>
 					<ShooterBodyMovementComponent _localID="10555112802505069990" _componentName="ShooterBodyMovementComponent"
 					                              _bActive="true"
@@ -270,9 +270,9 @@
 					                         _bActive="true"
 					                         _pawnHitHeight="1.8">
 						<_net _netTickInterval="0.033333335" _smoothingHalfLife="0.05" _smoothingSnapDistance="2" _reconcileTolerance="0.01" _interestCellSize="16" _interestEnterRadius="60" _interestLeaveRadius="70" />
-						<_listGuestSpawn>
+						<_guestSpawns>
 							<item>3.6,0,-5</item>
-						</_listGuestSpawn>
+						</_guestSpawns>
 					</ShooterNetPawnComponent>
 					<FirstPersonCameraComponent _localID="17347683538408078309" _componentName="FirstPersonCameraComponent"
 					                            _bActive="true"
@@ -306,45 +306,45 @@
 					                        _landSound="ShooterLand"
 					                        _hitEnemySound="ShooterHitEnemy"
 					                        _hitCoverSound="ShooterHitCover">
-						<_listWeaponID>
+						<_weaponIDs>
 							<item>rifle</item>
 							<item>shotgun</item>
 							<item>pistol</item>
-						</_listWeaponID>
+						</_weaponIDs>
 					</ShooterPlayerComponent>
 					<PointLightComponent _localID="5108273946153820477" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#f5c571168b1146be" _radius="3" />
-					<ThreatProximityComponent _localID="3904817265108827341" _range="12" _peakIntensity="1"><_threatTags><_listTag><item>Team.Enemy</item></_listTag></_threatTags></ThreatProximityComponent>
+					<ThreatProximityComponent _localID="3904817265108827341" _range="12" _peakIntensity="1"><_threatTags><_tagList><item>Team.Enemy</item></_tagList></_threatTags></ThreatProximityComponent>
 					<ShooterWardComponent _localID="6917529027641081856" _componentName="ShooterWardComponent" _bActive="true" _gameMode="51" _ally="60" _guardian="63" _child="64" _terminal="61" _door="62" _realWall="67" _otherWall="68" _guardianDamage="30">
-						<_listElementObject>
+						<_elementObjects>
 							<item>65</item>
 							<item>66</item>
-						</_listElementObject>
-						<_listDial>
+						</_elementObjects>
+						<_dials>
 							<item>70</item>
 							<item>71</item>
 							<item>72</item>
 							<item>73</item>
-						</_listDial>
-						<_listSpine>
+						</_dials>
+						<_spines>
 							<item>80</item>
 							<item>81</item>
 							<item>82</item>
 							<item>83</item>
-						</_listSpine>
-						<_listHackTarget>
+						</_spines>
+						<_hackTargets>
 							<item>2</item>
 							<item>1</item>
 							<item>0</item>
 							<item>3</item>
-						</_listHackTarget>
+						</_hackTargets>
 						<_finisher _healthRatio="0.4" _range="2" />
 					</ShooterWardComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ShooterGameModeComponent _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
 					                          _bActive="true"
 					                          _effectPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e"
@@ -360,12 +360,12 @@
 					                          _bSpawnEnemies="false">
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
 					</ShooterGameModeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="120" name="PlayerCamera">
 			<GameObject _schemaVersion="0" _name="PlayerCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,1.6,0"
@@ -382,19 +382,19 @@
 					                 _role="Game"
 					                 _bOrthographic="false" />
 					<CameraManagerComponent _localID="3555541265262269731" _componentName="CameraManagerComponent" _bActive="true" _viewTarget="52" _localPlayerIndex="0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="121" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="52" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,1.6,0"
@@ -417,9 +417,9 @@
 					                         _target="50"
 					                         _cycleAction="CycleCamera"
 					                         _bReadInput="true">
-						<_listGroupTarget />
+						<_groupTargets />
 					</CameraDirectorComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

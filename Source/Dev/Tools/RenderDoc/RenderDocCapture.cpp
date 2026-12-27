@@ -35,15 +35,15 @@ namespace sw
                 // 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
                 // (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
                 static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
-                vector<AbsolutePath>         listFolder{ ProcessRoots::get()._project.join( kToolsFolder ) };
+                vector<AbsolutePath>         folders{ ProcessRoots::get()._project.join( kToolsFolder ) };
                 string                       programFiles;
                 if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
                 {
                     const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );
                     if ( programFilesPath.has_value() )
-                        listFolder.push_back( programFilesPath->join( "RenderDoc" ) );
+                        folders.push_back( programFilesPath->join( "RenderDoc" ) );
                 }
-                for ( const AbsolutePath& folder : listFolder )
+                for ( const AbsolutePath& folder : folders )
                 {
                     const AbsolutePath libraryPath = folder.join( libraryName );
                     if ( FileUtil::isRegularFile( libraryPath ) )
@@ -71,7 +71,7 @@ namespace sw
                 return reinterpret_cast<pRENDERDOC_GetAPI>( renderDoc.findSymbol( "RENDERDOC_GetAPI" ) ); // 모듈이 없으면 nullptr
             }
 
-            static DevCommandResult runCapture( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runCapture( const vector<string>& /*arguments*/ )
             {
                 if ( RenderDocCapture::isAvailable() == false )
                     return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
@@ -79,7 +79,7 @@ namespace sw
                 return DevCommandReply::ok( "capturing the next frame" );
             }
 
-            static DevCommandResult runUI( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runUI( const vector<string>& /*arguments*/ )
             {
                 if ( RenderDocCapture::launchReplayUI() == false )
                     return DevCommandFailure::make( "RenderDoc replay UI could not be started" );

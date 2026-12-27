@@ -36,13 +36,13 @@ namespace sw
     NetRequestServer::ScopeKey NetRequestServer::makeScopeKey( uint64 owner, const NetIdempotencyKey& key, uint16 method, bool bConnectionScope ) const
     {
         ScopeKey scope{ owner, key.getHigh(), key.getLow(), 0, method, static_cast<uint8>( bConnectionScope ? SW_TRUE : SW_FALSE ) };
-        uint8    arrInput[NetRequestServerInternal::kScopeInputSize]{};
-        ByteOrderCodec::writeUint64( arrInput, scope._owner );
-        ByteOrderCodec::writeUint64( arrInput + NetRequestServerInternal::kKeyHighOffset, scope._keyHigh );
-        ByteOrderCodec::writeUint64( arrInput + NetRequestServerInternal::kKeyLowOffset, scope._keyLow );
-        ByteOrderCodec::writeUint16( arrInput + NetRequestServerInternal::kMethodOffset, scope._method );
-        arrInput[NetRequestServerInternal::kScopeFlagOffset] = scope._bConnectionScope;
-        scope._hash                                          = SecureUtil::sipHash24( _scopeHashKey, arrInput, sizeof( arrInput ) );
+        uint8    inputs[NetRequestServerInternal::kScopeInputSize]{};
+        ByteOrderCodec::writeUint64( inputs, scope._owner );
+        ByteOrderCodec::writeUint64( inputs + NetRequestServerInternal::kKeyHighOffset, scope._keyHigh );
+        ByteOrderCodec::writeUint64( inputs + NetRequestServerInternal::kKeyLowOffset, scope._keyLow );
+        ByteOrderCodec::writeUint16( inputs + NetRequestServerInternal::kMethodOffset, scope._method );
+        inputs[NetRequestServerInternal::kScopeFlagOffset] = scope._bConnectionScope;
+        scope._hash                                        = SecureUtil::sipHash24( _scopeHashKey, inputs, sizeof( inputs ) );
         return scope;
     }
 
@@ -55,14 +55,14 @@ namespace sw
         : _clock{ clock }
         , _scopeHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() }
         , _mutex{}
-        , _mapHandler{}
-        , _mapInFlight{}
-        , _mapSerialByRequest{}
-        , _mapInFlightCount{}
-        , _mapPrincipal{}
-        , _mapIdempotency{}
-        , _mapOwnerUsage{}
-        , _listExpiry{}
+        , _handlerMap{}
+        , _inFlightMap{}
+        , _serialByRequest{}
+        , _inFlightCountMap{}
+        , _principalMap{}
+        , _idempotencyMap{}
+        , _ownerUsageMap{}
+        , _expiries{}
         , _writerMutex{}
         , _writer{ BitWriter::makeSecret() }
         , _settings{}
@@ -87,15 +87,15 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapInFlight.clear();
-            _mapSerialByRequest.clear();
-            _mapInFlightCount.clear();
+            _inFlightMap.clear();
+            _serialByRequest.clear();
+            _inFlightCountMap.clear();
             // 주체는 연결 핸들에 묶인다. 다시 켠 전송은 핸들을 처음부터 다시 내므로, 남겨 두면 새 연결이 주체를 정하기도 전에 옛 계정으로 처리기에 닿는다.
-            _mapPrincipal.clear();
-            _mapIdempotency.clear();
-            _mapOwnerUsage.clear();
+            _principalMap.clear();
+            _idempotencyMap.clear();
+            _ownerUsageMap.clear();
             _idempotencyBodyBytes = 0;
-            _listExpiry.clear();
+            _expiries.clear();
             _settings.reset();
         }
         // 다른 스레드의 `respond` 가 잠금 밖에서 보내는 중일 수 있다. 보내기가 쥔 잠금을 잡아 그 보내기가 끝난 뒤에 끝점을 놓는다.
@@ -107,7 +107,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        const bool              bInserted = _mapHandler.emplace( method, function ).second;
+        const bool              bInserted = _handlerMap.emplace( method, function ).second;
         if ( bInserted == false )
         {
             // 거절을 돌려받은 쪽(OnlineServiceHost)이 앞서 올린 번호를 되돌린다 — 멈추지 않는다.
@@ -121,13 +121,13 @@ namespace sw
     void NetRequestServer::unregisterMethod( uint16 method )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapHandler.erase( method );
+        _handlerMap.erase( method );
     }
 
     void NetRequestServer::setPrincipal( StreamConnectionHandle handle, uint64 principalID )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapPrincipal[handle.getPacked()] = principalID;
+        _principalMap[handle.getPacked()] = principalID;
     }
 
     void NetRequestServer::sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize )
@@ -160,9 +160,9 @@ namespace sw
         if ( reader.hasFailed() )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapSerialByRequest.find( RequestKey{ handle.getPacked(), requestID } );
-        if ( found != _mapSerialByRequest.end() )
-            _mapInFlight[found->second]._bCancelled = SW_TRUE;
+        const auto        found = _serialByRequest.find( RequestKey{ handle.getPacked(), requestID } );
+        if ( found != _serialByRequest.end() )
+            _inFlightMap[found->second]._bCancelled = SW_TRUE;
     }
 
     bool NetRequestServer::readRequestHeader( const uint8* pBody, int32 bodySize, RequestHeader& outHeader )
@@ -202,17 +202,17 @@ namespace sw
             admission._replyStatus = NetRequestStatus::Malformed;
             return admission;
         }
-        const auto handlerFound  = _mapHandler.find( header._method );
-        int32&     inFlightCount = _mapInFlightCount[handle.getPacked()];
-        if ( handlerFound == _mapHandler.end() || inFlightCount >= _settings->_maxInFlightPerConnection )
+        const auto handlerFound  = _handlerMap.find( header._method );
+        int32&     inFlightCount = _inFlightCountMap[handle.getPacked()];
+        if ( handlerFound == _handlerMap.end() || inFlightCount >= _settings->_maxInFlightPerConnection )
         {
             admission._action      = RequestAdmission::Action::Reply;
-            admission._replyStatus = handlerFound == _mapHandler.end() ? NetRequestStatus::UnknownMethod : NetRequestStatus::Overloaded;
+            admission._replyStatus = handlerFound == _handlerMap.end() ? NetRequestStatus::UnknownMethod : NetRequestStatus::Overloaded;
             return admission;
         }
         admission._function                       = handlerFound->second;
-        const auto                 principalFound = _mapPrincipal.find( handle.getPacked() );
-        const uint64               principalID    = principalFound != _mapPrincipal.end() ? principalFound->second : 0;
+        const auto                 principalFound = _principalMap.find( handle.getPacked() );
+        const uint64               principalID    = principalFound != _principalMap.end() ? principalFound->second : 0;
         const MonotonicNanoseconds now            = _clock.now();
         InFlight                   inFlight;
         inFlight._token    = NetRequestToken{ handle, header._requestID, _serialAllocator.allocate(), header._method };
@@ -221,22 +221,22 @@ namespace sw
         {
             const bool bPrincipal = principalID != 0;
             inFlight._scope       = makeScopeKey( bPrincipal ? principalID : handle.getPacked(), header._key, header._method, bPrincipal == false );
-            auto found            = _mapIdempotency.find( inFlight._scope );
-            if ( found == _mapIdempotency.end() )
+            auto found            = _idempotencyMap.find( inFlight._scope );
+            if ( found == _idempotencyMap.end() )
             {
                 // 새 키는 주인 몫 안에서만 받는다. 넘친 주인이 서버 전체 상한을 채워 다른 주인의 끝난 기억을 밀어내지 못하게 한다.
-                OwnerUsage& usage           = _mapOwnerUsage[makeOwnerKey( inFlight._scope )];
+                OwnerUsage& usage           = _ownerUsageMap[makeOwnerKey( inFlight._scope )];
                 const bool  bOwnerOverQuota = usage._entryCount >= _settings->_maxIdempotencyEntriesPerOwner || usage._bodyBytes >= _settings->_maxIdempotencyBytesPerOwner;
                 if ( bOwnerOverQuota )
                 {
                     if ( usage._entryCount == 0 )
-                        _mapOwnerUsage.erase( makeOwnerKey( inFlight._scope ) ); // 몫이 0 인 설정 — 빈 기록을 남기지 않는다
+                        _ownerUsageMap.erase( makeOwnerKey( inFlight._scope ) ); // 몫이 0 인 설정 — 빈 기록을 남기지 않는다
                     admission._action      = RequestAdmission::Action::Reply;
                     admission._replyStatus = NetRequestStatus::Overloaded;
                     return admission;
                 }
                 ++usage._entryCount;
-                found = _mapIdempotency.emplace( inFlight._scope, IdempotencyEntry{} ).first;
+                found = _idempotencyMap.emplace( inFlight._scope, IdempotencyEntry{} ).first;
             }
             IdempotencyEntry& entry = found->second;
             if ( entry._bDone == SW_TRUE )
@@ -249,7 +249,7 @@ namespace sw
             // 같은 키 대기자는 진행 수에 들지 않는다 — 상한 없이 쌓으면 같은 키 재시도를 몰아 보내 메모리를 늘릴 수 있었다(감사 N-12). 진행 상한과 같은 수까지만.
             // 처리 중 요청의 시한이 지났으면 새 대기자를 받지 않는다 — 처리기가 답할 때까지(또는 기록을 버릴 때까지) 기다리게 하면 끝이 없다.
             const bool bWaitRefused = entry._bInProgress == SW_TRUE &&
-                                      ( static_cast<int32>( entry._listWaiter.size() ) >= _settings->_maxInFlightPerConnection || entry._expireTime <= now );
+                                      ( static_cast<int32>( entry._waiters.size() ) >= _settings->_maxInFlightPerConnection || entry._expireTime <= now );
             if ( bWaitRefused )
             {
                 admission._action      = RequestAdmission::Action::Reply;
@@ -259,7 +259,7 @@ namespace sw
             if ( entry._bInProgress == SW_TRUE )
             {
                 admission._action = RequestAdmission::Action::Wait;
-                entry._listWaiter.push_back( inFlight._token );
+                entry._waiters.push_back( inFlight._token );
                 return admission;
             }
             entry._bInProgress    = SW_TRUE;
@@ -267,16 +267,16 @@ namespace sw
             inFlight._bIdempotent = SW_TRUE;
         }
         ++inFlightCount;
-        _mapSerialByRequest[RequestKey{ handle.getPacked(), header._requestID }] = inFlight._token._serial;
-        NetRequestContext& context                                               = admission._context;
-        context._token                                                           = inFlight._token;
-        context._idempotencyKey                                                  = header._key;
-        context._traceID                                                         = header._traceID;
-        context._principalID                                                     = principalID;
-        context._deadline                                                        = inFlight._deadline;
-        context._pBody                                                           = header._pPayload;
-        context._bodySize                                                        = header._payloadSize;
-        _mapInFlight.emplace( inFlight._token._serial, inFlight );
+        _serialByRequest[RequestKey{ handle.getPacked(), header._requestID }] = inFlight._token._serial;
+        NetRequestContext& context                                            = admission._context;
+        context._token                                                        = inFlight._token;
+        context._idempotencyKey                                               = header._key;
+        context._traceID                                                      = header._traceID;
+        context._principalID                                                  = principalID;
+        context._deadline                                                     = inFlight._deadline;
+        context._pBody                                                        = header._pPayload;
+        context._bodySize                                                     = header._payloadSize;
+        _inFlightMap.emplace( inFlight._token._serial, inFlight );
         return admission;
     }
 
@@ -320,28 +320,28 @@ namespace sw
 
     bool NetRequestServer::respond( const NetRequestToken& token, NetRequestStatus status, const uint8* pBody, int32 bodySize, NetResponseRetention retention )
     {
-        vector<NetRequestToken> listWaiter;
+        vector<NetRequestToken> waiters;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapInFlight.find( token._serial );
-            if ( found == _mapInFlight.end() )
+            const auto        found = _inFlightMap.find( token._serial );
+            if ( found == _inFlightMap.end() )
                 return false; // 이미 답했거나, 시한과 기억 수명이 지나 버렸다(`update`)
             const InFlight inFlight = found->second;
-            _mapInFlight.erase( found );
+            _inFlightMap.erase( found );
             releaseInFlightLocked( inFlight );
-            const auto foundEntry  = inFlight._bIdempotent == SW_TRUE ? _mapIdempotency.find( inFlight._scope ) : _mapIdempotency.end();
-            const bool bRemembered = foundEntry != _mapIdempotency.end();
+            const auto foundEntry  = inFlight._bIdempotent == SW_TRUE ? _idempotencyMap.find( inFlight._scope ) : _idempotencyMap.end();
+            const bool bRemembered = foundEntry != _idempotencyMap.end();
             if ( bRemembered && retention == NetResponseRetention::Discard )
             {
                 // 다시 시도할 결과다 — 기다리던 같은 키 요청은 이 응답을 받고, 키는 비워 다음 재시도를 처리기가 다시 받는다.
-                listWaiter.swap( foundEntry->second._listWaiter );
+                waiters.swap( foundEntry->second._waiters );
                 removeIdempotencyLocked( foundEntry );
             }
             else if ( bRemembered )
             {
                 const MonotonicNanoseconds now   = _clock.now();
                 IdempotencyEntry&          entry = foundEntry->second;
-                OwnerUsage&                usage = _mapOwnerUsage[makeOwnerKey( inFlight._scope )];
+                OwnerUsage&                usage = _ownerUsageMap[makeOwnerKey( inFlight._scope )];
                 const int64                delta = static_cast<int64>( bodySize > 0 ? bodySize : 0 ) - static_cast<int64>( entry._body.size() );
                 entry._status                    = status;
                 entry._body.assign( pBody, static_cast<size_t>( bodySize > 0 ? bodySize : 0 ) );
@@ -350,13 +350,13 @@ namespace sw
                 entry._bInProgress = SW_FALSE;
                 entry._bDone       = SW_TRUE;
                 entry._expireTime  = now + _settings->_idempotencyTTL;
-                listWaiter.swap( entry._listWaiter );
-                _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
+                waiters.swap( entry._waiters );
+                _expiries.emplace_back( inFlight._scope, entry._expireTime );
                 evictIdempotencyLocked( now );
             }
         }
         sendResponse( token._handle, token._requestID, status, pBody, bodySize ); // 연결이 닫혔으면 엔드포인트가 Closed 로 버린다 — 기억은 이미 했다
-        for ( const NetRequestToken& waiter : listWaiter )
+        for ( const NetRequestToken& waiter : waiters )
         {
             sendResponse( waiter._handle, waiter._requestID, status, pBody, bodySize );
         }
@@ -366,21 +366,21 @@ namespace sw
     bool NetRequestServer::isCancelled( const NetRequestToken& token ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapInFlight.find( token._serial );
-        return found != _mapInFlight.end() && found->second._bCancelled == SW_TRUE;
+        const auto        found = _inFlightMap.find( token._serial );
+        return found != _inFlightMap.end() && found->second._bCancelled == SW_TRUE;
     }
 
     void NetRequestServer::onConnectionClosed( StreamConnectionHandle handle )
     {
         // 처리 중 기록은 지우지 않는다 — 처리기가 나중에 답하면 멱등 기억이 남아 재접속한 재시도가 받는다. 연결별 수 · 주체만 지운다.
         ScopedLock<mutex> lock{ _mutex };
-        _mapInFlightCount.erase( handle.getPacked() );
-        _mapPrincipal.erase( handle.getPacked() );
+        _inFlightCountMap.erase( handle.getPacked() );
+        _principalMap.erase( handle.getPacked() );
     }
 
     void NetRequestServer::update()
     {
-        vector<NetRequestToken> listTimedOut; // 시한이 지나 DeadlineExceeded 로 답할 대기자
+        vector<NetRequestToken> timedOutList; // 시한이 지나 DeadlineExceeded 로 답할 대기자
         int32                   abandonedCount = 0;
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -388,7 +388,7 @@ namespace sw
                 return;
             const MonotonicNanoseconds now = _clock.now();
             // 처리 중 기록은 연결 × `_maxInFlightPerConnection` 개로 묶여 매 틱 훑어도 된다(클라이언트의 `update` 와 같은 모양).
-            for ( auto iterator = _mapInFlight.begin(); iterator != _mapInFlight.end(); )
+            for ( auto iterator = _inFlightMap.begin(); iterator != _inFlightMap.end(); )
             {
                 const InFlight& inFlight = iterator->second;
                 if ( inFlight._deadline > now )
@@ -396,12 +396,12 @@ namespace sw
                     ++iterator;
                     continue;
                 }
-                const auto foundEntry = inFlight._bIdempotent == SW_TRUE ? _mapIdempotency.find( inFlight._scope ) : _mapIdempotency.end();
-                if ( foundEntry != _mapIdempotency.end() )
+                const auto foundEntry = inFlight._bIdempotent == SW_TRUE ? _idempotencyMap.find( inFlight._scope ) : _idempotencyMap.end();
+                if ( foundEntry != _idempotencyMap.end() )
                 {
-                    vector<NetRequestToken>& listWaiter = foundEntry->second._listWaiter;
-                    listTimedOut.insert( listTimedOut.end(), listWaiter.begin(), listWaiter.end() );
-                    listWaiter.clear();
+                    vector<NetRequestToken>& waiters = foundEntry->second._waiters;
+                    timedOutList.insert( timedOutList.end(), waiters.begin(), waiters.end() );
+                    waiters.clear();
                 }
                 if ( inFlight._deadline + _settings->_idempotencyTTL > now )
                 {
@@ -410,15 +410,15 @@ namespace sw
                 }
                 // 시한에 기억 수명을 더한 때까지 답이 없다 — 처리기가 토큰을 잃었다. 키와 처리 중 수를 놓는다(늦은 `respond` 는 false).
                 ++abandonedCount;
-                if ( foundEntry != _mapIdempotency.end() )
+                if ( foundEntry != _idempotencyMap.end() )
                     removeIdempotencyLocked( foundEntry );
                 const InFlight abandoned = inFlight;
-                iterator                 = _mapInFlight.erase( iterator ); // 지우기가 끝 칸을 당겨 오므로 돌려받은 자리에서 잇는다
+                iterator                 = _inFlightMap.erase( iterator ); // 지우기가 끝 칸을 당겨 오므로 돌려받은 자리에서 잇는다
                 releaseInFlightLocked( abandoned );
             }
             evictIdempotencyLocked( now );
         }
-        for ( const NetRequestToken& waiter : listTimedOut )
+        for ( const NetRequestToken& waiter : timedOutList )
         {
             sendResponse( waiter._handle, waiter._requestID, NetRequestStatus::DeadlineExceeded, nullptr, 0 );
         }
@@ -433,37 +433,37 @@ namespace sw
     {
         const int64 bodyBytes = static_cast<int64>( found->second._body.size() );
         _idempotencyBodyBytes -= bodyBytes;
-        const auto foundUsage = _mapOwnerUsage.find( makeOwnerKey( found->first ) );
-        if ( foundUsage != _mapOwnerUsage.end() )
+        const auto foundUsage = _ownerUsageMap.find( makeOwnerKey( found->first ) );
+        if ( foundUsage != _ownerUsageMap.end() )
         {
             foundUsage->second._bodyBytes -= bodyBytes;
             if ( --foundUsage->second._entryCount <= 0 )
-                _mapOwnerUsage.erase( foundUsage );
+                _ownerUsageMap.erase( foundUsage );
         }
-        _mapIdempotency.erase( found );
+        _idempotencyMap.erase( found );
     }
 
     void NetRequestServer::releaseInFlightLocked( const InFlight& inFlight )
     {
-        _mapSerialByRequest.erase( RequestKey{ inFlight._token._handle.getPacked(), inFlight._token._requestID } );
-        const auto foundCount = _mapInFlightCount.find( inFlight._token._handle.getPacked() );
-        if ( foundCount != _mapInFlightCount.end() && --foundCount->second <= 0 )
-            _mapInFlightCount.erase( foundCount );
+        _serialByRequest.erase( RequestKey{ inFlight._token._handle.getPacked(), inFlight._token._requestID } );
+        const auto foundCount = _inFlightCountMap.find( inFlight._token._handle.getPacked() );
+        if ( foundCount != _inFlightCountMap.end() && --foundCount->second <= 0 )
+            _inFlightCountMap.erase( foundCount );
     }
 
     void NetRequestServer::evictIdempotencyLocked( MonotonicNanoseconds now )
     {
         const auto isOverCapacity = [this]() SW_REQUIRES_LOCK( _mutex )
-        { return static_cast<int32>( _mapIdempotency.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };
-        while ( _listExpiry.empty() == false )
+        { return static_cast<int32>( _idempotencyMap.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };
+        while ( _expiries.empty() == false )
         {
-            if ( _listExpiry.front().second > now && isOverCapacity() == false )
+            if ( _expiries.front().second > now && isOverCapacity() == false )
                 break;
-            const auto found                  = _mapIdempotency.find( _listExpiry.front().first );
-            const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _listExpiry.front().second;
+            const auto found                  = _idempotencyMap.find( _expiries.front().first );
+            const bool bExpiredEntryCompleted = found != _idempotencyMap.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _expiries.front().second;
             if ( bExpiredEntryCompleted )
                 removeIdempotencyLocked( found );
-            _listExpiry.pop_front();
+            _expiries.pop_front();
         }
     }
 } // namespace sw

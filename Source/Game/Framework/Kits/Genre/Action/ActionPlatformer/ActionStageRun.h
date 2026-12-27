@@ -124,8 +124,8 @@ namespace sw
         /** @brief 지난 마지막 체크포인트의 스테이지 목록 자리입니다(−1 이면 시작점). */
         int32                  getCheckpointIndex() const;
         const CheckpointState& getCheckpoints() const { return _checkpoints; }
-        int32                  getSecretCommittedCount() const { return static_cast<int32>( _listSecretCommitted.size() ); }
-        int32                  getSecretPendingCount() const { return static_cast<int32>( _listSecretPending.size() ); }
+        int32                  getSecretCommittedCount() const { return static_cast<int32>( _secretCommittedList.size() ); }
+        int32                  getSecretPendingCount() const { return static_cast<int32>( _secretPendingList.size() ); }
         const ActionStageDef*  getStage() const { return _pStage; }
 
         /**
@@ -141,9 +141,9 @@ namespace sw
         const ActionPlatformerCatalog* _pCatalog;
         const ActionStageDef*          _pStage;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listSecretCommitted{}; ///< 체크포인트나 클리어로 확정된 것. 이 스테이지의 것인지 · 겹치지 않는지는 손 본문이 스테이지를 찾은 뒤 본다
+        vector<hashed_string> _secretCommittedList{}; ///< 체크포인트나 클리어로 확정된 것. 이 스테이지의 것인지 · 겹치지 않는지는 손 본문이 스테이지를 찾은 뒤 본다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listSecretPending{}; ///< 주웠지만 아직 확정되지 않은 것
+        vector<hashed_string> _secretPendingList{}; ///< 주웠지만 아직 확정되지 않은 것
         PROPERTY( RuntimeState, Min = 0 )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

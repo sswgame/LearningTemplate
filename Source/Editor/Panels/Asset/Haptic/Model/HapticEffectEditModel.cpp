@@ -11,7 +11,7 @@ namespace sw::editor
         struct HapticEffectEditModelInternal
         {
             // 원소 · 칸 이름은 런타임 정의(`HapticEffectDef` · `HapticKeyDef`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kKeyContainer  = "_listKey";
+            static constexpr const utf8* kKeyContainer  = "_keys";
             static constexpr const utf8* kTimeAttribute = "_time";
             static constexpr const utf8* kLowAttribute  = "_low";
             static constexpr const utf8* kHighAttribute = "_high";
@@ -23,7 +23,7 @@ namespace sw::editor
     HapticEffectEditModel::HapticEffectEditModel( CommandStack& stack )
         : CatalogDomainEditModel{ stack, HapticEffectDef::kAssetType, {}, CatalogFieldNaming::Member }
         , _effect{}
-        , _listKeyElement{}
+        , _keyElements{}
     {
     }
 
@@ -34,26 +34,26 @@ namespace sw::editor
 
     void HapticEffectEditModel::rebuildRows()
     {
-        _listKeyElement.clear();
+        _keyElements.clear();
         if ( isRuntimeLoaded() == false )
         {
             _effect = HapticEffectDef{};
             return;
         }
-        collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _listKeyElement );
-        if ( matchRuntimeCount( _listKeyElement.size(), _effect._listKey.size() ) == false )
-            _listKeyElement.clear();
+        collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _keyElements );
+        if ( matchRuntimeCount( _keyElements.size(), _effect._keys.size() ) == false )
+            _keyElements.clear();
     }
 
     bool HapticEffectEditModel::addKey( uint32 key )
     {
         using Internal = HapticEffectEditModelInternal;
-        if ( key >= _listKeyElement.size() )
+        if ( key >= _keyElements.size() )
             return false;
-        HapticKeyDef added = _effect._listKey[key];
-        if ( key + 1 < _effect._listKey.size() )
+        HapticKeyDef added = _effect._keys[key];
+        if ( key + 1 < _effect._keys.size() )
         {
-            const HapticKeyDef& next = _effect._listKey[key + 1];
+            const HapticKeyDef& next = _effect._keys[key + 1];
             added._time              = MathUtil::lerp( added._time, next._time, Internal::kMiddle );
             added._low               = MathUtil::lerp( added._low, next._low, Internal::kMiddle );
             added._high              = MathUtil::lerp( added._high, next._high, Internal::kMiddle );
@@ -62,40 +62,40 @@ namespace sw::editor
         {
             added._time += kNewKeyInterval.toSecondsFloat32();
         }
-        return duplicateElement( _listKeyElement[key], {
-                                                           makeNumber( Internal::kTimeAttribute, added._time ),
-                                                           makeNumber( Internal::kLowAttribute, added._low ),
-                                                           makeNumber( Internal::kHighAttribute, added._high ),
-                                                       } );
+        return duplicateElement( _keyElements[key], {
+                                                        makeNumber( Internal::kTimeAttribute, added._time ),
+                                                        makeNumber( Internal::kLowAttribute, added._low ),
+                                                        makeNumber( Internal::kHighAttribute, added._high ),
+                                                    } );
     }
 
     bool HapticEffectEditModel::removeKey( uint32 key )
     {
-        if ( key >= _listKeyElement.size() )
+        if ( key >= _keyElements.size() )
             return false;
-        vector<CatalogElementAttribute> listEdit;
-        const bool                      bNewFirst = key == 0 && _listKeyElement.size() > 1;
+        vector<CatalogElementAttribute> edits;
+        const bool                      bNewFirst = key == 0 && _keyElements.size() > 1;
         if ( bNewFirst )
-            listEdit.push_back( CatalogElementAttribute{ _listKeyElement[1], HapticEffectEditModelInternal::kTimeAttribute, string( "0" ) } );
-        return editElements( listEdit, { _listKeyElement[key] } );
+            edits.push_back( CatalogElementAttribute{ _keyElements[1], HapticEffectEditModelInternal::kTimeAttribute, string( "0" ) } );
+        return editElements( edits, { _keyElements[key] } );
     }
 
-    void HapticEffectEditModel::collectCurves( uint32 sampleCount, vector<float32>& outListLow, vector<float32>& outListHigh ) const
+    void HapticEffectEditModel::collectCurves( uint32 sampleCount, vector<float32>& outLowList, vector<float32>& outHighList ) const
     {
-        outListLow.clear();
-        outListHigh.clear();
-        if ( sampleCount < 2 || _effect._listKey.empty() )
+        outLowList.clear();
+        outHighList.clear();
+        if ( sampleCount < 2 || _effect._keys.empty() )
             return;
-        outListLow.reserve( sampleCount );
-        outListHigh.reserve( sampleCount );
+        outLowList.reserve( sampleCount );
+        outHighList.reserve( sampleCount );
         HapticEffectDef once = _effect; // 반복하는 효과는 끝 시각이 0 초로 감긴다 — 곡선은 한 번의 재생이다
         once._loopMode       = LoopMode::Once;
         const float32 step   = once.getDuration().toSecondsFloat32() / static_cast<float32>( sampleCount - 1 );
         for ( uint32 sample = 0; sample < sampleCount; ++sample )
         {
             const float2 strength = once.evaluate( step * static_cast<float32>( sample ) );
-            outListLow.push_back( strength._x );
-            outListHigh.push_back( strength._y );
+            outLowList.push_back( strength._x );
+            outHighList.push_back( strength._y );
         }
     }
 } // namespace sw::editor

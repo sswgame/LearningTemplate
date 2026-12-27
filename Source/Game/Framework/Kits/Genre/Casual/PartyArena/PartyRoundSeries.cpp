@@ -21,15 +21,15 @@ namespace sw
         RoundSeriesRules makeDefaultSettings()
         {
             RoundSeriesRules settings;
-            settings._listPlacementPoint = { 3, 2, 1, 0 };
-            settings._winScore           = 5;
-            settings._tieRule            = RoundSeriesTieRule::SuddenDeath;
+            settings._placementPoints = { 3, 2, 1, 0 };
+            settings._winScore        = 5;
+            settings._tieRule         = RoundSeriesTieRule::SuddenDeath;
             return settings;
         }
     } // namespace
 
     PartyRoundSeries::PartyRoundSeries()
-        : _listRound{}
+        : _rounds{}
         , _seriesSettings{ makeDefaultSettings() }
     {
     }
@@ -42,7 +42,7 @@ namespace sw
         params._winScore = _seriesSettings._winScore;
         if ( root.overlayProperties( params, context ) == false )
             return XMLElementReadResult::makeFailed();
-        for ( const int32 point : params._listPlacementPoint )
+        for ( const int32 point : params._placementPoints )
         {
             if ( point < 0 )
             {
@@ -51,16 +51,16 @@ namespace sw
             }
         }
         // 틀린 판은 readProperties 가 알리고, 하나라도 있으면 파일째 읽지 않는다.
-        using Element                          = XMLCatalogElement<PartyRoundSeries>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&PartyRoundSeries::_listRound>( "Round" ),
+        using Element                        = XMLCatalogElement<PartyRoundSeries>;
+        static constexpr Element kElements[] = {
+            Element::of<&PartyRoundSeries::_rounds>( "Round" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         if ( result.isLoaded() == false )
             return result;
         _seriesSettings._winScore = params._winScore;
-        if ( params._listPlacementPoint.empty() == false )
-            _seriesSettings._listPlacementPoint = std::move( params._listPlacementPoint );
+        if ( params._placementPoints.empty() == false )
+            _seriesSettings._placementPoints = std::move( params._placementPoints );
         return result;
     }
 

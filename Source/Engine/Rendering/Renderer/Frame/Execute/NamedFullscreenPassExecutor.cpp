@@ -39,7 +39,7 @@ namespace sw
             static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
             FramePassContext&                              context  = input._context;
             const RenderGraphPassDesc&                     passDesc = input._passDesc;
-            const RenderGraphPassDesc::ResolvedAttachment& target   = input._listDeclaredColor[0];
+            const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColors[0];
             const RHIPipelineStateHandle                   pso      = recorder._psoManager.getPassPSO( passDesc );
             if ( pso == nullptr )
             {
@@ -47,34 +47,34 @@ namespace sw
                 return;
             }
             // 출력에 섞는 패스는 읽을 것이 하나도 없으면(앞 패스가 이 뷰에서 모두 빠졌다) 얹을 것이 없다 — 출력이 그대로 답이다.
-            const bool bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [&recorder]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
+            const bool bAnyInput      = ContainerUtil::containsIf( passDesc._resolvedInputs, [&recorder]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
             { return recorder.findTransientAttachment( sourceInput._attachment )._texture != nullptr; } );
-            const bool bMissingInputs = bAnyInput == false && passDesc._listResolvedInput.empty() == false;
+            const bool bMissingInputs = bAnyInput == false && passDesc._resolvedInputs.empty() == false;
             if ( bMissingInputs && passDesc._resolvedRenderState.isAnyBlendEnabled() )
                 return;
-            RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
+            RHITextureSRVIndex namedSRVs[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
             const bool         bNativeBindless = recorder._pDevice->supportsNativeBindlessSampling();
             uint32             ordinal         = 0;
             // 걸지 않는 칸(이 뷰에서 빠진 패스의 출력 · 버린 기록)은 셰이더가 kInvalidIndex 를 본다.
-            const auto bindNamed = [&arrNamedSRV, &ordinal, &context, bNativeBindless]( const hashed_string& indexConstant, RHITextureSRVIndex srv )
+            const auto bindNamed = [&namedSRVs, &ordinal, &context, bNativeBindless]( const hashed_string& indexConstant, RHITextureSRVIndex srv )
             {
-                const bool bBound    = srv != kInvalidDescriptorIndex;
-                arrNamedSRV[ordinal] = srv;
+                const bool bBound  = srv != kInvalidDescriptorIndex;
+                namedSRVs[ordinal] = srv;
                 context._passValues.setUint( indexConstant, bBound ? RHITextureParameter::makeMaterialSlot( ordinal ).getShaderIndex( bNativeBindless, srv ) : constant::invalid_index::kUint32 );
                 ++ordinal;
             };
-            for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
+            for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._resolvedInputs )
             {
                 const TransientAttachmentPool::Attachment& source = recorder.findTransientAttachment( sourceInput._attachment );
                 bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
             }
             if ( target._historyResource.empty() == false )
                 bindNamed( target._indexConstant, recorder.transitionOutputHistoryForRead( context, passDesc ) );
-            for ( const RenderPassValue& value : passDesc._listValue )
+            for ( const RenderPassValue& value : passDesc._valueList )
             {
                 context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
             }
-            recorder.executeFullscreenInto( context, pso, target._attachment, arrNamedSRV );
+            recorder.executeFullscreenInto( context, pso, target._attachment, namedSRVs );
         }
     };
 

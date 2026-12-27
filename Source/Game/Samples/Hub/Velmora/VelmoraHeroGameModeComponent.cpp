@@ -33,8 +33,8 @@ namespace sw
                 static const hashed_string kGold{ AdventureCampaign::kRewardGold };
                 return kGold;
             }
-            static constexpr const utf8* kArrBarkEvent[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnemyCall, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher,
-                                                             ActionBarkEvent::kAssist, ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
+            static constexpr const utf8* kBarkEvents[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnemyCall, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher,
+                                                           ActionBarkEvent::kAssist, ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
 
             static float3 makeHandPosition( const float2& player, float32 jumpHeight ) { return float3{ player._x, kHandHeight + jumpHeight, player._y }; }
 
@@ -76,8 +76,8 @@ namespace sw
         , _listenMode{}
         , _gadget{}
         , _command{}
-        , _listEnemy{}
-        , _listHeardPosition{}
+        , _enemies{}
+        , _heardPositions{}
         , _lineID{}
         , _awakeCount{ 0 }
         , _bFightSeen{ SW_FALSE }
@@ -97,7 +97,7 @@ namespace sw
             SW_LOG_ERROR_ID( "VelmoraHero.DirectorsNotOpen", "Velmora hero: no started Adventure and Velmora Encounter Game Modes in front of it on this object" );
             return false;
         }
-        if ( BarkState::validateEvents( _listBarkLine, VelmoraHeroGameModeComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
+        if ( BarkState::validateEvents( _barkLines, VelmoraHeroGameModeComponentInternal::kBarkEvents, getOwner().getName().c_str() ) == false )
             return false;
         if ( acquireBoundCatalog( _pRecipes ) == false || acquireRequired( _hitHaptic, _pHitHaptic ) == false )
             return false;
@@ -109,9 +109,9 @@ namespace sw
         _listenMode = ListenMode{};
         _gadget     = GadgetSlot{};
         _command    = VelmoraHeroCommand{};
-        _listEnemy.clear();
-        _listHeardPosition.clear();
-        _listNewlyAwake.clear();
+        _enemies.clear();
+        _heardPositions.clear();
+        _newlyAwakeList.clear();
         _finisherShot  = Countdown{};
         _upgrading     = Countdown{};
         _lineID        = hashed_string{};
@@ -155,9 +155,9 @@ namespace sw
         _barkState.advance( frameTime );
         (void)_finisherShot.update( frameTime );
 
-        _listEnemy.clear();
+        _enemies.clear();
         if ( pEncounter->isFighting() )
-            pEncounter->getRoom().collectEnemies( _listEnemy );
+            pEncounter->getRoom().collectEnemies( _enemies );
         updateAwareness( player, *pEncounter );
 
         if ( command._bRage && _rage.tryActivate( _rageRules ) )
@@ -203,14 +203,14 @@ namespace sw
         {
             _bFightSeen = SW_FALSE;
             _awakeCount = 0;
-            _listNewlyAwake.clear();
+            _newlyAwakeList.clear();
             return;
         }
         const AdventureGameModeComponent* const pDirector     = getOwner().getComponent<AdventureGameModeComponent>();
         const bool                              bDormantStart = pDirector != nullptr && pDirector->getEncounterRegion() == _dormantRegion;
         if ( _bFightSeen == SW_FALSE && bDormantStart )
         {
-            for ( ActionCombatRoomEnemy& enemy : _listEnemy )
+            for ( ActionCombatRoomEnemy& enemy : _enemies )
             {
                 encounter.setEnemyDormant( enemy._index, true );
                 enemy._bDormant = true;
@@ -222,14 +222,14 @@ namespace sw
         {
             encounter.setEnemyDormant( enemy._index, false );
             enemy._bDormant = false;
-            _listNewlyAwake.push_back( enemy._index );
+            _newlyAwakeList.push_back( enemy._index );
             speak( pEventName );
         };
         // 앞 걸음에 알아챈 적이 곁의 동료를 부른다 — 한 걸음에 한 다리씩 번진다.
-        const vector<uint32> listCaller = _listNewlyAwake;
-        _listNewlyAwake.clear();
+        const vector<uint32> callers = _newlyAwakeList;
+        _newlyAwakeList.clear();
         _awakeCount = 0;
-        for ( ActionCombatRoomEnemy& enemy : _listEnemy )
+        for ( ActionCombatRoomEnemy& enemy : _enemies )
         {
             if ( enemy._bAlive == false )
                 continue;
@@ -237,11 +237,11 @@ namespace sw
             {
                 bool bCalled = false;
                 bool bBody   = false;
-                for ( const ActionCombatRoomEnemy& other : _listEnemy )
+                for ( const ActionCombatRoomEnemy& other : _enemies )
                 {
                     const float32 distanceSquared = float2::getDistanceSquared( enemy._position, other._position );
                     bBody                         = bBody || ( other._bAlive == false && distanceSquared <= _corpseRadius * _corpseRadius );
-                    for ( const uint32 caller : listCaller )
+                    for ( const uint32 caller : callers )
                     {
                         bCalled = bCalled || ( other._index == caller && distanceSquared <= _callRadius * _callRadius );
                     }
@@ -271,16 +271,16 @@ namespace sw
         const float32 modScale = _modCount > 0 ? _modDamageScale : 1.0f;
         if ( encounter.strikeEnemy( index, damage * modScale * _rage.getDamageScale( _rageRules ) ) == false )
             return false;
-        for ( ActionCombatRoomEnemy& enemy : _listEnemy )
+        for ( ActionCombatRoomEnemy& enemy : _enemies )
         {
             if ( enemy._index == index && enemy._bDormant )
             {
                 encounter.setEnemyDormant( index, false );
                 enemy._bDormant = false;
-                _listNewlyAwake.push_back( index );
+                _newlyAwakeList.push_back( index );
             }
         }
-        encounter.getRoom().collectEnemies( _listEnemy ); // 쓰러진 적을 같은 걸음의 다음 판정이 본다
+        encounter.getRoom().collectEnemies( _enemies ); // 쓰러진 적을 같은 걸음의 다음 판정이 본다
         _rage.addHits( _rageRules, 1 );
         playHaptic( _pHitHaptic );
         return true;
@@ -289,7 +289,7 @@ namespace sw
     const ActionCombatRoomEnemy* VelmoraHeroGameModeComponent::findNearestEnemy( const float2& from ) const
     {
         const ActionCombatRoomEnemy* pNearest = nullptr;
-        for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
+        for ( const ActionCombatRoomEnemy& enemy : _enemies )
         {
             const bool bCloser = enemy._bAlive && ( pNearest == nullptr || float2::getDistanceSquared( from, enemy._position ) < float2::getDistanceSquared( from, pNearest->_position ) );
             if ( bCloser )
@@ -302,13 +302,13 @@ namespace sw
     {
         const float2                  player = director.getPlayerPosition();
         const float3                  hand   = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
-        vector<ReturningWeaponTarget> listTarget;
-        for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
+        vector<ReturningWeaponTarget> targets;
+        for ( const ActionCombatRoomEnemy& enemy : _enemies )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float3 body{ enemy._position._x, VelmoraHeroGameModeComponentInternal::kHandHeight, enemy._position._y };
-            listTarget.push_back( ReturningWeaponTarget{ body, enemy._radius, enemy._index } );
+            targets.push_back( ReturningWeaponTarget{ body, enemy._radius, enemy._index } );
         }
         const GameObjectManager* const        pManager   = getOwner().getManager();
         const GameObject* const               pBarrel    = pManager != nullptr && _barrelName.empty() == false ? pManager->findGameObjectByName( _barrelName ) : nullptr;
@@ -318,7 +318,7 @@ namespace sw
         if ( pScene != nullptr && bExploded == false )
         {
             const float3 barrel = pScene->getWorldPosition();
-            listTarget.push_back( ReturningWeaponTarget{
+            targets.push_back( ReturningWeaponTarget{
                 float3{ barrel._x, VelmoraHeroGameModeComponentInternal::kHandHeight, barrel._z },
                 VelmoraHeroGameModeComponentInternal::kBarrelRadius,
                 VelmoraHeroGameModeComponentInternal::kBarrelID
@@ -326,9 +326,9 @@ namespace sw
         }
 
         const bool                 bWasCharged = _weapon.isCharged();
-        vector<ReturningWeaponHit> listHit;
-        _weapon.step( _weaponRules, frameTime, hand, listTarget, listHit );
-        for ( const ReturningWeaponHit& hit : listHit )
+        vector<ReturningWeaponHit> hits;
+        _weapon.step( _weaponRules, frameTime, hand, targets, hits );
+        for ( const ReturningWeaponHit& hit : hits )
         {
             const bool bBarrel = hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
             if ( bBarrel )
@@ -352,7 +352,7 @@ namespace sw
         if ( pTarget != nullptr && float2::getDistanceSquared( player, pTarget->_position ) <= _assistRange * _assistRange )
         {
             encounter.holdEnemy( pTarget->_index, _assistStagger );
-            encounter.getRoom().collectEnemies( _listEnemy );
+            encounter.getRoom().collectEnemies( _enemies );
             speak( ActionBarkEvent::kAssist );
             return;
         }
@@ -364,7 +364,7 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::finishEnemy( const float2& player, AdventureGameModeComponent& director, VelmoraEncounterGameModeComponent& encounter )
     {
-        for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
+        for ( const ActionCombatRoomEnemy& enemy : _enemies )
         {
             const float32 distance = ( enemy._position - player ).getLength();
             if ( enemy._bAlive == false || _finisherRule.canFinish( enemy._healthRatio, enemy._bHeld, distance ) == false )
@@ -409,26 +409,26 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateListen( GameSeconds frameTime, const float2& player, bool bHeld )
     {
-        vector<ListenModeSource> listSource;
-        for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
+        vector<ListenModeSource> sources;
+        for ( const ActionCombatRoomEnemy& enemy : _enemies )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float32 noiseRadius = enemy._bDormant ? _dormantNoiseRadius : _awakeNoiseRadius;
-            listSource.push_back( ListenModeSource{
+            sources.push_back( ListenModeSource{
                 float3{ enemy._position._x, 0.0f, enemy._position._y },
                 noiseRadius, enemy._index
             } );
         }
-        vector<uint32> listHeard;
-        _listenMode.update( _listenModeRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
-        _listHeardPosition.clear();
-        for ( const ListenModeSource& source : listSource )
+        vector<uint32> heardList;
+        _listenMode.update( _listenModeRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, sources, heardList );
+        _heardPositions.clear();
+        for ( const ListenModeSource& source : sources )
         {
-            for ( const uint32 id : listHeard )
+            for ( const uint32 id : heardList )
             {
                 if ( source._id == id )
-                    _listHeardPosition.push_back( float2{ source._position._x, source._position._z } );
+                    _heardPositions.push_back( float2{ source._position._x, source._position._z } );
             }
         }
     }
@@ -456,13 +456,13 @@ namespace sw
     void VelmoraHeroGameModeComponent::updatePickups( const float2& player, AdventureGameModeComponent& director )
     {
         constexpr float32 kRangeSquared = VelmoraHeroGameModeComponentInternal::kPickupRange * VelmoraHeroGameModeComponentInternal::kPickupRange;
-        for ( const VelmoraCollectibleDef& item : _listCollectible )
+        for ( const VelmoraCollectibleDef& item : _collectibles )
         {
             if ( float2::getDistanceSquared( item._position, player ) > kRangeSquared || _collected.add( item._id ) == false )
                 continue;
             speak( ActionBarkEvent::kCollectible );
             playHaptic( _pMetalHaptic );
-            if ( _collected.getCount() != _listCollectible.size() )
+            if ( _collected.getCount() != _collectibles.size() )
                 continue;
             // 마지막 하나를 찾은 때 한 번만 준다(`add` 가 다시 받지 않는다)
             static const hashed_string kSource{ "Collection" };
@@ -504,7 +504,7 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* const pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
+        const BarkLineDef* const pLine = _barkState.request( _barkLines, hashed_string{ pEventName } );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;

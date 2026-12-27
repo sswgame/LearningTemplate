@@ -73,7 +73,7 @@ namespace sw::editor
 
     void EditorSelectionSyncSubsystem::publish( EditorSelectionContext context, string_view assetPath, uint64 objectID )
     {
-        EditorSelectionSyncEntry& entry       = _arrEntry[context];
+        EditorSelectionSyncEntry& entry       = _entryArray[context];
         const bool                bSameTarget = string_view{ entry._assetPath } == assetPath && entry._objectID == objectID;
         if ( entry._sequence != 0 && bSameTarget )
             return;
@@ -84,7 +84,7 @@ namespace sw::editor
 
     const EditorSelectionSyncEntry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const
     {
-        return _arrEntry[context];
+        return _entryArray[context];
     }
 
     string EditorSelectionSyncSubsystem::findObjectAssetPath( const GameObject& object )

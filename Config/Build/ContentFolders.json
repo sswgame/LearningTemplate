@@ -135,7 +135,7 @@
         "_vendors": [ "artisticdude", "bart", "beatscribe", "bretbernhoft", "h3r2tic", "hael_db", "independent_nu", "kaykit", "kenney", "komiku", "poly_pizza", "polyhaven", "quaternius", "rubber_duck", "sprite_fusion", "star_ninjas", "usc_optical" ],
         "_testFolders": [ "sample", "samples", "test", "tests" ],
         "_retiredFolders": {
-            "imported": "임포트 결과는 모델마다 `<형식 폴더>/<모델 경로>/` 에 둔다(AssetIdentity.json 의 _listFormatFolder)",
+            "imported": "임포트 결과는 모델마다 `<형식 폴더>/<모델 경로>/` 에 둔다(AssetIdentity.json 의 _formatFolders)",
             "extracted": "모델이 꺼낸 이미지는 그 모델의 텍스처 폴더 `textures/<모델 경로>/` 에 둔다"
         },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],

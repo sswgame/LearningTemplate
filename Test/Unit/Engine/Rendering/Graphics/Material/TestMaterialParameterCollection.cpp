@@ -27,7 +27,7 @@ namespace
             MaterialParameterCollectionEntryDef tint;
             tint._name  = "Tint";
             tint._value = float4{ 1.0f, 0.5f, 0.25f, 1.0f };
-            desc._listParameter.push_back( tint );
+            desc._parameterList.push_back( tint );
             return desc;
         }
     };
@@ -67,7 +67,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ReplaceValuesFollowsTheReloadedFi
     MaterialParameterCollectionEntryDef wind;
     wind._name  = "Wind";
     wind._value = float4{ 3.0f, 0.0f, 0.0f, 0.0f };
-    reloaded._listParameter.push_back( wind );
+    reloaded._parameterList.push_back( wind );
     collection.replaceValues( reloaded );
 
     SW_EXPECT_TRUE( collection.getGeneration() != before );
@@ -101,7 +101,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, RestoreFileValuesUndoesRuntimeEdi
     SW_EXPECT_NEAR( 0.5f, collection.findValue( tint )->_y, 0.0f );
 
     MaterialParameterCollectionDef reloaded = Util::makeDesc();
-    reloaded._listParameter[0]._value       = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
+    reloaded._parameterList[0]._value       = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
     collection.replaceValues( reloaded );
     SW_REQUIRE_TRUE( collection.setValue( tint, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
     SW_EXPECT_EQUAL( 1u, collection.restoreFileValues() );
@@ -114,7 +114,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ValidateRejectsBadNames )
     SW_EXPECT_LOG( "MaterialParameterCollection.BadName" );
     MaterialParameterCollectionDef desc = Util::makeDesc();
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( desc, "test" ) );
-    desc._listParameter.push_back( desc._listParameter[0] );
+    desc._parameterList.push_back( desc._parameterList[0] );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( desc, "test" ) );
 }
 
@@ -125,13 +125,13 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ValidateRejectsBadNames )
 SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants )
 {
     MaterialParameterCollectionDef desc;
-    desc._listParameter.resize( 3 );
-    desc._listParameter[0]._name   = "Weather";
-    desc._listParameter[0]._value  = float4{ 0.5f, 0.25f, 0.0f, 10.0f };
-    desc._listParameter[0]._global = MaterialGlobalSlot::Weather;
-    desc._listParameter[1]._name   = "Rain";
-    desc._listParameter[1]._global = MaterialGlobalSlot::Rain;
-    desc._listParameter[2]._name   = "Tint";
+    desc._parameterList.resize( 3 );
+    desc._parameterList[0]._name   = "Weather";
+    desc._parameterList[0]._value  = float4{ 0.5f, 0.25f, 0.0f, 10.0f };
+    desc._parameterList[0]._global = MaterialGlobalSlot::Weather;
+    desc._parameterList[1]._name   = "Rain";
+    desc._parameterList[1]._global = MaterialGlobalSlot::Rain;
+    desc._parameterList[2]._name   = "Tint";
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( desc, "globals" ) );
 
     MaterialParameterCollection collection{ desc };
@@ -145,14 +145,14 @@ SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants
 
     MaterialGlobals globals;
     SW_EXPECT_TRUE( collection.writeGlobals( globals ) );
-    SW_EXPECT_NEAR( 0.5f, globals._arrValue[MaterialGlobal::Weather]._x, 1e-6f );
-    SW_EXPECT_NEAR( 10.0f, globals._arrValue[MaterialGlobal::Weather]._w, 1e-6f );
-    SW_EXPECT_NEAR( 0.75f, globals._arrValue[MaterialGlobal::Rain]._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, globals._valueArray[MaterialGlobal::Weather]._x, 1e-6f );
+    SW_EXPECT_NEAR( 10.0f, globals._valueArray[MaterialGlobal::Weather]._w, 1e-6f );
+    SW_EXPECT_NEAR( 0.75f, globals._valueArray[MaterialGlobal::Rain]._x, 1e-6f );
 
-    desc._listParameter[1]._global = MaterialGlobalSlot::None;
+    desc._parameterList[1]._global = MaterialGlobalSlot::None;
     SW_EXPECT_FALSE( MaterialParameterCollection{ desc }.writeGlobals( globals ) );
     SW_EXPECT_LOG( "MaterialParameterCollection.GlobalRepeated" );
-    desc._listParameter[1]._global = MaterialGlobalSlot::Weather;
+    desc._parameterList[1]._global = MaterialGlobalSlot::Weather;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( desc, "globals" ) );
 }
 
@@ -165,13 +165,13 @@ SW_TEST_CASE( MaterialParameterCollectionTest, PreviousEnvironmentTimeIsLastDraw
 {
     MaterialGlobals previous;
     MaterialGlobals current;
-    current._arrValue[MaterialGlobal::Environment]._w = 2.0f;
+    current._valueArray[MaterialGlobal::Environment]._w = 2.0f;
     SW_EXPECT_NEAR( 2.0f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f ); // 처음 그리는 프레임
 
-    previous._arrValue[MaterialGlobal::Environment]._w = 1.5f;
+    previous._valueArray[MaterialGlobal::Environment]._w = 1.5f;
     SW_EXPECT_NEAR( 1.5f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
 
-    current._arrValue[MaterialGlobal::Environment]._w = 0.25f; // 씬 교체로 시간이 0 부터 다시 흐른다
+    current._valueArray[MaterialGlobal::Environment]._w = 0.25f; // 씬 교체로 시간이 0 부터 다시 흐른다
     SW_EXPECT_NEAR( 0.25f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
 }
 
@@ -179,20 +179,20 @@ SW_TEST_CASE( MaterialParameterCollectionTest, PreviousEnvironmentTimeIsLastDraw
 SW_TEST_CASE( MaterialParameterCollectionTest, VariantMergesByName )
 {
     test::MapDataInheritanceSource source;
-    source.add( "parent.matparams.xml", R"(<MaterialParameterCollectionDef><_listParameter>
+    source.add( "parent.matparams.xml", R"(<MaterialParameterCollectionDef><_parameterList>
         <MaterialParameterCollectionEntryDef _name="Tint" _value="1, 1, 1, 1" />
         <MaterialParameterCollectionEntryDef _name="Wind" _value="2, 0, 0, 0" />
-    </_listParameter></MaterialParameterCollectionDef>)" );
+    </_parameterList></MaterialParameterCollectionDef>)" );
     string                 flat;
-    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<MaterialParameterCollectionDef _base="parent.matparams.xml"><_listParameter>
+    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<MaterialParameterCollectionDef _base="parent.matparams.xml"><_parameterList>
         <MaterialParameterCollectionEntryDef _name="Tint" _value="1, 0, 0, 1" />
-    </_listParameter></MaterialParameterCollectionDef>)",
+    </_parameterList></MaterialParameterCollectionDef>)",
                                                "child", DataInheritanceSchema::makeFromType( *MaterialParameterCollectionDef::StaticType() ), source, flat ) );
     MaterialParameterCollectionDef desc;
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &desc, *MaterialParameterCollectionDef::StaticType(), flat ).isRead() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( desc._listParameter.size() ) );
-    SW_EXPECT_NEAR( 0.0f, desc._listParameter[0]._value._y, 0.0f );
-    SW_EXPECT_NEAR( 2.0f, desc._listParameter[1]._value._x, 0.0f );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( desc._parameterList.size() ) );
+    SW_EXPECT_NEAR( 0.0f, desc._parameterList[0]._value._y, 0.0f );
+    SW_EXPECT_NEAR( 2.0f, desc._parameterList[1]._value._x, 0.0f );
 }
 
 /** @brief [MaterialParameterCollectionTest] 머티리얼 프로퍼티의 묶음 칸을 읽는다 */

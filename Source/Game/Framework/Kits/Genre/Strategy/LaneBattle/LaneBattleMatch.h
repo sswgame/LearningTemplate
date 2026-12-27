@@ -160,7 +160,7 @@ namespace sw
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();
         /** @brief 같은 씨앗으로 다시 열어 기록한 명령을 그 걸음에 넣으며 @p stepCount 걸음까지 흘립니다(리플레이 · 상태 읽기). 명령이 거절되면 false 입니다. */
-        [[nodiscard]] bool replay( const LaneBattleCatalog& catalog, uint32 seed, const vector<LaneCommand>& listCommand, uint32 stepCount );
+        [[nodiscard]] bool replay( const LaneBattleCatalog& catalog, uint32 seed, const vector<LaneCommand>& commands, uint32 stepCount );
         /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. 지금 할 수 없는 명령이면 false 입니다. */
         [[nodiscard]] bool submit( const LaneCommand& command );
 
@@ -171,9 +171,9 @@ namespace sw
         uint32                      getStepCount() const { return _stepCount; }
         float32                     getTime() const { return static_cast<float32>( _stepCount ) * kStep; }
         uint32                      getSeed() const { return _seed; }
-        const vector<LaneUnit>&     getUnits() const { return _listUnit; }
-        const vector<LaneChampion>& getChampions() const { return _listChampion; }
-        const vector<LaneCommand>&  getCommandLog() const { return _listLog; }
+        const vector<LaneUnit>&     getUnits() const { return _unitList; }
+        const vector<LaneChampion>& getChampions() const { return _champions; }
+        const vector<LaneCommand>&  getCommandLog() const { return _logs; }
         /** @brief 어빌리티 @p ability 를 @p origin 에서 @p point 로 겨눌 때의 바닥 모양입니다(피해 판정 · 범위 표시 공용). */
         static LaneAreaFootprint makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
         /** @brief 지점 겨눔이 사거리 밖이면 같은 방향의 사거리 끝으로 당깁니다. 판은 사거리 밖의 지점을 거절하므로 조작 쪽이 먼저 당깁니다. */
@@ -224,7 +224,7 @@ namespace sw
         void    addExperience( LaneChampion& champion, int32 amount );
         int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
         bool    canDamage( int32 attackerTeam, int32 target ) const;
-        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _listUnit.size() ); }
+        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _unitList.size() ); }
         void    rebuildVision();
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
@@ -234,15 +234,15 @@ namespace sw
         struct Lane
         {
             hashed_string  _id{};
-            vector<float2> _listPoint{};
+            vector<float2> _pointList{};
         };
 
-        vector<LaneUnit>         _listUnit{};
-        vector<LaneChampion>     _listChampion{};
-        vector<LaneCommand>      _listLog{};
-        vector<Lane>             _listLane{};      ///< 배치 줄에 나온 차례(`initialize` 가 카탈로그에서 모은다)
-        vector<float32>          _listCampTimer{}; ///< 배치 줄마다 몬스터가 다시 나오기까지
-        vector<uint8>            _listCampAlive{}; ///< 배치 줄마다 몬스터가 서 있다
+        vector<LaneUnit>         _unitList{};
+        vector<LaneChampion>     _champions{};
+        vector<LaneCommand>      _logs{};
+        vector<Lane>             _lanes{};         ///< 배치 줄에 나온 차례(`initialize` 가 카탈로그에서 모은다)
+        vector<float32>          _campTimers{};    ///< 배치 줄마다 몬스터가 다시 나오기까지
+        vector<uint8>            _campAliveList{}; ///< 배치 줄마다 몬스터가 서 있다
         DraftState               _draft{};
         ExperienceCurve          _experienceCurve{};
         FogOfWar                 _vision{};

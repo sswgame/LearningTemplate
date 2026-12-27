@@ -92,8 +92,8 @@ namespace sw
          * @details I/O 스레드가 없는 전송은 잠드는 대신 `pollIO` 로 소켓 사건을 기다린다. 응답을 기다리는 동안 고정 간격으로 자며 도는 루프를 두지 않으려는 입구다.
          */
         void waitForProgress( Duration maxWait );
-        /** @brief 끝난 응답을 @p outListResponse 뒤에 붙입니다. 붙인 수입니다. */
-        int32 pollResponses( vector<HTTPClientResponse>& outListResponse );
+        /** @brief 끝난 응답을 @p outResponses 뒤에 붙입니다. 붙인 수입니다. */
+        int32 pollResponses( vector<HTTPClientResponse>& outResponses );
 
         // IStreamHandler: I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -125,15 +125,15 @@ namespace sw
         };
 
     public:
-        /** @brief 연결 하나입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_mapSession` 의 원소 형식을 이름으로 쓴다. */
+        /** @brief 연결 하나입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_sessionMap` 의 원소 형식을 이름으로 쓴다. */
         struct Session
         {
             unique_ptr<StreamPeer>                       _link{};        ///< 연결을 맺은 뒤에 연다(`connectSessionLocked`). 연결 핸들은 링크만 든다
             ITLSContext*                                 _pTLSContext{}; ///< 링크를 열 때 쓸 TLS 맥락(평문이면 nullptr)
             unique_ptr<HTTP2Connection>                  _connection{};  ///< HTTP/2 가 서면 생긴다
             HTTPMessageParser                            _parser{};      ///< HTTP/1.1 응답을 읽는다
-            vector<Pending>                              _listWaiting{}; ///< 프로토콜이 정해질 때까지 기다리는 요청
-            unordered_map<uint64, MonotonicMilliseconds> _mapDeadline{}; ///< 끝나지 않은 요청(기다리는 것 + 날아가는 것)의 시한
+            vector<Pending>                              _waitingList{}; ///< 프로토콜이 정해질 때까지 기다리는 요청
+            unordered_map<uint64, MonotonicMilliseconds> _deadlineMap{}; ///< 끝나지 않은 요청(기다리는 것 + 날아가는 것)의 시한
             SecretBuffer                                 _plainBytes{};  ///< TLS 가 푼 받은 바이트(토큰 응답). 파서 · 연결에 먹인 뒤 지운다
             SecretBuffer                                 _outBytes{};    ///< 보낼 바이트(HTTP/1.1 요청 하나 또는 HTTP/2 프레임 — 토큰이 든다). 전송이 다 받으면 지운다(`flushOutLocked`)
             string                                       _key{};         ///< 호스트:포트
@@ -204,20 +204,20 @@ namespace sw
         PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 연결 수 · 끝나지 않은 요청 수를 읽는다(개발 구성 칸)
         mutable mutex _mutex;
         PROPERTY( Transient )
-        unordered_map<uint64, unique_ptr<Session>> _mapSession   SW_GUARDED_BY( _mutex ); ///< 연결 id → 연결
-        unordered_map<string, uint64> _mapKeyToSession           SW_GUARDED_BY( _mutex ); ///< 새 요청을 받는 연결(호스트:포트). 프로토콜이 정해지기 전이거나 HTTP/2 인 것만 든다
-        unordered_map<uint64, uint64> _mapHandleToSession        SW_GUARDED_BY( _mutex ); ///< 스트림 연결(packed) → 연결 id
-        unordered_map<string, ITLSContext*> _mapHostToTLSContext SW_GUARDED_BY( _mutex );
-        unordered_set<string> _uniqueHTTP1Keys                   SW_GUARDED_BY( _mutex ); ///< ALPN 이 `h2` 를 고르지 않은 호스트:포트. 뒤 요청은 기다리지 않고 요청마다 연결을 맺는다
-        EventBuffer<HTTPClientResponse> _doneBuffer              SW_GUARDED_BY( _mutex ); ///< 끝난 응답. `pollResponses` 가 넘긴 수를 그대로 돌려준다
-        EventCount                                               _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
-        OnceInit<unique_ptr<IStreamTransport>>                   _transport;
-        OnceInit<HTTPClientDesc>                                 _settings;
-        OnceInit<HTTP2ConnectionDesc>                            _http2Settings; ///< HTTP/2 연결마다 복사해 넘긴다(본문 상한은 `_settings` 값으로 덮는다)
-        HostNameResolver                                         _resolver;      ///< 이름 해석 스레드(연결 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
-        IDAllocator<uint64> _requestIDAllocator                  SW_GUARDED_BY( _mutex );
-        IDAllocator<uint64> _sessionIDAllocator                  SW_GUARDED_BY( _mutex );
-        int32                                                    _ioThreadCount;
-        atomic<bool>                                             _bInitialized; ///< 시작했는가 — 소유 스레드가 쓰고 update 가 읽는다(원자값)
+        unordered_map<uint64, unique_ptr<Session>> _sessionMap SW_GUARDED_BY( _mutex ); ///< 연결 id → 연결
+        unordered_map<string, uint64> _keyToSession            SW_GUARDED_BY( _mutex ); ///< 새 요청을 받는 연결(호스트:포트). 프로토콜이 정해지기 전이거나 HTTP/2 인 것만 든다
+        unordered_map<uint64, uint64> _handleToSession         SW_GUARDED_BY( _mutex ); ///< 스트림 연결(packed) → 연결 id
+        unordered_map<string, ITLSContext*> _hostToTLSContext  SW_GUARDED_BY( _mutex );
+        unordered_set<string> _http1KeysSet                    SW_GUARDED_BY( _mutex ); ///< ALPN 이 `h2` 를 고르지 않은 호스트:포트. 뒤 요청은 기다리지 않고 요청마다 연결을 맺는다
+        EventBuffer<HTTPClientResponse> _doneBuffer            SW_GUARDED_BY( _mutex ); ///< 끝난 응답. `pollResponses` 가 넘긴 수를 그대로 돌려준다
+        EventCount                                             _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
+        OnceInit<unique_ptr<IStreamTransport>>                 _transport;
+        OnceInit<HTTPClientDesc>                               _settings;
+        OnceInit<HTTP2ConnectionDesc>                          _http2Settings; ///< HTTP/2 연결마다 복사해 넘긴다(본문 상한은 `_settings` 값으로 덮는다)
+        HostNameResolver                                       _resolver;      ///< 이름 해석 스레드(연결 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
+        IDAllocator<uint64> _requestIDAllocator                SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _sessionIDAllocator                SW_GUARDED_BY( _mutex );
+        int32                                                  _ioThreadCount;
+        atomic<bool>                                           _bInitialized; ///< 시작했는가 — 소유 스레드가 쓰고 update 가 읽는다(원자값)
     };
 } // namespace sw

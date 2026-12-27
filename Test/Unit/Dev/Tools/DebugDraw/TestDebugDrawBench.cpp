@@ -83,15 +83,15 @@ namespace
             const int64 recordMicros = recordWatch.getElapsed().toMicroseconds();
             logger.setEnabled( bWasEnabled );
 
-            vector<VisualLogEntry> listEntry;
+            vector<VisualLogEntry> entries;
             const uint64           lastFrame = logger.getFrame() - 1;
             const Stopwatch        collectWatch;
-            logger.collect( lastFrame, lastFrame, 0, {}, listEntry );
+            logger.collect( lastFrame, lastFrame, 0, {}, entries );
             SW_LOG_INFO_ID( "DebugDrawBenchTest.VisualLogCost", "%# frames x %# entries: record %# us / collect the last frame %# us (%# kept)", frameCount, entryCount, recordMicros,
                             collectWatch.getElapsed().toMicroseconds(), logger.getEntryCount() );
             const size_t recordedCount = static_cast<size_t>( frameCount ) * entryCount;
             const size_t keptCount     = recordedCount < VisualLoggerSubsystem::kCapacity ? recordedCount : VisualLoggerSubsystem::kCapacity;
-            return logger.getEntryCount() == keptCount && listEntry.size() == entryCount;
+            return logger.getEntryCount() == keptCount && entries.size() == entryCount;
         }
     };
 } // namespace

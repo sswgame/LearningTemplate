@@ -95,7 +95,7 @@ namespace sw
         /**
          * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
          */
-        static void rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
+        static void rebuildVertices( const vector<float3>& points, uint32 rowCount, vector<MeshVertex>& outVertices );
 
     private:
         /** @brief 모양이 놓이는 자리와 오른쪽 · 위 · 앞 단위 축(월드)입니다. 주인의 배율은 빼므로 반지름 · 폭은 늘 m 입니다. 씬 컴포넌트가 없으면 false 입니다. */
@@ -150,7 +150,7 @@ namespace sw
         uint32 _hitCount{ 0 };
 
         PROPERTY( Transient )
-        vector<float3> _listPoint;
+        vector<float3> _pointList;
         PROPERTY( Transient )
         GameObjectHandle _baseObject;
         PROPERTY( Transient )

@@ -198,17 +198,17 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
         raise ValueError(f"{path}: 프로세스 메모리 최고치를 재지 못했다({ReportField._peakResidentBytes} = {peak_resident_bytes})")
     memory = {str(row[TagField._name]): MemorySample(int(row[TagField._peakBytes]) / BYTES_PER_MEGABYTE, int(row[TagField._budgetBytes]) / BYTES_PER_MEGABYTE,
                                                      int(row[TagField._slopeBytesPerRound]), int(row[TagField._slopeBlocksPerRound]))
-              for row in report[ReportField._listMemoryTag]}
+              for row in report[ReportField._memoryTags]}
     return int(report[ReportField._scale]), LoadSample(
         condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend])),
         frame_p50_ms=int(report[ReportField._pacingMedianMicro]) / MICROSECONDS_PER_MILLISECOND,
         p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
         frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
-        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._listWorstFrameMicro]),
+        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._worstFrameMicroList]),
         peak_resident_megabytes=peak_resident_bytes / BYTES_PER_MEGABYTE,
         allocations_per_frame=int(report[ReportField._allocationsPerFrameX10]) / 10,
         memory_baseline=report[ReportField._bMemoryBaseline] is True,
-        scopes=_read_scopes(report[ReportField._listScope]),
+        scopes=_read_scopes(report[ReportField._scopes]),
         memory=memory,
         segments=_read_segments(path.parent))
 
@@ -216,7 +216,7 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
 def _read_online_sample(path: Path) -> tuple[int, OnlineSample]:
     """(봇 수, 온라인 부하 봇의 보고 하나)."""
     report = json.loads(path.read_text(encoding="utf-8"))
-    rows = report[OnlineField._listAction]
+    rows = report[OnlineField._actions]
     return int(report[OnlineField._botCount]), OnlineSample(
         error_count=sum(int(row[ActionField._errorCount]) for row in rows),
         dropped_arrival_count=int(report[OnlineField._droppedArrivalCount]),
@@ -340,12 +340,12 @@ def _compute_exponent(small: float, large: float, small_scale: int, large_scale:
 
 
 def _read_engine_tags(root: Path) -> list[str]:
-    """예산을 볼 메모리 태그 — 엔진 설정 `_memoryBudget._mapBudget` 의 이름과 `GPU`. 정본이 엔진 설정이라 여기에 사본을 두지 않는다."""
+    """예산을 볼 메모리 태그 — 엔진 설정 `_memoryBudget._budgetMap` 의 이름과 `GPU`. 정본이 엔진 설정이라 여기에 사본을 두지 않는다."""
     path = root / ENGINE_CONFIG_PATH
     budget = require_value(require_config(path), ScriptMember.EngineConfig._memoryBudget, dict, path)
-    tags = require_value(budget, ScriptMember.MemoryBudgetSettings._mapBudget, dict, path)
+    tags = require_value(budget, ScriptMember.MemoryBudgetSettings._budgetMap, dict, path)
     if not tags:
-        raise ConfigError(path, f"`{ScriptMember.EngineConfig._memoryBudget}.{ScriptMember.MemoryBudgetSettings._mapBudget}` 이 비었다")
+        raise ConfigError(path, f"`{ScriptMember.EngineConfig._memoryBudget}.{ScriptMember.MemoryBudgetSettings._budgetMap}` 이 비었다")
     return sorted([*tags, GPU_TAG])
 
 
@@ -436,7 +436,7 @@ def _find_growth_problems(scenario: LoadScenario, medians: Mapping[int, LoadSamp
                 list_count.append((f"{name} 바이트", before.calls_per_frame, scope.calls_per_frame, limits.get_growth("_minLargeBytes")))
             elif not name.endswith(TIME_COUNTER_SUFFIXES):
                 list_count.append((f"{name} 호출", before.calls_per_frame, scope.calls_per_frame, min_count))
-            if name in limits.table["_growth"]["_listWaitScope"] or scope.p50_ms < limits.get_growth("_minLargeMilliseconds") or before.p50_ms < limits.get_growth("_minSmallMilliseconds"):
+            if name in limits.table["_growth"]["_waitScopes"] or scope.p50_ms < limits.get_growth("_minLargeMilliseconds") or before.p50_ms < limits.get_growth("_minSmallMilliseconds"):
                 continue
             exponent = _compute_exponent(before.p50_ms, scope.p50_ms, small_scale, large_scale)
             if exponent > max_time:

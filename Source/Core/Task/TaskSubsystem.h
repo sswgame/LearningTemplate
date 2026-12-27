@@ -233,12 +233,12 @@ namespace sw
 
             /** @brief 부분값을 블록 순서로 합칩니다. 첫 블록부터 왼쪽으로 접는다 — 부동소수 합도 실행마다 같은 비트다. */
             template <typename Combine>
-            static T combineInOrder( vector<T>& inoutListPartial, const Combine& combine )
+            static T combineInOrder( vector<T>& inoutPartialList, const Combine& combine )
             {
-                T result = std::move( inoutListPartial[0] );
-                for ( size_t blockIndex = 1; blockIndex < inoutListPartial.size(); ++blockIndex )
+                T result = std::move( inoutPartialList[0] );
+                for ( size_t blockIndex = 1; blockIndex < inoutPartialList.size(); ++blockIndex )
                 {
-                    result = combine( std::move( result ), std::move( inoutListPartial[blockIndex] ) );
+                    result = combine( std::move( result ), std::move( inoutPartialList[blockIndex] ) );
                 }
                 return result;
             }
@@ -318,9 +318,9 @@ namespace sw
             SW_ASSERT( blockSize > 0 );
             if ( count == 0 )
                 return identity;
-            vector<T> listPartial( Job::computeBlockCount( count, blockSize ), identity );
-            parallelFor( pTasks, span<T>( listPartial ), ParallelSchedule::byCost(), Job{ count, blockSize, &body } );
-            return Job::combineInOrder( listPartial, combine );
+            vector<T> partialList( Job::computeBlockCount( count, blockSize ), identity );
+            parallelFor( pTasks, span<T>( partialList ), ParallelSchedule::byCost(), Job{ count, blockSize, &body } );
+            return Job::combineInOrder( partialList, combine );
         }
 
         /**
@@ -450,23 +450,23 @@ namespace sw
 
         /**
          * @brief 넘긴 태스크가 모두 끝나면 실행될 후속 태스크(continuation)를 만듭니다.
-         * @param listTask 먼저 끝나야 하는 태스크 핸들들(vector · array · C 배열 무엇이든)
+         * @param taskList 먼저 끝나야 하는 태스크 핸들들(vector · array · C 배열 무엇이든)
          * @param continuation 모두 끝나면 실행할 델리게이트
          * @param affinity 실행할 스레드
          * @return 만든 후속 태스크의 핸들
          * @note 후속은 새로 만든 노드라 사이클이 될 수 없습니다. 선행 중 취소된 것도 끝난 것으로 세어 후속이 돕니다(`TaskHandle::cancel`).
          */
-        TaskHandle whenAll( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        TaskHandle whenAll( vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
          * @brief 넘긴 태스크 중 하나라도 먼저 끝나면 바로 실행되는 후속 태스크를 만듭니다.
-         * @param listTask 지켜볼 태스크 핸들들(vector · array · C 배열 무엇이든)
+         * @param taskList 지켜볼 태스크 핸들들(vector · array · C 배열 무엇이든)
          * @param continuation 처음으로 끝난 태스크가 나오면 실행할 델리게이트
          * @param affinity 실행할 스레드
          * @return 만든 후속 태스크의 핸들
          * @note 반환된 후속을 입력의 선행으로 거는 간선(`후속.runBefore( 태스크 )`)은 사이클로 거부됩니다(트리거의 숨은 후속을 검사가 따라간다, `TaskHandle::runBefore`).
          */
-        TaskHandle whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        TaskHandle whenAny( vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
          * @brief 메인 스레드 전용(`MainThread`)으로 등록된 태스크를 한꺼번에 실행합니다.
@@ -475,7 +475,7 @@ namespace sw
         void dispatchMainThreadTasks();
 
         /** @brief 만든 워커 스레드 수를 반환합니다. */
-        uint32 getWorkerCount() const { return static_cast<uint32>( _listWorkerSlot.size() ); }
+        uint32 getWorkerCount() const { return static_cast<uint32>( _workerSlots.size() ); }
 
         /** @brief 현재 스레드가 TaskSubsystem 를 초기화한 메인 스레드인지 확인합니다. */
         bool isMainThread() const;
@@ -702,7 +702,7 @@ namespace sw
         uint32                         _subsystemWorkerCount; ///< 서브시스템 기동이 만들 워커 수(0 = 코어 수에서 정한다, `setSubsystemWorkerCount`)
         atomic<thread::id>             _mainThreadID;         ///< 메인 스레드의 ID. `_bInitialized` 와 같은 까닭으로 원자다
         atomic<bool>                   _bStop;                ///< 워커 스레드 종료 플래그. `StopSource` 가 아닌 이유: 깨우기 프로토콜이 이 칸을 seq_cst 로 쓰고 읽는다(잠들기 직전 재확인과 짝)
-        vector<unique_ptr<WorkerSlot>> _listWorkerSlot;       ///< 워커마다 데크 + 잠드는 워드 + 스레드. 워커가 도는 동안 크기가 바뀌지 않는다
+        vector<unique_ptr<WorkerSlot>> _workerSlots;          ///< 워커마다 데크 + 잠드는 워드 + 스레드. 워커가 도는 동안 크기가 바뀌지 않는다
         /// 도우미 슬롯 장부 — 슬롯을 받은 스레드의 상태도 쥔다. 그 스레드가 끝날 때 매니저가 먼저 사라졌어도 돌려줄 자리가 남는다.
         shared_ptr<HelperSlotPool> _pHelperSlotPool;
         uint32                     _instanceID; ///< 매니저마다 다른 번호. 스레드에 캐시한 슬롯 번호가 이 매니저 것인지 가린다
@@ -751,7 +751,7 @@ namespace sw
         /** @brief 메인 스레드 전용 태스크 큐입니다. 평소에는 잠금 없는 링이고, 차면 넘침 목록이 받아 넣는 쪽이 메인을 기다리지 않는다. */
         ConcurrentQueue<TaskNode*, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
         /** @brief 워커가 아닌 스레드(메인 · 렌더 · 로더 …)의 대기자 슬롯입니다. 번호는 `getCurrentThreadScratchSlot` 의 도우미 칸과 같습니다. */
-        WaiterSlot _arrHelperWaiter[kMaxHelperThreadCount];
+        WaiterSlot _helperWaiters[kMaxHelperThreadCount];
 
         alignas( 64 ) atomic<uint32> _activeTaskCount; ///< 지금 실행 중이거나 대기 중인 활성 태스크의 총 수
         /// 대기 계기(`WaitStats`)의 칸 — 잠드는 길(futex 앞)과 합류 대기 끝에서만 relaxed 로 더한다. 태스크마다 쓰는 `_activeTaskCount` 와 같은 줄에 두어 새로 오가는 캐시 줄을 만들지 않는다.

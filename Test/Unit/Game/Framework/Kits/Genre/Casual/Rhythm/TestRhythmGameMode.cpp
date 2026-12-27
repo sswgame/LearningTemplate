@@ -34,18 +34,18 @@ namespace
 
     /** @brief 채보 파일을 가리키는 디렉터 하나입니다. */
     /** @brief 디렉터의 판 규칙입니다(`stage.scene.xml` 과 같은 값). */
-    constexpr const utf8* kJudgeDataXML = R"(<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffset="0" _scrollMode="ConstantSpeed"><_listWindow>
+    constexpr const utf8* kJudgeDataXML = R"(<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffset="0" _scrollMode="ConstantSpeed"><_windows>
 <RhythmJudgeWindow _lifeDelta="1"><_window _grade="Cool" early="0.045" late="0.045" _score="300" _bBreaksCombo="false" /></RhythmJudgeWindow>
 <RhythmJudgeWindow _lifeDelta="0"><_window _grade="Good" early="0.09" late="0.09" _score="150" _bBreaksCombo="false" /></RhythmJudgeWindow>
 <RhythmJudgeWindow _lifeDelta="-2"><_window _grade="Bad" early="0.14" late="0.14" _score="50" _bBreaksCombo="true" /></RhythmJudgeWindow>
-</_listWindow>
-<_listRank>
+</_windows>
+<_ranks>
 <GradeThreshold id="S" min="95" />
 <GradeThreshold id="A" min="90" />
 <GradeThreshold id="B" min="80" />
 <GradeThreshold id="C" min="70" />
 <GradeThreshold id="D" min="0" />
-</_listRank></_playSettings>)";
+</_ranks></_playSettings>)";
     /** @brief 디렉터 원소입니다 — 차트 id, 판정 데이터. */
     constexpr const utf8* kDirectorXML = R"(<RhythmGameModeComponent _chart="%#" _resultHold="0.5" _winReward="25" _judgedSound="RhythmJudged" _missedSound="RhythmMissed" _emptyPressSound="RhythmEmptyPress">%#</RhythmGameModeComponent>)";
 
@@ -168,10 +168,10 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
     SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
     SW_EXPECT_EQUAL( 3, _pGameMode->getMaxCombo() );
     SW_EXPECT_EQUAL( 900, _pGameMode->getScore() ); // 기본 창의 가장 좁은 등급 300 점 셋
-    vector<MinigameResultValue> listValue;
-    _pGameMode->collectMinigameResult( listValue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
-    SW_EXPECT_EQUAL( int64{ 25 }, listValue[0]._amount );
+    vector<MinigameResultValue> values;
+    _pGameMode->collectMinigameResult( values );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
+    SW_EXPECT_EQUAL( int64{ 25 }, values[0]._amount );
     advance( 60 );
     _manager.endPlay();
 }

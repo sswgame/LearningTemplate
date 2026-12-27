@@ -43,7 +43,7 @@
 | 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`, 바깥 키로 고르면 `SlotKeyedBy`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |
 | 넣은 차례 링(최근 N 개 · 스레드 사이) / 틱 · 시퀀스로 칸을 찾는 링 | `RingBuffer<T, 용량, RingThreading>` / `KeyedRingBuffer`(감기는 키는 `NetSequence` 정책) | Core/Container/RingBuffer.h · KeyedRingBuffer.h | 손 머리 · 꼬리 번호, 칸의 키를 안 보는 `틱 % N` |
 | 쓴 순서로 내보내는 캐시 | `LRUCache<Key, T>`(`find` · `touch` · `insertOrAssign`, 남길 양은 주인이 정한다) | Core/Container/LRUCache.h | 맵 + 손 순서 목록 |
-| 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyOrder::_listCycle`), 손 탐색의 색은 `DepthFirstMark` | Core/Container/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 |
+| 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyOrder::_cycles`), 손 탐색의 색은 `DepthFirstMark` | Core/Container/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 |
 | 서로소 집합 | `UnionFind`(`unite` · `findRoot`, 작은 번호가 루트라 결정적) | Core/Container/UnionFind.h | 손 부모 배열 |
 | 넣은 차례 + 겹침 없음 | `UniqueList<T, TKey>`(`add` · `contains`) | Core/Container/UniqueList.h | 차례 `vector` + 검사 집합 두 칸 |
 | 실행 중 크기가 정해지는 비트 집합 | `DynamicBitset` | Core/Container/DynamicBitset.h | 손 `uint64` 블록(`vector<bool>` 은 컴파일이 막는다) |
@@ -155,7 +155,7 @@
 | 프레임을 넘겨 드는 프로퍼티 참조 | `PropertyHandle`(`of` · `find`) | Foundation/Reflection/PropertyHandle.h | `const PropertyInfo*` 멤버(다시 등록되면 낡는다) |
 | 리플렉션이 만든 형식 지운 인스턴스의 소유 | `ReflectedInstance::create` | Foundation/Reflection/ReflectedInstance.h | 손 생성 · `_destroyInstance` 호출 |
 | 검증 문제 모으기 · 알리기 | `ValidationContext`(`addError` · `addWarning` · `report` · `toExpected`) | Foundation/Reflection/ReflectionValidation.h | 읽기 안의 로그, 오류 글 목록 |
-| 리플렉트 형식의 칸을 안쪽까지 돌기 | `ReflectPropertyVisitor::visitProperties`(거르기 `PropertyRoleMask`) | Foundation/Reflection/ReflectPropertyVisitor.h | `_listProperty` 손 재귀 |
+| 리플렉트 형식의 칸을 안쪽까지 돌기 | `ReflectPropertyVisitor::visitProperties`(거르기 `PropertyRoleMask`) | Foundation/Reflection/ReflectPropertyVisitor.h | `_propertyList` 손 재귀 |
 
 ## 에셋 · 콘텐츠
 
@@ -293,7 +293,7 @@
 | 서버 버스 주제 구독 · 해지 | 로직은 `EventBuffer<ServerBusTopicChange>`, 바인딩은 `OnlineServiceHost::applyServerBusTopicChanges` | Game/Framework/Runtime/Online/Bus/ServerBus.h · Service/Server/OnlineServiceHost.h | 손 `{ _topic, _bSubscribe }` · 맵 갱신 |
 | 요청 번호 + 결과만 내는 완료 | `OnlineServiceCompletion<TResult>`(`using XCompletion = OnlineServiceCompletion<XResult>`). 결과 말고 실을 값이 있으면 키트 형식(예 `MatchQueueCompletion`) | Game/Framework/Runtime/Online/Service/OnlineMethodTable.h | `{ _requestTag, _result }` 사본 |
 | 응답 오류 코드 · 본문 → 서비스 결과 | `OnlineServiceResult<T>::fromReply` | Game/Framework/Runtime/Online/Service/OnlineMethodTable.h | `errorCode == 0 ? …` |
-| 원장 이동으로 잔액이 바뀐 계정 | `LedgerBalanceChange`, `LedgerTransferResult::appendAccountChanges`(`LedgerHolderKind::Account` 만 모은다) | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | `{ _accountID, _balance }`, `_listHolderBalance` 손 거르기 |
+| 원장 이동으로 잔액이 바뀐 계정 | `LedgerBalanceChange`, `LedgerTransferResult::appendAccountChanges`(`LedgerHolderKind::Account` 만 모은다) | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | `{ _accountID, _balance }`, `_holderBalances` 손 거르기 |
 | 비밀번호 해시 입력(솔트 + Argon2id 매개변수) | `PasswordHashParams`, `LoginAccountRecord::getHashInput` · `setPasswordHash` | Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h | 형식마다 매개변수 + 솔트 칸, `NetPasswordHashParams` 옮겨 적기 |
 | 계정이 낀 묶음 찾기(탈퇴 정리) | 계정이 앞 칸인 색인 표(예 `ChatWhisperParticipantKey`)를 같은 트랜잭션에 넣고 같은 TTL, 옛 데이터는 백필 | Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.cpp | 계정마다 표 전체 훑기(N × C) |
 | 테스트: 계정 차단 목록 가짜 | `test::FakeAccountBlockList`(`TestCacheAccountPresence` 의 `RecipientBlockList` 만 따로) | Test/Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h | 파일마다 `IAccountBlockList` 가짜 |
@@ -305,7 +305,7 @@
 | 2 인 넷 대전 연결(구독 · 번호 · 상대 감시) | `NetLockstepDuelLink` | Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h | 세션마다 구독 · 감시 |
 | 내가 모는 몸을 입력 프레임에 그리기(평면 걷기, 드문 송신) | `NetSelfPose`(`reconcile` · `update` · `computeShown`), 호스트 `NetInputAck`. 권위 폰은 `ClientPawnPrediction`, 물리 폰은 `SeatPawnReplicationClient` | Game/Framework/Runtime/Base/Network/NetSelfPose.h | 내 몸도 `NetPoseTrack`, `ClientPrediction` + `PredictionSmoother` 묶음 |
 | 호스트가 간격 두고 보낸 여러 몸 이어 그리기 | `NetPoseTrack`(`beginSample` · `observe` · `follow` · `findPose` · `getSecondsSinceSample`) | Game/Framework/Runtime/Base/Network/NetPoseTrack.h | 받은 자리 그대로, `InterpolationBuffer` + `NetRenderClock` |
-| 플레이어 제작 콘텐츠 온라인 공유(올리기 · 받기 · 신고 · 내리기) | `UserContentClient` · `UserContentMethod`, 설정 `UserContentKitConfig` · `usercontent._listKind`. 서버는 바이트를 안 읽으므로 받은 쪽이 그 종류 읽기로 검사(`applyIslandBytes`). 제재 계정은 지우지 않고 숨긴다. GM 은 `AdminMethod::TakeDownContent` · `IUserContentModeration`. 예 `VoxelGameModeComponent`, 종류 글 `voxel_island` | Game/Framework/Kits/Feature/Online/UserContent | 종류마다 새 키트, 검사 없이 적용, 자유 글 제목(금칙어 필터를 지나지 않는다) |
+| 플레이어 제작 콘텐츠 온라인 공유(올리기 · 받기 · 신고 · 내리기) | `UserContentClient` · `UserContentMethod`, 설정 `UserContentKitConfig` · `usercontent._kinds`. 서버는 바이트를 안 읽으므로 받은 쪽이 그 종류 읽기로 검사(`applyIslandBytes`). 제재 계정은 지우지 않고 숨긴다. GM 은 `AdminMethod::TakeDownContent` · `IUserContentModeration`. 예 `VoxelGameModeComponent`, 종류 글 `voxel_island` | Game/Framework/Kits/Feature/Online/UserContent | 종류마다 새 키트, 검사 없이 적용, 자유 글 제목(금칙어 필터를 지나지 않는다) |
 
 ## 렌더 · RHI
 
@@ -320,7 +320,7 @@
 | 엔진 CB 의 bindless 번호 칸 판정 · 키 | `shaderslot::BindlessIndexField::tryParse`(셰이더는 목록 `engine_texture_roles.hlsli` · `engine_structured_buffers.hlsli` 로 편다) | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h | `endsWith( "Index" )`, 손 `g_<이름>Index` |
 | 엔진 상수 버퍼(FrameCB · ViewCB · PassCB)의 칸 — 셰이더 필드 · 열거자 · 드는 버퍼 | 목록 `engine_constants.hlsli` 의 `X( 형식, 이름 )` 한 줄(`EngineConstant` · `shaderslot::kEngineConstants` · `binding.hlsli` 버퍼 몸통이 펴진다) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli | 버퍼 몸통의 손 필드, 열거자 · 이름 · 버퍼를 따로 적은 표 |
 | 셰이더 리소스 선언 → 엔진 구조 버퍼 · 레지스트리 칸 · 슬롯 | `shaderslot::tryGetEngineStructuredBuffer` 의 열거 `EngineStructuredBuffer` 가 열쇠(`FrameResourceRegistry`, `ShaderBindingLayout::find`), 글은 `kEngineStructuredBufferNames`. `registerBuffer` · `getBuffer` | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h · ShaderBindingLayout.h | `g_` 떼어 키, 이름 문자열 조회 |
-| 전역 머티리얼 값(FrameCB `g_MaterialGlobal<이름>`) — 열거자 · 값 칸 · 엔진 상수 · 묶음의 `_global` 칸 | 목록 `engine_constants.hlsli` 의 `SW_MATERIAL_COLLECTION_GLOBALS` · `SW_MATERIAL_SCENE_GLOBALS` 한 줄(`MaterialGlobal` · `MaterialGlobals::_arrValue` · `EngineConstant::MaterialGlobal<이름>` 이 펴지고 프레임 시드가 열거를 돈다. 묶음 값은 데이터가 적는 `MaterialGlobalSlot` 에도 열거자 하나) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli · Engine/Rendering/Graphics/Material/MaterialGlobals.h | 값마다의 구조체 칸, 값마다의 `setFloat4` 줄, 칸마다의 `switch` 갈래 |
+| 전역 머티리얼 값(FrameCB `g_MaterialGlobal<이름>`) — 열거자 · 값 칸 · 엔진 상수 · 묶음의 `_global` 칸 | 목록 `engine_constants.hlsli` 의 `SW_MATERIAL_COLLECTION_GLOBALS` · `SW_MATERIAL_SCENE_GLOBALS` 한 줄(`MaterialGlobal` · `MaterialGlobals::_valueArray` · `EngineConstant::MaterialGlobal<이름>` 이 펴지고 프레임 시드가 열거를 돈다. 묶음 값은 데이터가 적는 `MaterialGlobalSlot` 에도 열거자 하나) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli · Engine/Rendering/Graphics/Material/MaterialGlobals.h | 값마다의 구조체 칸, 값마다의 `setFloat4` 줄, 칸마다의 `switch` 갈래 |
 | 엔진 구조 버퍼 — 열거자 · 선언 이름 `g_Sw<이름>` · 칸 · 원소 크기 · PassCB 번호 칸 | 목록 `engine_structured_buffers.hlsli` 의 `X( 이름, 칸, C++ 원소 바이트 )` 한 줄(`EngineStructuredBuffer` · `kEngineStructuredBufferNames` · `kEngineStructuredBufferSlots` · `kGPUStructSizes` 의 줄 · 굽기 검사의 예약 자리 · `binding.hlsli` 의 `g_Sw<이름>Index` 가 펴진다) | Content/engine/resource/shaders/shared/binding/engine_structured_buffers.hlsli | 열거자 · 이름 · 칸 별칭(`k…Buffer`) · 예약 줄 · 크기 줄을 따로 적은 표, 컴파일러가 넣는 번호 칸 매크로 |
 | C++ 테스트 · 엔진 · 셰이더가 함께 읽는 식 | 두 언어 공유 헤더(`shading_math.hlsli` `ShadingMath`, `post_grade_math.hlsli` `PostGradeMath`), 테스트는 공유 식을 바로 부른다 | Content/engine/resource/shaders/shared/**/*_math.hlsli | C++ 로 옮겨 적은 함수 · 테스트 기준 사본 |
 | 그래픽스 PSO 스테이지 구성 | `RHIGraphicsStageShape`(요청이 한 번 판정, `RHICompiledGraphicsStages` 는 RT 수만)(요청 `RHIGraphicsShaderRequest`) | Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h | 같은 칸 두 벌, 백엔드 재판정 |
@@ -329,7 +329,7 @@
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `release`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |
 | 패스 종류 → 실행 함수(종류의 줄이 원형 이름 `_executor` 로 고른다) | `PassExecutorRegistration<TContext>`(원형의 .cpp 가 등록 줄 하나로 올린다 — `ViewPassExecutorRegistration` · `FramePassExecutorRegistration`, 조회 `find`) | Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h | 실행기마다 switch · 실행기 안의 원형 표 · 원형마다 실행기 멤버 선언 · 원형이 쓸 일마다 문맥의 전달 함수(실행기의 기록 면은 `PassExecutorBody` 특수화가 벗으로 쓴다) |
-| 패스 종류를 가리키는 이름(코드의 리터럴 · XML 의 `_type`) | `RenderPassKindKey` 로 받고 `RenderPassKindInfo::find`(없으면 멈춤) · `tryGet`(데이터 검증)으로 줄을 찾는다. 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)이고 모든 종류는 `RenderPassKindTable::getLoaded( … )._listKind` 를 돈다 | Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h | 패스 종류 열거 · 종류 이름 상수 목록 · 종류 수를 따로 적은 배열 · 코드에 적은 종류 줄 |
+| 패스 종류를 가리키는 이름(코드의 리터럴 · XML 의 `_type`) | `RenderPassKindKey` 로 받고 `RenderPassKindInfo::find`(없으면 멈춤) · `tryGet`(데이터 검증)으로 줄을 찾는다. 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)이고 모든 종류는 `RenderPassKindTable::getLoaded( … )._kinds` 를 돈다 | Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h | 패스 종류 열거 · 종류 이름 상수 목록 · 종류 수를 따로 적은 배열 · 코드에 적은 종류 줄 |
 | 패스 종류 표의 줄이 이름으로 가리키는 컴퓨트 셰이더 형식(매개변수 표) | `SW_COMPUTE_SHADER( 형식 )`(등록부 `ComputeShaderRegistration`, 형식 헤더의 짝 .cpp) | Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h | 표의 줄에 셰이더 형식의 주소를 적기 |
 | 프로브의 베이크 데이터 · 개정 번호 | `BakedProbeData<에셋>`(`reload` · `assignIfFits` · `getRevision`). 에셋 읽기 `loadFromAsset` | Engine/Rendering/Graphics/Lighting/BakedProbeData.h | 컴포넌트 손 데이터 · 검증 |
 | 점 · 스폿 거리 감쇠와 0 나눗셈 하한 | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ `shadermath::`) | Content/engine/resource/shaders/shared/surface/shading_math.hlsli | 감쇠 함수 · 최소 거리 사본 |
@@ -391,5 +391,5 @@
 | 강형 `FileID` · `WideFileID` | 씬 노드 `_fileID` 한 칸에 둘이 함께 들어 형식으로 가를 수 없고 합쳐도 읽는 개념이 줄지 않는다. 상한은 `SceneDocument::kMaxLocalFileID` · `validateFileIDs`. 섞지 말 번호가 생기면 `TypedID` |
 | RHI 필수 · 선택 기능 표(`RHIRequiredFeature`) | 숫자 하한은 `RHIDeviceLimits::findBelowFloor` 하나. 나머지는 API 마다 조회가 달라 표를 둬도 코드가 남는다. 정책은 "경고 + `RHIInitResult::DriverUnsupported`"(`IRHIDevice::getInitResult`) |
 | 상태 바이트 레이아웃 선언 | 정본은 `StateIO` 이고 복원은 읽은 뒤 짝지어 입힌다. 남은 손 코덱은 Jolt 몫 하나(`statePair` 예외 표에 까닭). 세이브는 `captureSaveState` · `readSaveState` · `writeSaveState`, 봉투 `GameStateSnapshot`, 리플레이는 `writeSimulationState` · `restoreSimulationState`. Jolt 몫은 `JoltPhysicsScene` · `PhysicsContactTracker`(`StateRecorder`) |
-| 정렬 벡터를 `sw::map` · `sw::set` 으로 옮기지 않은 넷(`NetSlotTable::_listLiveSlot` · `NetObjectTableSubsystem::_listScene` · `ListSelection::_listIndex` · `HousingLayout::_listPlacement`) | 위치 색인 · 제자리 거르기 · 목록째 교체에 기대 옮길 수 없다. 까닭은 각 칸 주석. `NetEndpoint::sendTo` 는 위치를 세고 `HousingLayout` 은 `tryInsert` 로만 끼운다 |
+| 정렬 벡터를 `sw::map` · `sw::set` 으로 옮기지 않은 넷(`NetSlotTable::_liveSlots` · `NetObjectTableSubsystem::_scenes` · `ListSelection::_indexList` · `HousingLayout::_placements`) | 위치 색인 · 제자리 거르기 · 목록째 교체에 기대 옮길 수 없다. 까닭은 각 칸 주석. `NetEndpoint::sendTo` 는 위치를 세고 `HousingLayout` 은 `tryInsert` 로만 끼운다 |
 | WebGPU 콜백 userdata 등록표 | 쓰는 곳이 WebGPU 두 파일뿐. 판정 정본은 `RHITransferTicket` · `RHITransferSerials::classify`, 세대 핸들은 `SlotHandleTable` |

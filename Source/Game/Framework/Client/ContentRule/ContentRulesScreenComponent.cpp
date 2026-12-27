@@ -88,15 +88,15 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outListRow )
+    void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outRows )
     {
-        outListRow.clear();
+        outRows.clear();
         const ContentRulesComponent* const pRules = getOwner().getComponent<ContentRulesComponent>();
         if ( pRules == nullptr )
             return;
         if ( _entry != Entry::None )
         {
-            populateKeypadRows( outListRow );
+            populateKeypadRows( outRows );
             return;
         }
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 분류와 고른 값은 데이터의 글 그대로다.
@@ -108,13 +108,13 @@ namespace sw
             const bool       bLimited = value != pRules->getChosenValue( rule );
             LocalizedMessage label    = bLimited ? SW_LOCALIZED_MESSAGE( "ContentRules", "RuleLimited" ) : SW_LOCALIZED_MESSAGE( "ContentRules", "Rule" );
             label.addText( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
-            if ( choice < rule._listChoice.size() )
-                label.addText( "value", string_view( rule._listChoice[choice] ) );
+            if ( choice < rule._choiceList.size() )
+                label.addText( "value", string_view( rule._choiceList[choice] ) );
             else
                 label.addInteger( "value", value );
             if ( bLimited )
                 label.addInteger( "age", pRules->getAllowedAge() );
-            outListRow.push_back( PanelRow{ label.str(), rule._id, hashed_string( "cycleRule" ), 0, bCanEdit } );
+            outRows.push_back( PanelRow{ label.str(), rule._id, hashed_string( "cycleRule" ), 0, bCanEdit } );
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
@@ -125,8 +125,8 @@ namespace sw
         const bool               bAnswered = profile._band != ContentAgeProfile::kUnknown;
         const bool               bHasPin   = profile.hasPin();
         // `pCommand` 는 누르면 부를 줄 명령 함수 이름이다.
-        const auto addRow = [&outListRow]( string label, const utf8* pCommand, bool bEnabled )
-        { outListRow.push_back( PanelRow{ std::move( label ), hashed_string{}, hashed_string( pCommand ), 0, bEnabled } ); };
+        const auto addRow = [&outRows]( string label, const utf8* pCommand, bool bEnabled )
+        { outRows.push_back( PanelRow{ std::move( label ), hashed_string{}, hashed_string( pCommand ), 0, bEnabled } ); };
         addRow( bAnswered ? SW_LOCKEYREF( "ContentRules", "ResetAge" ) : SW_LOCKEYREF( "ContentRules", "AgeCheck" ), bAnswered ? "resetAge" : "beginAgeCheck", bAnswered == false || bHasPin );
         addRow( bHasPin ? SW_LOCKEYREF( "ContentRules", "ChangePin" ) : SW_LOCKEYREF( "ContentRules", "SetPin" ), "setPin", true );
         if ( profile._lockAge == ContentAgeProfile::kUnknown )
@@ -135,12 +135,12 @@ namespace sw
             addRow( SW_LOCALIZED_MESSAGE( "ContentRules", "ParentalLimit" ).addInteger( "age", profile._lockAge ).str(), "cycleParentalLimit", bHasPin );
         addRow( SW_LOCKEYREF( "ContentRules", "ExtendPlayTime" ), "extendPlayTime", bHasPin && pRating->isPlayTimeExceeded() );
         if ( pRating->isPlayTimeExceeded() )
-            outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
+            outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
         if ( _status.empty() == false )
-            outListRow.push_back( PanelRow{ _status } );
+            outRows.push_back( PanelRow{ _status } );
     }
 
-    void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outListRow ) const
+    void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outRows ) const
     {
         const utf8* pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryPin" );
         if ( _entry == Entry::BirthYear )
@@ -151,17 +151,17 @@ namespace sw
             pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryOldPin" );
         const bool   bSecret = _entry == Entry::Pin || _entry == Entry::OldPin;
         const string shown   = bSecret ? string( _digits.size(), '*' ) : _digits;
-        outListRow.push_back( PanelRow{ LocalizedMessage( pTitleKey ).addText( "digits", shown ).str() } );
+        outRows.push_back( PanelRow{ LocalizedMessage( pTitleKey ).addText( "digits", shown ).str() } );
         StringBuilder<constant::buffer::kMax64> builder;
         for ( int32 digit = 0; digit <= 9; ++digit )
         {
             builder.clear();
             builder.append( digit );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, hashed_string( "pressDigit" ), digit } );
+            outRows.push_back( PanelRow{ string( builder.view() ), hashed_string{}, hashed_string( "pressDigit" ), digit } );
         }
-        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( "clearDigits" ) } );
-        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( "confirmEntry" ) } );
-        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( "cancelEntry" ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( "clearDigits" ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( "confirmEntry" ) } );
+        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( "cancelEntry" ) } );
     }
 
     bool ContentRulesScreenComponent::beginEntry( const utf8* pCommand, Entry entry )
@@ -289,11 +289,11 @@ namespace sw
 
     bool ContentRulesScreenComponent::pickRuleRow( int32 row )
     {
-        vector<PanelRow> listRow;
-        populateRows( listRow ); // 규칙 선언이 없으면 줄도 없다
-        if ( VectorUtil::isValidIndex( listRow, row ) == false )
+        vector<PanelRow> rows;
+        populateRows( rows ); // 규칙 선언이 없으면 줄도 없다
+        if ( VectorUtil::isValidIndex( rows, row ) == false )
             return false;
-        const PanelRow& picked    = listRow[static_cast<size_t>( row )];
+        const PanelRow& picked    = rows[static_cast<size_t>( row )];
         const bool      bCanPress = picked._command.empty() == false && picked._bEnabled;
         return bCanPress && RowPanelScreen::runCommand( *this, picked._command, picked._id, picked._argument );
     }

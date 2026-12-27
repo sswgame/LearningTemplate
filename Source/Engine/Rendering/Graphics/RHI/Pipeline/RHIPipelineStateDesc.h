@@ -32,12 +32,12 @@ namespace sw
         string _hullEntryPoint;
         string _domainEntryPoint;
 
-        vector<string> _listShaderDefine; ///< 컴파일 매크로("NAME" 또는 "NAME=VALUE"). 셰이더 퍼뮤테이션을 만든다.
+        vector<string> _shaderDefines; ///< 컴파일 매크로("NAME" 또는 "NAME=VALUE"). 셰이더 퍼뮤테이션을 만든다.
 
-        RHIPrimitiveTopology _topology;                           ///< 프리미티브 위상
-        uint32               _numRenderTargets;                   ///< 컬러 RT 개수 (MRT)
-        uint32               _sampleCount;                        ///< 타깃의 샘플 수(1 또는 `kMultisampleCount`). 거는 첨부와 같아야 한다
-        RHIFormat            _arrRTVFormat[kMaxColorAttachments]; ///< RT별 포맷
+        RHIPrimitiveTopology _topology;                         ///< 프리미티브 위상
+        uint32               _numRenderTargets;                 ///< 컬러 RT 개수 (MRT)
+        uint32               _sampleCount;                      ///< 타깃의 샘플 수(1 또는 `kMultisampleCount`). 거는 첨부와 같아야 한다
+        RHIFormat            _rtvFormats[kMaxColorAttachments]; ///< RT별 포맷
         RHIFormat            _depthStencilFormat;
         RenderState          _renderState; ///< 블렌드 · 깊이 · 래스터 · 스텐실. 칸은 `RenderState` 한 곳에서 더한다
         /**

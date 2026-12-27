@@ -45,10 +45,10 @@ namespace sw
         [[nodiscard]] static bool isSettingsFile( string_view settingsAssetID );
         /**
          * @brief 게임 설정 파일의 `<inputMap>` 줄로 묶음 차례를 만듭니다.
-         * @param outListAsset 읽는 차례입니다. 줄이 없으면 비고(입력 맵을 쓰지 않는 게임) true 입니다.
+         * @param outAssets 읽는 차례입니다. 줄이 없으면 비고(입력 맵을 쓰지 않는 게임) true 입니다.
          * @return 파일을 읽지 못하거나 줄의 글이 비었으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset );
+        [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets );
         /**
          * @brief 게임 설정 파일의 묶음을 @p map 에 읽습니다. 묶음이 비었으면 맵을 건드리지 않고 true 입니다.
          * @return 묶음을 읽지 못했거나 겹침이 있으면 false 입니다(`InputMap::loadSources`).

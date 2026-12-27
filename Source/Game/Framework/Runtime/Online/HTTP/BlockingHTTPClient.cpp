@@ -56,13 +56,13 @@ namespace sw
         ScopedLock<mutex>          lock{ _sendMutex };
         HTTPClient&                client    = _client.get();
         const uint64               requestID = client.submitRequest( request );
-        vector<HTTPClientResponse> listResponse;
+        vector<HTTPClientResponse> responses;
         for ( ;; )
         {
             client.update();
-            listResponse.clear();
-            (void)client.pollResponses( listResponse ); // 이 객체만 요청을 맡기므로 다른 요청의 응답은 없다
-            HTTPClientResponse* const pResponse = VectorUtil::findBy<&HTTPClientResponse::_requestID>( listResponse, requestID );
+            responses.clear();
+            (void)client.pollResponses( responses ); // 이 객체만 요청을 맡기므로 다른 요청의 응답은 없다
+            HTTPClientResponse* const pResponse = VectorUtil::findBy<&HTTPClientResponse::_requestID>( responses, requestID );
             if ( pResponse != nullptr )
                 return std::move( *pResponse );
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다. 응답이 쌓이거나 시한이 오면 깬다.

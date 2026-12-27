@@ -19,7 +19,7 @@ namespace sw
             /** @brief 읽는 동안 폰 하나의 이어진 틱입니다. */
             struct LoadingTrack
             {
-                vector<ControlIntent>  _listIntent{};
+                vector<ControlIntent>  _intents{};
                 hashed_string          _pawnName{};
                 uint32                 _firstTick{ 0 };
                 ControlIntentTrackKind _kind{ ControlIntentTrackKind::Pawn };
@@ -37,8 +37,8 @@ namespace sw
     } // namespace
 
     ControlIntentHistory::ControlIntentHistory()
-        : _listTrack{}
-        , _mapComponentIDToTrack{}
+        : _tracks{}
+        , _componentIDToTrack{}
         , _capacityTicks{ kDefaultCapacityTicks }
     {
     }
@@ -51,22 +51,22 @@ namespace sw
 
     void ControlIntentHistory::reset()
     {
-        _listTrack.clear();
-        _mapComponentIDToTrack.clear();
+        _tracks.clear();
+        _componentIDToTrack.clear();
     }
 
     void ControlIntentHistory::record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent )
     {
-        const unordered_map<uint64, int32>::const_iterator found      = _mapComponentIDToTrack.find( pawn.getComponentID() );
-        const int32                                        trackIndex = found != _mapComponentIDToTrack.end() ? found->second : static_cast<int32>( _listTrack.size() );
-        if ( found == _mapComponentIDToTrack.end() )
+        const unordered_map<uint64, int32>::const_iterator found      = _componentIDToTrack.find( pawn.getComponentID() );
+        const int32                                        trackIndex = found != _componentIDToTrack.end() ? found->second : static_cast<int32>( _tracks.size() );
+        if ( found == _componentIDToTrack.end() )
         {
-            _listTrack.emplace_back();
-            ControlIntentTrack& created = _listTrack.back();
+            _tracks.emplace_back();
+            ControlIntentTrack& created = _tracks.back();
             created._ring.initialize( _capacityTicks );
             created._pawnName = pawnName;
             created._pawn     = pawn;
-            _mapComponentIDToTrack.emplace( pawn.getComponentID(), trackIndex );
+            _componentIDToTrack.emplace( pawn.getComponentID(), trackIndex );
         }
         appendTick( trackIndex, tick, intent );
     }
@@ -75,10 +75,10 @@ namespace sw
     {
         SW_ASSERT( kind != ControlIntentTrackKind::Pawn && kind != ControlIntentTrackKind::Count ); // 폰 트랙은 폰 판이 컴포넌트 id 로 잇는다
         const optional<int32> found      = findTrack( kind, trackName );
-        const int32           trackIndex = found.has_value() ? *found : static_cast<int32>( _listTrack.size() );
+        const int32           trackIndex = found.has_value() ? *found : static_cast<int32>( _tracks.size() );
         if ( found.has_value() == false )
         {
-            ControlIntentTrack& created = _listTrack.emplace_back();
+            ControlIntentTrack& created = _tracks.emplace_back();
             created._ring.initialize( _capacityTicks );
             created._pawnName = trackName;
             created._kind     = kind;
@@ -88,7 +88,7 @@ namespace sw
 
     void ControlIntentHistory::appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent )
     {
-        ControlIntentTrack& track       = _listTrack[static_cast<size_t>( trackIndex )];
+        ControlIntentTrack& track       = _tracks[static_cast<size_t>( trackIndex )];
         const bool          bContinuing = track._ring.getCount() > 0 && uint64{ tick } == uint64{ track._lastTick } + 1; // 마지막 틱 다음에서 0 으로 감아 잇지 않는다
         if ( bContinuing == false )
         {
@@ -104,7 +104,7 @@ namespace sw
     {
         // 트랙은 지역 목록에 읽고 다 읽었을 때만 옮긴다. 용량(`_capacityTicks`)은 읽기와 무관한 설정이라 새 객체(`StagedRead`)에 읽지 않는다.
         using Internal = ControlIntentHistoryInternal;
-        vector<Internal::LoadingTrack> listLoading;
+        vector<Internal::LoadingTrack> loadingList;
         vector<uint8>                  nameBytes;
         for ( const ReplayChunk& chunk : file.getChunks() )
         {
@@ -115,7 +115,7 @@ namespace sw
                 return Internal::reject( label, "intent chunk stands at the reserved last tick", chunk._tick );
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();
-            if ( reader.hasFailed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
+            if ( reader.hasFailed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - loadingList.size() )
                 return Internal::reject( label, "intent chunk has a broken pawn count", chunk._tick );
             for ( uint64 newIndex = 0; newIndex < newTrackCount; ++newIndex )
             {
@@ -124,7 +124,7 @@ namespace sw
                 const uint64 kind = reader.readVarUint();
                 if ( reader.hasFailed() || kind >= static_cast<uint64>( ControlIntentTrackKind::Count ) )
                     return Internal::reject( label, "intent chunk has an unknown track kind", chunk._tick );
-                Internal::LoadingTrack& loading = listLoading.emplace_back();
+                Internal::LoadingTrack& loading = loadingList.emplace_back();
                 loading._pawnName               = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
                 loading._kind                   = static_cast<ControlIntentTrackKind>( kind );
             }
@@ -135,27 +135,27 @@ namespace sw
             for ( uint64 intentIndex = 0; intentIndex < intentCount; ++intentIndex )
             {
                 const uint64 trackIndex = reader.readVarUint();
-                if ( reader.hasFailed() || trackIndex >= listLoading.size() )
+                if ( reader.hasFailed() || trackIndex >= loadingList.size() )
                     return Internal::reject( label, "intent chunk names an unknown pawn", chunk._tick );
-                Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
-                if ( loading._listIntent.empty() || uint64{ chunk._tick } != uint64{ loading._firstTick } + loading._listIntent.size() )
+                Internal::LoadingTrack& loading = loadingList[static_cast<size_t>( trackIndex )];
+                if ( loading._intents.empty() || uint64{ chunk._tick } != uint64{ loading._firstTick } + loading._intents.size() )
                 {
                     // 처음이거나 틱이 건너뛰었다(`record` 와 같은 규칙).
-                    loading._listIntent.clear();
+                    loading._intents.clear();
                     loading._firstTick = chunk._tick;
                 }
-                if ( loading._listIntent.emplace_back().read( reader ) == false )
+                if ( loading._intents.emplace_back().read( reader ) == false )
                     return Internal::reject( label, "intent chunk ends inside an intent", chunk._tick );
             }
             if ( reader.hasFailed() )
                 return Internal::reject( label, "intent chunk is cut", chunk._tick );
         }
-        vector<ControlIntentTrack> listTrack;
-        listTrack.reserve( listLoading.size() );
-        for ( const Internal::LoadingTrack& loading : listLoading )
+        vector<ControlIntentTrack> tracks;
+        tracks.reserve( loadingList.size() );
+        for ( const Internal::LoadingTrack& loading : loadingList )
         {
-            ControlIntentTrack& track = listTrack.emplace_back();
-            const uint32        count = static_cast<uint32>( loading._listIntent.size() );
+            ControlIntentTrack& track = tracks.emplace_back();
+            const uint32        count = static_cast<uint32>( loading._intents.size() );
             track._pawnName           = loading._pawnName;
             track._kind               = loading._kind;
             track._firstTick          = loading._firstTick;
@@ -163,11 +163,11 @@ namespace sw
             track._ring.initialize( static_cast<int32>( count > 0 ? count : 1 ) );
             for ( uint32 offset = 0; offset < count; ++offset )
             {
-                track._ring.claim( loading._firstTick + offset ) = loading._listIntent[offset];
+                track._ring.claim( loading._firstTick + offset ) = loading._intents[offset];
             }
         }
-        _listTrack = std::move( listTrack );
-        _mapComponentIDToTrack.clear(); // 읽은 트랙은 녹화 중인 폰과 이어지지 않는다
+        _tracks = std::move( tracks );
+        _componentIDToTrack.clear(); // 읽은 트랙은 녹화 중인 폰과 이어지지 않는다
         return {};
     }
 
@@ -189,9 +189,9 @@ namespace sw
 
     optional<int32> ControlIntentHistory::findTrack( ControlIntentTrackKind kind, const hashed_string& name ) const
     {
-        for ( size_t trackIndex = 0; trackIndex < _listTrack.size(); ++trackIndex )
+        for ( size_t trackIndex = 0; trackIndex < _tracks.size(); ++trackIndex )
         {
-            const ControlIntentTrack& track = _listTrack[trackIndex];
+            const ControlIntentTrack& track = _tracks[trackIndex];
             if ( track._kind == kind && track._pawnName == name )
                 return static_cast<int32>( trackIndex );
         }
@@ -202,30 +202,30 @@ namespace sw
     {
         if ( trackIndex < 0 || getTrackCount() <= trackIndex )
             return nullptr;
-        return _listTrack[static_cast<size_t>( trackIndex )]._ring.find( tick );
+        return _tracks[static_cast<size_t>( trackIndex )]._ring.find( tick );
     }
 
-    bool ControlIntentHistory::copyTrack( int32 trackIndex, vector<ControlIntent>& outListIntent ) const
+    bool ControlIntentHistory::copyTrack( int32 trackIndex, vector<ControlIntent>& outIntents ) const
     {
-        outListIntent.clear();
+        outIntents.clear();
         if ( trackIndex < 0 || getTrackCount() <= trackIndex )
             return false;
-        const ControlIntentTrack& track = _listTrack[static_cast<size_t>( trackIndex )];
+        const ControlIntentTrack& track = _tracks[static_cast<size_t>( trackIndex )];
         if ( track._ring.getCount() == 0 )
             return true;
         const uint32 oldestTick = computeOldestTick( track );
         const uint32 tickSpan   = track._lastTick - oldestTick;
-        outListIntent.reserve( static_cast<size_t>( tickSpan ) + 1 );
+        outIntents.reserve( static_cast<size_t>( tickSpan ) + 1 );
         // 64 비트로 센다 — 마지막 틱이 uint32 끝이면 32 비트 `<=` 반복은 0 으로 감겨 끝나지 않는다.
         for ( uint64 tick = oldestTick; tick <= track._lastTick; ++tick )
         {
             const ControlIntent* pIntent = track._ring.find( static_cast<uint32>( tick ) );
             if ( pIntent == nullptr )
             {
-                outListIntent.clear();
+                outIntents.clear();
                 return false;
             }
-            outListIntent.push_back( *pIntent );
+            outIntents.push_back( *pIntent );
         }
         return true;
     }

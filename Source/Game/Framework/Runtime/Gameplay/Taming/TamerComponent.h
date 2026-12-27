@@ -75,7 +75,7 @@ namespace sw
         hashed_string _summonButton{};
 
         PROPERTY( Transient )
-        optional<int32> _arrButtonIndex[static_cast<uint32>( Action::Count )]{};
+        optional<int32> _buttonIndices[static_cast<uint32>( Action::Count )]{};
         PROPERTY( Transient )
         uint8 _pendingMask{ 0 };
     };

@@ -31,11 +31,11 @@ namespace
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
-        static shared_ptr<const AudioClipData> makeClip( const vector<float32>& listSample, uint16 channelCount )
+        static shared_ptr<const AudioClipData> makeClip( const vector<float32>& samples, uint16 channelCount )
         {
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
-            pClip->_listSample              = listSample;
-            pClip->_frameCount              = static_cast<uint32>( listSample.size() ) / channelCount;
+            pClip->_samples              = samples;
+            pClip->_frameCount              = static_cast<uint32>( samples.size() ) / channelCount;
             pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = channelCount;
             return pClip;
@@ -47,16 +47,16 @@ namespace
             return makeClip( vector<float32>( static_cast<size_t>( frameCount ) * 2u, value ), 2 );
         }
 
-        /** @brief 프레임마다 두 채널이 @p listValue 의 값인 스테레오 클립입니다. */
-        static shared_ptr<const AudioClipData> makeStereoFrom( const vector<float32>& listValue )
+        /** @brief 프레임마다 두 채널이 @p values 의 값인 스테레오 클립입니다. */
+        static shared_ptr<const AudioClipData> makeStereoFrom( const vector<float32>& values )
         {
-            vector<float32> listSample;
-            for ( const float32 value : listValue )
+            vector<float32> samples;
+            for ( const float32 value : values )
             {
-                listSample.push_back( value );
-                listSample.push_back( value );
+                samples.push_back( value );
+                samples.push_back( value );
             }
-            return makeClip( listSample, 2 );
+            return makeClip( samples, 2 );
         }
 
         static AudioPanDirection makeCenter() { return AudioPanDirection::makeStereoPan( 0.0f ); }
@@ -72,12 +72,12 @@ namespace
         static float32* getLeft( AudioBlockBuffer& buffer ) { return buffer.makeView( AudioBlockView::kBlockFrameCount ).getChannel( 0 ); }
         static float32* getRight( AudioBlockBuffer& buffer ) { return buffer.makeView( AudioBlockView::kBlockFrameCount ).getChannel( 1 ); }
 
-        /** @brief @p listSample(스테레오 교차) 를 스트리밍 클립으로 만듭니다(32 비트 float WAV). 샘플을 메모리 클립과 그대로 맞춰 견줄 수 있습니다. */
-        static shared_ptr<const AudioClipData> makeStreamedStereo( const vector<float32>& listSample )
+        /** @brief @p samples(스테레오 교차) 를 스트리밍 클립으로 만듭니다(32 비트 float WAV). 샘플을 메모리 클립과 그대로 맞춰 견줄 수 있습니다. */
+        static shared_ptr<const AudioClipData> makeStreamedStereo( const vector<float32>& samples )
         {
-            const uint32  dataBytes = static_cast<uint32>( listSample.size() * sizeof( float32 ) );
-            vector<uint8> listByte;
-            ByteWriter    writer{ listByte };
+            const uint32  dataBytes = static_cast<uint32>( samples.size() * sizeof( float32 ) );
+            vector<uint8> byteList;
+            ByteWriter    writer{ byteList };
             writer.writeBytes( reinterpret_cast<const uint8*>( "RIFF" ), 4 );
             writer.writeUint32( 36u + dataBytes );
             writer.writeBytes( reinterpret_cast<const uint8*>( "WAVE" ), 4 );
@@ -91,14 +91,14 @@ namespace
             writer.writeUint16( 32 );
             writer.writeBytes( reinterpret_cast<const uint8*>( "data" ), 4 );
             writer.writeUint32( dataBytes );
-            for ( const float32 sample : listSample )
+            for ( const float32 sample : samples )
             {
                 writer.writeFloat32( sample );
             }
 
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
-            pClip->_pStream                 = AudioStreamSource::tryCreate( "voice.wav", listByte, Duration::zero() );
-            pClip->_frameCount              = static_cast<uint32>( listSample.size() / 2u );
+            pClip->_pStream                 = AudioStreamSource::tryCreate( "voice.wav", byteList, Duration::zero() );
+            pClip->_frameCount              = static_cast<uint32>( samples.size() / 2u );
             pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = 2;
             return pClip;
@@ -571,12 +571,12 @@ SW_TEST_CASE( AudioVoiceTest, LowPassCutoffRules )
 /** @brief [AudioVoiceTest] 로우패스는 소스에 걸린다 — 가장 높은 주파수(+1 · -1 교대)는 막고, 열어 두면 그대로 지난다 */
 SW_TEST_CASE( AudioVoiceTest, LowPassAttenuatesHighFrequencies )
 {
-    vector<float32> listValue;
+    vector<float32> values;
     for ( uint32 frame = 0; frame < 2048; ++frame )
     {
-        listValue.push_back( ( frame % 2u ) == 0 ? 1.0f : -1.0f );
+        values.push_back( ( frame % 2u ) == 0 ? 1.0f : -1.0f );
     }
-    const shared_ptr<const AudioClipData> pClip = Util::makeStereoFrom( listValue );
+    const shared_ptr<const AudioClipData> pClip = Util::makeStereoFrom( values );
     AudioBlockBuffer                      buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     const float32* pLeft = Util::getLeft( buffer );
@@ -627,17 +627,17 @@ SW_TEST_CASE( AudioVoiceTest, ResetReleasesTheClip )
 /** @brief [AudioVoiceTest] 스트리밍 클립은 같은 샘플의 메모리 클립과 샘플까지 같다 — 소수 속도 · 루프 이음매 포함. 메모리 클립은 창을 열지 않는다 */
 SW_TEST_CASE( AudioVoiceTest, StreamedClipMatchesMemoryClip )
 {
-    vector<float32> listSample;
+    vector<float32> samples;
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
-        listSample.push_back( static_cast<float32>( frame ) / 300.0f );
-        listSample.push_back( 1.0f - static_cast<float32>( frame ) / 300.0f );
+        samples.push_back( static_cast<float32>( frame ) / 300.0f );
+        samples.push_back( 1.0f - static_cast<float32>( frame ) / 300.0f );
     }
-    const shared_ptr<const AudioClipData> pStreamed = Util::makeStreamedStereo( listSample );
+    const shared_ptr<const AudioClipData> pStreamed = Util::makeStreamedStereo( samples );
     SW_REQUIRE_TRUE( pStreamed->isStreamed() );
 
     AudioVoice memoryVoice;
-    memoryVoice.start( Util::makeClip( listSample, 2 ), LoopMode::Loop, 0, false, 0 );
+    memoryVoice.start( Util::makeClip( samples, 2 ), LoopMode::Loop, 0, false, 0 );
     memoryVoice.setPlaybackRate( 0.75 );
     SW_EXPECT_FALSE( AudioVoiceTestAccess::getStreamWindow( memoryVoice ).isOpen() );
 
@@ -708,12 +708,12 @@ SW_TEST_CASE( AudioVoiceTest, HighPriorityStealsWhenPoolIsFull )
 {
     AudioVoicePool pool;
     pool.reset( 3, 0 ); // 여분 슬롯이 없으면 뺏긴 보이스는 바로 놓인다
-    const int32 arrPriority[] = { 10, 10, 50 };
+    const int32 priorities[] = { 10, 10, 50 };
     for ( uint32 index = 0; index < 3; ++index )
     {
-        AudioVoiceSlot* pSlot = pool.allocate( arrPriority[index], 0 );
+        AudioVoiceSlot* pSlot = pool.allocate( priorities[index], 0 );
         SW_REQUIRE_NOT_NULL( pSlot );
-        pSlot->_priority   = arrPriority[index];
+        pSlot->_priority   = priorities[index];
         pSlot->_playingID  = SoundPlayingID{ index + 1 };
         pSlot->_audibility = 1.0f;
     }

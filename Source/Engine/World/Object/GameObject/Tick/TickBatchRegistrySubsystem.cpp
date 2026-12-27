@@ -29,7 +29,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            subscription = _listEntry.subscribe( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
+            subscription = _entryList.subscribe( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
         }
         if ( subscription.isActive() )
             _generation.fetch_add( 1, std::memory_order_acq_rel );
@@ -41,7 +41,7 @@ namespace sw
         bool bRemoved = false;
         {
             ScopedLock<mutex> lock{ _mutex };
-            bRemoved = _listEntry.remove( pEntry );
+            bRemoved = _entryList.remove( pEntry );
         }
         if ( bRemoved )
             _generation.fetch_add( 1, std::memory_order_acq_rel );
@@ -51,14 +51,14 @@ namespace sw
     {
         TickTypeDispatch      dispatch{};
         ScopedLock<mutex>     lock{ _mutex };
-        const vector<Entry*>& listEntry = _listEntry.getItems();
+        const vector<Entry*>& entries = _entryList.getItems();
         // 정확한 타입의 줄이 함수와 모드를, 없으면 가장 가까운 조상의 줄이 모드만 준다.
         for ( const TypeInfo* pCursor : pType != nullptr ? pType->getTypeChain() : TypeChain{} )
         {
-            for ( size_t index = listEntry.size(); index > 0; --index )
+            for ( size_t index = entries.size(); index > 0; --index )
             {
                 // 주소가 아니라 지금의 `StaticType` 과 비교한다 — 모듈을 다시 올리면 타입 정보가 새로 만들어질 수 있다.
-                const Entry* const pEntry = listEntry[index - 1];
+                const Entry* const pEntry = entries[index - 1];
                 if ( pEntry->_pStaticType() != pCursor )
                     continue;
                 dispatch._mode      = pEntry->_mode;

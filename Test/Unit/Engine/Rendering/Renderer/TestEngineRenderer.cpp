@@ -40,14 +40,14 @@ SW_TEST_CASE( EngineRendererTest, RecreatePolicyQuitsOnBackendsThatCannotRecreat
 {
     test::FakeRHIDevice device;
     SW_REQUIRE_TRUE( device.debugRemoveDevice() );
-    const RHIBackend arrRecreatable[] = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan };
-    for ( const RHIBackend backend : arrRecreatable )
+    const RHIBackend recreatableArray[] = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan };
+    for ( const RHIBackend backend : recreatableArray )
     {
         const optional<RHIDeviceLostPolicy> response = EngineRenderer::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );
         SW_EXPECT_TRUE_MSG( response.has_value() && *response == RHIDeviceLostPolicy::Recreate, RHI::getBackendTypeName( backend ) );
     }
-    const RHIBackend arrQuitOnly[] = { RHIBackend::OpenGL, RHIBackend::WebGPU };
-    for ( const RHIBackend backend : arrQuitOnly )
+    const RHIBackend quitOnlyArray[] = { RHIBackend::OpenGL, RHIBackend::WebGPU };
+    for ( const RHIBackend backend : quitOnlyArray )
     {
         SW_EXPECT_FALSE_MSG( RHI::canRecreateAfterDeviceLost( backend ), RHI::getBackendTypeName( backend ) );
         const optional<RHIDeviceLostPolicy> response = EngineRenderer::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );

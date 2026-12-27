@@ -122,19 +122,19 @@ namespace sw::editor
     struct EditorScreenshotState
     {
         EditorViewKind                  _focusedView{ EditorViewKind::Game }; ///< 마지막으로 포커스를 받은 뷰
-        vector<EditorPendingScreenshot> _listPending{};                       ///< 결과를 기다리는 요청(요청 순서). 결과 전에 단축키를 다시 눌러도 앞 요청의 알림을 잃지 않는다
+        vector<EditorPendingScreenshot> _pendingList{};                       ///< 결과를 기다리는 요청(요청 순서). 결과 전에 단축키를 다시 눌러도 앞 요청의 알림을 잃지 않는다
     };
 
     /** @brief 게임 스레드가 넘기는 뷰 · 미리보기 타깃 값 묶음입니다(게임 → UI). */
     struct EditorTargetSnapshot
     {
-        EnumArray<EditorViewKind, EditorViewTargetState> _arrView{};
-        vector<EditorPreviewTargetState>                 _listPreview{};
+        EnumArray<EditorViewKind, EditorViewTargetState> _views{};
+        vector<EditorPreviewTargetState>                 _previewList{};
     };
 
     /**
      * @brief 툴 창(미리보기 씬)이 가지는 뷰 렌더 타깃 하나입니다. id 로 찾습니다(`EditorRenderViewSubsystem::allocatePreviewTarget`).
-     * @details 호스트에는 `FrameViewports::_arrPreviewView` 로 간다 — 보인 프레임(`submitPreviewView` 가 UI 프레임 값 묶음에 적은 눈)에만 간다.
+     * @details 호스트에는 `FrameViewports::_previewViews` 로 간다 — 보인 프레임(`submitPreviewView` 가 UI 프레임 값 묶음에 적은 눈)에만 간다.
      */
     struct SW_EDITOR_API EditorPreviewViewTarget
     {
@@ -169,8 +169,8 @@ namespace sw::editor
             SceneKey _sceneKey{}; ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`)
         };
 
-        EnumArray<EditorViewKind, ViewMark> _arrView{};
-        PreviewRequest                      _arrPreview[kMaxEditorPreviewView]{};
+        EnumArray<EditorViewKind, ViewMark> _views{};
+        PreviewRequest                      _previewArray[kMaxEditorPreviewView]{};
         uint32                              _previewCount{ 0 };
         uint32                              _redrawReasons{ 0 };                   ///< UI 쪽 다시 그릴 까닭(`EditorRedrawReason` 비트 — 입력 · 잡은 항목 · 연속 프레임 요청). 게임 쪽 까닭은 읽는 쪽이 더한다
         uint8                               _bGameViewFocused{ SW_FALSE };         ///< 게임 뷰 창이 포커스를 가졌다
@@ -180,7 +180,7 @@ namespace sw::editor
         uint8                               _bEditorOwnsKeyboard{ SW_FALSE };      ///< 에디터 창이 키보드를 가졌다 — 게임 스레드가 엔진 키보드 포커스를 `Tool` 로 둔다(`EditorInputActionSubsystem::applyKeyboardOwner`)
 
         /** @brief 그 뷰를 그렸으면 true 입니다. */
-        bool wasViewDrawn( EditorViewKind kind ) const { return _arrView[kind]._bDrawn == SW_TRUE; }
+        bool wasViewDrawn( EditorViewKind kind ) const { return _views[kind]._bDrawn == SW_TRUE; }
         /**
          * @brief 호스트에 그 뷰의 렌더 타깃을 알릴지입니다. 보이는 패널의 뷰만 알립니다(유니티의 Scene 뷰와 Game 뷰처럼).
          * @details 게임 뷰는 그렸을 때만 알린다. 씬 뷰는 그렸을 때, 그리고 두 패널이 모두 보이지 않을 때(닫힘, 접힘, 다른 탭)도 알린다.
@@ -272,7 +272,7 @@ namespace sw::editor
         // ---- 렌더 타깃(게임 스레드가 소유한다) — UI 는 `getUITargetState` · `findUIPreviewTargetState` 의 값만 읽고, 바꾸려면 명령을 보낸다.
 
         /** @brief 게임 스레드 쪽 — 뷰 RT 하나입니다. */
-        const EditorViewTarget& getViewTarget( EditorViewKind kind ) const { return _arrViewTarget[kind]; }
+        const EditorViewTarget& getViewTarget( EditorViewKind kind ) const { return _viewTargets[kind]; }
         /** @brief 게임 스레드 쪽 — 뷰 렌더 타깃을 그 크기로 (다시) 만듭니다. 같은 크기이면 아무 일도 하지 않습니다(`EditorUICommandKind::FitViewTarget` 의 적용). */
         void ensureViewTargetSize( EditorViewKind kind, uint32 width, uint32 height );
         /** @brief 뷰 렌더 타깃을 모두 해제합니다(미리보기 타깃 포함). */
@@ -290,7 +290,7 @@ namespace sw::editor
         /** @brief UI 프레임 시작(UI 쪽) — 그린 뷰 표시를 지우고, 게임 스레드가 마지막으로 넘긴 타깃 값을 이번 UI 프레임의 값으로 받습니다. */
         void clearViewDrawnMarks();
         /** @brief UI 쪽 — 이번 UI 프레임이 읽는 뷰 타깃 값입니다(프레임 시작에 받은 사본). */
-        const EditorViewTargetState& getUITargetState( EditorViewKind kind ) const { return _uiTargets._arrView[kind]; }
+        const EditorViewTargetState& getUITargetState( EditorViewKind kind ) const { return _uiTargets._views[kind]; }
         /** @brief UI 쪽 — 이번 UI 프레임이 읽는 미리보기 타깃 값입니다. 게임 스레드가 아직 만들지 않았거나 놓았으면 nullptr 입니다. */
         const EditorPreviewTargetState* findUIPreviewTargetState( uint32 id ) const;
 
@@ -347,8 +347,8 @@ namespace sw::editor
         IRHIDevice*                                    _pRHIDevice{ nullptr };   ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
         ImGuiRenderer*                                 _pRenderer{ nullptr };    ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
         EditorUITextureSink                            _uiTextureSink{};         ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
-        EnumArray<EditorViewKind, EditorViewTarget>    _arrViewTarget{};
-        vector<EditorPreviewViewTarget>                _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
+        EnumArray<EditorViewKind, EditorViewTarget>    _viewTargets{};
+        vector<EditorPreviewViewTarget>                _previewTargets{};                       ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> _previewTargetIDs{};                     ///< 미리보기 타깃 id 공간(`allocatePreviewTarget` — UI 가 받는다)
         mutable mutex                                  _targetStatesMutex{};                    ///< 넘긴 타깃 값 묶음을 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
         EditorTargetSnapshot _publishedTargets         SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)

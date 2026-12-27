@@ -61,9 +61,9 @@ namespace sw
     public:
         /**
          * @param pInner 감쌀 전송(소유권을 받는다)
-         * @param listTrustedProxy 머리를 믿을 프록시의 IPv4 주소(포트는 보지 않는다). 비면 모든 연결을 닫는다 — 프록시 없는 배치는 이 장식자를 세우지 않는다.
+         * @param trustedProxies 머리를 믿을 프록시의 IPv4 주소(포트는 보지 않는다). 비면 모든 연결을 닫는다 — 프록시 없는 배치는 이 장식자를 세우지 않는다.
          */
-        ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> listTrustedProxy );
+        ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> trustedProxies );
         ~ProxyProtocolAcceptTransport() override;
 
         // 덮어쓰지 않은 함수(shutdown · listen · connect · send · close · pollIO · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
@@ -73,7 +73,7 @@ namespace sw
         /**
          * @brief 설정의 프록시 주소 글들을 신뢰 목록으로 읽습니다. IPv4 주소가 아닌 항목이 있으면 오류(대상은 그 항목)입니다 — PROXY v2 해석기는 TCP over IPv4 만 받는다.
          */
-        static expected<vector<uint32>> parseTrustedProxies( const vector<string>& listText );
+        static expected<vector<uint32>> parseTrustedProxies( const vector<string>& texts );
 
     private:
         /** @brief 받은 연결 하나입니다. 받기 길(한 연결에 한 스레드)만 바꾼다. */
@@ -97,8 +97,8 @@ namespace sw
     private:
         StreamHandlerRelay<ProxyProtocolAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기
         IStreamHandler*                                  _pHandler;
-        vector<uint32>                                   _listTrustedProxy;
-        mutable mutex                                    _mutex;         ///< `_mapConnection` 만 지킨다(안쪽 · 위를 부르는 동안 쥐지 않는다)
-        StreamConnectionMap<Connection>                  _mapConnection; ///< 받은 연결만
+        vector<uint32>                                   _trustedProxies;
+        mutable mutex                                    _mutex;         ///< `_connectionMap` 만 지킨다(안쪽 · 위를 부르는 동안 쥐지 않는다)
+        StreamConnectionMap<Connection>                  _connectionMap; ///< 받은 연결만
     };
 } // namespace sw

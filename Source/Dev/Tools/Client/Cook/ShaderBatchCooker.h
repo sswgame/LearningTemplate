@@ -80,7 +80,7 @@ namespace sw
         static constexpr ConfigFileID<ShaderCookSampleRule> kConfigFile{ kDevConfigFile, "_shaderCookSample" };
 
         PROPERTY( Required )
-        vector<ShaderCookSampleAxis> _listCoverAxis;
+        vector<ShaderCookSampleAxis> _coverAxes;
 
         /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
@@ -93,35 +93,35 @@ namespace sw
     struct SW_DEV_TOOLS_API ShaderBatchCooker
     {
         /**
-         * @brief 요청을 순서대로 보며 @p listAxis 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.
+         * @brief 요청을 순서대로 보며 @p axes 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.
          * @details 표본은 모든 소스 · 진입점 · 스테이지 · define 을 한 번씩 컴파일 · 리플렉션 · 계약 검사에 지나게 한다. 전체 굽기는 배포 쿠킹(CookAssets — shipping-check)이 본다.
          */
-        [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis );
+        [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& requests, const vector<ShaderCookSampleAxis>& axes );
 
         /**
          * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(*.defaultassets.xml)를 바탕으로
-         *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 @p listTargetFormat 의 바이너리로 한꺼번에 쿠킹합니다.
+         *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 @p targetFormats 의 바이너리로 한꺼번에 쿠킹합니다.
          * @param cookedDir 쿠킹 출력의 루트(`--cooked-dir`). 바이너리는 `<여기>/<domain>/shaders/bin/<rhi>` 에 쓴다 — 씬 · 프리팹 쿠킹본과 같은 스테이징이고, 팩 쿠커가 거기서 담는다
          * @param contentRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
-         * @param listTargetFormat 대상 포맷들. 요청은 한 번 모아 모든 포맷이 함께 쓴다(열거가 7 만 8 천 요청에 51 초라 포맷마다 다시 모으면 굽기 시간의 대부분이 된다)
+         * @param targetFormats 대상 포맷들. 요청은 한 번 모아 모든 포맷이 함께 쓴다(열거가 7 만 8 천 요청에 51 초라 포맷마다 다시 모으면 굽기 시간의 대부분이 된다)
          * @param scope Sample 이면 표본(`selectSample`)만 굽는다. 쿠커는 요청 밖의 바이너리를 지우므로 표본은 빈(없는) 스테이징에만 굽는다 —
          *              채워진 스테이징이면 실패다(쿠킹본을 표본으로 덮지 않는다)
          * @return 쿠킹된 수, 실패 수, 계약 위반 수, 지운 옛 바이너리 수. 요청이 하나도 없어도 실패다
          */
         static ShaderCookSummary cookAllShaders( const AbsolutePath&       cookedDir,
                                                  const AbsolutePath&       contentRoot,
-                                                 const vector<RHIBackend>& listTargetFormat,
+                                                 const vector<RHIBackend>& targetFormats,
                                                  ShaderCookScope           scope );
         /**
          * @brief 팩 쿠킹의 셰이더 일입니다. 요청을 한 번 모아 @p targetFormat 으로 굽고(`cookAllShaders`) 판정하며(`validateCookedShaders`), 요청이 만드는 바이너리의 스테이징 기준 id
-         *        (`engine/shaders/bin/dx12/<파일>`, `PathUtil::normalizePath`)와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`PackCookParams::_mapRequestedShaderBinary`).
-         * @details 팩이 담을 원본(@p uniqueReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 요청은 굽지도 판정하지도 않는다(스테이징에서도 지워진다).
+         *        (`engine/shaders/bin/dx12/<파일>`, `PathUtil::normalizePath`)와 그 원본 · 출처 묶음을 @p outBinaryOriginMap 에 모읍니다(`PackCookParams::_requestedShaderBinaryMap`).
+         * @details 팩이 담을 원본(@p reachedAssetSet — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 요청은 굽지도 판정하지도 않는다(스테이징에서도 지워진다).
          *          바이너리 표는 그런 요청까지 담는다. 팩 쿠커가 이 표로 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가르고 닿지 않은 변형을 싣지 않는다.
          *          굽기 · 판정 · 표가 따로 모으면 요청 열거(전체 콘텐츠 51 초)를 세 번 한다.
-         * @return 요청을 모으지 못했거나 굽기가 깨끗하지 않거나 판정 문제(@p outListProblem 에 적힌다)가 있으면 false 입니다.
+         * @return 요청을 모으지 못했거나 굽기가 깨끗하지 않거나 판정 문제(@p outProblems 에 적힌다)가 있으면 false 입니다.
          */
-        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
-                                                      PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem );
+        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& reachedAssetSet,
+                                                      PackShaderBinaryMap& outBinaryOriginMap, vector<string>& outProblems );
 
         /**
          * @brief 개발 실행이 쓰는 셰이더(`ShaderRequestUse::Development`)를 이 플랫폼의 모든 검증 백엔드로 셰이더 DDC 에 굽습니다. 하나라도 지면 오류를 남기고 false 입니다.
@@ -130,14 +130,14 @@ namespace sw
          */
         [[nodiscard]] static bool bakeDevelopmentShaders();
 
-        /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
-        static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );
+        /** @brief 요청 @p requests 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
+        static void collectCookedDomains( const vector<ShaderCookRequest>& requests, vector<string>& outDomains );
         /**
-         * @brief 이 콘텐츠 트리의 요청이 굽는 도메인마다 쿠킹 스테이징(@p cookedDir)의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다.
+         * @brief 이 콘텐츠 트리의 요청이 굽는 도메인마다 쿠킹 스테이징(@p cookedDir)의 @p targetFormats 바이너리가 소스와 맞는지 판정해 문제를 @p outProblems 에 적습니다.
          * @details 굽는 것(`collectAllRequests`)과 판정하는 것이 같은 목록을 본다 — 설정의 도메인을 따로 훑으면 굽지 않는 폴더(에디터가 실행 때 컴파일하는 `editor/shaders`)를 "쿠킹되지 않음" 으로 잡는다.
          *          요청은 한 번 모아 모든 포맷이 함께 쓴다(`cookAllShaders` 와 같은 까닭). 팩의 판정은 닿은 요청만 보는 `cookShadersForPack` 이 한다.
          */
-        static void validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem );
+        static void validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& targetFormats, vector<string>& outProblems );
         /**
          * @brief 쿠커가 컴파일할 것(요청 · 엔진 define · include 루트 · 형식마다의 명령줄 인자 · Tint 인자)을 JSON 으로 @p planFile 에 씁니다. 컴파일하지 않습니다. 못 쓰면 false 입니다.
          * @details 엔진을 짓지 않은 워크트리가 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 보는 도구(`py -3 -m Scripts shader-syntax-check`)가 읽는다. 값을 도구가 다시 적으면
@@ -157,7 +157,7 @@ namespace sw
          *          엔진 서비스가 묶이지 않았거나 워커가 없으면 이 스레드가 요청 순서대로 모두 돈다.
          */
         static ShaderCookSummary cookRequests( const AbsolutePath&              cookedDir,
-                                               const vector<ShaderCookRequest>& listRequest,
-                                               const vector<RHIBackend>&        listTargetFormat );
+                                               const vector<ShaderCookRequest>& requests,
+                                               const vector<RHIBackend>&        targetFormats );
     };
 } // namespace sw

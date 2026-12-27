@@ -1,6 +1,6 @@
 <!-- KayKit 기사 스켈레톤의 좌우 본 짝(포즈 노드 Mirror — SkeletonMirrorTable). 임포트 폴더(knight/) 밖이라 다시 임포트해도 지워지지 않는다. 표에 없는 본(root · hips · spine · chest · head)은 자기 자신이다. -->
 <SkeletonMirrorTable>
-	<_listPair>
+	<_pairs>
 		<SkeletonMirrorPair _bone="upperarm.l" _mirroredBone="upperarm.r" />
 		<SkeletonMirrorPair _bone="lowerarm.l" _mirroredBone="lowerarm.r" />
 		<SkeletonMirrorPair _bone="wrist.l" _mirroredBone="wrist.r" />
@@ -19,5 +19,5 @@
 		<SkeletonMirrorPair _bone="IK-toe.l" _mirroredBone="IK-toe.r" />
 		<SkeletonMirrorPair _bone="elbowIK.l" _mirroredBone="elbowIK.r" />
 		<SkeletonMirrorPair _bone="handIK.l" _mirroredBone="handIK.r" />
-	</_listPair>
+	</_pairs>
 </SkeletonMirrorTable>

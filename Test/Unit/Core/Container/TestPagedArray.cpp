@@ -81,18 +81,18 @@ SW_TEST_CASE( PagedArrayTest, OutOfRangeIsRejected )
 SW_TEST_CASE( PagedArrayTest, AddressesSurviveGrowth )
 {
     PagedArray<uint32, PagedArrayIndexed<4, 64>> pages;
-    vector<uint32*>                              listAddress;
+    vector<uint32*>                              addresses;
     for ( uint32 index = 0; index < 256; ++index )
     {
         uint32* pValue = pages.getOrCreate( index );
         SW_REQUIRE_TRUE( pValue != nullptr );
         *pValue = index * 3;
-        listAddress.push_back( pValue );
+        addresses.push_back( pValue );
     }
     for ( uint32 index = 0; index < 256; ++index )
     {
-        SW_EXPECT_TRUE( pages.find( index ) == listAddress[index] );
-        SW_EXPECT_EQUAL( index * 3, *listAddress[index] );
+        SW_EXPECT_TRUE( pages.find( index ) == addresses[index] );
+        SW_EXPECT_EQUAL( index * 3, *addresses[index] );
     }
 }
 
@@ -152,30 +152,30 @@ SW_TEST_CASE( PagedArrayTest, SequenceKeepsAddressesAcrossGrowthAndMove )
 {
     using PinnedList                       = PagedArray<PagedArrayPinnedElement, PagedArraySequence>;
     const int32                      count = static_cast<int32>( PinnedList::kElementPerChunk * 3 + 1 );
-    PinnedList                       listPinned;
-    vector<PagedArrayPinnedElement*> listAddress;
+    PinnedList                       pinnedList;
+    vector<PagedArrayPinnedElement*> addresses;
     for ( int32 index = 0; index < count; ++index )
     {
-        listAddress.push_back( &listPinned.emplace_back( index ) );
+        addresses.push_back( &pinnedList.emplace_back( index ) );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( count ), listPinned.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( count ), pinnedList.size() );
 
-    PinnedList listMoved( std::move( listPinned ) );
-    SW_EXPECT_TRUE( listPinned.empty() );
+    PinnedList movedList( std::move( pinnedList ) );
+    SW_EXPECT_TRUE( pinnedList.empty() );
     int32 visited = 0;
-    for ( PagedArrayPinnedElement& element : listMoved )
+    for ( PagedArrayPinnedElement& element : movedList )
     {
-        SW_EXPECT_TRUE( &element == listAddress[static_cast<size_t>( visited )] );
+        SW_EXPECT_TRUE( &element == addresses[static_cast<size_t>( visited )] );
         SW_EXPECT_EQUAL( visited, element._value );
         ++visited;
     }
     SW_EXPECT_EQUAL( count, visited );
 
-    listMoved.pop_back();
-    SW_EXPECT_EQUAL( count - 2, listMoved.back()._value );
-    listMoved.clear();
-    SW_EXPECT_TRUE( listMoved.empty() );
-    SW_EXPECT_EQUAL( 5, listMoved.emplace_back( 5 )._value );
+    movedList.pop_back();
+    SW_EXPECT_EQUAL( count - 2, movedList.back()._value );
+    movedList.clear();
+    SW_EXPECT_TRUE( movedList.empty() );
+    SW_EXPECT_EQUAL( 5, movedList.emplace_back( 5 )._value );
 }
 
 SW_TEST_FILE_END()

@@ -66,7 +66,7 @@ namespace sw
          * @brief 표의 종류를 모두 등록합니다. 이름이 비었거나 같은 이름이 이미 있는 줄은 알리고(`Registration.*`) 건너뛴다(먼저 것을 둔다). 거절된 줄이 있으면 false 입니다.
          * @details 줄마다 `&&` 로 이으면 한 줄이 거절될 때 뒤 종류가 등록되지 않아, 데이터가 그 종류를 쓰는 날에야 "모르는 종류" 가 난다. 그래서 표째로 받는다.
          */
-        [[nodiscard]] bool registerNodes( span<const RigNodeType> listType );
+        [[nodiscard]] bool registerNodes( span<const RigNodeType> types );
         /** @brief 이름의 노드를 만듭니다. 모르는 이름이면 nullptr 입니다. */
         unique_ptr<RigNode> createNode( const hashed_string& typeName ) const;
         /** @brief 이름의 종류입니다. 모르는 이름이면 nullptr 입니다. */
@@ -109,11 +109,11 @@ namespace sw
         /** @brief 리그 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".rig.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RigAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "RigAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RigAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         RigAsset();
         ~RigAsset();
@@ -128,8 +128,8 @@ namespace sw
         /** @brief 모두 비웁니다. */
         void clear();
 
-        const vector<RigTargetDef>&        getTargets() const { return _listTarget; }
-        const vector<unique_ptr<RigNode>>& getNodes() const { return _listNode; }
+        const vector<RigTargetDef>&        getTargets() const { return _targets; }
+        const vector<unique_ptr<RigNode>>& getNodes() const { return _nodes; }
         /** @brief 내용 토큰입니다(`IdentityToken`). 읽을 때마다 새 토큰을 받습니다(핫 리로드 감지 — 쓰는 쪽이 토큰을 들고 비교한다). 읽지 않았으면 빈 토큰입니다. */
         const IdentityToken& getContentID() const { return _contentID; }
         /** @brief 2D(평면) 리그인지입니다. */
@@ -151,8 +151,8 @@ namespace sw
         [[nodiscard]] bool loadNode( const XMLNode& value, ValidationContext& issues );
 
     private:
-        vector<RigTargetDef>        _listTarget;
-        vector<unique_ptr<RigNode>> _listNode;
+        vector<RigTargetDef>        _targets;
+        vector<unique_ptr<RigNode>> _nodes;
         IdentityToken               _contentID;
         uint8                       _bPlanar;
     };

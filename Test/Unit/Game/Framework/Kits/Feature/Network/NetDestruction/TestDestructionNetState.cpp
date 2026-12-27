@@ -32,7 +32,7 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownK
     sent._event._strain    = 12.5f;
     sent._event._impulse   = 4321.125f;
     Bodies::expectStrict<NetDestructionMessage::Event>( sent ); // 비트 비교다 — 실수를 양자화하지 않는다
-    sent._listGroupPose.push_back( DestructionExactPoseNetState{ float3{ 0.1f, 5000.0f, -0.3f }, quaternion{ 0.0f, 0.38268343f, 0.0f, 0.92387953f } } );
+    sent._groupPoses.push_back( DestructionExactPoseNetState{ float3{ 0.1f, 5000.0f, -0.3f }, quaternion{ 0.0f, 0.38268343f, 0.0f, 0.92387953f } } );
     Bodies::expectStrict<NetDestructionMessage::Event>( sent );
 
     DestructionEventBody unknownKind = sent;
@@ -42,7 +42,7 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownK
     notANumber._event._strain       = std::numeric_limits<float32>::quiet_NaN();
     Bodies::expectWriteRefused<NetDestructionMessage::Event>( notANumber );
     DestructionEventBody twoPoses = sent;
-    twoPoses._listGroupPose.resize( 2 );
+    twoPoses._groupPoses.resize( 2 );
     Bodies::expectWriteRefused<NetDestructionMessage::Event>( twoPoses );
 }
 
@@ -57,21 +57,21 @@ SW_TEST_CASE( DestructionNetStateTest, MovingPoseQuantizesWithinStepAndRangeMatc
     const DestructionMovingPoseNetState sent{ float3{ 12.3456f, -0.5f, range }, quaternion{ 0.0f, 0.38268343f, 0.0f, 0.92387953f } };
     const DestructionMovingPoseNetState outside{ float3{ range + 1.0f, 0.0f, 0.0f }, quaternion{} };
     DestructionPoseBody                 body;
-    body._listMoving        = { DestructionMovingPose{ 5u, sent }, DestructionMovingPose{ 6u, outside } };
+    body._movingList        = { DestructionMovingPose{ 5u, sent }, DestructionMovingPose{ 6u, outside } };
     const vector<uint8> bytes = Bodies::write<NetDestructionMessage::Pose>( body );
     DestructionPoseBody result;
     SW_REQUIRE_TRUE( Bodies::read<NetDestructionMessage::Pose>( bytes, bytes.size(), result ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, result._listMoving.size() );
-    const DestructionMovingPoseNetState& received = result._listMoving[0]._pose;
+    SW_REQUIRE_EQUAL( size_t{ 2 }, result._movingList.size() );
+    const DestructionMovingPoseNetState& received = result._movingList[0]._pose;
     SW_EXPECT_TRUE( ( received._position - sent._position ).getLength() <= 0.002f );
     SW_EXPECT_TRUE( MathUtil::abs( received._position._z - range ) <= 0.001f ); // 경계 위 값은 잘리지 않는다
     SW_EXPECT_TRUE( MathUtil::abs( received._rotation._y - sent._rotation._y ) <= 1.0f / 32767.0f );
     SW_EXPECT_TRUE( MathUtil::abs( received._rotation._w - sent._rotation._w ) <= 1.0f / 32767.0f );
 
-    SW_EXPECT_TRUE( MathUtil::abs( result._listMoving[1]._pose._position._x - range ) <= 0.001f ); // 선언 `Max` 가 `kPositionRange` 다
+    SW_EXPECT_TRUE( MathUtil::abs( result._movingList[1]._pose._position._x - range ) <= 0.001f ); // 선언 `Max` 가 `kPositionRange` 다
 
     DestructionPoseBody infinite;
-    infinite._listRest = { DestructionRestPose{ 5u, { float3{ 0.0f, std::numeric_limits<float32>::infinity(), 0.0f }, quaternion{} } } };
+    infinite._rests = { DestructionRestPose{ 5u, { float3{ 0.0f, std::numeric_limits<float32>::infinity(), 0.0f }, quaternion{} } } };
     Bodies::expectWriteRefused<NetDestructionMessage::Pose>( infinite );
 }
 
@@ -83,9 +83,9 @@ SW_TEST_CASE( DestructionNetStateTest, PoseBodyIsStrict )
     body._netID      = 42;
     body._serverTick = 300;
     Bodies::expectStrict<NetDestructionMessage::Pose>( body );
-    body._listRest = { DestructionRestPose{ 5u, { float3{ 0.1f, 2.0f, 3.0f }, quaternion{} } }, DestructionRestPose{ 6u, {} } };
+    body._rests = { DestructionRestPose{ 5u, { float3{ 0.1f, 2.0f, 3.0f }, quaternion{} } }, DestructionRestPose{ 6u, {} } };
     Bodies::expectStrict<NetDestructionMessage::Pose>( body );
-    body._listRest.resize( static_cast<size_t>( NetDestructionLimit::kMaxPoseCount ) + 1u );
+    body._rests.resize( static_cast<size_t>( NetDestructionLimit::kMaxPoseCount ) + 1u );
     Bodies::expectWriteRefused<NetDestructionMessage::Pose>( body );
 }
 

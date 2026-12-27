@@ -32,12 +32,12 @@ namespace sw
         Kind           _type{ Kind::Open };         ///< Open 또는 Save
         string         _title;                      ///< 다이얼로그 창 제목(비어 있으면 OS 기본값)
         string         _description;                ///< 필터 설명 문자열
-        vector<string> _listFilterExtension;        ///< 허용 확장자 목록(예: ".png", "hlsl")
+        vector<string> _filterExtensions;           ///< 허용 확장자 목록(예: ".png", "hlsl")
         string         _initialFolder;              ///< 시작 폴더(비어 있으면 OS 기본값)
         bool           _bEnableMultiselect{ true }; ///< 다중 선택 허용(열기에서만)
     };
 
-    SW_DECLARE_DELEGATE( void, FileDialogDelegate, const vector<string>& listFileName );
+    SW_DECLARE_DELEGATE( void, FileDialogDelegate, const vector<string>& fileNames );
 
     /** @brief 네이티브 파일 대화상자입니다. 결과 델리게이트는 메인 스레드에서 불립니다(`pollResults`). 한 번에 하나만 열린다. */
     class SW_EDITOR_API FileDialog

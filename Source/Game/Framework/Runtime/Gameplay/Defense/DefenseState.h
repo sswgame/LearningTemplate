@@ -144,7 +144,7 @@ namespace sw
 
         TimingJudge           _parry{};     ///< 목표 시각은 공격이 닿는 순간이다
         TimingJudge           _justGuard{}; ///< 패리 창보다 넓게 둔다
-        vector<DefenseCueDef> _listCue{};
+        vector<DefenseCueDef> _cues{};
 
         /** @brief `<Defense>` 를 읽습니다. 깨진 값이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );

@@ -173,10 +173,10 @@ namespace sw
 
         /**
          * @brief 짝이 없는 사용자에게 연결된 패드를 짝짓습니다 — 사용자 1 부터 먼저 받고, 남은 패드를 사용자 0(키보드 · 마우스)이 받는다.
-         * @param inoutListUser 사용자 번호 순서. 이미 지은 짝은 패드가 끊겨도 그대로다.
-         * @param listConnectedPad 지금 연결된 패드 번호(오름차순).
+         * @param inoutUsers 사용자 번호 순서. 이미 지은 짝은 패드가 끊겨도 그대로다.
+         * @param connectedPads 지금 연결된 패드 번호(오름차순).
          */
-        static void pairDevices( vector<InputUserDevices>& inoutListUser, const vector<uint32>& listConnectedPad );
+        static void pairDevices( vector<InputUserDevices>& inoutUsers, const vector<uint32>& connectedPads );
     };
 
     class InputMap;

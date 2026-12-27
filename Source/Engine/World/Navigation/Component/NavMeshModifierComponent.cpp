@@ -33,17 +33,17 @@ namespace sw
             return;
         SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
         // shortcut: 그릴 상자가 없는(콜라이더만 있는) 오브젝트는 알리지 않는다, 그런 기하에 런타임 수정자를 쓰게 되면 콜라이더 상자를 더한다.
-        vector<GameObject*> listPending{ &getOwner() };
-        vector<GameObject*> listChild;
-        while ( listPending.empty() == false )
+        vector<GameObject*> pendingList{ &getOwner() };
+        vector<GameObject*> children;
+        while ( pendingList.empty() == false )
         {
-            const GameObject* pObject = listPending.back();
-            listPending.pop_back();
+            const GameObject* pObject = pendingList.back();
+            pendingList.pop_back();
             AABB box{};
             if ( pObject->getWorldBox( box ) )
                 navigation.invalidateArea( box, true );
-            pObject->getChildren( listChild );
-            listPending.insert( listPending.end(), listChild.begin(), listChild.end() );
+            pObject->getChildren( children );
+            pendingList.insert( pendingList.end(), children.begin(), children.end() );
         }
     }
 } // namespace sw

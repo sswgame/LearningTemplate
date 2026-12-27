@@ -49,7 +49,7 @@ namespace sw
                 params._maxY   = def._space.getAxisMaximum()._y;
                 for ( const BlendSpaceSample& sample : def._space.getSamples() )
                 {
-                    AnimationGraphSampleParams& sampleParams = params._listSample.emplace_back();
+                    AnimationGraphSampleParams& sampleParams = params._samples.emplace_back();
                     sampleParams._clip                       = sample._clipName;
                     sampleParams._x                          = sample._position._x;
                     sampleParams._y                          = sample._position._y;
@@ -110,13 +110,13 @@ namespace sw
             {
                 DataInheritanceSchema schema{ "AnimationGraphAsset" };
                 schema._bEmptyClears = SW_FALSE;
-                schema._listField.push_back( makeKeyedList( "parameters", "name" ) );
-                schema._listField.push_back( makeKeyedList( "nodes", "name" ) );
-                schema._listField.push_back( makeKeyedList( "links", "id" ) );
-                schema._listField.back()._listIdentityAttribute = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
-                schema._listField.push_back( makeKeyedList( "bone_masks", "name" ) );
-                schema._listField.push_back( makeKeyedList( "layers", "name" ) );
-                schema._listField.push_back( makeKeyedList( "comments", "id" ) );
+                schema._fieldList.push_back( makeKeyedList( "parameters", "name" ) );
+                schema._fieldList.push_back( makeKeyedList( "nodes", "name" ) );
+                schema._fieldList.push_back( makeKeyedList( "links", "id" ) );
+                schema._fieldList.back()._identityAttributes = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
+                schema._fieldList.push_back( makeKeyedList( "bone_masks", "name" ) );
+                schema._fieldList.push_back( makeKeyedList( "layers", "name" ) );
+                schema._fieldList.push_back( makeKeyedList( "comments", "id" ) );
                 return schema;
             }
         };
@@ -226,16 +226,16 @@ namespace sw
         }
 
         bool                     bValid = true;
-        vector<BlendSpaceSample> listSample;
-        for ( const AnimationGraphSampleParams& sample : params._listSample )
+        vector<BlendSpaceSample> samples;
+        for ( const AnimationGraphSampleParams& sample : params._samples )
         {
-            listSample.push_back( BlendSpaceSample{
+            samples.push_back( BlendSpaceSample{
                 float2{ sample._x, sample._y },
                 sample._clip
             } );
         }
-        const uint32 sampleCount = static_cast<uint32>( listSample.size() );
-        if ( def._space.assign( axisCount, axisMinimum, axisMaximum, std::move( listSample ) ) == false )
+        const uint32 sampleCount = static_cast<uint32>( samples.size() );
+        if ( def._space.assign( axisCount, axisMinimum, axisMaximum, std::move( samples ) ) == false )
         {
             context.addError( "AnimationGraphAsset.BlendSpaceTooManySamples", "node \'%#\' blend space has %# samples (at most %#)", inoutNode._name.c_str(), sampleCount,
                               BlendSpace::kMaxSampleCount );
@@ -304,7 +304,7 @@ namespace sw
     bool AnimationGraphAsset::addParameters( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphParameterParams& parameter : params._listParameter )
+        for ( const AnimationGraphParameterParams& parameter : params._parameterList )
         {
             if ( findParameter( parameter._name ) != nullptr )
             {
@@ -325,7 +325,7 @@ namespace sw
             entry._name  = parameter._name;
             entry._kind  = parameter._kind;
             entry._value = parameter._value;
-            _listParameter.push_back( entry );
+            _parameterList.push_back( entry );
         }
         return bValid;
     }
@@ -353,16 +353,16 @@ namespace sw
     bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( const AnimationGraphNode& node : _listNode )
+        for ( const AnimationGraphNode& node : _nodes )
         {
             if ( findNode( node._id ) == &node )
                 continue;
             context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", node._name.c_str(), node._id );
             bValid = false;
         }
-        for ( const AnimationStateTransition& link : _listLink )
+        for ( const AnimationStateTransition& link : _linkList )
         {
-            if ( VectorUtil::findBy<&AnimationStateTransition::_id>( _listLink, link._id ) != &link )
+            if ( VectorUtil::findBy<&AnimationStateTransition::_id>( _linkList, link._id ) != &link )
             {
                 context.addError( "AnimationGraphAsset.LinkIDRepeats", "link id %# repeats", link._id );
                 bValid = false;
@@ -380,7 +380,7 @@ namespace sw
     {
         if ( _entryNode.empty() )
         {
-            if ( _listNode.empty() )
+            if ( _nodes.empty() )
                 return true;
             context.addError( "AnimationGraphAsset.EntryMissing", "the graph has nodes but the root has no 'entry' attribute naming the entry node" );
             return false;
@@ -394,7 +394,7 @@ namespace sw
     bool AnimationGraphAsset::addNodes( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphNodeParams& nodeParams : params._listNode )
+        for ( const AnimationGraphNodeParams& nodeParams : params._nodes )
         {
             const bool bLoopModeAccepted = nodeParams._loopMode.has_value() == false || AnimationGraphAssetInternal::acceptLoopMode( *nodeParams._loopMode, nodeParams._name.c_str(), context );
             if ( bLoopModeAccepted == false )
@@ -437,7 +437,7 @@ namespace sw
                 context.addError( "AnimationGraphAsset.AnimationGraphNodeMaxLOD", "node '%#' sets 'max_lod' but is not a blend space state", node._name.c_str() );
                 bValid = false;
             }
-            _listNode.push_back( std::move( node ) );
+            _nodes.push_back( std::move( node ) );
         }
         return bValid;
     }
@@ -445,7 +445,7 @@ namespace sw
     bool AnimationGraphAsset::addTransitions( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphLinkParams& linkParams : params._listLink )
+        for ( const AnimationGraphLinkParams& linkParams : params._linkList )
         {
             AnimationStateTransition link = static_cast<const AnimationStateTransition&>( linkParams ); // 바탕 칸만 옮긴다 — 조건 칸은 아래에서 푼다
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
@@ -470,7 +470,7 @@ namespace sw
                 link._parameter = linkParams._triggerCondition->_param;
                 link._condition = AnimationConditionKind::Trigger;
             }
-            _listLink.push_back( link );
+            _linkList.push_back( link );
         }
         return bValid;
     }
@@ -478,15 +478,15 @@ namespace sw
     bool AnimationGraphAsset::addComments( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const GraphCommentBox& comment : params._listComment )
+        for ( const GraphCommentBox& comment : params._comments )
         {
-            if ( comment._id == 0 || VectorUtil::containsBy<&GraphCommentBox::_id>( _listComment, comment._id ) )
+            if ( comment._id == 0 || VectorUtil::containsBy<&GraphCommentBox::_id>( _comments, comment._id ) )
             {
                 context.addError( "AnimationGraphAsset.CommentNeedsID", "comment id %# is 0 or repeats", comment._id );
                 bValid = false;
                 continue;
             }
-            _listComment.push_back( comment );
+            _comments.push_back( comment );
         }
         return bValid;
     }
@@ -494,7 +494,7 @@ namespace sw
     bool AnimationGraphAsset::addBoneMasks( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphBoneMaskParams& maskParams : params._listBoneMask )
+        for ( const AnimationGraphBoneMaskParams& maskParams : params._boneMasks )
         {
             if ( findBoneMask( maskParams._name ) != nullptr )
             {
@@ -504,7 +504,7 @@ namespace sw
             }
             // 프리셋 파일("file")이나 바로 적은 본문(<roots>, <bones>) 중 하나다. 둘 다 적으면 어느 쪽이 기준인지 모르므로 오류다.
             const bool bFromFile = maskParams._file.empty() == false;
-            const bool bInline   = maskParams._listRoot.empty() == false || maskParams._listBone.empty() == false;
+            const bool bInline   = maskParams._roots.empty() == false || maskParams._boneList.empty() == false;
             if ( bFromFile && bInline )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphBoneMask2", "bone mask '%#' has both 'file' and inline bones", maskParams._name.c_str() );
@@ -519,7 +519,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            _listBoneMask.push_back( std::move( mask ) );
+            _boneMasks.push_back( std::move( mask ) );
         }
         return bValid;
     }
@@ -527,7 +527,7 @@ namespace sw
     bool AnimationGraphAsset::addLayers( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphLayerDef& layer : params._listLayer )
+        for ( const AnimationGraphLayerDef& layer : params._layers )
         {
             const bool bNewName   = findLayer( layer._name ) == nullptr;
             const bool bOneSource = layer._clipName.empty() != layer._slotName.empty();
@@ -548,24 +548,24 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            _listLayer.push_back( layer );
+            _layers.push_back( layer );
         }
         return bValid;
     }
 
     const AnimationBoneMaskDef* AnimationGraphAsset::findBoneMask( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationBoneMaskDef::_name>( _listBoneMask, name );
+        return VectorUtil::findBy<&AnimationBoneMaskDef::_name>( _boneMasks, name );
     }
 
     const AnimationGraphLayerDef* AnimationGraphAsset::findLayer( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationGraphLayerDef::_name>( _listLayer, name );
+        return VectorUtil::findBy<&AnimationGraphLayerDef::_name>( _layers, name );
     }
 
     const AnimationParameterEntry* AnimationGraphAsset::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listParameter, name );
+        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _parameterList, name );
     }
 
     void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterKind kind )
@@ -575,65 +575,65 @@ namespace sw
         AnimationParameterEntry entry{};
         entry._name = name;
         entry._kind = kind;
-        _listParameter.push_back( entry );
+        _parameterList.push_back( entry );
     }
 
     string AnimationGraphAsset::toXML() const
     {
         AnimationGraphRootParams params;
         params._entry = _entryNode;
-        for ( const AnimationParameterEntry& parameter : _listParameter )
+        for ( const AnimationParameterEntry& parameter : _parameterList )
         {
-            AnimationGraphParameterParams& parameterParams = params._listParameter.emplace_back();
+            AnimationGraphParameterParams& parameterParams = params._parameterList.emplace_back();
             parameterParams._name                          = parameter._name;
             parameterParams._kind                          = parameter._kind;
             parameterParams._value                         = parameter._value;
         }
-        for ( const AnimationGraphNode& node : _listNode )
+        for ( const AnimationGraphNode& node : _nodes )
         {
-            params._listNode.push_back( AnimationGraphAssetInternal::makeNodeParams( node ) );
+            params._nodes.push_back( AnimationGraphAssetInternal::makeNodeParams( node ) );
         }
-        for ( const AnimationStateTransition& link : _listLink )
+        for ( const AnimationStateTransition& link : _linkList )
         {
-            params._listLink.push_back( AnimationGraphAssetInternal::makeLinkParams( link ) );
+            params._linkList.push_back( AnimationGraphAssetInternal::makeLinkParams( link ) );
         }
-        for ( const AnimationBoneMaskDef& mask : _listBoneMask )
+        for ( const AnimationBoneMaskDef& mask : _boneMasks )
         {
-            AnimationGraphBoneMaskParams& maskParams = params._listBoneMask.emplace_back();
+            AnimationGraphBoneMaskParams& maskParams = params._boneMasks.emplace_back();
             if ( mask._filePath.empty() )
                 static_cast<AnimationBoneMaskRootParams&>( maskParams ) = mask.makeParams();
             maskParams._name = mask._name;
             maskParams._file = mask._filePath;
         }
-        params._listLayer   = _listLayer;
-        params._listComment = _listComment;
+        params._layers   = _layers;
+        params._comments = _comments;
 
         XMLDocument doc;
         XMLFields::writeProperties( doc.appendRoot( "AnimationGraphAsset" ), params );
         return doc.saveToString();
     }
 
-    void AnimationGraphAsset::collectNodeNames( vector<string>& outListName ) const
+    void AnimationGraphAsset::collectNodeNames( vector<string>& outNames ) const
     {
-        outListName.clear();
-        outListName.reserve( _listNode.size() );
-        for ( const AnimationGraphNode& node : _listNode )
+        outNames.clear();
+        outNames.reserve( _nodes.size() );
+        for ( const AnimationGraphNode& node : _nodes )
         {
             if ( node._name.empty() == false )
-                outListName.push_back( node._name );
+                outNames.push_back( node._name );
         }
     }
 
     const AnimationGraphNode* AnimationGraphAsset::findNode( uint32 nodeID ) const
     {
-        return VectorUtil::findBy<&AnimationGraphNode::_id>( _listNode, nodeID );
+        return VectorUtil::findBy<&AnimationGraphNode::_id>( _nodes, nodeID );
     }
 
     const AnimationGraphNode* AnimationGraphAsset::findNodeByName( string_view name ) const
     {
         if ( name.empty() )
             return nullptr;
-        return VectorUtil::findBy<&AnimationGraphNode::_name>( _listNode, name );
+        return VectorUtil::findBy<&AnimationGraphNode::_name>( _nodes, name );
     }
 
     const AnimationGraphNode* AnimationGraphAsset::findEntryNode() const
@@ -643,7 +643,7 @@ namespace sw
 
     const AnimationStateTransition* AnimationGraphAsset::findFinishTransition( uint32 fromNodeID ) const
     {
-        return VectorUtil::findIf( _listLink, [&]( const AnimationStateTransition& link )
+        return VectorUtil::findIf( _linkList, [&]( const AnimationStateTransition& link )
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );
     }
 

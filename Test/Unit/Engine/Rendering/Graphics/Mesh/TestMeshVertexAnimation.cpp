@@ -32,14 +32,14 @@ namespace
             animation._framesPerSecond = 2.0f;
             animation._duration        = sw::Duration::fromSeconds( 2 );
             animation._loopMode        = loopMode;
-            vector<float3> listPosition;
-            vector<float3> listNormal;
+            vector<float3> positions;
+            vector<float3> normals;
             for ( uint32 frame = 0; frame < animation._frameCount; ++frame )
             {
-                listPosition.push_back( float3{ static_cast<float32>( frame ), 3.0f, -1.0f } );
-                listNormal.push_back( float3::UnitZ );
+                positions.push_back( float3{ static_cast<float32>( frame ), 3.0f, -1.0f } );
+                normals.push_back( float3::UnitZ );
             }
-            const bool bQuantized = animation.quantize( listPosition, listNormal );
+            const bool bQuantized = animation.quantize( positions, normals );
             SW_EXPECT_TRUE( bQuantized );
             return animation;
         }
@@ -77,19 +77,19 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeUsesAllFrameBoundsAndKeepsFlatAxe
 {
     using Util                          = MeshVertexAnimationTestUtil;
     const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( animation._listFrameVertex.size() ) );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( animation._frameVertices.size() ) );
     Util::expectNear( float3{ 1.5f, 3.0f, -1.0f }, animation._boundsCenter, 1.0e-6f );
     Util::expectNear( float3{ 1.5f, 0.0f, 0.0f }, animation._boundsHalfExtent, 1.0e-6f );
     for ( uint32 frame = 0; frame < 4u; ++frame )
     {
-        const MeshVertexAnimationElement& element = animation._listFrameVertex[frame];
+        const MeshVertexAnimationElement& element = animation._frameVertices[frame];
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._y ) );
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._z ) );
         Util::expectNear( float3{ static_cast<float32>( frame ), 3.0f, -1.0f }, animation.unpackPosition( element ), Util::kPositionTolerance );
     }
     // 경계의 양 끝은 snorm16 의 양 끝이다(최솟값 -32768 은 만들지 않는다).
-    SW_EXPECT_EQUAL( -32767, static_cast<int32>( animation._listFrameVertex[0]._x ) );
-    SW_EXPECT_EQUAL( 32767, static_cast<int32>( animation._listFrameVertex[3]._x ) );
+    SW_EXPECT_EQUAL( -32767, static_cast<int32>( animation._frameVertices[0]._x ) );
+    SW_EXPECT_EQUAL( 32767, static_cast<int32>( animation._frameVertices[3]._x ) );
 }
 
 /**
@@ -101,24 +101,24 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeFailureLeavesAnimationEmpty )
     MeshVertexAnimation animation;
     animation._frameCount  = 2;
     animation._vertexCount = 2;
-    const vector<float3> listTooShort( 3, float3::UnitX );
-    SW_EXPECT_FALSE( animation.quantize( listTooShort, listTooShort ) );
+    const vector<float3> tooShortList( 3, float3::UnitX );
+    SW_EXPECT_FALSE( animation.quantize( tooShortList, tooShortList ) );
     SW_EXPECT_TRUE( animation.isEmpty() );
-    SW_EXPECT_TRUE( animation._listFrameVertex.empty() );
+    SW_EXPECT_TRUE( animation._frameVertices.empty() );
     SW_EXPECT_TRUE( animation.samplePosition( 0.0f, 0 ) == float3::Zero );
 
     // 위치와 법선의 길이가 서로 달라도 틀리다.
     MeshVertexAnimation mismatched;
     mismatched._frameCount  = 1;
     mismatched._vertexCount = 2;
-    const vector<float3> listPosition( 2, float3::UnitX );
-    const vector<float3> listNormal( 1, float3::UnitX );
-    SW_EXPECT_FALSE( mismatched.quantize( listPosition, listNormal ) );
+    const vector<float3> positions( 2, float3::UnitX );
+    const vector<float3> normals( 1, float3::UnitX );
+    SW_EXPECT_FALSE( mismatched.quantize( positions, normals ) );
 
     // 프레임이 0 이면 원소가 없어 경계를 낼 수 없다.
     MeshVertexAnimation  noFrames;
-    const vector<float3> listEmpty;
-    SW_EXPECT_FALSE( noFrames.quantize( listEmpty, listEmpty ) );
+    const vector<float3> emptyList;
+    SW_EXPECT_FALSE( noFrames.quantize( emptyList, emptyList ) );
 }
 
 /**
@@ -127,7 +127,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeFailureLeavesAnimationEmpty )
 SW_TEST_CASE( MeshVertexAnimationTest, NormalRoundTripsThroughOctahedral )
 {
     using Util                  = MeshVertexAnimationTestUtil;
-    const float3 arrDirection[] = {
+    const float3 directions[] = {
         float3::UnitX,
         -float3::UnitX,
         float3::UnitY,
@@ -137,22 +137,22 @@ SW_TEST_CASE( MeshVertexAnimationTest, NormalRoundTripsThroughOctahedral )
         float3{1.0f,  1.0f,  1.0f},
         float3{1.0f, -1.0f, -1.0f}
     };
-    const uint32        directionCount = static_cast<uint32>( SW_COUNT_OF( arrDirection ) );
+    const uint32        directionCount = static_cast<uint32>( SW_COUNT_OF( directions ) );
     MeshVertexAnimation animation;
     animation._frameCount  = 1;
     animation._vertexCount = directionCount;
-    vector<float3> listPosition( directionCount, float3::Zero );
-    vector<float3> listNormal;
-    for ( const float3& direction : arrDirection )
+    vector<float3> positions( directionCount, float3::Zero );
+    vector<float3> normals;
+    for ( const float3& direction : directions )
     {
-        listNormal.push_back( direction * 2.0f );
+        normals.push_back( direction * 2.0f );
     }
-    SW_REQUIRE_TRUE( animation.quantize( listPosition, listNormal ) );
+    SW_REQUIRE_TRUE( animation.quantize( positions, normals ) );
     for ( uint32 index = 0; index < directionCount; ++index )
     {
-        float3 expected = arrDirection[index];
+        float3 expected = directions[index];
         expected        = expected.normalized();
-        Util::expectNear( expected, MeshVertexAnimation::unpackNormal( animation._listFrameVertex[index] ), 0.03f );
+        Util::expectNear( expected, MeshVertexAnimation::unpackNormal( animation._frameVertices[index] ), 0.03f );
     }
 }
 
@@ -190,9 +190,9 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
     single._frameCount      = 1;
     single._vertexCount     = 1;
     single._framesPerSecond = 10.0f;
-    const vector<float3> listPosition( 1, float3{ 7.0f, 8.0f, 9.0f } );
-    const vector<float3> listNormal( 1, float3::UnitY );
-    SW_REQUIRE_TRUE( single.quantize( listPosition, listNormal ) );
+    const vector<float3> positions( 1, float3{ 7.0f, 8.0f, 9.0f } );
+    const vector<float3> normals( 1, float3::UnitY );
+    SW_REQUIRE_TRUE( single.quantize( positions, normals ) );
     for ( const float32 time : { 0.0f, 0.03f, 5.0f } )
     {
         Util::expectNear( float3{ 7.0f, 8.0f, 9.0f }, single.samplePosition( time, 0 ), Util::kPositionTolerance );
@@ -236,11 +236,11 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( read._bAnchorRootMotion ) );
     SW_EXPECT_TRUE( read._boundsCenter == animation._boundsCenter );
     SW_EXPECT_TRUE( read._boundsHalfExtent == animation._boundsHalfExtent );
-    SW_REQUIRE_EQUAL( animation._listFrameVertex.size(), read._listFrameVertex.size() );
-    for ( size_t index = 0; index < read._listFrameVertex.size(); ++index )
+    SW_REQUIRE_EQUAL( animation._frameVertices.size(), read._frameVertices.size() );
+    for ( size_t index = 0; index < read._frameVertices.size(); ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<int32>( animation._listFrameVertex[index]._x ), static_cast<int32>( read._listFrameVertex[index]._x ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( animation._listFrameVertex[index]._normalV ), static_cast<int32>( read._listFrameVertex[index]._normalV ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( animation._frameVertices[index]._x ), static_cast<int32>( read._frameVertices[index]._x ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( animation._frameVertices[index]._normalV ), static_cast<int32>( read._frameVertices[index]._normalV ) );
     }
 }
 
@@ -254,11 +254,11 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsNonVertexAnimationBytes )
     MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     vector<uint8>       bytes;
     animation.makeBytes( bytes );
-    const size_t elementCount = animation._listFrameVertex.size();
+    const size_t elementCount = animation._frameVertices.size();
 
     SW_EXPECT_FALSE( animation.readFromBytes( nullptr, 0, "null" ) );
     SW_EXPECT_FALSE( animation.isEmpty() );
-    SW_EXPECT_EQUAL( elementCount, animation._listFrameVertex.size() );
+    SW_EXPECT_EQUAL( elementCount, animation._frameVertices.size() );
 
     MeshVertexAnimation read;
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), Util::kHeaderSize - 1, "short" ) );
@@ -330,8 +330,8 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsBadFrameRate )
     using Util = MeshVertexAnimationTestUtil;
     vector<uint8> bytes;
     Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
-    const float32 arrBadRate[] = { 0.0f, -15.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
-    for ( const float32 badRate : arrBadRate )
+    const float32 badRates[] = { 0.0f, -15.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
+    for ( const float32 badRate : badRates )
     {
         vector<uint8> patched = bytes;
         Util::patch( patched, Util::kOffsetFrameRate, badRate );

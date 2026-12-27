@@ -1,7 +1,7 @@
 /**
  * @file SurfaceFootprintSubsystem.h
  * @brief 씬 하나의 발걸음 반응입니다. 발걸음마다 밟은 표면 종류와 땅의 젖음으로 반응 표의 발걸음 줄(`SurfaceReactionDef`)을 골라 발자국 도장 · 소리 · 젖은 자국을 내고, 고른 줄을 돌려줍니다.
- * @details 반응은 데이터다(`SurfaceKindDef::_listReaction`, 사건 `Footstep`). 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙이 모두 종류의 칸이고 코드에 지형 이름이 없다(언리얼 Physical Material
+ * @details 반응은 데이터다(`SurfaceKindDef::_reactions`, 사건 `Footstep`). 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙이 모두 종류의 칸이고 코드에 지형 이름이 없다(언리얼 Physical Material
  *          별 발걸음 데이터 · 유니티 Terrain Layer 별 발걸음 표 자리). 고르는 규칙은 표의 것 하나다(`SurfaceKindDef::findReaction`): 땅의 젖음(`SurfaceSample::_wetness`)이
  *          표의 `_wetThreshold` 이상이면 젖은 줄도 맞고, 처음 맞는 줄이 이긴다. 맞는 줄이 없으면 빈 반응이다(세기는 그대로 오른다).
  *          - 발자국: 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 높이장 · 충돌 · 내비를 고치지 않고 지면 머티리얼이 꺼져 보인다. 남는 시간은 도장의 메워지는 속도가 정한다.
@@ -49,7 +49,7 @@ namespace sw
     struct SW_API SurfaceFootstepRecord
     {
         /// 종류 이름 → 그 종류의 기록. 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나라, 종류마다의 반응은 여기서 본다.
-        unordered_map<hashed_string, SurfaceFootstepKindStats> _mapKind{};
+        unordered_map<hashed_string, SurfaceFootstepKindStats> _kindMap{};
         hashed_string                                          _lastKind{};
 
         /** @brief 종류 @p kind 를 밟은 발걸음 수입니다. */
@@ -82,7 +82,7 @@ namespace sw
         /** @brief 씬을 비울 때 센 수 · 젖은 발을 버립니다. */
         void onSceneCleared() override;
         /** @brief 놓인 오브젝트의 기록 · 젖은 발을 지웁니다. */
-        void onObjectsDestroyed( span<const uint64> listObjectID ) override;
+        void onObjectsDestroyed( span<const uint64> objectIDs ) override;
 
         /**
          * @brief 발걸음 하나를 알립니다. 밟은 표면 @p sample(종류 · 젖음 · 맞은 점)로 반응을 골라 내고(파일 머리말), 종류마다 센 수를 올립니다.
@@ -118,8 +118,8 @@ namespace sw
     private:
         GameObjectManager*                           _pManager;
         SurfaceFootstepRecord                        _sceneRecord;
-        unordered_map<uint64, SurfaceFootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
-        unordered_map<uint64, WetFeetState>          _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
+        unordered_map<uint64, SurfaceFootstepRecord> _objectRecordMap; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
+        unordered_map<uint64, WetFeetState>          _wetFeetMap;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
         uint32                                       _placedCount;
         uint32                                       _wetPrintCount;
     };

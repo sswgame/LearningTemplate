@@ -16,7 +16,7 @@ namespace sw
         , _pCatalog{}
         , _city{}
         , _cityEventToken{}
-        , _listStepEvent{}
+        , _stepEvents{}
         , _layoutRevision{ 0 }
         , _buildCount{}
         , _demolishCount{}
@@ -101,10 +101,10 @@ namespace sw
     {
         if ( _city.has_value() == false )
             return nullopt;
-        const vector<CityZoneDef>& listZone = _pCatalog->getZones();
-        for ( size_t index = 0; index < listZone.size(); ++index )
+        const vector<CityZoneDef>& zones = _pCatalog->getZones();
+        for ( size_t index = 0; index < zones.size(); ++index )
         {
-            if ( listZone[index]._demand == demand )
+            if ( zones[index]._demand == demand )
                 return _city->computeZoneDemand( static_cast<int32>( index ) );
         }
         return nullopt;
@@ -143,7 +143,7 @@ namespace sw
         _city.emplace( std::move( city ) );
         if ( _city->makeEventPoller().claim( _cityEventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
-        _listStepEvent.clear();
+        _stepEvents.clear();
         _buildCount.reset();
         _demolishCount.reset();
         markLayoutChanged();
@@ -152,9 +152,9 @@ namespace sw
 
     void CityBuilderGameModeComponent::collectStepEvents()
     {
-        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
-        requireCity().makeEventPoller().takeAll( _cityEventToken, _listStepEvent );
-        for ( const CityEvent& event : _listStepEvent )
+        _stepEvents.clear(); // pollEvents 는 뒤에 붙인다
+        requireCity().makeEventPoller().takeAll( _cityEventToken, _stepEvents );
+        for ( const CityEvent& event : _stepEvents )
         {
             // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
             if ( event._kind == CityEvent::Kind::ZoneDeveloped || event._kind == CityEvent::Kind::Disaster )
@@ -162,16 +162,16 @@ namespace sw
         }
     }
 
-    void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent )
+    void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents )
     {
-        for ( size_t index = 0; index < listClockEvent.size(); ++index )
+        for ( size_t index = 0; index < clockEvents.size(); ++index )
         {
-            if ( listClockEvent[index]._kind != WorldClockEvent::Kind::DayChanged )
+            if ( clockEvents[index]._kind != WorldClockEvent::Kind::DayChanged )
                 continue;
             bool bNewYear = false;
-            for ( size_t next = index + 1; next < listClockEvent.size() && listClockEvent[next]._kind != WorldClockEvent::Kind::DayChanged; ++next )
+            for ( size_t next = index + 1; next < clockEvents.size() && clockEvents[next]._kind != WorldClockEvent::Kind::DayChanged; ++next )
             {
-                bNewYear = bNewYear || listClockEvent[next]._kind == WorldClockEvent::Kind::YearChanged;
+                bNewYear = bNewYear || clockEvents[next]._kind == WorldClockEvent::Kind::YearChanged;
             }
             city.settleMonth( bNewYear );
         }

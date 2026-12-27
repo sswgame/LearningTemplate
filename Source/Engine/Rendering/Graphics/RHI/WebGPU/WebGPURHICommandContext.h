@@ -33,7 +33,7 @@ namespace sw
     struct WebGPUBindGroupMemo
     {
         WGPUBindGroupLayout        _layout{ nullptr };
-        vector<WGPUBindGroupEntry> _listEntry{};
+        vector<WGPUBindGroupEntry> _entryList{};
         WGPUBindGroup              _group{ nullptr };
         uint32                     _generation{ 0 };
         uint64                     _bindlessSerial{ 0 }; ///< 항목을 풀 때의 `WebGPURHIDevice::findBindlessChangeSerial`
@@ -42,13 +42,13 @@ namespace sw
     /** @brief 기록 하나의 상태입니다(프레임 스트림 · 리스트마다 하나). */
     struct WebGPURecordingState
     {
-        WebGPURootSlice            _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
-        WebGPUBindGroupMemo        _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
-        vector<WGPUBindGroupEntry> _listScratchEntry{};   ///< `getOrCreateBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
+        WebGPURootSlice            _rootSlices[RHIRecordingBindings::kBindPointCount]{};
+        WebGPUBindGroupMemo        _groupMemos[RHIRecordingBindings::kBindPointCount]{};
+        vector<WGPUBindGroupEntry> _scratchEntries{};     ///< `getOrCreateBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
         RHIPipelineStateHandle     _boundRenderPSO{ 0 };  ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
         RHIPipelineStateHandle     _boundComputePSO{ 0 }; ///< 열린 계산 패스에 실제로 건 파이프라인(렌더와 같다)
         /// 열린 패스에 실제로 건 그룹 0 과 동적 오프셋입니다(바인드 포인트마다). 같은 그룹 · 오프셋이면 다시 걸지 않는다 — 브라우저에서 호출 하나는 JS 호출 하나다. 패스가 열리고 닫힐 때 지운다.
-        WebGPUBoundGroup                    _arrSetGroup[RHIRecordingBindings::kBindPointCount]{};
+        WebGPUBoundGroup                    _setGroups[RHIRecordingBindings::kBindPointCount]{};
         WebGPUOwned<WGPURenderPassEncoder>  _renderPass{}; ///< 놓으면 닫힌다(`WebGPUHandleRelease`)
         WebGPUOwned<WGPUComputePassEncoder> _computePass{};
     };
@@ -158,8 +158,8 @@ namespace sw
         WebGPUOwned<WGPUCommandEncoder> _ownEncoder;
         WebGPUOwned<WGPUCommandBuffer>  _finishedCommandBuffer;
         WebGPURecordingState            _state;
-        vector<DebugGroupTarget>        _listDebugGroupTarget;       ///< 연 디버그 그룹의 스택(`beginEventMarker` 가 쌓는다)
-        vector<uint32>                  _listDeferredTimestampSlot;  ///< 열어 둔 패스 사이에 온 타임스탬프 칸 — 네이티브 패스를 닫은 뒤 적는다
+        vector<DebugGroupTarget>        _debugGroupTargets;          ///< 연 디버그 그룹의 스택(`beginEventMarker` 가 쌓는다)
+        vector<uint32>                  _deferredTimestampSlots;     ///< 열어 둔 패스 사이에 온 타임스탬프 칸 — 네이티브 패스를 닫은 뒤 적는다
         uint32                          _deferredDebugGroupPopCount; ///< 네이티브 패스가 열린 동안 온 명령 인코더 그룹의 닫기 — 패스를 닫은 뒤 닫는다
         uint8                           _bOwnEncoder : 1;
         [[maybe_unused]] uint8          _reserved    : 7;

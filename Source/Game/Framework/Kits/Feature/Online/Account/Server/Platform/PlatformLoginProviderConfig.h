@@ -64,7 +64,7 @@ namespace sw
         static constexpr const utf8* kProvidersOption = "_platformProvidersFile";
         static constexpr const utf8* kTrustOption     = "_platformTrustFile";
 
-        vector<string>            _listClientID{};                           ///< OIDC 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
+        vector<string>            _clientIDs{};                              ///< OIDC 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
         string                    _name{};                                   ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
         string                    _issuer{};                                 ///< OIDC 에서 `iss` 와 같아야 한다
         SecureURL                 _jwksURL{};                                ///< OIDC. 네 주소 칸은 설정을 읽을 때 한 번 검사한다(`SecureURL::parseFromConfig`)

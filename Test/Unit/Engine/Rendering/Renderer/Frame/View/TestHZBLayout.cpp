@@ -46,23 +46,23 @@ namespace
 SW_TEST_CASE( HZBPyramidTest, LayoutHalvesWithRoundUpToOneTexel )
 {
     const HZBLayout layout = HZBLayout::make( 1920, 1080 );
-    SW_EXPECT_EQUAL( 960u, layout._arrMip[0]._width );
-    SW_EXPECT_EQUAL( 540u, layout._arrMip[0]._height );
-    SW_EXPECT_EQUAL( 480u, layout._arrMip[1]._width );
-    SW_EXPECT_EQUAL( 270u, layout._arrMip[1]._height );
-    SW_EXPECT_EQUAL( 135u, layout._arrMip[2]._height );
-    SW_EXPECT_EQUAL( 68u, layout._arrMip[3]._height ); // 135 / 2 올림
-    SW_EXPECT_EQUAL( 0u, layout._arrMip[0]._offset );
-    SW_EXPECT_EQUAL( 960u * 540u, layout._arrMip[1]._offset );
-    const HZBLayout::Mip& top = layout._arrMip[layout._mipCount - 1u];
+    SW_EXPECT_EQUAL( 960u, layout._mips[0]._width );
+    SW_EXPECT_EQUAL( 540u, layout._mips[0]._height );
+    SW_EXPECT_EQUAL( 480u, layout._mips[1]._width );
+    SW_EXPECT_EQUAL( 270u, layout._mips[1]._height );
+    SW_EXPECT_EQUAL( 135u, layout._mips[2]._height );
+    SW_EXPECT_EQUAL( 68u, layout._mips[3]._height ); // 135 / 2 올림
+    SW_EXPECT_EQUAL( 0u, layout._mips[0]._offset );
+    SW_EXPECT_EQUAL( 960u * 540u, layout._mips[1]._offset );
+    const HZBLayout::Mip& top = layout._mips[layout._mipCount - 1u];
     SW_EXPECT_EQUAL( 1u, top._width );
     SW_EXPECT_EQUAL( 1u, top._height );
     SW_EXPECT_EQUAL( 11u, layout._mipCount ); // 1920 / 2^11 = 0.94 → 1
     SW_EXPECT_EQUAL( top._offset + 1u, layout._texelCount );
     for ( uint32 mip = 1; mip < layout._mipCount; ++mip )
     {
-        const HZBLayout::Mip& below = layout._arrMip[mip - 1u];
-        const HZBLayout::Mip& level = layout._arrMip[mip];
+        const HZBLayout::Mip& below = layout._mips[mip - 1u];
+        const HZBLayout::Mip& level = layout._mips[mip];
         SW_EXPECT_EQUAL( below._offset + below._width * below._height, level._offset );
         SW_EXPECT_EQUAL( ( below._width + 1u ) / 2u, level._width ); // 위 텍셀 하나가 아래 2 x 2 를 덮는다 — 홀수 줄도 빠지지 않는다
     }
@@ -73,11 +73,11 @@ SW_TEST_CASE( HZBPyramidTest, TileMipMatchesOcclusionTileGrid )
 {
     static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == FrameRendererUtil::kOcclusionTileSize, "타일 밉 텍셀 하나가 가림 타일 한 변이어야 한다" );
     const HZBLayout large = HZBLayout::make( 1283, 721 );
-    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 1283u, FrameRendererUtil::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._width );
-    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 721u, FrameRendererUtil::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._height );
+    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 1283u, FrameRendererUtil::kOcclusionTileSize ), large._mips[HZBLayout::kTileMip]._width );
+    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 721u, FrameRendererUtil::kOcclusionTileSize ), large._mips[HZBLayout::kTileMip]._height );
     const HZBLayout tiny = HZBLayout::make( 4, 4 );
     SW_EXPECT_EQUAL( HZBLayout::kTileMip + 1u, tiny._mipCount );
-    SW_EXPECT_EQUAL( 1u, tiny._arrMip[HZBLayout::kTileMip]._width );
+    SW_EXPECT_EQUAL( 1u, tiny._mips[HZBLayout::kTileMip]._width );
     SW_EXPECT_EQUAL( 0u, HZBLayout::make( 0, 720 )._mipCount );
 }
 

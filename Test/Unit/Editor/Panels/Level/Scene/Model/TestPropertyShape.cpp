@@ -48,9 +48,9 @@ namespace
             return value;
         }
 
-        static const PropertyShapeHandle* findHandle( const sw::vector<PropertyShapeHandle>& listHandle, PropertyShapeHandleKind kind, uint32 axis, float32 sign )
+        static const PropertyShapeHandle* findHandle( const sw::vector<PropertyShapeHandle>& handles, PropertyShapeHandleKind kind, uint32 axis, float32 sign )
         {
-            for ( const PropertyShapeHandle& handle : listHandle )
+            for ( const PropertyShapeHandle& handle : handles )
             {
                 const bool bSameAxis = handle._kind == kind && handle._axis == axis;
                 if ( bSameAxis && handle._sign == sign )
@@ -69,10 +69,10 @@ SW_TEST_CASE( PropertyShapeTest, SphereHandlesSitOnTheRadiusAndDragToTheRayDista
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Sphere );
     value._number            = 2.0f;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 7, sw::hashed_string( "_radius" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() );
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 7, sw::hashed_string( "_radius" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, handles.size() );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_NEAR( 3.0f, pPlusX->_position._x, Internal::kTolerance );
     SW_EXPECT_EQUAL( uint64{ 7 }, pPlusX->_componentID );
@@ -94,10 +94,10 @@ SW_TEST_CASE( PropertyShapeTest, BoxHandleChangesOnlyItsAxis )
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Box );
     value._vector            = sw::float3{ 1.0f, 2.0f, 3.0f };
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() );
-    const PropertyShapeHandle* pMinusY = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 1, -1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, handles.size() );
+    const PropertyShapeHandle* pMinusY = Internal::findHandle( handles, PropertyShapeHandleKind::BoxExtent, 1, -1.0f );
     SW_REQUIRE_NOT_NULL( pMinusY );
     SW_EXPECT_NEAR( 0.0f, pMinusY->_position._y, Internal::kTolerance ); // 원점 y 2 에서 -2
     SW_EXPECT_TRUE( pMinusY->isVectorValue() );
@@ -119,16 +119,16 @@ SW_TEST_CASE( PropertyShapeTest, ConeHandlesEditAngleAndRange )
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Cone );
     value._number            = 0.5f;
     value._range             = 4.0f;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 3, sw::hashed_string( "_outerConeAngle" ), sw::hashed_string( "_radius" ), listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listHandle.size() );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 3, sw::hashed_string( "_outerConeAngle" ), sw::hashed_string( "_radius" ), handles );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, handles.size() );
 
-    const PropertyShapeHandle* pRange = Internal::findHandle( listHandle, PropertyShapeHandleKind::ConeRange, 2, 1.0f );
+    const PropertyShapeHandle* pRange = Internal::findHandle( handles, PropertyShapeHandleKind::ConeRange, 2, 1.0f );
     SW_REQUIRE_NOT_NULL( pRange );
     SW_EXPECT_TRUE( pRange->_property == sw::hashed_string( "_radius" ) );
     SW_EXPECT_NEAR( 7.0f, pRange->_position._z, Internal::kTolerance );
 
-    const PropertyShapeHandle* pAngle = Internal::findHandle( listHandle, PropertyShapeHandleKind::ConeAngle, 0, 1.0f );
+    const PropertyShapeHandle* pAngle = Internal::findHandle( handles, PropertyShapeHandleKind::ConeAngle, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pAngle );
     SW_EXPECT_TRUE( pAngle->_property == sw::hashed_string( "_outerConeAngle" ) );
     SW_EXPECT_NEAR( 1.0f + 4.0f * sw::MathUtil::tan( 0.5f ), pAngle->_position._x, Internal::kTolerance );
@@ -148,10 +148,10 @@ SW_TEST_CASE( PropertyShapeTest, ArrowDragTurnsTheDirectionAndKeepsItsLength )
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Arrow );
     value._vector            = sw::float3{ 0.0f, 0.0f, 2.0f };
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 5, sw::hashed_string( "_localDirection" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listHandle.size() );
-    const PropertyShapeHandle& tip = listHandle[0];
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 5, sw::hashed_string( "_localDirection" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, handles.size() );
+    const PropertyShapeHandle& tip = handles[0];
     SW_EXPECT_NEAR( 3.0f + PropertyShapeValue::kArrowLength, tip._position._z, Internal::kTolerance );
 
     // 끝(1, 2, 4)을 지나 레이에 수직인 평면에서 원점의 +X 쪽 (2, 2, 3) 을 가리킨다 — 레이는 위에서 아래로.
@@ -176,7 +176,7 @@ SW_TEST_CASE( PropertyShapeTest, LineCountsPerShape )
         value._vector            = sw::float3{ 1.0f, 1.0f, 1.0f };
         sw::editor::EditorVisualizerDrawList drawList;
         value.addLines( prototype, drawList );
-        return drawList._listLine.size();
+        return drawList._lines.size();
     };
     const size_t circle = PropertyShapeValue::kCircleSegmentCount;
     SW_EXPECT_EQUAL( circle * 3, countLines( PropertyShapeKind::Sphere ) );
@@ -199,15 +199,15 @@ SW_TEST_CASE( PropertyShapeTest, RectHandlesEditWidthAndHeightAroundTheCenter )
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Rect );
     value._number            = 2.0f;
     value._range             = 1.0f;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 9, sw::hashed_string( "_sourceWidth" ), sw::hashed_string( "_sourceHeight" ), listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 9, sw::hashed_string( "_sourceWidth" ), sw::hashed_string( "_sourceHeight" ), handles );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, handles.size() );
 
-    const PropertyShapeHandle* pWidth = Internal::findHandle( listHandle, PropertyShapeHandleKind::RectWidth, 0, 1.0f );
+    const PropertyShapeHandle* pWidth = Internal::findHandle( handles, PropertyShapeHandleKind::RectWidth, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pWidth );
     SW_EXPECT_TRUE( pWidth->_property == sw::hashed_string( "_sourceWidth" ) );
     SW_EXPECT_NEAR( 2.0f, pWidth->_position._x, Internal::kTolerance ); // 원점 x 1 에서 반 너비 1
-    const PropertyShapeHandle* pHeight = Internal::findHandle( listHandle, PropertyShapeHandleKind::RectHeight, 1, -1.0f );
+    const PropertyShapeHandle* pHeight = Internal::findHandle( handles, PropertyShapeHandleKind::RectHeight, 1, -1.0f );
     SW_REQUIRE_NOT_NULL( pHeight );
     SW_EXPECT_TRUE( pHeight->_property == sw::hashed_string( "_sourceHeight" ) );
     SW_EXPECT_NEAR( 1.5f, pHeight->_position._y, Internal::kTolerance ); // 원점 y 2 에서 반 높이 0.5 아래
@@ -228,26 +228,26 @@ SW_TEST_CASE( PropertyShapeTest, PointHandlesSitOnTheWorldPointsAndWriteTheStore
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Points );
     value._vectorScale       = sw::float3{ 2.0f, 1.0f, 1.0f };
-    value._listPoint         = {
+    value._pointList         = {
         sw::float3{0.0f, 0.0f, 0.0f},
         sw::float3{1.0f, 0.0f, 0.0f},
         sw::float3{1.0f, 0.0f, 4.0f}
     };
     sw::editor::EditorVisualizerDrawList drawList;
     value.addLines( sw::editor::EditorVisualizerLine{}, drawList );
-    SW_EXPECT_EQUAL( size_t{ 2 }, drawList._listLine.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, drawList._lines.size() );
 
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 7, sw::hashed_string( "_listPoint" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listHandle.size() );
-    SW_EXPECT_TRUE( listHandle[0].isSameHandle( listHandle[0] ) );
-    SW_EXPECT_FALSE( listHandle[0].isSameHandle( listHandle[1] ) ); // 자리만 다른 점은 다른 손잡이다
-    SW_EXPECT_NEAR( 3.0f, listHandle[1]._position._x, Internal::kTolerance );
-    SW_EXPECT_NEAR( 2.0f, listHandle[1]._position._y, Internal::kTolerance );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 7, sw::hashed_string( "_pointList" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, handles.size() );
+    SW_EXPECT_TRUE( handles[0].isSameHandle( handles[0] ) );
+    SW_EXPECT_FALSE( handles[0].isSameHandle( handles[1] ) ); // 자리만 다른 점은 다른 손잡이다
+    SW_EXPECT_NEAR( 3.0f, handles[1]._position._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, handles[1]._position._y, Internal::kTolerance );
 
     // 위에서 내려다보는 레이 — 높이를 지킨 채 수평으로 끌린다. 월드 x 5 는 원점 1 · 배율 2 라 저장 값 2 다.
     const sw::Ray    down    = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 12.0f, 6.0f }, sw::float3{ 5.0f, 0.0f, 6.0f } );
-    const sw::float3 dragged = listHandle[1].computeDraggedVector( down );
+    const sw::float3 dragged = handles[1].computeDraggedVector( down );
     SW_EXPECT_NEAR( 2.0f, dragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.0f, dragged._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, dragged._z, Internal::kTolerance );
@@ -272,19 +272,19 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
 
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Points );
     value._frame._origin     = sw::float3{};
-    value._listPoint         = pWater->getRiverPoints();
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( pWater->getComponentID(), sw::hashed_string( "_listRiverPoint" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listHandle.size() );
+    value._pointList         = pWater->getRiverPoints();
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( pWater->getComponentID(), sw::hashed_string( "_riverPoints" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, handles.size() );
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 10.0f, 1.0f }, sw::float3{ 5.0f, 0.0f, 1.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pWater, listHandle[1], down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pWater, handles[1], down, registry ) );
     SW_EXPECT_NEAR( 0.0f, pWater->getRiverPoints()[0]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 5.0f, pWater->getRiverPoints()[1]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, pWater->getRiverPoints()[1]._z, Internal::kTolerance );
 
-    PropertyShapeHandle gone = listHandle[1];
+    PropertyShapeHandle gone = handles[1];
     gone._elementIndex       = 5;
     SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pWater, gone, down, registry ) );
 }
@@ -299,17 +299,17 @@ SW_TEST_CASE( PropertyShapeTest, LightComponentsDeclareTheirShapes )
     SW_REQUIRE_NOT_NULL( pPointType );
     SW_REQUIRE_NOT_NULL( pSpotType );
 
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pPointType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
-    SW_EXPECT_TRUE( listDecl[0]._kind == PropertyShapeKind::Sphere );
-    SW_EXPECT_TRUE( listDecl[0]._pProperty->_name == sw::hashed_string( "_radius" ) );
-    SW_EXPECT_NULL( listDecl[0]._pRangeProperty );
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pPointType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, decls.size() );
+    SW_EXPECT_TRUE( decls[0]._kind == PropertyShapeKind::Sphere );
+    SW_EXPECT_TRUE( decls[0]._pProperty->_name == sw::hashed_string( "_radius" ) );
+    SW_EXPECT_NULL( decls[0]._pRangeProperty );
 
-    listDecl.clear();
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pSpotType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
-    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
+    decls.clear();
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pSpotType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decls.size() );
+    for ( const sw::editor::PropertyShapeInfo& decl : decls )
     {
         SW_EXPECT_TRUE( decl._kind == PropertyShapeKind::Cone );
         SW_REQUIRE_NOT_NULL( decl._pRangeProperty );
@@ -323,12 +323,12 @@ SW_TEST_CASE( PropertyShapeTest, LightComponentsDeclareTheirShapes )
 SW_TEST_CASE( PropertyShapeTest, EveryRegisteredDeclarationIsWellFormed )
 {
     const sw::TypeRegistry&                   registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
     sw::string                                failures; // 틀린 타입 이름 — 비교가 실패하면 글로 보인다
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
-        listDecl.clear();
-        if ( sw::editor::PropertyShapeInfo::collect( type, listDecl ).has_value() == false )
+        decls.clear();
+        if ( sw::editor::PropertyShapeInfo::collect( type, decls ).has_value() == false )
         {
             failures += type._fullyQualifiedName.c_str();
             failures += ' ';
@@ -353,9 +353,9 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesThroughThePropertyEditRequest )
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Sphere );
     value._frame._origin     = sw::float3{};
     value._number            = pLight->getRadius();
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( pLight->getComponentID(), sw::hashed_string( "_radius" ), sw::hashed_string{}, listHandle );
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( pLight->getComponentID(), sw::hashed_string( "_radius" ), sw::hashed_string{}, handles );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
@@ -373,10 +373,10 @@ SW_TEST_CASE( PropertyShapeTest, CircleHandlesStayInTheLocalPlane )
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Circle );
     value._number            = 3.0f;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 2, sw::hashed_string( "_outerRadius" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
-    for ( const PropertyShapeHandle& handle : listHandle )
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 2, sw::hashed_string( "_outerRadius" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, handles.size() );
+    for ( const PropertyShapeHandle& handle : handles )
     {
         SW_EXPECT_TRUE( handle._axis < 2 );
         SW_EXPECT_NEAR( 3.0f, handle._position._z, Internal::kTolerance );
@@ -394,19 +394,19 @@ SW_TEST_CASE( PropertyShapeTest, BaseCapsuleHandlesAndHeightDrag )
     value._number            = 0.5f;
     value._range             = 1.0f;
     value._bBaseOrigin       = 1;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 6, sw::hashed_string( "_radius" ), sw::hashed_string( "_halfHeight" ), listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listHandle.size() );
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 6, sw::hashed_string( "_radius" ), sw::hashed_string( "_halfHeight" ), handles );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, handles.size() );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_NEAR( 3.5f, pPlusX->_position._y, Internal::kTolerance ); // 바닥 y 2 + 1 + 0.5
     SW_EXPECT_NEAR( 1.5f, pPlusX->_position._x, Internal::kTolerance );
 
-    const PropertyShapeHandle* pTop = Internal::findHandle( listHandle, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f );
+    const PropertyShapeHandle* pTop = Internal::findHandle( handles, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pTop );
     SW_EXPECT_TRUE( pTop->_property == sw::hashed_string( "_halfHeight" ) );
     SW_EXPECT_NEAR( 5.0f, pTop->_position._y, Internal::kTolerance ); // 바닥 y 2 + 2 × 1.5
-    SW_EXPECT_NULL( Internal::findHandle( listHandle, PropertyShapeHandleKind::CapsuleHeight, 1, -1.0f ) );
+    SW_EXPECT_NULL( Internal::findHandle( handles, PropertyShapeHandleKind::CapsuleHeight, 1, -1.0f ) );
     // 바닥에서 위로 4 m 를 옆(+Z)에서 본다 — (4 - 2 × 0.5) ÷ 2 = 1.5.
     const sw::Ray side = sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 6.0f, 10.0f }, sw::float3{ 1.0f, 6.0f, 3.0f } );
     SW_EXPECT_NEAR( 1.5f, pTop->computeDraggedNumber( side ), Internal::kTolerance );
@@ -425,18 +425,18 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
     SW_REQUIRE_NOT_NULL( pCharacterType );
     SW_REQUIRE_NOT_NULL( pVolumeType );
 
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pCharacterType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
-    SW_EXPECT_TRUE( listDecl[0]._kind == PropertyShapeKind::Capsule );
-    SW_EXPECT_EQUAL( uint8{ 1 }, listDecl[0]._bBaseOrigin );
-    SW_REQUIRE_NOT_NULL( listDecl[0]._pRangeProperty );
-    SW_EXPECT_TRUE( listDecl[0]._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pCharacterType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, decls.size() );
+    SW_EXPECT_TRUE( decls[0]._kind == PropertyShapeKind::Capsule );
+    SW_EXPECT_EQUAL( uint8{ 1 }, decls[0]._bBaseOrigin );
+    SW_REQUIRE_NOT_NULL( decls[0]._pRangeProperty );
+    SW_EXPECT_TRUE( decls[0]._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 
-    listDecl.clear();
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pVolumeType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() ); // 상자 · 구 — 어느 쪽을 그릴지는 고르는 열거(_kind)가 정한다
-    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
+    decls.clear();
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pVolumeType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decls.size() ); // 상자 · 구 — 어느 쪽을 그릴지는 고르는 열거(_kind)가 정한다
+    for ( const sw::editor::PropertyShapeInfo& decl : decls )
     {
         SW_EXPECT_TRUE( decl._axes == sw::editor::PropertyShapeAxes::World );
     }
@@ -451,9 +451,9 @@ SW_TEST_CASE( PropertyShapeTest, ScaledSphereHandlesSitOnTheWorldRadiusAndWriteT
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Sphere );
     value._number            = 1.5f;
     value._numberScale       = 2.0f;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 1, sw::hashed_string( "_radius" ), sw::hashed_string{}, listHandle );
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 1, sw::hashed_string( "_radius" ), sw::hashed_string{}, handles );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_NEAR( 4.0f, pPlusX->_position._x, Internal::kTolerance ); // 원점 x 1 + 1.5 × 2
     // 중심에서 월드 6 m — 저장 값 3.
@@ -462,9 +462,9 @@ SW_TEST_CASE( PropertyShapeTest, ScaledSphereHandlesSitOnTheWorldRadiusAndWriteT
 
     // 배율 0 이면 끈 거리를 저장 값으로 되돌릴 수 없다 — 손잡이가 없다.
     value._numberScale = 0.0f;
-    listHandle.clear();
-    value.collectHandles( 1, sw::hashed_string( "_radius" ), sw::hashed_string{}, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
+    handles.clear();
+    value.collectHandles( 1, sw::hashed_string( "_radius" ), sw::hashed_string{}, handles );
+    SW_EXPECT_TRUE( handles.empty() );
 }
 
 /**
@@ -479,11 +479,11 @@ SW_TEST_CASE( PropertyShapeTest, ScaledBaseCapsuleHandlesAndDrags )
     value._numberScale       = 2.0f;
     value._rangeScale        = 2.0f;
     value._bBaseOrigin       = 1;
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 6, sw::hashed_string( "_radius" ), sw::hashed_string( "_halfHeight" ), listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listHandle.size() );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 6, sw::hashed_string( "_radius" ), sw::hashed_string( "_halfHeight" ), handles );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, handles.size() );
 
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_NEAR( 5.0f, pPlusX->_position._y, Internal::kTolerance ); // 바닥 y 2 + 월드 (2 + 1)
     SW_EXPECT_NEAR( 2.0f, pPlusX->_position._x, Internal::kTolerance ); // 원점 x 1 + 월드 반지름 1
@@ -491,7 +491,7 @@ SW_TEST_CASE( PropertyShapeTest, ScaledBaseCapsuleHandlesAndDrags )
     const sw::Ray radiusRay = sw::test::RayTestInput::makeToward( sw::float3{ 4.0f, 5.0f, 10.0f }, sw::float3{ 4.0f, 5.0f, 3.0f } );
     SW_EXPECT_NEAR( 1.5f, pPlusX->computeDraggedNumber( radiusRay ), Internal::kTolerance );
 
-    const PropertyShapeHandle* pTop = Internal::findHandle( listHandle, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f );
+    const PropertyShapeHandle* pTop = Internal::findHandle( handles, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pTop );
     SW_EXPECT_NEAR( 8.0f, pTop->_position._y, Internal::kTolerance ); // 바닥 y 2 + 2 × 월드 3
     // 바닥에서 위로 월드 8 m — 월드 반 높이 (8 - 2 × 1) ÷ 2 = 3, 저장 값 1.5.
@@ -506,16 +506,16 @@ SW_TEST_CASE( PropertyShapeTest, CharacterCapsuleUsesThePhysicsScaleRule )
 {
     const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::CharacterControllerComponent>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
-    SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, decls.size() );
+    SW_EXPECT_TRUE( decls[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
 
     sw::GameObject componentOwner;
     const sw::CharacterControllerComponent component{ componentOwner };
     sw::editor::PropertyShapeFrame         frame{};
     frame._scale                   = sw::float3{ 2.0f, 3.0f, 4.0f };
-    const PropertyShapeValue value = listDecl[0].makeValue( &component, frame );
+    const PropertyShapeValue value = decls[0].makeValue( &component, frame );
     SW_EXPECT_NEAR( 4.0f, value._numberScale, PropertyShapeTestInternal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, value._rangeScale, PropertyShapeTestInternal::kTolerance );
 }
@@ -528,11 +528,11 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     using Internal           = PropertyShapeTestInternal;
     PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Cylinder );
     value._vector            = sw::float3{ 0.5f, 1.5f, 9.0f };
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 7, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 7, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, handles.size() );
 
-    const PropertyShapeHandle* pPlusZ = Internal::findHandle( listHandle, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
+    const PropertyShapeHandle* pPlusZ = Internal::findHandle( handles, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusZ );
     SW_EXPECT_NEAR( 3.5f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 반지름 0.5
     // 옆(+X)에서 축 +Z 를 따라 z 5 자리를 본다 — 반지름 2, 반 높이 · z 는 그대로.
@@ -541,7 +541,7 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     SW_EXPECT_NEAR( 1.5f, radiusDragged._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 9.0f, radiusDragged._z, Internal::kTolerance );
 
-    const PropertyShapeHandle* pTop = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 1, 1.0f );
+    const PropertyShapeHandle* pTop = Internal::findHandle( handles, PropertyShapeHandleKind::BoxExtent, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pTop );
     SW_EXPECT_NEAR( 3.5f, pTop->_position._y, Internal::kTolerance ); // 원점 y 2 + 반 높이 1.5
     const sw::float3 heightDragged = pTop->computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 5.0f, 10.0f }, sw::float3{ 1.0f, 5.0f, 3.0f } ) );
@@ -557,26 +557,26 @@ SW_TEST_CASE( PropertyShapeTest, PhysicsShapeDeclaresBoxSphereAndCapsuleBySelect
 {
     const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc3D>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
-    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decls.size() );
+    for ( const sw::editor::PropertyShapeInfo& decl : decls )
     {
         SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
         SW_REQUIRE_NOT_NULL( decl._pCenterProperty );
         SW_REQUIRE_NOT_NULL( decl._pRotationProperty );
         SW_EXPECT_TRUE( decl._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
     }
-    const sw::editor::PropertyShapeInfo& radius = listDecl[1];
+    const sw::editor::PropertyShapeInfo& radius = decls[1];
     SW_REQUIRE_NOT_NULL( radius._pRangeProperty );
     SW_EXPECT_TRUE( radius._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 
     sw::PhysicsShapeDesc3D shape;
     shape._type = sw::PhysicsShapeType3D::Capsule;
-    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_FALSE( decls[0].findSelectedKind( &shape ).has_value() );
     SW_EXPECT_TRUE( radius.findSelectedKind( &shape ) == PropertyShapeKind::Capsule );
     shape._type = sw::PhysicsShapeType3D::ConvexHull;
-    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_FALSE( decls[0].findSelectedKind( &shape ).has_value() );
     SW_EXPECT_FALSE( radius.findSelectedKind( &shape ).has_value() );
 }
 
@@ -588,45 +588,45 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 {
     using Internal = PropertyShapeTestInternal;
     sw::PhysicsAssetBodyDef body;
-    body._listShape.resize( 3 );
-    body._listShape[0]._type          = sw::PhysicsShapeType3D::Box;
-    body._listShape[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
-    body._listShape[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
-    body._listShape[2]._type          = sw::PhysicsShapeType3D::Box;
-    body._listShape[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
-    body._listShape[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
-    body._listShape[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
+    body._shapeList.resize( 3 );
+    body._shapeList[0]._type          = sw::PhysicsShapeType3D::Box;
+    body._shapeList[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._shapeList[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
+    body._shapeList[2]._type          = sw::PhysicsShapeType3D::Box;
+    body._shapeList[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
+    body._shapeList[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
+    body._shapeList[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
 
     const sw::TypeInfo* pBodyType = sw::PhysicsAssetBodyDef::StaticType();
     SW_REQUIRE_NOT_NULL( pBodyType );
     sw::editor::PropertyShapeHandleSession session;
-    sw::vector<PropertyShapeHandle>        listHandle;
-    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 12 }, listHandle.size() ); // 상자 둘 × 6, 볼록 껍질은 없다
-    for ( const PropertyShapeHandle& handle : listHandle )
+    sw::vector<PropertyShapeHandle>        handles;
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, handles );
+    SW_REQUIRE_EQUAL( size_t{ 12 }, handles.size() ); // 상자 둘 × 6, 볼록 껍질은 없다
+    for ( const PropertyShapeHandle& handle : handles )
     {
-        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_listShape" ) );
+        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_shapeList" ) );
         SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
         SW_EXPECT_TRUE( handle._listIndex == 0 || handle._listIndex == 2 );
-        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_listShape" ) );
+        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_shapeList" ) );
     }
-    const PropertyShapeHandle& turned = listHandle[6]; // 둘째 상자의 +X — 요 90° 라 수평으로 돌고, 원점은 바디 기준 위치(0, 2, 0)다
+    const PropertyShapeHandle& turned = handles[6]; // 둘째 상자의 +X — 요 90° 라 수평으로 돌고, 원점은 바디 기준 위치(0, 2, 0)다
     SW_EXPECT_EQUAL( uint32{ 2 }, turned._listIndex );
     SW_EXPECT_NEAR( 2.0f, turned._center._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.0f, turned._direction._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, sw::MathUtil::abs( turned._direction._z ), Internal::kTolerance );
-    SW_EXPECT_FALSE( listHandle[0].isSameHandle( turned ) );
+    SW_EXPECT_FALSE( handles[0].isSameHandle( turned ) );
 
     // 첫 상자의 +X 를 x 2 자리로 위에서 끈다.
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_EQUAL( uint32{ 0 }, pPlusX->_listIndex );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
-    SW_EXPECT_NEAR( 2.0f, body._listShape[0]._halfExtents._x, Internal::kTolerance );
-    SW_EXPECT_NEAR( 0.5f, body._listShape[0]._halfExtents._y, Internal::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, body._listShape[2]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, body._shapeList[0]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, body._shapeList[0]._halfExtents._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, body._shapeList[2]._halfExtents._x, Internal::kTolerance );
 
     PropertyShapeHandle gone = *pPlusX;
     gone._listIndex          = 7;
@@ -640,32 +640,32 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 SW_TEST_CASE( PropertyShapeTest, DeclarationCacheIsDroppedWhenTheTypeTableChanges )
 {
     sw::PhysicsAssetBodyDef body;
-    body._listShape.resize( 1 );
-    body._listShape[0]._type        = sw::PhysicsShapeType3D::Box;
-    body._listShape[0]._halfExtents = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._shapeList.resize( 1 );
+    body._shapeList[0]._type        = sw::PhysicsShapeType3D::Box;
+    body._shapeList[0]._halfExtents = sw::float3{ 0.5f, 0.5f, 0.5f };
     const sw::TypeInfo* pBodyType   = sw::PhysicsAssetBodyDef::StaticType();
     SW_REQUIRE_NOT_NULL( pBodyType );
 
     sw::editor::PropertyShapeHandleSession session;
-    sw::vector<PropertyShapeHandle>        listHandle;
-    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() );
-    SW_REQUIRE_FALSE( session._mapDeclaration.empty() );
+    sw::vector<PropertyShapeHandle>        handles;
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, handles );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, handles.size() );
+    SW_REQUIRE_FALSE( session._declarationMap.empty() );
 
     // 같은 세대에서는 모아 둔 선언을 쓴다 — 모든 타입에 빈 선언을 심으면 손잡이가 없다.
-    for ( auto& entry : session._mapDeclaration )
+    for ( auto& entry : session._declarationMap )
     {
         entry.second.clear();
     }
-    listHandle.clear();
-    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
-    SW_EXPECT_EQUAL( size_t{ 0 }, listHandle.size() );
+    handles.clear();
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, handles );
+    SW_EXPECT_EQUAL( size_t{ 0 }, handles.size() );
 
     // 세대가 다르면 심은 선언을 버리고 메타데이터에서 다시 모은다.
     session._declarationGeneration = sw::TypeRegistry::getGeneration() + 1;
-    listHandle.clear();
-    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
-    SW_EXPECT_EQUAL( size_t{ 6 }, listHandle.size() );
+    handles.clear();
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, handles );
+    SW_EXPECT_EQUAL( size_t{ 6 }, handles.size() );
 }
 
 /**
@@ -680,23 +680,23 @@ SW_TEST_CASE( PropertyShapeTest, ShapeOwnersFollowTheStructureAndTheSelection )
     SW_REQUIRE_NOT_NULL( pLight );
     SW_REQUIRE_NOT_NULL( pPlain );
     SW_REQUIRE_NOT_NULL( pLight->addComponent<sw::PointLightComponent>() );
-    sw::vector<sw::GameObjectHandle> listSelected{ pPlain->getHandle(), pLight->getHandle() };
+    sw::vector<sw::GameObjectHandle> selectedList{ pPlain->getHandle(), pLight->getHandle() };
 
     sw::editor::PropertyShapeHandleSession  session;
-    const sw::vector<sw::GameObjectHandle>& listOwner = session.collectShapeOwners( manager, listSelected, 1 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listOwner.size() );
-    SW_EXPECT_TRUE( listOwner[0] == pLight->getHandle() );
+    const sw::vector<sw::GameObjectHandle>& owners = session.collectShapeOwners( manager, selectedList, 1 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, owners.size() );
+    SW_EXPECT_TRUE( owners[0] == pLight->getHandle() );
 
     // 컴포넌트를 붙이면 구조 세대가 올라 선택 차례가 그대로여도 다시 모은다. 순서는 선택 차례다.
     SW_REQUIRE_NOT_NULL( pPlain->addComponent<sw::SpotLightComponent>() );
-    (void)session.collectShapeOwners( manager, listSelected, 1 );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listOwner.size() );
-    SW_EXPECT_TRUE( listOwner[0] == pPlain->getHandle() );
+    (void)session.collectShapeOwners( manager, selectedList, 1 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, owners.size() );
+    SW_EXPECT_TRUE( owners[0] == pPlain->getHandle() );
 
-    listSelected.erase( listSelected.begin() );
-    (void)session.collectShapeOwners( manager, listSelected, 2 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listOwner.size() );
-    SW_EXPECT_TRUE( listOwner[0] == pLight->getHandle() );
+    selectedList.erase( selectedList.begin() );
+    (void)session.collectShapeOwners( manager, selectedList, 2 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, owners.size() );
+    SW_EXPECT_TRUE( owners[0] == pLight->getHandle() );
 }
 
 /**
@@ -712,16 +712,16 @@ SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
     const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::AudioReverbZoneComponent>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::editor::PropertyShapeHandleSession session;
-    sw::vector<PropertyShapeHandle>        listHandle;
-    session.collectInstanceHandles( *pType, &zone, sw::editor::PropertyShapeFrame{}, 9, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() ); // 상자 손잡이 여섯 — 구 반지름은 고르지 않은 종류라 없다
-    for ( const PropertyShapeHandle& handle : listHandle )
+    sw::vector<PropertyShapeHandle>        handles;
+    session.collectInstanceHandles( *pType, &zone, sw::editor::PropertyShapeFrame{}, 9, handles );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, handles.size() ); // 상자 손잡이 여섯 — 구 반지름은 고르지 않은 종류라 없다
+    for ( const PropertyShapeHandle& handle : handles )
     {
         SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_volume" ) );
         SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
     }
 
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
@@ -739,31 +739,31 @@ SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
     using Internal            = PropertyShapeTestInternal;
     const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc2D>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
-    SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics2D );
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decls.size() );
+    SW_EXPECT_TRUE( decls[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics2D );
 
     sw::PhysicsShapeDesc2D shape;
     shape._type                    = sw::PhysicsShapeType2D::Box;
     shape._halfExtents             = sw::float2{ 1.0f, 2.0f };
     shape._localPosition           = sw::float2{ 3.0f, 0.0f };
     shape._localAngle              = sw::Radians::fromRadians( sw::MathUtil::kPi * 0.5f ); // X 가 Y 쪽으로 돈다
-    const PropertyShapeValue value = listDecl[0].makeValue( &shape, sw::editor::PropertyShapeFrame{} );
+    const PropertyShapeValue value = decls[0].makeValue( &shape, sw::editor::PropertyShapeFrame{} );
     SW_EXPECT_EQUAL( uint8{ 1 }, value._bPlanar );
     SW_EXPECT_NEAR( 3.0f, value._frame._origin._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, value._frame._axisX._y, Internal::kTolerance );
     SW_EXPECT_NEAR( -1.0f, value._frame._axisY._x, Internal::kTolerance );
 
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 4, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 4, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, handles );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, handles.size() );
     sw::editor::EditorVisualizerDrawList drawList;
     value.addLines( sw::editor::EditorVisualizerLine{}, drawList );
-    SW_EXPECT_EQUAL( size_t{ 4 }, drawList._listLine.size() ); // 사각형 한 바퀴
+    SW_EXPECT_EQUAL( size_t{ 4 }, drawList._lines.size() ); // 사각형 한 바퀴
 
     // 돈 +X 손잡이(월드 +Y 쪽)를 y 5 자리로 앞(+Z)에서 끈다 — 새 반 크기 x 5, y 는 그대로.
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::Ray           front    = sw::test::RayTestInput::makeToward( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
@@ -793,9 +793,9 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     const PropertyShapeValue value = decl.makeValue( &component, sw::editor::PropertyShapeFrame{} );
     SW_EXPECT_NEAR( 2.0f, value._number, Internal::kTolerance );
 
-    sw::vector<PropertyShapeHandle> listHandle;
-    value.collectHandles( 1, pProp->_name, sw::hashed_string{}, listHandle );
-    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    value.collectHandles( 1, pProp->_name, sw::hashed_string{}, handles );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
@@ -815,9 +815,9 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
     PropertyShapeValue sphere = Internal::makeValue( PropertyShapeKind::Sphere );
     sphere._number            = 1.0f;
     sphere._axisScale         = sw::float3{ 1.0f, 2.0f, 3.0f };
-    sw::vector<PropertyShapeHandle> listHandle;
-    sphere.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
-    const PropertyShapeHandle* pPlusY = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 1, 1.0f );
+    sw::vector<PropertyShapeHandle> handles;
+    sphere.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, handles );
+    const PropertyShapeHandle* pPlusY = Internal::findHandle( handles, PropertyShapeHandleKind::Radius, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusY );
     SW_EXPECT_NEAR( 4.0f, pPlusY->_position._y, Internal::kTolerance ); // 원점 y 2 + 1 × 2
     // 축 +Y 위 y 2 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 2 = 반지름 3.
@@ -826,9 +826,9 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
     PropertyShapeValue cylinder = Internal::makeValue( PropertyShapeKind::Cylinder );
     cylinder._vector            = sw::float3{ 1.0f, 1.0f, 0.0f };
     cylinder._axisScale         = sw::float3{ 2.0f, 1.0f, 3.0f };
-    listHandle.clear();
-    cylinder.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
-    const PropertyShapeHandle* pPlusZ = Internal::findHandle( listHandle, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
+    handles.clear();
+    cylinder.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, handles );
+    const PropertyShapeHandle* pPlusZ = Internal::findHandle( handles, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusZ );
     SW_EXPECT_NEAR( 6.0f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 1 × 3
     // 축 +Z 위 z 3 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 3 = 반지름 2(x 에 쓴다).
@@ -838,9 +838,9 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
 
     sw::editor::EditorVisualizerDrawList drawList;
     sphere.addLines( sw::editor::EditorVisualizerLine{}, drawList );
-    SW_REQUIRE_TRUE( drawList._listLine.empty() == false );
+    SW_REQUIRE_TRUE( drawList._lines.empty() == false );
     float32 highestY = 0.0f; // XY 타원의 위 끝은 y 2 + 2
-    for ( const sw::editor::EditorVisualizerLine& line : drawList._listLine )
+    for ( const sw::editor::EditorVisualizerLine& line : drawList._lines )
     {
         highestY = sw::MathUtil::max( highestY, sw::MathUtil::max( line._from._y, line._to._y ) );
     }
@@ -856,10 +856,10 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
     using Internal            = PropertyShapeTestInternal;
     const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::NavMeshObstacleComponent>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
-    const sw::editor::PropertyShapeInfo& decl = listDecl[0];
+    sw::vector<sw::editor::PropertyShapeInfo> decls;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, decls ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, decls.size() );
+    const sw::editor::PropertyShapeInfo& decl = decls[0];
     SW_EXPECT_TRUE( decl._axes == sw::editor::PropertyShapeAxes::Yaw );
     SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
     SW_REQUIRE_NOT_NULL( decl._pCenterProperty );

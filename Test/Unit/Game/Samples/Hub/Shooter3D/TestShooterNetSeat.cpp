@@ -28,10 +28,10 @@ SW_TEST_CASE( ShooterNetSeatTest, EachConnectionGetsItsOwnBody )
 
     world._peers.connectInWorld( 5, 22 );
     world.advance();
-    const vector<GameObjectHandle> listSeated = world.collectPlayers();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSeated.size() );
-    SW_EXPECT_TRUE( listSeated[0] == world._pPlayer->getHandle() );
-    GameObject* pGuest = world._manager.resolveGameObject( listSeated[1] );
+    const vector<GameObjectHandle> seatedList = world.collectPlayers();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, seatedList.size() );
+    SW_EXPECT_TRUE( seatedList[0] == world._pPlayer->getHandle() );
+    GameObject* pGuest = world._manager.resolveGameObject( seatedList[1] );
     SW_REQUIRE_NOT_NULL( pGuest );
     const PawnComponent*                pGuestPawn = pGuest->getComponent<PawnComponent>();
     const ShooterBodyMovementComponent* pGuestBody = pGuest->getComponent<ShooterBodyMovementComponent>();
@@ -44,7 +44,7 @@ SW_TEST_CASE( ShooterNetSeatTest, EachConnectionGetsItsOwnBody )
 
     world._peers.connectInWorld( 7, 33 );
     world.advance();
-    SW_EXPECT_TRUE( world.collectPlayers() == listSeated ); // 자리가 다 찼다
+    SW_EXPECT_TRUE( world.collectPlayers() == seatedList ); // 자리가 다 찼다
 }
 
 /** @brief [ShooterNetSeatTest] 떠난 손님의 몸은 거두고 빈 자리에는 새 몸을 세운다. 같은 연결 id 로 다른 계정이 와도 앞사람의 몸을 물려받지 않고, 씬의 몸에 앉은 사람이 떠나면 남은 사람만 판을 둔다 */
@@ -58,24 +58,24 @@ SW_TEST_CASE( ShooterNetSeatTest, LeftSeatsAreCleanedAndNotInherited )
     world._peers.connectInWorld( 3, 11 );
     world._peers.connectInWorld( 5, 22 );
     world.advance();
-    vector<GameObjectHandle> listSeated = world.collectPlayers();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSeated.size() );
-    const GameObjectHandle firstGuest = listSeated[1];
+    vector<GameObjectHandle> seatedList = world.collectPlayers();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, seatedList.size() );
+    const GameObjectHandle firstGuest = seatedList[1];
 
     // 끊긴 것을 서버가 보기 전에 같은 id 로 다른 계정이 붙었다
     world._peers.drop( 5 );
     world._peers.connectInWorld( 5, 44 );
     world.advance();
-    listSeated = world.collectPlayers();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSeated.size() );
-    SW_EXPECT_TRUE( listSeated[1] != firstGuest );
+    seatedList = world.collectPlayers();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, seatedList.size() );
+    SW_EXPECT_TRUE( seatedList[1] != firstGuest );
     SW_EXPECT_TRUE( world._manager.resolveGameObject( firstGuest ) == nullptr );
 
     // 씬의 몸에 앉은 사람이 떠난다 — 씬의 몸은 남지만 판을 두는 사람은 아니다
     world._peers.drop( 3 );
     world.advance();
     SW_EXPECT_FALSE( world._pNetPawn->hasController( *world._pPlayer ) );
-    SW_EXPECT_TRUE( world.collectPlayers() == vector<GameObjectHandle>{ listSeated[1] } );
+    SW_EXPECT_TRUE( world.collectPlayers() == vector<GameObjectHandle>{ seatedList[1] } );
 
     // 다음 사람은 빈 씬의 몸에 앉는다
     world._peers.connectInWorld( 9, 55 );

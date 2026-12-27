@@ -41,10 +41,10 @@ namespace sw
     class SW_GAME_API CameraOcclusionFader
     {
     public:
-        /** @brief @p listHitObjectID(이번 프레임 가린 오브젝트 id)으로 @p deltaTime 초를 나아갑니다. 프리셋 방식이 None 이면 모두 되돌아간다. */
-        void step( const CameraOcclusionDef& def, const vector<uint64>& listHitObjectID, float32 deltaTime );
+        /** @brief @p hitObjectIDs(이번 프레임 가린 오브젝트 id)으로 @p deltaTime 초를 나아갑니다. 프리셋 방식이 None 이면 모두 되돌아간다. */
+        void step( const CameraOcclusionDef& def, const vector<uint64>& hitObjectIDs, float32 deltaTime );
         /** @brief 지금 페이드 중인 물체들입니다. 이번 걸음에 1 로 돌아온 것도 들어 있다. */
-        const vector<CameraOccluder>& getOccluders() const { return _listOccluder; }
+        const vector<CameraOccluder>& getOccluders() const { return _occluders; }
         /** @brief 물체 @p objectID 의 페이드 항목입니다. 목록에 없으면 nullptr 입니다. */
         const CameraOccluder* findOccluder( uint64 objectID ) const;
         /** @brief 물체 @p objectID 의 지금 불투명도입니다. 목록에 없으면 1 입니다. */
@@ -57,12 +57,12 @@ namespace sw
         uint32 getSetVersion() const { return _setVersion; }
         void   clear()
         {
-            _listOccluder.clear();
+            _occluders.clear();
             ++_setVersion;
         }
 
     private:
-        vector<CameraOccluder> _listOccluder;
+        vector<CameraOccluder> _occluders;
         CameraOcclusionMode    _mode{ CameraOcclusionMode::None }; ///< 마지막 걸음의 방식(프리셋이 바뀌어 None 이 되어도 나오는 페이드는 그 방식으로 그린다)
         uint32                 _setVersion{ 0 };
     };

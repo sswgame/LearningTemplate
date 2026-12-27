@@ -42,7 +42,7 @@ namespace
  */
 SW_TEST_CASE( OutfitAtlasTest, PackPlacesEveryTextureWithoutOverlap )
 {
-    const OutfitAtlasSource arrSource[] = {
+    const OutfitAtlasSource sources[] = {
         makeSource( "Torso", 64, 96 ),
         makeSource( "Legs", 64, 80 ),
         makeSource( "Cape", 128, 48 ),
@@ -50,28 +50,28 @@ SW_TEST_CASE( OutfitAtlasTest, PackPlacesEveryTextureWithoutOverlap )
     };
     constexpr uint32        kAtlasSize = 256;
     constexpr uint32        kPadding   = 4;
-    vector<OutfitAtlasRect> listRect;
-    const expected<void>    packed = OutfitAtlasLayout::pack( arrSource, kAtlasSize, kPadding, listRect );
+    vector<OutfitAtlasRect> rects;
+    const expected<void>    packed = OutfitAtlasLayout::pack( sources, kAtlasSize, kPadding, rects );
     SW_REQUIRE_TRUE_MSG( packed.has_value(), packed.has_value() ? string{} : string( packed.error().message() ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), listRect.size() );
-    for ( size_t index = 0; index < listRect.size(); ++index )
+    SW_REQUIRE_EQUAL( size_t( 4 ), rects.size() );
+    for ( size_t index = 0; index < rects.size(); ++index )
     {
-        SW_EXPECT_TRUE( listRect[index]._part == arrSource[index]._part ); // 입력 순서
-        SW_EXPECT_EQUAL( arrSource[index]._width, listRect[index]._width );
-        SW_EXPECT_EQUAL( arrSource[index]._height, listRect[index]._height );
-        SW_EXPECT_TRUE( listRect[index]._x >= kPadding && listRect[index]._x + listRect[index]._width + kPadding <= kAtlasSize );
-        SW_EXPECT_TRUE( listRect[index]._y >= kPadding && listRect[index]._y + listRect[index]._height + kPadding <= kAtlasSize );
+        SW_EXPECT_TRUE( rects[index]._part == sources[index]._part ); // 입력 순서
+        SW_EXPECT_EQUAL( sources[index]._width, rects[index]._width );
+        SW_EXPECT_EQUAL( sources[index]._height, rects[index]._height );
+        SW_EXPECT_TRUE( rects[index]._x >= kPadding && rects[index]._x + rects[index]._width + kPadding <= kAtlasSize );
+        SW_EXPECT_TRUE( rects[index]._y >= kPadding && rects[index]._y + rects[index]._height + kPadding <= kAtlasSize );
         for ( size_t other = 0; other < index; ++other )
         {
-            SW_EXPECT_FALSE( overlapsWithPadding( listRect[index], listRect[other], 0 ) );
+            SW_EXPECT_FALSE( overlapsWithPadding( rects[index], rects[other], 0 ) );
         }
     }
-    vector<OutfitAtlasRect> listAgain;
-    SW_REQUIRE_TRUE( OutfitAtlasLayout::pack( arrSource, kAtlasSize, kPadding, listAgain ) );
-    SW_REQUIRE_EQUAL( listRect.size(), listAgain.size() );
-    for ( size_t index = 0; index < listRect.size(); ++index )
+    vector<OutfitAtlasRect> againList;
+    SW_REQUIRE_TRUE( OutfitAtlasLayout::pack( sources, kAtlasSize, kPadding, againList ) );
+    SW_REQUIRE_EQUAL( rects.size(), againList.size() );
+    for ( size_t index = 0; index < rects.size(); ++index )
     {
-        SW_EXPECT_TRUE( listRect[index]._x == listAgain[index]._x && listRect[index]._y == listAgain[index]._y );
+        SW_EXPECT_TRUE( rects[index]._x == againList[index]._x && rects[index]._y == againList[index]._y );
     }
 }
 
@@ -82,16 +82,16 @@ SW_TEST_CASE( OutfitAtlasTest, PackRefusesWhatDoesNotFit )
 {
     const auto getMessageOf = []( const expected<void>& result )
     { return result.has_value() ? string{} : string( result.error().message() ); };
-    vector<OutfitAtlasRect> listRect;
-    const OutfitAtlasSource arrTooBig[] = { makeSource( "A", 100, 100 ), makeSource( "B", 100, 100 ) };
-    SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( arrTooBig, 128, 0, listRect ) ).find( "does not fit" ) != string::npos );
-    const OutfitAtlasSource arrWide[] = { makeSource( "Wide", 300, 10 ) };
-    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrWide, 256, 0, listRect ) );
-    const OutfitAtlasSource arrTwice[] = { makeSource( "A", 8, 8 ), makeSource( "A", 8, 8 ) };
-    SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( arrTwice, 64, 0, listRect ) ).find( "twice" ) != string::npos );
-    const OutfitAtlasSource arrEmpty[] = { makeSource( "A", 0, 8 ) };
-    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrEmpty, 64, 0, listRect ) );
-    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrEmpty, 0, 0, listRect ) );
+    vector<OutfitAtlasRect> rects;
+    const OutfitAtlasSource tooBigArray[] = { makeSource( "A", 100, 100 ), makeSource( "B", 100, 100 ) };
+    SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( tooBigArray, 128, 0, rects ) ).find( "does not fit" ) != string::npos );
+    const OutfitAtlasSource wideArray[] = { makeSource( "Wide", 300, 10 ) };
+    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( wideArray, 256, 0, rects ) );
+    const OutfitAtlasSource twiceArray[] = { makeSource( "A", 8, 8 ), makeSource( "A", 8, 8 ) };
+    SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( twiceArray, 64, 0, rects ) ).find( "twice" ) != string::npos );
+    const OutfitAtlasSource emptyArray[] = { makeSource( "A", 0, 8 ) };
+    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( emptyArray, 64, 0, rects ) );
+    SW_EXPECT_FALSE( OutfitAtlasLayout::pack( emptyArray, 0, 0, rects ) );
 }
 
 /**
@@ -99,15 +99,15 @@ SW_TEST_CASE( OutfitAtlasTest, PackRefusesWhatDoesNotFit )
  */
 SW_TEST_CASE( OutfitAtlasTest, HooksGroupPartsAndRemapUV )
 {
-    vector<OutfitAtlasRect> listRect;
+    vector<OutfitAtlasRect> rects;
     OutfitAtlasRect         torso;
     torso._part   = hashed_string( "Torso" );
     torso._x      = 64;
     torso._y      = 32;
     torso._width  = 128;
     torso._height = 64;
-    listRect.push_back( torso );
-    const OutfitAtlasMergeHook hooks( hashed_string( "Outfit" ), 256, listRect );
+    rects.push_back( torso );
+    const OutfitAtlasMergeHook hooks( hashed_string( "Outfit" ), 256, rects );
 
     MeshMergeSource inAtlas;
     inAtlas._name = hashed_string( "Torso" );

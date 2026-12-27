@@ -252,25 +252,25 @@ namespace sw
          */
         [[nodiscard]] Subscription registerLanguageChangedCallback( const LanguageChangedCallback& callback );
 
-        /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_listProject` 의 원소 형식을 이름으로 쓴다. */
+        /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_projects` 의 원소 형식을 이름으로 쓴다. */
         struct MountedProject
         {
             LocalizationProject                  _project;
             string                               _projectPath;
-            vector<string>                       _listFilePath; ///< 프로젝트, 원문 테이블, 번역 테이블의 경로입니다(있든 없든 포함하며, 새로 생긴 번역 테이블도 다시 읽습니다).
-            map<string, SourceTextEntry>         _mapSource;    ///< 원문 테이블들을 합친 것입니다.
-            vector<TranslationTable>             _listTranslation;
+            vector<string>                       _filePaths; ///< 프로젝트, 원문 테이블, 번역 테이블의 경로입니다(있든 없든 포함하며, 새로 생긴 번역 테이블도 다시 읽습니다).
+            map<string, SourceTextEntry>         _sourceMap; ///< 원문 테이블들을 합친 것입니다.
+            vector<TranslationTable>             _translations;
             LocalizationScope                    _scope{ LocalizationScope::Game };
-            vector<string>                       _listCookedCulture; ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
-            uint64                               _contentHash{ 0 };  ///< 읽은 파일들(`_listFilePath`)의 글 해시입니다. 다시 올릴 때 같으면 해석하지 않는다(`isGameProjectUnchanged`)
-            map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
+            vector<string>                       _cookedCultures;   ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
+            uint64                               _contentHash{ 0 }; ///< 읽은 파일들(`_filePaths`)의 글 해시입니다. 다시 올릴 때 같으면 해석하지 않는다(`isGameProjectUnchanged`)
+            map<string, LocalizationBinaryTable> _cookedTable;      ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
     private:
         /**
          * @brief 프로젝트 파일 하나를 읽어 @p outProject 의 프로젝트 · 경로를 채웁니다(두 읽기 길의 머리). 읽지 못하면 오류를 남기고 false 입니다.
          * @details 프로젝트 · 표는 id 없이 글로 읽는다(`AssetComposer` 의 덮어쓰기 층을 얹지 않는다). 글의 덮어쓰기는 키 단위로 프로젝트 차례와 낱개 표(`rebuildTablesLocked`)가,
-         *          다시 읽기는 `_listFilePath` 와 `reloadChangedFile` 이 맡고, 쿠킹본은 이진 표라 XML 층이 걸릴 자리가 없다(언리얼 .locres 우선순위 · Godot TranslationServer 와 같은 꼴).
+         *          다시 읽기는 `_filePaths` 와 `reloadChangedFile` 이 맡고, 쿠킹본은 이진 표라 XML 층이 걸릴 자리가 없다(언리얼 .locres 우선순위 · Godot TranslationServer 와 같은 꼴).
          */
         [[nodiscard]] static bool readProjectFile( const AssetID& assetID, MountedProject& outProject );
         /** @brief 프로젝트 파일 세트를 읽어 @p outProject 를 채웁니다. 프로젝트 · 원문 테이블 · 있는 번역 테이블 가운데 하나라도 읽지 못하면 false 입니다. */
@@ -280,7 +280,7 @@ namespace sw
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
         [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
-        [[nodiscard]] bool mountReadProjects( vector<MountedProject> listIncoming );
+        [[nodiscard]] bool mountReadProjects( vector<MountedProject> incomingList );
         /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 그 파일들의 글이 올릴 때와 같은지입니다. */
         [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
         /**
@@ -291,9 +291,9 @@ namespace sw
         /**
          * @brief 올린 프로젝트 · 낱개 표에 들어올 것을 더한 키 전체에서 "같은 64 비트 해시, 다른 키" 를 찾습니다(`_mutex` 를 잡은 상태에서 부릅니다).
          * @details 실행 표는 해시로만 열려 충돌하면 나중 것이 조용히 이긴다. 그래서 들이기 전에 검사하고 지면 들이지 않는다.
-         *          @p listIncoming 과 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
+         *          @p incomingList 과 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
          */
-        [[nodiscard]] expected<void> validateKeyHashesLocked( span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
+        [[nodiscard]] expected<void> validateKeyHashesLocked( span<const MountedProject> incomingList, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief @p incoming 의 항목을 그 언어의 낱개 테이블에 덮고 표를 다시 짓습니다. 키 해시가 다른 키와 겹치면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
         [[nodiscard]] bool mergeLooseTable( string_view languageCode, const TranslationTable& incoming );
         /** @brief 읽은 문화권 테이블을 들이고 실행 테이블 · 조회 순서를 다시 만듭니다(`_mutex` 밖에서 부릅니다). */
@@ -324,18 +324,18 @@ namespace sw
         /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
         shared_ptr<const CultureInfo> _currentCulture SW_GUARDED_BY( _mutex );
         PROPERTY( Transient )
-        vector<MountedProject> _listProject            SW_GUARDED_BY( _mutex );
-        map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
+        vector<MountedProject> _projects               SW_GUARDED_BY( _mutex );
+        map<string, TranslationTable> _looseTable      SW_GUARDED_BY( _mutex );
         unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
-        unordered_map<string, unique_ptr<StringTable>> _mapLanguageTable;
-        vector<string> _listLookupCulture              SW_GUARDED_BY( _mutex );
+        unordered_map<string, unique_ptr<StringTable>> _languageTable;
+        vector<string> _lookupCultures                 SW_GUARDED_BY( _mutex );
         /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
         ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
         PROPERTY( Transient )
         LocalizationKeyIndex::KeyHashFunction _pCheckKeyHash;
 
-        mutable mutex                         _missingMutex;
-        mutable set<string> _uniqueMissingKey SW_GUARDED_BY( _missingMutex );
+        mutable mutex                      _missingMutex;
+        mutable set<string> _missingKeySet SW_GUARDED_BY( _missingMutex );
 
         atomic<uint32> _textRevision;
         uint32         _syncedModuleProjectGeneration; ///< 마지막 `syncModuleProjects` 가 본 등록 목록의 번호입니다(맞추는 스레드 하나만 읽고 쓴다)

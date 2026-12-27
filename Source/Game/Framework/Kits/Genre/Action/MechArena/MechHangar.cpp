@@ -17,7 +17,7 @@ namespace sw
         const SkillTreeDef* const pTree = _state.getTree();
         if ( pTree == nullptr )
             return nullopt;
-        for ( const SkillDef& mech : pTree->_listSkill )
+        for ( const SkillDef& mech : pTree->_skillList )
         {
             if ( unlockMech( mech._id ) == SkillResult::Ok )
                 return mech._id;
@@ -27,7 +27,7 @@ namespace sw
 
     hashed_string MechHangar::getLivery( const hashed_string& mechID ) const
     {
-        for ( const MechLiveryChoice& choice : _listLivery )
+        for ( const MechLiveryChoice& choice : _liveries )
         {
             if ( choice._mechID == mechID )
                 return choice._liveryID;
@@ -38,7 +38,7 @@ namespace sw
     void MechHangar::setLivery( const hashed_string& mechID, const hashed_string& liveryID )
     {
         SW_ASSERT( mechID.empty() == false && liveryID.empty() == false );
-        for ( MechLiveryChoice& choice : _listLivery )
+        for ( MechLiveryChoice& choice : _liveries )
         {
             if ( choice._mechID == mechID )
             {
@@ -46,28 +46,28 @@ namespace sw
                 return;
             }
         }
-        _listLivery.push_back( MechLiveryChoice{ mechID, liveryID } );
+        _liveries.push_back( MechLiveryChoice{ mechID, liveryID } );
     }
 
     void MechHangar::serializeState( StateIO& io )
     {
         int32                 points = getPoints();
-        vector<SkillRank>     listRank;
-        vector<hashed_string> listMechID;
+        vector<SkillRank>     ranks;
+        vector<hashed_string> mechIDs;
         if ( io.isWriting() )
         {
-            _state.captureRankList( listRank );
-            for ( const SkillRank& rank : listRank )
+            _state.captureRankList( ranks );
+            for ( const SkillRank& rank : ranks )
             {
-                listMechID.push_back( rank._id );
+                mechIDs.push_back( rank._id );
             }
         }
         io.header( kStateFormat );
         io.value( points );
-        io.list( listMechID, []( StateIO& element, hashed_string& mechID )
+        io.list( mechIDs, []( StateIO& element, hashed_string& mechID )
         { element.value( mechID ); } );
-        vector<MechLiveryChoice> listLivery = _listLivery;
-        io.list( listLivery, []( StateIO& element, MechLiveryChoice& choice )
+        vector<MechLiveryChoice> liveries = _liveries;
+        io.list( liveries, []( StateIO& element, MechLiveryChoice& choice )
         {
             element.value( choice._mechID );
             element.value( choice._liveryID );
@@ -75,18 +75,18 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        for ( const hashed_string& mechID : listMechID )
+        for ( const hashed_string& mechID : mechIDs )
         {
-            listRank.push_back( SkillRank{ mechID, 1 } );
+            ranks.push_back( SkillRank{ mechID, 1 } );
         }
-        for ( const MechLiveryChoice& choice : listLivery )
+        for ( const MechLiveryChoice& choice : liveries )
         {
             if ( io.validate( choice._mechID.empty() == false && choice._liveryID.empty() == false ) == false )
                 return;
         }
         // 파일은 바깥 입력이다 — 트리의 규칙으로 닿을 수 있는 배치만 받는다.
         const bool bOpened = _state.getTree() != nullptr && points >= 0;
-        if ( io.validate( bOpened && _state.restoreRankList( listRank, points, 0 ) ) )
-            _listLivery = std::move( listLivery );
+        if ( io.validate( bOpened && _state.restoreRankList( ranks, points, 0 ) ) )
+            _liveries = std::move( liveries );
     }
 } // namespace sw

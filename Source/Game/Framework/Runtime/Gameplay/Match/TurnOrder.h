@@ -80,9 +80,9 @@ namespace sw
         /** @brief 다음 차례의 행위자입니다. 아무도 없으면 없음입니다. */
         optional<int32> next();
         /** @brief 앞으로 올 차례 @p count 개를 미리 봅니다. 상태는 바꾸지 않습니다. */
-        void  previewOrder( int32 count, vector<int32>& outListCombatant ) const;
+        void  previewOrder( int32 count, vector<int32>& outCombatants ) const;
         int32 getRound() const { return _round; }
-        int32 getCombatantCount() const { return static_cast<int32>( _listCombatant.size() ); }
+        int32 getCombatantCount() const { return static_cast<int32>( _combatants.size() ); }
         /** @brief 이 번호의 행위자가 들어 있으면 true 입니다. 주인이 자기 명단과 맞는지 볼 때 씁니다. */
         [[nodiscard]] bool hasCombatant( int32 combatantID ) const;
 
@@ -98,16 +98,16 @@ namespace sw
         using Combatant = TurnOrderCombatant;
 
         Combatant* findCombatant( int32 combatantID );
-        /** @brief 이번 라운드 순서를 `_listRoundQueue` 에 새로 정합니다(동률은 `_random`). */
+        /** @brief 이번 라운드 순서를 `_roundQueues` 에 새로 정합니다(동률은 `_random`). */
         void makeRoundQueue();
         /** @brief 타임라인제의 다음 차례를 꺼내고 모두의 게이지를 그만큼 흘립니다. */
         int32 popTimeline();
 
     private:
         PROPERTY( RuntimeState )
-        vector<Combatant> _listCombatant{};
+        vector<Combatant> _combatants{};
         PROPERTY( RuntimeState )
-        vector<int32> _listRoundQueue{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
+        vector<int32> _roundQueues{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState, Min = 0 )

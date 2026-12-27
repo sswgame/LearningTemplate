@@ -44,9 +44,9 @@ namespace sw::editor
         bool                  isAnyReady() const { return isSourceReady() || isTargetReady(); }
         const Skeleton&       getSourceSkeleton() const { return _source; }
         const Skeleton&       getTargetSkeleton() const { return _target; }
-        const vector<float3>& getSourcePositions() const { return _listSourcePosition; }
-        const vector<float3>& getTargetReferencePositions() const { return _listTargetReferencePosition; }
-        const vector<float3>& getTargetPosePositions() const { return _listTargetPosePosition; }
+        const vector<float3>& getSourcePositions() const { return _sourcePositions; }
+        const vector<float3>& getTargetReferencePositions() const { return _targetReferencePositions; }
+        const vector<float3>& getTargetPosePositions() const { return _targetPosePositions; }
         /** @brief 원본 스켈레톤에 있는 본이면 true 입니다. 원본을 못 읽었으면 false 입니다. */
         bool hasSourceBone( const hashed_string& name ) const;
         /** @brief 대상 스켈레톤에 있는 본이면 true 입니다. 대상을 못 읽었으면 false 입니다. */
@@ -62,9 +62,9 @@ namespace sw::editor
         Skeleton       _target;
         string         _sourcePath;
         string         _targetPath;
-        vector<float3> _listSourcePosition;
-        vector<float3> _listTargetReferencePosition;
-        vector<float3> _listTargetPosePosition;
+        vector<float3> _sourcePositions;
+        vector<float3> _targetReferencePositions;
+        vector<float3> _targetPosePositions;
         uint8          _bSourceReady  : 1;
         uint8          _bTargetReady  : 1;
         uint8          _bFramePending : 1; ///< 스켈레톤을 새로 읽었다 — 다음 그리기에서 카메라를 담는다

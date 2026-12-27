@@ -8,7 +8,7 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(플레이어)을 비스듬히 위에서 따라간다. -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,14,-10"
@@ -29,13 +29,13 @@
 					                      _gameMode="10"
 					                      _offset="0,14,-10"
 					                      _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 물 밑으로 비쳐 드는 빛 — 차고 낮다. -->
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -50,13 +50,13 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 지역마다 땅 한 장 — 경계는 shrine.regions.xml 과 같다(앞뜰 x -8..8, 유물고 8..22, 수문실 22..34, 지성소 34..48, z -6..6). -->
 		<node id="3" name="Ground_Forecourt">
 			<GameObject _schemaVersion="0" _name="Ground_Forecourt" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -70,12 +70,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Ground_Reliquary">
 			<GameObject _schemaVersion="0" _name="Ground_Reliquary" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="15,0,0"
@@ -89,12 +89,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Ground_Sluice">
 			<GameObject _schemaVersion="0" _name="Ground_Sluice" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="28,0,0"
@@ -108,12 +108,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Ground_Sanctum">
 			<GameObject _schemaVersion="0" _name="Ground_Sanctum" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="41,0,0"
@@ -127,25 +127,25 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑 · 퀘스트 일지 · 가방을 쥔다(디렉터의 _playerState). -->
 		<node id="11" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
 					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 — 월드 상태(깃발)를 맨 앞에 두고 지역 디렉터 → 지역 전투 → 목표(승 · 패) → 입력 · 그리기(클라이언트) 순서로 붙인다. 새 판은 앞뜰의 일어설 자리(0, 0)에서 시작한다.
 		     지역 전투는 두 키트를 섞는 허브의 컴포넌트(VelmoraEncounter…)를 그대로 쓰고, 입력도 그 레이어(Velmora.*)다. -->
 		<node id="10" name="Shrine">
 			<GameObject _schemaVersion="0" _name="Shrine" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<!-- 풀밭(화학 격자)은 앞뜰 남서쪽의 갈대밭 4 x 2 칸이다. 쓰러질 때마다 _fallFlag 가 하나 오른다. -->
 					<AdventureGameModeComponent _localID="1556202676166432652" _componentName="AdventureGameModeComponent"
@@ -165,7 +165,7 @@
 					                            _elementTablePath="guid:ac01140596a95e56bae3086435957f8a"
 					                            _coinSound="AdventureCoin"
 					                            _questSound="AdventureQuest">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="Damaged">AdventureHurt</entry>
 							<entry key="ShieldBroken"></entry>
 							<entry key="Healed">AdventureHeal</entry>
@@ -176,7 +176,7 @@
 							<entry key="Died">AdventureDied</entry>
 							<entry key="PoiseBroken"></entry>
 							<entry key="PoiseRecovered"></entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
@@ -228,16 +228,16 @@
 					                               _dashAction="Velmora.Dash"
 					                               _targetAction="Velmora.Target"
 					                               _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 룸 이벤트(문 잠김 · 방 비움 · 쓰러짐)를 HUD 에 잇는다. -->
 		<node id="12" name="RoomHUD">
 			<GameObject _schemaVersion="0" _name="RoomHUD" _bActive="true">
-				<_listComponent>
+				<_components>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:40d0aa0b4253d754d4447f50f6980bba" />
 					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

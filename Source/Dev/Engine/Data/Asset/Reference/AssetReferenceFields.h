@@ -76,11 +76,11 @@ namespace sw
          */
         bool contains( string_view assetID ) const;
         /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
-        const unordered_set<string>& getFiles() const { return _uniqueFile; }
+        const unordered_set<string>& getFiles() const { return _fileSet; }
 
     private:
-        unordered_set<string> _uniqueFile;
-        unordered_set<string> _uniqueFolder;
+        unordered_set<string> _fileSet;
+        unordered_set<string> _folderSet;
     };
 
     /**
@@ -96,7 +96,7 @@ namespace sw
     };
 
     /**
-     * @brief 설정 파일의 glob 패턴 칸 하나입니다(`AssetReferenceFieldsConfig::_listConfigPattern` 의 원소, 파이썬 `ConfigPattern` 과 같은 칸).
+     * @brief 설정 파일의 glob 패턴 칸 하나입니다(`AssetReferenceFieldsConfig::_configPatterns` 의 원소, 파이썬 `ConfigPattern` 과 같은 칸).
      * @details 패턴 칸은 글(`string`)이라 리플렉션이 경로 칸으로 보지 않는다. 그래서 어느 파일의 어느 키 길이 패턴인지를 여기에 적는다(칸 이름 글자로 짐작하지 않는다).
      *          자리를 가리키지 않는 칸(`FileName`)도 적는다 — 선언 밖 경로 모양 칸 검사(`findUndeclaredPathValues`)가 남기지 않게 한다.
      */
@@ -109,7 +109,7 @@ namespace sw
         string _filePattern; ///< 저장소 기준 설정 파일 패턴(`Config/Game/*.json`, `StringUtil::matchesPathPattern`)
 
         PROPERTY( Required )
-        string _keyPath; ///< 점으로 이은 키(`_cookRules._listAlwaysCook._listPattern`). 가는 길의 배열은 원소마다 내려간다
+        string _keyPath; ///< 점으로 이은 키(`_cookRules._alwaysCooks._patterns`). 가는 길의 배열은 원소마다 내려간다
 
         PROPERTY( Required )
         AssetConfigPatternKind _kind{ AssetConfigPatternKind::AssetID };
@@ -142,21 +142,21 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<string> _listUncheckedDomain;
+        vector<string> _uncheckedDomains;
         PROPERTY( Required )
-        vector<string> _listTextExtension;
+        vector<string> _textExtensions;
         PROPERTY( Required )
-        vector<string> _listCMakeFile;
+        vector<string> _cMakeFiles;
         PROPERTY( Required )
-        vector<string> _listCMakeArgument;
+        vector<string> _cMakeArguments;
         /** @brief `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 참조(`guid:` · 경로)를 담는 속성(시나리오 `Launch.value` — 값이 전역 변수라 형식이 없다)입니다. */
         PROPERTY( Required )
-        vector<string> _listTagAttribute;
+        vector<string> _tagAttributes;
         /** @brief 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴(`Config/Engine/<이름>.json`)입니다. 설정의 경로가 옛 자리를 가리키면 콘텐츠와 같은 판정으로 잡는다. */
         PROPERTY( Required )
-        vector<string> _listConfigFile;
+        vector<string> _configFiles;
         PROPERTY( Required )
-        vector<AssetReferenceConfigPattern> _listConfigPattern;
+        vector<AssetReferenceConfigPattern> _configPatterns;
 
         /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
@@ -171,10 +171,10 @@ namespace sw
         PROPERTY()
         string _owner; ///< 칸을 선언한 모듈
         PROPERTY( Required )
-        vector<string> _listField;
-        /** @brief 쓰는 자리 칸(`PROPERTY( WriteTarget )`)입니다. 경로 칸이라 `_listField` 에도 든다. 없는 주인은 적지 않는다(생성기 `make_row`). */
+        vector<string> _fieldList;
+        /** @brief 쓰는 자리 칸(`PROPERTY( WriteTarget )`)입니다. 경로 칸이라 `_fieldList` 에도 든다. 없는 주인은 적지 않는다(생성기 `make_row`). */
         PROPERTY()
-        vector<string> _listWriteTargetField;
+        vector<string> _writeTargetFieldList;
     };
 
     /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( ExternalKey = "_generated" )
         string _generated; ///< 이 파일을 낸 생성기
         PROPERTY( Required )
-        vector<AssetReferenceFieldOwner> _listOwner;
+        vector<AssetReferenceFieldOwner> _owners;
     };
 
     /**
@@ -213,7 +213,7 @@ namespace sw
         [[nodiscard]] static const AssetReferenceFields& getLoaded( const EngineDefaultAssetsSubsystem& startup );
 
         /** @brief 참조 경로의 첫 마디(`engine` · `common` · `dlc` · `dev` · 작업 도메인, `/` 없음)입니다. */
-        const vector<string>& getDomains() const { return _listDomain; }
+        const vector<string>& getDomains() const { return _domains; }
 
         /** @brief @p name 이 경로 칸이면 true 입니다(대소문자를 가린다 — 리플렉션 이름 · 속성 이름 그대로). */
         bool isField( string_view name ) const;
@@ -225,26 +225,26 @@ namespace sw
          */
         bool isGeneratedReferrerName( string_view assetID ) const;
         /**
-         * @brief 글 에셋 확장자(`_listTextExtension`)면 true 입니다 — 참조를 담을 수 있는 파일입니다.
+         * @brief 글 에셋 확장자(`_textExtensions`)면 true 입니다 — 참조를 담을 수 있는 파일입니다.
          * @details `isReferrer` 와 달리 임포트 산출물(머티리얼 · 애니메이션 셋)도 받는다. 팩 쿠킹은 그 안의 참조(머티리얼 → 텍스처, 셋 → 클립)를 따라가야 한다 — 검사는 임포터의 몫이어도 담기는 그렇지 않다.
          */
         bool isTextAsset( string_view assetID ) const;
-        /** @brief 글 에셋 확장자(`_listTextExtension`, `.xml` 꼴)입니다. 글 에셋을 확장자로 훑는 쪽(셰이더 쿠킹 목록)이 쓴다. */
-        const vector<string>& getTextExtensions() const { return _listTextExtension; }
+        /** @brief 글 에셋 확장자(`_textExtensions`, `.xml` 꼴)입니다. 글 에셋을 확장자로 훑는 쪽(셰이더 쿠킹 목록)이 쓴다. */
+        const vector<string>& getTextExtensions() const { return _textExtensions; }
         /** @brief 있는지 검사하는 도메인의 경로면 true 입니다(`scratch/` 같은 실행마다의 사본은 아니다). */
         bool isChecked( string_view path ) const;
         /** @brief 참조를 훑는 CMake 파일(프로젝트 루트 기준)입니다. */
-        const vector<string>& getCMakeFiles() const { return _listCMakeFile; }
-        /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_listConfigFile`)이면 true 입니다. */
+        const vector<string>& getCMakeFiles() const { return _cMakeFiles; }
+        /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_configFiles`)이면 true 입니다. */
         bool isConfigReferrer( string_view projectRelativePath ) const;
-        /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)이면 true 입니다. */
+        /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_configPatterns` 의 `_filePattern`)이면 true 입니다. */
         bool hasConfigPatterns( string_view projectRelativePath ) const;
         /**
          * @brief @p projectRoot 의 설정 폴더(`config::kDirConfig`)에서 경로 칸을 훑거나 패턴 칸을 선언한 파일(프로젝트 루트 기준, 이름 순)입니다. 검사와 옮기기가 함께 쓴다.
          * @return 폴더를 훑지 못하면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<string>> collectConfigFiles( const AbsolutePath& projectRoot ) const;
-        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `listWriteTargetField` · `PROPERTY( WriteTarget )`). 옮기기는 고치지만 있는지는 보지 않는다(언리얼 출력 폴더 `FDirectoryPath` 가 참조가 아닌 것과 같다). */
+        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `writeTargetFieldList` · `PROPERTY( WriteTarget )`). 옮기기는 고치지만 있는지는 보지 않는다(언리얼 출력 폴더 `FDirectoryPath` 가 참조가 아닌 것과 같다). */
         bool isWriteTarget( string_view field ) const;
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).
@@ -254,19 +254,19 @@ namespace sw
         [[nodiscard]] optional<vector<AssetPatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const;
         /**
          * @brief 경로 칸을 훑는 설정 파일의 칸 가운데 값이 에셋 경로 모양(도메인 `engine/…` 으로 시작)이거나 glob 모양(`*` 가 든)인데 선언 밖인 것입니다. 빈칸이 든 글은 보지 않는다.
-         * @details 선언은 리플렉션 경로 칸 표(키 길의 끝 이름)와 이 파일의 `_listConfigPattern` 키 길이다. 칸 이름으로 짐작하지 않고 값 모양으로 찾는다 — 새 칸이 선언을 비켜 가면
+         * @details 선언은 리플렉션 경로 칸 표(키 길의 끝 이름)와 이 파일의 `_configPatterns` 키 길이다. 칸 이름으로 짐작하지 않고 값 모양으로 찾는다 — 새 칸이 선언을 비켜 가면
          *          그 칸의 끊긴 경로를 아무도 못 잡는다. 파이썬 `find_undeclared_path_values` 와 같은 규칙이다.
          */
         vector<AssetUndeclaredValue> findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const;
         /**
-         * @brief 설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 @p listRule 의 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다(와일드카드 앞의 글자 그대로인 앞머리만 맞춘다).
+         * @brief 설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 @p rules 의 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다(와일드카드 앞의 글자 그대로인 앞머리만 맞춘다).
          * @details 글이 JSON 이 아니면 고치지 않는다(경로 칸 `rewrite` 가 따로 본다). 파이썬 `rewrite_config_patterns` 와 같은 규칙이다.
          * @return 고친 패턴 수입니다.
          */
-        [[nodiscard]] uint32 rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const;
+        [[nodiscard]] uint32 rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& rules ) const;
 
-        /** @brief @p text 에서 참조를 뽑아 @p outListReference 끝에 더합니다. 글 순서다. */
-        void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const;
+        /** @brief @p text 에서 참조를 뽑아 @p outReferences 끝에 더합니다. 글 순서다. */
+        void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outReferences ) const;
         /** @brief 파일 이름으로 문법을 고릅니다(`.json` → JSON, `CMakeLists.txt` · `.cmake` → CMake, 나머지 → XML). */
         static AssetReferenceSyntax getSyntaxOf( string_view path );
 
@@ -276,32 +276,32 @@ namespace sw
          */
         vector<AssetReferenceRewriteRule> makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const;
         /** @brief @p inoutText 의 참조 가운데 규칙에 맞는 것만 바꿉니다(칸 밖의 글은 그대로). 반환은 바꾼 수입니다. */
-        uint32 rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<AssetReferenceRewriteRule>& listRule ) const;
+        uint32 rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<AssetReferenceRewriteRule>& rules ) const;
 
     private:
         /** @brief 빈 값(`load` 의 `StagedRead` 가 만든 새 값)에 칸 목록 · 정체성 규칙 · 생성 표를 읽습니다. 하나라도 틀리면 false 이고 `load` 는 옛 값을 그대로 둔다. */
         [[nodiscard]] bool loadFresh( const AbsolutePath& projectRoot );
         /** @brief 생성 표(`kGeneratedFile`)의 칸 이름을 더합니다. 없거나 꼴이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadGeneratedProperties( const AbsolutePath& projectRoot );
-        /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
+        /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_tagAttributes` 의 `tag.attribute`). */
         bool isTagAttribute( string_view tag, string_view attribute ) const;
-        /** @brief 값을 낱말로 갈라 참조(도메인 경로 · `guid:` 참조)를 더합니다. 글 칸(`_listTagAttribute`)도 같은 규칙이다 — 낱말이 `guid:` 면 받는 쪽이 푸는 참조다. */
-        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
+        /** @brief 값을 낱말로 갈라 참조(도메인 경로 · `guid:` 참조)를 더합니다. 글 칸(`_tagAttributes`)도 같은 규칙이다 — 낱말이 `guid:` 면 받는 쪽이 푸는 참조다. */
+        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
+        void extractXML( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
+        void extractJSON( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
+        void extractCMake( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
 
     private:
-        vector<string>                      _listDomain;
-        vector<string>                      _listUncheckedDomain;
-        vector<string>                      _listTextExtension;
-        unordered_set<string>               _uniqueField;
-        AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
-        vector<string>                      _listCMakeFile;
-        vector<string>                      _listCMakeArgument;
-        vector<string>                      _listTagAttribute;
-        vector<string>                      _listConfigFile;
-        vector<AssetReferenceConfigPattern> _listConfigPattern;
-        vector<string>                      _listWriteTargetField;
+        vector<string>                      _domains;
+        vector<string>                      _uncheckedDomains;
+        vector<string>                      _textExtensions;
+        unordered_set<string>               _fieldSet;
+        AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_importedFolders`)
+        vector<string>                      _cMakeFiles;
+        vector<string>                      _cMakeArguments;
+        vector<string>                      _tagAttributes;
+        vector<string>                      _configFiles;
+        vector<AssetReferenceConfigPattern> _configPatterns;
+        vector<string>                      _writeTargetFieldList;
     };
 } // namespace sw

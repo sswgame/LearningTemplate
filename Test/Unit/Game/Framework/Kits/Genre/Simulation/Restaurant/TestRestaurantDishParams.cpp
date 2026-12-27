@@ -28,9 +28,9 @@ SW_TEST_CASE( XMLFieldsNumberListTest, ReadsEveryToken )
     auto [dish, bDishRead] = XMLFields::readProperties<DishDef>( document.getRoot(), context );
     SW_REQUIRE_TRUE( bDishRead );
     (void)context.report();
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( dish._listQualityLevel.size() ) );
-    SW_EXPECT_EQUAL( 3, dish._listQualityLevel[0] );
-    SW_EXPECT_EQUAL( 2, dish._listQualityLevel[2] );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( dish._qualityLevels.size() ) );
+    SW_EXPECT_EQUAL( 3, dish._qualityLevels[0] );
+    SW_EXPECT_EQUAL( 2, dish._qualityLevels[2] );
 }
 
 // 범위는 원소마다 본다 — 목록 안의 값 하나가 벗어나도 오류다.

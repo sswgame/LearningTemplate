@@ -35,8 +35,8 @@ namespace
             support._id                     = hashed_string( "medic" );
             support._role                   = hashed_string( "support" );
             HeroRosterRules& roster         = test::ReflectedFieldRead::edit<HeroRosterRules>( *_pDemo, "_rosterRules" );
-            roster._listHero.push_back( hero );
-            roster._listHero.push_back( support );
+            roster._heroes.push_back( hero );
+            roster._heroes.push_back( support );
 
             GameSpeedRange& speed = test::ReflectedFieldRead::edit<GameSpeedRange>( *_pDemo, "_speedRange" );
             speed._minTimeScale   = 0.5f;
@@ -58,11 +58,11 @@ namespace
             intensity._max                    = 3.0f;
             intensity._decayPerSecond         = 6.0f;
             intensity._decayDelay             = Duration::fromMilliseconds( 300 );
-            vector<AIDirectorSignalDef>& listSignal = test::ReflectedFieldRead::edit<vector<AIDirectorSignalDef>>( *_pDemo, "_listIntensitySignal" );
-            listSignal.push_back( makeSignal( "hit", 0.5f, AIDirectorSignalKind::Impulse, true ) );
-            listSignal.push_back( makeSignal( "execution", 3.0f, AIDirectorSignalKind::Impulse, true ) );
-            listSignal.push_back( makeSignal( "event", 1.0f, AIDirectorSignalKind::Level, false ) );
-            listSignal.push_back( makeSignal( "downed", 2.0f, AIDirectorSignalKind::Level, false ) );
+            vector<AIDirectorSignalDef>& signals = test::ReflectedFieldRead::edit<vector<AIDirectorSignalDef>>( *_pDemo, "_intensitySignals" );
+            signals.push_back( makeSignal( "hit", 0.5f, AIDirectorSignalKind::Impulse, true ) );
+            signals.push_back( makeSignal( "execution", 3.0f, AIDirectorSignalKind::Impulse, true ) );
+            signals.push_back( makeSignal( "event", 1.0f, AIDirectorSignalKind::Level, false ) );
+            signals.push_back( makeSignal( "downed", 2.0f, AIDirectorSignalKind::Level, false ) );
         }
 
         static AIDirectorSignalDef makeSignal( const utf8* pID, float32 scale, AIDirectorSignalKind kind, bool bCombat )

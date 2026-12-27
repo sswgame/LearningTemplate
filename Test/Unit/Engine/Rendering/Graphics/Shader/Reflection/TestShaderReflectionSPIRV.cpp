@@ -34,25 +34,25 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsConstantBufferLayout )
     const expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( SPIRVBuilder::makeConstantBufferModule().toBytes() );
     SW_REQUIRE_TRUE( reflected.has_value() );
     const ShaderReflectionData& data = *reflected;
-    SW_REQUIRE_EQUAL( size_t( 1 ), data._listConstantBuffer.size() );
-    const ShaderBufferInfo& buffer = data._listConstantBuffer[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), data._constantBuffers.size() );
+    const ShaderBufferInfo& buffer = data._constantBuffers[0];
     SW_EXPECT_EQUAL( string( "Params" ), buffer._name );
     SW_EXPECT_EQUAL( 1u, buffer._registerSpace );
     SW_EXPECT_EQUAL( 2u, buffer._bindPoint );
-    SW_REQUIRE_EQUAL( size_t( 2 ), buffer._listVariable.size() );
-    SW_EXPECT_EQUAL( string( "world" ), buffer._listVariable[0]._name );
-    SW_EXPECT_TRUE( buffer._listVariable[0]._scalar == ShaderScalarKind::Float );
-    SW_EXPECT_EQUAL( uint32( 4 ), uint32( buffer._listVariable[0]._rows ) ); // HLSL float4x3: 행 4, 열 3
-    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._listVariable[0]._columns ) );
-    SW_EXPECT_EQUAL( string( "Float4x3" ), buffer._listVariable[0].describeType() );
-    SW_EXPECT_EQUAL( string( "tint" ), buffer._listVariable[1]._name );
-    SW_EXPECT_TRUE( buffer._listVariable[1]._scalar == ShaderScalarKind::Float );
-    SW_EXPECT_EQUAL( uint32( 1 ), uint32( buffer._listVariable[1]._rows ) );
-    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._listVariable[1]._columns ) );
-    SW_EXPECT_EQUAL( 64u, buffer._listVariable[1]._offset );
+    SW_REQUIRE_EQUAL( size_t( 2 ), buffer._variables.size() );
+    SW_EXPECT_EQUAL( string( "world" ), buffer._variables[0]._name );
+    SW_EXPECT_TRUE( buffer._variables[0]._scalar == ShaderScalarKind::Float );
+    SW_EXPECT_EQUAL( uint32( 4 ), uint32( buffer._variables[0]._rows ) ); // HLSL float4x3: 행 4, 열 3
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._variables[0]._columns ) );
+    SW_EXPECT_EQUAL( string( "Float4x3" ), buffer._variables[0].describeType() );
+    SW_EXPECT_EQUAL( string( "tint" ), buffer._variables[1]._name );
+    SW_EXPECT_TRUE( buffer._variables[1]._scalar == ShaderScalarKind::Float );
+    SW_EXPECT_EQUAL( uint32( 1 ), uint32( buffer._variables[1]._rows ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._variables[1]._columns ) );
+    SW_EXPECT_EQUAL( 64u, buffer._variables[1]._offset );
     SW_EXPECT_EQUAL( 0u, buffer._totalSize % 256u ); // 256 바이트로 맞춘다
-    SW_REQUIRE_EQUAL( size_t( 1 ), data._listResource.size() );
-    SW_EXPECT_TRUE( data._listResource[0]._kind == ShaderBindingKind::ConstantBuffer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), data._resources.size() );
+    SW_EXPECT_TRUE( data._resources[0]._kind == ShaderBindingKind::ConstantBuffer );
 }
 
 /** @brief [ShaderReflectionSPIRVTest] 길이가 모듈 끝을 넘는 명령어 · 고리 진 타입(벡터의 성분이 자기 자신)에서도 멈추지 않고 읽은 데까지 답한다 */
@@ -62,13 +62,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, MalformedModulesDoNotHang )
     cyclic.add( SPIRVOp::TypeVector, { 3, 3, 2 } ); // 열 타입을 자기 성분을 가리키는 벡터로 덮는다
     const expected<ShaderReflectionData> cyclicData = ShaderReflectionUtil::reflectSPIRV( cyclic.toBytes() );
     SW_REQUIRE_TRUE( cyclicData.has_value() );
-    SW_EXPECT_EQUAL( size_t( 1 ), cyclicData->_listConstantBuffer.size() ); // 재귀가 스택을 넘기지 않는다
+    SW_EXPECT_EQUAL( size_t( 1 ), cyclicData->_constantBuffers.size() ); // 재귀가 스택을 넘기지 않는다
 
     SPIRVBuilder truncated = SPIRVBuilder::makeConstantBufferModule();
-    truncated._listWord.push_back( ( 50u << 16 ) | word( SPIRVOp::TypeStruct ) ); // 모듈 끝을 넘는 길이
+    truncated._words.push_back( ( 50u << 16 ) | word( SPIRVOp::TypeStruct ) ); // 모듈 끝을 넘는 길이
     const expected<ShaderReflectionData> truncatedData = ShaderReflectionUtil::reflectSPIRV( truncated.toBytes() );
     SW_REQUIRE_TRUE( truncatedData.has_value() );
-    SW_EXPECT_EQUAL( size_t( 1 ), truncatedData->_listConstantBuffer.size() ); // 앞까지 읽은 표로 답한다
+    SW_EXPECT_EQUAL( size_t( 1 ), truncatedData->_constantBuffers.size() ); // 앞까지 읽은 표로 답한다
 
     // 읽을 수 없는 모듈은 빈 결과가 아니라 오류다 — 빈 레이아웃으로 PSO 가 서면 슬롯이 조용히 빠진다.
     vector<uint8> badMagic = SPIRVBuilder::makeConstantBufferModule().toBytes();
@@ -173,8 +173,8 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
     const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( module.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_EQUAL( 12u, reflected->findRootConstantBytes() );
-    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listConstantBuffer.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listResource.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_constantBuffers.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_resources.size() );
 
     const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( SPIRVBuilder::makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPlain.has_value() );

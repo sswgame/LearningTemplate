@@ -75,18 +75,18 @@ namespace sw
     hashed_string ItemBoxComponent::open( const GameObject& target )
     {
         GameObject& owner       = getOwner();
-        const bool  bCannotOpen = isAvailable() == false || _listChoice.empty();
+        const bool  bCannotOpen = isAvailable() == false || _choiceList.empty();
         if ( bCannotOpen )
             return hashed_string{};
         // 시드와 연 횟수로 뽑는다. 같은 순서로 열면 같은 것이 나온다.
         DeterministicRandom32 random( RandomMix::hashCoord( _openCount, 0, _seed ) );
-        const optional<int32> index = random.pickWeightedIndex( _listChoice, ItemBoxComponentInternal::ChoiceWeight{} );
+        const optional<int32> index = random.pickWeightedIndex( _choiceList, ItemBoxComponentInternal::ChoiceWeight{} );
         if ( index.has_value() == false )
         {
             ++_openCount;
             return hashed_string{};
         }
-        const ItemBoxChoice& choice = _listChoice[static_cast<size_t>( *index )];
+        const ItemBoxChoice& choice = _choiceList[static_cast<size_t>( *index )];
         // 받는 쪽이 없거나 가방이 차면 열지 않는다 — 아이템을 버리지 않고, 연 횟수도 그대로라 다음에 같은 것이 나온다(경고는 giveItem 이 남긴다).
         if ( GimmickUtil::giveItem( owner, target, choice._item.key(), choice._count ) == false )
             return hashed_string{};

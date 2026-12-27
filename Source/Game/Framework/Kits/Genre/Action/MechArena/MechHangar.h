@@ -40,7 +40,7 @@ namespace sw
         void initialize( const SkillTreeDef* pTree )
         {
             _state.initialize( pTree );
-            _listLivery.clear();
+            _liveries.clear();
         }
         /** @brief 기체 @p mechID 에 고른 도색 id 입니다. 고르지 않았으면 빈 이름입니다. id 가 도색 표에 있는지는 부르는 쪽이 봅니다. */
         hashed_string getLivery( const hashed_string& mechID ) const;
@@ -55,6 +55,6 @@ namespace sw
 
     private:
         SkillTreeState           _state{};
-        vector<MechLiveryChoice> _listLivery{};
+        vector<MechLiveryChoice> _liveries{};
     };
 } // namespace sw

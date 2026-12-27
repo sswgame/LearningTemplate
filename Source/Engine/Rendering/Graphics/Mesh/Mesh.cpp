@@ -65,70 +65,70 @@ namespace sw
             /**
              * @brief 묶는 키(위치 · 노멀 · UV)의 바이트 수입니다. 세 멤버가 정점 앞쪽에 붙어 있어 키는 정점의 앞 32 바이트 그대로다(복사 없이 비교한다).
              */
-            static constexpr size_t kWeldKeyBytes = SW_OFFSET_OF( MeshVertex, _arrColor );
-            static_assert( SW_OFFSET_OF( MeshVertex, _arrPosition ) == 0 && SW_OFFSET_OF( MeshVertex, _arrNormal ) == sizeof( float32 ) * 3 &&
-                               SW_OFFSET_OF( MeshVertex, _arrUV ) == sizeof( float32 ) * 6 && kWeldKeyBytes == sizeof( float32 ) * 8,
+            static constexpr size_t kWeldKeyBytes = SW_OFFSET_OF( MeshVertex, _colorArray );
+            static_assert( SW_OFFSET_OF( MeshVertex, _positionArray ) == 0 && SW_OFFSET_OF( MeshVertex, _normalArray ) == sizeof( float32 ) * 3 &&
+                               SW_OFFSET_OF( MeshVertex, _uvArray ) == sizeof( float32 ) * 6 && kWeldKeyBytes == sizeof( float32 ) * 8,
                            "탄젠트 묶기 키는 MeshVertex 앞쪽의 위치 · 노멀 · UV 다 — 멤버 순서를 바꾸면 키를 다시 정한다" );
 
             /** @brief 묶는 키의 앞쪽 — 위치만의 바이트 수입니다. */
-            static constexpr size_t kPositionKeyBytes = SW_OFFSET_OF( MeshVertex, _arrNormal );
+            static constexpr size_t kPositionKeyBytes = SW_OFFSET_OF( MeshVertex, _normalArray );
 
             /**
              * @brief 묶는 키의 -0 을 +0 으로 바꿉니다 — 키는 바이트로 비교하므로 값이 같은 두 0 이 다른 묶음이 되지 않게 한다.
              * @details 외적으로 구한 노멀은 같은 면의 두 삼각형에서도 0 의 부호가 갈린다(큐브 면의 대각선이 이음매로 읽혔다).
              */
-            static void normalizeSignedZeros( vector<MeshVertex>& inoutListVertex )
+            static void normalizeSignedZeros( vector<MeshVertex>& inoutVertices )
             {
-                const auto normalizeAll = []( auto& arrValue )
+                const auto normalizeAll = []( auto& values )
                 {
-                    for ( float32& value : arrValue )
+                    for ( float32& value : values )
                     {
                         if ( value == 0.0f )
                             value = 0.0f;
                     }
                 };
-                for ( MeshVertex& vertex : inoutListVertex )
+                for ( MeshVertex& vertex : inoutVertices )
                 {
-                    normalizeAll( vertex._arrPosition );
-                    normalizeAll( vertex._arrNormal );
-                    normalizeAll( vertex._arrUV );
+                    normalizeAll( vertex._positionArray );
+                    normalizeAll( vertex._normalArray );
+                    normalizeAll( vertex._uvArray );
                 }
             }
 
             /** @brief 정렬 한 칸 — 묶는 키 사본과 정점 번호입니다. 키를 옆에 두어 비교가 정점 배열을 다시 읽지 않는다(캐시 미스가 정렬 비용의 대부분이다). */
             struct WeldItem
             {
-                uint8  _arrKey[kWeldKeyBytes];
+                uint8  _keyArray[kWeldKeyBytes];
                 uint32 _vertexIndex;
             };
 
             /** @brief 키(바이트) 순서, 같은 키 안에서는 번호 순입니다 — 정렬 결과가 결정적이다. */
             static bool isWeldItemLess( const WeldItem& lhs, const WeldItem& rhs )
             {
-                const int32 order = Memory::compare( lhs._arrKey, rhs._arrKey, kWeldKeyBytes );
+                const int32 order = Memory::compare( lhs._keyArray, rhs._keyArray, kWeldKeyBytes );
                 if ( order != 0 )
                     return order < 0;
                 return lhs._vertexIndex < rhs._vertexIndex;
             }
 
-            static bool isSamePosition( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._arrKey, rhs._arrKey, kPositionKeyBytes ) == 0; }
-            static bool isSameWeldKey( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._arrKey, rhs._arrKey, kWeldKeyBytes ) == 0; }
+            static bool isSamePosition( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._keyArray, rhs._keyArray, kPositionKeyBytes ) == 0; }
+            static bool isSameWeldKey( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._keyArray, rhs._keyArray, kWeldKeyBytes ) == 0; }
 
             /**
              * @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점을 묶는 키 순서로 세운 목록입니다(칸마다 키 사본과 정점 번호). 탄젠트 · 이음매 계산이 같이 쓴다.
              * @details 묶음 경계도 이 목록의 이웃한 키 사본으로 판정한다(정렬 순서로 정점 배열을 다시 읽으면 비교마다 캐시 미스다). 뒤 계산은 탄젠트만 쓰고 키(위치 · 노멀 · UV)는 바꾸지 않는다.
              */
-            static vector<WeldItem> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
+            static vector<WeldItem> makeWeldOrder( vector<MeshVertex>& inoutVertices )
             {
-                normalizeSignedZeros( inoutListVertex );
-                vector<WeldItem> listItem( inoutListVertex.size() );
-                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( listItem.size() ); ++vertexIndex )
+                normalizeSignedZeros( inoutVertices );
+                vector<WeldItem> items( inoutVertices.size() );
+                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( items.size() ); ++vertexIndex )
                 {
-                    Memory::copy( listItem[vertexIndex]._arrKey, &inoutListVertex[vertexIndex], kWeldKeyBytes );
-                    listItem[vertexIndex]._vertexIndex = vertexIndex;
+                    Memory::copy( items[vertexIndex]._keyArray, &inoutVertices[vertexIndex], kWeldKeyBytes );
+                    items[vertexIndex]._vertexIndex = vertexIndex;
                 }
-                VectorUtil::sort( listItem, isWeldItemLess );
-                return listItem;
+                VectorUtil::sort( items, isWeldItemLess );
+                return items;
             }
 
             /** @brief 삼각형의 변 하나입니다 — 위치 번호 쌍(작은 쪽이 앞)과 그 끝의 묶음 번호입니다. */
@@ -190,15 +190,15 @@ namespace sw
                 tangent                  = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
                 const float32 handedness = ( normal.cross( tangent ).dot( bitangentSum ) < 0.0f ) ? -1.0f : 1.0f;
                 inoutVertex.setTangent( tangent );
-                inoutVertex._arrTangent[3] = handedness;
+                inoutVertex._tangents[3] = handedness;
             }
 
             /** @brief 인덱스가 온전한 삼각형이고 번호가 모두 @p vertexCount 안인가입니다(LOD 0 · 낮은 단계 기하). */
-            static bool isTriangleList( const vector<uint32>& listIndex, const uint32 vertexCount )
+            static bool isTriangleList( const vector<uint32>& indices, const uint32 vertexCount )
             {
-                if ( listIndex.size() % 3 != 0 )
+                if ( indices.size() % 3 != 0 )
                     return false;
-                for ( const uint32 index : listIndex )
+                for ( const uint32 index : indices )
                 {
                     if ( index >= vertexCount )
                         return false;
@@ -207,11 +207,11 @@ namespace sw
             }
 
             /** @brief 뼈 번호가 모두 @p boneCount 안인가입니다(스킨 · 낮은 단계 스킨). */
-            static bool areBoneIndicesInRange( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            static bool areBoneIndicesInRange( const vector<MeshSkinVertex>& skins, const uint32 boneCount )
             {
-                for ( const MeshSkinVertex& skin : listSkin )
+                for ( const MeshSkinVertex& skin : skins )
                 {
-                    for ( const uint16 joint : skin._arrJoint )
+                    for ( const uint16 joint : skin._jointArray )
                     {
                         if ( joint >= boneCount )
                             return false;
@@ -221,24 +221,24 @@ namespace sw
             }
 
             /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areBoneIndicesInRange` 를 통과한 값이다. */
-            static vector<uint16> collectWeightedBones( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            static vector<uint16> collectWeightedBones( const vector<MeshSkinVertex>& skins, const uint32 boneCount )
             {
-                vector<uint8> listUsed( boneCount, SW_FALSE );
-                for ( const MeshSkinVertex& skin : listSkin )
+                vector<uint8> usedList( boneCount, SW_FALSE );
+                for ( const MeshSkinVertex& skin : skins )
                 {
                     for ( uint32 slot = 0; slot < 4u; ++slot )
                     {
-                        if ( skin._arrWeight[slot] > 0.0f )
-                            listUsed[skin._arrJoint[slot]] = SW_TRUE;
+                        if ( skin._weights[slot] > 0.0f )
+                            usedList[skin._jointArray[slot]] = SW_TRUE;
                     }
                 }
-                vector<uint16> listJoint;
+                vector<uint16> joints;
                 for ( uint32 joint = 0; joint < boneCount; ++joint )
                 {
-                    if ( listUsed[joint] == SW_TRUE )
-                        listJoint.push_back( static_cast<uint16>( joint ) );
+                    if ( usedList[joint] == SW_TRUE )
+                        joints.push_back( static_cast<uint16>( joint ) );
                 }
-                return listJoint;
+                return joints;
             }
 
             /** @brief [@p first, +@p count) 가 @p indexCount 안의 온전한 삼각형인가입니다(구간 · 낮은 단계 구간 범위). */
@@ -254,14 +254,14 @@ namespace sw
                 float64 _doubleUVArea{ 0.0 }; ///< UV 넓이 × 2 의 합
                 size_t  _triangleCount{ 0 };
 
-                static TriangleAreaSum compute( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex )
+                static TriangleAreaSum compute( const vector<MeshVertex>& vertexList, const vector<uint32>& indices )
                 {
                     TriangleAreaSum sum;
-                    for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
+                    for ( size_t index = 0; index + 2 < indices.size(); index += 3 )
                     {
-                        const MeshVertex& v0 = listVertex[listIndex[index]];
-                        const MeshVertex& v1 = listVertex[listIndex[index + 1]];
-                        const MeshVertex& v2 = listVertex[listIndex[index + 2]];
+                        const MeshVertex& v0 = vertexList[indices[index]];
+                        const MeshVertex& v1 = vertexList[indices[index + 1]];
+                        const MeshVertex& v2 = vertexList[indices[index + 2]];
                         const float3      p0 = v0.getPosition();
                         sum._doubleArea += static_cast<float64>( ( v1.getPosition() - p0 ).cross( v2.getPosition() - p0 ).getLength() );
                         const float2 uvEdge1 = v1.getUV() - v0.getUV();
@@ -308,14 +308,14 @@ namespace sw
             /** @brief sRGB 텍셀을 반복(wrap) 최근접으로 읽어 선형 색으로 냅니다. 텍스처가 없으면 흰색이다. */
             static float4 sampleSurface( const MeshImpostorSurface& surface, float32 u, float32 v )
             {
-                const bool bNoTexture = surface._listTexel.empty() || surface._width == 0 || surface._height == 0;
+                const bool bNoTexture = surface._texels.empty() || surface._width == 0 || surface._height == 0;
                 if ( bNoTexture )
                     return float4{ 1.0f, 1.0f, 1.0f, 1.0f };
                 const float32 wrappedU = u - MathUtil::floor( u );
                 const float32 wrappedV = v - MathUtil::floor( v );
                 const uint32  x        = MathUtil::min( static_cast<uint32>( wrappedU * static_cast<float32>( surface._width ) ), surface._width - 1u );
                 const uint32  y        = MathUtil::min( static_cast<uint32>( wrappedV * static_cast<float32>( surface._height ) ), surface._height - 1u );
-                const uint8*  pTexel   = surface._listTexel.data() + ( static_cast<size_t>( y ) * surface._width + x ) * kTexelBytes;
+                const uint8*  pTexel   = surface._texels.data() + ( static_cast<size_t>( y ) * surface._width + x ) * kTexelBytes;
                 const Color   linear   = Color::fromBytes( pTexel[0], pTexel[1], pTexel[2], pTexel[3] ).toLinear();
                 return float4{ linear._r, linear._g, linear._b, linear._a };
             }
@@ -324,27 +324,27 @@ namespace sw
              * @brief 삼각형마다(첫 인덱스 / 3) 그 삼각형이 든 구간 번호를 한 번에 짓습니다. 구간이 겹치면 앞 구간이 이기고, 어느 구간에도 안 들면 0 입니다.
              * @details 프레임 · 삼각형마다 구간 목록을 훑지 않는다(프레임 수 x 삼각형 수 x 구간 수 가 삼각형 수 + 구간 크기 합이 된다).
              */
-            static vector<uint32> makeTriangleSurfaceIndices( const vector<MeshSection>& listSection, size_t indexCount )
+            static vector<uint32> makeTriangleSurfaceIndices( const vector<MeshSection>& sections, size_t indexCount )
             {
-                vector<uint32> listTriangleSurface( indexCount / 3, 0u );
-                for ( size_t sectionIndex = listSection.size(); sectionIndex-- > 0; )
+                vector<uint32> triangleSurfaces( indexCount / 3, 0u );
+                for ( size_t sectionIndex = sections.size(); sectionIndex-- > 0; )
                 {
-                    const MeshSection& section = listSection[sectionIndex];
+                    const MeshSection& section = sections[sectionIndex];
                     const uint64       end     = MathUtil::min<uint64>( static_cast<uint64>( section._firstIndex ) + section._indexCount, indexCount );
                     // 삼각형의 첫 인덱스는 3 의 배수다 — 구간 시작이 3 의 배수가 아니면 다음 배수부터 센다.
-                    for ( uint64 first = ( static_cast<uint64>( section._firstIndex ) + 2 ) / 3 * 3; first < end && first / 3 < listTriangleSurface.size(); first += 3 )
+                    for ( uint64 first = ( static_cast<uint64>( section._firstIndex ) + 2 ) / 3 * 3; first < end && first / 3 < triangleSurfaces.size(); first += 3 )
                     {
-                        listTriangleSurface[static_cast<size_t>( first / 3 )] = static_cast<uint32>( sectionIndex );
+                        triangleSurfaces[static_cast<size_t>( first / 3 )] = static_cast<uint32>( sectionIndex );
                     }
                 }
-                return listTriangleSurface;
+                return triangleSurfaces;
             }
 
             /**
              * @brief 프레임 하나를 굽습니다. 삼각형마다 프레임 그림 면에 직교로 투영하고 텍셀 중심의 무게 중심 좌표로 깊이 · 알베도 · 노멀을 고른다(양면 — 뒷면의 노멀은 뒤집는다).
              */
-            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, const vector<uint32>& listTriangleSurface, const MeshImpostor& impostor, const float3& direction,
-                                        vector<Texel>& inoutListTexel )
+            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& surfaces, const vector<uint32>& triangleSurfaces, const MeshImpostor& impostor, const float3& direction,
+                                        vector<Texel>& inoutTexels )
             {
                 float3 right{};
                 float3 up{};
@@ -352,35 +352,35 @@ namespace sw
                 const uint32  resolution = impostor._frameResolution;
                 const float32 scale      = static_cast<float32>( resolution ) * 0.5f;
                 const float32 inverseR   = 1.0f / impostor._radius;
-                for ( size_t triangle = 0; triangle + 2 < data._listIndex.size(); triangle += 3 )
+                for ( size_t triangle = 0; triangle + 2 < data._indexList.size(); triangle += 3 )
                 {
-                    const MeshImpostorSurface& surface = listSurface[listTriangleSurface[triangle / 3]];
-                    const MeshVertex*          arrVertex[3];
-                    float32                    arrX[3];
-                    float32                    arrY[3];
-                    float32                    arrZ[3];
+                    const MeshImpostorSurface& surface = surfaces[triangleSurfaces[triangle / 3]];
+                    const MeshVertex*          vertexArray[3];
+                    float32                    xValues[3];
+                    float32                    yValues[3];
+                    float32                    zValues[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        arrVertex[corner]   = &data._listVertex[data._listIndex[triangle + corner]];
-                        const float3 offset = arrVertex[corner]->getPosition() - impostor._center;
+                        vertexArray[corner] = &data._vertexList[data._indexList[triangle + corner]];
+                        const float3 offset = vertexArray[corner]->getPosition() - impostor._center;
                         // 픽셀 (x, y) 의 중심은 sx = (x + 0.5) / 해상도 × 2 - 1, sy = 1 - (y + 0.5) / 해상도 × 2 다(`makeFrameBasis`).
-                        arrX[corner] = ( offset.dot( right ) * inverseR + 1.0f ) * scale;
-                        arrY[corner] = ( 1.0f - offset.dot( up ) * inverseR ) * scale;
-                        arrZ[corner] = offset.dot( direction ) * inverseR;
+                        xValues[corner] = ( offset.dot( right ) * inverseR + 1.0f ) * scale;
+                        yValues[corner] = ( 1.0f - offset.dot( up ) * inverseR ) * scale;
+                        zValues[corner] = offset.dot( direction ) * inverseR;
                     }
-                    const float32 area = ( arrX[1] - arrX[0] ) * ( arrY[2] - arrY[0] ) - ( arrX[2] - arrX[0] ) * ( arrY[1] - arrY[0] );
+                    const float32 area = ( xValues[1] - xValues[0] ) * ( yValues[2] - yValues[0] ) - ( xValues[2] - xValues[0] ) * ( yValues[1] - yValues[0] );
                     if ( MathUtil::abs( area ) < kMinTriangleArea )
                         continue;
                     // 앞면은 시계 방향 감김이다(`RenderState` 기본, 왼손 좌표라 (p1 - p0) × (p2 - p0) 이 앞쪽). 프레임에서 뒷면이면 노멀을 뒤집는다 — 양면 머티리얼이
                     // SV_IsFrontFace 로 뒤집는 규칙과 같다. 정점 노멀 쪽으로 뒤집으면 바깥을 보게 다듬은 잎 노멀이 늘 빛을 받아 메시 LOD 보다 밝아진다.
-                    const float3  corner0     = arrVertex[0]->getPosition();
-                    const bool    bBackFace   = ( arrVertex[1]->getPosition() - corner0 ).cross( arrVertex[2]->getPosition() - corner0 ).dot( direction ) < 0.0f;
+                    const float3  corner0     = vertexArray[0]->getPosition();
+                    const bool    bBackFace   = ( vertexArray[1]->getPosition() - corner0 ).cross( vertexArray[2]->getPosition() - corner0 ).dot( direction ) < 0.0f;
                     const float32 inverseArea = 1.0f / area;
                     const int32   lastPixel   = static_cast<int32>( resolution ) - 1;
-                    const int32   minX        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( arrX[0], MathUtil::min( arrX[1], arrX[2] ) ) ) );
-                    const int32   maxX        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( arrX[0], MathUtil::max( arrX[1], arrX[2] ) ) ) );
-                    const int32   minY        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( arrY[0], MathUtil::min( arrY[1], arrY[2] ) ) ) );
-                    const int32   maxY        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( arrY[0], MathUtil::max( arrY[1], arrY[2] ) ) ) );
+                    const int32   minX        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( xValues[0], MathUtil::min( xValues[1], xValues[2] ) ) ) );
+                    const int32   maxX        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( xValues[0], MathUtil::max( xValues[1], xValues[2] ) ) ) );
+                    const int32   minY        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( yValues[0], MathUtil::min( yValues[1], yValues[2] ) ) ) );
+                    const int32   maxY        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( yValues[0], MathUtil::max( yValues[1], yValues[2] ) ) ) );
                     for ( int32 y = minY; y <= maxY; ++y )
                     {
                         for ( int32 x = minX; x <= maxX; ++x )
@@ -388,23 +388,23 @@ namespace sw
                             const float32 pixelX = static_cast<float32>( x ) + 0.5f;
                             const float32 pixelY = static_cast<float32>( y ) + 0.5f;
                             // 감김 방향과 상관없이 넓이로 나눈 무게라 셋 다 0 이상이면 안이다.
-                            const float32 w0               = ( ( arrX[1] - pixelX ) * ( arrY[2] - pixelY ) - ( arrX[2] - pixelX ) * ( arrY[1] - pixelY ) ) * inverseArea;
-                            const float32 w1               = ( ( arrX[2] - pixelX ) * ( arrY[0] - pixelY ) - ( arrX[0] - pixelX ) * ( arrY[2] - pixelY ) ) * inverseArea;
+                            const float32 w0               = ( ( xValues[1] - pixelX ) * ( yValues[2] - pixelY ) - ( xValues[2] - pixelX ) * ( yValues[1] - pixelY ) ) * inverseArea;
+                            const float32 w1               = ( ( xValues[2] - pixelX ) * ( yValues[0] - pixelY ) - ( xValues[0] - pixelX ) * ( yValues[2] - pixelY ) ) * inverseArea;
                             const float32 w2               = 1.0f - w0 - w1;
                             const bool    bOutsideTriangle = w0 < 0.0f || w1 < 0.0f || w2 < 0.0f;
                             if ( bOutsideTriangle )
                                 continue;
-                            Texel&        texel = inoutListTexel[static_cast<size_t>( y ) * resolution + static_cast<size_t>( x )];
-                            const float32 depth = arrZ[0] * w0 + arrZ[1] * w1 + arrZ[2] * w2;
+                            Texel&        texel = inoutTexels[static_cast<size_t>( y ) * resolution + static_cast<size_t>( x )];
+                            const float32 depth = zValues[0] * w0 + zValues[1] * w1 + zValues[2] * w2;
                             if ( texel._bCovered == SW_TRUE && depth <= texel._depth )
                                 continue;
-                            const MeshVertex& v0      = *arrVertex[0];
-                            const MeshVertex& v1      = *arrVertex[1];
-                            const MeshVertex& v2      = *arrVertex[2];
+                            const MeshVertex& v0      = *vertexArray[0];
+                            const MeshVertex& v1      = *vertexArray[1];
+                            const MeshVertex& v2      = *vertexArray[2];
                             const float2      uv      = v0.getUV() * w0 + v1.getUV() * w1 + v2.getUV() * w2;
                             const float4      texture = sampleSurface( surface, uv._x, uv._y );
-                            float4            color   = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
-                                                                v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
+                            float4            color   = float4{ v0._colorArray[0] * w0 + v1._colorArray[0] * w1 + v2._colorArray[0] * w2, v0._colorArray[1] * w0 + v1._colorArray[1] * w1 + v2._colorArray[1] * w2,
+                                                                v0._colorArray[2] * w0 + v1._colorArray[2] * w1 + v2._colorArray[2] * w2, v0._colorArray[3] * w0 + v1._colorArray[3] * w1 + v2._colorArray[3] * w2 };
                             color                     = float4{ color._x * texture._x * surface._baseColor._x, color._y * texture._y * surface._baseColor._y, color._z * texture._z * surface._baseColor._z,
                                                                 color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
@@ -422,17 +422,17 @@ namespace sw
             }
 
             /** @brief 프레임 하나의 텍셀을 아틀라스 칸에 씁니다. 빈 텍셀은 덮임 0 이고 rgb 는 이웃 표면 값(`padEmptyTexels`)이다. */
-            static void storeFrame( const vector<Texel>& listTexel, uint32 resolution, uint32 frameX, uint32 frameY, MeshImpostorAtlas& inoutAtlas )
+            static void storeFrame( const vector<Texel>& texels, uint32 resolution, uint32 frameX, uint32 frameY, MeshImpostorAtlas& inoutAtlas )
             {
                 for ( uint32 y = 0; y < resolution; ++y )
                 {
                     for ( uint32 x = 0; x < resolution; ++x )
                     {
-                        const Texel& texel   = listTexel[static_cast<size_t>( y ) * resolution + x];
+                        const Texel& texel   = texels[static_cast<size_t>( y ) * resolution + x];
                         const size_t offset  = ( ( static_cast<size_t>( frameY ) * resolution + y ) * inoutAtlas._size + static_cast<size_t>( frameX ) * resolution + x ) * kTexelBytes;
                         const Color  srgb    = Color{ texel._albedo._x, texel._albedo._y, texel._albedo._z, 1.0f }.toSRGB();
-                        uint8*       pAlbedo = inoutAtlas._listAlbedo.data() + offset;
-                        uint8*       pNormal = inoutAtlas._listNormalDepth.data() + offset;
+                        uint8*       pAlbedo = inoutAtlas._albedos.data() + offset;
+                        uint8*       pNormal = inoutAtlas._normalDepths.data() + offset;
                         pAlbedo[0]           = unorm8::fromFloat( srgb._r ).getRaw();
                         pAlbedo[1]           = unorm8::fromFloat( srgb._g ).getRaw();
                         pAlbedo[2]           = unorm8::fromFloat( srgb._b ).getRaw();
@@ -446,22 +446,22 @@ namespace sw
             }
 
             /** @brief 빈 텍셀에 둘레 표면 텍셀의 평균 알베도 · 노멀을 넣습니다(덮임은 그대로 0). 한 번에 한 텍셀씩 번진다. */
-            static void padEmptyTexels( vector<Texel>& inoutListTexel, uint32 resolution )
+            static void padEmptyTexels( vector<Texel>& inoutTexels, uint32 resolution )
             {
                 for ( uint32 pass = 0; pass < kPaddingPassCount; ++pass )
                 {
-                    const vector<Texel> listSource = inoutListTexel;
-                    vector<uint8>       listFilled( listSource.size(), SW_FALSE );
-                    for ( size_t index = 0; index < listSource.size(); ++index )
+                    const vector<Texel> sources = inoutTexels;
+                    vector<uint8>       filledList( sources.size(), SW_FALSE );
+                    for ( size_t index = 0; index < sources.size(); ++index )
                     {
-                        listFilled[index] = ( listSource[index]._bCovered == SW_TRUE || listSource[index]._albedo._w > 0.0f ) ? SW_TRUE : SW_FALSE;
+                        filledList[index] = ( sources[index]._bCovered == SW_TRUE || sources[index]._albedo._w > 0.0f ) ? SW_TRUE : SW_FALSE;
                     }
                     for ( uint32 y = 0; y < resolution; ++y )
                     {
                         for ( uint32 x = 0; x < resolution; ++x )
                         {
                             const size_t index = static_cast<size_t>( y ) * resolution + x;
-                            if ( listFilled[index] == SW_TRUE )
+                            if ( filledList[index] == SW_TRUE )
                                 continue;
                             float4  albedoSum{};
                             float3  normalSum{};
@@ -476,18 +476,18 @@ namespace sw
                                     if ( bOutsideFrame )
                                         continue;
                                     const size_t neighbor = static_cast<size_t>( ny ) * resolution + static_cast<size_t>( nx );
-                                    if ( listFilled[neighbor] == SW_FALSE )
+                                    if ( filledList[neighbor] == SW_FALSE )
                                         continue;
-                                    albedoSum = albedoSum + float4{ listSource[neighbor]._albedo._x, listSource[neighbor]._albedo._y, listSource[neighbor]._albedo._z, 0.0f };
-                                    normalSum = normalSum + listSource[neighbor]._normal;
+                                    albedoSum = albedoSum + float4{ sources[neighbor]._albedo._x, sources[neighbor]._albedo._y, sources[neighbor]._albedo._z, 0.0f };
+                                    normalSum = normalSum + sources[neighbor]._normal;
                                     count += 1.0f;
                                 }
                             }
                             if ( count <= 0.0f )
                                 continue;
                             // 채운 텍셀은 알베도 w 를 작은 양수로 둬 다음 회차의 원본이 된다(덮임 `_bCovered` 는 거짓 그대로).
-                            inoutListTexel[index]._albedo = float4{ albedoSum._x / count, albedoSum._y / count, albedoSum._z / count, kEmptyTexelWeight };
-                            inoutListTexel[index]._normal = normalSum.normalizedOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
+                            inoutTexels[index]._albedo = float4{ albedoSum._x / count, albedoSum._y / count, albedoSum._z / count, kEmptyTexelWeight };
+                            inoutTexels[index]._normal = normalSum.normalizedOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
                         }
                     }
                 }
@@ -497,66 +497,66 @@ namespace sw
              * @brief 아틀라스 밉 하나를 아래 밉에서 2 × 2 평균으로 만듭니다. 알베도는 선형에서 덮임 무게로, 노멀(× 0.5 + 0.5 라 평균이 곧 벡터 평균) · 덮임 · 깊이는 그대로 평균한다.
              * @details 2 × 2 는 늘 같은 프레임 안이다(프레임 한 변이 2 의 거듭제곱이고 `kMinMipFrameResolution` 에서 멈춘다).
              */
-            static void downsample( const vector<uint8>& listSource, uint32 sourceSize, bool bAlbedo, vector<uint8>& outListMip )
+            static void downsample( const vector<uint8>& sources, uint32 sourceSize, bool bAlbedo, vector<uint8>& outMips )
             {
                 const uint32 size = sourceSize / 2u;
-                outListMip.assign( static_cast<size_t>( size ) * size * kTexelBytes, 0u );
+                outMips.assign( static_cast<size_t>( size ) * size * kTexelBytes, 0u );
                 for ( uint32 y = 0; y < size; ++y )
                 {
                     for ( uint32 x = 0; x < size; ++x )
                     {
-                        float32 arrSum[kTexelBytes]{};
+                        float32 sums[kTexelBytes]{};
                         float32 weightSum = 0.0f;
                         for ( uint32 corner = 0; corner < 4; ++corner )
                         {
                             const size_t source = ( ( static_cast<size_t>( y ) * 2u + ( corner >> 1u ) ) * sourceSize + static_cast<size_t>( x ) * 2u + ( corner & 1u ) ) * kTexelBytes;
-                            const uint8* pTexel = listSource.data() + source;
+                            const uint8* pTexel = sources.data() + source;
                             if ( bAlbedo )
                             {
                                 const Color   linear = Color::fromBytes( pTexel[0], pTexel[1], pTexel[2], pTexel[3] ).toLinear();
                                 const float32 weight = unorm8::fromRaw( pTexel[3] ).toFloat() + kEmptyTexelWeight;
-                                arrSum[0] += linear._r * weight;
-                                arrSum[1] += linear._g * weight;
-                                arrSum[2] += linear._b * weight;
-                                arrSum[3] += unorm8::fromRaw( pTexel[3] ).toFloat();
+                                sums[0] += linear._r * weight;
+                                sums[1] += linear._g * weight;
+                                sums[2] += linear._b * weight;
+                                sums[3] += unorm8::fromRaw( pTexel[3] ).toFloat();
                                 weightSum += weight;
                             }
                             else
                             {
                                 for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
                                 {
-                                    arrSum[channel] += unorm8::fromRaw( pTexel[channel] ).toFloat();
+                                    sums[channel] += unorm8::fromRaw( pTexel[channel] ).toFloat();
                                 }
                             }
                         }
-                        uint8* pOut = outListMip.data() + ( static_cast<size_t>( y ) * size + x ) * kTexelBytes;
+                        uint8* pOut = outMips.data() + ( static_cast<size_t>( y ) * size + x ) * kTexelBytes;
                         if ( bAlbedo )
                         {
-                            const Color srgb = Color{ arrSum[0] / weightSum, arrSum[1] / weightSum, arrSum[2] / weightSum, 1.0f }.toSRGB();
+                            const Color srgb = Color{ sums[0] / weightSum, sums[1] / weightSum, sums[2] / weightSum, 1.0f }.toSRGB();
                             pOut[0]          = unorm8::fromFloat( srgb._r ).getRaw();
                             pOut[1]          = unorm8::fromFloat( srgb._g ).getRaw();
                             pOut[2]          = unorm8::fromFloat( srgb._b ).getRaw();
-                            pOut[3]          = unorm8::fromFloat( arrSum[3] * kBoxAverage ).getRaw();
+                            pOut[3]          = unorm8::fromFloat( sums[3] * kBoxAverage ).getRaw();
                             continue;
                         }
                         // 노멀은 정규화하지 않는다. 짧아진 길이가 잎 노멀의 갈림이고 impostor.hlsl 이 그 길이로 확산을 줄인다(Toksvig 2004 의 평균 노멀 길이).
                         for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
                         {
-                            pOut[channel] = unorm8::fromFloat( arrSum[channel] * kBoxAverage ).getRaw();
+                            pOut[channel] = unorm8::fromFloat( sums[channel] * kBoxAverage ).getRaw();
                         }
                     }
                 }
             }
 
             /** @brief 밉 사슬(`MeshImpostor::makeAtlasMipChain`)을 이어 붙여 DDS 하나로 씁니다. */
-            [[nodiscard]] static bool writeMipChain( const AbsolutePath& path, const vector<vector<uint8>>& listMip, uint32 size, bool bAlbedo )
+            [[nodiscard]] static bool writeMipChain( const AbsolutePath& path, const vector<vector<uint8>>& mips, uint32 size, bool bAlbedo )
             {
                 vector<uint8> payload;
-                for ( const vector<uint8>& level : listMip )
+                for ( const vector<uint8>& level : mips )
                 {
                     payload.insert( payload.end(), level.begin(), level.end() );
                 }
-                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? DDSFormat::kDXGIFormatR8G8B8A8UnormSRGB : DDSFormat::kDXGIFormatR8G8B8A8Unorm );
+                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( mips.size() ), bAlbedo ? DDSFormat::kDXGIFormatR8G8B8A8UnormSRGB : DDSFormat::kDXGIFormatR8G8B8A8Unorm );
             }
 
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
@@ -590,26 +590,26 @@ namespace sw
 
     Mesh::~Mesh() = default;
 
-    bool Mesh::isSameContentList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listContentID )
+    bool Mesh::isSameContentList( const vector<Mesh*>& meshes, const vector<IdentityToken>& contentIDs )
     {
         // 주소가 아니라 내용 토큰을 본다 — 지워진 자리의 새 메시 · 정점을 바꾼 메시는 토큰이 다르다(토큰은 살아 있는 메시 하나의 것이다).
-        if ( listContentID.size() != listMesh.size() )
+        if ( contentIDs.size() != meshes.size() )
             return false;
-        for ( size_t index = 0; index < listMesh.size(); ++index )
+        for ( size_t index = 0; index < meshes.size(); ++index )
         {
-            const Mesh* pMesh = listMesh[index];
-            if ( pMesh == nullptr || listContentID[index] != pMesh->_contentID )
+            const Mesh* pMesh = meshes[index];
+            if ( pMesh == nullptr || contentIDs[index] != pMesh->_contentID )
                 return false;
         }
         return true;
     }
 
-    void Mesh::collectContentIDs( const vector<Mesh*>& listMesh, vector<IdentityToken>& outListContentID )
+    void Mesh::collectContentIDs( const vector<Mesh*>& meshes, vector<IdentityToken>& outContentIDs )
     {
-        outListContentID.clear();
-        for ( const Mesh* pMesh : listMesh )
+        outContentIDs.clear();
+        for ( const Mesh* pMesh : meshes )
         {
-            outListContentID.push_back( pMesh != nullptr ? pMesh->_contentID : IdentityToken{} );
+            outContentIDs.push_back( pMesh != nullptr ? pMesh->_contentID : IdentityToken{} );
         }
     }
 
@@ -667,8 +667,8 @@ namespace sw
         if ( getCPUAccess() == MeshCPUAccess::Keep )
             return;
         _bHoldsCPUVertices.store( SW_FALSE, std::memory_order_release );
-        _listVertex    = vector<MeshVertex>{}; // 용량까지 놓는다
-        _listLODVertex = vector<MeshVertex>{};
+        _vertexList  = vector<MeshVertex>{}; // 용량까지 놓는다
+        _lodVertices = vector<MeshVertex>{};
     }
 
     bool Mesh::reloadCPUVertices()
@@ -679,39 +679,39 @@ namespace sw
             SW_LOG_ERROR_ID( "Mesh.CPUVerticesUnreadable", "Mesh '%#': the released CPU vertices could not be read again from the file", _sourceAsset.str() );
             return false;
         }
-        vector<MeshVertex> listLODVertex;
-        for ( MeshLODLevel& level : data._listLOD )
+        vector<MeshVertex> lodVertices;
+        for ( MeshLODLevel& level : data._lods )
         {
-            listLODVertex.insert( listLODVertex.end(), std::make_move_iterator( level._listVertex.begin() ), std::make_move_iterator( level._listVertex.end() ) );
+            lodVertices.insert( lodVertices.end(), std::make_move_iterator( level._vertexList.begin() ), std::make_move_iterator( level._vertexList.end() ) );
         }
-        if ( data._listVertex.size() != _vertexCount || listLODVertex.size() != _lodVertexCount )
+        if ( data._vertexList.size() != _vertexCount || lodVertices.size() != _lodVertexCount )
         {
-            SW_LOG_ERROR_ID( "Mesh.CPUVerticesChanged", "Mesh '%#': the file has %# + %# vertices but the loaded mesh has %# + %# - reload the mesh", _sourceAsset.str(), data._listVertex.size(),
-                             listLODVertex.size(), _vertexCount, _lodVertexCount );
+            SW_LOG_ERROR_ID( "Mesh.CPUVerticesChanged", "Mesh '%#': the file has %# + %# vertices but the loaded mesh has %# + %# - reload the mesh", _sourceAsset.str(), data._vertexList.size(),
+                             lodVertices.size(), _vertexCount, _lodVertexCount );
             return false;
         }
-        _listVertex    = std::move( data._listVertex );
-        _listLODVertex = std::move( listLODVertex );
+        _vertexList  = std::move( data._vertexList );
+        _lodVertices = std::move( lodVertices );
         _bHoldsCPUVertices.store( SW_TRUE, std::memory_order_release );
         return true;
     }
 
     const vector<MeshVertex>& MeshCPUView::getVertices() const
     {
-        static const vector<MeshVertex> s_listEmpty;
-        return _pMesh != nullptr ? _pMesh->_listVertex : s_listEmpty;
+        static const vector<MeshVertex> s_emptyList;
+        return _pMesh != nullptr ? _pMesh->_vertexList : s_emptyList;
     }
 
     const vector<MeshVertex>& MeshCPUView::getCurrentVertices() const
     {
         const bool bDynamic = _pMesh != nullptr && _pMesh->_pDynamicVertices != nullptr;
-        return bDynamic ? _pMesh->_pDynamicVertices->_listVertex : getVertices();
+        return bDynamic ? _pMesh->_pDynamicVertices->_vertexList : getVertices();
     }
 
     const vector<MeshVertex>& MeshCPUView::getLODVertices() const
     {
-        static const vector<MeshVertex> s_listEmpty;
-        return _pMesh != nullptr ? _pMesh->_listLODVertex : s_listEmpty;
+        static const vector<MeshVertex> s_emptyList;
+        return _pMesh != nullptr ? _pMesh->_lodVertices : s_emptyList;
     }
 
     shared_ptr<Mesh> Mesh::create( MeshCPUAccess cpuAccess )
@@ -740,11 +740,11 @@ namespace sw
     {
         // 읽기가 인덱스 범위를 이미 봤다. 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
         // 빈 스킨 · 모프도 넘긴다. 그래야 제자리 교체에서 옛 값이 지워진다.
-        const bool bGeometry = setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
-        const bool bSkin     = setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
-        const bool bMorph    = setMorphTargets( std::move( data._listMorphTarget ) );
+        const bool bGeometry = setGeometryWithTangents( std::move( data._vertexList ), std::move( data._indexList ) );
+        const bool bSkin     = setSkin( std::move( data._skinVertices ), std::move( data._skinBinding ) );
+        const bool bMorph    = setMorphTargets( std::move( data._morphTargets ) );
         setImpostor( data._impostor );
-        return bGeometry && bSkin && bMorph && setSections( std::move( data._listSection ) ) && setLODs( std::move( data._listLOD ) );
+        return bGeometry && bSkin && bMorph && setSections( std::move( data._sections ) ) && setLODs( std::move( data._lods ) );
     }
 
     shared_ptr<Mesh> Mesh::acquireRigidSkinSource( const Mesh& source )
@@ -758,66 +758,66 @@ namespace sw
     shared_ptr<Mesh> Mesh::createRigidSkinSource( const Mesh& source )
     {
         shared_ptr<Mesh> rigid = create( MeshCPUAccess::Keep );
-        (void)rigid->setGeometryWithTangents( vector<MeshVertex>( source._listVertex ), vector<uint32>( source._listIndex ) );
+        (void)rigid->setGeometryWithTangents( vector<MeshVertex>( source._vertexList ), vector<uint32>( source._indexList ) );
         // 기본 영향이 본 0 에 가중치 1 이다(`MeshSkinVertex`).
-        (void)rigid->setSkin( vector<MeshSkinVertex>( source._listVertex.size() ), MeshSkinBinding::makeIdentity( 1u ) ); // 정점마다 본 0 이라 맞는다
-        (void)rigid->setMorphTargets( source._listMorphTarget );                                                          // 원본이 이미 검사를 지났다
-        (void)rigid->setSections( source._listSection );                                                                  // 원본이 이미 검사를 지났다
+        (void)rigid->setSkin( vector<MeshSkinVertex>( source._vertexList.size() ), MeshSkinBinding::makeIdentity( 1u ) ); // 정점마다 본 0 이라 맞는다
+        (void)rigid->setMorphTargets( source._morphTargets );                                                             // 원본이 이미 검사를 지났다
+        (void)rigid->setSections( source._sections );                                                                     // 원본이 이미 검사를 지났다
         // 단계도 따라온다 — 원본이 `setLODs` 검사를 지난 단계이고 정점 · 인덱스 수가 같아 그릴 흐름 번호가 그대로다. 스킨만 본 0 가중치 1 로 채운다.
-        if ( source._listLOD.empty() == false )
+        if ( source._lods.empty() == false )
         {
             rigid->_contentID      = IdentityToken::make();
-            rigid->_listLOD        = source._listLOD;
-            rigid->_listLODVertex  = source._listLODVertex;
-            rigid->_listLODIndex   = source._listLODIndex;
+            rigid->_lods           = source._lods;
+            rigid->_lodVertices    = source._lodVertices;
+            rigid->_lodIndices     = source._lodIndices;
             rigid->_lodVertexCount = source._lodVertexCount;
-            rigid->_listLODSkinVertex.resize( source._listLODVertex.size() );
-            for ( MeshLOD& lod : rigid->_listLOD )
+            rigid->_lodSkinVertices.resize( source._lodVertices.size() );
+            for ( MeshLOD& lod : rigid->_lods )
             {
-                lod._listJoint.assign( 1u, uint16{ 0 } ); // 기본 영향은 본 0 하나다(원본 단계의 관절 목록은 원본 스킨의 것)
+                lod._jointList.assign( 1u, uint16{ 0 } ); // 기본 영향은 본 0 하나다(원본 단계의 관절 목록은 원본 스킨의 것)
             }
         }
         return rigid;
     }
 
-    void Mesh::setVertices( const vector<MeshVertex>& listVertex )
+    void Mesh::setVertices( const vector<MeshVertex>& vertexList )
     {
-        vector<MeshVertex> listCopy = listVertex;
-        setVertices( std::move( listCopy ) );
+        vector<MeshVertex> copies = vertexList;
+        setVertices( std::move( copies ) );
     }
 
-    void Mesh::setBuildVertices( const vector<MeshBuildVertex>& listVertex )
+    void Mesh::setBuildVertices( const vector<MeshBuildVertex>& vertexList )
     {
-        vector<MeshVertex> listConvertedVertex;
-        listConvertedVertex.reserve( listVertex.size() );
-        for ( const MeshBuildVertex& source : listVertex )
+        vector<MeshVertex> convertedVertices;
+        convertedVertices.reserve( vertexList.size() );
+        for ( const MeshBuildVertex& source : vertexList )
         {
-            listConvertedVertex.push_back( MeshVertex::make( source._position, source._normal, source._uv, source._color ) );
+            convertedVertices.push_back( MeshVertex::make( source._position, source._normal, source._uv, source._color ) );
         }
-        setVertices( std::move( listConvertedVertex ) );
+        setVertices( std::move( convertedVertices ) );
     }
 
-    void Mesh::setVertices( vector<MeshVertex>&& listVertex )
+    void Mesh::setVertices( vector<MeshVertex>&& vertexList )
     {
-        computeTangents( listVertex );
-        vector<uint32> listIndex = makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
+        computeTangents( vertexList );
+        vector<uint32> indices = makeTriangleListIndices( static_cast<uint32>( vertexList.size() ) );
         // 번호가 모두 정점 안이라 검사가 지지 않는다(마지막 덜 찬 삼각형은 인덱스가 없다).
-        (void)setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
+        (void)setGeometryWithTangents( std::move( vertexList ), std::move( indices ) );
     }
 
-    bool Mesh::setGeometry( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex )
+    bool Mesh::setGeometry( vector<MeshVertex>&& vertexList, vector<uint32>&& indices )
     {
-        computeTangents( listVertex, listIndex );
-        return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
+        computeTangents( vertexList, indices );
+        return setGeometryWithTangents( std::move( vertexList ), std::move( indices ) );
     }
 
-    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex )
+    bool Mesh::setDynamicVertices( vector<MeshVertex>&& vertexList )
     {
         const bool bFirst         = _bDynamic == SW_FALSE;
-        const bool bTriangleList  = listVertex.empty() == false && listVertex.size() % 3 == 0;
-        const bool bCountMismatch = bFirst == false && listVertex.size() != _vertexCount;
-        // 놓을 수 있는 CPU 정점 · 스킨 메시는 동적이 될 수 없다 — 렌더 스레드가 `_listVertex` 를 읽고, 모프 풀의 스킨 표는 처음 정점에 맞춘 것이다.
-        const bool bStaticOnly        = getCPUAccess() != MeshCPUAccess::Keep || _listSkinVertex.empty() == false;
+        const bool bTriangleList  = vertexList.empty() == false && vertexList.size() % 3 == 0;
+        const bool bCountMismatch = bFirst == false && vertexList.size() != _vertexCount;
+        // 놓을 수 있는 CPU 정점 · 스킨 메시는 동적이 될 수 없다 — 렌더 스레드가 `_vertexList` 를 읽고, 모프 풀의 스킨 표는 처음 정점에 맞춘 것이다.
+        const bool bStaticOnly        = getCPUAccess() != MeshCPUAccess::Keep || _skinVertices.empty() == false;
         const bool bCannotTurnDynamic = bFirst && bStaticOnly;
         const bool bRefused           = bTriangleList == false || bCountMismatch || bCannotTurnDynamic;
         if ( bRefused )
@@ -825,20 +825,20 @@ namespace sw
         shared_ptr<MeshDynamicVertices> pVertices = sw::make_shared<MeshDynamicVertices>();
         if ( bFirst )
         {
-            // `_listVertex` · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
-            setVertices( std::move( listVertex ) );
+            // `_vertexList` · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
+            setVertices( std::move( vertexList ) );
             _bDynamic              = SW_TRUE;
-            pVertices->_listVertex = _listVertex;
+            pVertices->_vertexList = _vertexList;
         }
         else
         {
-            computeTangents( listVertex );
-            pVertices->_listVertex = std::move( listVertex );
-            const AABB bounds      = computeLocalBounds( pVertices->_listVertex );
+            computeTangents( vertexList );
+            pVertices->_vertexList = std::move( vertexList );
+            const AABB bounds      = computeLocalBounds( pVertices->_vertexList );
             _localBoundsMin        = bounds._min;
             _localBoundsMax        = bounds._max;
             _localBoundsCenter     = bounds.getCenter();
-            _boundingRadius        = computeBoundingRadius( pVertices->_listVertex, _localBoundsCenter );
+            _boundingRadius        = computeBoundingRadius( pVertices->_vertexList, _localBoundsCenter );
         }
         pVertices->_boundsMin      = _localBoundsMin;
         pVertices->_boundsMax      = _localBoundsMax;
@@ -848,7 +848,7 @@ namespace sw
         return true;
     }
 
-    bool Mesh::setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex )
+    bool Mesh::setGeometryWithTangents( vector<MeshVertex>&& vertexList, vector<uint32>&& indices )
     {
         if ( rejectDynamicChange( "geometry" ) ) // 동적 메시의 기하는 `setDynamicVertices` 로만 바꾼다
             return false;
@@ -856,31 +856,31 @@ namespace sw
         // 낮은 단계는 옛 LOD 0 에서 만든 것이다 — 정점이 바뀌면 맞지 않으므로 뗀다(읽기는 정점 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
         _contentID               = IdentityToken::make();
-        const uint32 vertexCount = static_cast<uint32>( listVertex.size() );
-        const bool   bValid      = MeshInternal::isTriangleList( listIndex, vertexCount );
+        const uint32 vertexCount = static_cast<uint32>( vertexList.size() );
+        const bool   bValid      = MeshInternal::isTriangleList( indices, vertexCount );
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "Mesh.MeshIndicesOutOfRange", "Mesh indices (%#) are not whole triangles or name a vertex past %# - the mesh is empty", listIndex.size(), vertexCount );
-            listVertex.clear();
-            listIndex.clear();
+            SW_LOG_ERROR_ID( "Mesh.MeshIndicesOutOfRange", "Mesh indices (%#) are not whole triangles or name a vertex past %# - the mesh is empty", indices.size(), vertexCount );
+            vertexList.clear();
+            indices.clear();
         }
         // 스킨 · 모프는 정점 번호로, 구간은 인덱스 범위로 옛 기하를 가리킨다. 수가 바뀌면(실패로 비운 메시 포함) 범위 밖을 읽으므로 뗀다.
         // 수가 같으면 정점 값만 고친 갱신이라 둔다(번호 · 범위가 그대로 안이다).
-        if ( listVertex.size() != _vertexCount )
+        if ( vertexList.size() != _vertexCount )
         {
-            _listSkinVertex.clear();
+            _skinVertices.clear();
             _skinBinding = MeshSkinBinding{};
-            _listMorphTarget.clear();
+            _morphTargets.clear();
         }
-        if ( listIndex.size() != _listIndex.size() )
-            _listSection.clear();
-        _listVertex  = std::move( listVertex );
-        _listIndex   = std::move( listIndex );
-        _vertexCount = static_cast<uint32>( _listVertex.size() );
+        if ( indices.size() != _indexList.size() )
+            _sections.clear();
+        _vertexList  = std::move( vertexList );
+        _indexList   = std::move( indices );
+        _vertexCount = static_cast<uint32>( _vertexList.size() );
         if ( bValid )
             _bHoldsCPUVertices.store( SW_TRUE, std::memory_order_release ); // 새 내용이다 — 올린 뒤 다시 놓는다
         refreshBoundingRadius();
-        const MeshInternal::TriangleAreaSum areaSum = MeshInternal::TriangleAreaSum::compute( _listVertex, _listIndex );
+        const MeshInternal::TriangleAreaSum areaSum = MeshInternal::TriangleAreaSum::compute( _vertexList, _indexList );
         _uvDensity                                  = areaSum.toUVDensity();
         _meanEdgeLength                             = areaSum.toMeanEdgeLength();
         return bValid;
@@ -888,67 +888,67 @@ namespace sw
 
     vector<uint32> Mesh::makeTriangleListIndices( uint32 vertexCount )
     {
-        vector<uint32> listIndex( vertexCount - vertexCount % 3 );
-        for ( uint32 index = 0; index < listIndex.size(); ++index )
+        vector<uint32> indices( vertexCount - vertexCount % 3 );
+        for ( uint32 index = 0; index < indices.size(); ++index )
         {
-            listIndex[index] = index;
+            indices[index] = index;
         }
-        return listIndex;
+        return indices;
     }
 
-    void Mesh::weldTriangleList( const vector<MeshVertex>& listTriangleVertex, vector<MeshVertex>& outListVertex, vector<uint32>& outListIndex )
+    void Mesh::weldTriangleList( const vector<MeshVertex>& triangleVertices, vector<MeshVertex>& outVertices, vector<uint32>& outIndices )
     {
-        const uint32 cornerCount = static_cast<uint32>( listTriangleVertex.size() - listTriangleVertex.size() % 3 );
-        outListVertex.clear();
-        outListIndex.clear();
+        const uint32 cornerCount = static_cast<uint32>( triangleVertices.size() - triangleVertices.size() % 3 );
+        outVertices.clear();
+        outIndices.clear();
         // 정점 전체 바이트로 세워 같은 정점을 이웃하게 하고, 무리마다 가장 앞 모서리를 대표로 삼는다(정렬은 같은 키 안에서 번호 순 — 결정적이다).
-        vector<uint32> listOrder( cornerCount );
+        vector<uint32> orders( cornerCount );
         for ( uint32 corner = 0; corner < cornerCount; ++corner )
         {
-            listOrder[corner] = corner;
+            orders[corner] = corner;
         }
-        VectorUtil::sort( listOrder, [&listTriangleVertex]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort( orders, [&triangleVertices]( uint32 lhs, uint32 rhs )
         {
-            const int32 order = Memory::compare( &listTriangleVertex[lhs], &listTriangleVertex[rhs], sizeof( MeshVertex ) );
+            const int32 order = Memory::compare( &triangleVertices[lhs], &triangleVertices[rhs], sizeof( MeshVertex ) );
             return order != 0 ? order < 0 : lhs < rhs;
         } );
-        vector<uint32> listRepresentative( cornerCount );
+        vector<uint32> representatives( cornerCount );
         for ( uint32 orderIndex = 0; orderIndex < cornerCount; ++orderIndex )
         {
-            const bool bSameAsPrevious                = orderIndex > 0 && Memory::compare( &listTriangleVertex[listOrder[orderIndex]], &listTriangleVertex[listOrder[orderIndex - 1]], sizeof( MeshVertex ) ) == 0;
-            listRepresentative[listOrder[orderIndex]] = bSameAsPrevious ? listRepresentative[listOrder[orderIndex - 1]] : listOrder[orderIndex];
+            const bool bSameAsPrevious          = orderIndex > 0 && Memory::compare( &triangleVertices[orders[orderIndex]], &triangleVertices[orders[orderIndex - 1]], sizeof( MeshVertex ) ) == 0;
+            representatives[orders[orderIndex]] = bSameAsPrevious ? representatives[orders[orderIndex - 1]] : orders[orderIndex];
         }
         // 대표 모서리를 처음 쓰인 순서로 번호 매긴다.
-        vector<uint32> listOutput( cornerCount, constant::invalid_index::kUint32 );
-        outListIndex.reserve( cornerCount );
+        vector<uint32> outputs( cornerCount, constant::invalid_index::kUint32 );
+        outIndices.reserve( cornerCount );
         for ( uint32 corner = 0; corner < cornerCount; ++corner )
         {
-            const uint32 representative = listRepresentative[corner];
-            if ( listOutput[representative] == constant::invalid_index::kUint32 )
+            const uint32 representative = representatives[corner];
+            if ( outputs[representative] == constant::invalid_index::kUint32 )
             {
-                listOutput[representative] = static_cast<uint32>( outListVertex.size() );
-                outListVertex.push_back( listTriangleVertex[representative] );
+                outputs[representative] = static_cast<uint32>( outVertices.size() );
+                outVertices.push_back( triangleVertices[representative] );
             }
-            outListIndex.push_back( listOutput[representative] );
+            outIndices.push_back( outputs[representative] );
         }
     }
 
-    void Mesh::setTriangleListWelded( vector<MeshVertex> listTriangleVertex )
+    void Mesh::setTriangleListWelded( vector<MeshVertex> triangleVertices )
     {
-        computeTangents( listTriangleVertex );
-        vector<MeshVertex> listVertex;
-        vector<uint32>     listIndex;
-        weldTriangleList( listTriangleVertex, listVertex, listIndex );
-        (void)setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ); // 번호는 방금 만든 고유 정점 안이다
+        computeTangents( triangleVertices );
+        vector<MeshVertex> vertexList;
+        vector<uint32>     indices;
+        weldTriangleList( triangleVertices, vertexList, indices );
+        (void)setGeometryWithTangents( std::move( vertexList ), std::move( indices ) ); // 번호는 방금 만든 고유 정점 안이다
     }
 
     void Mesh::clearLODs()
     {
-        _listLOD.clear();
+        _lods.clear();
         _lodVertexCount = 0;
-        _listLODVertex.clear();
-        _listLODIndex.clear();
-        _listLODSkinVertex.clear();
+        _lodVertices.clear();
+        _lodIndices.clear();
+        _lodSkinVertices.clear();
     }
 
     bool Mesh::rejectDynamicChange( const utf8* pWhat ) const
@@ -959,14 +959,14 @@ namespace sw
         return true;
     }
 
-    bool Mesh::setLODs( vector<MeshLODLevel> listLevel )
+    bool Mesh::setLODs( vector<MeshLODLevel> levels )
     {
         if ( rejectDynamicChange( "LODs" ) )
             return false;
         _renderData->releaseBuffers();
         clearLODs();
         _contentID = IdentityToken::make();
-        if ( listLevel.empty() )
+        if ( levels.empty() )
             return true;
         if ( _bHoldsCPUVertices.load( std::memory_order_acquire ) == SW_FALSE )
         {
@@ -982,28 +982,28 @@ namespace sw
         float32    previousError = 0.0f;
         uint32     firstVertex   = getVertexCount();
         uint32     firstIndex    = getIndexCount();
-        for ( size_t levelIndex = 0; levelIndex < listLevel.size(); ++levelIndex )
+        for ( size_t levelIndex = 0; levelIndex < levels.size(); ++levelIndex )
         {
-            MeshLODLevel& level       = listLevel[levelIndex];
-            const uint32  vertexCount = static_cast<uint32>( level._listVertex.size() );
-            const uint32  indexCount  = static_cast<uint32>( level._listIndex.size() );
-            const bool    bTriangles  = vertexCount > 0 && indexCount > 0 && MeshInternal::isTriangleList( level._listIndex, vertexCount );
+            MeshLODLevel& level       = levels[levelIndex];
+            const uint32  vertexCount = static_cast<uint32>( level._vertexList.size() );
+            const uint32  indexCount  = static_cast<uint32>( level._indexList.size() );
+            const bool    bTriangles  = vertexCount > 0 && indexCount > 0 && MeshInternal::isTriangleList( level._indexList, vertexCount );
             // 거친 단계일수록 오차가 작아지지 않아야 `selectLOD` 가 첫 초과에서 멈출 수 있다(임포트가 앞 단계 오차와의 최대를 적는다).
             const bool bThreshold = MathUtil::isFinite( level._error ) && previousError <= level._error;
             // 스킨드 메시의 단계는 정점마다 스킨이 있고 뼈 번호가 스켈레톤 안이어야 하며, 스킨 없는 메시의 단계는 스킨이 없어야 한다.
-            const bool bSkinMatches = ( bSkinned ? level._listSkinVertex.size() == level._listVertex.size() : level._listSkinVertex.empty() ) &&
-                                      MeshInternal::areBoneIndicesInRange( level._listSkinVertex, getSkinBoneCount() );
+            const bool bSkinMatches = ( bSkinned ? level._skinVertices.size() == level._vertexList.size() : level._skinVertices.empty() ) &&
+                                      MeshInternal::areBoneIndicesInRange( level._skinVertices, getSkinBoneCount() );
             // 구간 있는 메시의 단계는 구간마다 범위가 하나씩(LOD 0 구간 순서) 이 단계 인덱스 안의 온전한 삼각형이다.
-            bool bSectionsMatch = level._listSectionRange.size() == _listSection.size();
-            for ( size_t sectionIndex = 0; bSectionsMatch && sectionIndex < level._listSectionRange.size(); ++sectionIndex )
+            bool bSectionsMatch = level._sectionRanges.size() == _sections.size();
+            for ( size_t sectionIndex = 0; bSectionsMatch && sectionIndex < level._sectionRanges.size(); ++sectionIndex )
             {
-                const MeshLODSectionRange& range = level._listSectionRange[sectionIndex];
+                const MeshLODSectionRange& range = level._sectionRanges[sectionIndex];
                 bSectionsMatch                   = MeshInternal::isTriangleRange( range._firstIndex, range._indexCount, indexCount );
             }
             if ( bSectionsMatch == false )
             {
                 SW_LOG_ERROR_ID( "Mesh.MeshLODSectionRanges", "Mesh LOD %# has %# section ranges for %# sections, or a range that is not whole in-range triangles - the mesh keeps LOD 0 only",
-                                 levelIndex + 1, static_cast<uint32>( level._listSectionRange.size() ), static_cast<uint32>( _listSection.size() ) );
+                                 levelIndex + 1, static_cast<uint32>( level._sectionRanges.size() ), static_cast<uint32>( _sections.size() ) );
                 clearLODs();
                 return false;
             }
@@ -1016,24 +1016,24 @@ namespace sw
                 clearLODs();
                 return false;
             }
-            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedBones( level._listSkinVertex, getSkinBoneCount() ) };
-            for ( const MeshLODSectionRange& range : level._listSectionRange )
+            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedBones( level._skinVertices, getSkinBoneCount() ) };
+            for ( const MeshLODSectionRange& range : level._sectionRanges )
             {
-                lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
+                lod._sectionRanges.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
             }
-            _listLOD.push_back( std::move( lod ) );
-            _listLODVertex.insert( _listLODVertex.end(), std::make_move_iterator( level._listVertex.begin() ), std::make_move_iterator( level._listVertex.end() ) ); // 매개변수는 값 인자라 옮겨도 된다
+            _lods.push_back( std::move( lod ) );
+            _lodVertices.insert( _lodVertices.end(), std::make_move_iterator( level._vertexList.begin() ), std::make_move_iterator( level._vertexList.end() ) ); // 매개변수는 값 인자라 옮겨도 된다
             // 단계의 번호는 그 단계 정점 안이다 — 정점 흐름 번호로 옮겨 싣는다(드로우의 baseVertex 가 0 이다).
-            for ( const uint32 index : level._listIndex )
+            for ( const uint32 index : level._indexList )
             {
-                _listLODIndex.push_back( firstVertex + index );
+                _lodIndices.push_back( firstVertex + index );
             }
-            _listLODSkinVertex.insert( _listLODSkinVertex.end(), std::make_move_iterator( level._listSkinVertex.begin() ), std::make_move_iterator( level._listSkinVertex.end() ) );
+            _lodSkinVertices.insert( _lodSkinVertices.end(), std::make_move_iterator( level._skinVertices.begin() ), std::make_move_iterator( level._skinVertices.end() ) );
             firstVertex += vertexCount;
             firstIndex += indexCount;
             previousError = level._error;
         }
-        _lodVertexCount = static_cast<uint32>( _listLODVertex.size() );
+        _lodVertexCount = static_cast<uint32>( _lodVertices.size() );
         return true;
     }
 
@@ -1050,43 +1050,43 @@ namespace sw
         _impostor = bEmpty ? MeshImpostor{} : impostor;
     }
 
-    void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex )
+    void Mesh::computeTangents( vector<MeshVertex>& inoutVertices )
     {
-        computeTangents( inoutListVertex, makeTriangleListIndices( static_cast<uint32>( inoutListVertex.size() ) ) );
+        computeTangents( inoutVertices, makeTriangleListIndices( static_cast<uint32>( inoutVertices.size() ) ) );
     }
 
     namespace
     {
-        /** @brief `Mesh::computeTangents` 의 몸통입니다. @p listOrder 는 `MeshInternal::makeWeldOrder` 가 같은 정점들로 세운 순서입니다(탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다). */
-        void computeTangentsOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, const vector<MeshInternal::WeldItem>& listOrder )
+        /** @brief `Mesh::computeTangents` 의 몸통입니다. @p orders 는 `MeshInternal::makeWeldOrder` 가 같은 정점들로 세운 순서입니다(탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다). */
+        void computeTangentsOrdered( vector<MeshVertex>& inoutVertices, const vector<uint32>& indices, const vector<MeshInternal::WeldItem>& orders )
         {
             // 1) 의 면 계산은 키를 바꾸지 않으므로 2) · 3) 이 같은 정렬 순서를 쓴다.
-            const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
-            const uint32   indexCount  = static_cast<uint32>( listIndex.size() );
-            vector<float3> listTangent( vertexCount, float3{} );
-            vector<float3> listBitangent( vertexCount, float3{} );
+            const uint32   vertexCount = static_cast<uint32>( inoutVertices.size() );
+            const uint32   indexCount  = static_cast<uint32>( indices.size() );
+            vector<float3> tangents( vertexCount, float3{} );
+            vector<float3> bitangents( vertexCount, float3{} );
 
             // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
             for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
             {
-                const uint32 arrCorner[3]      = { listIndex[triangleStart], listIndex[triangleStart + 1], listIndex[triangleStart + 2] };
-                const bool   bCornerOutOfRange = arrCorner[0] >= vertexCount || arrCorner[1] >= vertexCount || arrCorner[2] >= vertexCount;
+                const uint32 corners[3]        = { indices[triangleStart], indices[triangleStart + 1], indices[triangleStart + 2] };
+                const bool   bCornerOutOfRange = corners[0] >= vertexCount || corners[1] >= vertexCount || corners[2] >= vertexCount;
                 if ( bCornerOutOfRange )
                     continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
-                float3 arrPosition[3];
-                float2 arrUV[3];
+                float3 positions[3];
+                float2 uvs[3];
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
-                    arrPosition[corner]      = vertex.getPosition();
-                    arrUV[corner]            = vertex.getUV();
+                    const MeshVertex& vertex = inoutVertices[corners[corner]];
+                    positions[corner]        = vertex.getPosition();
+                    uvs[corner]              = vertex.getUV();
                 }
-                const float3  edge1       = arrPosition[1] - arrPosition[0];
-                const float3  edge2       = arrPosition[2] - arrPosition[0];
-                const float32 du1         = arrUV[1]._x - arrUV[0]._x;
-                const float32 dv1         = arrUV[1]._y - arrUV[0]._y;
-                const float32 du2         = arrUV[2]._x - arrUV[0]._x;
-                const float32 dv2         = arrUV[2]._y - arrUV[0]._y;
+                const float3  edge1       = positions[1] - positions[0];
+                const float3  edge2       = positions[2] - positions[0];
+                const float32 du1         = uvs[1]._x - uvs[0]._x;
+                const float32 dv1         = uvs[1]._y - uvs[0]._y;
+                const float32 du2         = uvs[2]._x - uvs[0]._x;
+                const float32 dv2         = uvs[2]._y - uvs[0]._y;
                 const float32 determinant = du1 * dv2 - du2 * dv1;
                 if ( determinant == 0.0f )
                     continue; // UV 가 퇴화한 면은 방향을 주지 않는다
@@ -1101,41 +1101,41 @@ namespace sw
                 const float3 unitBitangent = faceBitangent / faceBitangent.getLength();
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    const float3  toNext     = arrPosition[( corner + 1 ) % 3] - arrPosition[corner];
-                    const float3  toPrevious = arrPosition[( corner + 2 ) % 3] - arrPosition[corner];
+                    const float3  toNext     = positions[( corner + 1 ) % 3] - positions[corner];
+                    const float3  toPrevious = positions[( corner + 2 ) % 3] - positions[corner];
                     const float32 angle      = MeshInternal::computeCornerAngle( toNext, toPrevious );
-                    listTangent[arrCorner[corner]] += unitTangent * angle;
-                    listBitangent[arrCorner[corner]] += unitBitangent * angle;
+                    tangents[corners[corner]] += unitTangent * angle;
+                    bitangents[corners[corner]] += unitBitangent * angle;
                 }
             }
 
             // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
             // 손잡이는 묶음 합 · 적기가 함께 읽으므로 정점마다 한 번 구해 둔다(정렬 순서 칸).
-            vector<uint8> listSide( vertexCount );
+            vector<uint8> sides( vertexCount );
             uint32        groupStart = 0;
             while ( groupStart < vertexCount )
             {
                 uint32 groupEnd = groupStart + 1;
-                while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd] ) )
+                while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( orders[groupStart], orders[groupEnd] ) )
                 {
                     ++groupEnd;
                 }
                 // 거울 UV 이음매에서는 같은 키에 손잡이(바이탄젠트 부호)가 다른 면이 만난다 — 부호마다 따로 더한다(MikkTSpace 도 손잡이가 다르면 묶지 않는다).
-                float3 arrGroupTangent[2]{};
-                float3 arrGroupBitangent[2]{};
+                float3 groupTangents[2]{};
+                float3 groupBitangents[2]{};
                 for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
                 {
-                    const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
-                    const uint32 side        = MeshInternal::computeHandednessSide( inoutListVertex[vertexIndex], listTangent[vertexIndex], listBitangent[vertexIndex] );
-                    listSide[orderIndex]     = static_cast<uint8>( side );
-                    arrGroupTangent[side] += listTangent[vertexIndex];
-                    arrGroupBitangent[side] += listBitangent[vertexIndex];
+                    const uint32 vertexIndex = orders[orderIndex]._vertexIndex;
+                    const uint32 side        = MeshInternal::computeHandednessSide( inoutVertices[vertexIndex], tangents[vertexIndex], bitangents[vertexIndex] );
+                    sides[orderIndex]        = static_cast<uint8>( side );
+                    groupTangents[side] += tangents[vertexIndex];
+                    groupBitangents[side] += bitangents[vertexIndex];
                 }
                 for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
                 {
-                    const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
-                    const uint32 side        = listSide[orderIndex];
-                    MeshInternal::storeTangent( inoutListVertex[vertexIndex], arrGroupTangent[side], arrGroupBitangent[side] );
+                    const uint32 vertexIndex = orders[orderIndex]._vertexIndex;
+                    const uint32 side        = sides[orderIndex];
+                    MeshInternal::storeTangent( inoutVertices[vertexIndex], groupTangents[side], groupBitangents[side] );
                 }
                 groupStart = groupEnd;
             }
@@ -1145,116 +1145,116 @@ namespace sw
             while ( groupStart < vertexCount )
             {
                 uint32 groupEnd = groupStart + 1;
-                while ( groupEnd < vertexCount && MeshInternal::isSamePosition( listOrder[groupStart], listOrder[groupEnd] ) )
+                while ( groupEnd < vertexCount && MeshInternal::isSamePosition( orders[groupStart], orders[groupEnd] ) )
                 {
                     ++groupEnd;
                 }
-                const bool bSeam = MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd - 1] ) == false;
+                const bool bSeam = MeshInternal::isSameWeldKey( orders[groupStart], orders[groupEnd - 1] ) == false;
                 for ( uint32 orderIndex = groupStart; bSeam && orderIndex < groupEnd; ++orderIndex )
                 {
-                    float32& tangentW = inoutListVertex[listOrder[orderIndex]._vertexIndex]._arrTangent[3];
+                    float32& tangentW = inoutVertices[orders[orderIndex]._vertexIndex]._tangents[3];
                     tangentW          = MeshVertex::makeSeamTangentW( tangentW, MeshVertex::kSeamEdgeMaskAll ); // 변은 가르지 않았다 — 임포트 · 내장 도형은 `refineSeamEdges` 가 가른다
                 }
                 groupStart = groupEnd;
             }
         }
 
-        /** @brief `Mesh::refineSeamEdges` 의 몸통입니다. @p listOrder 는 `computeTangentsOrdered` 와 같은 순서입니다. */
-        void refineSeamEdgesOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, const vector<MeshInternal::WeldItem>& listOrder )
+        /** @brief `Mesh::refineSeamEdges` 의 몸통입니다. @p orders 는 `computeTangentsOrdered` 와 같은 순서입니다. */
+        void refineSeamEdgesOrdered( vector<MeshVertex>& inoutVertices, const vector<uint32>& indices, const vector<MeshInternal::WeldItem>& orders )
         {
             // 1) 묶음(위치 · 노멀 · UV 가 같은 정점들)과 위치에 정렬 순서로 번호를 매긴다.
-            const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
-            vector<uint32> listWeld( vertexCount );
-            vector<uint32> listWeldPosition;
-            vector<uint8>  listSeamPosition;
+            const uint32   vertexCount = static_cast<uint32>( inoutVertices.size() );
+            vector<uint32> welds( vertexCount );
+            vector<uint32> weldPositions;
+            vector<uint8>  seamPositions;
             for ( uint32 orderIndex = 0; orderIndex < vertexCount; ++orderIndex )
             {
-                const uint32 vertexIndex  = listOrder[orderIndex]._vertexIndex;
-                const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
-                const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
+                const uint32 vertexIndex  = orders[orderIndex]._vertexIndex;
+                const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( orders[orderIndex - 1], orders[orderIndex] ) == false;
+                const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( orders[orderIndex - 1], orders[orderIndex] ) == false;
                 if ( bNewPosition )
-                    listSeamPosition.push_back( uint8{ 0 } );
+                    seamPositions.push_back( uint8{ 0 } );
                 else if ( bNewWeld )
-                    listSeamPosition.back() = 1; // 한 위치에 묶음이 둘 이상
+                    seamPositions.back() = 1; // 한 위치에 묶음이 둘 이상
                 if ( bNewWeld )
-                    listWeldPosition.push_back( static_cast<uint32>( listSeamPosition.size() - 1 ) );
-                listWeld[vertexIndex] = static_cast<uint32>( listWeldPosition.size() - 1 );
+                    weldPositions.push_back( static_cast<uint32>( seamPositions.size() - 1 ) );
+                welds[vertexIndex] = static_cast<uint32>( weldPositions.size() - 1 );
             }
 
             // 2) 변을 위치 쌍으로 모은다 — 한 위치 쌍에 묶음 쌍이 둘 이상이면 양쪽 UV · 노멀이 다른 이음매 변이다(끝점 하나만 갈린 다트의 끝 포함).
-            vector<MeshInternal::WeldEdge> listEdge;
-            listEdge.reserve( listIndex.size() );
-            for ( size_t triangleStart = 0; triangleStart + 2 < listIndex.size(); triangleStart += 3 )
+            vector<MeshInternal::WeldEdge> edges;
+            edges.reserve( indices.size() );
+            for ( size_t triangleStart = 0; triangleStart + 2 < indices.size(); triangleStart += 3 )
             {
                 for ( size_t corner = 0; corner < 3; ++corner )
                 {
-                    const uint32 from = listIndex[triangleStart + corner];
-                    const uint32 to   = listIndex[triangleStart + ( corner + 1 ) % 3];
+                    const uint32 from = indices[triangleStart + corner];
+                    const uint32 to   = indices[triangleStart + ( corner + 1 ) % 3];
                     if ( from >= vertexCount || to >= vertexCount )
                         continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
-                    const uint32 fromPosition = listWeldPosition[listWeld[from]];
-                    const uint32 toPosition   = listWeldPosition[listWeld[to]];
+                    const uint32 fromPosition = weldPositions[welds[from]];
+                    const uint32 toPosition   = weldPositions[welds[to]];
                     if ( fromPosition < toPosition )
-                        listEdge.push_back( MeshInternal::WeldEdge{ fromPosition, toPosition, listWeld[from], listWeld[to] } );
+                        edges.push_back( MeshInternal::WeldEdge{ fromPosition, toPosition, welds[from], welds[to] } );
                     else if ( toPosition < fromPosition )
-                        listEdge.push_back( MeshInternal::WeldEdge{ toPosition, fromPosition, listWeld[to], listWeld[from] } );
+                        edges.push_back( MeshInternal::WeldEdge{ toPosition, fromPosition, welds[to], welds[from] } );
                 }
             }
-            VectorUtil::sort( listEdge, &MeshInternal::isWeldEdgeLess );
-            vector<MeshInternal::WeldEdge> listSeamEdge;
-            vector<MeshInternal::WeldLink> listLink; // 이음매가 아닌 변이 잇는 묶음 쌍(양쪽 방향)
+            VectorUtil::sort( edges, &MeshInternal::isWeldEdgeLess );
+            vector<MeshInternal::WeldEdge> seamEdges;
+            vector<MeshInternal::WeldLink> links; // 이음매가 아닌 변이 잇는 묶음 쌍(양쪽 방향)
             size_t                         groupStart = 0;
-            while ( groupStart < listEdge.size() )
+            while ( groupStart < edges.size() )
             {
-                const size_t firstSeam = listSeamEdge.size();
+                const size_t firstSeam = seamEdges.size();
                 size_t       groupEnd  = groupStart;
-                for ( ; groupEnd < listEdge.size() && listEdge[groupEnd]._positionLow == listEdge[groupStart]._positionLow && listEdge[groupEnd]._positionHigh == listEdge[groupStart]._positionHigh; ++groupEnd )
+                for ( ; groupEnd < edges.size() && edges[groupEnd]._positionLow == edges[groupStart]._positionLow && edges[groupEnd]._positionHigh == edges[groupStart]._positionHigh; ++groupEnd )
                 {
-                    const bool bRepeated = groupEnd > groupStart && MeshInternal::isWeldEdgeLess( listEdge[groupEnd - 1], listEdge[groupEnd] ) == false;
+                    const bool bRepeated = groupEnd > groupStart && MeshInternal::isWeldEdgeLess( edges[groupEnd - 1], edges[groupEnd] ) == false;
                     if ( bRepeated == false )
-                        listSeamEdge.push_back( listEdge[groupEnd] );
+                        seamEdges.push_back( edges[groupEnd] );
                 }
-                if ( listSeamEdge.size() - firstSeam == 1 )
+                if ( seamEdges.size() - firstSeam == 1 )
                 {
-                    const MeshInternal::WeldEdge edge = listSeamEdge.back(); // 묶음 쌍이 하나 — 이음매가 아니다
-                    listSeamEdge.pop_back();
-                    listLink.push_back( MeshInternal::WeldLink{ edge._weldLow, edge._weldHigh } );
-                    listLink.push_back( MeshInternal::WeldLink{ edge._weldHigh, edge._weldLow } );
+                    const MeshInternal::WeldEdge edge = seamEdges.back(); // 묶음 쌍이 하나 — 이음매가 아니다
+                    seamEdges.pop_back();
+                    links.push_back( MeshInternal::WeldLink{ edge._weldLow, edge._weldHigh } );
+                    links.push_back( MeshInternal::WeldLink{ edge._weldHigh, edge._weldLow } );
                 }
                 else
                 {
-                    listSeamPosition[listEdge[groupStart]._positionLow]  = 1;
-                    listSeamPosition[listEdge[groupStart]._positionHigh] = 1;
+                    seamPositions[edges[groupStart]._positionLow]  = 1;
+                    seamPositions[edges[groupStart]._positionHigh] = 1;
                 }
                 groupStart = groupEnd;
             }
-            VectorUtil::sort( listLink, &MeshInternal::isWeldLinkLess );
-            vector<uint32> listLinkStart( listWeldPosition.size() + 1, 0u );
-            for ( const MeshInternal::WeldLink& link : listLink )
+            VectorUtil::sort( links, &MeshInternal::isWeldLinkLess );
+            vector<uint32> linkStarts( weldPositions.size() + 1, 0u );
+            for ( const MeshInternal::WeldLink& link : links )
             {
-                ++listLinkStart[link._from + 1];
+                ++linkStarts[link._from + 1];
             }
-            for ( size_t weld = 1; weld < listLinkStart.size(); ++weld )
+            for ( size_t weld = 1; weld < linkStarts.size(); ++weld )
             {
-                listLinkStart[weld] += listLinkStart[weld - 1];
+                linkStarts[weld] += linkStarts[weld - 1];
             }
 
             // 3) 이음매 변마다 두 끝이 나눠 갖는 비트를 고른다 — 이음매가 아닌 변으로 이어진 묶음이 가진 비트는 피한다(그 변이 이음매로 읽히지 않게). 비트가 모자라면 겹친다: 그 안쪽 변도
             //    한 칸 눌릴 뿐 틈은 없다.
-            vector<uint32> listMask( listWeldPosition.size(), 0u );
+            vector<uint32> masks( weldPositions.size(), 0u );
             const auto     collectLinkedMask = [&]( uint32 weld )
             {
                 uint32 linkedMask = 0;
-                for ( uint32 linkIndex = listLinkStart[weld]; linkIndex < listLinkStart[weld + 1]; ++linkIndex )
+                for ( uint32 linkIndex = linkStarts[weld]; linkIndex < linkStarts[weld + 1]; ++linkIndex )
                 {
-                    linkedMask |= listMask[listLink[linkIndex]._to];
+                    linkedMask |= masks[links[linkIndex]._to];
                 }
                 return linkedMask;
             };
-            for ( const MeshInternal::WeldEdge& edge : listSeamEdge )
+            for ( const MeshInternal::WeldEdge& edge : seamEdges )
             {
-                uint32& lowMask  = listMask[edge._weldLow];
-                uint32& highMask = listMask[edge._weldHigh];
+                uint32& lowMask  = masks[edge._weldLow];
+                uint32& highMask = masks[edge._weldHigh];
                 if ( ( lowMask & highMask ) != 0u )
                     continue;
                 const uint32 allowedMask = MeshVertex::kSeamEdgeMaskAll & ~( collectLinkedMask( edge._weldLow ) | collectLinkedMask( edge._weldHigh ) );
@@ -1269,38 +1269,38 @@ namespace sw
             // 4) 이음매 위치의 정점 모두에 자기 묶음의 비트를 적는다.
             for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
             {
-                float32&     tangentW = inoutListVertex[vertexIndex]._arrTangent[3];
-                const uint32 weld     = listWeld[vertexIndex];
-                if ( listSeamPosition[listWeldPosition[weld]] != 0 )
-                    tangentW = MeshVertex::makeSeamTangentW( tangentW, listMask[weld] );
+                float32&     tangentW = inoutVertices[vertexIndex]._tangents[3];
+                const uint32 weld     = welds[vertexIndex];
+                if ( seamPositions[weldPositions[weld]] != 0 )
+                    tangentW = MeshVertex::makeSeamTangentW( tangentW, masks[weld] );
                 else
                     tangentW = tangentW < 0.0f ? -1.0f : 1.0f;
             }
         }
     } // namespace
 
-    void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
+    void Mesh::computeTangents( vector<MeshVertex>& inoutVertices, const vector<uint32>& indices )
     {
-        computeTangentsOrdered( inoutListVertex, listIndex, MeshInternal::makeWeldOrder( inoutListVertex ) );
+        computeTangentsOrdered( inoutVertices, indices, MeshInternal::makeWeldOrder( inoutVertices ) );
     }
 
-    void Mesh::refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
+    void Mesh::refineSeamEdges( vector<MeshVertex>& inoutVertices, const vector<uint32>& indices )
     {
-        refineSeamEdgesOrdered( inoutListVertex, listIndex, MeshInternal::makeWeldOrder( inoutListVertex ) );
+        refineSeamEdgesOrdered( inoutVertices, indices, MeshInternal::makeWeldOrder( inoutVertices ) );
     }
 
-    void Mesh::computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
+    void Mesh::computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutVertices, const vector<uint32>& indices )
     {
-        const vector<MeshInternal::WeldItem> listOrder = MeshInternal::makeWeldOrder( inoutListVertex ); // 정렬 한 번을 둘이 나눠 쓴다
-        computeTangentsOrdered( inoutListVertex, listIndex, listOrder );
-        refineSeamEdgesOrdered( inoutListVertex, listIndex, listOrder );
+        const vector<MeshInternal::WeldItem> orders = MeshInternal::makeWeldOrder( inoutVertices ); // 정렬 한 번을 둘이 나눠 쓴다
+        computeTangentsOrdered( inoutVertices, indices, orders );
+        refineSeamEdgesOrdered( inoutVertices, indices, orders );
     }
 
     bool MeshSkinBinding::hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const
     {
         for ( uint32 element = 0; element < 16; ++element )
         {
-            if ( MathUtil::abs( _listInverseBind[boneIndex].data()[element] - other._listInverseBind[boneIndex].data()[element] ) > MathUtil::kCoarseEpsilon )
+            if ( MathUtil::abs( _inverseBinds[boneIndex].data()[element] - other._inverseBinds[boneIndex].data()[element] ) > MathUtil::kCoarseEpsilon )
                 return false;
         }
         return true;
@@ -1309,22 +1309,22 @@ namespace sw
     bool MeshSkinBinding::hasSameLayout( const MeshSkinBinding& other ) const
     {
         const bool bSameLayout = _layoutHash == other._layoutHash || _layoutHash == kAnyLayout || other._layoutHash == kAnyLayout;
-        return bSameLayout && _listInverseBind.size() == other._listInverseBind.size();
+        return bSameLayout && _inverseBinds.size() == other._inverseBinds.size();
     }
 
     expected<vector<float4x4>> MeshSkinBinding::makeRebindMatrices( const MeshSkinBinding& target ) const
     {
         if ( target.getBoneCount() != getBoneCount() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
-        vector<float4x4> listRebind( _listInverseBind.size() );
-        for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
+        vector<float4x4> rebinds( _inverseBinds.size() );
+        for ( size_t boneIndex = 0; boneIndex < _inverseBinds.size(); ++boneIndex )
         {
-            listRebind[boneIndex] = _listInverseBind[boneIndex] * target._listInverseBind[boneIndex].inverse();
+            rebinds[boneIndex] = _inverseBinds[boneIndex] * target._inverseBinds[boneIndex].inverse();
         }
-        return listRebind;
+        return rebinds;
     }
 
-    void MeshSkinBinding::skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex )
+    void MeshSkinBinding::skinVertex( const vector<float4x4>& matrices, const MeshSkinVertex& skin, MeshVertex& inoutVertex )
     {
         const float3 position = inoutVertex.getPosition();
         const float3 normal   = inoutVertex.getNormal();
@@ -1333,10 +1333,10 @@ namespace sw
         float32      weightSum = 0.0f;
         for ( uint32 influence = 0; influence < 4; ++influence )
         {
-            const float32 weight = skin._arrWeight[influence];
-            if ( weight <= 0.0f || skin._arrJoint[influence] >= listMatrix.size() )
+            const float32 weight = skin._weights[influence];
+            if ( weight <= 0.0f || skin._jointArray[influence] >= matrices.size() )
                 continue;
-            const float4x4& matrix = listMatrix[skin._arrJoint[influence]];
+            const float4x4& matrix = matrices[skin._jointArray[influence]];
             movedPosition += float3::transform( position, matrix ) * weight;
             movedNormal += float3::transformVector( normal, matrix ) * weight;
             weightSum += weight;
@@ -1353,7 +1353,7 @@ namespace sw
     {
         if ( hasSameLayout( other ) == false )
             return false;
-        for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
+        for ( size_t boneIndex = 0; boneIndex < _inverseBinds.size(); ++boneIndex )
         {
             if ( hasSameBone( other, boneIndex ) == false )
                 return false;
@@ -1361,104 +1361,104 @@ namespace sw
         return true;
     }
 
-    bool MeshSkinBinding::matchesForVertices( const MeshSkinBinding& other, const vector<MeshSkinVertex>& listSkin ) const
+    bool MeshSkinBinding::matchesForVertices( const MeshSkinBinding& other, const vector<MeshSkinVertex>& skins ) const
     {
         if ( hasSameLayout( other ) == false )
             return false;
-        vector<uint8> listChecked( _listInverseBind.size(), SW_FALSE );
-        for ( const MeshSkinVertex& skin : listSkin )
+        vector<uint8> checkedList( _inverseBinds.size(), SW_FALSE );
+        for ( const MeshSkinVertex& skin : skins )
         {
             for ( uint32 influence = 0; influence < 4; ++influence )
             {
-                const size_t boneIndex    = skin._arrJoint[influence];
-                const bool   bBoneSkipped = boneIndex >= listChecked.size() || listChecked[boneIndex] != SW_FALSE;
-                if ( skin._arrWeight[influence] <= 0.0f || bBoneSkipped )
+                const size_t boneIndex    = skin._jointArray[influence];
+                const bool   bBoneSkipped = boneIndex >= checkedList.size() || checkedList[boneIndex] != SW_FALSE;
+                if ( skin._weights[influence] <= 0.0f || bBoneSkipped )
                     continue;
                 if ( hasSameBone( other, boneIndex ) == false )
                     return false;
-                listChecked[boneIndex] = SW_TRUE;
+                checkedList[boneIndex] = SW_TRUE;
             }
         }
         return true;
     }
 
-    bool Mesh::setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding )
+    bool Mesh::setSkin( vector<MeshSkinVertex> skinVertices, MeshSkinBinding skinBinding )
     {
         if ( rejectDynamicChange( "a skin" ) )
             return false;
         // 낮은 단계는 옛 스킨(뼈 번호 · 있고 없음)에 맞춘 것이다 — 스킨을 바꾸면 뗀다(읽기는 스킨 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
         _contentID = IdentityToken::make();
-        _listSkinVertex.clear();
+        _skinVertices.clear();
         _skinBinding = MeshSkinBinding{};
-        if ( listSkinVertex.empty() )
+        if ( skinVertices.empty() )
             return true;
         const uint32 boneCount = skinBinding.getBoneCount();
-        const bool   bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount && MeshInternal::areBoneIndicesInRange( listSkinVertex, boneCount );
+        const bool   bMatches  = boneCount > 0 && skinVertices.size() == _vertexCount && MeshInternal::areBoneIndicesInRange( skinVertices, boneCount );
         if ( bMatches == false )
         {
             SW_LOG_ERROR_ID( "Mesh.MeshSkinMismatch", "Mesh '%#': skin has %# vertices for %# mesh vertices and %# bones, or a joint past the bones - the mesh has no skin", _sourceAsset.str(),
-                             static_cast<uint32>( listSkinVertex.size() ), _vertexCount, boneCount );
+                             static_cast<uint32>( skinVertices.size() ), _vertexCount, boneCount );
             return false;
         }
         if ( tryRetainCPUVerticesFor( "skinning" ) == false ) // 휴지 자세를 CPU 정점에서 올린다(모프 풀)
             return false;
-        _listSkinVertex = std::move( listSkinVertex );
-        _skinBinding    = std::move( skinBinding );
+        _skinVertices = std::move( skinVertices );
+        _skinBinding  = std::move( skinBinding );
         return true;
     }
 
-    bool Mesh::setSections( vector<MeshSection> listSection )
+    bool Mesh::setSections( vector<MeshSection> sections )
     {
         const uint32 indexCount = getIndexCount();
-        if ( _listLOD.empty() == false )
+        if ( _lods.empty() == false )
         {
             // 단계의 구간 범위는 지금 구간 순서를 따른다(`setLODs`). 구간이 비면 범위도 함께 비워 `MeshLOD::findSectionRange` 가 "범위 없음" 을 낸다.
-            _listSection.clear();
-            for ( MeshLOD& lod : _listLOD )
+            _sections.clear();
+            for ( MeshLOD& lod : _lods )
             {
-                lod._listSectionRange.clear();
+                lod._sectionRanges.clear();
             }
-            if ( listSection.empty() )
+            if ( sections.empty() )
                 return true;
             SW_LOG_ERROR_ID( "Mesh.MeshLODsSectionsNot", "Mesh has LODs - set the sections first, then the LODs with their section ranges (setLODs) - the mesh has no sections" );
             return false;
         }
-        for ( size_t index = 0; index < listSection.size(); ++index )
+        for ( size_t index = 0; index < sections.size(); ++index )
         {
-            const MeshSection& section = listSection[index];
+            const MeshSection& section = sections[index];
             bool               bUnique = section._name.empty() == false && section._personVisibility < MeshViewVisibility::Count;
             for ( size_t other = 0; bUnique && other < index; ++other )
             {
-                bUnique = listSection[other]._name != section._name;
+                bUnique = sections[other]._name != section._name;
             }
             const bool bValidSection = MeshInternal::isTriangleRange( section._firstIndex, section._indexCount, indexCount ) && bUnique;
             if ( bValidSection == false )
             {
                 SW_LOG_ERROR_ID( "Mesh.MeshSectionDoesNot", "Mesh section '%#' [%#, +%#) does not fit %# indices, is not whole triangles, or repeats a name - the mesh has no sections", section._name.c_str(),
                                  section._firstIndex, section._indexCount, indexCount );
-                _listSection.clear();
+                _sections.clear();
                 return false;
             }
         }
-        _listSection = std::move( listSection );
+        _sections = std::move( sections );
         return true;
     }
 
     optional<uint32> Mesh::findSectionIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&MeshSection::_name, uint32>( _listSection, name );
+        return VectorUtil::findIndexBy<&MeshSection::_name, uint32>( _sections, name );
     }
 
-    bool Mesh::setMorphTargets( vector<MeshMorphTarget> listTarget )
+    bool Mesh::setMorphTargets( vector<MeshMorphTarget> targets )
     {
         _contentID = IdentityToken::make();
-        _listMorphTarget.clear();
-        if ( listTarget.empty() )
+        _morphTargets.clear();
+        if ( targets.empty() )
             return true;
-        for ( const MeshMorphTarget& target : listTarget )
+        for ( const MeshMorphTarget& target : targets )
         {
-            for ( const MeshMorphDelta& delta : target._listDelta )
+            for ( const MeshMorphDelta& delta : target._deltas )
             {
                 if ( delta._vertexIndex < _vertexCount )
                     continue;
@@ -1469,13 +1469,13 @@ namespace sw
         }
         if ( tryRetainCPUVerticesFor( "a morph target" ) == false )
             return false;
-        _listMorphTarget = std::move( listTarget );
+        _morphTargets = std::move( targets );
         return true;
     }
 
     optional<uint32> Mesh::findMorphTargetIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&MeshMorphTarget::_name, uint32>( _listMorphTarget, name );
+        return VectorUtil::findIndexBy<&MeshMorphTarget::_name, uint32>( _morphTargets, name );
     }
 
     void Mesh::setVertexAnimation( shared_ptr<const MeshVertexAnimation> animation )
@@ -1490,10 +1490,10 @@ namespace sw
         _bGPUMorph = bEnabled && tryRetainCPUVerticesFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
     }
 
-    void Mesh::setGPUDeformProgram( const vector<float4>& listProgram )
+    void Mesh::setGPUDeformProgram( const vector<float4>& programs )
     {
         // 사본은 잠금 밖에서 만든다 - 렌더 스레드가 잠금을 오래 기다리지 않게 한다
-        shared_ptr<const vector<float4>> program = listProgram.empty() ? nullptr : sw::make_shared<const vector<float4>>( listProgram );
+        shared_ptr<const vector<float4>> program = programs.empty() ? nullptr : sw::make_shared<const vector<float4>>( programs );
         {
             ScopedLock<mutex> lock{ _deformProgramMutex };
             _deformProgram = std::move( program );
@@ -1507,32 +1507,32 @@ namespace sw
         return _deformProgram;
     }
 
-    float32 Mesh::computeUVDensity( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex )
+    float32 Mesh::computeUVDensity( const vector<MeshVertex>& vertexList, const vector<uint32>& indices )
     {
-        return MeshInternal::TriangleAreaSum::compute( listVertex, listIndex ).toUVDensity();
+        return MeshInternal::TriangleAreaSum::compute( vertexList, indices ).toUVDensity();
     }
 
-    float32 Mesh::computeMeanEdgeLength( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex )
+    float32 Mesh::computeMeanEdgeLength( const vector<MeshVertex>& vertexList, const vector<uint32>& indices )
     {
-        return MeshInternal::TriangleAreaSum::compute( listVertex, listIndex ).toMeanEdgeLength();
+        return MeshInternal::TriangleAreaSum::compute( vertexList, indices ).toMeanEdgeLength();
     }
 
-    AABB Mesh::computeLocalBounds( const vector<MeshVertex>& listVertex )
+    AABB Mesh::computeLocalBounds( const vector<MeshVertex>& vertexList )
     {
-        if ( listVertex.empty() )
+        if ( vertexList.empty() )
             return AABB{};
         AABB bounds = AABB::empty();
-        for ( const MeshVertex& vertex : listVertex )
+        for ( const MeshVertex& vertex : vertexList )
         {
             bounds = bounds.unionWith( vertex.getPosition() );
         }
         return bounds;
     }
 
-    float32 Mesh::computeBoundingRadius( const vector<MeshVertex>& listVertex, const float3& center )
+    float32 Mesh::computeBoundingRadius( const vector<MeshVertex>& vertexList, const float3& center )
     {
         float32 maxLengthSquared = 0.0f;
-        for ( const MeshVertex& vertex : listVertex )
+        for ( const MeshVertex& vertex : vertexList )
         {
             maxLengthSquared = MathUtil::max( maxLengthSquared, ( vertex.getPosition() - center ).getLengthSquared() );
         }
@@ -1541,11 +1541,11 @@ namespace sw
 
     void Mesh::refreshBoundingRadius()
     {
-        const AABB bounds  = computeLocalBounds( _listVertex );
+        const AABB bounds  = computeLocalBounds( _vertexList );
         _localBoundsMin    = bounds._min;
         _localBoundsMax    = bounds._max;
         _localBoundsCenter = bounds.getCenter();
-        _boundingRadius    = computeBoundingRadius( _listVertex, _localBoundsCenter );
+        _boundingRadius    = computeBoundingRadius( _vertexList, _localBoundsCenter );
     }
 
     void Mesh::setVertexFormat( MeshVertexFormat format )
@@ -1615,26 +1615,26 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& surfaces, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                              MeshImpostorAtlas& outAtlas )
     {
         using Internal                    = MeshInternal;
         outImpostor                       = MeshImpostor{};
         outAtlas                          = MeshImpostorAtlas{};
-        const size_t expectedSurfaceCount = data._listSection.empty() ? 1u : data._listSection.size();
-        const bool   bNoGeometry          = data._listVertex.empty() || data._listIndex.empty();
-        if ( bNoGeometry || listSurface.size() != expectedSurfaceCount )
+        const size_t expectedSurfaceCount = data._sections.empty() ? 1u : data._sections.size();
+        const bool   bNoGeometry          = data._vertexList.empty() || data._indexList.empty();
+        if ( bNoGeometry || surfaces.size() != expectedSurfaceCount )
         {
-            SW_LOG_ERROR_ID( "MeshImpostor.BakeInput", "Impostor bake needs vertices, indices and one surface per section (%# surfaces for %# sections)", static_cast<uint32>( listSurface.size() ),
-                             static_cast<uint32>( data._listSection.size() ) );
+            SW_LOG_ERROR_ID( "MeshImpostor.BakeInput", "Impostor bake needs vertices, indices and one surface per section (%# surfaces for %# sections)", static_cast<uint32>( surfaces.size() ),
+                             static_cast<uint32>( data._sections.size() ) );
             return false;
         }
         // 경계 구는 메시와 같은 상자 중심 · 그 중심에서 가장 먼 정점이다(`Mesh::getLocalBoundsCenter` · `getBoundingRadius`).
         MeshImpostor impostor{};
         impostor._framesPerAxis   = framesPerAxis;
         impostor._frameResolution = frameResolution;
-        impostor._center          = Mesh::computeLocalBounds( data._listVertex ).getCenter();
-        impostor._radius          = Mesh::computeBoundingRadius( data._listVertex, impostor._center );
+        impostor._center          = Mesh::computeLocalBounds( data._vertexList ).getCenter();
+        impostor._radius          = Mesh::computeBoundingRadius( data._vertexList, impostor._center );
         if ( impostor.isValid() == false )
         {
             SW_LOG_ERROR_ID( "MeshImpostor.BakeSettings", "Impostor bake settings are out of range: %# frames per axis (even, %#..%#), %# px frames (power of two, %#..%#), atlas at most %# px, radius %#",
@@ -1642,18 +1642,18 @@ namespace sw
             return false;
         }
         outAtlas._size = impostor.getAtlasSize();
-        outAtlas._listAlbedo.assign( static_cast<size_t>( outAtlas._size ) * outAtlas._size * Internal::kTexelBytes, 0u );
-        outAtlas._listNormalDepth.assign( outAtlas._listAlbedo.size(), 0u );
-        const vector<uint32>    listTriangleSurface = Internal::makeTriangleSurfaceIndices( data._listSection, data._listIndex.size() );
-        vector<Internal::Texel> listTexel;
+        outAtlas._albedos.assign( static_cast<size_t>( outAtlas._size ) * outAtlas._size * Internal::kTexelBytes, 0u );
+        outAtlas._normalDepths.assign( outAtlas._albedos.size(), 0u );
+        const vector<uint32>    triangleSurfaces = Internal::makeTriangleSurfaceIndices( data._sections, data._indexList.size() );
+        vector<Internal::Texel> texels;
         for ( uint32 frameY = 0; frameY < framesPerAxis; ++frameY )
         {
             for ( uint32 frameX = 0; frameX < framesPerAxis; ++frameX )
             {
-                listTexel.assign( static_cast<size_t>( frameResolution ) * frameResolution, Internal::Texel{} );
-                Internal::rasterizeFrame( data, listSurface, listTriangleSurface, impostor, impostor.computeFrameDirection( frameX, frameY ), listTexel );
-                Internal::padEmptyTexels( listTexel, frameResolution );
-                Internal::storeFrame( listTexel, frameResolution, frameX, frameY, outAtlas );
+                texels.assign( static_cast<size_t>( frameResolution ) * frameResolution, Internal::Texel{} );
+                Internal::rasterizeFrame( data, surfaces, triangleSurfaces, impostor, impostor.computeFrameDirection( frameX, frameY ), texels );
+                Internal::padEmptyTexels( texels, frameResolution );
+                Internal::storeFrame( texels, frameResolution, frameX, frameY, outAtlas );
             }
         }
         outImpostor = impostor;
@@ -1662,31 +1662,31 @@ namespace sw
 
     bool MeshImpostor::writeAtlasTextures( const MeshImpostorAtlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const
     {
-        using Internal                         = MeshInternal;
-        const vector<vector<uint8>> listAlbedo = makeAtlasMipChain( atlas, true );
-        const vector<vector<uint8>> listNormal = makeAtlasMipChain( atlas, false );
-        if ( listAlbedo.empty() || listNormal.empty() )
+        using Internal                      = MeshInternal;
+        const vector<vector<uint8>> albedos = makeAtlasMipChain( atlas, true );
+        const vector<vector<uint8>> normals = makeAtlasMipChain( atlas, false );
+        if ( albedos.empty() || normals.empty() )
             return false;
-        return Internal::writeMipChain( albedoPath, listAlbedo, atlas._size, true ) && Internal::writeMipChain( normalDepthPath, listNormal, atlas._size, false );
+        return Internal::writeMipChain( albedoPath, albedos, atlas._size, true ) && Internal::writeMipChain( normalDepthPath, normals, atlas._size, false );
     }
 
     vector<vector<uint8>> MeshImpostor::makeAtlasMipChain( const MeshImpostorAtlas& atlas, const bool bAlbedo ) const
     {
-        vector<vector<uint8>> listMip;
+        vector<vector<uint8>> mips;
         if ( isValid() == false || atlas._size != getAtlasSize() )
-            return listMip;
+            return mips;
         const uint32 mipCount = getMipCount();
-        listMip.reserve( mipCount );
-        listMip.push_back( bAlbedo ? atlas._listAlbedo : atlas._listNormalDepth );
+        mips.reserve( mipCount );
+        mips.push_back( bAlbedo ? atlas._albedos : atlas._normalDepths );
         uint32 levelSize = atlas._size;
         for ( uint32 mip = 1; mip < mipCount; ++mip )
         {
-            vector<uint8> listNext;
-            MeshInternal::downsample( listMip.back(), levelSize, bAlbedo, listNext );
+            vector<uint8> nextList;
+            MeshInternal::downsample( mips.back(), levelSize, bAlbedo, nextList );
             levelSize /= 2u;
-            listMip.push_back( std::move( listNext ) );
+            mips.push_back( std::move( nextList ) );
         }
-        return listMip;
+        return mips;
     }
 
     string MeshImpostor::makeAlbedoPath( string_view meshPath )
@@ -1701,20 +1701,20 @@ namespace sw
 
     shared_ptr<Mesh> MeshImpostor::createCard() const
     {
-        constexpr float32 arrCorner[4][3] = {
+        constexpr float32 corners[4][3] = {
             {-1.0f, -1.0f, -1.0f},
             { 1.0f, -1.0f,  1.0f},
             { 1.0f,  1.0f, -1.0f},
             {-1.0f,  1.0f,  1.0f}
         };
-        vector<MeshVertex> listVertex( 4 );
+        vector<MeshVertex> vertexList( 4 );
         for ( uint32 corner = 0; corner < 4; ++corner )
         {
-            const float3 offset{ arrCorner[corner][0], arrCorner[corner][1], arrCorner[corner][2] };
-            listVertex[corner] = MeshVertex::make( _center + offset * _radius, float3{ 0.0f, 0.0f, 1.0f }, float2{ offset._x * 0.5f + 0.5f, 0.5f - offset._y * 0.5f } );
+            const float3 offset{ corners[corner][0], corners[corner][1], corners[corner][2] };
+            vertexList[corner] = MeshVertex::make( _center + offset * _radius, float3{ 0.0f, 0.0f, 1.0f }, float2{ offset._x * 0.5f + 0.5f, 0.5f - offset._y * 0.5f } );
         }
         shared_ptr<Mesh> card = Mesh::create( MeshCPUAccess::Keep );
-        return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
+        return card->setGeometry( std::move( vertexList ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
     }
 
     void MeshImpostor::applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const

@@ -26,7 +26,7 @@ namespace sw
         size_t    _size;        ///< 요청한 사용자 데이터 크기(바이트)
         MemoryTag _tag;         ///< 할당 시점 스레드의 용도 태그(`MemoryTag`). 해제는 이 값으로 뺀다
         uint8     _bObserved;   ///< 할당 관찰자(`registerAllocationObserver`)에 알린 블록이면 SW_TRUE — 해제도 그때만 알린다
-        uint8     _arrPad[2];   ///< 16바이트 경계 정렬용 패딩
+        uint8     _pads[2];     ///< 16바이트 경계 정렬용 패딩
         uint32    _windowRound; ///< 기록기가 붙인 스탬프(`AllocationRecord::_windowRound`). 할당기는 뜻을 모르고 해제 때 돌려준다
         uint64    _hash;        ///< 할당 시점 콜 스택의 해시
         uint64    _magic;       ///< 유효성 검증용 매직 넘버
@@ -54,7 +54,7 @@ namespace sw
         /** @brief 이 스레드의 현재 할당 태그입니다(`Memory::setCurrentMemoryTag`). */
         thread_local MemoryTag t_currentMemoryTag{ MemoryTag::Unknown };
         /** @brief 지금 재는 구간(`ScopedAllocationMeter`)의 안쪽에서 이미 잰 바이트입니다(태그마다) — 바깥이 뺀다. */
-        thread_local int64 t_arrNestedMeterBytes[kMemoryTagCount]{};
+        thread_local int64 t_nestedMeterBytes[kMemoryTagCount]{};
 
 #if !defined( SW_SHIPPING )
         /** @brief 걸린 할당 관찰자입니다. 할당마다 acquire 읽기 하나입니다. */
@@ -62,7 +62,7 @@ namespace sw
         /** @brief 이 스레드의 sw 할당 횟수입니다(`Memory::getThreadAllocationCount`). 헤더를 쓰는 길에서 스레드 지역 증가 하나입니다. */
         thread_local uint64 t_allocationCount{ 0 };
         /** @brief 이 스레드가 태그마다 잡은 바이트 − 놓은 바이트입니다(`Memory::getThreadLiveBytes`). */
-        thread_local int64 t_arrLiveBytes[kMemoryTagCount]{};
+        thread_local int64 t_liveBytes[kMemoryTagCount]{};
 
         struct MemoryInternal
         {
@@ -83,7 +83,7 @@ namespace sw
                 pHeader->_bObserved   = SW_FALSE;
                 ScopedRealtimeSection::recordAllocation(); // 실시간 구간(오디오 장치 콜백)의 할당을 센다 — 검사 구성의 할당은 모두 여기를 지난다
                 ++t_allocationCount;
-                t_arrLiveBytes[static_cast<size_t>( tag )] += static_cast<int64>( size );
+                t_liveBytes[static_cast<size_t>( tag )] += static_cast<int64>( size );
 
                 AllocationTracker* pTracker = s_allocationTrackerSlot.get();
                 if ( pTracker != nullptr )
@@ -136,7 +136,7 @@ namespace sw
                 if ( pHeader->_magic != kAllocMagic )
                     return nullptr;
                 ScopedRealtimeSection::recordFree();
-                t_arrLiveBytes[static_cast<size_t>( pHeader->_tag )] -= static_cast<int64>( pHeader->_size );
+                t_liveBytes[static_cast<size_t>( pHeader->_tag )] -= static_cast<int64>( pHeader->_size );
 
                 // 센 블록을 센 기록기에만 알린다. 기록기가 떨어졌거나 다른 기록기로 바뀌었으면 알릴 곳이 없다.
                 if ( pHeader->_trackerID != 0 )
@@ -324,7 +324,7 @@ namespace sw
 #if defined( SW_SHIPPING )
         return 0;
 #else
-        return t_arrLiveBytes[static_cast<size_t>( tag )];
+        return t_liveBytes[static_cast<size_t>( tag )];
 #endif
     }
 
@@ -379,19 +379,19 @@ namespace sw
     ScopedAllocationMeter::ScopedAllocationMeter()
         : _tag{ Memory::getCurrentMemoryTag() }
         , _startBytes{ Memory::getThreadLiveBytes( _tag ) }
-        , _outerNestedBytes{ t_arrNestedMeterBytes[static_cast<size_t>( _tag )] }
+        , _outerNestedBytes{ t_nestedMeterBytes[static_cast<size_t>( _tag )] }
     {
-        t_arrNestedMeterBytes[static_cast<size_t>( _tag )] = 0;
+        t_nestedMeterBytes[static_cast<size_t>( _tag )] = 0;
     }
 
     ScopedAllocationMeter::~ScopedAllocationMeter()
     {
-        t_arrNestedMeterBytes[static_cast<size_t>( _tag )] = _outerNestedBytes + ( Memory::getThreadLiveBytes( _tag ) - _startBytes );
+        t_nestedMeterBytes[static_cast<size_t>( _tag )] = _outerNestedBytes + ( Memory::getThreadLiveBytes( _tag ) - _startBytes );
     }
 
     uint64 ScopedAllocationMeter::getRetainedBytes() const
     {
-        const int64 retained = Memory::getThreadLiveBytes( _tag ) - _startBytes - t_arrNestedMeterBytes[static_cast<size_t>( _tag )];
+        const int64 retained = Memory::getThreadLiveBytes( _tag ) - _startBytes - t_nestedMeterBytes[static_cast<size_t>( _tag )];
         return retained > 0 ? static_cast<uint64>( retained ) : 0u;
     }
 

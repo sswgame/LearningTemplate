@@ -118,7 +118,7 @@ namespace sw
         /** @brief 지은 놀이기구 @p rideID 에 줄 선 손님 수입니다. 짓지 않았으면 값이 없습니다. */
         FUNCTION( Watch = "ThemePark.QueueLength", Tooltip = "Guests in the queue of the built ride whose id is key" )
         optional<int32>              findQueueLength( const hashed_string& rideID ) const;
-        const vector<RidePlacement>& getPlacements() const { return _listPlacement; }
+        const vector<RidePlacement>& getPlacements() const { return _placements; }
         /** @brief 공원 원점의 요(라디안)입니다 — 놀이기구 모습이 공원과 함께 돈다. */
         float32 getParkYaw() const { return _parkYaw; }
         /** @brief 코스터 번호의 열차를 반환합니다. 없으면 nullptr 입니다. */
@@ -128,10 +128,10 @@ namespace sw
         /** @brief 공원이 새로 열리거나 복원될 때마다 오르는 번호입니다(열린 판은 1 이상) — 뷰는 이 값이 바뀌면 모습을 모두 다시 세운다. 건설은 올리지 않는다. */
         uint32 getParkRevision() const { return _parkRevision; }
         /** @brief 손님이 @p from 에서 @p to 로 걷는 길의 점(시작은 뺀다)입니다 — 뷰가 그 자리에 길을 깐다. */
-        void findGuestRoute( const float3& from, const float3& to, vector<float3>& outListPoint ) const;
+        void findGuestRoute( const float3& from, const float3& to, vector<float3>& outPoints ) const;
         /** @brief 공원과 놀이기구의 지금 상태를 로그로 남깁니다. */
         void logStatus() const override;
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
 
     protected:
         /** @brief 배치 데이터를 읽고 공원을 열어 처음 두 개(가장 싼 평지 놀이기구와 코스터)를 건설합니다. */
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Gate", Tooltip = "Object whose position is the park gate; empty uses the park layout" )
         GameObjectHandle _gate{};
         PROPERTY( Category = "Park", DisplayName = "Walk Blockers", Tooltip = "Scene objects with a static body (stalls, benches, bins) that guests and paths go around" )
-        vector<GameObjectHandle> _listWalkBlocker{};
+        vector<GameObjectHandle> _walkBlockers{};
         PROPERTY( Category = "Park", DisplayName = "Walk Cell Size", Tooltip = "Edge of one cell of the guest walk grid", Min = 0.1, Units = m )
         float32 _walkCellSize{ 1.0f };
         PROPERTY( Category = "Park", DisplayName = "Walk Clearance", Tooltip = "Guests keep this far from blockers and ride lots (half the path width)", Min = 0.0, Units = m )
@@ -204,9 +204,9 @@ namespace sw
         PROPERTY( Transient )
         ThemeParkRules _settings; ///< 배치 데이터의 규칙이라 싣지 않는다(입장료는 시뮬레이션이 싣는다)
         PROPERTY( CustomState )
-        vector<RidePlacement> _listPlacement; ///< 배치 데이터로 서고, 손 본문은 건설한 놀이기구 번호만 싣는다
+        vector<RidePlacement> _placements; ///< 배치 데이터로 서고, 손 본문은 건설한 놀이기구 번호만 싣는다
         PROPERTY( CustomState )
-        vector<unique_ptr<CoasterState>> _listCoaster; ///< 트랙은 배치에서 다시 만들고 열차 거리 · 속도만 손으로 싣는다
+        vector<unique_ptr<CoasterState>> _coasters; ///< 트랙은 배치에서 다시 만들고 열차 거리 · 속도만 손으로 싣는다
         PROPERTY( RuntimeState )
         Countdown _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
         PROPERTY( Transient )

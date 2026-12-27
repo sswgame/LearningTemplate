@@ -102,7 +102,7 @@ namespace sw
 
         PROPERTY()
         hashed_string              _morph{};
-        vector<FitCorrectiveDelta> _listDelta{};
+        vector<FitCorrectiveDelta> _deltas{};
     };
 
     /** @brief 부품 하나의 피팅 데이터입니다. */
@@ -112,11 +112,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<FitPartDef>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".partfit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "FitPartDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FitPartDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성 · 원소와 빠진 값은 오류입니다. 겹 · 프로필 · 영역 이름은 피팅 표와 만나는 곳에서 `validateNames` 로 대조합니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -138,18 +138,18 @@ namespace sw
         /** @brief 프로필 이름입니다. */
         const hashed_string& getProfile() const { return _profile; }
         /** @brief 이 부품이 입혀지면 안쪽 겹에서 숨길 몸 영역들입니다. */
-        const vector<hashed_string>& getHiddenRegions() const { return _listHiddenRegion; }
+        const vector<hashed_string>& getHiddenRegions() const { return _hiddenRegions; }
         /** @brief 조임 고리들입니다. */
-        const vector<FitRingDef>& getRings() const { return _listRing; }
+        const vector<FitRingDef>& getRings() const { return _rings; }
         /** @brief 보정 조각들입니다. */
-        const vector<FitCorrectiveDef>& getCorrectives() const { return _listCorrective; }
+        const vector<FitCorrectiveDef>& getCorrectives() const { return _correctives; }
 
         /** @brief 겹과 프로필을 정합니다(코드로 지을 때). */
         void setLayerAndProfile( const hashed_string& layer, const hashed_string& profile );
         /** @brief 숨길 영역을 더합니다. */
-        void addHiddenRegion( const hashed_string& region ) { _listHiddenRegion.push_back( region ); }
+        void addHiddenRegion( const hashed_string& region ) { _hiddenRegions.push_back( region ); }
         /** @brief 조임 고리를 더합니다. */
-        void addRing( const FitRingDef& ring ) { _listRing.push_back( ring ); }
+        void addRing( const FitRingDef& ring ) { _rings.push_back( ring ); }
 
     private:
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FitPartDef>::acquire` 로 한 벌을 쥔다. */
@@ -157,9 +157,9 @@ namespace sw
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<hashed_string>    _listHiddenRegion;
-        vector<FitRingDef>       _listRing;
-        vector<FitCorrectiveDef> _listCorrective;
+        vector<hashed_string>    _hiddenRegions;
+        vector<FitRingDef>       _rings;
+        vector<FitCorrectiveDef> _correctives;
         hashed_string            _layer;
         hashed_string            _profile;
     };

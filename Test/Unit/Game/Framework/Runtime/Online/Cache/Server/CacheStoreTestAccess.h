@@ -50,7 +50,7 @@ namespace sw
         static CacheReply copyReply( const CacheReply& reply )
         {
             CacheReply copied;
-            copied._listMember = reply._listMember;
+            copied._members = reply._members;
             copied._requestID  = reply._requestID;
             copied._integer    = reply._integer;
             copied._score      = reply._score;

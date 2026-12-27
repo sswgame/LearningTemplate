@@ -36,10 +36,10 @@ namespace
         }
 
         /** @brief 처음 본 목록의 활성 칸입니다. */
-        static sw::editor::InspectorMultiSelection::ActiveState readFreshActiveState( const sw::vector<sw::GameObject*>& listObject )
+        static sw::editor::InspectorMultiSelection::ActiveState readFreshActiveState( const sw::vector<sw::GameObject*>& objects )
         {
             sw::editor::InspectorMixedScan scan;
-            return scan.updateActiveState( listObject );
+            return scan.updateActiveState( objects );
         }
     };
 } // namespace
@@ -121,26 +121,26 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         SW_REQUIRE_NOT_NULL( pFirst );
         SW_REQUIRE_NOT_NULL( pSecond );
         SW_REQUIRE_NOT_NULL( pThird );
-        const sw::vector<sw::GameObject*> listObject{ pFirst, pSecond, pThird };
+        const sw::vector<sw::GameObject*> objects{ pFirst, pSecond, pThird };
 
         // 이미 꺼진 Second 는 기록하지 않는다 — 안쪽 명령은 둘, 스택에는 하나
-        Multi::applyActive( listObject, false );
+        Multi::applyActive( objects, false );
         SW_EXPECT_FALSE( pFirst->isActiveSelf() );
         SW_EXPECT_FALSE( pSecond->isActiveSelf() );
         SW_EXPECT_FALSE( pThird->isActiveSelf() );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
         const sw::CommandStack::Command& group = stack.getCommand( 0 );
         SW_EXPECT_TRUE( group._label == "Set Active (multiple)" );
-        SW_REQUIRE_NOT_NULL( group._listChild.get() );
-        SW_EXPECT_EQUAL( group._listChild->size(), size_t{ 2 } );
+        SW_REQUIRE_NOT_NULL( group._children.get() );
+        SW_EXPECT_EQUAL( group._children->size(), size_t{ 2 } );
 
         // 모두 이미 그 값이면 기록이 늘지 않는다
-        Multi::applyActive( listObject, false );
+        Multi::applyActive( objects, false );
         SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
 
         // 하나만 바뀌어도 이름은 묶음의 것이다
         pSecond->setActive( true );
-        Multi::applyActive( listObject, false );
+        Multi::applyActive( objects, false );
         SW_EXPECT_FALSE( pSecond->isActiveSelf() );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
         SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
@@ -160,24 +160,24 @@ SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOf
     sw::GameObject*       pSecond = Internal::spawn( manager, "Second", true );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
-    const sw::vector<sw::GameObject*>            listObject{ pFirst, pSecond };
-    sw::vector<sw::editor::EditorMultiEditGroup> listCommon;
+    const sw::vector<sw::GameObject*>            objects{ pFirst, pSecond };
+    sw::vector<sw::editor::EditorMultiEditGroup> commonList;
 
     // 둘 다 같은 타입을 둘씩 가졌다 — 공통 하나, 공통 아닌 것 없음
     SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
     SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
     SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
     SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
-    sw::editor::EditorMultiEditGroup::collectCommonComponents( listObject, listCommon );
-    SW_REQUIRE_EQUAL( listCommon.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, listCommon ), size_t{ 0 } );
+    sw::editor::EditorMultiEditGroup::collectCommonComponents( objects, commonList );
+    SW_REQUIRE_EQUAL( commonList.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, commonList ), size_t{ 0 } );
 
     // 주 선택에만 있는 타입은 센다. 주 선택에 없는 타입은 세지 않는다
     SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::CameraComponent>() );
-    sw::editor::EditorMultiEditGroup::collectCommonComponents( listObject, listCommon );
-    SW_REQUIRE_EQUAL( listCommon.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, listCommon ), size_t{ 1 } );
-    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pSecond, listCommon ), size_t{ 0 } );
+    sw::editor::EditorMultiEditGroup::collectCommonComponents( objects, commonList );
+    SW_REQUIRE_EQUAL( commonList.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, commonList ), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pSecond, commonList ), size_t{ 0 } );
 }
 
 /**
@@ -202,14 +202,14 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
     SW_REQUIRE_NOT_NULL( pFirstCamera );
     SW_REQUIRE_NOT_NULL( pSecondCamera );
 
-    const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
+    const sw::vector<sw::Component*> components{ pFirstCamera, pSecondCamera };
     sw::editor::InspectorMixedScan scan;
     constexpr uint32 kStep = sw::editor::InspectorMixedScan::kMinValuesPerStep;
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, components, kStep ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
-    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, components, kStep ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() );
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, components, kStep ) );
     sw::editor::InspectorMixedScan single;
     SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera }, kStep ) );
 }
@@ -221,14 +221,14 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRo
 {
     constexpr uint32  kStep  = 64;
     constexpr uint32  kCount = kStep * 4;
-    sw::vector<int32> listValue( kCount, 0 );
-    const auto        isDifferent = [&listValue]( uint32 index )
-    { return listValue[index] != listValue[0]; };
+    sw::vector<int32> values( kCount, 0 );
+    const auto        isDifferent = [&values]( uint32 index )
+    { return values[index] != values[0]; };
 
     sw::editor::InspectorMixedScan scan;
     SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
 
-    listValue[kCount - 1] = 1;
+    values[kCount - 1] = 1;
     bool bMixed{ false };
     for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
     {
@@ -237,10 +237,10 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRo
     SW_EXPECT_TRUE( bMixed );
 
     // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
-    listValue[1]          = 1;
-    listValue[kCount - 1] = 0;
+    values[1]          = 1;
+    values[kCount - 1] = 0;
     SW_EXPECT_TRUE( scan.step( kCount, kStep, isDifferent ) );
-    listValue[1] = 0;
+    values[1] = 0;
     SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
 }
 
@@ -257,13 +257,13 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetInDeterm
 
     const uint32      valuesPerStep = Scan::computeValuesPerStep( 8 );
     const uint32      count         = valuesPerStep * 2 + 1; // 0 번을 뺀 값이 두 조각이다
-    sw::vector<int32> listValue( count, 0 );
-    const auto        isDifferent = [&listValue]( uint32 index )
-    { return listValue[index] != listValue[0]; };
+    sw::vector<int32> values( count, 0 );
+    const auto        isDifferent = [&values]( uint32 index )
+    { return values[index] != values[0]; };
 
     Scan scan;
     SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
-    listValue[count - 1] = 1;
+    values[count - 1] = 1;
     SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
     SW_EXPECT_TRUE( scan.step( count, valuesPerStep, isDifferent ) );
 }

@@ -31,7 +31,7 @@ namespace sw
     struct ProfilerTimelineThread
     {
         string                        _name;
-        vector<ProfilerTimelineEvent> _listEvent;
+        vector<ProfilerTimelineEvent> _events;
     };
 
     /**
@@ -80,12 +80,12 @@ namespace sw
          * @details 구간과 겹치는 사건만 담고, 사건이 없는 스레드는 빼며, 스레드 안은 시작 시각 순입니다. 끝난 프레임이 모자라면 남은 가장 오래된 프레임부터입니다.
          * @return 구간이 있으면(프레임 시작이 둘 이상 기록됐으면) true. @p outBeginNanos · @p outEndNanos 는 그 구간입니다.
          */
-        [[nodiscard]] bool collectRecentFrames( uint32 frameCount, vector<ProfilerTimelineThread>& outListThread, uint64& outBeginNanos,
+        [[nodiscard]] bool collectRecentFrames( uint32 frameCount, vector<ProfilerTimelineThread>& outThreads, uint64& outBeginNanos,
                                                 uint64& outEndNanos ) const;
         /** @brief 구간 (@p beginNanos, @p endNanos) 과 겹치는 사건을 스레드마다 모읍니다 — 담는 규칙은 `collectRecentFrames` 와 같다(프레임 하나씩 읽는 호출 트리가 쓴다). */
-        void collectSpan( uint64 beginNanos, uint64 endNanos, vector<ProfilerTimelineThread>& outListThread ) const;
+        void collectSpan( uint64 beginNanos, uint64 endNanos, vector<ProfilerTimelineThread>& outThreads ) const;
         /** @brief [@p beginNanos, @p endNanos] 안의 프레임 시작 시각을 오름차순으로 담습니다(타임라인의 프레임 경계선). */
-        void collectFrameBegins( uint64 beginNanos, uint64 endNanos, vector<uint64>& outListFrameBegin ) const;
+        void collectFrameBegins( uint64 beginNanos, uint64 endNanos, vector<uint64>& outFrameBegins ) const;
         /** @brief 최근 @p frameCount 프레임 구간에 사건을 남긴 스레드 수입니다(감시 값 · 테스트용). */
         uint32 countActiveThreads( uint32 frameCount ) const;
 #if !defined( SW_SHIPPING )
@@ -102,7 +102,7 @@ namespace sw
          * @param bOutTruncated 예산을 넘어 담지 못한 사건이 있으면 true
          * @return 사건이 하나라도 있으면 true
          */
-        [[nodiscard]] bool collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
+        [[nodiscard]] bool collectLongCapture( vector<ProfilerTimelineThread>& outThreads, vector<uint64>& outFrameBegins,
                                                bool& bOutTruncated ) const;
 #endif
 
@@ -129,8 +129,8 @@ namespace sw
         atomic<uint32> _longEpoch; ///< 긴 캡처를 시작할 때마다 올린다 — 스레드 버퍼가 옛 캡처의 사건을 비운다
         atomic<bool>   _bLongTruncated;
         atomic<bool>   _bLongPreviousRecording;
-        atomic<bool>   _bLongFrameBusy; ///< 게임 스레드가 `_listLongFrameBegin` 에 덧붙이는 중
-        vector<uint64> _listLongFrameBegin;
+        atomic<bool>   _bLongFrameBusy; ///< 게임 스레드가 `_longFrameBegins` 에 덧붙이는 중
+        vector<uint64> _longFrameBegins;
 #endif
     };
 } // namespace sw

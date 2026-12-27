@@ -52,15 +52,15 @@ namespace sw
         /** @brief 쿠킹본 확장자입니다. */
         static constexpr string_view kExtension = ".vat";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MeshVertexAnimation.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "MeshVertexAnimation", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MeshVertexAnimation", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
         /** @brief 쿠킹본 형식 버전입니다. */
         static constexpr FormatDesc kFormat{ "SWVA" };
 
-        vector<MeshVertexAnimationElement> _listFrameVertex;
+        vector<MeshVertexAnimationElement> _frameVertices;
         float3                             _boundsCenter{ 0.0f, 0.0f, 0.0f };
         float3                             _boundsHalfExtent{ 0.0f, 0.0f, 0.0f };
         uint32                             _frameCount{ 0 };
@@ -76,10 +76,10 @@ namespace sw
         /** @brief 테이블이 비었으면 true 입니다. */
         bool isEmpty() const { return _frameCount == 0 || _vertexCount == 0; }
         /**
-         * @brief 프레임 × 정점 순서의 위치 · 법선(길이 `frameCount * vertexCount`)을 경계로 정규화해 `_listFrameVertex` 를 채웁니다.
+         * @brief 프레임 × 정점 순서의 위치 · 법선(길이 `frameCount * vertexCount`)을 경계로 정규화해 `_frameVertices` 를 채웁니다.
          * @details `_frameCount` · `_vertexCount` 를 먼저 채워야 합니다. 경계는 이 호출이 모든 프레임에서 구합니다. 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 비웁니다.
          */
-        [[nodiscard]] bool quantize( const vector<float3>& listPosition, const vector<float3>& listNormal );
+        [[nodiscard]] bool quantize( const vector<float3>& positions, const vector<float3>& normals );
         /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
         float3 unpackPosition( const MeshVertexAnimationElement& element ) const;
         /** @brief 원소의 법선을 단위 벡터로 풉니다(셰이더 `VertexAnimation::loadNormal` 과 같은 식). */

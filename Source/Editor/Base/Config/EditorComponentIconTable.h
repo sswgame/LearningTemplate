@@ -55,7 +55,7 @@ namespace sw::editor
         PROPERTY( Required, Tooltip = "Color name of a component that names none" )
         string _neutralColor{};
         PROPERTY( Required, Tooltip = "Icons of reflection categories" )
-        vector<EditorComponentCategoryIcon> _listCategory;
+        vector<EditorComponentCategoryIcon> _categories;
 
         /** @brief Category 가 겹치지 않는지 봅니다. 읽기(`ReflectedXMLAsset::loadFromAsset` — 틀리면 표가 빈다)가 부르는 검사입니다. */
         void validate( ValidationContext& context ) const;

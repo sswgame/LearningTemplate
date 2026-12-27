@@ -60,25 +60,25 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
 {
     sw::AnimationGraphAsset graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) );
-    SW_EXPECT_FALSE( graph._listNode[1]._loopMode.has_value() );                  // 적지 않음 — 값이 없다
-    SW_EXPECT_TRUE( graph._listNode[1]._position == sw::float2( 40.0f, 40.0f ) ); // 적지 않은 자리는 스키마 기본값
-    SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._notifyMode == sw::AnimationBlendSpaceNotifyMode::HighestWeight );
-    SW_EXPECT_EQUAL( uint32{ 3 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
-    SW_EXPECT_TRUE( graph._listNode[2]._poseNode._type == sw::hashed_string( "BlendPoses" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Compare );
-    SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::GreaterEqual );
-    SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionKind::Trigger );
-    SW_EXPECT_TRUE( graph._listLink[1]._parameter == sw::hashed_string( "Hit" ) );
-    SW_EXPECT_FALSE( graph._listLink[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
-    SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
-    SW_EXPECT_TRUE( graph._listLayer[0]._blend == sw::AnimationLayerBlend::Additive );
-    SW_EXPECT_TRUE( graph._listLayer[0]._loopMode == sw::LoopMode::Once );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listComment.size() );
-    SW_EXPECT_TRUE( graph._listComment[0]._size == sw::float2( 320.0f, 200.0f ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, graph._nodes.size() );
+    SW_EXPECT_TRUE( graph._nodes[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) );
+    SW_EXPECT_FALSE( graph._nodes[1]._loopMode.has_value() );                  // 적지 않음 — 값이 없다
+    SW_EXPECT_TRUE( graph._nodes[1]._position == sw::float2( 40.0f, 40.0f ) ); // 적지 않은 자리는 스키마 기본값
+    SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._notifyMode == sw::AnimationBlendSpaceNotifyMode::HighestWeight );
+    SW_EXPECT_EQUAL( uint32{ 3 }, graph._nodes[1]._blendSpace._space.getSampleCount() );
+    SW_EXPECT_TRUE( graph._nodes[2]._poseNode._type == sw::hashed_string( "BlendPoses" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._linkList.size() );
+    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionKind::Compare );
+    SW_EXPECT_TRUE( graph._linkList[0]._compare == sw::CompareOp::GreaterEqual );
+    SW_EXPECT_TRUE( graph._linkList[1]._condition == sw::AnimationConditionKind::Trigger );
+    SW_EXPECT_TRUE( graph._linkList[1]._parameter == sw::hashed_string( "Hit" ) );
+    SW_EXPECT_FALSE( graph._linkList[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
+    SW_EXPECT_TRUE( graph._linkList[1]._blendMode == sw::AnimationBlendMode::Inertialization );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._layers.size() );
+    SW_EXPECT_TRUE( graph._layers[0]._blend == sw::AnimationLayerBlend::Additive );
+    SW_EXPECT_TRUE( graph._layers[0]._loopMode == sw::LoopMode::Once );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._comments.size() );
+    SW_EXPECT_TRUE( graph._comments[0]._size == sw::float2( 320.0f, 200.0f ) );
 }
 
 /**
@@ -98,11 +98,11 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_TRUE( written.find( "<AnimationGraphAsset entry=\"Idle\">" ) != sw::string::npos );
 
     // 적은 0(바로 바꾼다)은 칸의 기본값이어도 쓴다. 빼면 다시 읽을 때 플레이어 기본값이 된다.
-    graph._listLink[0]._blend = sw::Duration::zero();
+    graph._linkList[0]._blend = sw::Duration::zero();
     sw::AnimationGraphAsset instant;
     SW_REQUIRE_TRUE( instant.loadFromDetachedText( graph.toXML() ) );
-    SW_EXPECT_TRUE( instant._listLink[0]._blend == sw::Duration::zero() );
-    SW_EXPECT_FALSE( instant._listLink[1]._blend.has_value() );
+    SW_EXPECT_TRUE( instant._linkList[0]._blend == sw::Duration::zero() );
+    SW_EXPECT_FALSE( instant._linkList[1]._blend.has_value() );
 }
 
 /**
@@ -118,7 +118,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsFieldErrors )
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\" colour=\"red\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node name=\"A\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"2\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
-    SW_EXPECT_TRUE( graph._listNode.empty() );
+    SW_EXPECT_TRUE( graph._nodes.empty() );
 }
 
 /**
@@ -201,19 +201,19 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<nodes><node name=\"Move\"><blend_space x=\"Pace\" min_x=\"0\" max_x=\"2\"><samples><sample clip=\"Run\" x=\"2\"/></samples></blend_space></node><node id=\"3\" name=\"Dance\"/></nodes>"
                                                          "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, graph._nodes.size() );
     SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                          // 루트 entry 도 물려받음
-    SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
-    SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
-    SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
-    SW_REQUIRE_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
-    SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_TRUE( graph._listLink[0]._blend == sw::Duration::fromMilliseconds( 400 ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
-    SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "UpperBody" ) );
-    SW_EXPECT_EQUAL( 0.25f, graph._listLayer[0]._weight );
+    SW_EXPECT_TRUE( graph._nodes[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
+    SW_EXPECT_EQUAL( uint32{ 2 }, graph._nodes[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
+    SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
+    SW_REQUIRE_EQUAL( uint32{ 1 }, graph._nodes[1]._blendSpace._space.getSampleCount() );
+    SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._linkList.size() );
+    SW_EXPECT_TRUE( graph._linkList[0]._blend == sw::Duration::fromMilliseconds( 400 ) );
+    SW_EXPECT_TRUE( graph._linkList[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._layers.size() );
+    SW_EXPECT_TRUE( graph._layers[0]._slotName == sw::hashed_string( "UpperBody" ) );
+    SW_EXPECT_EQUAL( 0.25f, graph._layers[0]._weight );
 }
 
 /**
@@ -226,16 +226,16 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<links><link id=\"1\"><condition/></link></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Replace\" slot=\"Chest\" weight=\"1\" blend=\"Additive\"/></layers>" ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::None );
-    SW_EXPECT_TRUE( graph._listLayer[0]._clipName.empty() );
-    SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "Chest" ) );
+    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionKind::None );
+    SW_EXPECT_TRUE( graph._layers[0]._clipName.empty() );
+    SW_EXPECT_TRUE( graph._layers[0]._slotName == sw::hashed_string( "Chest" ) );
 
     // 물려받은 비교 조건 위에 트리거를 더하면 둘을 함께 적은 것이라 오류다. 빈 `<condition/>` 로 비우고 바꾼다.
     // 아래 parseChild 는 그래프를 새로 읽으므로 레이어는 부모의 클립 레이어로 돌아간다(레이어 검사는 위에서 끝낸다).
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphLinkBothConditions" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><trigger param=\"Hit\"/></link></links>" ) );
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<parameters><parameter name=\"Hit\" kind=\"Trigger\"/></parameters><links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Trigger );
+    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionKind::Trigger );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphRepeatsLayer" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<layers><layer name=\"Breath\" slot=\"Chest\"/></layers>" ) );
@@ -271,7 +271,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildThatDisagreesWithBaseIsRejected )
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"2\" from=\"2\" to=\"9\"/></links>" ) );
     SW_EXPECT_LOG( "DataInheritance.OpKeyMissing" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<nodes><node name=\"Nope\" _op=\"Remove\"/></nodes>" ) );
-    SW_EXPECT_TRUE( graph._listNode.empty() );
+    SW_EXPECT_TRUE( graph._nodes.empty() );
 }
 
 /**
@@ -296,7 +296,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( reread.loadFromFile( childPath ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
 
-    graph._listLink[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
+    graph._linkList[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
     SW_EXPECT_LOG( "AssetSave.DeltaNotSaved" );
     SW_EXPECT_FALSE( graph.saveToFile( *absPath ) ); // 부모 없는 한 벌로 끊지 않는다
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );
@@ -311,14 +311,14 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildSetsOnlyLODGrades )
     const sw::test::ScopedScratchDomain domain;
     sw::AnimationGraphAsset             graph;
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<nodes><node name=\"Move\" max_lod=\"1\"/></nodes><layers><layer name=\"Breath\" max_lod=\"0\"/></layers>" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listNode.size() );
-    SW_EXPECT_FALSE( graph._listNode[0]._maxLODGrade.has_value() );
-    SW_EXPECT_EQUAL( int32{ 1 }, graph._listNode[1]._maxLODGrade.value_or( -1 ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() ); // 블렌드 스페이스는 물려받음
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLayer.size() );
-    SW_EXPECT_EQUAL( int32{ 0 }, graph._listLayer[0]._maxLODGrade.value_or( -1 ) );
-    SW_EXPECT_EQUAL( 0.5f, graph._listLayer[0]._weight ); // 다른 칸은 물려받음
-    SW_EXPECT_FALSE( graph._listLayer[1]._maxLODGrade.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._nodes.size() );
+    SW_EXPECT_FALSE( graph._nodes[0]._maxLODGrade.has_value() );
+    SW_EXPECT_EQUAL( int32{ 1 }, graph._nodes[1]._maxLODGrade.value_or( -1 ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, graph._nodes[1]._blendSpace._space.getSampleCount() ); // 블렌드 스페이스는 물려받음
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._layers.size() );
+    SW_EXPECT_EQUAL( int32{ 0 }, graph._layers[0]._maxLODGrade.value_or( -1 ) );
+    SW_EXPECT_EQUAL( 0.5f, graph._layers[0]._weight ); // 다른 칸은 물려받음
+    SW_EXPECT_FALSE( graph._layers[1]._maxLODGrade.has_value() );
 
     const sw::string        written = graph.toXML();
     sw::AnimationGraphAsset reread;
@@ -340,7 +340,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsMaxLODOnClipState )
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphNodeMaxLOD" );
     sw::AnimationGraphAsset graph;
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><nodes><node id=\"1\" name=\"Idle\" max_lod=\"1\"/></nodes></AnimationGraphAsset>" ) );
-    SW_EXPECT_TRUE( graph._listNode.empty() );
+    SW_EXPECT_TRUE( graph._nodes.empty() );
 }
 
 /**
@@ -388,7 +388,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"W\"><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.BlendPosesNeedsWeight" );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"W\"><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
-    SW_EXPECT_TRUE( graph._listNode.empty() );
+    SW_EXPECT_TRUE( graph._nodes.empty() );
 }
 
 /**
@@ -406,21 +406,21 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
                                       "</nodes></AnimationGraphAsset>";
     sw::AnimationGraphAsset   graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kText ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph._listNode[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
-    const sw::vector<sw::AnimationMontageSection>& listSection = graph._listNode[1]._poseNode._listSection;
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listSection.size() );
-    SW_EXPECT_EQUAL( 0.5f, listSection[1]._startSeconds );
-    SW_EXPECT_TRUE( listSection[1]._next == sw::hashed_string( "Loop" ) );
-    SW_EXPECT_TRUE( listSection[1]._branchParameter == sw::hashed_string( "Done" ) );
-    SW_EXPECT_TRUE( listSection[1]._branch == sw::hashed_string( "End" ) );
-    SW_EXPECT_TRUE( listSection[2]._next.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._nodes.size() );
+    SW_EXPECT_TRUE( graph._nodes[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
+    const sw::vector<sw::AnimationMontageSection>& sections = graph._nodes[1]._poseNode._sections;
+    SW_REQUIRE_EQUAL( size_t{ 3 }, sections.size() );
+    SW_EXPECT_EQUAL( 0.5f, sections[1]._startSeconds );
+    SW_EXPECT_TRUE( sections[1]._next == sw::hashed_string( "Loop" ) );
+    SW_EXPECT_TRUE( sections[1]._branchParameter == sw::hashed_string( "Done" ) );
+    SW_EXPECT_TRUE( sections[1]._branch == sw::hashed_string( "End" ) );
+    SW_EXPECT_TRUE( sections[2]._next.empty() );
 
     sw::AnimationGraphAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
-    SW_EXPECT_TRUE( reread._listNode[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
-    SW_EXPECT_EQUAL( size_t{ 3 }, reread._listNode[1]._poseNode._listSection.size() );
+    SW_EXPECT_TRUE( reread._nodes[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
+    SW_EXPECT_EQUAL( size_t{ 3 }, reread._nodes[1]._poseNode._sections.size() );
 }
 
 /**
@@ -454,9 +454,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
 {
     sw::AnimationGraphAsset graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, graph._listParameter.size() );
-    SW_EXPECT_TRUE( graph._listParameter[3]._kind == sw::AnimationParameterKind::Trigger );
-    SW_EXPECT_EQUAL( 0.5f, graph._listParameter[2]._value );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, graph._parameterList.size() );
+    SW_EXPECT_TRUE( graph._parameterList[3]._kind == sw::AnimationParameterKind::Trigger );
+    SW_EXPECT_EQUAL( 0.5f, graph._parameterList[2]._value );
     SW_EXPECT_TRUE( graph.toXML().find( "<parameter name=\"Hit\" kind=\"Trigger\"" ) != sw::string::npos );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );

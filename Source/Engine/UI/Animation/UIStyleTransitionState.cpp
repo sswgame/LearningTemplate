@@ -35,7 +35,7 @@ namespace sw
                 const float32 weight   = UIAnimatedProperty::evaluateCurve( channel._curve, progress );
                 for ( uint32 index = 0; index < WidgetStyle::kComponentCount; ++index )
                 {
-                    outArr[index] = MathUtil::lerp( channel._arrFrom[index], channel._arrTo[index], weight );
+                    outArr[index] = MathUtil::lerp( channel._fromArray[index], channel._toArray[index], weight );
                 }
             }
 
@@ -57,33 +57,33 @@ namespace sw
             [[nodiscard]] static expected<void> parseEntry( string_view item, UIStyleTransition& inoutTransition )
             {
                 // 공백으로 나눈 단어를 넷까지 읽는다. 필드, 길이, 곡선, 지연 순서다.
-                const vector<string_view> listToken  = StringUtil::split( item, " \t", StringUtil::kSplitDropEmpty );
-                const uint32              tokenCount = static_cast<uint32>( listToken.size() );
+                const vector<string_view> tokens     = StringUtil::split( item, " \t", StringUtil::kSplitDropEmpty );
+                const uint32              tokenCount = static_cast<uint32>( tokens.size() );
                 if ( tokenCount > 4 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
                 if ( tokenCount < 2 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
                 UIStyleTransition::Entry entry{};
-                if ( parseSeconds( listToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
+                if ( parseSeconds( tokens[1], entry._duration ) == false || entry._duration < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable duration", item } );
                 // 길이 다음 단어: 숫자면 지연(곡선 없음), 아니면 곡선이다. 곡선 다음 숫자는 지연이다.
                 uint32   nextToken = 2;
                 Duration delay{};
-                if ( nextToken < tokenCount && parseSeconds( listToken[nextToken], delay ) )
+                if ( nextToken < tokenCount && parseSeconds( tokens[nextToken], delay ) )
                 {
                     entry._delay = delay;
                     ++nextToken;
                 }
                 else if ( nextToken < tokenCount )
                 {
-                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( listToken[nextToken] );
+                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( tokens[nextToken] );
                     if ( curve.has_value() == false )
                         return unexpected( Error{ ErrorKind::NotFound, "a transition item has an unknown curve", item } );
                     entry._curve = *curve;
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
-                        if ( parseSeconds( listToken[nextToken], delay ) == false )
+                        if ( parseSeconds( tokens[nextToken], delay ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable delay", item } );
                         entry._delay = delay;
                         ++nextToken;
@@ -91,13 +91,13 @@ namespace sw
                 }
                 if ( nextToken < tokenCount || entry._delay < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
-                const bool bAll = StringUtil::equals( listToken[0], string_view( kAllName ) );
+                const bool bAll = StringUtil::equals( tokens[0], string_view( kAllName ) );
                 if ( bAll == false )
                 {
-                    if ( UIStyleFieldTable::tryGetField( listToken[0], entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", listToken[0] } );
+                    if ( UIStyleFieldTable::tryGetField( tokens[0], entry._field ) == false )
+                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", tokens[0] } );
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
+                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", tokens[0] } );
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
@@ -112,7 +112,7 @@ namespace sw
             {
                 UIStyleTransition::Entry entry = source;
                 entry._field                   = field;
-                VectorUtil::upsertBy<&UIStyleTransition::Entry::_field>( inoutTransition._listEntry, entry );
+                VectorUtil::upsertBy<&UIStyleTransition::Entry::_field>( inoutTransition._entryList, entry );
             }
 
             /** @brief 필드 @p field 의 진행 중인 채널이 있으면 그 지금 값을 @p outFrom 에 담고 채널을 뺍니다(새 채널이 그 값에서 이어 간다). */
@@ -120,13 +120,13 @@ namespace sw
             {
                 if ( pState == nullptr )
                     return false;
-                vector<UIStyleTransitionState::Channel>& listChannel = pState->_listChannel;
-                for ( size_t channelIndex = 0; channelIndex < listChannel.size(); ++channelIndex )
+                vector<UIStyleTransitionState::Channel>& channels = pState->_channelList;
+                for ( size_t channelIndex = 0; channelIndex < channels.size(); ++channelIndex )
                 {
-                    if ( listChannel[channelIndex]._field != field )
+                    if ( channels[channelIndex]._field != field )
                         continue;
-                    evaluateChannel( listChannel[channelIndex], outFrom );
-                    VectorUtil::removeAt( listChannel, channelIndex );
+                    evaluateChannel( channels[channelIndex], outFrom );
+                    VectorUtil::removeAt( channels, channelIndex );
                     return true;
                 }
                 return false;
@@ -136,17 +136,17 @@ namespace sw
 
     const UIStyleTransition::Entry* UIStyleTransition::findEntry( UIStyleField field ) const
     {
-        return VectorUtil::findBy<&Entry::_field>( _listEntry, field );
+        return VectorUtil::findBy<&Entry::_field>( _entryList, field );
     }
 
     expected<void> UIStyleTransition::parse( string_view text, UIStyleTransition& outTransition )
     {
-        outTransition                      = UIStyleTransition{};
-        const vector<string_view> listItem = StringUtil::split( text, ",", { ._bTrim = true } );
+        outTransition                   = UIStyleTransition{};
+        const vector<string_view> items = StringUtil::split( text, ",", { ._bTrim = true } );
         // 빈 글 하나(항목 없음)는 받고, 항목이 여럿인데 빈 것이 끼면 오류다.
-        if ( listItem.size() == 1 && listItem[0].empty() )
+        if ( items.size() == 1 && items[0].empty() )
             return {};
-        for ( const string_view item : listItem )
+        for ( const string_view item : items )
         {
             if ( item.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a transition has an empty item", text } );
@@ -167,14 +167,14 @@ namespace sw
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
             return false;
-        for ( const UIStyleTransitionState::Channel& channel : pParent->_styleTransition->_listChannel )
+        for ( const UIStyleTransitionState::Channel& channel : pParent->_styleTransition->_channelList )
         {
             if ( channel._field != field )
                 continue;
             const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
             for ( uint32 component = 0; component < componentCount; ++component )
             {
-                if ( channel._arrTo[component] != newArr[component] )
+                if ( channel._toArray[component] != newArr[component] )
                     return false;
             }
             outChannel = channel;
@@ -188,16 +188,16 @@ namespace sw
         using Internal = UIStyleTransitionStateInternal;
         // 보이는 값은 새 목표에 도는 필드의 지금 값을 반영한 것이다. 새로 들어온 위젯이면 트리의 전환 목록에 올린다.
         state._shown = newStyle;
-        for ( const UIStyleTransitionState::Channel& channel : state._listChannel )
+        for ( const UIStyleTransitionState::Channel& channel : state._channelList )
         {
-            float32 arrValue[WidgetStyle::kComponentCount]{};
-            Internal::evaluateChannel( channel, arrValue );
-            state._shown._value.writeComponents( channel._field, arrValue );
+            float32 values[WidgetStyle::kComponentCount]{};
+            Internal::evaluateChannel( channel, values );
+            state._shown._value.writeComponents( channel._field, values );
             state._shown._setMask |= UIStyleFieldTable::makeBit( channel._field ); // 새 스타일이 정하지 않은 필드도 옮기는 동안은 정한 것으로 보인다
         }
         WidgetTree* pTree = widget.getTree();
         if ( pTree != nullptr )
-            pTree->_uniqueStyleTransition.insert( widget.getID() ); // 이미 있으면 넣지 않는다 — 같은 위젯이 두 번 들어오지 않는다
+            pTree->_styleTransitionSet.insert( widget.getID() ); // 이미 있으면 넣지 않는다 — 같은 위젯이 두 번 들어오지 않는다
     }
 
     bool UIStyleTransitionState::makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
@@ -208,12 +208,12 @@ namespace sw
         // 새 값: 시트가 정했으면 그 값, 아니면 위젯이 자기 필드로 그리는 값이다(읽지 못하는 위젯은 바로 바뀐다).
         UIStyleTransitionState::Channel channel{};
         if ( newStyle.has( field ) )
-            newStyle._value.readComponents( field, channel._arrTo );
-        else if ( widget.tryGetOwnStyleField( field, newStates, channel._arrTo ) == false )
+            newStyle._value.readComponents( field, channel._toArray );
+        else if ( widget.tryGetOwnStyleField( field, newStates, channel._toArray ) == false )
             return false;
         UIStyleTransitionState::Channel mirrored{};
         const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) != 0 &&
-                                                  findParentChannel( widget, field, channel._arrTo, mirrored );
+                                                  findParentChannel( widget, field, channel._toArray, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
         if ( bMirror )
@@ -221,7 +221,7 @@ namespace sw
             channel = mirrored;
             for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
             {
-                inoutFrom[component] = channel._arrFrom[component];
+                inoutFrom[component] = channel._fromArray[component];
             }
         }
         else
@@ -239,8 +239,8 @@ namespace sw
         bool bSame = true;
         for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
         {
-            channel._arrFrom[component] = inoutFrom[component];
-            bSame                       = bSame && inoutFrom[component] == channel._arrTo[component];
+            channel._fromArray[component] = inoutFrom[component];
+            bSame                         = bSame && inoutFrom[component] == channel._toArray[component];
         }
         if ( bSame )
             return false;
@@ -271,19 +271,19 @@ namespace sw
             if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
                 continue;
             // 바뀐 필드: 기존 채널은 지금 값을 넘겨주고 빠진다.
-            float32                         arrFrom[WidgetStyle::kComponentCount]{};
-            const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, arrFrom );
+            float32                         fromArray[WidgetStyle::kComponentCount]{};
+            const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, fromArray );
             UIStyleTransitionState::Channel channel{};
-            if ( makeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, arrFrom, channel ) == false )
+            if ( makeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, fromArray, channel ) == false )
                 continue;
             if ( state == nullptr )
                 state = make_unique<UIStyleTransitionState>();
-            state->_listChannel.push_back( channel );
+            state->_channelList.push_back( channel );
         }
 
         if ( state == nullptr )
             return;
-        if ( state->_listChannel.empty() )
+        if ( state->_channelList.empty() )
         {
             state.reset();
             return;
@@ -294,41 +294,41 @@ namespace sw
     uint32 UIStyleTransitionState::update( WidgetTree& tree, float32 deltaSeconds )
     {
         using Internal = UIStyleTransitionStateInternal;
-        if ( tree._uniqueStyleTransition.empty() )
+        if ( tree._styleTransitionSet.empty() )
             return 0;
         const bool    bReduceMotion = gv_uiReduceMotion;
         const float32 step          = MathUtil::max( 0.0f, deltaSeconds );
         uint32        updatedCount  = 0;
         // 집합은 지우면 맨 뒤 원소가 그 자리로 와서(순서는 상관없다) 지운 뒤에는 이터레이터를 나아가지 않고 같은 자리를 다시 본다.
-        for ( auto iter = tree._uniqueStyleTransition.begin(); iter != tree._uniqueStyleTransition.end(); )
+        for ( auto iter = tree._styleTransitionSet.begin(); iter != tree._styleTransitionSet.end(); )
         {
             Widget* pWidget = tree.findWidgetByID( *iter );
             if ( pWidget == nullptr || pWidget->_styleTransition == nullptr )
             {
-                iter = tree._uniqueStyleTransition.erase( iter );
+                iter = tree._styleTransitionSet.erase( iter );
                 continue;
             }
             UIStyleTransitionState& state             = *pWidget->_styleTransition;
             uint32                  changedProperties = 0;
-            for ( UIStyleTransitionState::Channel& channel : state._listChannel )
+            for ( UIStyleTransitionState::Channel& channel : state._channelList )
             {
                 channel._elapsed = bReduceMotion ? ( channel._delay + channel._duration ).toSecondsFloat32() : channel._elapsed + step;
-                float32 arrValue[WidgetStyle::kComponentCount]{};
+                float32 values[WidgetStyle::kComponentCount]{};
                 if ( Internal::isFinished( channel ) )
-                    std::copy( std::begin( channel._arrTo ), std::end( channel._arrTo ), std::begin( arrValue ) );
+                    std::copy( std::begin( channel._toArray ), std::end( channel._toArray ), std::begin( values ) );
                 else
-                    Internal::evaluateChannel( channel, arrValue );
-                state._shown._value.writeComponents( channel._field, arrValue );
+                    Internal::evaluateChannel( channel, values );
+                state._shown._value.writeComponents( channel._field, values );
                 changedProperties |= UIStyleFieldTable::makeBit( channel._field );
             }
-            VectorUtil::removeIf( state._listChannel, Internal::isFinished ); // 끝난 채널은 한 번에 지운다(남은 순서는 그대로)
+            VectorUtil::removeIf( state._channelList, Internal::isFinished ); // 끝난 채널은 한 번에 지운다(남은 순서는 그대로)
             ++updatedCount;
             pWidget->invalidate( UIStylePass::makeDirtyReason( changedProperties ) );
-            if ( state._listChannel.empty() )
+            if ( state._channelList.empty() )
             {
                 // 끝: 보이는 값이 목표와 같으므로 위젯은 다시 (공유하는) 계산된 스타일을 읽는다.
                 pWidget->_styleTransition.reset();
-                iter = tree._uniqueStyleTransition.erase( iter );
+                iter = tree._styleTransitionSet.erase( iter );
                 continue;
             }
             ++iter;

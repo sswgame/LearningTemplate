@@ -66,7 +66,7 @@ namespace sw
         uint32                               _updatePeriod{ 1 };         ///< 모든 프로브가 한 번씩 갱신되는 프레임 수
         float32                              _blend{ 1.0f };             ///< 새 값이 기록에 섞이는 비율
         float32                              _bounceAlbedo{ 0.5f };      ///< 닿은 면의 반사율
-        float32                              _emissiveIntensity{ 0.0f }; ///< 광선이 닿은 발광 칸(`SceneVoxelizeInput::_listEmissionPalette`)의 빛에 곱하는 배율 — 0 이면 발광을 보지 않는다(이전 그림)
+        float32                              _emissiveIntensity{ 0.0f }; ///< 광선이 닿은 발광 칸(`SceneVoxelizeInput::_emissionPalettes`)의 빛에 곱하는 배율 — 0 이면 발광을 보지 않는다(이전 그림)
         shared_ptr<const SceneVoxelizeInput> _pVoxelScene;               ///< 광선이 걷는 점유 복셀
     };
 
@@ -83,8 +83,8 @@ namespace sw
      */
     struct SkyLightConstants
     {
-        float4 _location{};                                       ///< (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 프로브 버퍼의 첫 원소 번호, 0)
-        float4 _arrAmbient[shaderslot::kLightProbeFloat4Count]{}; ///< 조도 / π 원소(`SH9Color::makeGPUElement`)
+        float4 _location{};                                         ///< (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 프로브 버퍼의 첫 원소 번호, 0)
+        float4 _ambientArray[shaderslot::kLightProbeFloat4Count]{}; ///< 조도 / π 원소(`SH9Color::makeGPUElement`)
     };
 
     /**
@@ -126,7 +126,7 @@ namespace sw
          */
         [[nodiscard]] uint32 appendLTCTable();
         /**
-         * @brief IES 프로필 @p path 의 구운 표(`IESProfile::_listBakedValue`, float4 `IESProfile::kBakedFloat4Count` 개)의 자리를 잡고 첫 원소 번호를 돌려줍니다.
+         * @brief IES 프로필 @p path 의 구운 표(`IESProfile::_bakedValues`, float4 `IESProfile::kBakedFloat4Count` 개)의 자리를 잡고 첫 원소 번호를 돌려줍니다.
          *        못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
          * @details 경로마다 공유 캐시 참조를 수집을 넘어 쥔다(처음 보는 경로만 이 자리에서 읽는다). 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
          */
@@ -140,7 +140,7 @@ namespace sw
          */
         const SkyLightConstants& getSkyLight() const { return _skyLight; }
         /** @brief 실시간 볼륨의 복셀 장면을 고칠 때 바뀐 메시 칸을 모으는 임시 목록입니다(`GPULightBuffer::collectSceneLights`). 수집기가 프레임을 넘어 쥐어 용량을 다시 쓴다. */
-        vector<uint32>& getMutableMeshChangeScratch() { return _listMeshChangeScratch; }
+        vector<uint32>& getMutableMeshChangeScratch() { return _meshChangeScratchList; }
 
     private:
         /** @brief 펼칠 원본 하나입니다 — 여섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
@@ -151,7 +151,7 @@ namespace sw
             const SkyLightData*         _pSkyLight{ nullptr };
             uint32                      _realtimeProbeCount{ 0 };
             uint8                       _bLTCTable{ 0 };      ///< 면광원 LTC 표(`appendLTCTable`)
-            const IESProfile*           _pProfile{ nullptr }; ///< IES 표(`appendLightProfile` — 판은 `_listProfileSlotScratch` 가 쥔다)
+            const IESProfile*           _pProfile{ nullptr }; ///< IES 표(`appendLightProfile` — 판은 `_profileSlotScratchList` 가 쥔다)
         };
         /** @brief 경로 하나의 IES 프로필 참조입니다. */
         struct LightProfileEntry
@@ -176,17 +176,17 @@ namespace sw
         void rebuildElements();
 
     private:
-        vector<uint64>                   _listKeyScratch;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
-        vector<uint32>                   _listMeshChangeScratch;                                   ///< `getMutableMeshChangeScratch`
-        vector<uint64>                   _listKey;                                                 ///< `_pElements` 를 만든 열쇠
-        vector<Source>                   _listSourceScratch;                                       ///< 이번 수집의 원본(차례대로)
+        vector<uint64>                   _keyScratchList;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
+        vector<uint32>                   _meshChangeScratchList;                                   ///< `getMutableMeshChangeScratch`
+        vector<uint64>                   _keys;                                                    ///< `_pElements` 를 만든 열쇠
+        vector<Source>                   _sourceScratchList;                                       ///< 이번 수집의 원본(차례대로)
         uint32                           _elementCountScratch{ 0 };                                ///< 이번 수집에서 잡은 원소 수(float4)
         uint32                           _ltcTableBaseScratch{ constant::invalid_index::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
         SkyLightConstants                _skyLight{};                                              ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
         shared_ptr<const vector<float4>> _pElements;                                               ///< 마지막으로 만든 묶음
-        vector<LightProfileEntry>        _listProfileEntry;                                        ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
-        vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
-        vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
+        vector<LightProfileEntry>        _profileEntries;                                          ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
+        vector<LightProfileSlot>         _profileSlotScratchList;                                  ///< 이번 수집이 붙인 IES 판
+        vector<LightProfileSlot>         _profileSlotBuiltList;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
 
     /**
@@ -227,39 +227,39 @@ namespace sw
         /** @brief `cullLightsToLimit` 의 임시 목록입니다. 부르는 쪽이 들고 있어 호출마다 다시 잡지 않는다(내용은 호출마다 비운다). */
         struct LightCullScratch
         {
-            vector<Frustum>   _listFrustum;
-            vector<LightUnit> _listUnit;
-            vector<uint32>    _listOrder;
-            vector<uint8>     _listKept;
+            vector<Frustum>   _frustums;
+            vector<LightUnit> _unitList;
+            vector<uint32>    _orders;
+            vector<uint8>     _keptList;
         };
 
         /**
-         * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutListLight 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
+         * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutLights 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
          * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.
-         *          방향광 · 전역 2D 빛은 늘 남는다. 경계 구를 가진 원소(점광 · 스폿 · 2D 빛 · 프로브)는 어느 뷰(@p listViewProj)의 절두체에도 닿지 않으면 빠지고,
+         *          방향광 · 전역 2D 빛은 늘 남는다. 경계 구를 가진 원소(점광 · 스폿 · 2D 빛 · 프로브)는 어느 뷰(@p viewProjs)의 절두체에도 닿지 않으면 빠지고,
          *          남은 것은 세기(색의 최댓값 × 세기, 프로브는 1) × 반경 / 카메라 깊이가 큰 쪽이 먼저다. 2D 가림막은 화면 밖에서도 화면 안으로 그림자를 드리우므로
          *          빼지 않고 빛 다음 차례다. 뷰가 없으면 절두체 판정 없이 세기 × 반경이다. 언리얼 · 유니티 HDRP 의 광원 컬링(가시성 → 중요도 예산) 자리다.
-         * @param outListSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
+         * @param outSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
          * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
          * @return 남은 원소 수
          */
-        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, LightCullScratch& inoutScratch );
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutLights, uint32 limit, const vector<float4x4>& viewProjs, vector<uint32>& outSourceToKept, LightCullScratch& inoutScratch );
 
         /**
          * @brief 이번 프레임의 라이트와 그림자 타일 원소를 업로드 목록에 담습니다. 업로드는 뷰가 정해진 뒤 `update` 가 합니다.
          * @details 상한 처리(`shaderslot::kMaxFrameLight` 에서 GPU 구간을 뺀 몫)는 GPU 구간 수를 아는 `update` 가 합니다.
-         *          @p listShadowTileElement(점광과 스폿 그림자 타일)는 라이트 뒤에 붙고 `getCount` 에 들지 않습니다.
+         *          @p shadowTileElements(점광과 스폿 그림자 타일)는 라이트 뒤에 붙고 `getCount` 에 들지 않습니다.
          *          @p pProbeElements(라이트 프로브 SH9 · 반사 프로브 텍셀, `LightProbeElementBuilder`)는 따로 프로브 버퍼(t13)로 올라갑니다. 불변 공유 값이라 베끼지 않고,
          *          지난번에 올린 묶음과 같은 포인터면 다시 올리지 않는다(실시간 볼륨이 있어 컴퓨트가 버퍼를 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 깐다).
-         * @param listMaskVolumeElement 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.hlsli 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
+         * @param maskVolumeElements 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.hlsli 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
          * @param bProbeWritable 실시간 프로브 볼륨이 있어 컴퓨트(`probe_update.hlsl`)가 프로브 버퍼를 쓴다 — 프로브 버퍼가 UAV 가 있는 기본 힙 버퍼가 된다.
          */
-        void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
+        void populate( const vector<GPULight>& lights, const vector<GPULight>& shadowTileElements, const vector<GPULight>& maskVolumeElements,
                        const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable );
 
         /**
          * @brief 라이트 버퍼를 올리고, 뷰마다 라이트 그리드를 준비합니다.
-         * @param listGridViewProj 그리드를 만들 뷰의 뷰-투영(셰이더의 `g_ViewProj` 와 같은 값). 순서가 그리드 번호입니다.
+         * @param gridViewProjs 그리드를 만들 뷰의 뷰-투영(셰이더의 `g_ViewProj` 와 같은 값). 순서가 그리드 번호입니다.
          * @param producer CPU 면 여기서 만들어 그리드 버퍼(t12)로 올리고, GPU 면 뷰 정보만 올리고 그리드 버퍼(UAV)를 잡습니다 — 채우기는 `dispatchLightGrid`(LightGridPassExecutor.cpp).
          *                 None 이면 그리드 없이 올립니다.
          * @param requestedGPULightSlotCount GPU 방출기들이 요청한 파티클 라이트 슬롯의 합. 생산자가 GPU 가 아니면 오류를 한 번 남기고 0 으로 받는다(`selectGPULightSlotCount`).
@@ -269,7 +269,7 @@ namespace sw
          *          GPU 구간이 있으면 라이트 버퍼는 UAV 가 있는 기본 힙 버퍼이고, 구간은 죽은 라이트(점광, 반경 0 — 그리드에 들지 않는다)로 채워 올린다.
          *          컴퓨트가 쓰지 못한 슬롯(건너뛴 방출기)이 지난 프레임의 낡은 라이트로 남지 않게 한다.
          */
-        void update( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount );
+        void update( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs, LightGridProducer producer, uint32 requestedGPULightSlotCount );
 
         /** @brief 라이트 버퍼입니다. 셰이더가 SRV 로 읽습니다. */
         const RHIStructuredBuffer& getBuffer() const { return _buffer; }
@@ -284,13 +284,13 @@ namespace sw
         /** @brief GPU 구간의 첫 라이트 번호입니다(= 올라간 CPU 라이트 수). 방출기의 슬롯 구간은 여기서부터 이어집니다. */
         uint32 getGPULightBase() const { return _cpuCount; }
         /** @brief 이번 프레임에 올린 CPU 라이트 `getGPULightBase` 개입니다(상한에 맞춰 고른 뒤의 목록 — 셰이더가 앞에서부터 읽는 것과 같다). */
-        [[nodiscard]] vector_reference<const GPULight> getUploadedLights() const { return vector_reference<const GPULight>( _listUploadedLight.data(), _cpuCount ); }
+        [[nodiscard]] vector_reference<const GPULight> getUploadedLights() const { return vector_reference<const GPULight>( _uploadedLights.data(), _cpuCount ); }
         /** @brief 이번 프레임에 받은 GPU 구간의 슬롯 수입니다. 0 이면 GPU 라이트를 쓰지 않는 프레임(또는 생산자가 GPU 가 아니라 거절한 프레임)입니다. */
         uint32 getGPULightCount() const { return _gpuLightCount; }
         /** @brief GPU 구간을 쓰는 컴퓨트의 UAV 입니다. 구간이 없거나 UAV 를 만들지 못했으면 `kInvalidDescriptorIndex` 입니다. */
         RHIUnorderedAccessIndex getGPULightUAV() const { return _gpuLightCount > 0 ? _buffer._uav : kInvalidDescriptorIndex; }
         /** @brief `update` 에 준 뷰 @p gridIndex 의 그리드 첫 단어입니다(PassCB `g_SwLightGridBase`). 그리드가 없으면 `constant::invalid_index::kUint32` 입니다. */
-        uint32 getGridBase( uint32 gridIndex ) const { return gridIndex < _listGridBase.size() ? _listGridBase[gridIndex] : constant::invalid_index::kUint32; }
+        uint32 getGridBase( uint32 gridIndex ) const { return gridIndex < _gridBases.size() ? _gridBases[gridIndex] : constant::invalid_index::kUint32; }
         /** @brief 이번 프레임의 그리드 버퍼(t12)입니다. 생산자가 CPU 면 동적 버퍼, GPU 면 기본 힙 버퍼입니다. 그리드가 없으면 nullptr 입니다. */
         const RHIStructuredBuffer* findGridBuffer() const;
         /** @brief 마스크 볼륨의 첫 원소 번호입니다(PassCB `g_SwMaskVolumeFirst`). */
@@ -320,27 +320,27 @@ namespace sw
          *          (큐브 20,000 개에서 그 훑기 한 번이 2.9ms 입니다).
          *          활성 판정은 여기서 합니다(레지스트리는 "무엇이 있나"만 압니다).
          * @note 방향광의 그림자 플래그는 `DirectionalLightComponent::findShadowCasting` 가 고른 빛 하나만 받습니다. 그림자 행렬도 같은 함수에서
-         *       나옵니다. 그림자를 켠 점광과 스폿은 번호 · 정체만 @p pOutListShadowLight 에 적고, 아틀라스 슬롯은 `FrameShadowData::populateFrame` 이 나눠 줍니다.
+         *       나옵니다. 그림자를 켠 점광과 스폿은 번호 · 정체만 @p pOutShadowLights 에 적고, 아틀라스 슬롯은 `FrameShadowData::populateFrame` 이 나눠 줍니다.
          * @param outList 기존 내용을 지우고 채웁니다. 부르는 쪽이 프레임마다 재사용하는 버퍼여야 합니다(할당 회피).
-         * @param pOutListShadowLight 비지 않으면 그림자를 켠 점광과 스폿 원소의 번호와 빛의 정체(컴포넌트 id — 아틀라스 칸 · 그림자 캐시의 열쇠)를 지우고 채웁니다.
+         * @param pOutShadowLights 비지 않으면 그림자를 켠 점광과 스폿 원소의 번호와 빛의 정체(컴포넌트 id — 아틀라스 칸 · 그림자 캐시의 열쇠)를 지우고 채웁니다.
          * @param pOutProbeElement 비지 않으면 쓸 수 있는 베이크를 가진 라이트 프로브 볼륨마다 볼륨 원소(`kLightTypeProbeVolume`, 3D 라이트 뒤)를 목록에 넣고
          *                         그 프로브들의 SH9 원소(프로브 하나가 float4 `kLightProbeFloat4Count` 개)를 모읍니다. 반사 프로브도 같은 길이다 — 볼륨 뒤에
          *                         반사 프로브 원소(`kLightTypeReflectionProbe`)를 넣고 그 옥타헤드럴 텍셀(텍셀 하나가 float4 하나)을 같은 묶음에 붙입니다.
          *                         결과는 `LightProbeElementBuilder::getElements` 다(내용이 같으면 지난 묶음). nullptr 이면 볼륨도 반사 프로브도 모으지 않습니다.
-         * @param pOutListCookie 비지 않으면 쿠키 텍스처를 쓰는 빛(`LightComponent::getCookieTexturePath`)마다 원소 번호와 경로를 지우고 채웁니다. nullptr 이면
+         * @param pOutCookies 비지 않으면 쿠키 텍스처를 쓰는 빛(`LightComponent::getCookieTexturePath`)마다 원소 번호와 경로를 지우고 채웁니다. nullptr 이면
          *                       그 빛은 쿠키 없이 그려진다 — 아틀라스를 만들지 않는 경로(라이트 프로브 베이크)만 넘긴다.
-         * @param pOutListRealtimeProbe 비지 않으면 실시간 갱신 볼륨(`LightProbeVolumeComponent::isRealtime`)마다 볼륨 원소(자리는 0 으로 채운 프로브 원소)를 넣고 갱신 요청을 지우고 채웁니다.
+         * @param pOutRealtimeProbes 비지 않으면 실시간 갱신 볼륨(`LightProbeVolumeComponent::isRealtime`)마다 볼륨 원소(자리는 0 으로 채운 프로브 원소)를 넣고 갱신 요청을 지우고 채웁니다.
          *                              nullptr 이면 실시간 볼륨은 모으지 않습니다(갱신을 돌릴 수 없는 경로 — 미리보기와 베이크).
          * @param pSkyLight 비지 않으면 그 스카이 라이트(`SkyLightCache::update` 가 준 것)의 텍셀을 @p pOutProbeElement 묶음 끝에 붙이고 SH9 를 `getSkyLight` 에 담습니다. 라이트 원소는 넣지 않는다 —
          *                  자리는 `LightProbeElementBuilder::getSkyLight` 다. @p pOutProbeElement 가 nullptr 이면 쓰지 않습니다.
          */
-        static void collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight = nullptr,
-                                        LightProbeElementBuilder* pOutProbeElement = nullptr, vector<GPULightCookie>* pOutListCookie = nullptr,
-                                        vector<RealtimeProbeRequest>* pOutListRealtimeProbe = nullptr, const SkyLightData* pSkyLight = nullptr );
+        static void collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutShadowLights = nullptr,
+                                        LightProbeElementBuilder* pOutProbeElement = nullptr, vector<GPULightCookie>* pOutCookies = nullptr,
+                                        vector<RealtimeProbeRequest>* pOutRealtimeProbes = nullptr, const SkyLightData* pSkyLight = nullptr );
 
     private:
-        /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p listViewProj 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */
-        uint32 limitCPULightCount( const vector<float4x4>& listViewProj );
+        /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p viewProjs 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */
+        uint32 limitCPULightCount( const vector<float4x4>& viewProjs );
         /** @brief 업로드 목록([CPU 라이트][GPU 구간][그림자 타일])을 만들고 라이트 버퍼를 갖춰 올립니다. 버퍼를 잡지 못하면 개수를 0 으로 돌리고 false 입니다. */
         bool uploadLightList( const RHIUploadPhase& phase, uint32 cpuCount );
         /**
@@ -351,9 +351,9 @@ namespace sw
         /** @brief 라이트 프로브 SH9 원소를 올립니다(없으면 아무것도 하지 않습니다). 쓰는 컴퓨트가 없고 지난번에 올린 묶음과 같으면 올리지 않고, 길이가 같은 새 묶음은 바뀐 구간만 올립니다. */
         void uploadProbeElements( const RHIUploadPhase& phase );
         /** @brief CPU 생산자 — 뷰마다 `LightGrid` 를 채워 단어를 이어 붙여 올립니다. */
-        void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
+        void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs );
         /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
-        void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
+        void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs );
 
     private:
         RHIStructuredBuffer              _buffer;
@@ -365,22 +365,22 @@ namespace sw
         shared_ptr<const vector<float4>> _pUploadedProbeElements;                  ///< 프로브 버퍼에 들어 있는 묶음(컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
         uint32                           _probeElementCount{ 0 };                  ///< 이번 프레임에 올린 프로브 원소 수(0 이면 프로브 버퍼를 걸지 않는다)
         uint8                            _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 컴퓨트가 프로브 버퍼를 쓴다(`populate`)
-        vector<GPULight>                 _listLightScratch;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
-        vector<uint32>                   _listSourceToUploaded;                    ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
+        vector<GPULight>                 _lightScratchList;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
+        vector<uint32>                   _sourceToUploaded;                        ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
         LightCullScratch                 _cullScratch;                             ///< 상한을 넘은 프레임의 빛 고르기 임시 목록(`cullLightsToLimit`)
-        vector<GPULight>                 _listTileScratch;                         ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
-        vector<GPULight>                 _listMaskScratch;                         ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
-        vector<GPULight>                 _listUploadScratch;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
-        vector<GPULight>                 _listUploadedLight;                       ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_listUploadScratch` 와 바꿔 쓴다)
-        vector<RHIBufferCopyRegion>      _listScratchRegion;                       ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
+        vector<GPULight>                 _tileScratchList;                         ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
+        vector<GPULight>                 _maskScratchList;                         ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
+        vector<GPULight>                 _uploadScratchList;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
+        vector<GPULight>                 _uploadedLights;                          ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_uploadScratchList` 와 바꿔 쓴다)
+        vector<RHIBufferCopyRegion>      _scratchRegions;                          ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
         uint64                           _uploadedProbeBufferGeneration{ 0 };      ///< `_pUploadedProbeElements` 를 올린 프로브 버퍼의 세대 번호
-        uint64                           _uploadedLightBufferGeneration{ 0 };      ///< `_listUploadedLight` 를 올린 버퍼의 세대 번호(`RHIStructuredBuffer::_generation` — 다시 만들어졌으면 통째로 올린다)
-        uint32                           _uploadedCPUCount{ 0 };                   ///< `_listUploadedLight` 의 CPU 라이트 수(구간 배치가 바뀌면 통째로 올린다)
-        uint32                           _uploadedGPULightCount{ 0 };              ///< `_listUploadedLight` 의 GPU 구간 슬롯 수
-        vector<LightGrid>                _listGrid;                                ///< 뷰마다의 라이트 그리드(CPU 생산자, 저장소를 프레임마다 다시 쓴다)
-        vector<uint32>                   _listGridWordScratch;                     ///< 뷰마다의 그리드 단어를 이어 붙인 업로드 임시 버퍼(CPU 생산자)
-        vector<float4>                   _listGridViewScratch;                     ///< 뷰마다의 뷰 정보(GPU 생산자)
-        vector<uint32>                   _listGridBase;                            ///< 뷰마다 그리드의 첫 단어(없으면 constant::invalid_index::kUint32)
+        uint64                           _uploadedLightBufferGeneration{ 0 };      ///< `_uploadedLights` 를 올린 버퍼의 세대 번호(`RHIStructuredBuffer::_generation` — 다시 만들어졌으면 통째로 올린다)
+        uint32                           _uploadedCPUCount{ 0 };                   ///< `_uploadedLights` 의 CPU 라이트 수(구간 배치가 바뀌면 통째로 올린다)
+        uint32                           _uploadedGPULightCount{ 0 };              ///< `_uploadedLights` 의 GPU 구간 슬롯 수
+        vector<LightGrid>                _grids;                                   ///< 뷰마다의 라이트 그리드(CPU 생산자, 저장소를 프레임마다 다시 쓴다)
+        vector<uint32>                   _gridWordScratchList;                     ///< 뷰마다의 그리드 단어를 이어 붙인 업로드 임시 버퍼(CPU 생산자)
+        vector<float4>                   _gridViewScratchList;                     ///< 뷰마다의 뷰 정보(GPU 생산자)
+        vector<uint32>                   _gridBases;                               ///< 뷰마다 그리드의 첫 단어(없으면 constant::invalid_index::kUint32)
         uint32                           _count{ 0 };                              ///< 셰이더가 보는 라이트 수 = CPU 라이트 + GPU 구간
         uint32                           _cpuCount{ 0 };                           ///< 올라간 CPU 라이트 수(= GPU 구간의 첫 번호)
         uint32                           _gpuLightCount{ 0 };                      ///< 받은 GPU 구간의 슬롯 수

@@ -71,9 +71,9 @@ namespace sw::editor
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }
-        , _arrActionFilter{}
-        , _listVisibleAction{}
-        , _listActionConflictView{}
+        , _actionFilters{}
+        , _visibleActions{}
+        , _actionConflictViews{}
         , _replayTimeline{}
         , _testComboPattern{ "236P" }
         , _testVibrationLeft{ 0.5f }
@@ -137,12 +137,12 @@ namespace sw::editor
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorInputMap", "UnsavedChanges" ) );
         }
         _document.refreshConflicts();
-        const vector<InputMapConflict>& listConflict = _document.getConflicts();
-        if ( listConflict.empty() == false )
+        const vector<InputMapConflict>& conflicts = _document.getConflicts();
+        if ( conflicts.empty() == false )
         {
             ImGui::SameLine();
             const string conflictText = SW_LOCKEYFORMAT( "EditorInputMap", "ConflictCount",
-                                                         TextArgumentList().addInteger( "count", static_cast<int64>( listConflict.size() ) ) );
+                                                         TextArgumentList().addInteger( "count", static_cast<int64>( conflicts.size() ) ) );
             EditorThemeUtil::textError( conflictText.c_str() );
         }
         drawSourceFiles();
@@ -180,11 +180,11 @@ namespace sw::editor
     void InputMapPanel::drawActionList()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Actions" ) );
-        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
-        const EditorListFilter filter{ string_view( _arrActionFilter ) };
+        EditorWidgets::drawSearchField( "##inputMapActionFilter", _actionFilters, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
+        const EditorListFilter filter{ string_view( _actionFilters ) };
         const InputMap&        inputMap = _document.getInputMap();
-        _document.collectVisibleActions( filter, _listVisibleAction );
-        if ( _listVisibleAction.empty() )
+        _document.collectVisibleActions( filter, _visibleActions );
+        if ( _visibleActions.empty() )
         {
             if ( filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -192,12 +192,12 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInputMap", "NoActionsHint" ) );
         }
         // 액션은 수백 개가 될 수 있다 — 보이는 줄만 글리프를 찾는다(`EditorVirtualList`).
-        EditorVirtualList virtualList( static_cast<int32>( _listVisibleAction.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _visibleActions.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const hashed_string& actionName = _listVisibleAction[static_cast<size_t>( rowIndex )];
+                const hashed_string& actionName = _visibleActions[static_cast<size_t>( rowIndex )];
                 const bool           bConflict  = InputMapConflict::hasConflict( _document.getConflicts(), actionName );
                 const bool           bDown      = inputMap.isActionDown( actionName );
                 const ScopedEditorID idScope( actionName.c_str() );
@@ -400,13 +400,13 @@ namespace sw::editor
     void InputMapPanel::drawActionConflicts( const hashed_string& action )
     {
         // 충돌은 같은 레이어에서 한 입력에 함께 발화하는 다른 액션이다. 이쪽을 다시 잡거나 저쪽 바인딩을 지운다.
-        InputMapConflict::collectForAction( _document.getConflicts(), action, _listActionConflictView );
-        if ( _listActionConflictView.empty() )
+        InputMapConflict::collectForAction( _document.getConflicts(), action, _actionConflictViews );
+        if ( _actionConflictViews.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Conflicts" ) );
-        for ( size_t index = 0; index < _listActionConflictView.size(); ++index )
+        for ( size_t index = 0; index < _actionConflictViews.size(); ++index )
         {
-            const InputMapConflictView&             view = _listActionConflictView[index];
+            const InputMapConflictView&             view = _actionConflictViews[index];
             const ScopedEditorID                    idScope( static_cast<int32>( index ) );
             fixed_string<constant::buffer::kMax256> conflictText;
             formatTruncated( conflictText, "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
@@ -424,13 +424,13 @@ namespace sw::editor
         // 플랫폼 글리프는 화면에 표시할 버튼 아이콘이다. 언리얼 CommonUI 의 입력 표시에 해당한다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "PromptGlyphs" ) );
         // 이름은 열거 표시 이름이다(`InputMapViewModel` 의 글리프 고르기와 같은 글).
-        static constexpr InputGlyphStyle kArrStyle[] = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
-        float32                          nameWidth   = 0.0f;
-        for ( const InputGlyphStyle style : kArrStyle )
+        static constexpr InputGlyphStyle kStyles[] = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
+        float32                          nameWidth = 0.0f;
+        for ( const InputGlyphStyle style : kStyles )
         {
             nameWidth = MathUtil::max( nameWidth, ImGui::CalcTextSize( LocalizedText::findEnum( style ) ).x );
         }
-        for ( const InputGlyphStyle style : kArrStyle )
+        for ( const InputGlyphStyle style : kStyles )
         {
             ImGui::TextDisabled( "%s", LocalizedText::findEnum( style ) );
             ImGui::SameLine( nameWidth + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
@@ -464,8 +464,8 @@ namespace sw::editor
 
     void InputMapPanel::drawLayerList()
     {
-        const InputMap&              inputMap  = _document.getInputMap();
-        const vector<hashed_string>& listLayer = inputMap.getLayerNames();
+        const InputMap&              inputMap = _document.getInputMap();
+        const vector<hashed_string>& layers   = inputMap.getLayerNames();
 
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
@@ -478,7 +478,7 @@ namespace sw::editor
             },
                                                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
             {
-                for ( const hashed_string& layerName : listLayer )
+                for ( const hashed_string& layerName : layers )
                 {
                     InputMapPanelInternal::beginNamedRow( layerName );
                     bool bEnabled{};
@@ -623,7 +623,7 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "HeldKeys" ) );
             ImGui::SameLine();
             bool bAnyKey = false;
-            for ( const Key key : state._listHeldKey )
+            for ( const Key key : state._heldKeys )
             {
                 const utf8* pName = getEnumName( key );
                 if ( pName != nullptr )
@@ -755,15 +755,15 @@ namespace sw::editor
 
         // ImGui 는 이어진 배열을 받으므로 채널마다 링을 오래된 것부터 한 줄로 펴서 그린다.
         const InputMapPlotSamples& plot = _document.getPlotSamples();
-        float32                    arrValue[InputMapViewModel::kPlotSampleCount];
+        float32                    values[InputMapViewModel::kPlotSampleCount];
         const auto                 plotChannel = [&]( const utf8* pLabel, float32 InputMapPlotSample::* pChannel, const utf8* pOverlay, float32 minValue, float32 maxValue, float32 heightLines )
         {
             uint32 count{ 0 };
             for ( const InputMapPlotSample& sample : plot )
             {
-                arrValue[count++] = sample.*pChannel;
+                values[count++] = sample.*pChannel;
             }
-            EditorWidgets::plotLines( pLabel, arrValue, static_cast<int32>( count ), 0, pOverlay, minValue, maxValue, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, heightLines ) ) ) );
+            EditorWidgets::plotLines( pLabel, values, static_cast<int32>( count ), 0, pOverlay, minValue, maxValue, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, heightLines ) ) ) );
         };
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GamepadLeftStickXY" ) );
         plotChannel( "Stick X", &InputMapPlotSample::_leftStickX, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, 3.5f );
@@ -788,24 +788,24 @@ namespace sw::editor
 
         ImGui::Text( "1) Key Event Injector:" );
         // 고를 키는 열거자 목록 하나이고 이름은 `getEnumName` 이 준다.
-        static constexpr Key kArrKey[] = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
-        const utf8*          arrKeyName[SW_COUNT_OF( kArrKey )]{};
-        for ( size_t index = 0; index < SW_COUNT_OF( kArrKey ); ++index )
+        static constexpr Key kKeys[] = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
+        const utf8*          keyNames[SW_COUNT_OF( kKeys )]{};
+        for ( size_t index = 0; index < SW_COUNT_OF( kKeys ); ++index )
         {
-            arrKeyName[index] = getEnumName( kArrKey[index] );
+            keyNames[index] = getEnumName( kKeys[index] );
         }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
-        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_keyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
+        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_keyToInject, keyNames, static_cast<int32>( SW_COUNT_OF( kKeys ) ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
-            InputMapViewModel::postKey( kArrKey[_keyToInject], true );
+            InputMapViewModel::postKey( kKeys[_keyToInject], true );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
-            InputMapViewModel::postKey( kArrKey[_keyToInject], false );
+            InputMapViewModel::postKey( kKeys[_keyToInject], false );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
         {
-            InputMapViewModel::postKey( kArrKey[_keyToInject], true );
-            InputMapViewModel::postKey( kArrKey[_keyToInject], false );
+            InputMapViewModel::postKey( kKeys[_keyToInject], true );
+            InputMapViewModel::postKey( kKeys[_keyToInject], false );
         }
 
         ImGui::Separator();

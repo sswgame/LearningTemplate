@@ -31,7 +31,7 @@ py -3 -m Scripts vscode-extension install Tools/asset-guid
 
 ## 색인
 
-- 읽는 것은 에셋 곁의 `<파일>.meta` 와, 임포트 원본 `.meta` 의 `_listOutput` 줄(산출물의 결정적 id)입니다. 도메인과 콘텐츠 뿌리는 `Config/Build/ContentFolders.json`, 산출물 자리는 `Config/Dev/AssetIdentity.json` 에서 읽습니다. 색인 코드는 확장 `shader-assist` 와 함께 쓰는 `Tools/vscode-shared` 에 있고, 테스트 · 패키징이 이 확장의 `node_modules` 로 베낍니다. 규칙의 정본은 `Scripts/common/content_layout.py` 와 `Scripts/assets/asset_guid.py` 입니다.
+- 읽는 것은 에셋 곁의 `<파일>.meta` 와, 임포트 원본 `.meta` 의 `_outputs` 줄(산출물의 결정적 id)입니다. 도메인과 콘텐츠 뿌리는 `Config/Build/ContentFolders.json`, 산출물 자리는 `Config/Dev/AssetIdentity.json` 에서 읽습니다. 색인 코드는 확장 `shader-assist` 와 함께 쓰는 `Tools/vscode-shared` 에 있고, 테스트 · 패키징이 이 확장의 `node_modules` 로 베낍니다. 규칙의 정본은 `Scripts/common/content_layout.py` 와 `Scripts/assets/asset_guid.py` 입니다.
 - 작업 폴더에 `ContentFolders.json` 이 있을 때만 켜지고, `guid:` 가 있는 파일이나 검색 명령을 처음 열 때 읽습니다. 그 뒤에는 바뀐 `.meta` 만 다시 읽습니다.
 - 색인한 GUID 수 · 중복 수 · 읽지 못한 `.meta` 는 출력 창 `Asset GUID` 에 나옵니다.
 

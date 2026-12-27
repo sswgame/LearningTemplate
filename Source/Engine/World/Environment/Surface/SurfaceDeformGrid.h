@@ -87,7 +87,7 @@ namespace sw
         void applyWetPrint( float32 centerX, float32 centerZ, float32 yaw, const float2& size, float32 wetness, float32 drySpeed );
         /**
          * @brief 칸마다 0 을 향해 (메워지는 속도 × @p deltaTime) 만큼 메우고, 젖음은 (마르는 속도 × @p deltaTime) 만큼 말립니다.
-         * @details 자국이 남은 타일(`_listActiveTile`)만 읽는다 — 비용이 창 넓이나 자국을 감싸는 사각형이 아니라 자국이 있는 타일 수를 따른다(멀리 떨어진 발자국 둘 사이를 훑지 않는다).
+         * @details 자국이 남은 타일(`_activeTiles`)만 읽는다 — 비용이 창 넓이나 자국을 감싸는 사각형이 아니라 자국이 있는 타일 수를 따른다(멀리 떨어진 발자국 둘 사이를 훑지 않는다).
          *          타일 행을 작업 풀이 나눠 돌고 결과는 나누는 방법과 무관하다.
          */
         void fill( float32 deltaTime );
@@ -122,15 +122,15 @@ namespace sw
 
         /** @brief 텍스처로 보낼 칸이 있는지입니다. */
         bool hasDirtyRect() const;
-        /** @brief 보낼 타일들을 사각형으로 묶어 @p outListRect 에 채웁니다(이어진 타일은 한 사각형). */
-        void collectDirtyRects( vector<TexelRect>& outListRect ) const;
+        /** @brief 보낼 타일들을 사각형으로 묶어 @p outRects 에 채웁니다(이어진 타일은 한 사각형). */
+        void collectDirtyRects( vector<TexelRect>& outRects ) const;
         /** @brief 보낼 칸을 비웁니다(보낸 뒤). */
         void clearDirtyRect();
         /**
          * @brief @p rect 칸들을 RGBA8 로 씁니다(행은 z, 열은 x — 파일 머리말의 인코딩). @p depthRange(m) 를 넘는 높이는 범위에 붙는다.
-         * @param outListByte 크기를 @p rect 에 맞춰 다시 채운다
+         * @param outBytes 크기를 @p rect 에 맞춰 다시 채운다
          */
-        void writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outListByte ) const;
+        void writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outBytes ) const;
 
         uint32  getResolution() const { return _resolution; }
         float32 getExtent() const { return _extent; }
@@ -169,8 +169,8 @@ namespace sw
         /** @brief 보관 타일 하나입니다(`kDirtyTileSize` 칸 정사각). 자국 있는 칸만 듭니다. */
         struct StoredTile
         {
-            vector<StoredTexel> _listTexel{};
-            float64             _time{ 0.0 }; ///< `_listTexel` 값의 기준 시각(`_clock`)
+            vector<StoredTexel> _texels{};
+            float64             _time{ 0.0 }; ///< `_texels` 값의 기준 시각(`_clock`)
             int32               _tileX{ 0 };
             int32               _tileZ{ 0 };
         };
@@ -203,9 +203,9 @@ namespace sw
             /** @brief 창이 옮겨 가 옛 칸 (x, z) 가 새 칸 (x − @p shiftX, z − @p shiftZ) 가 되게 내용을 밉니다. 벗어나는 물결은 버린다. */
             void shift( int32 shiftX, int32 shiftZ );
             /** @brief 칸 번호 @p index(행은 z)의 높이(m)입니다. */
-            float32 getHeight( uint32 index ) const { return _listHeight.empty() ? 0.0f : _listHeight[index]; }
+            float32 getHeight( uint32 index ) const { return _heights.empty() ? 0.0f : _heights[index]; }
             /** @brief 칸 번호 순서의 높이 배열입니다. 누른 적이 없으면 nullptr(모두 0)입니다. 칸 전부를 읽는 쪽(`writeTexels`)이 쓴다. */
-            const float32* findHeights() const { return _listHeight.empty() ? nullptr : _listHeight.data(); }
+            const float32* findHeights() const { return _heights.empty() ? nullptr : _heights.data(); }
             /** @brief 아직 잦아들지 않은 칸 수입니다. */
             uint32 countActiveCells() const;
 
@@ -217,8 +217,8 @@ namespace sw
             void step( span<uint8> dirtyTile, uint32 tileCount );
 
         private:
-            vector<float32> _listHeight{};   ///< 이번 걸음의 높이(m). 처음 누를 때 잡는다
-            vector<float32> _listPrevious{}; ///< 지난 걸음의 높이(m) — 걸음마다 두 벌이 자리를 바꾼다
+            vector<float32> _heights{};      ///< 이번 걸음의 높이(m). 처음 누를 때 잡는다
+            vector<float32> _previousList{}; ///< 지난 걸음의 높이(m) — 걸음마다 두 벌이 자리를 바꾼다
             TexelRect       _activeRect{};   ///< 높이 두 벌 가운데 하나라도 0 이 아닌 칸을 모두 품는 사각형
             uint32          _resolution{ 0 };
             uint32          _stepsPerTick{ 0 };     ///< 고정 시간 하나를 나누는 걸음 수(0 = 물결 끔)
@@ -261,16 +261,16 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<Texel> _listTexel;
+        vector<Texel> _texels;
         uint32        _resolution;
         float32       _extent;
         float32       _texelSize;
         int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
         int32         _originCellZ;
         PROPERTY( Transient )
-        vector<uint8>      _listActiveTile; ///< 타일마다 자국(높이 · 젖음)이 남은 칸이 있을 수 있는지(행은 z). 자국을 두는 곳이 켜고 메우기가 다 메워진 타일을 끈다 — 꺼진 타일에는 자국이 없다
-        vector<uint8>      _listDirtyTile;  ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
-        vector<StoredTile> _listStoredTile;
+        vector<uint8>      _activeTiles; ///< 타일마다 자국(높이 · 젖음)이 남은 칸이 있을 수 있는지(행은 z). 자국을 두는 곳이 켜고 메우기가 다 메워진 타일을 끈다 — 꺼진 타일에는 자국이 없다
+        vector<uint8>      _dirtyTiles;  ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
+        vector<StoredTile> _storedTiles;
         float64            _clock;       ///< `fill` 이 흘린 시간(s)
         int32              _storeShiftX; ///< 보관 칸 번호 + 이 값 = 월드 칸(원점 이동)
         int32              _storeShiftZ;

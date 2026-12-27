@@ -44,9 +44,9 @@ namespace sw
             }
 
             /** @brief 사용자 머리 목록을 쓸 수 있으면 true 입니다. 하나라도 줄 주입 꼴이면 아무 머리도 쓰지 않는다. */
-            static bool canWriteHeaders( const vector<HTTPHeader>& listHeader )
+            static bool canWriteHeaders( const vector<HTTPHeader>& headers )
             {
-                for ( const HTTPHeader& header : listHeader )
+                for ( const HTTPHeader& header : headers )
                 {
                     if ( header.isWritable() == false )
                         return false;
@@ -58,7 +58,7 @@ namespace sw
             static const utf8* getReasonPhrase( int32 status )
             {
                 // 같은 코드 두 줄은 첫 호출에 단언한다(맵 초기화 리스트의 겹침 검사).
-                static const map<int32, const utf8*> s_mapReasonPhrase{
+                static const map<int32, const utf8*> s_reasonPhraseMap{
                     {200,                              "OK"},
                     {302,                           "Found"},
                     {400,                     "Bad Request"},
@@ -75,8 +75,8 @@ namespace sw
                     {500,           "Internal Server Error"},
                     {503,             "Service Unavailable"},
                 };
-                const auto iter = s_mapReasonPhrase.find( status );
-                return iter != s_mapReasonPhrase.end() ? iter->second : "Unknown";
+                const auto iter = s_reasonPhraseMap.find( status );
+                return iter != s_reasonPhraseMap.end() ? iter->second : "Unknown";
             }
         };
     } // namespace
@@ -194,23 +194,23 @@ namespace sw
 
     const HTTPHeader* HTTPClientResponse::findHeader( string_view name ) const
     {
-        return HTTPHeader::find( _listHeader, name );
+        return HTTPHeader::find( _headers, name );
     }
 
     const HTTPHeader* HTTPServerRequest::findHeader( string_view name ) const
     {
-        return HTTPHeader::find( _listHeader, name );
+        return HTTPHeader::find( _headers, name );
     }
 
     const HTTPHeader* HTTPServerRequest::findQuery( string_view name ) const
     {
-        return VectorUtil::findBy<&HTTPHeader::_name>( _listQuery, name );
+        return VectorUtil::findBy<&HTTPHeader::_name>( _queries, name );
     }
 
-    void HTTPHeader::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
+    void HTTPHeader::encodeForm( const vector<HTTPHeader>& pairs, SecretBuffer& outBytes )
     {
         outBytes.secureZero();
-        for ( const HTTPHeader& pair : listPair )
+        for ( const HTTPHeader& pair : pairs )
         {
             if ( outBytes.empty() == false )
                 outBytes.appendByte( '&' );
@@ -220,9 +220,9 @@ namespace sw
         }
     }
 
-    bool HTTPHeader::decodeForm( string_view text, vector<HTTPHeader>& outListPair )
+    bool HTTPHeader::decodeForm( string_view text, vector<HTTPHeader>& outPairs )
     {
-        outListPair.clear();
+        outPairs.clear();
         while ( text.empty() == false )
         {
             const size_t      amp  = text.find( '&' );
@@ -231,7 +231,7 @@ namespace sw
             if ( part.empty() )
                 continue;
             const size_t equal = part.find( '=' );
-            HTTPHeader&  pair  = outListPair.emplace_back();
+            HTTPHeader&  pair  = outPairs.emplace_back();
             if ( PercentUtil::decode( part.substr( 0, equal ), pair._name, PercentPlus::Space ) == false )
                 return false;
             if ( equal != string_view::npos && PercentUtil::decode( part.substr( equal + 1 ), pair._value, PercentPlus::Space ) == false )
@@ -285,14 +285,14 @@ namespace sw
         return HTTP1MessageHead::isToken( _name ) && HTTP1MessageHead::hasLineBreakOrNul( _value ) == false;
     }
 
-    const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
+    const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& headers, string_view name )
     {
-        return VectorUtil::findIf( listHeader, [&]( const HTTPHeader& header )
+        return VectorUtil::findIf( headers, [&]( const HTTPHeader& header )
         { return StringUtil::equals( header._name, name, TextCase::IgnoreCase ); } );
     }
 
     HTTPMessageParser::HTTPMessageParser()
-        : _listHeader{}
+        : _headers{}
         , _buffer{}
         , _bodyBytes{}
         , _target{}
@@ -313,7 +313,7 @@ namespace sw
 
     void HTTPMessageParser::reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes )
     {
-        _listHeader.clear();
+        _headers.clear();
         _buffer.secureZero();
         _bodyBytes.secureZero();
         _target.clear();
@@ -347,12 +347,12 @@ namespace sw
     bool HTTPMessageParser::takeRequest( HTTPServerRequest& outRequest )
     {
         SW_ASSERT( _kind == HTTPMessageKind::Request && _state == StreamParseResult::Complete );
-        const size_t question  = _target.find( '?' );
-        outRequest._method     = _method;
-        outRequest._path       = _target.substr( 0, question );
-        outRequest._listHeader = std::move( _listHeader ); // 옮긴 뒤 목록은 비어 있고 글은 `~HTTPHeader` 가 지운다(reset 이 비운다)
-        outRequest._bodyBytes  = std::move( _bodyBytes );
-        return question == string::npos || HTTPHeader::decodeForm( string_view( _target ).substr( question + 1 ), outRequest._listQuery );
+        const size_t question = _target.find( '?' );
+        outRequest._method    = _method;
+        outRequest._path      = _target.substr( 0, question );
+        outRequest._headers   = std::move( _headers ); // 옮긴 뒤 목록은 비어 있고 글은 `~HTTPHeader` 가 지운다(reset 이 비운다)
+        outRequest._bodyBytes = std::move( _bodyBytes );
+        return question == string::npos || HTTPHeader::decodeForm( string_view( _target ).substr( question + 1 ), outRequest._queries );
     }
 
     StreamParseResult HTTPMessageParser::finishOnClose()
@@ -410,9 +410,9 @@ namespace sw
             }
             _target = string( head._target );
         }
-        for ( const HTTP1Field& field : head._listField )
+        for ( const HTTP1Field& field : head._fieldList )
         {
-            HTTPHeader& header = _listHeader.emplace_back();
+            HTTPHeader& header = _headers.emplace_back();
             header._name       = string( field._name );
             header._value      = string( field._value );
         }
@@ -594,7 +594,7 @@ namespace sw
 
     bool HTTPClientRequest::isWritable( const HTTPClientRequest& request, const HTTPAddress& url )
     {
-        return url.isWritable() && HTTPMessageParserInternal::canWriteHeaders( request._listHeader );
+        return url.isWritable() && HTTPMessageParserInternal::canWriteHeaders( request._headers );
     }
 
     bool HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
@@ -611,7 +611,7 @@ namespace sw
         Internal::appendHeader( outBytes, "Connection", "close" );
         if ( request._method == HTTPMethod::Post || request._bodyBytes.empty() == false )
             Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( request._bodyBytes.size() ) ) );
-        for ( const HTTPHeader& header : request._listHeader )
+        for ( const HTTPHeader& header : request._headers )
         {
             if ( Internal::isFramingHeader( header._name ) == false )
                 Internal::appendHeader( outBytes, header._name, header._value );
@@ -625,7 +625,7 @@ namespace sw
     {
         using Internal = HTTPMessageParserInternal;
         outBytes.clear();
-        if ( Internal::canWriteHeaders( response._listHeader ) == false )
+        if ( Internal::canWriteHeaders( response._headers ) == false )
             return false;
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );
@@ -634,7 +634,7 @@ namespace sw
         Internal::appendText( outBytes, "\r\n" );
         Internal::appendHeader( outBytes, "Connection", "close" );
         Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( response._bodyBytes.size() ) ) );
-        for ( const HTTPHeader& header : response._listHeader )
+        for ( const HTTPHeader& header : response._headers )
         {
             if ( Internal::isFramingHeader( header._name ) == false )
                 Internal::appendHeader( outBytes, header._name, header._value );

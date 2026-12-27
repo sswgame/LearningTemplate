@@ -138,7 +138,7 @@ namespace sw
          * @details 첫 단계에서 부르면 기준을 찍을 뿐이다(새 프로세스 — 게임이 아직 서지 않았다). 둘째 단계부터는 게임 다시 시작이 앞 인스턴스 · 씬을 내린 뒤 부른다.
          */
         [[nodiscard]] string captureStageAndDescribeLeaks();
-        /** @brief 세션 시작 때 찍어 둔 전역 변수 값과 지금 값이 다른 것을 되돌립니다(`_listStartVariable`). */
+        /** @brief 세션 시작 때 찍어 둔 전역 변수 값과 지금 값이 다른 것을 되돌립니다(`_startVariables`). */
         void restoreStartVariables();
         /** @brief 주 창을 세션 시작 때의 클라이언트 크기로 되돌립니다(`ResizeWindow` 와 같은 길). 창이 없거나 크기가 같으면 아무것도 하지 않는다. */
         void restoreStartWindowSize();
@@ -175,7 +175,7 @@ namespace sw
         unique_ptr<AutomationRunner>        _pRunner;
         unique_ptr<AutomationScenarioChain> _pChain;
         ScenarioRecorder                    _recorder;
-        vector<string>                      _listRecordWatch;            ///< `-scenario-record-watches` 의 검사점
+        vector<string>                      _recordWatches;              ///< `-scenario-record-watches` 의 검사점
         string                              _recordPath;                 ///< `-scenario-record` 글(`Automation/…` — 디스크 자리는 `ScenarioRecorder::makeOutputDiskPath`. 비면 녹화하지 않는다)
         AbsolutePath                        _reportPath;                 ///< `-scenario-report` 원본(단계마다 `AutomationScenarioChain::makeStageReportPath`)
         DiskPath                            _workingFolder;              ///< 시작할 때의 작업 폴더(단계마다 이 폴더에서 시작한다)
@@ -183,11 +183,11 @@ namespace sw
         uint32                              _maxShutdownLeakBytes;       ///< 종료 누수 한도(대기 정책의 같은 이름 칸). 정책을 읽지 못한 실행은 단계가 이미 져서 쓰이지 않는다
         uint32                              _startWindowWidth;           ///< 시작할 때의 주 창 클라이언트 너비(둘째 단계부터 이 크기에서 시작한다, 창이 없으면 0)
         uint32                              _startWindowHeight;          ///< 시작할 때의 주 창 클라이언트 높이
-        vector<pair<string, string>>        _listStartVariable;          ///< 세션 시작 때의 전역 변수(이름, 값 글) — 둘째 단계부터 이 값에서 시작한다
+        vector<pair<string, string>>        _startVariables;             ///< 세션 시작 때의 전역 변수(이름, 값 글) — 둘째 단계부터 이 값에서 시작한다
         AutomationScenarioSnapshot          _stageSnapshot;              ///< 마지막 단계 시작의 상태 지문(`captureStageAndDescribeLeaks`)
         AutomationReproduceInput            _reproduceInput;             ///< 재현 명령 재료(게임 · 시작 때 백엔드 · 에디터 · 시나리오 목록) — 단계마다 실행기에 넘긴다
         AutomationLoadRequest               _loadRequest;                ///< 부하 시나리오의 규모 · 프레임 수 · 재지 않고 돌리기(명령줄, 단계마다 실행기에 넘긴다)
-        vector<uint32>                      _listLaterScale;             ///< 지금 부하 시나리오가 이어 잴 규모(작은 값부터). 비지 않았으면 다음 단계가 첫 값을 잰다
+        vector<uint32>                      _laterScales;                ///< 지금 부하 시나리오가 이어 잴 규모(작은 값부터). 비지 않았으면 다음 단계가 첫 값을 잰다
         uint32                              _screenshotBaseline;         ///< 단계가 시작할 때 렌더 스레드가 이미 쓴 스크린샷 수
         uint8                               _bUnattended : 1;            ///< `-unattended` — 보는 사람이 없다. 시나리오가 `present="true"` 가 아니면 내보내지 않는다(`applyPresentPolicy`)
         IEngineRenderer*                    _pEngineRenderer{ nullptr }; ///< 사진을 실은 패킷을 단계 앞에서 비운다(`onFrameEnd`). `Runtime::start` 가 건다, 없으면(헤드리스) 비울 것이 없다

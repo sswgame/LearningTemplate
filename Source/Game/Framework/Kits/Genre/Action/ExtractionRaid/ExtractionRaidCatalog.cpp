@@ -39,14 +39,14 @@ namespace sw
         return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio );
     }
 
-    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutListCorner ) const
+    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutCorners ) const
     {
         const float32 halfX = _sizeX * 0.5f + margin;
         const float32 halfZ = _sizeZ * 0.5f + margin;
-        inoutListCorner.push_back( float2{ _x - halfX, _z - halfZ } );
-        inoutListCorner.push_back( float2{ _x + halfX, _z - halfZ } );
-        inoutListCorner.push_back( float2{ _x + halfX, _z + halfZ } );
-        inoutListCorner.push_back( float2{ _x - halfX, _z + halfZ } );
+        inoutCorners.push_back( float2{ _x - halfX, _z - halfZ } );
+        inoutCorners.push_back( float2{ _x + halfX, _z - halfZ } );
+        inoutCorners.push_back( float2{ _x + halfX, _z + halfZ } );
+        inoutCorners.push_back( float2{ _x - halfX, _z + halfZ } );
     }
 
     ExtractionRaidCatalog::ExtractionRaidCatalog()
@@ -55,9 +55,9 @@ namespace sw
         , _ammoCatalog{}
         , _armorCatalog{}
         , _healCatalog{}
-        , _listSupply{}
+        , _supplies{}
         , _exitCatalog{}
-        , _listWall{}
+        , _walls{}
         , _crateCatalog{}
         , _botCatalog{}
     {
@@ -65,7 +65,7 @@ namespace sw
 
     bool ExtractionRaidCatalog::isBlocked( const float2& from, const float2& to ) const
     {
-        for ( const ExtractionRaidWallDef& wall : _listWall )
+        for ( const ExtractionRaidWallDef& wall : _walls )
         {
             if ( wall.isCrossedBy( from, to ) )
                 return true;
@@ -85,20 +85,20 @@ namespace sw
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다.
-        using Element                          = XMLCatalogElement<ExtractionRaidCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<ExtractionRaidCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&ExtractionRaidCatalog::_rules>( "Rules" ).uncounted().required(),
             Element::of<&ExtractionRaidCatalog::_base>( "Base" ).uncounted().required(),
             Element::of<&ExtractionRaidCatalog::_ammoCatalog>( "Ammo" ),
             Element::of<&ExtractionRaidCatalog::_armorCatalog>( "Armor" ),
             Element::of<&ExtractionRaidCatalog::_healCatalog>( "Heal" ),
-            Element::of<&ExtractionRaidCatalog::_listSupply>( "Supply" ),
+            Element::of<&ExtractionRaidCatalog::_supplies>( "Supply" ),
             Element::of<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ),
-            Element::of<&ExtractionRaidCatalog::_listWall>( "Wall" ),
+            Element::of<&ExtractionRaidCatalog::_walls>( "Wall" ),
             Element::of<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ),
             Element::of<&ExtractionRaidCatalog::_botCatalog>( "Bot" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
 
         bool bValid = true;
         if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )
@@ -149,7 +149,7 @@ namespace sw
         {
             bValid = validateItem( items, "Heal", heal._id, heal._id ) && bValid;
         }
-        for ( const ExtractionRaidSupplyDef& supply : _listSupply )
+        for ( const ExtractionRaidSupplyDef& supply : _supplies )
         {
             bValid = validateItem( items, "Supply", supply._item, supply._item ) && bValid;
         }

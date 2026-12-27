@@ -15,7 +15,7 @@ namespace sw
         expected<AutomationRunPolicy> policy = ConfigSubsystem::readConfig( kConfigFile );
         if ( policy.has_value() == false )
             return policy;
-        expected<void> configured = AutomationBlocker::configureConditions( policy->_mapConditionThreshold );
+        expected<void> configured = AutomationBlocker::configureConditions( policy->_conditionThresholdMap );
         if ( configured.has_value() == false )
             return unexpected( configured.error() );
         return policy;

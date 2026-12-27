@@ -42,14 +42,14 @@ namespace sw::editor
         /**
          * @brief 레이가 반경 @p radius 의 구로 맞히는 점 중 레이 원점에 가장 가까운 점의 번호를 찾습니다. 없으면 비어 있습니다.
          */
-        static optional<int32> findPointOnRay( const float3& rayOrigin, const float3& rayDirection, const vector<float3>& listPoint, float32 radius );
+        static optional<int32> findPointOnRay( const float3& rayOrigin, const float3& rayDirection, const vector<float3>& points, float32 radius );
         /** @brief @p axis 둘레로 @p from 에서 @p to 까지 돈 각도(도, -180 ~ 180, 오른손 방향이 양)입니다. 축에 수직인 성분만 봅니다. */
         static float32 computeSignedAngleDegree( const float3& from, const float3& to, const float3& axis );
         /**
          * @brief 주축 위 비율 @p fraction(상자 아래 0 · 위 1)에 놓인, 주축에 수직인 상자 단면 사각형의 네 모서리를 채웁니다(둘레 순서).
          * @details 상자가 무효면 아무것도 채우지 않고 false 입니다. 비율은 자르지 않는다(`MeshModifierContext::getAxisFraction` 과 같은 뜻).
          */
-        [[nodiscard]] static bool tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner );
+        [[nodiscard]] static bool tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outCorners );
         /** @brief 주축 @p axisIndex 에 수직인 평면에서 각도 @p angleDegree 의 단위 방향입니다. 0 도는 다음 축(X → Y → Z → X) 방향입니다. */
         static float3 computeDirectionVector( uint32 axisIndex, float32 angleDegree );
         /**

@@ -50,14 +50,14 @@ namespace
     hashed_string makePlaceholder( const utf8* pName )
     {
         const uint32 hash          = static_cast<uint32>( hashed_string( pName ).getHash() );
-        utf8         arrText[10]   = {};
-        const utf8   kArrDigit[17] = "0123456789abcdef";
-        arrText[0]                 = '#';
+        utf8         texts[10]   = {};
+        const utf8   kDigits[17] = "0123456789abcdef";
+        texts[0]                 = '#';
         for ( int32 index = 0; index < 8; ++index )
         {
-            arrText[1 + index] = kArrDigit[( hash >> ( 28 - 4 * index ) ) & 0xFu];
+            texts[1 + index] = kDigits[( hash >> ( 28 - 4 * index ) ) & 0xFu];
         }
-        return hashed_string( string_view( arrText, 9 ) );
+        return hashed_string( string_view( texts, 9 ) );
     }
 
     /** @brief 첫 판(0) 세이브의 값: Tint 빨강, Dye 파랑, Clasp 견본 번호 1(Gold), Legacy, Shine. */
@@ -124,11 +124,11 @@ SW_TEST_CASE_F( CustomizationMigrationTest, StepsRunOnlyAboveStoredVersion )
     CustomizationValueSet versionTwo = makeFirstVersionValues();
     versionTwo.setSchemaVersion( 2 );
     CustomizationValueSet upgraded;
-    vector<hashed_string> listDropped;
-    SW_REQUIRE_TRUE( _pSchema->migrate( versionTwo, upgraded, &listDropped ).has_value() );
+    vector<hashed_string> droppedList;
+    SW_REQUIRE_TRUE( _pSchema->migrate( versionTwo, upgraded, &droppedList ).has_value() );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Tint" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listDropped, hashed_string( "Tint" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listDropped, hashed_string( "Dye" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( droppedList, hashed_string( "Tint" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( droppedList, hashed_string( "Dye" ) ) );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Primary" ) ) );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Outer" ) ) );
     expectColor( upgraded, "Clasp", float4{ 1.0f, 0.8f, 0.2f, 1.0f } ); // 판 3 단계는 걸린다
@@ -171,12 +171,12 @@ SW_TEST_CASE_F( CustomizationMigrationTest, NewerVersionIsRefusedWithoutOverwrit
     {
         CustomizationValueSet outside = makeFirstVersionValues();
         outside.setNumber( hashed_string( "Clasp" ), index );
-        vector<hashed_string> listDropped;
-        SW_REQUIRE_TRUE( _pSchema->migrate( outside, kept, &listDropped ).has_value() );
+        vector<hashed_string> droppedList;
+        SW_REQUIRE_TRUE( _pSchema->migrate( outside, kept, &droppedList ).has_value() );
         SW_EXPECT_NULL( kept.findValue( hashed_string( "Clasp" ) ) );
         expectColor( kept, "Primary", kRed );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, listDropped.size() );
-        SW_EXPECT_TRUE( listDropped.front() == hashed_string( "Clasp" ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, droppedList.size() );
+        SW_EXPECT_TRUE( droppedList.front() == hashed_string( "Clasp" ) );
     }
 
     // 값 넣기도 올리지 못한 집합을 건드리지 않는다

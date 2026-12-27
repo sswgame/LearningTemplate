@@ -282,8 +282,8 @@ SW_TEST_CASE( SkyTest, TransmittanceTableMatchesDirectIntegral )
     const SkyAtmosphere                         atmosphere;
     const shared_ptr<const SkyAtmosphereTables> pTables = atmosphere.createTables( float3{ 0.3f, 0.3f, 0.3f } );
     SW_REQUIRE_NOT_NULL( pTables.get() );
-    const float32 arrCosZenith[] = { 1.0f, 0.5f, 0.1f, 0.02f };
-    for ( const float32 cosZenith : arrCosZenith )
+    const float32 cosZeniths[] = { 1.0f, 0.5f, 0.1f, 0.02f };
+    for ( const float32 cosZenith : cosZeniths )
     {
         const float3 up{ MathUtil::sqrt( 1.0f - cosZenith * cosZenith ), cosZenith, 0.0f };
         const float3 direct = atmosphere.computeSunTransmittance( up, 2.0f );
@@ -305,17 +305,17 @@ SW_TEST_CASE( SkyTest, MultiScatteringBrightensTheSunsetSky )
     const SkyGradient sky   = AtmosphereTestUtil::makeAtmosphere( toSun, 0.3f );
     SW_REQUIRE_NOT_NULL( sky._pAtmosphereTables.get() );
     SkyAtmosphereTables singleOnly = *sky._pAtmosphereTables;
-    for ( float3& texel : singleOnly._listMultiScattering )
+    for ( float3& texel : singleOnly._multiScatteringList )
     {
         texel = float3{};
     }
-    const float3 arrDirection[] = {
+    const float3 directions[] = {
         float3{ 0.0f, 1.0f, 0.0f},
         float3{-0.9f, 0.3f, 0.3f}
         * ( 1.0f / float3{-0.9f, 0.3f, 0.3f}
                                                    .getLength() )
     };
-    for ( const float3& direction : arrDirection )
+    for ( const float3& direction : directions )
     {
         const float3 multiple = sky._atmosphere.evaluateScattering( direction, toSun, sky._groundColor, *sky._pAtmosphereTables );
         const float3 single   = sky._atmosphere.evaluateScattering( direction, toSun, sky._groundColor, singleOnly );
@@ -396,7 +396,7 @@ SW_TEST_CASE( SkyTest, SameRadianceComparesEveryRadianceField )
     SW_EXPECT_TRUE( base.hasSameRadiance( same ) );
 
     using Change             = void ( * )( SkyGradient& );
-    const Change arrChange[] = {
+    const Change changes[] = {
         []( SkyGradient& sky )
     { sky._zenithColor._x += 0.1f; },
         []( SkyGradient& sky )
@@ -436,10 +436,10 @@ SW_TEST_CASE( SkyTest, SameRadianceComparesEveryRadianceField )
         []( SkyGradient& sky )
     { sky._hdriRadianceMap = hashed_string( "engine/prefabs/sky/moonless_golf.radiancemap" ); },
         []( SkyGradient& sky )
-    { sky._hdriAmbient._arrCoefficient[SH9Color::kCoefficientCount - 1u] += 0.1f; },
+    { sky._hdriAmbient._coefficients[SH9Color::kCoefficientCount - 1u] += 0.1f; },
     };
     uint32 missedChangeCount = 0;
-    for ( const Change change : arrChange )
+    for ( const Change change : changes )
     {
         SkyGradient changed = base;
         change( changed );

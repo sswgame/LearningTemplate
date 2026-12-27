@@ -116,9 +116,9 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Shop Action", Tooltip = "Opens and closes the shop screen" )
         hashed_string _shopAction{};
         PROPERTY( Category = "Scene", DisplayName = "Champion Markers", Tooltip = "Objects shown as the champions, in champion order" )
-        vector<GameObjectHandle> _listChampionMarker{};
+        vector<GameObjectHandle> _championMarkers{};
         PROPERTY( Category = "Scene", DisplayName = "Unit Markers", Tooltip = "Objects shown as the other living units; units beyond the count are not shown" )
-        vector<GameObjectHandle> _listUnitMarker{};
+        vector<GameObjectHandle> _unitMarkers{};
         PROPERTY( Required, Category = "Scene", DisplayName = "Minion Mesh", Tooltip = "Unit-box mesh a unit marker takes for a minion" )
         AssetRef<MeshAssetFormat> _minionMesh{};
         PROPERTY( Required, Category = "Scene", DisplayName = "Turret Mesh", Tooltip = "Unit-box mesh a unit marker takes for a turret" )
@@ -189,17 +189,17 @@ namespace sw
         size_t champion = 0;
         for ( const LaneChampion& entry : match.getChampions() )
         {
-            if ( champion >= _listChampionMarker.size() || entry._unit == kNoLaneIndex )
+            if ( champion >= _championMarkers.size() || entry._unit == kNoLaneIndex )
                 break;
             const LaneUnit& unit   = match.getUnits()[static_cast<size_t>( entry._unit )];
             const bool      bShown = unit.isAlive() && match.isVisible( team, entry._unit );
             const float32   height = bShown ? kChampionHeight : kHiddenHeight;
-            placeRoot( manager, _listChampionMarker[champion++], AbsolutePosition::fromGround( unit._position, height ), float3( kChampionWidth, kChampionTall, kChampionWidth ) );
+            placeRoot( manager, _championMarkers[champion++], AbsolutePosition::fromGround( unit._position, height ), float3( kChampionWidth, kChampionTall, kChampionWidth ) );
         }
         size_t marker = 0;
         for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
         {
-            if ( marker >= _listUnitMarker.size() )
+            if ( marker >= _unitMarkers.size() )
                 break;
             const LaneUnit& unit   = match.getUnits()[static_cast<size_t>( index )];
             const bool      bOther = unit.isAlive() && unit._kind != LaneUnitKind::Champion;
@@ -209,7 +209,7 @@ namespace sw
             const float32 height    = bBuilding ? kBuildingTall : kUnitTall;
             const float32 width     = bBuilding ? kBuildingWidth : kUnitWidth;
             // 표지 하나를 종류가 섞인 유닛이 돌려 쓰므로 자리를 줄 때 메시를 맞춘다.
-            const GameObjectHandle& handle  = _listUnitMarker[marker++];
+            const GameObjectHandle& handle  = _unitMarkers[marker++];
             GameObject* const       pObject = handle.isValid() ? manager.resolveGameObject( handle ) : nullptr;
             MeshComponent* const    pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             const string&           mesh    = findUnitMesh( unit._kind ).path();
@@ -217,9 +217,9 @@ namespace sw
                 pMesh->setMeshID( mesh );
             placeRoot( manager, handle, AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
         }
-        for ( ; marker < _listUnitMarker.size(); ++marker )
+        for ( ; marker < _unitMarkers.size(); ++marker )
         {
-            placeRoot( manager, _listUnitMarker[marker], AbsolutePosition::fromGround( float2{}, kHiddenHeight ), float3( kHiddenSize, kHiddenSize, kHiddenSize ) );
+            placeRoot( manager, _unitMarkers[marker], AbsolutePosition::fromGround( float2{}, kHiddenHeight ), float3( kHiddenSize, kHiddenSize, kHiddenSize ) );
         }
     }
 
@@ -282,7 +282,7 @@ namespace sw
                 bans.appendFormat( " %#", ban.c_str() );
             }
             choice = SW_LOCALIZED_MESSAGE( "LaneBattle", "Bans" ).addText( "bans", bans.view() ).str();
-            vector<string> listTeam;
+            vector<string> teams;
             for ( int32 team = 0; team < LaneBattleMatch::kTeamCount; ++team )
             {
                 StringBuilder<constant::buffer::kMax512> picks;
@@ -291,9 +291,9 @@ namespace sw
                     const hashed_string pick = draft.findPick( champion._team, team, seat );
                     picks.appendFormat( " %#", pick.empty() ? "?" : pick.c_str() );
                 }
-                listTeam.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "TeamPicks" ).addInteger( "team", team ).addText( "picks", picks.view() ).str() );
+                teams.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "TeamPicks" ).addInteger( "team", team ).addText( "picks", picks.view() ).str() );
             }
-            info = LocalizedMessage::join( "  ", listTeam );
+            info = LocalizedMessage::join( "  ", teams );
         }
         else
         {
@@ -320,14 +320,14 @@ namespace sw
             else
             {
                 // 기술: 키 · id · 등급 · 남은 재사용 시간(초). 낱말이 없는 기호 글이다.
-                const utf8* const                        arrKey[] = { "Q", "F", "E", "R", "G", "T" };
+                const utf8* const                        keys[] = { "Q", "F", "E", "R", "G", "T" };
                 StringBuilder<constant::buffer::kMax512> abilities;
                 for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
                 {
                     const LaneAbilityDef* const pAbility = match.findAbility( player, slot );
                     if ( pAbility == nullptr )
                         continue;
-                    abilities.appendFormat( "%# %#", arrKey[slot], pAbility->_id.c_str() );
+                    abilities.appendFormat( "%# %#", keys[slot], pAbility->_id.c_str() );
                     if ( slot < LaneChampion::kSkillSlots )
                         abilities.appendFormat( " r%#", champion._rank[slot] );
                     if ( champion._cooldown[slot] > Duration::zero() )
@@ -335,13 +335,13 @@ namespace sw
                     abilities.append( "  " );
                 }
                 choice = abilities.toString();
-                vector<string> listInfo;
+                vector<string> infos;
                 // 상점: 아직 없는 첫 아이템과 지금 치를 값(가진 재료만큼 싸다).
                 for ( const LaneItemDef& item : catalog.getItems().getAll() )
                 {
                     if ( champion._items.hasItem( item._id ) )
                         continue;
-                    listInfo.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "Buy" ).addText( "item", item._id.c_str() ).addInteger( "price", match.computePrice( player, item._id ) ).str() );
+                    infos.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "Buy" ).addText( "item", item._id.c_str() ).addInteger( "price", match.computePrice( player, item._id ) ).str() );
                     break;
                 }
                 // 지도: 팀마다 남은 포탑과 본진 체력.
@@ -356,9 +356,9 @@ namespace sw
                         turretCount += unit._kind == LaneUnitKind::Turret ? 1 : 0;
                         nexus += unit._kind == LaneUnitKind::Nexus ? static_cast<int32>( unit._health ) : 0;
                     }
-                    listInfo.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "TeamStatus" ).addInteger( "team", team ).addInteger( "turrets", turretCount ).addInteger( "nexus", nexus ).str() );
+                    infos.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "TeamStatus" ).addInteger( "team", team ).addInteger( "turrets", turretCount ).addInteger( "nexus", nexus ).str() );
                 }
-                info = LocalizedMessage::join( "  ", listInfo );
+                info = LocalizedMessage::join( "  ", infos );
             }
         }
         ensureHUDViewModel<RunHUDViewModel>().setLines( status, choice, info );
@@ -366,10 +366,10 @@ namespace sw
 
     void LaneBattleViewComponent::writeShopLines( const LaneBattleMatch& match, int32 player, string& outList, string& outDetail ) const
     {
-        const vector<LaneItemDef>& listItem     = match.getCatalog()->getItems().getAll();
+        const vector<LaneItemDef>& itemList     = match.getCatalog()->getItems().getAll();
         const LaneChampion&        champion     = match.getChampions()[static_cast<size_t>( player )];
         const LaneItemDef*         pRecommended = nullptr;
-        for ( const LaneItemDef& item : listItem )
+        for ( const LaneItemDef& item : itemList )
         {
             const bool bOwned      = champion._items.hasItem( item._id );
             const bool bAffordable = static_cast<float32>( match.computePrice( player, item._id ) ) <= champion._gold;
@@ -379,39 +379,39 @@ namespace sw
                 pRecommended = &item;
         }
         StringBuilder<constant::buffer::kMax512> items;
-        for ( int32 index = 0; index < static_cast<int32>( listItem.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( itemList.size() ); ++index )
         {
-            const LaneItemDef& item = listItem[static_cast<size_t>( index )];
+            const LaneItemDef& item = itemList[static_cast<size_t>( index )];
             items.appendFormat( " %#%# %#g", index == _shopItem ? ">" : "", item._id.c_str(), match.computePrice( player, item._id ) );
         }
         outList = SW_LOCALIZED_MESSAGE( "LaneBattle", "Shop" ).addText( "recommended", pRecommended != nullptr ? pRecommended->_id.c_str() : "-" ).addText( "items", items.view() ).str();
-        if ( _shopItem >= static_cast<int32>( listItem.size() ) )
+        if ( _shopItem >= static_cast<int32>( itemList.size() ) )
             return;
-        const LaneItemDef& selected = listItem[static_cast<size_t>( _shopItem )];
-        vector<string>     listDetail;
-        listDetail.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "ShopDetail" )
-                                  .addText( "item", selected._id.c_str() )
-                                  .addInteger( "attack", static_cast<int32>( selected._attack ) )
-                                  .addInteger( "health", static_cast<int32>( selected._health ) )
-                                  .addKey( "owned", champion._items.hasItem( selected._id ) ? SW_LOCKEYREF( "LaneBattle", "Yes" ) : SW_LOCKEYREF( "LaneBattle", "No" ) )
-                                  .str() );
+        const LaneItemDef& selected = itemList[static_cast<size_t>( _shopItem )];
+        vector<string>     details;
+        details.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "ShopDetail" )
+                               .addText( "item", selected._id.c_str() )
+                               .addInteger( "attack", static_cast<int32>( selected._attack ) )
+                               .addInteger( "health", static_cast<int32>( selected._health ) )
+                               .addKey( "owned", champion._items.hasItem( selected._id ) ? SW_LOCKEYREF( "LaneBattle", "Yes" ) : SW_LOCKEYREF( "LaneBattle", "No" ) )
+                               .str() );
         for ( const hashed_string& part : { selected._from, selected._from2 } )
         {
             if ( part.empty() == false )
-                listDetail.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "ShopPart" ).addText( "item", part.c_str() ).str() );
+                details.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "ShopPart" ).addText( "item", part.c_str() ).str() );
         }
-        outDetail = LocalizedMessage::join( "  ", listDetail );
+        outDetail = LocalizedMessage::join( "  ", details );
     }
 
     void LaneBattleViewComponent::submitShopInput( const GameModeInput& input, LaneBattleGameModeComponent& director )
     {
-        const vector<LaneItemDef>& listItem = director.getMatch().getCatalog()->getItems().getAll();
-        const int32                count    = static_cast<int32>( listItem.size() );
+        const vector<LaneItemDef>& itemList = director.getMatch().getCatalog()->getItems().getAll();
+        const int32                count    = static_cast<int32>( itemList.size() );
         if ( count == 0 )
             return;
         if ( input.wasActionTriggered( _qAction ) )
             _shopItem = ( _shopItem + 1 ) % count;
-        const hashed_string id = listItem[static_cast<size_t>( _shopItem % count )]._id;
+        const hashed_string id = itemList[static_cast<size_t>( _shopItem % count )]._id;
         if ( input.wasActionTriggered( _wAction ) )
             (void)submitCommand( director, LaneCommandKind::Buy, 0, 0, float2{}, id ); // 값 · 자리는 판이 거절한다
         if ( input.wasActionTriggered( _eAction ) )
@@ -518,11 +518,11 @@ namespace sw
             _aimPoint = target != kNoLaneIndex ? match.getUnits()[static_cast<size_t>( target )]._position : float2{ self._position._x, self._position._y + kAimForward };
         }
 
-        const hashed_string* const arrCast[] = { &_qAction, &_wAction, &_eAction, &_rAction, &_spellAction, &_wardAction };
-        int32                      held      = kNoSlot;
+        const hashed_string* const casts[] = { &_qAction, &_wAction, &_eAction, &_rAction, &_spellAction, &_wardAction };
+        int32                      held    = kNoSlot;
         for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
         {
-            if ( input.isActionDown( *arrCast[slot] ) && held == kNoSlot )
+            if ( input.isActionDown( *casts[slot] ) && held == kNoSlot )
                 held = slot;
         }
         const int32 released = held == kNoSlot ? _aimSlot : kNoSlot;

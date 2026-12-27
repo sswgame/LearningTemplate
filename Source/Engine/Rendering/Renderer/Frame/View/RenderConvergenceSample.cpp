@@ -18,7 +18,7 @@ namespace sw
     /**
      * @class RenderConvergenceStatusSubsystem
      * @brief 주 렌더러의 마지막 정착 값(렌더 스레드가 쓰고 게임 스레드가 읽는다)을 엔진 범위에서 듭니다 — 엔진을 다시 세우면 새로 선다(`FrameFogVolumeSubsystem` 와 같은 모양).
-     * @details 렌더 정착 조건의 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)도 여기 든다 — 게임 스레드가 시나리오 시작 때 쓰고(`configure*`) 조건이 읽는다. 읽기 전이면 없다(기본값이 없다).
+     * @details 렌더 정착 조건의 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_conditionThresholdMap`)도 여기 든다 — 게임 스레드가 시나리오 시작 때 쓰고(`configure*`) 조건이 읽는다. 읽기 전이면 없다(기본값이 없다).
      */
     class RenderConvergenceStatusSubsystem final : public Subsystem
     {
@@ -29,10 +29,10 @@ namespace sw
         SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;
         atomic<uint64>                                                 _presentedFrameCount; ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
         // 문턱 셋은 게임 스레드만 쓰고 읽는다(시나리오 시작 때 `Config/Dev/DevConfig.json:_scenarioRun` 에서).
-        optional<uint32>  _minStillFrames;     ///< TAA 조건의 문턱(`_mapConditionThreshold.RenderTemporalAccumulation`)
-        optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
-        optional<float32> _maxHistoryShare;    ///< 기록 수렴 조건의 문턱(`_mapConditionThreshold.RenderHistoryConvergence`)
-        /// @brief 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트입니다. 렌더 스레드도 읽어 원자 값이다. 싣지 않았으면 0(실을 수 있는 값은 0 보다 크다)
+        optional<uint32>  _minStillFrames;     ///< TAA 조건의 문턱(`_conditionThresholdMap.RenderTemporalAccumulation`)
+        optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_conditionThresholdMap.RenderAutoExposure`)
+        optional<float32> _maxHistoryShare;    ///< 기록 수렴 조건의 문턱(`_conditionThresholdMap.RenderHistoryConvergence`)
+        /// @brief 실시간 GI 조건의 문턱(`_conditionThresholdMap.RenderRealtimeGI`)의 `float32` 비트입니다. 렌더 스레드도 읽어 원자 값이다. 싣지 않았으면 0(실을 수 있는 값은 0 보다 크다)
         atomic<uint32> _maxGIErrorBits;
 
         RenderConvergenceStatusSubsystem()

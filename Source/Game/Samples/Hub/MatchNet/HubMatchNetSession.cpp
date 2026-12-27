@@ -35,9 +35,9 @@ namespace sw
         , _remoteHorror{}
         , _remoteSea{}
         , _remoteRaid{}
-        , _listSeaInput{}
-        , _listRaidInput{}
-        , _listRaidSeat{}
+        , _seaInputs{}
+        , _raidInputs{}
+        , _raidSeats{}
         , _sinceSend{ 0.0f }
         , _bZoneReceived{ SW_FALSE }
     {
@@ -71,9 +71,9 @@ namespace sw
         _remoteHorror.reset();
         _remoteSea.reset();
         _remoteRaid.reset();
-        _listSeaInput.clear();
-        _listRaidInput.clear();
-        _listRaidSeat.clear();
+        _seaInputs.clear();
+        _raidInputs.clear();
+        _raidSeats.clear();
     }
 
     bool HubMatchNetSession::isClient() const
@@ -125,11 +125,11 @@ namespace sw
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
     }
 
-    void HubMatchNetSession::collectInWorld( vector<int32>& outListConnection ) const
+    void HubMatchNetSession::collectInWorld( vector<int32>& outConnections ) const
     {
-        outListConnection.clear();
+        outConnections.clear();
         if ( canSend() )
-            _pNetSession->getPeers().collectInWorld( outListConnection );
+            _pNetSession->getPeers().collectInWorld( outConnections );
     }
 
     bool HubMatchNetSession::sendSeaInput( const SeaCrewInput& input )
@@ -138,31 +138,31 @@ namespace sw
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
-    void HubMatchNetSession::takeSeaInputs( vector<HubSeaCrewInput>& outListInput )
+    void HubMatchNetSession::takeSeaInputs( vector<HubSeaCrewInput>& outInputs )
     {
-        outListInput.clear();
-        outListInput.swap( _listSeaInput );
+        outInputs.clear();
+        outInputs.swap( _seaInputs );
     }
 
-    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& listInputAck, bool bFinal )
+    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& inputAcks, bool bFinal )
     {
-        const int32   memberCount = static_cast<int32>( listInputAck.size() );
-        vector<int32> listConnection;
-        collectInWorld( listConnection );
-        for ( const int32 connectionID : listConnection )
+        const int32   memberCount = static_cast<int32>( inputAcks.size() );
+        vector<int32> connections;
+        collectInWorld( connections );
+        for ( const int32 connectionID : connections )
         {
-            const RaidSeat* pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+            const RaidSeat* pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _raidSeats, connectionID );
             // 0 번은 호스트다. 빈 번호 가운데 가장 앞을 준다
             for ( int32 member = 1; member < memberCount && pSeat == nullptr; ++member )
             {
                 if ( isRaidMemberSeated( member ) )
                     continue;
-                _listRaidSeat.push_back( RaidSeat{ connectionID, member } );
-                pSeat = &_listRaidSeat.back();
+                _raidSeats.push_back( RaidSeat{ connectionID, member } );
+                pSeat = &_raidSeats.back();
                 SW_LOG_INFO_ID( "HubMatchNet.RaidSeated", "[HubMatchNet] connection %# takes raid member %#", connectionID, member );
             }
             snapshot._localMember = pSeat != nullptr ? pSeat->_member : BossRaidSnapshot::kNoMember;
-            snapshot._inputAck    = pSeat != nullptr && pSeat->_member < memberCount ? listInputAck[static_cast<size_t>( pSeat->_member )] : 0u;
+            snapshot._inputAck    = pSeat != nullptr && pSeat->_member < memberCount ? inputAcks[static_cast<size_t>( pSeat->_member )] : 0u;
             if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Raid>( snapshot ) )
                 (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
         }
@@ -170,7 +170,7 @@ namespace sw
 
     bool HubMatchNetSession::isRaidMemberSeated( int32 member ) const
     {
-        return VectorUtil::findBy<&RaidSeat::_member>( _listRaidSeat, member ) != nullptr;
+        return VectorUtil::findBy<&RaidSeat::_member>( _raidSeats, member ) != nullptr;
     }
 
     bool HubMatchNetSession::sendRaidInput( const BossRaidMemberInput& input )
@@ -179,18 +179,18 @@ namespace sw
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
-    void HubMatchNetSession::takeRaidInputs( vector<HubRaidMemberInput>& outListInput )
+    void HubMatchNetSession::takeRaidInputs( vector<HubRaidMemberInput>& outInputs )
     {
-        outListInput.clear();
-        outListInput.swap( _listRaidInput );
+        outInputs.clear();
+        outInputs.swap( _raidInputs );
     }
 
     NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::RaidInput, const NetMessageContext& context, const BossRaidMemberInput& body )
     {
         // 자리 없는 연결(구경 · 아직 판을 받지 못함)의 조작은 버린다. 상한을 넘는 것도 버린다(다음 조작이 지금 값을 다시 싣는다).
-        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, context._connectionID );
-        if ( pSeat != nullptr && _listRaidInput.size() < kMaxPendingRaidInput )
-            _listRaidInput.push_back( HubRaidMemberInput{ body, pSeat->_member } );
+        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _raidSeats, context._connectionID );
+        if ( pSeat != nullptr && _raidInputs.size() < kMaxPendingRaidInput )
+            _raidInputs.push_back( HubRaidMemberInput{ body, pSeat->_member } );
         return NetHandleResult::Handled;
     }
 
@@ -203,8 +203,8 @@ namespace sw
     NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::SeaInput, const NetMessageContext& context, const SeaCrewInput& body )
     {
         // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 입력이 지금 값을 다시 싣는다).
-        if ( _listSeaInput.size() < kMaxPendingSeaInput )
-            _listSeaInput.push_back( HubSeaCrewInput{ body, context._connectionID, SW_FALSE } );
+        if ( _seaInputs.size() < kMaxPendingSeaInput )
+            _seaInputs.push_back( HubSeaCrewInput{ body, context._connectionID, SW_FALSE } );
         return NetHandleResult::Handled;
     }
 
@@ -244,25 +244,25 @@ namespace sw
         _remoteHorror.reset();
         _remoteSea.reset();
         _remoteRaid.reset();
-        _listSeaInput.clear();
-        _listRaidInput.clear();
-        _listRaidSeat.clear();
+        _seaInputs.clear();
+        _raidInputs.clear();
+        _raidSeats.clear();
     }
 
     void HubMatchNetSession::onPeerLeftWorld( int32 connectionID )
     {
         SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID );
-        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _raidSeats, connectionID );
         if ( pSeat != nullptr )
         {
             // 떠난 사람의 공격대원은 판이 동료 판단에 돌려준다(`isRaidMemberSeated`). 아직 꺼내지 않은 조작이 그 자리를 다시 사람 몫으로 만들지 않게 함께 버린다
-            (void)VectorUtil::removeIf( _listRaidInput, [member = pSeat->_member]( const HubRaidMemberInput& remote )
+            (void)VectorUtil::removeIf( _raidInputs, [member = pSeat->_member]( const HubRaidMemberInput& remote )
             { return remote._member == member; } );
-            (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+            (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _raidSeats, connectionID );
         }
         // 떠난 선원이 잡고 있던 축만 놓는다. 이 알림은 상한과 무관하게 싣는다 — 버리면 배가 떠난 사람의 키로 계속 돈다
-        (void)VectorUtil::removeIf( _listSeaInput, [connectionID]( const HubSeaCrewInput& remote )
+        (void)VectorUtil::removeIf( _seaInputs, [connectionID]( const HubSeaCrewInput& remote )
         { return remote._connection == connectionID; } );
-        _listSeaInput.push_back( HubSeaCrewInput{ SeaCrewInput{}, connectionID, SW_TRUE } );
+        _seaInputs.push_back( HubSeaCrewInput{ SeaCrewInput{}, connectionID, SW_TRUE } );
     }
 } // namespace sw

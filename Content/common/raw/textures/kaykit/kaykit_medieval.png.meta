@@ -1,8 +1,8 @@
 <AssetMeta _guid="441c6c35dabef75b748749d2d26b8485" _source="kaykit_medieval.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="2612e6dbec65bcf27ee06b6c511ec7af" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

@@ -37,14 +37,14 @@ namespace sw
             static constexpr uint32 kSlotBytes = 4;
 
             /** @brief 이름들을 `, ` 로 이어 @p outText 에 덧붙입니다. 없으면 `none` 입니다. */
-            static void appendNames( StringBuilder<constant::buffer::kMax512>& outText, const vector<hashed_string>& listName )
+            static void appendNames( StringBuilder<constant::buffer::kMax512>& outText, const vector<hashed_string>& names )
             {
-                if ( listName.empty() )
+                if ( names.empty() )
                 {
                     outText.append( "none" );
                     return;
                 }
-                StringUtil::appendJoined( outText, listName, ", ", []( const hashed_string& name )
+                StringUtil::appendJoined( outText, names, ", ", []( const hashed_string& name )
                 { return name.c_str(); } );
             }
 
@@ -75,13 +75,13 @@ namespace sw
                     outValue._flag = *flag;
                     return nullptr;
                 }
-                vector<float32> listValue;
-                const bool      bParsed    = XMLReadUtil::parseFloatList( text, 4, listValue );
-                const bool      bNotSingle = paramInfo._type == GimmickParamKind::Number && listValue.size() != 1;
+                vector<float32> values;
+                const bool      bParsed    = XMLReadUtil::parseFloatList( text, 4, values );
+                const bool      bNotSingle = paramInfo._type == GimmickParamKind::Number && values.size() != 1;
                 if ( bParsed == false || bNotSingle )
                     return "not a number";
-                listValue.resize( 4, 0.0f ); // 벡터는 모자란 성분이 0 이다
-                outValue._vector = float4{ listValue[0], listValue[1], listValue[2], listValue[3] };
+                values.resize( 4, 0.0f ); // 벡터는 모자란 성분이 0 이다
+                outValue._vector = float4{ values[0], values[1], values[2], values[3] };
                 return nullptr;
             }
 
@@ -95,32 +95,32 @@ namespace sw
     } // namespace
 
     Gimmick::Gimmick()
-        : _listNode{}
-        , _listInputWire{}
-        , _listParam{}
-        , _listFloatState{}
-        , _listIntState{}
-        , _listOrder{}
+        : _nodes{}
+        , _inputWires{}
+        , _paramList{}
+        , _floatStates{}
+        , _intStates{}
+        , _orders{}
         , _initialState{}
         , _timer{}
         , _stepIndex{ 0 }
         , _stepTime{ constant::time::kDefaultFixedStepSeconds }
-        , _listTransition{}
+        , _transitions{}
     {
     }
 
     void Gimmick::clear()
     {
-        _listNode.clear();
-        _listInputWire.clear();
-        _listParam.clear();
-        _listFloatState.clear();
-        _listIntState.clear();
-        _listOrder.clear();
+        _nodes.clear();
+        _inputWires.clear();
+        _paramList.clear();
+        _floatStates.clear();
+        _intStates.clear();
+        _orders.clear();
         _initialState = GimmickState{};
         _timer.reset();
         _stepIndex = 0;
-        _listTransition.clear();
+        _transitions.clear();
     }
 
     bool Gimmick::validate( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context )
@@ -137,13 +137,13 @@ namespace sw
         _timer    = FixedStepTimer( _stepTime, constant::time::kDefaultMaxFrameSeconds );
 
         // 상태가 담을 수 있는 노드 수를 넘으면 다른 검증 전에 멈춘다(노드마다 할당하지 않는다).
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
-        if ( listNodeDef.size() > GimmickState::kMaxNodeCount )
+        const vector<GimmickNodeDef>& nodeDefs = def.getNodes();
+        if ( nodeDefs.size() > GimmickState::kMaxNodeCount )
         {
-            utf8 arrBuffer[constant::buffer::kMax256]{};
-            formatTruncated( arrBuffer, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
-                             static_cast<uint64>( listNodeDef.size() ), GimmickState::kMaxNodeCount );
-            GimmickInternal::addError( context, hashed_string{}, arrBuffer );
+            utf8 buffers[constant::buffer::kMax256]{};
+            formatTruncated( buffers, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
+                             static_cast<uint64>( nodeDefs.size() ), GimmickState::kMaxNodeCount );
+            GimmickInternal::addError( context, hashed_string{}, buffers );
             return false;
         }
         populateNodes( def, registry, context );
@@ -162,16 +162,16 @@ namespace sw
 
     void Gimmick::populateNodes( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context )
     {
-        using Internal                            = GimmickInternal;
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
-        _listNode.resize( listNodeDef.size() );
+        using Internal                         = GimmickInternal;
+        const vector<GimmickNodeDef>& nodeDefs = def.getNodes();
+        _nodes.resize( nodeDefs.size() );
         // 저장 상태는 노드를 id 의 32 비트 해시로 짝짓는다(`loadState`) — 같은 해시의 두 id 를 공용 충돌 검사 색인으로 막는다.
         NameHashIndex<uint32>        nodeIDIndex;
-        unordered_set<hashed_string> uniqueID;
-        for ( size_t nodeIndex = 0; nodeIndex < listNodeDef.size(); ++nodeIndex )
+        unordered_set<hashed_string> idSet;
+        for ( size_t nodeIndex = 0; nodeIndex < nodeDefs.size(); ++nodeIndex )
         {
-            const GimmickNodeDef& nodeDef = listNodeDef[nodeIndex];
-            NodeInstance&         node    = _listNode[nodeIndex];
+            const GimmickNodeDef& nodeDef = nodeDefs[nodeIndex];
+            NodeInstance&         node    = _nodes[nodeIndex];
             node._id                      = nodeDef._id;
             if ( nodeDef._id.empty() )
             {
@@ -180,7 +180,7 @@ namespace sw
                 Internal::addError( context, nodeDef._id, message.view() );
                 continue;
             }
-            if ( uniqueID.insert( nodeDef._id ).second == false )
+            if ( idSet.insert( nodeDef._id ).second == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: duplicate node id", def.describeNode( nodeDef ) );
@@ -202,24 +202,24 @@ namespace sw
                 continue;
             }
             const GimmickNodeKind& kind = *node._pKind;
-            for ( const GimmickParamDef& param : nodeDef._listParam )
+            for ( const GimmickParamDef& param : nodeDef._paramList )
             {
                 if ( kind.findParam( param._name ).has_value() == false )
                 {
-                    vector<hashed_string> listParamName;
-                    for ( const GimmickParamInfo& paramInfo : kind._listParam )
+                    vector<hashed_string> paramNames;
+                    for ( const GimmickParamInfo& paramInfo : kind._paramList )
                     {
-                        listParamName.push_back( paramInfo._name );
+                        paramNames.push_back( paramInfo._name );
                     }
                     StringBuilder<constant::buffer::kMax512> message;
                     message.appendFormat( "%#: unknown parameter '%#' (parameters: ", def.describeNode( nodeDef ), param._name.c_str() );
-                    Internal::appendNames( message, listParamName );
+                    Internal::appendNames( message, paramNames );
                     message.append( ')' );
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
             }
-            node._paramStart = static_cast<uint32>( _listParam.size() );
-            for ( const GimmickParamInfo& paramInfo : kind._listParam )
+            node._paramStart = static_cast<uint32>( _paramList.size() );
+            for ( const GimmickParamInfo& paramInfo : kind._paramList )
             {
                 const string*     pText = nodeDef.findParam( paramInfo._name );
                 GimmickParamValue value;
@@ -231,28 +231,28 @@ namespace sw
                     message.appendFormat( "%#: parameter '%#' is %#: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pReason, text );
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
-                _listParam.push_back( value );
+                _paramList.push_back( value );
             }
-            node._floatStart = static_cast<uint32>( _listFloatState.size() );
-            node._intStart   = static_cast<uint32>( _listIntState.size() );
-            _listFloatState.resize( _listFloatState.size() + kind._floatStateCount, 0.0f );
-            _listIntState.resize( _listIntState.size() + kind._intStateCount, 0 );
+            node._floatStart = static_cast<uint32>( _floatStates.size() );
+            node._intStart   = static_cast<uint32>( _intStates.size() );
+            _floatStates.resize( _floatStates.size() + kind._floatStateCount, 0.0f );
+            _intStates.resize( _intStates.size() + kind._intStateCount, 0 );
         }
     }
 
     void Gimmick::populateWires( const GimmickDef& def, ValidationContext& context )
     {
         using Internal = GimmickInternal;
-        vector<vector<InputWire>>           listWirePerNode( _listNode.size() );
-        unordered_map<hashed_string, int32> mapNodeIndex; // 겹친 id 는 첫 노드다(`findNode` 와 같다)
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        vector<vector<InputWire>>           wiresPerNode( _nodes.size() );
+        unordered_map<hashed_string, int32> nodeIndexMap; // 겹친 id 는 첫 노드다(`findNode` 와 같다)
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            mapNodeIndex.emplace( _listNode[nodeIndex]._id, static_cast<int32>( nodeIndex ) );
+            nodeIndexMap.emplace( _nodes[nodeIndex]._id, static_cast<int32>( nodeIndex ) );
         }
-        const auto findIndexed = [&mapNodeIndex]( const hashed_string& id ) -> optional<int32>
+        const auto findIndexed = [&nodeIndexMap]( const hashed_string& id ) -> optional<int32>
         {
-            const auto iter = mapNodeIndex.find( id );
-            return iter != mapNodeIndex.end() ? optional<int32>( iter->second ) : nullopt;
+            const auto iter = nodeIndexMap.find( id );
+            return iter != nodeIndexMap.end() ? optional<int32>( iter->second ) : nullopt;
         };
         for ( const GimmickWireDef& wire : def.getWires() )
         {
@@ -272,15 +272,15 @@ namespace sw
                 message.appendFormat( "%#: unknown target node '%#'", where.view(), wire._toNode.c_str() );
                 Internal::addError( context, wire._fromNode, message.view() );
             }
-            const GimmickNodeKind* pFromKind = fromNode.has_value() ? _listNode[static_cast<size_t>( *fromNode )]._pKind : nullptr;
-            const GimmickNodeKind* pToKind   = toNode.has_value() ? _listNode[static_cast<size_t>( *toNode )]._pKind : nullptr;
+            const GimmickNodeKind* pFromKind = fromNode.has_value() ? _nodes[static_cast<size_t>( *fromNode )]._pKind : nullptr;
+            const GimmickNodeKind* pToKind   = toNode.has_value() ? _nodes[static_cast<size_t>( *toNode )]._pKind : nullptr;
             const optional<uint32> fromPort  = pFromKind != nullptr ? pFromKind->findOutput( wire._fromPort ) : nullopt;
             const optional<uint32> toPort    = pToKind != nullptr ? pToKind->findInput( wire._toPort ) : nullopt;
             if ( pFromKind != nullptr && fromPort.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: unknown output '%#' (outputs: ", where.view(), wire._fromPort.c_str() );
-                Internal::appendNames( message, pFromKind->_listOutput );
+                Internal::appendNames( message, pFromKind->_outputs );
                 message.append( ')' );
                 Internal::addError( context, wire._fromNode, message.view() );
             }
@@ -288,7 +288,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: unknown input '%#' (inputs: ", where.view(), wire._toPort.c_str() );
-                Internal::appendNames( message, pToKind->_listInput );
+                Internal::appendNames( message, pToKind->_inputs );
                 message.append( ')' );
                 Internal::addError( context, wire._toNode, message.view() );
             }
@@ -299,24 +299,24 @@ namespace sw
             input._sourcePort = static_cast<uint8>( *fromPort );
             input._targetPort = static_cast<uint8>( *toPort );
             input._bInvert    = wire._bInvert;
-            listWirePerNode[static_cast<size_t>( *toNode )].push_back( input );
-            _listNode[static_cast<size_t>( *toNode )]._connectedInputBits |= 1u << *toPort;
+            wiresPerNode[static_cast<size_t>( *toNode )].push_back( input );
+            _nodes[static_cast<size_t>( *toNode )]._connectedInputBits |= 1u << *toPort;
         }
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            NodeInstance& node = _listNode[nodeIndex];
-            node._wireStart    = static_cast<uint32>( _listInputWire.size() );
-            node._wireCount    = static_cast<uint32>( listWirePerNode[nodeIndex].size() );
-            _listInputWire.insert( _listInputWire.end(), listWirePerNode[nodeIndex].begin(), listWirePerNode[nodeIndex].end() );
+            NodeInstance& node = _nodes[nodeIndex];
+            node._wireStart    = static_cast<uint32>( _inputWires.size() );
+            node._wireCount    = static_cast<uint32>( wiresPerNode[nodeIndex].size() );
+            _inputWires.insert( _inputWires.end(), wiresPerNode[nodeIndex].begin(), wiresPerNode[nodeIndex].end() );
         }
     }
 
     void Gimmick::initializeNodeStates( const GimmickDef& def, ValidationContext& context )
     {
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        const vector<GimmickNodeDef>& nodeDefs = def.getNodes();
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            NodeInstance& node = _listNode[nodeIndex];
+            NodeInstance& node = _nodes[nodeIndex];
             if ( node._pKind == nullptr || node._pKind->_pInitialize == nullptr )
                 continue;
             string             error;
@@ -325,8 +325,8 @@ namespace sw
             if ( node._pKind->_pInitialize( nodeContext ) == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
-                message.appendFormat( "%#: %#", def.describeNode( listNodeDef[nodeIndex] ), error.empty() ? string_view( "invalid parameters" ) : string_view( error ) );
-                GimmickInternal::addError( context, listNodeDef[nodeIndex]._id, message.view() );
+                message.appendFormat( "%#: %#", def.describeNode( nodeDefs[nodeIndex] ), error.empty() ? string_view( "invalid parameters" ) : string_view( error ) );
+                GimmickInternal::addError( context, nodeDefs[nodeIndex]._id, message.view() );
             }
             node._outputBits = nodeContext._outputBits;
         }
@@ -337,20 +337,20 @@ namespace sw
         // 고리를 끊는 노드(Delay)는 앞 스텝의 입력을 쓰므로 맨 앞에 두고 간선에서 뺀다. 나머지는 배선의 원천이 먼저인 위상 순서다(준비된 것은 데이터 차례).
         const auto isEvaluated = []( const NodeInstance& node )
         { return node._pKind != nullptr && node._pKind->canBreakCycle() == false; };
-        DependencyGraph graph{ static_cast<uint32>( _listNode.size() ) };
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        DependencyGraph graph{ static_cast<uint32>( _nodes.size() ) };
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            const NodeInstance& node = _listNode[nodeIndex];
+            const NodeInstance& node = _nodes[nodeIndex];
             if ( isEvaluated( node ) == false )
             {
                 if ( node._pKind != nullptr )
-                    _listOrder.push_back( static_cast<uint32>( nodeIndex ) );
+                    _orders.push_back( static_cast<uint32>( nodeIndex ) );
                 continue;
             }
             for ( uint32 wireIndex = 0; wireIndex < node._wireCount; ++wireIndex )
             {
-                const uint32 sourceIndex = _listInputWire[node._wireStart + wireIndex]._sourceNode;
-                if ( isEvaluated( _listNode[sourceIndex] ) )
+                const uint32 sourceIndex = _inputWires[node._wireStart + wireIndex]._sourceNode;
+                if ( isEvaluated( _nodes[sourceIndex] ) )
                     graph.addDependency( static_cast<uint32>( nodeIndex ), sourceIndex );
             }
         }
@@ -360,29 +360,29 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> message;
             message.appendFormat( "%#: signal loop without a Delay through nodes ", def.describeSource() );
             bool bFirstNode = true;
-            for ( const uint32 nodeIndex : order._listCycle )
+            for ( const uint32 nodeIndex : order._cycles )
             {
                 if ( bFirstNode == false )
                     message.append( " -> " );
                 bFirstNode = false;
-                message.append( _listNode[nodeIndex]._id.c_str() );
+                message.append( _nodes[nodeIndex]._id.c_str() );
             }
             GimmickInternal::addError( context, hashed_string{}, message.view() ); // 고리는 여러 노드의 문제다
             return;
         }
-        for ( const uint32 nodeIndex : order._listOrder )
+        for ( const uint32 nodeIndex : order._orders )
         {
-            if ( isEvaluated( _listNode[nodeIndex] ) )
-                _listOrder.push_back( nodeIndex );
+            if ( isEvaluated( _nodes[nodeIndex] ) )
+                _orders.push_back( nodeIndex );
         }
     }
 
     GimmickNodeContext Gimmick::makeContext( NodeInstance& node )
     {
         GimmickNodeContext context;
-        context._pParam             = _listParam.data() + node._paramStart;
-        context._pFloatState        = _listFloatState.data() + node._floatStart;
-        context._pIntState          = _listIntState.data() + node._intStart;
+        context._pParam             = _paramList.data() + node._paramStart;
+        context._pFloatState        = _floatStates.data() + node._floatStart;
+        context._pIntState          = _intStates.data() + node._intStart;
         context._triggerValue       = node._triggerValue;
         context._triggerImpulse     = node._triggerImpulse;
         context._pathLength         = node._pathLength;
@@ -399,8 +399,8 @@ namespace sw
         uint32 bits = 0;
         for ( uint32 wireIndex = 0; wireIndex < node._wireCount; ++wireIndex )
         {
-            const InputWire& wire    = _listInputWire[node._wireStart + wireIndex];
-            const bool       bSource = ( _listNode[wire._sourceNode]._outputBits & ( 1u << wire._sourcePort ) ) != 0;
+            const InputWire& wire    = _inputWires[node._wireStart + wireIndex];
+            const bool       bSource = ( _nodes[wire._sourceNode]._outputBits & ( 1u << wire._sourcePort ) ) != 0;
             if ( bSource != ( wire._bInvert == SW_TRUE ) )
                 bits |= 1u << wire._targetPort;
         }
@@ -409,9 +409,9 @@ namespace sw
 
     void Gimmick::step()
     {
-        for ( const uint32 nodeIndex : _listOrder )
+        for ( const uint32 nodeIndex : _orders )
         {
-            NodeInstance&      node     = _listNode[nodeIndex];
+            NodeInstance&      node     = _nodes[nodeIndex];
             const bool         bBreaker = node._pKind->canBreakCycle();
             GimmickNodeContext context  = makeContext( node );
             context._inputBits          = bBreaker ? node._previousInputBits : collectInputs( node );
@@ -419,16 +419,16 @@ namespace sw
             if ( context._outputBits != node._outputBits )
             {
                 // 진단 기록 — 고정 용량 고리(상태 · 해시에 들지 않는다).
-                _listTransition.push( GimmickOutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits } );
+                _transitions.push( GimmickOutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits } );
             }
             node._outputBits = context._outputBits;
             if ( bBreaker == false )
                 node._previousInputBits = context._inputBits;
         }
         // 고리를 끊는 노드는 모든 노드가 이번 스텝을 실행한 뒤의 입력을 받아 둔다.
-        for ( const uint32 nodeIndex : _listOrder )
+        for ( const uint32 nodeIndex : _orders )
         {
-            NodeInstance& node = _listNode[nodeIndex];
+            NodeInstance& node = _nodes[nodeIndex];
             if ( node._pKind->canBreakCycle() == false )
                 continue;
             GimmickNodeContext context = makeContext( node );
@@ -436,19 +436,19 @@ namespace sw
             node._pKind->_pCommit( context );
             node._previousInputBits = context._inputBits;
         }
-        for ( NodeInstance& node : _listNode )
+        for ( NodeInstance& node : _nodes )
         {
             node._triggerImpulse = 0.0f;
         }
         ++_stepIndex;
     }
 
-    void Gimmick::collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const
+    void Gimmick::collectRecentTransitions( vector<GimmickOutputTransition>& outTransitions ) const
     {
-        outListTransition.clear();
-        for ( const GimmickOutputTransition& transition : _listTransition )
+        outTransitions.clear();
+        for ( const GimmickOutputTransition& transition : _transitions )
         {
-            outListTransition.push_back( transition );
+            outTransitions.push_back( transition );
         }
     }
 
@@ -478,22 +478,22 @@ namespace sw
     void Gimmick::setTriggerValue( int32 node, float32 value )
     {
         if ( 0 <= node && node < getNodeCount() )
-            _listNode[static_cast<size_t>( node )]._triggerValue = value;
+            _nodes[static_cast<size_t>( node )]._triggerValue = value;
     }
 
     void Gimmick::addTriggerImpulse( int32 node, float32 amount )
     {
         if ( 0 <= node && node < getNodeCount() )
-            _listNode[static_cast<size_t>( node )]._triggerImpulse += amount;
+            _nodes[static_cast<size_t>( node )]._triggerImpulse += amount;
     }
 
-    void Gimmick::appendRaisedOutputs( const vector<int32>& listPortByNode, vector<int32>& inoutListNode ) const
+    void Gimmick::appendRaisedOutputs( const vector<int32>& portsByNode, vector<int32>& inoutNodes ) const
     {
-        const int32 nodeCount = MathUtil::min( getNodeCount(), static_cast<int32>( listPortByNode.size() ) );
+        const int32 nodeCount = MathUtil::min( getNodeCount(), static_cast<int32>( portsByNode.size() ) );
         for ( int32 node = 0; node < nodeCount; ++node )
         {
-            if ( getOutput( node, listPortByNode[static_cast<size_t>( node )] ) )
-                inoutListNode.push_back( node );
+            if ( getOutput( node, portsByNode[static_cast<size_t>( node )] ) )
+                inoutNodes.push_back( node );
         }
     }
 
@@ -508,12 +508,12 @@ namespace sw
     void Gimmick::setPathLength( int32 node, float32 length )
     {
         if ( 0 <= node && node < getNodeCount() )
-            _listNode[static_cast<size_t>( node )]._pathLength = length;
+            _nodes[static_cast<size_t>( node )]._pathLength = length;
     }
 
     optional<int32> Gimmick::findNode( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&NodeInstance::_id, int32>( _listNode, id );
+        return VectorUtil::findIndexBy<&NodeInstance::_id, int32>( _nodes, id );
     }
 
     float32 Gimmick::getActuatorValue( int32 node ) const
@@ -523,23 +523,23 @@ namespace sw
 
     float32 Gimmick::getFloatState( int32 node, int32 slot ) const
     {
-        const NodeInstance& runtime = _listNode[static_cast<size_t>( node )];
+        const NodeInstance& runtime = _nodes[static_cast<size_t>( node )];
         if ( slot < 0 || slot >= static_cast<int32>( runtime._pKind->_floatStateCount ) )
             return 0.0f;
-        return _listFloatState[runtime._floatStart + static_cast<uint32>( slot )];
+        return _floatStates[runtime._floatStart + static_cast<uint32>( slot )];
     }
 
     int32 Gimmick::getIntState( int32 node, int32 slot ) const
     {
-        const NodeInstance& runtime = _listNode[static_cast<size_t>( node )];
+        const NodeInstance& runtime = _nodes[static_cast<size_t>( node )];
         if ( slot < 0 || slot >= static_cast<int32>( runtime._pKind->_intStateCount ) )
             return 0;
-        return _listIntState[runtime._intStart + static_cast<uint32>( slot )];
+        return _intStates[runtime._intStart + static_cast<uint32>( slot )];
     }
 
     optional<GimmickParamSlot> Gimmick::resolveParam( int32 node, const hashed_string& name ) const
     {
-        const NodeInstance&    runtime    = _listNode[static_cast<size_t>( node )];
+        const NodeInstance&    runtime    = _nodes[static_cast<size_t>( node )];
         const optional<uint32> paramIndex = runtime._pKind->findParam( name );
         if ( paramIndex.has_value() == false )
             return nullopt;
@@ -548,45 +548,45 @@ namespace sw
 
     float32 Gimmick::getParamNumber( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _listParam.size() );
-        return _listParam[slot._index]._vector._x;
+        SW_ASSERT( slot._index < _paramList.size() );
+        return _paramList[slot._index]._vector._x;
     }
 
     float3 Gimmick::getParamVector( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _listParam.size() );
-        const float4& value = _listParam[slot._index]._vector;
+        SW_ASSERT( slot._index < _paramList.size() );
+        const float4& value = _paramList[slot._index]._vector;
         return float3{ value._x, value._y, value._z };
     }
 
     const string& Gimmick::getParamText( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _listParam.size() );
-        return _listParam[slot._index]._text;
+        SW_ASSERT( slot._index < _paramList.size() );
+        return _paramList[slot._index]._text;
     }
 
     const FlagName& Gimmick::getParamFlag( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _listParam.size() );
-        return _listParam[slot._index]._flag;
+        SW_ASSERT( slot._index < _paramList.size() );
+        return _paramList[slot._index]._flag;
     }
 
     const AssetID& Gimmick::getParamAsset( GimmickParamSlot slot ) const
     {
-        SW_ASSERT( slot._index < _listParam.size() );
-        return _listParam[slot._index]._asset;
+        SW_ASSERT( slot._index < _paramList.size() );
+        return _paramList[slot._index]._asset;
     }
 
     void Gimmick::saveState( GimmickState& outState ) const
     {
         outState._stepIndex   = _stepIndex;
         outState._accumulator = _timer.getAccumulator();
-        outState._listNode.resize( _listNode.size() );
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        outState._nodes.resize( _nodes.size() );
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            const NodeInstance&    node  = _listNode[nodeIndex];
+            const NodeInstance&    node  = _nodes[nodeIndex];
             const GimmickNodeKind& kind  = *node._pKind;
-            GimmickNodeState&      state = outState._listNode[nodeIndex];
+            GimmickNodeState&      state = outState._nodes[nodeIndex];
             state._id                    = node._id.getHash();
             state._kind                  = kind._name.getHash();
             state._outputBits            = node._outputBits;
@@ -594,31 +594,31 @@ namespace sw
             state._triggerValue          = node._triggerValue;
             state._triggerImpulse        = node._triggerImpulse;
             state._stateVersion          = kind._stateVersion;
-            state._listFloatState.assign( _listFloatState.begin() + node._floatStart, _listFloatState.begin() + node._floatStart + kind._floatStateCount );
-            state._listIntState.assign( _listIntState.begin() + node._intStart, _listIntState.begin() + node._intStart + kind._intStateCount );
+            state._floatStates.assign( _floatStates.begin() + node._floatStart, _floatStates.begin() + node._floatStart + kind._floatStateCount );
+            state._intStates.assign( _intStates.begin() + node._intStart, _intStates.begin() + node._intStart + kind._intStateCount );
         }
     }
 
     void Gimmick::writeNode( size_t nodeIndex, const GimmickNodeState& state )
     {
-        NodeInstance& node      = _listNode[nodeIndex];
+        NodeInstance& node      = _nodes[nodeIndex];
         node._outputBits        = state._outputBits;
         node._previousInputBits = state._previousInputBits;
         node._triggerValue      = state._triggerValue;
         node._triggerImpulse    = state._triggerImpulse;
-        std::copy( state._listFloatState.begin(), state._listFloatState.end(), _listFloatState.begin() + node._floatStart );
-        std::copy( state._listIntState.begin(), state._listIntState.end(), _listIntState.begin() + node._intStart );
+        std::copy( state._floatStates.begin(), state._floatStates.end(), _floatStates.begin() + node._floatStart );
+        std::copy( state._intStates.begin(), state._intStates.end(), _intStates.begin() + node._intStart );
     }
 
     void Gimmick::copyState( const GimmickState& state )
     {
-        SW_ASSERT( state._listNode.size() == _listNode.size() );
+        SW_ASSERT( state._nodes.size() == _nodes.size() );
         _stepIndex                                 = state._stepIndex;
         [[maybe_unused]] const bool bTimerRestored = _timer.restoreAccumulator( state._accumulator );
         SW_ASSERT( bTimerRestored ); // 처음 상태 · 되감기 사본은 이 회로가 쓴 값이다
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            writeNode( nodeIndex, state._listNode[nodeIndex] );
+            writeNode( nodeIndex, state._nodes[nodeIndex] );
         }
     }
 
@@ -626,22 +626,22 @@ namespace sw
     {
         // 1) 짝짓기: 저장 노드마다 같은 id 의 회로 노드를 찾는다. 노드 순서가 그대로인 흔한 경우는 같은 번호를 먼저 본다.
         GimmickStateLoad         result;
-        vector<optional<uint32>> listSavedIndex( _listNode.size() ); // 회로 노드마다 짝인 저장 노드 번호(짝이 없으면 비어 있다)
+        vector<optional<uint32>> savedIndices( _nodes.size() ); // 회로 노드마다 짝인 저장 노드 번호(짝이 없으면 비어 있다)
         uint32                   droppedCount = 0;
-        for ( size_t savedIndex = 0; savedIndex < state._listNode.size(); ++savedIndex )
+        for ( size_t savedIndex = 0; savedIndex < state._nodes.size(); ++savedIndex )
         {
-            const GimmickNodeState& saved = state._listNode[savedIndex];
+            const GimmickNodeState& saved = state._nodes[savedIndex];
             optional<int32>         nodeIndex;
-            const bool              bSameSlot = savedIndex < _listNode.size() && _listNode[savedIndex]._id.getHash() == saved._id;
+            const bool              bSameSlot = savedIndex < _nodes.size() && _nodes[savedIndex]._id.getHash() == saved._id;
             if ( bSameSlot )
             {
                 nodeIndex = static_cast<int32>( savedIndex );
             }
             else
             {
-                for ( size_t candidate = 0; candidate < _listNode.size(); ++candidate )
+                for ( size_t candidate = 0; candidate < _nodes.size(); ++candidate )
                 {
-                    if ( _listNode[candidate]._id.getHash() == saved._id )
+                    if ( _nodes[candidate]._id.getHash() == saved._id )
                     {
                         nodeIndex = static_cast<int32>( candidate );
                         break;
@@ -654,24 +654,24 @@ namespace sw
                 continue;
             }
             const size_t           node     = static_cast<size_t>( *nodeIndex );
-            const GimmickNodeKind& kind     = *_listNode[node]._pKind;
+            const GimmickNodeKind& kind     = *_nodes[node]._pKind;
             const bool             bChanged = saved._kind != kind._name.getHash() || saved._stateVersion != kind._stateVersion ||
-                                              saved._listFloatState.size() != kind._floatStateCount || saved._listIntState.size() != kind._intStateCount;
+                                              saved._floatStates.size() != kind._floatStateCount || saved._intStates.size() != kind._intStateCount;
             // 슬롯 수가 맞은 뒤에만 값을 본다. 범위 밖 값은 스텝 함수의 인덱스 · 시프트가 된다.
-            const bool bOutOfRange = bChanged == false && kind._pIsStateInRange != nullptr && kind._pIsStateInRange( saved._listIntState.data() ) == false;
+            const bool bOutOfRange = bChanged == false && kind._pIsStateInRange != nullptr && kind._pIsStateInRange( saved._intStates.data() ) == false;
             if ( bChanged || bOutOfRange )
             {
                 result._changedNode = nodeIndex;
                 return result; // Mismatch
             }
-            if ( listSavedIndex[node].has_value() )
+            if ( savedIndices[node].has_value() )
                 return result; // 같은 id 가 둘인 저장 상태 — Mismatch, 바뀐 노드 없음
-            listSavedIndex[node] = static_cast<uint32>( savedIndex );
+            savedIndices[node] = static_cast<uint32>( savedIndex );
         }
 
         // 2) 맞는 정도와 받아들이는 한계
         bool bEveryNodeSaved = droppedCount == 0;
-        for ( const optional<uint32>& savedIndex : listSavedIndex )
+        for ( const optional<uint32>& savedIndex : savedIndices )
         {
             bEveryNodeSaved = bEveryNodeSaved && savedIndex.has_value();
         }
@@ -687,10 +687,10 @@ namespace sw
             copyState( _initialState );
         _stepIndex = state._stepIndex;
         _timer     = timer;
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            if ( listSavedIndex[nodeIndex].has_value() )
-                writeNode( nodeIndex, state._listNode[*listSavedIndex[nodeIndex]] );
+            if ( savedIndices[nodeIndex].has_value() )
+                writeNode( nodeIndex, state._nodes[*savedIndices[nodeIndex]] );
         }
         result._bApplied = true;
         return result;
@@ -704,7 +704,7 @@ namespace sw
         io.value( state._stepIndex );
         io.value( state._accumulator );
         io.validate( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
-        io.list( state._listNode, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
+        io.list( state._nodes, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
         {
             io.value( node._id );
             io.value( node._kind );
@@ -713,9 +713,9 @@ namespace sw
             io.value( node._triggerValue );
             io.value( node._triggerImpulse );
             io.value( node._stateVersion );
-            io.list( node._listFloatState, GimmickInternal::kSlotBytes, [&io]( float32& slot )
+            io.list( node._floatStates, GimmickInternal::kSlotBytes, [&io]( float32& slot )
             { io.value( slot ); } );
-            io.list( node._listIntState, GimmickInternal::kSlotBytes, [&io]( int32& slot )
+            io.list( node._intStates, GimmickInternal::kSlotBytes, [&io]( int32& slot )
             { io.value( slot ); } );
         } );
         if ( io.isReading() && io.isOk() )
@@ -750,7 +750,7 @@ namespace sw
 
     optional<vector<GimmickFlagBinding>> GimmickFlagBinding::collect( const Gimmick& circuit, ValidationContext& context )
     {
-        vector<GimmickFlagBinding> listBinding;
+        vector<GimmickFlagBinding> bindings;
         const hashed_string        flagKind( "Flag" );
         const hashed_string        flagParam( "flag" );
         bool                       bAllBound = true;
@@ -767,13 +767,13 @@ namespace sw
                 bAllBound = false;
                 continue;
             }
-            listBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
+            bindings.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
         }
         if ( bAllBound == false )
         {
             context.setSource( 0, context.getSourceLabel() ); // 뒤에 적는 문제가 마지막 노드에 붙지 않게
             return nullopt;                                   // 끝까지 돈 것은 노드마다 오류를 남기려고다
         }
-        return listBinding;
+        return bindings;
     }
 } // namespace sw

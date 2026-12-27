@@ -157,7 +157,7 @@ namespace sw
          * @brief 밖에서 받은 섬 바이트(온라인 공유)를 맡깁니다. 로컬 칸 읽기와 같은 길로 다음 걸음에 검사해 적용하고, 이 지도와 맞지 않으면 버립니다(`Voxel.IslandRejects`).
          * @details 남이 만든 바이트라 믿지 않는다 — 팔레트 · 청크 범위 · 구간 길이는 `VoxelWorld::readState` 가 검사하고 거절하면 월드는 그대로다. 틱이 끝난 뒤에만 부릅니다.
          */
-        void applyIslandBytes( vector<uint8> bytes ) { _listLoadedByte = std::move( bytes ); }
+        void applyIslandBytes( vector<uint8> bytes ) { _loadedBytes = std::move( bytes ); }
 
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
@@ -260,7 +260,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _islandSlot{ 0 };
         PROPERTY( Transient )
-        vector<uint8> _listLoadedByte{};
+        vector<uint8> _loadedBytes{};
         PROPERTY( Transient )
         int32 _islandSaveCount{ 0 };
         PROPERTY( Transient )

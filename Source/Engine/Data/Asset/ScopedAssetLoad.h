@@ -32,7 +32,7 @@ namespace sw
     {
         string                            _path{};
         hashed_string                     _kind{}; ///< "Texture" · "Mesh" · "Material" · "Prefab" · "Scene" …
-        EnumArray<AssetLoadPhase, uint64> _arrPhaseNanos{};
+        EnumArray<AssetLoadPhase, uint64> _phaseNanosArray{};
         uint64                            _bytes{ 0 };
         uint8                             _bAsync{ SW_FALSE }; ///< 워커 스레드에서 읽었다(스트리밍 · 비동기 씬)
         uint8                             _bSucceeded{ SW_TRUE };

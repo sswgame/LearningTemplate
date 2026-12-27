@@ -65,16 +65,16 @@ namespace
         return sw::Card{ static_cast<uint16>( suit * 13 + rank - 1 ), suit, rank };
     }
 
-    sw::PokerHandValue evaluate( std::initializer_list<const utf8*> listText )
+    sw::PokerHandValue evaluate( std::initializer_list<const utf8*> texts )
     {
-        sw::vector<sw::Card> listCard;
-        for ( const utf8* pText : listText )
+        sw::vector<sw::Card> cardList;
+        for ( const utf8* pText : texts )
         {
-            listCard.push_back( parseCard( pText ) );
+            cardList.push_back( parseCard( pText ) );
         }
-        if ( listCard.size() == 5 )
-            return sw::PokerHandValue::evaluateFive( listCard.data() );
-        return sw::PokerHandValue::evaluateBest( listCard.data(), static_cast<int32>( listCard.size() ) );
+        if ( cardList.size() == 5 )
+            return sw::PokerHandValue::evaluateFive( cardList.data() );
+        return sw::PokerHandValue::evaluateBest( cardList.data(), static_cast<int32>( cardList.size() ) );
     }
 } // namespace
 
@@ -83,7 +83,7 @@ namespace
  */
 SW_TEST_CASE( PokerHandTest, FiveCardsClassifyIntoEveryRank )
 {
-    const sw::PokerHandValue arrValue[] = {
+    const sw::PokerHandValue values[] = {
         evaluate( { "Ac", "Jd", "8h", "5s", "3c" } ),
         evaluate( { "9c", "9d", "Kh", "5s", "3c" } ),
         evaluate( { "9c", "9d", "5h", "5s", "Kc" } ),
@@ -95,7 +95,7 @@ SW_TEST_CASE( PokerHandTest, FiveCardsClassifyIntoEveryRank )
         evaluate( { "5d", "6d", "7d", "8d", "9d" } ),
         evaluate( { "Ts", "Js", "Qs", "Ks", "As" } ),
     };
-    const sw::PokerHandRank arrExpected[] = {
+    const sw::PokerHandRank expectedArray[] = {
         sw::PokerHandRank::HighCard,
         sw::PokerHandRank::OnePair,
         sw::PokerHandRank::TwoPair,
@@ -109,9 +109,9 @@ SW_TEST_CASE( PokerHandTest, FiveCardsClassifyIntoEveryRank )
     };
     for ( size_t index = 0; index < 10; ++index )
     {
-        SW_EXPECT_TRUE( arrValue[index]._rank == arrExpected[index] );
+        SW_EXPECT_TRUE( values[index]._rank == expectedArray[index] );
         if ( index > 0 )
-            SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( arrValue[index], arrValue[index - 1] ) > 0 );
+            SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( values[index], values[index - 1] ) > 0 );
     }
 }
 
@@ -122,12 +122,12 @@ SW_TEST_CASE( PokerHandTest, WheelIsFiveHighStraight )
 {
     const sw::PokerHandValue wheel = evaluate( { "Ac", "2d", "3h", "4s", "5c" } );
     SW_EXPECT_TRUE( wheel._rank == sw::PokerHandRank::Straight );
-    SW_EXPECT_EQUAL( uint8( 5 ), wheel._arrTieBreak[0] );
+    SW_EXPECT_EQUAL( uint8( 5 ), wheel._tieBreaks[0] );
     const sw::PokerHandValue sixHigh = evaluate( { "2c", "3d", "4h", "5s", "6c" } );
     SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( wheel, sixHigh ) < 0 );
     const sw::PokerHandValue aceHigh = evaluate( { "Tc", "Jd", "Qh", "Ks", "Ac" } );
     SW_EXPECT_TRUE( aceHigh._rank == sw::PokerHandRank::Straight );
-    SW_EXPECT_EQUAL( uint8( 14 ), aceHigh._arrTieBreak[0] );
+    SW_EXPECT_EQUAL( uint8( 14 ), aceHigh._tieBreaks[0] );
 
     const sw::PokerHandValue steelWheel = evaluate( { "Ah", "2h", "3h", "4h", "5h" } );
     SW_EXPECT_TRUE( steelWheel._rank == sw::PokerHandRank::StraightFlush );
@@ -143,8 +143,8 @@ SW_TEST_CASE( PokerHandTest, TieBreakOrderWithinRank )
 {
     const sw::PokerHandValue threesOverAces = evaluate( { "3c", "3d", "3h", "As", "Ac" } );
     const sw::PokerHandValue twosOverKings  = evaluate( { "2c", "2d", "2h", "Ks", "Kc" } );
-    SW_EXPECT_EQUAL( uint8( 3 ), threesOverAces._arrTieBreak[0] );
-    SW_EXPECT_EQUAL( uint8( 14 ), threesOverAces._arrTieBreak[1] );
+    SW_EXPECT_EQUAL( uint8( 3 ), threesOverAces._tieBreaks[0] );
+    SW_EXPECT_EQUAL( uint8( 14 ), threesOverAces._tieBreaks[1] );
     SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( threesOverAces, twosOverKings ) > 0 );
 
     const sw::PokerHandValue kingsAndTwos   = evaluate( { "Kc", "Kd", "2h", "2s", "3c" } );
@@ -156,11 +156,11 @@ SW_TEST_CASE( PokerHandTest, TieBreakOrderWithinRank )
     SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( kingsTwosAce, kingsAndTwos ) > 0 ); // 마지막 키커
 
     const sw::PokerHandValue pairKicker = evaluate( { "9c", "9d", "Ah", "4s", "3c" } );
-    SW_EXPECT_EQUAL( uint8( 9 ), pairKicker._arrTieBreak[0] );
-    SW_EXPECT_EQUAL( uint8( 14 ), pairKicker._arrTieBreak[1] );
-    SW_EXPECT_EQUAL( uint8( 4 ), pairKicker._arrTieBreak[2] );
-    SW_EXPECT_EQUAL( uint8( 3 ), pairKicker._arrTieBreak[3] );
-    SW_EXPECT_EQUAL( uint8( 0 ), pairKicker._arrTieBreak[4] );
+    SW_EXPECT_EQUAL( uint8( 9 ), pairKicker._tieBreaks[0] );
+    SW_EXPECT_EQUAL( uint8( 14 ), pairKicker._tieBreaks[1] );
+    SW_EXPECT_EQUAL( uint8( 4 ), pairKicker._tieBreaks[2] );
+    SW_EXPECT_EQUAL( uint8( 3 ), pairKicker._tieBreaks[3] );
+    SW_EXPECT_EQUAL( uint8( 0 ), pairKicker._tieBreaks[4] );
 }
 
 /**
@@ -186,8 +186,8 @@ SW_TEST_CASE( PokerHandTest, BestOfSevenPicksStrongestFive )
 {
     const sw::PokerHandValue hidden = evaluate( { "6h", "7h", "8h", "9h", "Ac", "Ad", "Th" } );
     SW_EXPECT_TRUE( hidden._rank == sw::PokerHandRank::StraightFlush ); // 에이스 두 장보다 세다
-    SW_EXPECT_EQUAL( uint8( 10 ), hidden._arrTieBreak[0] );
-    for ( const sw::Card& card : hidden._arrBest )
+    SW_EXPECT_EQUAL( uint8( 10 ), hidden._tieBreaks[0] );
+    for ( const sw::Card& card : hidden._bestArray )
     {
         SW_EXPECT_EQUAL( sw::StandardSuit::kHearts, card._suit );
     }
@@ -201,8 +201,8 @@ SW_TEST_CASE( PokerHandTest, BestOfSevenPicksStrongestFive )
     // 풀하우스 둘을 만들 수 있으면 트리플이 높은 쪽
     const sw::PokerHandValue doubleTrips = evaluate( { "8c", "8d", "8h", "Kc", "Kd", "Kh", "2s" } );
     SW_EXPECT_TRUE( doubleTrips._rank == sw::PokerHandRank::FullHouse );
-    SW_EXPECT_EQUAL( uint8( 13 ), doubleTrips._arrTieBreak[0] );
-    SW_EXPECT_EQUAL( uint8( 8 ), doubleTrips._arrTieBreak[1] );
+    SW_EXPECT_EQUAL( uint8( 13 ), doubleTrips._tieBreaks[0] );
+    SW_EXPECT_EQUAL( uint8( 8 ), doubleTrips._tieBreaks[1] );
 }
 
 /**
@@ -210,15 +210,15 @@ SW_TEST_CASE( PokerHandTest, BestOfSevenPicksStrongestFive )
  */
 SW_TEST_CASE( PokerHandTest, FewerThanFiveCardsGiveEmptyValue )
 {
-    const sw::Card           arrCard[] = { parseCard( "Ac" ), parseCard( "Ad" ), parseCard( "Ah" ), parseCard( "As" ) };
-    const sw::PokerHandValue empty     = sw::PokerHandValue::evaluateBest( arrCard, 4 );
+    const sw::Card           cardArray[] = { parseCard( "Ac" ), parseCard( "Ad" ), parseCard( "Ah" ), parseCard( "As" ) };
+    const sw::PokerHandValue empty     = sw::PokerHandValue::evaluateBest( cardArray, 4 );
     SW_EXPECT_EQUAL( uint32( 0 ), empty._score );
-    SW_EXPECT_FALSE( empty._arrBest[0].isValid() );
+    SW_EXPECT_FALSE( empty._bestArray[0].isValid() );
     SW_EXPECT_TRUE( sw::PokerHandValue::compareHands( empty, evaluate( { "2c", "3d", "4h", "5s", "7c" } ) ) < 0 );
 
     const sw::PokerHandValue six = evaluate( { "Ac", "Ad", "Ah", "As", "2c", "Kd" } );
     SW_EXPECT_TRUE( six._rank == sw::PokerHandRank::FourOfAKind );
-    SW_EXPECT_EQUAL( uint8( 13 ), six._arrTieBreak[1] ); // 키커는 2 가 아니라 K
+    SW_EXPECT_EQUAL( uint8( 13 ), six._tieBreaks[1] ); // 키커는 2 가 아니라 K
 }
 
 /**

@@ -85,7 +85,7 @@ namespace sw::editor
         /** @brief 아틀라스를 DDS 로 구울 텍스처 쓰임입니다. 압축 설정은 `TextureImportConfig.json` 의 그 쓰임 값이다. */
         PROPERTY()
         TextureKind                  _kind{ TextureKind::Color };
-        vector<OutfitAtlasSourceDef> _listSource{};
+        vector<OutfitAtlasSourceDef> _sources{};
     };
 
     /** @brief 아틀라스 굽기 정의입니다. 수치의 기본값은 이 형식의 초기값이 정본입니다. */
@@ -100,8 +100,8 @@ namespace sw::editor
         int32 _size{ 1024 };
         PROPERTY( Min = 0 )
         int32                      _padding{ 4 };
-        vector<OutfitAtlasPartDef> _listPart{};
-        vector<OutfitAtlasMapDef>  _listMap{};
+        vector<OutfitAtlasPartDef> _parts{};
+        vector<OutfitAtlasMapDef>  _maps{};
 
         // 아틀라스 임포트입니다(전부 static).
         /** @brief 정의 파일의 접미사입니다. */
@@ -125,13 +125,13 @@ namespace sw::editor
         /** @brief 병합 메시 @p meshFile 옆 폴더의 맵 @p mapName 아틀라스 자리입니다(`<x>/outfit_atlases/<y>.mesh` + BaseColor → `<x>/outfit_atlases/<y>/basecolor.dds`). */
         [[nodiscard]] static AbsolutePath makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName );
         /**
-         * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p listCookFamily 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
+         * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p cookFamilies 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
          * @details 옆 폴더의 앞 판은 먼저 지운다 — 정의에서 빠진 맵의 DDS 가 남지 않게.
          * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
-         * @param listCookFamily 쿠킹 묶음(`TextureFormatFamily::resolveCookFamilies`)입니다.
+         * @param cookFamilies 쿠킹 묶음(`TextureFormatFamily::resolveCookFamilies`)입니다.
          * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const BakeStepKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+        [[nodiscard]] static bool bake( const BakeStepKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies,
                                         const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
         /**
          * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
@@ -149,6 +149,6 @@ namespace sw::editor
         uint32         _partCount{ 0 };
         uint32         _vertexCount{ 0 };
         string         _meshPath{};
-        vector<string> _listTexturePath{};
+        vector<string> _texturePaths{};
     };
 } // namespace sw::editor

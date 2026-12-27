@@ -2,7 +2,7 @@
  * @file SequenceAsset.h
  * @brief 에디터와 런타임이 함께 쓰는 시퀀서 타임라인 XML 에셋입니다.
  * @details 바인딩: 항목과 키 트랙은 씬 오브젝트를 이름이 아니라 에셋 안의 바인딩 id(`SequenceBinding::_id`)로 가리킨다. 어느 오브젝트가 그 id 인지는
- *          시퀀스를 재생하는 쪽(씬의 `SequencePlayerComponent::_listBinding`)이 정한다 — 유니티 Timeline 의 에셋 · PlayableDirector 바인딩 나눔과 같다.
+ *          시퀀스를 재생하는 쪽(씬의 `SequencePlayerComponent::_bindingList`)이 정한다 — 유니티 Timeline 의 에셋 · PlayableDirector 바인딩 나눔과 같다.
  *          그래서 같은 시퀀스를 다른 씬 · 다른 캐릭터에 다시 쓰고, 오브젝트 이름을 바꿔도 연결이 끊기지 않는다. 바인딩 이름은 표시용이다(찾는 데 쓰지 않는다).
  */
 #pragma once
@@ -46,7 +46,7 @@ namespace sw
 
     /**
      * @brief 시퀀서 트랙 항목의 종류입니다. 파일에는 열거자 이름(`"CameraCut"`)으로 적힙니다. 이름을 바꾸면 데이터를 다시 씁니다.
-     * @details 종류를 추가하면 값 하나와 종류 표(`SequenceAsset.cpp` 의 `kArrSequenceItemKindInfo`)의 줄 하나를 추가한다(static_assert 가 알려 준다).
+     * @details 종류를 추가하면 값 하나와 종류 표(`SequenceAsset.cpp` 의 `kSequenceItemKindInfos`)의 줄 하나를 추가한다(static_assert 가 알려 준다).
      *          줄 하나가 그 종류의 칸(필수 · 허용) · 재생 동작(역할 깃발 또는 구간 처리기 `SequenceSpanHandler`) · 에디터 색을 모두 정한다 — 에디터 칸 · 파일 검사 · 재생이 같은 줄을 본다.
      */
     ENUM()
@@ -119,7 +119,7 @@ namespace sw
     };
 
     /**
-     * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackKindInfo`, 표는 `SequenceAsset.cpp` 의 `kArrSequenceTrackKindInfo`).
+     * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackKindInfo`, 표는 `SequenceAsset.cpp` 의 `kSequenceTrackKindInfos`).
      * @details 새 종류는 값 하나와 이 표의 한 줄이다(static_assert 가 알려 준다) — 채널 수 · 새 이름 · 대상 경로 규칙을 에디터와 파일 검사가 같은 줄에서 읽는다.
      *          값을 읽고 쓰는 일(`SequenceTimelineUtil::readTrackValues` · `writeTrackValues`)은 종류마다 다른 코드라 그 switch 가 `Count` 를 빠뜨리면 컴파일러가 알린다.
      *          데이터만으로 새 로직을 저작해야 한다는 요구가 확인되기 전에는 범용 스크립트 트랙 · Lua 트랙을 두지 않는다 — 새 동작은 종류 한 줄과 그 값 코드다.
@@ -130,11 +130,11 @@ namespace sw
         uint32             _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
         const utf8*        _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
         bool               _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
-        const utf8* const* _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
+        const utf8* const* _pChannelNames;     /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
     };
 
     /** @brief 트랜스폼 트랙 채널의 표시 이름입니다(이동 xyz, 회전 xyz, 크기 xyz). 순서는 채널 순서이고 줄 수가 채널 수다. */
-    inline constexpr const utf8* kArrSequenceTransformChannelName[] = {
+    inline constexpr const utf8* kSequenceTransformChannelNames[] = {
         "Location X",
         "Location Y",
         "Location Z",
@@ -146,7 +146,7 @@ namespace sw
         "Scale Z",
     };
     /** @brief 트랜스폼 트랙의 채널 수입니다. */
-    constexpr uint32 kSequenceTransformChannelCount = static_cast<uint32>( SW_COUNT_OF( kArrSequenceTransformChannelName ) );
+    constexpr uint32 kSequenceTransformChannelCount = static_cast<uint32>( SW_COUNT_OF( kSequenceTransformChannelNames ) );
 
     // 렌즈 트랙 채널의 번호(`kSequenceLens*`)와 표시 이름을 한 목록에서 낸다. 채널을 더하면 여기 한 줄과 그 값을 읽고 쓰는 코드(`SequenceTimelineUtil`)다.
 #define SW_SEQUENCE_LENS_CHANNEL_LIST( X )                       \
@@ -171,7 +171,7 @@ namespace sw
     /** @brief 렌즈 트랙의 채널 수입니다. */
     constexpr uint32 kSequenceLensChannelCount = static_cast<uint32>( SequenceLensChannel::Count );
     /** @brief 렌즈 트랙 채널의 표시 이름입니다(채널 번호 순서). */
-    inline constexpr const utf8* kArrSequenceLensChannelName[] = {
+    inline constexpr const utf8* kSequenceLensChannelNames[] = {
 #define SW_SEQUENCE_LENS_CHANNEL_NAME( id, text ) text,
         SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_NAME )
 #undef SW_SEQUENCE_LENS_CHANNEL_NAME
@@ -179,9 +179,9 @@ namespace sw
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
     /** @brief 성분이 여럿인 프로퍼티 트랙의 채널 이름입니다(벡터 xyzw, 색 rgba 도 같은 자리다). 줄 수가 프로퍼티 트랙의 채널 수 상한이다. */
-    inline constexpr const utf8* kArrSequencePropertyComponentName[] = { "x", "y", "z", "w" };
+    inline constexpr const utf8* kSequencePropertyComponentNames[] = { "x", "y", "z", "w" };
     /** @brief 프로퍼티 트랙의 채널 수 상한입니다(`AnimatedValue::kMaxChannelCount` 와 같다). */
-    constexpr uint32 kSequencePropertyChannelLimit = static_cast<uint32>( SW_COUNT_OF( kArrSequencePropertyComponentName ) );
+    constexpr uint32 kSequencePropertyChannelLimit = static_cast<uint32>( SW_COUNT_OF( kSequencePropertyComponentNames ) );
     /** @brief 키를 "그 프레임에 있다" 고 보는 시각 차입니다. 키는 정수 프레임에 찍히므로 반 프레임이면 이웃 키와 겹치지 않습니다. */
     constexpr float32 kSequenceKeyFrameTolerance = 0.5f;
 
@@ -331,7 +331,7 @@ namespace sw
         string _propertyPath;
         /** @brief 채널마다 커브 하나입니다. 수는 종류가 정한다(`getChannelCount`) — 다르면 읽기 오류입니다. */
         PROPERTY( Tooltip = "One curve per channel; the count is set by the kind" )
-        vector<FloatCurve> _listChannel;
+        vector<FloatCurve> _channelList;
         /** @brief 대상 바인딩(`SequenceBinding::_id`)입니다. 0 이면 읽기 오류입니다. */
         PROPERTY( Min = 1, Tooltip = "Binding id of the object the track drives" )
         uint32 _binding{ kSequenceNoBinding };
@@ -362,7 +362,7 @@ namespace sw
         /** @brief 어느 채널이든 @p frame 에 키가 있으면 true 입니다. */
         bool hasKeyAt( float32 frame ) const;
         /** @brief 키가 있는 프레임을 모든 채널에서 모아 시각 순으로 채웁니다(겹치는 시각은 하나). */
-        void collectKeyFrames( vector<float32>& outListFrame ) const;
+        void collectKeyFrames( vector<float32>& outFrames ) const;
         /** @brief 채널의 @p frame 값입니다. 채널이 없거나 키가 없으면 비어 있습니다 — 부르는 쪽이 "키 없음" 의 뜻(지금 값 유지 등)을 정한다. */
         [[nodiscard]] optional<float32> evaluateChannel( uint32 channelIndex, float32 frame ) const;
         /** @brief 채널 @p channelIndex 의 @p frame 키 인덱스를 반환합니다. 없으면 비어 있습니다. */
@@ -385,11 +385,11 @@ namespace sw
         /** @brief 시퀀스 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".seq.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SequenceAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "First frame of the sequence" )
         int32 _frameMin{ 0 };
@@ -397,14 +397,14 @@ namespace sw
         int32 _frameMax{ 100 };
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Free note" )
         string _note;
-        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_listBinding` 으로 이 id 마다 오브젝트를 묶는다. */
+        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_bindingList` 으로 이 id 마다 오브젝트를 묶는다. */
         PROPERTY( Tooltip = "Objects the sequence drives, by stable id; the scene binds each id to an object" )
-        vector<SequenceBinding> _listBinding;
+        vector<SequenceBinding> _bindingList;
         PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, animation, audio, subtitle)" )
-        vector<SequenceTrackItem> _listItem;
+        vector<SequenceTrackItem> _itemList;
         /** @brief 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)입니다. 클립이나 이벤트와 달리 구간이 아니라 키로 값을 몹니다. */
         PROPERTY( Tooltip = "Key tracks (transform, property, rig slot, camera lens)" )
-        vector<SequenceKeyTrack> _listTrack;
+        vector<SequenceKeyTrack> _tracks;
         /** @brief 다음 바인딩이 받을 id 입니다. 지운 바인딩의 id 를 다시 주지 않는다(`SequenceBinding`). */
         PROPERTY( Min = 1, Tooltip = "Id the next binding gets (ids are never reused)" )
         uint32 _nextBindingID{ 1 };
@@ -452,7 +452,7 @@ namespace sw
         /** @brief 키 트랙 종류의 특성 줄입니다. 표에 없는 값이면 nullptr 입니다. 표를 도는 쪽(에디터의 트랙 더하기 단추)은 0 부터 `SequenceTrackKind::Count` 까지 묻는다. */
         static const SequenceTrackKindInfo* findTrackKindInfo( SequenceTrackKind kind );
         /** @brief 그 프레임에 걸쳐 있는 트랙 항목을 채웁니다. */
-        void collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outListItem ) const;
+        void collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outItems ) const;
 
         /** @brief 바인딩 @p bindingID 입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SequenceBinding* findBinding( uint32 bindingID ) const;

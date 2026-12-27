@@ -97,16 +97,16 @@ namespace sw::editor
              */
             static vector<const utf8*> collectFrontTabTitles()
             {
-                vector<const utf8*> listTitle;
+                vector<const utf8*> titles;
                 for ( const EditorDockSlot frontSlot : { EditorDockSlot::BottomFront, EditorDockSlot::CenterFront } )
                 {
                     for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                     {
                         if ( entry._pInstance != nullptr && entry._pInstance->getDefaultDockSlot() == frontSlot )
-                            listTitle.push_back( entry._title.c_str() );
+                            titles.push_back( entry._title.c_str() );
                     }
                 }
-                return listTitle;
+                return titles;
             }
 
             /** @brief `-gv_editorOpenPanel` 이 이 값이면 등록된 패널을 전부 엽니다. 패널 id 는 `hierarchy` 같은 소문자 이름이므로 겹치지 않습니다. */
@@ -119,7 +119,7 @@ namespace sw::editor
                 for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     if ( entry._pInstance != nullptr )
-                        visibility._mapOpen[entry._id] = entry._pInstance->isOpen();
+                        visibility._openMap[entry._id] = entry._pInstance->isOpen();
                 }
                 return visibility;
             }
@@ -158,7 +158,7 @@ namespace sw::editor
         _bLayoutPending = SW_FALSE;
 
         // 가시성을 먼저 적용한다. 다시 열린 패널의 창이 이번 프레임에 만들어지면서 읽은 도킹 설정을 받는다.
-        if ( _pendingLayoutVisibility._mapOpen.empty() == false )
+        if ( _pendingLayoutVisibility._openMap.empty() == false )
         {
             for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
             {
@@ -179,7 +179,7 @@ namespace sw::editor
         _bFrontTabPending   = SW_TRUE;
         _frontTabFrameCount = 0;
         _pendingLayoutINI.clear();
-        _pendingLayoutVisibility._mapOpen.clear();
+        _pendingLayoutVisibility._openMap.clear();
     }
 
     void EditorDockLayout::applyINIFilename() const
@@ -408,17 +408,17 @@ namespace sw::editor
         return nullptr;
     }
 
-    void EditorDockLayout::collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outListLeaf )
+    void EditorDockLayout::collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outLeaves )
     {
         if ( pNode == nullptr || pNode->IsVisible == false )
             return;
         if ( pNode->IsLeafNode() )
         {
-            outListLeaf.push_back( pNode );
+            outLeaves.push_back( pNode );
             return;
         }
-        collectVisibleLeaves( pNode->ChildNodes[0], outListLeaf );
-        collectVisibleLeaves( pNode->ChildNodes[1], outListLeaf );
+        collectVisibleLeaves( pNode->ChildNodes[0], outLeaves );
+        collectVisibleLeaves( pNode->ChildNodes[1], outLeaves );
     }
 
     // 배치 파일과 패널 가시성(windows.json · 이름 붙인 레이아웃)의 저장과 복원

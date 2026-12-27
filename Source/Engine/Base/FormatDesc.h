@@ -94,7 +94,7 @@ namespace sw
 
     /**
      * @brief 게임이 남기는 바이트 형식의 선언입니다: `static constexpr StateFormatDesc kStateFormat{ "INVT" };`.
-     * @details 숫자 판을 받는 생성자가 없다. 배포 뒤 칸을 바꾸면 올리기 단계 배열을 주고(`{ "INVT", kArrStep }`), 옛 세이브는 `FormatUpgradeStep::upgrade` 가 그 단계로 올린다.
+     * @details 숫자 판을 받는 생성자가 없다. 배포 뒤 칸을 바꾸면 올리기 단계 배열을 주고(`{ "INVT", kSteps }`), 옛 세이브는 `FormatUpgradeStep::upgrade` 가 그 단계로 올린다.
      */
     struct StateFormatDesc : FormatDesc
     {
@@ -107,9 +107,9 @@ namespace sw
         }
         /** @brief 옛 판을 단계로 올려 읽는 형식입니다. 판은 단계 수다. */
         template <size_t N>
-        constexpr StateFormatDesc( const utf8 ( &tag )[5], const FormatDescUpgradeFunction ( &arrStep )[N] ) noexcept
+        constexpr StateFormatDesc( const utf8 ( &tag )[5], const FormatDescUpgradeFunction ( &steps )[N] ) noexcept
             : FormatDesc{ tag, static_cast<uint32>( N ) }
-            , _pSteps{ arrStep }
+            , _pSteps{ steps }
         {
         }
     };

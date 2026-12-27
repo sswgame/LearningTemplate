@@ -64,13 +64,13 @@ SW_TEST_CASE( PassVisibilityReadbackTest, ReadbackStatsUseTheRequestMeta )
 SW_TEST_CASE( PassVisibilityReadbackTest, VisibleTrianglesFollowTheDrawnInstances )
 {
     using Access = PassVisibilityReadbackTestAccess;
-    RHIDrawIndexedIndirectCommand arrCommand[2]{};
-    arrCommand[0]._indexCountPerInstance = 36; // 큐브 — 삼각형 12
-    arrCommand[0]._instanceCount         = 5;
-    arrCommand[1]._indexCountPerInstance = 6;
-    arrCommand[1]._instanceCount         = 3;
-    vector<uint8> bytes( sizeof( arrCommand ) );
-    Memory::copy( bytes.data(), arrCommand, sizeof( arrCommand ) );
+    RHIDrawIndexedIndirectCommand commandArray[2]{};
+    commandArray[0]._indexCountPerInstance = 36; // 큐브 — 삼각형 12
+    commandArray[0]._instanceCount         = 5;
+    commandArray[1]._indexCountPerInstance = 6;
+    commandArray[1]._instanceCount         = 3;
+    vector<uint8> bytes( sizeof( commandArray ) );
+    Memory::copy( bytes.data(), commandArray, sizeof( commandArray ) );
 
     PassVisibilityReadback::ReadbackMeta meta{};
     meta._frameNumber        = 40;
@@ -106,15 +106,15 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
         command._instanceCount         = occluded;
         return command;
     };
-    vector<RHIDrawIndexedIndirectCommand> listCommand( kArgsPerSlot * ( kCascadeSlot + 1 ) );
-    listCommand[0]                                   = makeInstances( 5 );
-    listCommand[1]                                   = makeInstances( 1 );
-    listCommand[2]                                   = makeCulled( 3, 2 );
-    listCommand[kCascadeSlot * kArgsPerSlot]         = makeInstances( 7 );
-    listCommand[kCascadeSlot * kArgsPerSlot + 1]     = makeInstances( 0 );
-    listCommand[kCascadeSlot * kArgsPerSlot + 2]     = makeCulled( 4, 0 );
-    vector<uint8> bytes( listCommand.size() * sizeof( RHIDrawIndexedIndirectCommand ) );
-    Memory::copy( bytes.data(), listCommand.data(), bytes.size() );
+    vector<RHIDrawIndexedIndirectCommand> commandList( kArgsPerSlot * ( kCascadeSlot + 1 ) );
+    commandList[0]                                   = makeInstances( 5 );
+    commandList[1]                                   = makeInstances( 1 );
+    commandList[2]                                   = makeCulled( 3, 2 );
+    commandList[kCascadeSlot * kArgsPerSlot]         = makeInstances( 7 );
+    commandList[kCascadeSlot * kArgsPerSlot + 1]     = makeInstances( 0 );
+    commandList[kCascadeSlot * kArgsPerSlot + 2]     = makeCulled( 4, 0 );
+    vector<uint8> bytes( commandList.size() * sizeof( RHIDrawIndexedIndirectCommand ) );
+    Memory::copy( bytes.data(), commandList.data(), bytes.size() );
 
     PassVisibilityReadback::ReadbackMeta meta{};
     meta._frameNumber        = 40;
@@ -122,28 +122,28 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
     meta._candidateInstances = 11;
     meta._statsArgumentIndex = 2;
     meta._argsPerSlot        = kArgsPerSlot;
-    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewKind::SceneView, 0 } );
-    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewKind::SunCascade, 1 } );
+    meta._viewList.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewKind::SceneView, 0 } );
+    meta._viewList.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewKind::SunCascade, 1 } );
 
     PassVisibilityReadback      readback;
-    vector<RenderViewCullStats> listView;
+    vector<RenderViewCullStats> views;
     Access::apply( readback, bytes, meta );
-    readback.copyViewCullStats( listView );
-    SW_EXPECT_TRUE( listView.empty() ); // 아무도 요청하지 않았다 — 늦게 온 값을 남기지 않는다
+    readback.copyViewCullStats( views );
+    SW_EXPECT_TRUE( views.empty() ); // 아무도 요청하지 않았다 — 늦게 온 값을 남기지 않는다
 
     readback.requestCullReasons();
     readback.poll();
     Access::apply( readback, bytes, meta );
-    readback.copyViewCullStats( listView );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listView.size() );
-    SW_EXPECT_EQUAL( 6u, listView[0]._visibleInstances );
-    SW_EXPECT_EQUAL( 3u, listView[0]._frustumCulled );
-    SW_EXPECT_EQUAL( 2u, listView[0]._occluded );
-    SW_EXPECT_TRUE( listView[1]._kind == RenderCullViewKind::SunCascade );
-    SW_EXPECT_EQUAL( 1u, listView[1]._index );
-    SW_EXPECT_EQUAL( 7u, listView[1]._visibleInstances );
-    SW_EXPECT_EQUAL( 4u, listView[1]._frustumCulled );
-    SW_EXPECT_EQUAL( 0u, listView[1]._occluded );
+    readback.copyViewCullStats( views );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, views.size() );
+    SW_EXPECT_EQUAL( 6u, views[0]._visibleInstances );
+    SW_EXPECT_EQUAL( 3u, views[0]._frustumCulled );
+    SW_EXPECT_EQUAL( 2u, views[0]._occluded );
+    SW_EXPECT_TRUE( views[1]._kind == RenderCullViewKind::SunCascade );
+    SW_EXPECT_EQUAL( 1u, views[1]._index );
+    SW_EXPECT_EQUAL( 7u, views[1]._visibleInstances );
+    SW_EXPECT_EQUAL( 4u, views[1]._frustumCulled );
+    SW_EXPECT_EQUAL( 0u, views[1]._occluded );
 
     const RenderCullStats stats = readback.getCullStats();
     SW_EXPECT_TRUE( stats._bCullReasonsValid != SW_FALSE );

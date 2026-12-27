@@ -10,7 +10,7 @@
  * 이유로 뼈대도 여기에 모읍니다.
  *
  * [애셋에 요구하는 것]
- * `AssetType` 은 `_listNode` 와 `_listLink` 를 가지고 `toXML()` 과 `loadFromDetachedText()` 을 제공해야 합니다. 노드와 링크 타입은
+ * `AssetType` 은 `_nodes` 와 `_linkList` 를 가지고 `toXML()` 과 `loadFromDetachedText()` 을 제공해야 합니다. 노드와 링크 타입은
  * 그 목록에서 추론하므로 애셋이 따로 별칭을 노출할 필요는 없습니다.
  * 패널은 애셋을 통째로 보관하고 있습니다(`_graph`). 노드와 링크만 따로 들면 캔버스에 없는 필드(애니메이션 그래프의 레이어와 본 마스크)가
  * 읽기 → 저장 · Undo 를 한 번 지날 때마다 조용히 사라집니다.
@@ -86,7 +86,7 @@ namespace sw::editor
     protected:
         EditorNodeGraph               _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
         const utf8*                   _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
-        unordered_map<uint32, float2> _mapPendingPlacement;   /**< 다음 그리기에서 위치를 정할 새 노드 id → 캔버스 자리(검색으로 넣은 노드 · 붙여 넣은 노드). */
+        unordered_map<uint32, float2> _pendingPlacementMap;   /**< 다음 그리기에서 위치를 정할 새 노드 id → 캔버스 자리(검색으로 넣은 노드 · 붙여 넣은 노드). */
         uint8                         _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
         [[maybe_unused]] uint8        _reservedGraph     : 7;
 
@@ -104,8 +104,8 @@ namespace sw::editor
     class EditorGraphDocumentPanel : public EditorGraphDocumentPanelBase
     {
     protected:
-        using NodeList = decltype( AssetType::_listNode );
-        using LinkList = decltype( AssetType::_listLink );
+        using NodeList = decltype( AssetType::_nodes );
+        using LinkList = decltype( AssetType::_linkList );
         using NodeType = typename NodeList::value_type;
         using LinkType = typename LinkList::value_type;
         /** @brief 링크 양 끝의 노드 id 를 꺼내는 함수입니다(복사 · 붙여 넣기 · 복제). */
@@ -119,7 +119,7 @@ namespace sw::editor
             , _graph{}
             , _documentLoader{ *this }
         {
-            _nodeGraph.setCommentsEnabled( true ); // 이 문서 틀의 애셋은 주석 상자를 저장한다(`_listComment`)
+            _nodeGraph.setCommentsEnabled( true ); // 이 문서 틀의 애셋은 주석 상자를 저장한다(`_comments`)
         }
 
         /** @brief 노드가 하나도 없을 때 기본 노드를 채웁니다. 패널마다 다르므로 반드시 구현해야 합니다. */
@@ -131,16 +131,16 @@ namespace sw::editor
         virtual void applyNodeRules( AssetType& /*inoutGraph*/ ) const {}
 
         /** @brief 다음에 쓸 노드 ID 입니다. */
-        uint32 computeNextNodeID() const { return nextItemID( _graph._listNode ); }
+        uint32 computeNextNodeID() const { return nextItemID( _graph._nodes ); }
         /**
          * @brief 주석 상자를 그리고, 보기 막대의 주석 단추가 낸 요청이면 새 상자를 더합니다. 캔버스 안에서 노드보다 먼저 부릅니다.
          * @details 상자의 자리 · 크기는 `cacheNodeLayout` 이 노드와 같은 규칙으로 싣는다(끌어 옮기거나 늘이면 편집).
          */
         void drawGraphComments()
         {
-            if ( _nodeGraph.drawComments( _graph._listComment, _nodeGraph.needsContentFit() ) )
+            if ( _nodeGraph.drawComments( _graph._comments, _nodeGraph.needsContentFit() ) )
                 recordGraphEdit( "Rename Graph Comment" );
-            if ( _nodeGraph.addRequestedComment( _graph._listComment ) )
+            if ( _nodeGraph.addRequestedComment( _graph._comments ) )
                 recordGraphEdit( "Add Graph Comment" );
         }
 
@@ -150,7 +150,7 @@ namespace sw::editor
          */
         void placeNewNode( uint32 nodeID, const float2& canvasPosition )
         {
-            for ( NodeType& node : _graph._listNode )
+            for ( NodeType& node : _graph._nodes )
             {
                 if ( node._id == nodeID )
                     node._position = canvasPosition;
@@ -159,13 +159,13 @@ namespace sw::editor
         }
 
         /** @brief 다음에 쓸 링크 ID 입니다. */
-        uint32 computeNextLinkID() const { return nextItemID( _graph._listLink ); }
+        uint32 computeNextLinkID() const { return nextItemID( _graph._linkList ); }
 
         /** @brief 편집 중인 애셋의 사본입니다. */
         AssetType captureGraphData() const { return _graph; }
 
         /** @brief `_nodeGraph.beginCanvas` 와 짝입니다. 그린 노드 수를 감시 값(`Editor.GraphNodeCount`)에 기록합니다. */
-        void endGraphCanvas() { _nodeGraph.finishCanvas( static_cast<uint32>( _graph._listNode.size() ) ); }
+        void endGraphCanvas() { _nodeGraph.finishCanvas( static_cast<uint32>( _graph._nodes.size() ) ); }
 
         /** @brief 문서 텍스트는 애셋 XML 입니다. */
         string captureDocumentText() const override { return _graph.toXML(); } // 편집 알림마다 부른다 — 그래프 사본을 만들지 않는다
@@ -186,7 +186,7 @@ namespace sw::editor
             }
 
             _graph = std::move( restored );
-            if ( _graph._listNode.empty() )
+            if ( _graph._nodes.empty() )
                 ensureDefaults();
 
             _bGraphLayoutReady = SW_FALSE;
@@ -202,7 +202,7 @@ namespace sw::editor
         void cacheNodeLayout()
         {
             bool bMoved{ false };
-            for ( NodeType& node : _graph._listNode )
+            for ( NodeType& node : _graph._nodes )
             {
                 float2 position{};
                 if ( _nodeGraph.findDrawnNodePosition( node._id, position ) == false )
@@ -216,7 +216,7 @@ namespace sw::editor
             }
 
             // 주석 상자는 노드와 같은 규칙이다 — 첫 프레임에 자리가 정해지는 것은 편집이 아니다.
-            const bool bCommentChanged = _nodeGraph.needsContentFit() == false && _nodeGraph.syncCommentLayout( _graph._listComment );
+            const bool bCommentChanged = _nodeGraph.needsContentFit() == false && _nodeGraph.syncCommentLayout( _graph._comments );
             if ( EditorSessionPolicy::shouldMarkDocumentDirtyOnNodeMove( _bGraphLayoutReady == SW_TRUE, bCommentChanged ) )
                 bMoved = true;
 
@@ -240,13 +240,13 @@ namespace sw::editor
         }
 
         /**
-         * @brief 노드 @p listNodeID 를 원본에서 조금 비켜 복제합니다(노드 오른쪽 클릭 메뉴의 Duplicate). 그 노드끼리의 링크도 함께 복제합니다.
+         * @brief 노드 @p nodeIDs 를 원본에서 조금 비켜 복제합니다(노드 오른쪽 클릭 메뉴의 Duplicate). 그 노드끼리의 링크도 함께 복제합니다.
          * @param linkNodes · remapLink 는 `processCanvasEditCommands` 와 같습니다.
          */
-        void duplicateGraphNodes( const vector<uint32>& listNodeID, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
+        void duplicateGraphNodes( const vector<uint32>& nodeIDs, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
         {
             GraphClipboardPolicy policy{ *this, linkNodes, remapLink, pLabel };
-            EditorNodeGraphRules::duplicateNodes( policy, listNodeID );
+            EditorNodeGraphRules::duplicateNodes( policy, nodeIDs );
         }
 
         /**
@@ -264,24 +264,24 @@ namespace sw::editor
             EditorGraphRemoval removal;
             _nodeGraph.collectRemovals( removal );
             const utf8* pLabel = nullptr; // 한 번의 지우기(고른 것 전부)는 되돌리기 한 단계다 — 지운 것마다 알리면 그때마다 문서 글 전체를 지었다
-            for ( const uint32 id : removal._listLinkID )
+            for ( const uint32 id : removal._linkIDs )
             {
-                VectorUtil::removeIf( _graph._listLink, [id]( const LinkType& link )
+                VectorUtil::removeIf( _graph._linkList, [id]( const LinkType& link )
                 { return link._id == id; } );
                 pLabel = pDeleteLinkLabel;
             }
-            if ( EditorNodeGraph::removeComments( _graph._listComment, removal._listCommentID ) )
+            if ( EditorNodeGraph::removeComments( _graph._comments, removal._commentIDs ) )
                 pLabel = "Delete Graph Comment";
-            for ( const uint32 id : removal._listNodeID )
+            for ( const uint32 id : removal._nodeIDs )
             {
-                VectorUtil::removeIf( _graph._listNode, [id]( const NodeType& node )
+                VectorUtil::removeIf( _graph._nodes, [id]( const NodeType& node )
                 { return node._id == id; } );
-                VectorUtil::removeIf( _graph._listLink, [id, &linkTouchesNode]( const LinkType& link )
+                VectorUtil::removeIf( _graph._linkList, [id, &linkTouchesNode]( const LinkType& link )
                 { return linkTouchesNode( link, id ); } );
                 onNodeDeleted( id );
                 pLabel = pDeleteNodeLabel;
             }
-            if ( removal._listNodeID.empty() == false )
+            if ( removal._nodeIDs.empty() == false )
                 applyNodeRules( _graph );
             if ( pLabel != nullptr )
                 recordGraphEdit( pLabel );
@@ -329,7 +329,7 @@ namespace sw::editor
         void applyLoadedGraph( string_view path, AssetType&& staged ) noexcept
         {
             _graph = std::move( staged );
-            if ( _graph._listNode.empty() )
+            if ( _graph._nodes.empty() )
                 ensureDefaults();
 
             _bGraphLayoutReady = SW_FALSE;
@@ -347,18 +347,18 @@ namespace sw::editor
             RemapLinkFunction         _remapLink;
             const utf8*               _pLabel; ///< 붙여 넣기 · 복제의 되돌리기 이름
 
-            bool copyFragment( vector<uint32>& inoutListNodeID, AssetType& outFragment ) const
+            bool copyFragment( vector<uint32>& inoutNodeIDs, AssetType& outFragment ) const
             {
-                outFragment = _panel.copyGraphNodes( inoutListNodeID, _linkNodes );
-                return outFragment._listNode.empty() == false;
+                outFragment = _panel.copyGraphNodes( inoutNodeIDs, _linkNodes );
+                return outFragment._nodes.empty() == false;
             }
             string writeFragment( const AssetType& fragment ) const { return fragment.toXML(); }
             bool   readFragment( string_view text, AssetType& outFragment ) const { return outFragment.loadFromDetachedText( text ); }
-            void   collectFragmentPositions( const AssetType& fragment, vector<float2>& outListPosition ) const
+            void   collectFragmentPositions( const AssetType& fragment, vector<float2>& outPositions ) const
             {
-                for ( const NodeType& node : fragment._listNode )
+                for ( const NodeType& node : fragment._nodes )
                 {
-                    outListPosition.push_back( node._position );
+                    outPositions.push_back( node._position );
                 }
             }
             void insertFragment( AssetType&& fragment, EditorGraphEditCommand /*command*/, const float2& offset )
@@ -367,28 +367,28 @@ namespace sw::editor
             }
         };
 
-        /** @brief 노드 @p listNodeID 와 그 노드끼리의 링크만 담은 애셋 조각입니다. */
-        AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFunction linkNodes ) const
+        /** @brief 노드 @p nodeIDs 와 그 노드끼리의 링크만 담은 애셋 조각입니다. */
+        AssetType copyGraphNodes( const vector<uint32>& nodeIDs, LinkNodesFunction linkNodes ) const
         {
             AssetType copied;
             // 전체 선택 복사는 노드 · 링크마다 선택 목록을 훑으면 N^2 이다(노드가 수천인 그래프) — 집합으로 한 번씩만 찾는다.
-            unordered_set<uint32> uniqueNodeID;
-            for ( const uint32 nodeID : listNodeID )
+            unordered_set<uint32> nodeIDSet;
+            for ( const uint32 nodeID : nodeIDs )
             {
-                uniqueNodeID.insert( nodeID );
+                nodeIDSet.insert( nodeID );
             }
-            for ( const NodeType& node : _graph._listNode )
+            for ( const NodeType& node : _graph._nodes )
             {
-                if ( ContainerUtil::contains( uniqueNodeID, node._id ) )
-                    copied._listNode.push_back( node );
+                if ( ContainerUtil::contains( nodeIDSet, node._id ) )
+                    copied._nodes.push_back( node );
             }
-            for ( const LinkType& link : _graph._listLink )
+            for ( const LinkType& link : _graph._linkList )
             {
                 uint32 fromNode = 0;
                 uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
-                if ( ContainerUtil::contains( uniqueNodeID, fromNode ) && ContainerUtil::contains( uniqueNodeID, toNode ) )
-                    copied._listLink.push_back( link );
+                if ( ContainerUtil::contains( nodeIDSet, fromNode ) && ContainerUtil::contains( nodeIDSet, toNode ) )
+                    copied._linkList.push_back( link );
             }
             applyNodeRules( copied );
             return copied;
@@ -400,32 +400,32 @@ namespace sw::editor
          */
         void pasteGraphNodes( AssetType pieces, const float2& offset, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
         {
-            if ( pieces._listNode.empty() )
+            if ( pieces._nodes.empty() )
                 return;
-            unordered_map<uint32, uint32> mapNewID; // 링크마다 옛 id 를 선형으로 찾으면 붙여 넣기가 N^2 이다(`copyGraphNodes` 와 같다)
+            unordered_map<uint32, uint32> newIDMap; // 링크마다 옛 id 를 선형으로 찾으면 붙여 넣기가 N^2 이다(`copyGraphNodes` 와 같다)
             uint32                        newNodeID = computeNextNodeID();
-            for ( NodeType& node : pieces._listNode )
+            for ( NodeType& node : pieces._nodes )
             {
-                mapNewID.emplace( node._id, newNodeID );
+                newIDMap.emplace( node._id, newNodeID );
                 node._id       = newNodeID++;
                 node._position = node._position + offset;
                 placeNodeOnNextDraw( node._id, node._position );
-                _graph._listNode.push_back( node );
+                _graph._nodes.push_back( node );
             }
-            const auto mapID = [&mapNewID]( uint32 oldID ) -> uint32
+            const auto mapID = [&newIDMap]( uint32 oldID ) -> uint32
             {
-                const auto iter = mapNewID.find( oldID );
-                return iter != mapNewID.end() ? iter->second : 0;
+                const auto iter = newIDMap.find( oldID );
+                return iter != newIDMap.end() ? iter->second : 0;
             };
             uint32 newLinkID = computeNextLinkID();
-            for ( LinkType& link : pieces._listLink )
+            for ( LinkType& link : pieces._linkList )
             {
                 uint32 fromNode = 0;
                 uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
                 link._id = newLinkID++;
                 remapLink( link, mapID( fromNode ), mapID( toNode ) );
-                _graph._listLink.push_back( link );
+                _graph._linkList.push_back( link );
             }
             applyNodeRules( _graph );
             _nodeGraph.clearSelectionOnNextDraw();

@@ -84,12 +84,12 @@ namespace sw
                 }
                 if ( pRegistration->_reference != AutomationStepReference::DevCommandLine )
                     return StableStep::None;
-                const vector<string>                     listToken = readCommandTokens( step );
+                const vector<string>                     tokens    = readCommandTokens( step );
                 const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
-                const DevCommandRegistration*            pCommand  = listToken.size() == 1 && pCommands != nullptr ? pCommands->findCommand( listToken[0] ) : nullptr;
+                const DevCommandRegistration*            pCommand  = tokens.size() == 1 && pCommands != nullptr ? pCommands->findCommand( tokens[0] ) : nullptr;
                 if ( pCommand == nullptr || pCommand->_bRenderStableOrder == SW_FALSE )
                     return StableStep::None;
-                outName = listToken[0];
+                outName = tokens[0];
                 return StableStep::Between;
             }
 
@@ -98,9 +98,9 @@ namespace sw
              * @return 정착하지 않는 사진이거나 속성을 못 읽으면(속성 검사가 따로 거절한다) false 입니다.
              * @details 프레임 차이는 읽을 때의 시나리오 프레임이다. `<AdvanceSimulation>` 은 차이로 들고, 붙잡는 프레임 수는 두 장 모두 같은 조건을 기다리므로 넣지 않는다.
              */
-            static bool tryDescribeStableOrder( const vector<AutomationStep>& listStep, size_t shotIndex, string& outOrder )
+            static bool tryDescribeStableOrder( const vector<AutomationStep>& steps, size_t shotIndex, string& outOrder )
             {
-                const expected<AutomationScreenshotParams> read = listStep[shotIndex].readProperties<AutomationScreenshotParams>();
+                const expected<AutomationScreenshotParams> read = steps[shotIndex].readProperties<AutomationScreenshotParams>();
                 if ( read.has_value() == false )
                     return false;
                 const AutomationScreenshotParams& params = *read;
@@ -112,22 +112,22 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax64> shotName;
                 shotName.appendFormat( "Screenshot(%#)", getEnumName( params._stability ) );
-                vector<StableOrderEntry> listEntry; // 사진에서 거꾸로
+                vector<StableOrderEntry> entries; // 사진에서 거꾸로
                 string                   laterName = shotName.toString();
                 for ( size_t index = shotIndex; index > 0; --index )
                 {
-                    const AutomationStep& earlier = listStep[index - 1];
+                    const AutomationStep& earlier = steps[index - 1];
                     string                earlierName;
                     const StableStep      place = classifyStableStep( earlier, earlierName );
                     if ( place == StableStep::None )
                         return false; // 정착 대기가 없거나 정착과 사진 사이에 다른 단계가 있다
-                    listEntry.push_back( StableOrderEntry{ laterName, listStep[index]._frameIndex - earlier._frameIndex } );
+                    entries.push_back( StableOrderEntry{ laterName, steps[index]._frameIndex - earlier._frameIndex } );
                     if ( place == StableStep::Wait )
                     {
                         StringBuilder<constant::buffer::kMax256> order;
-                        for ( size_t at = listEntry.size(); at > 0; --at )
+                        for ( size_t at = entries.size(); at > 0; --at )
                         {
-                            order.appendFormat( at == listEntry.size() ? "+%# %#" : " +%# %#", listEntry[at - 1]._frameDelta, listEntry[at - 1]._name );
+                            order.appendFormat( at == entries.size() ? "+%# %#" : " +%# %#", entries[at - 1]._frameDelta, entries[at - 1]._name );
                         }
                         outOrder = order.toString();
                         return true;
@@ -176,11 +176,11 @@ namespace sw
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
         {
-            const vector<string> listToken = AutomationStepValidationInternal::readCommandTokens( step );
+            const vector<string> tokens = AutomationStepValidationInternal::readCommandTokens( step );
             // line 이 없거나 비면 이름을 묻기 전에 검사 함수가 속성 오류로 거절한다 — 그 거절을 보려고 여기서는 모르는 것으로 세지 않는다.
-            if ( listToken.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
+            if ( tokens.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] ) == nullptr )
             {
-                outName = listToken[0];
+                outName = tokens[0];
                 return AutomationStepDependency::DevCommand;
             }
         }
@@ -211,20 +211,20 @@ namespace sw
 
     expected<void> AutomationStepValidation::validateScreenshotFiles( const AutomationScenario& scenario )
     {
-        vector<string> listFile;
+        vector<string> files;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const optional<string> file = AutomationStepValidationInternal::findImageFile( step );
             if ( file.has_value() == false )
                 continue;
-            if ( VectorUtil::contains( listFile, *file ) )
+            if ( VectorUtil::contains( files, *file ) )
             {
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
                                           step.describe() }
                                        .appendDetail( " " )
                                        .appendDetail( *file ) );
             }
-            listFile.push_back( *file );
+            files.push_back( *file );
         }
         return {};
     }
@@ -259,18 +259,18 @@ namespace sw
 
     expected<void> AutomationStepValidation::validateComparedScreenshotStability( const AutomationScenario& scenario )
     {
-        const vector<AutomationStep>& listStep = scenario.getSteps();
-        const auto                    findShot = [&listStep]( const string& file )
+        const vector<AutomationStep>& steps    = scenario.getSteps();
+        const auto                    findShot = [&steps]( const string& file )
         {
-            for ( size_t index = 0; index < listStep.size(); ++index )
+            for ( size_t index = 0; index < steps.size(); ++index )
             {
-                const optional<string> shotFile = AutomationStepValidationInternal::findImageFile( listStep[index] );
+                const optional<string> shotFile = AutomationStepValidationInternal::findImageFile( steps[index] );
                 if ( shotFile.has_value() && *shotFile == file )
                     return index;
             }
-            return listStep.size(); // 다른 단계(편집기 캡처 등)가 쓴 파일 — 볼 차례가 없다
+            return steps.size(); // 다른 단계(편집기 캡처 등)가 쓴 파일 — 볼 차례가 없다
         };
-        for ( const AutomationStep& step : listStep )
+        for ( const AutomationStep& step : steps )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration == nullptr || pRegistration->_bImageComparison == false )
@@ -280,12 +280,12 @@ namespace sw
                 continue;
             const size_t firstIndex  = findShot( compared->_first );
             const size_t secondIndex = findShot( compared->_second );
-            if ( firstIndex == listStep.size() || secondIndex == listStep.size() )
+            if ( firstIndex == steps.size() || secondIndex == steps.size() )
                 continue;
             string     firstOrder;
             string     secondOrder;
-            const bool bStable = AutomationStepValidationInternal::tryDescribeStableOrder( listStep, firstIndex, firstOrder ) &&
-                                 AutomationStepValidationInternal::tryDescribeStableOrder( listStep, secondIndex, secondOrder );
+            const bool bStable = AutomationStepValidationInternal::tryDescribeStableOrder( steps, firstIndex, firstOrder ) &&
+                                 AutomationStepValidationInternal::tryDescribeStableOrder( steps, secondIndex, secondOrder );
             if ( bStable == false || firstOrder == secondOrder )
                 continue;
             return unexpected( Error{ ErrorKind::InvalidArgument,
@@ -301,7 +301,7 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        static constexpr auto kArrLabel = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
+        static constexpr auto kLabels = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
             {      AutomationStepDependency::Resolved,                                                 "resolved"},
             {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
             {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
@@ -309,7 +309,7 @@ namespace sw
             {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
             {      AutomationStepDependency::InputKey, "input slot names need the engine services (TypeRegistry)"},
         } );
-        return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
+        return dependency < AutomationStepDependency::Count ? kLabels[dependency] : "unknown";
     }
 } // namespace sw
 

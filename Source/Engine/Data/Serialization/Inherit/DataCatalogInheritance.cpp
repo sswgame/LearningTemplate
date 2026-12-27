@@ -52,13 +52,13 @@ namespace sw
             [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
             {
                 copyOwnValues( sourceNode, outValue, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
-                vector<string> listSeen;
+                vector<string> seenList;
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
                     const string name{ child.getName() };
-                    if ( VectorUtil::addUnique( listSeen, name ) == false )
+                    if ( VectorUtil::addUnique( seenList, name ) == false )
                         continue;
                     const DataInheritanceSchema* pField = schema.findField( name );
                     if ( pField != nullptr && pField->_keyAttribute.empty() )
@@ -181,7 +181,7 @@ namespace sw
                 ParentFiles( const DataInheritanceSchema& schema, DataInheritanceSource& source )
                     : _schema{ schema }
                     , _source{ source }
-                    , _listFile{}
+                    , _fileList{}
                 {
                 }
 
@@ -191,7 +191,7 @@ namespace sw
                 /** @brief @p assetID 의 파일 상속을 펼친 루트입니다. 읽지 못하면 무효입니다. */
                 XMLNode findRoot( string_view assetID )
                 {
-                    for ( const LoadedFile& file : _listFile )
+                    for ( const LoadedFile& file : _fileList )
                     {
                         if ( string_view( file._assetID ) == assetID )
                             return file._doc.getRoot();
@@ -201,8 +201,8 @@ namespace sw
                     if ( _source.readText( assetID, text ) == false || flattenFile( text, assetID, _schema, _source, file._doc ) == false )
                         return {};
                     file._assetID = string{ assetID };
-                    _listFile.push_back( std::move( file ) );
-                    return _listFile.back()._doc.getRoot();
+                    _fileList.push_back( std::move( file ) );
+                    return _fileList.back()._doc.getRoot();
                 }
 
             private:
@@ -214,7 +214,7 @@ namespace sw
 
                 const DataInheritanceSchema& _schema;
                 DataInheritanceSource&       _source;
-                vector<LoadedFile>           _listFile;
+                vector<LoadedFile>           _fileList;
             };
 
             /** @brief 항목 하나의 부모를 `<id>` 또는 `<에셋 id>#<id>` 로 찾아 래퍼 꼴의 글로 돌려줍니다. */
@@ -325,7 +325,7 @@ namespace sw
                     DataInheritanceSchema field{ def._name };
                     field._keyAttribute = std::move( def._key );
                     bValid              = readSchemaProperties( element, kFieldElement, field, false ) && bValid;
-                    outValue._listField.push_back( std::move( field ) );
+                    outValue._fieldList.push_back( std::move( field ) );
                 }
                 return bValid;
             }

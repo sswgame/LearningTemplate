@@ -92,9 +92,9 @@ SW_TEST_CASE( StreamPeerTest, ReadFailsWhenTheSessionRecordCannotBeSent )
     settings._ioThreadCount = 0;
     SW_REQUIRE_TRUE( transport->initialize( &handler, settings ) );
     StreamPeer   peer( StreamConnectionHandle::make( 1, 1 ), make_unique<RecordEmittingTLSSession>() ); // 열린 적 없는 연결 — 보내기는 Closed 다
-    const uint8  arrCipher[1] = { 0x16 };
+    const uint8  ciphers[1] = { 0x16 };
     SecretBuffer plainBytes;
-    SW_EXPECT_FALSE( peer.readReceived( *transport, arrCipher, 1, plainBytes ) );
+    SW_EXPECT_FALSE( peer.readReceived( *transport, ciphers, 1, plainBytes ) );
     transport->shutdown();
 }
 

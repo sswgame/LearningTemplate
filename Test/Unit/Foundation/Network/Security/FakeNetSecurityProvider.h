@@ -18,13 +18,13 @@ namespace sw::test
     class FakeAEAD final : public INetAEAD
     {
     public:
-        explicit FakeAEAD( const uint8* pKey ) { Memory::copy( _arrKey, pKey, sizeof( _arrKey ) ); }
+        explicit FakeAEAD( const uint8* pKey ) { Memory::copy( _keyArray, pKey, sizeof( _keyArray ) ); }
 
         [[nodiscard]] bool seal( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pPlain, int32 plainSize, uint8* pOut ) override
         {
             for ( int32 index = 0; index < plainSize; ++index )
             {
-                pOut[index] = static_cast<uint8>( pPlain[index] ^ _arrKey[0] );
+                pOut[index] = static_cast<uint8>( pPlain[index] ^ _keyArray[0] );
             }
             tryComputeTag( pNonce, pAad, aadSize, pOut, plainSize, pOut + plainSize );
             return true;
@@ -35,16 +35,16 @@ namespace sw::test
             const int32 plainSize = cipherSize - NetSecurityConstant::kAEADTagSize;
             if ( plainSize < 0 )
                 return false;
-            uint8 arrTag[NetSecurityConstant::kAEADTagSize];
-            tryComputeTag( pNonce, pAad, aadSize, pCipher, plainSize, arrTag );
+            uint8 tags[NetSecurityConstant::kAEADTagSize];
+            tryComputeTag( pNonce, pAad, aadSize, pCipher, plainSize, tags );
             for ( int32 index = 0; index < NetSecurityConstant::kAEADTagSize; ++index )
             {
-                if ( arrTag[index] != pCipher[plainSize + index] )
+                if ( tags[index] != pCipher[plainSize + index] )
                     return false;
             }
             for ( int32 index = 0; index < plainSize; ++index )
             {
-                pOut[index] = static_cast<uint8>( pCipher[index] ^ _arrKey[0] );
+                pOut[index] = static_cast<uint8>( pCipher[index] ^ _keyArray[0] );
             }
             return true;
         }
@@ -55,7 +55,7 @@ namespace sw::test
         void tryComputeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
         {
             Hasher hasher;
-            mix( hasher, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
+            mix( hasher, _keyArray, static_cast<int32>( sizeof( _keyArray ) ) );
             mix( hasher, pNonce, NetSecurityConstant::kAEADNonceSize );
             mix( hasher, pAad, aadSize );
             mix( hasher, pCipher, cipherSize );
@@ -67,7 +67,7 @@ namespace sw::test
         }
 
     private:
-        uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
+        uint8 _keyArray[NetSecurityConstant::kAEADKeySize]{};
     };
 
     /**
@@ -110,8 +110,8 @@ namespace sw::test
             ++_keyPairCount;
             for ( int32 index = 0; index < NetSecurityConstant::kX25519KeySize; ++index )
             {
-                outKeyPair._arrPrivateKey[index] = static_cast<uint8>( _keyPairCount * 37 + index );
-                outKeyPair._arrPublicKey[index]  = outKeyPair._arrPrivateKey[index];
+                outKeyPair._privateKeys[index] = static_cast<uint8>( _keyPairCount * 37 + index );
+                outKeyPair._publicKeys[index]  = outKeyPair._privateKeys[index];
             }
             return true;
         }
@@ -231,10 +231,10 @@ namespace sw::test
             outSignatureBytes.clear();
             return false;
         }
-        bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
+        bool verifyCertificateChain( const vector<vector<uint8>>& chainDers, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                      string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) override
         {
-            (void)listChainDer;
+            (void)chainDers;
             (void)trustedRootsPEM;
             (void)unixSeconds;
             (void)leafRequiredOid;
@@ -242,12 +242,12 @@ namespace sw::test
             outLeafPublicKey = NetPublicKey{};
             return false;
         }
-        bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM, string& outLeafPrivateKeyPEM ) override
+        bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outChainPEMs, string& outLeafPrivateKeyPEM ) override
         {
             (void)validDays;
             (void)leafOid;
             (void)issuerOid;
-            outListChainPEM.clear();
+            outChainPEMs.clear();
             outLeafPrivateKeyPEM.clear();
             return false;
         }

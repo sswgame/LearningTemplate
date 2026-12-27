@@ -42,7 +42,7 @@ namespace sw
             /** @brief 파일이 적은 주인 @p owner 의 판입니다. 파일에 없는 주인은 저장할 때 없던 스키마라 올릴 값도 없다 — 지금 판이다. */
             static uint32 getOwnerVersion( const UserSettingsFileVersions& versions, const UserSettingsSchemaOwner& owner )
             {
-                for ( const UserSettingsFileOwnerVersion& written : versions._listOwner )
+                for ( const UserSettingsFileOwnerVersion& written : versions._owners )
                 {
                     if ( written._owner == owner._owner )
                         return written._version;
@@ -51,14 +51,14 @@ namespace sw
             }
 
             /** @brief 주인 @p owner 의 판 @p fromVersion 단계를 적힌 순서대로 목록에 적용합니다. */
-            static void applyUpgradeSteps( const UserSettingsSchemaOwner& owner, uint32 fromVersion, vector<UserSettingsFileEntry>& inoutListEntry,
+            static void applyUpgradeSteps( const UserSettingsSchemaOwner& owner, uint32 fromVersion, vector<UserSettingsFileEntry>& inoutEntries,
                                            [[maybe_unused]] string_view sourceName )
             {
-                for ( const UserSettingsUpgradeStep& step : owner._listUpgradeStep )
+                for ( const UserSettingsUpgradeStep& step : owner._upgradeSteps )
                 {
                     if ( step._fromVersion != fromVersion )
                         continue;
-                    VectorUtil::removeIf( inoutListEntry, [&step]( UserSettingsFileEntry& entry )
+                    VectorUtil::removeIf( inoutEntries, [&step]( UserSettingsFileEntry& entry )
                     {
                         if ( StringUtil::equals( entry._key, step._key ) == false )
                             return false;
@@ -87,9 +87,9 @@ namespace sw
                                 float64 number{ 0.0 };
                                 if ( StringUtil::parseDouble( entry._value, number ) )
                                 {
-                                    utf8 arrBuffer[constant::buffer::kMax64]{};
-                                    StringUtil::formatNumber( arrBuffer, constant::buffer::kMax64, number * step._scale );
-                                    entry._value = arrBuffer;
+                                    utf8 buffers[constant::buffer::kMax64]{};
+                                    StringUtil::formatNumber( buffers, constant::buffer::kMax64, number * step._scale );
+                                    entry._value = buffers;
                                     entry._rawJSON.clear();
                                 }
                                 break;
@@ -116,9 +116,9 @@ namespace sw
         }
 
         // 주인마다 판을 먼저 다 본다 — 한 주인이라도 이 빌드보다 새면 내용을 하나도 쓰지 않는다.
-        const vector<UserSettingsSchemaOwner>& listOwner = schema.getOwners();
-        vector<uint32>                         listFileVersion;
-        for ( const UserSettingsSchemaOwner& owner : listOwner )
+        const vector<UserSettingsSchemaOwner>& owners = schema.getOwners();
+        vector<uint32>                         fileVersions;
+        for ( const UserSettingsSchemaOwner& owner : owners )
         {
             const uint32 fileVersion = Internal::getOwnerVersion( file._versions, owner );
             if ( fileVersion > owner._version )
@@ -127,28 +127,28 @@ namespace sw
                                    sourceName, owner._owner.c_str(), fileVersion, owner._version );
                 return UserSettingsFileReadResult::NewerThanBuild;
             }
-            listFileVersion.push_back( fileVersion );
+            fileVersions.push_back( fileVersion );
         }
-        for ( const UserSettingsFileOwnerVersion& written : file._versions._listOwner )
+        for ( const UserSettingsFileOwnerVersion& written : file._versions._owners )
         {
             if ( schema.findOwner( written._owner ) == nullptr )
-                outContent._listForeignOwner.push_back( written );
+                outContent._foreignOwners.push_back( written );
         }
-        for ( const UserSettingsFileValue& value : file._values._listValue )
+        for ( const UserSettingsFileValue& value : file._values._valueList )
         {
-            outContent._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
+            outContent._entryList.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
         }
-        for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
+        for ( size_t ownerIndex = 0; ownerIndex < owners.size(); ++ownerIndex )
         {
-            for ( uint32 version = listFileVersion[ownerIndex]; version < listOwner[ownerIndex]._version; ++version )
+            for ( uint32 version = fileVersions[ownerIndex]; version < owners[ownerIndex]._version; ++version )
             {
-                Internal::applyUpgradeSteps( listOwner[ownerIndex], version, outContent._listEntry, sourceName );
+                Internal::applyUpgradeSteps( owners[ownerIndex], version, outContent._entryList, sourceName );
             }
         }
         return UserSettingsFileReadResult::Read;
     }
 
-    expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
+    expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& entries,
                                                       const UserSettingsFileContent& carried )
     {
         JSONDocument    doc;
@@ -161,7 +161,7 @@ namespace sw
         {
             versions.set( owner._owner.c_str() ).setUint( owner._version );
         }
-        for ( const UserSettingsFileOwnerVersion& foreign : carried._listForeignOwner )
+        for ( const UserSettingsFileOwnerVersion& foreign : carried._foreignOwners )
         {
             versions.set( foreign._owner.c_str() ).setUint( foreign._version );
         }
@@ -169,14 +169,14 @@ namespace sw
         values.setObject();
 
         // 이 빌드가 모르는 키는 원문 그대로 다시 쓴다(다른 구성 · 다른 판 빌드의 값). 원문이 없으면(올림 단계가 바꿨다) 글로 쓴다.
-        for ( const UserSettingsFileEntry& entry : carried._listEntry )
+        for ( const UserSettingsFileEntry& entry : carried._entryList )
         {
             const JSONValue field = values.set( entry._key );
             if ( field.assignRawText( entry._rawJSON ) == false )
                 field.setString( entry._value );
         }
 
-        for ( const UserSettingsWriteEntry& entry : listEntry )
+        for ( const UserSettingsWriteEntry& entry : entries )
         {
             const JSONValue field = values.set( entry._def._id.c_str() );
             switch ( UserSettingsSchema::getTypeTraits( entry._def._type )._storageKind )

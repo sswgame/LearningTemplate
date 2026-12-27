@@ -22,9 +22,9 @@ namespace sw
         struct SQLServiceStoreInternal
         {
             static constexpr const utf8* kReadSQL = "SELECT bytes, version FROM sw_record WHERE tbl = ? AND rkey = ?";
-            static constexpr const utf8* kListAscendingSQL =
+            static constexpr const utf8* kAscendingSQLs =
                 "SELECT rkey, bytes, version FROM sw_record WHERE tbl = ? AND rkey >= ? AND rkey < ? AND rkey > ? ORDER BY rkey ASC LIMIT ?";
-            static constexpr const utf8* kListDescendingSQL =
+            static constexpr const utf8* kDescendingSQLs =
                 "SELECT rkey, bytes, version FROM sw_record WHERE tbl = ? AND rkey >= ? AND rkey < ? ORDER BY rkey DESC LIMIT ?";
             static constexpr const utf8* kInsertAbsentSQL =
                 "INSERT INTO sw_record ( tbl, rkey, bytes, version ) VALUES ( ?, ?, ?, ? ) ON CONFLICT ( tbl, rkey ) DO NOTHING";
@@ -38,7 +38,7 @@ namespace sw
             static ServiceStoreResult toStoreResult( SQLResult result )
             {
                 // 줄 순서는 `SQLResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<SQLResult, ServiceStoreResult>::makeKeyed( {
+                static constexpr auto kResults = EnumArray<SQLResult, ServiceStoreResult>::makeKeyed( {
                     {                  SQLResult::Ok,          ServiceStoreResult::Ok},
                     // Ok
                     {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
@@ -51,7 +51,7 @@ namespace sw
                     // ConnectionLost
                     {               SQLResult::Error, ServiceStoreResult::Unavailable},
                 } ); // Error
-                return kArrResult[result];
+                return kResults[result];
             }
 
             static SQLValue makeTableValue( const hashed_string& table ) { return SQLValue::makeText( string_view( table.c_str(), table.size() ) ); }
@@ -85,25 +85,25 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     if ( table.empty() || ServiceTransaction::isValidKey( key ) == false )
                         return ServiceStoreResult::Invalid;
-                    const SQLValue  arrParam[] = { makeTableValue( table ), SQLValue::makeText( key ) };
-                    const SQLResult result     = _connection.execute( kReadSQL, arrParam, 2, &_rowSet );
+                    const SQLValue  params[] = { makeTableValue( table ), SQLValue::makeText( key ) };
+                    const SQLResult result   = _connection.execute( kReadSQL, params, 2, &_rowSet );
                     if ( result != SQLResult::Ok )
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(계약) - 직렬화 실패 · 교착이 그대로 올라가 호출한 쪽이 커밋이 어긋난 것으로 읽었다
-                    if ( _rowSet._listRow.empty() )
+                    if ( _rowSet._rows.empty() )
                         return ServiceStoreResult::NotFound;
-                    accessBytes( outRecord ) = std::move( _rowSet._listRow[0][0]._bytes );
-                    outRecord._version       = static_cast<uint64>( _rowSet._listRow[0][1]._integer );
+                    accessBytes( outRecord ) = std::move( _rowSet._rows[0][0]._bytes );
+                    outRecord._version       = static_cast<uint64>( _rowSet._rows[0][1]._integer );
                     return ServiceStoreResult::Ok;
                 }
 
             protected:
-                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
+                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
                 {
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
                     if ( table.empty() || query.isWellFormed() == false )
                         return ServiceStoreResult::Invalid;
-                    if ( executeList( table, query, outListRecord ) != SQLResult::Ok )
+                    if ( executeList( table, query, outRecords ) != SQLResult::Ok )
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)
                     return ServiceStoreResult::Ok;
                 }
@@ -143,8 +143,8 @@ namespace sw
                 }
 
             private:
-                /** @brief 목록 읽기 문장을 돌려 @p outListRecord 뒤에 붙입니다. 결과는 SQL 그대로다 — 목록 읽기는 Unavailable 로, 커밋 안의 범위 재검증은 Conflict 로 옮긴다. */
-                SQLResult executeList( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
+                /** @brief 목록 읽기 문장을 돌려 @p outRecords 뒤에 붙입니다. 결과는 SQL 그대로다 — 목록 읽기는 Unavailable 로, 커밋 안의 범위 재검증은 Conflict 로 옮긴다. */
+                SQLResult executeList( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords )
                 {
                     const string_view keyPrefix = query._keyPrefix;
                     const string_view cursorKey = query._cursorKey;
@@ -153,25 +153,25 @@ namespace sw
                     SQLResult         result    = SQLResult::Ok;
                     if ( query._order == SortOrder::Ascending )
                     {
-                        const SQLValue arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upperKey ), SQLValue::makeText( cursorKey ),
-                                                      SQLValue::makeInt64( maxCount ) };
-                        result                    = _connection.execute( kListAscendingSQL, arrParam, 5, &_rowSet );
+                        const SQLValue params[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upperKey ), SQLValue::makeText( cursorKey ),
+                                                    SQLValue::makeInt64( maxCount ) };
+                        result                  = _connection.execute( kAscendingSQLs, params, 5, &_rowSet );
                     }
                     else
                     {
                         // 커서는 접두어 범위 안으로 좁힌다 — 그대로 상한이 되면 범위 위의 커서가 다른 접두어(다른 계정 · 채널)의 행까지 읽는다(커서는 클라이언트가 보낼 수 있다)
-                        const string   upper      = ServiceKeyUtil::makeDescendingUpperBound( keyPrefix, cursorKey );
-                        const SQLValue arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upper ), SQLValue::makeInt64( maxCount ) };
-                        result                    = _connection.execute( kListDescendingSQL, arrParam, 4, &_rowSet );
+                        const string   upper    = ServiceKeyUtil::makeDescendingUpperBound( keyPrefix, cursorKey );
+                        const SQLValue params[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upper ), SQLValue::makeInt64( maxCount ) };
+                        result                  = _connection.execute( kDescendingSQLs, params, 4, &_rowSet );
                     }
                     if ( result != SQLResult::Ok )
                         return result;
-                    for ( vector<SQLValue>& listRow : _rowSet._listRow )
+                    for ( vector<SQLValue>& rows : _rowSet._rows )
                     {
-                        ServiceRecord& record = outListRecord.emplace_back();
-                        record._key           = string( listRow[0].getText() );
-                        accessBytes( record ) = std::move( listRow[1]._bytes );
-                        record._version       = static_cast<uint64>( listRow[2]._integer );
+                        ServiceRecord& record = outRecords.emplace_back();
+                        record._key           = string( rows[0].getText() );
+                        accessBytes( record ) = std::move( rows[1]._bytes );
+                        record._version       = static_cast<uint64>( rows[2]._integer );
                     }
                     return SQLResult::Ok;
                 }
@@ -181,23 +181,23 @@ namespace sw
                  * @details PostgreSQL 은 직렬화 가능 격리(SSI)라 이 재검증이 술어 읽기로 잡혀, 재검증 뒤 커밋 전에 끼는 삽입과 서로 어긋나면 한쪽이 직렬화 실패(Conflict)다.
                  *          SQLite 는 `BEGIN IMMEDIATE` 로 쓰기 트랜잭션이 하나씩 돈다.
                  */
-                ServiceStoreResult validateRanges( const vector<ServiceWrite>& listWrite, ServiceCommitResult& outInfo )
+                ServiceStoreResult validateRanges( const vector<ServiceWrite>& writes, ServiceCommitResult& outInfo )
                 {
-                    for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
+                    for ( size_t writeIndex = 0; writeIndex < writes.size(); ++writeIndex )
                     {
-                        const ServiceWrite& write = listWrite[writeIndex];
+                        const ServiceWrite& write = writes[writeIndex];
                         if ( write._kind != ServiceWrite::Kind::RequireRange )
                             continue;
-                        vector<ServiceRecord> listRecord;
+                        vector<ServiceRecord> records;
                         const SQLResult       result =
-                            executeList( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, listRecord );
+                            executeList( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, records );
                         if ( result != SQLResult::Ok )
                         {
                             if ( result == SQLResult::Constraint || result == SQLResult::SerializationFailure )
                                 outInfo._conflictIndex = constant::invalid_index::kInt32;
                             return toStoreResult( result );
                         }
-                        if ( ServiceTransaction::computeRangeDigest( listRecord, 0 ) != write._range._digest )
+                        if ( ServiceTransaction::computeRangeDigest( records, 0 ) != write._range._digest )
                         {
                             outInfo._conflictIndex = static_cast<int32>( writeIndex );
                             return ServiceStoreResult::Conflict;
@@ -212,14 +212,14 @@ namespace sw
                     if ( ranged != ServiceStoreResult::Ok )
                         return ranged;
                     SQLResult  result                    = _connection.execute( _connection.getDialect()._pNextCommitVersion, nullptr, 0, &_rowSet );
-                    const bool bCommitVersionUnavailable = result != SQLResult::Ok || _rowSet._listRow.empty() || _rowSet._listRow[0].empty();
+                    const bool bCommitVersionUnavailable = result != SQLResult::Ok || _rowSet._rows.empty() || _rowSet._rows[0].empty();
                     if ( bCommitVersionUnavailable )
                         return toStoreResult( result == SQLResult::Ok || result == SQLResult::Constraint ? SQLResult::Error : result );
-                    const int64                 commitVersion = _rowSet._listRow[0][0]._integer;
-                    const vector<ServiceWrite>& listWrite     = transaction.getWrites();
-                    for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
+                    const int64                 commitVersion = _rowSet._rows[0][0]._integer;
+                    const vector<ServiceWrite>& writes        = transaction.getWrites();
+                    for ( size_t writeIndex = 0; writeIndex < writes.size(); ++writeIndex )
                     {
-                        const ServiceWrite& write = listWrite[writeIndex];
+                        const ServiceWrite& write = writes[writeIndex];
                         if ( write._kind == ServiceWrite::Kind::RequireRange )
                             continue; // `validateRanges` 가 쓰기 전에 봤다
                         const SQLValue table        = makeTableValue( write._table );
@@ -230,33 +230,33 @@ namespace sw
                         const bool     bUnversioned = bAny || bAbsent;
                         if ( write._kind == ServiceWrite::Kind::Put && bUnversioned )
                         {
-                            const SQLValue arrParam[] = { table, key, makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ) };
-                            result                    = _connection.execute( bAny ? kUpsertSQL : kInsertAbsentSQL, arrParam, 4, &_rowSet );
-                            bMatched                  = bAny || _rowSet._affectedRowCount == 1;
+                            const SQLValue params[] = { table, key, makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ) };
+                            result                  = _connection.execute( bAny ? kUpsertSQL : kInsertAbsentSQL, params, 4, &_rowSet );
+                            bMatched                = bAny || _rowSet._affectedRowCount == 1;
                         }
                         else if ( write._kind == ServiceWrite::Kind::Put )
                         {
-                            const SQLValue arrParam[] = { makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ), table, key,
-                                                          SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
-                            result                    = _connection.execute( kUpdateVersionedSQL, arrParam, 5, &_rowSet );
-                            bMatched                  = _rowSet._affectedRowCount == 1;
+                            const SQLValue params[] = { makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ), table, key,
+                                                        SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
+                            result                  = _connection.execute( kUpdateVersionedSQL, params, 5, &_rowSet );
+                            bMatched                = _rowSet._affectedRowCount == 1;
                         }
                         else if ( write._kind == ServiceWrite::Kind::Erase && bAny )
                         {
-                            const SQLValue arrParam[] = { table, key };
-                            result                    = _connection.execute( kDeleteSQL, arrParam, 2, &_rowSet );
+                            const SQLValue params[] = { table, key };
+                            result                  = _connection.execute( kDeleteSQL, params, 2, &_rowSet );
                         }
                         else if ( write._kind == ServiceWrite::Kind::Erase && bAbsent == false )
                         {
-                            const SQLValue arrParam[] = { table, key, SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
-                            result                    = _connection.execute( kDeleteVersionedSQL, arrParam, 3, &_rowSet );
-                            bMatched                  = _rowSet._affectedRowCount == 1;
+                            const SQLValue params[] = { table, key, SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
+                            result                  = _connection.execute( kDeleteVersionedSQL, params, 3, &_rowSet );
+                            bMatched                = _rowSet._affectedRowCount == 1;
                         }
                         else if ( bAny == false ) // Require 와 Erase(없어야 함)는 버전만 확인한다
                         {
-                            const SQLValue arrParam[]   = { table, key };
-                            result                      = _connection.execute( kVersionSQL, arrParam, 2, &_rowSet );
-                            const uint64 currentVersion = _rowSet._listRow.empty() ? ServiceRecord::kAbsentVersion : static_cast<uint64>( _rowSet._listRow[0][0]._integer );
+                            const SQLValue params[]     = { table, key };
+                            result                      = _connection.execute( kVersionSQL, params, 2, &_rowSet );
+                            const uint64 currentVersion = _rowSet._rows.empty() ? ServiceRecord::kAbsentVersion : static_cast<uint64>( _rowSet._rows[0][0]._integer );
                             bMatched                    = currentVersion == write._expectedVersion;
                         }
                         if ( result != SQLResult::Ok )

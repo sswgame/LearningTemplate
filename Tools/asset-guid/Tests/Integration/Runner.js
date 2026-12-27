@@ -44,7 +44,7 @@ async function runChecks() {
         writeFile(tablePath, fs.readFileSync(path.join(kRepositoryRoot, tablePath), 'utf8'));
     writeFile(kKnownPath, '<UI />\n');
     writeFile(`${kKnownPath}.meta`, `<AssetMeta _guid="${kGuidKnown}" _source="known (1).ui.xml" />`);
-    writeFile('Content/engine/raw/textures/t.png.meta', `<AssetMeta _guid="${'d'.repeat(32)}" _source="t.png">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=".dds" _guid="${kGuidOutput}" />\n\t</_listOutput>\n</AssetMeta>`);
+    writeFile('Content/engine/raw/textures/t.png.meta', `<AssetMeta _guid="${'d'.repeat(32)}" _source="t.png">\n\t<_outputs>\n\t\t<AssetImportOutput _name=".dds" _guid="${kGuidOutput}" />\n\t</_outputs>\n</AssetMeta>`);
     writeFile('Use.xml', `<A ref="guid:${kGuidKnown}" />\n<B ref="guid:${kGuidOutput}" other="guid:${kGuidLater}" />\n<C />\n`);
 
     const extension = vscode.extensions.getExtension(kExtensionId);

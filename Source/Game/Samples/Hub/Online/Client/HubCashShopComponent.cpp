@@ -96,7 +96,7 @@ namespace sw
             /** @brief 캐시 상점에 진열하는 상품입니다: 분류가 있는 가상 재화 고정 상품(확률 상품은 확률을 공시하는 상점 화면이 판다). */
             [[nodiscard]] static bool isDisplayed( const OfferDef& offer )
             {
-                const bool bCategorized = offer._category.empty() == false && offer._listPrice.size() == 1;
+                const bool bCategorized = offer._category.empty() == false && offer._prices.size() == 1;
                 return bCategorized && offer.isRealMoney() == false && offer.isRandom() == false;
             }
         };
@@ -104,8 +104,8 @@ namespace sw
 
     HubCashShopComponent::HubCashShopComponent( GameObject& owner )
         : Component{ owner }
-        , _listRow{}
-        , _listShownID{}
+        , _rows{}
+        , _shownIDs{}
         , _screen{}
         , _offers{}
         , _replyState{ make_shared<HubCashShopReplyState>() }
@@ -216,9 +216,9 @@ namespace sw
     {
         if ( action.empty() )
             return false;
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
+        vector<PanelRow> rows;
+        populateRows( rows );
+        const optional<int32> row = RowPanelScreen::findNthRow( rows, hashed_string( action.c_str() ), nth );
         if ( row.has_value() == false )
             return false;
         handleRow( *row );
@@ -240,13 +240,13 @@ namespace sw
 
     void HubCashShopComponent::addRow( string label, const utf8* pCommand, string id )
     {
-        _listRow.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, static_cast<int32>( _listShownID.size() ) } );
-        _listShownID.push_back( std::move( id ) );
+        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, static_cast<int32>( _shownIDs.size() ) } );
+        _shownIDs.push_back( std::move( id ) );
     }
 
     string HubCashShopComponent::findShownID( int32 argument ) const
     {
-        return VectorUtil::isValidIndex( _listShownID, argument ) ? _listShownID[static_cast<size_t>( argument )] : string{};
+        return VectorUtil::isValidIndex( _shownIDs, argument ) ? _shownIDs[static_cast<size_t>( argument )] : string{};
     }
 
     bool HubCashShopComponent::confirmArmed( const utf8* pCommand, const string& id )
@@ -259,15 +259,15 @@ namespace sw
         return false;
     }
 
-    void HubCashShopComponent::populateRows( vector<PanelRow>& outListRow )
+    void HubCashShopComponent::populateRows( vector<PanelRow>& outRows )
     {
-        _listRow.clear();
-        _listShownID.clear();
+        _rows.clear();
+        _shownIDs.clear();
         const EconomyClient* const pEconomy = HubCashShopComponentInternal::findEconomy();
         if ( pEconomy == nullptr || _offers == nullptr )
         {
             addRow( SW_LOCKEY( "HubShop", "NotLoggedIn" ) );
-            outListRow = _listRow;
+            outRows = _rows;
             return;
         }
         StringBuilder<constant::buffer::kMax256> line;
@@ -288,7 +288,7 @@ namespace sw
             populateMarketRows( *pEconomy );
         else
             populateShopRows( *pEconomy );
-        outListRow = _listRow;
+        outRows = _rows;
     }
 
     void HubCashShopComponent::populateShopRows( const EconomyClient& economy )
@@ -311,13 +311,13 @@ namespace sw
         if ( _bPreviewActive == SW_TRUE )
             addRow( SW_LOCKEY( "HubShop", "StopTryOn" ), "endTryOn" );
 
-        vector<string> listCategory;
+        vector<string> categories;
         for ( const OfferDef& offer : _offers->getOffers() )
         {
             if ( HubCashShopComponentInternal::isDisplayed( offer ) )
-                VectorUtil::addUnique( listCategory, offer._category );
+                VectorUtil::addUnique( categories, offer._category );
         }
-        for ( const string& category : listCategory )
+        for ( const string& category : categories )
         {
             addRow( category );
             for ( const OfferDef& offer : _offers->getOffers() )
@@ -325,7 +325,7 @@ namespace sw
                 if ( HubCashShopComponentInternal::isDisplayed( offer ) == false || offer._category != category )
                     continue;
                 TextArgumentList arguments;
-                arguments.addText( "item", offer._id ).addInteger( "price", offer._listPrice[0]._amount ).addText( "currency", offer._listPrice[0]._assetID.getText() );
+                arguments.addText( "item", offer._id ).addInteger( "price", offer._prices[0]._amount ).addText( "currency", offer._prices[0]._assetID.getText() );
                 const bool bBuyArmed  = _armedVerb == hashed_string( "buy" ) && _armedOffer == offer._id;
                 const bool bGiftArmed = _armedVerb == hashed_string( "gift" ) && _armedOffer == offer._id;
                 addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), "buy", offer._id );
@@ -374,9 +374,9 @@ namespace sw
 
     void HubCashShopComponent::handleRow( int32 row )
     {
-        if ( VectorUtil::isValidIndex( _listRow, row ) == false )
+        if ( VectorUtil::isValidIndex( _rows, row ) == false )
             return;
-        const PanelRow pressed = _listRow[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
+        const PanelRow pressed = _rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
         // 값을 치르는 줄(구매 · 선물)은 두 번 눌러야 낸다. 이번 누름이 확인 대기를 새로 걸지 않았으면 푼다(다른 줄을 누르면 풀린다).
         const hashed_string armedVerb  = _armedVerb;
         const string        armedOffer = _armedOffer;
@@ -543,7 +543,7 @@ namespace sw
         AppearanceSlotRequest slot;
         slot._slot   = hashed_string( offer._tryOnSlot.c_str() );
         slot._itemID = hashed_string( offer._tryOnItem.c_str() );
-        VectorUtil::upsertBy<&AppearanceSlotRequest::_slot>( preview._listSlot, slot );
+        VectorUtil::upsertBy<&AppearanceSlotRequest::_slot>( preview._slots, slot );
         pAppearance->applySelection( preview );
     }
 

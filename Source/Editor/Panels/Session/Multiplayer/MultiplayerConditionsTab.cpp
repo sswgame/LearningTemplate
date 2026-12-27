@@ -92,7 +92,7 @@ namespace sw::editor
             return;
         }
         const int32                  targetIndex = *context._targetProcessIndex; // `_bActive` 는 대상이 있을 때만 참이다
-        const MultiplayerProcessRow& status      = context._pState->_listProcess[static_cast<size_t>( targetIndex )];
+        const MultiplayerProcessRow& status      = context._pState->_processList[static_cast<size_t>( targetIndex )];
 
         EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsApplyToAll" ) );
@@ -103,9 +103,9 @@ namespace sw::editor
         // 프리셋 — 두 방향을 같은 값으로(왕복이 그 회선이 된다). 단추는 엔진 프리셋 테이블의 항목이다.
         if ( _viewState._bPresetTableFailed != SW_FALSE )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NetworkPresetsCouldNotBeReadSeeThe" ) );
-        for ( size_t presetIndex = 0; presetIndex < _viewState._listPresetLabel.size(); ++presetIndex )
+        for ( size_t presetIndex = 0; presetIndex < _viewState._presetLabels.size(); ++presetIndex )
         {
-            const string&          label = _viewState._listPresetLabel[presetIndex];
+            const string&          label = _viewState._presetLabels[presetIndex];
             const EditorButtonDesc presetDesc{ EditorButtonKind::Text, label.c_str() };
             const bool             bApply = presetIndex > 0 ? EditorWidgets::drawInlineButton( presetDesc ) : EditorWidgets::drawButton( presetDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bApply )

@@ -34,12 +34,12 @@ SW_TEST_CASE( DebugHUDBudgetTest, SlowFramesAreKeptAsHitches )
     }
     registry.recordFrameSeconds( 0.1f );
 
-    float32 arrSecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
-    SW_EXPECT_EQUAL( registry.copyFrameHistory( arrSecond ), DebugHUDRegistrySubsystem::kFrameHistoryCount );
-    SW_EXPECT_NEAR( arrSecond[DebugHUDRegistrySubsystem::kFrameHistoryCount - 1], 0.1f, 1e-6f );
-    const vector<DebugHUDRegistrySubsystem::FrameHitch> listHitch = registry.getHitches();
-    SW_EXPECT_EQUAL( listHitch.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( listHitch[0]._frameNumber, uint64{ DebugHUDRegistrySubsystem::kFrameHistoryCount + 4 } );
+    float32 seconds[DebugHUDRegistrySubsystem::kFrameHistoryCount];
+    SW_EXPECT_EQUAL( registry.copyFrameHistory( seconds ), DebugHUDRegistrySubsystem::kFrameHistoryCount );
+    SW_EXPECT_NEAR( seconds[DebugHUDRegistrySubsystem::kFrameHistoryCount - 1], 0.1f, 1e-6f );
+    const vector<DebugHUDRegistrySubsystem::FrameHitch> hitches = registry.getHitches();
+    SW_EXPECT_EQUAL( hitches.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( hitches[0]._frameNumber, uint64{ DebugHUDRegistrySubsystem::kFrameHistoryCount + 4 } );
 }
 
 SW_TEST_FILE_END()

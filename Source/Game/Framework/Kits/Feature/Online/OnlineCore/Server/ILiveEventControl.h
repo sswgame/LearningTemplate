@@ -35,9 +35,9 @@ namespace sw
         /** @brief JSON 정의 하나를 올리거나 같은 id 를 덮어씁니다. */
         virtual void setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) = 0;
         virtual void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )         = 0;
-        /** @brief 이 서버가 마지막으로 읽은 정의를 JSON 글로 @p outListJSON 에 담습니다(비운 뒤 채운다). */
-        virtual void collectEventJSON( vector<string>& outListJSON ) const = 0;
-        /** @brief 끝난 바꾸기를 @p outListCompletion 뒤에 붙입니다. 등급 부족은 `kForbidden`, 규칙에 맞지 않는 JSON 은 `kInvalidRequest`, 없는 이벤트는 `kNotFound` 이다. */
-        virtual void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) = 0;
+        /** @brief 이 서버가 마지막으로 읽은 정의를 JSON 글로 @p outJSONs 에 담습니다(비운 뒤 채운다). */
+        virtual void collectEventJSON( vector<string>& outJSONs ) const = 0;
+        /** @brief 끝난 바꾸기를 @p outCompletions 뒤에 붙입니다. 등급 부족은 `kForbidden`, 규칙에 맞지 않는 JSON 은 `kInvalidRequest`, 없는 이벤트는 `kNotFound` 이다. */
+        virtual void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) = 0;
     };
 } // namespace sw

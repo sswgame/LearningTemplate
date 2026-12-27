@@ -33,7 +33,7 @@ namespace sw
 
     DevFeatureRegistrySubsystem::DevFeatureRegistrySubsystem()
         : _mutex{}
-        , _listAttached{}
+        , _attachedList{}
         , _attachTotal{ 0 }
         , _bEngineRunning{ SW_FALSE }
         , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, TextCase::IgnoreCase,
@@ -86,35 +86,35 @@ namespace sw
 
     void DevFeatureRegistrySubsystem::reconcile()
     {
-        vector<unique_ptr<DevFeatureCleanupList>> listReleased;
-        vector<const DevFeatureRegistration*>     listToAttach;
+        vector<unique_ptr<DevFeatureCleanupList>> releasedList;
+        vector<const DevFeatureRegistration*>     toAttachList;
         {
             ScopedLock<mutex> lock{ _mutex };
             const bool        bRunning = _bEngineRunning == SW_TRUE;
             // 뒤에 붙은 것부터 훑어 내보낸다 — 풀기는 붙인 역순이다. 등록 목록은 잠금 아래 이 반복에서 읽는다(람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다).
-            for ( size_t index = _listAttached.size(); index > 0; --index )
+            for ( size_t index = _attachedList.size(); index > 0; --index )
             {
-                Attached& attached = _listAttached[index - 1];
+                Attached& attached = _attachedList[index - 1];
                 if ( bRunning && _registration.contains( attached._pRegistration ) )
                     continue;
-                listReleased.push_back( std::move( attached._pCleanupList ) );
-                VectorUtil::removeAt( _listAttached, index - 1 );
+                releasedList.push_back( std::move( attached._pCleanupList ) );
+                VectorUtil::removeAt( _attachedList, index - 1 );
             }
             for ( const DevFeatureRegistration* const pRegistration : _registration.getItems() )
             {
-                const bool bTracked = ContainerUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
+                const bool bTracked = ContainerUtil::containsIf( _attachedList, [pRegistration]( const Attached& attached )
                 { return attached._pRegistration == pRegistration; } );
                 if ( bTracked == false && bRunning )
-                    listToAttach.push_back( pRegistration );
+                    toAttachList.push_back( pRegistration );
             }
         }
 
         // 붙이기 · 풀기는 잠금 밖이다 — 기능이 개발 명령 · 관찰자 등록부를 부르고, 그 등록부가 이 등록부를 부를 수도 있다.
-        for ( const unique_ptr<DevFeatureCleanupList>& pCleanupList : listReleased )
+        for ( const unique_ptr<DevFeatureCleanupList>& pCleanupList : releasedList )
         {
             pCleanupList->release();
         }
-        for ( const DevFeatureRegistration* const pRegistration : listToAttach )
+        for ( const DevFeatureRegistration* const pRegistration : toAttachList )
         {
             unique_ptr<DevFeatureCleanupList> pCleanupList = make_unique<DevFeatureCleanupList>();
             const bool                        bSucceeded   = pRegistration->_pAttach( *pCleanupList );
@@ -125,7 +125,7 @@ namespace sw
             }
             ScopedLock<mutex> lock{ _mutex };
             _attachTotal += bSucceeded ? 1 : 0;
-            _listAttached.push_back( Attached{ pRegistration, std::move( pCleanupList ), static_cast<uint8>( bSucceeded ? SW_TRUE : SW_FALSE ) } );
+            _attachedList.push_back( Attached{ pRegistration, std::move( pCleanupList ), static_cast<uint8>( bSucceeded ? SW_TRUE : SW_FALSE ) } );
         }
     }
 
@@ -138,14 +138,14 @@ namespace sw
     bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return ContainerUtil::containsIf( _listAttached, [name]( const Attached& attached )
+        return ContainerUtil::containsIf( _attachedList, [name]( const Attached& attached )
         { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
     }
 
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _listAttached, []( const Attached& attached )
+        return static_cast<size_t>( ContainerUtil::countIf( _attachedList, []( const Attached& attached )
         { return attached._bSucceeded == SW_TRUE; } ) );
     }
 
@@ -153,7 +153,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         size_t            count = 0;
-        for ( const Attached& attached : _listAttached )
+        for ( const Attached& attached : _attachedList )
         {
             count += attached._pCleanupList->getCleanupCount();
         }

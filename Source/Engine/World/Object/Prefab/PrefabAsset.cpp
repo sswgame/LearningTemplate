@@ -69,19 +69,19 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p path 가 목록에 없으면 끝에 더합니다(대소문자 · 구분자를 무시한 캐시 키로 비교한다). @p inoutListKey 는 @p inoutListPath 와 같은 자리의 캐시 키라 목록 원소마다 키를 다시 만들지 않는다. */
-            static void appendUniquePath( const string& path, vector<string>& inoutListPath, vector<string>& inoutListKey )
+            /** @brief @p path 가 목록에 없으면 끝에 더합니다(대소문자 · 구분자를 무시한 캐시 키로 비교한다). @p inoutKeys 는 @p inoutPaths 와 같은 자리의 캐시 키라 목록 원소마다 키를 다시 만들지 않는다. */
+            static void appendUniquePath( const string& path, vector<string>& inoutPaths, vector<string>& inoutKeys )
             {
                 if ( path.empty() )
                     return;
                 string key = PrefabCache::makeCacheKey( path );
-                for ( const string& existing : inoutListKey )
+                for ( const string& existing : inoutKeys )
                 {
                     if ( StringUtil::equals( existing, key, TextCase::IgnoreCase ) )
                         return;
                 }
-                inoutListPath.push_back( path );
-                inoutListKey.push_back( std::move( key ) );
+                inoutPaths.push_back( path );
+                inoutKeys.push_back( std::move( key ) );
             }
 
             /** @brief 형식을 모르는 본문(쿠킹한 바이너리 · 직접 준 텍스트)의 형식입니다. 읽을 때 한 번만 부릅니다. */
@@ -95,11 +95,11 @@ namespace sw
              * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음)을 지키면 true 입니다.
              *        어긴 노드를 오류로 알립니다.
              */
-            static bool isEveryNodeWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
+            static bool isEveryNodeWellFormed( const vector<PrefabInstanceNode>& nodes, string_view sourceName )
             {
-                for ( size_t index = 0; index < listNode.size(); ++index )
+                for ( size_t index = 0; index < nodes.size(); ++index )
                 {
-                    const PrefabInstanceNode& node        = listNode[index];
+                    const PrefabInstanceNode& node        = nodes[index];
                     const bool                bParentOk   = PrefabInstanceNode::kRootParent <= node._parentIndex && node._parentIndex < static_cast<int32>( index );
                     const bool                bHasSource  = node.isResolved() || node._prefabPath.empty() == false;
                     const bool                bPartPathOk = node.isResolved() != node._partPath.empty();
@@ -116,7 +116,7 @@ namespace sw
             }
 
             /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다. 안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
-            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, ValidationContext& context )
+            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutNodes, ValidationContext& context )
             {
                 for ( const XMLNode element : parent.children( kNestedInstance ) )
                 {
@@ -133,19 +133,19 @@ namespace sw
                     const XMLNode overrides = element.findChild( PrefabOverrides::kRootName );
                     if ( overrides.isValid() )
                         node._overrideXML = overrides.toString();
-                    inoutListNode.push_back( std::move( node ) );
-                    if ( readNodesFromXML( element, static_cast<int32>( inoutListNode.size() - 1 ), inoutListNode, context ) == false )
+                    inoutNodes.push_back( std::move( node ) );
+                    if ( readNodesFromXML( element, static_cast<int32>( inoutNodes.size() - 1 ), inoutNodes, context ) == false )
                         return false;
                 }
                 return true;
             }
 
             /** @brief 부모가 @p parentIndex 인 노드를 `<PrefabInstance>` 로 씁니다(그 노드에 붙는 노드는 안에). 오버라이드가 XML 이 아니면 false 입니다. */
-            [[nodiscard]] static bool writeNodesToXML( XMLNode parent, const vector<PrefabInstanceNode>& listNode, int32 parentIndex )
+            [[nodiscard]] static bool writeNodesToXML( XMLNode parent, const vector<PrefabInstanceNode>& nodes, int32 parentIndex )
             {
-                for ( size_t index = 0; index < listNode.size(); ++index )
+                for ( size_t index = 0; index < nodes.size(); ++index )
                 {
-                    const PrefabInstanceNode& node = listNode[index];
+                    const PrefabInstanceNode& node = nodes[index];
                     if ( node._parentIndex != parentIndex )
                         continue;
                     XMLNode element = parent.appendChild( kNestedInstance );
@@ -160,7 +160,7 @@ namespace sw
                         }
                         element.appendClone( overrideDoc.getRoot() );
                     }
-                    if ( writeNodesToXML( element, listNode, static_cast<int32>( index ) ) == false )
+                    if ( writeNodesToXML( element, nodes, static_cast<int32>( index ) ) == false )
                         return false;
                 }
                 return true;
@@ -192,11 +192,11 @@ namespace sw
              * @brief 변형의 노드 목록을 물려받은 것과 자기 것으로 나눕니다. 물려받은 노드를 고친 것은 그 노드의 `<Part>` 가 됩니다.
              * @details 지우거나 옮긴 물려받은 노드는 파일로 적을 수 없어 오류다(유니티 Prefab Variant 도 물려받은 자식을 지우지 못한다). 자기 노드는 물려받은 노드 아래에 둘 수 없다 — 파일에서 노드는 자기 노드 안에만 중첩한다.
              */
-            [[nodiscard]] static bool splitVariantNodes( const PrefabAsset& base, const vector<PrefabInstanceNode>& listNode, string_view prefabName, vector<PrefabInstanceNode>& outListOwnNode, vector<PrefabPartOverride>& inoutListPart )
+            [[nodiscard]] static bool splitVariantNodes( const PrefabAsset& base, const vector<PrefabInstanceNode>& nodes, string_view prefabName, vector<PrefabInstanceNode>& outOwnNodes, vector<PrefabPartOverride>& inoutParts )
             {
-                const vector<PrefabInstanceNode>& listBaseNode = base.getNestedInstances();
-                const size_t                      inherited    = listBaseNode.size();
-                if ( listNode.size() < inherited )
+                const vector<PrefabInstanceNode>& baseNodes = base.getNestedInstances();
+                const size_t                      inherited = baseNodes.size();
+                if ( nodes.size() < inherited )
                 {
                     SW_LOG_ERROR_ID( "PrefabAsset.VariantRemovedInheritedNode", "Variant '%#' removed nested instances its base has - a variant cannot remove them", prefabName );
                     return false;
@@ -204,8 +204,8 @@ namespace sw
                 PrefabCache sources;
                 for ( size_t index = 0; index < inherited; ++index )
                 {
-                    const PrefabInstanceNode& node     = listNode[index];
-                    const PrefabInstanceNode& baseNode = listBaseNode[index];
+                    const PrefabInstanceNode& node     = nodes[index];
+                    const PrefabInstanceNode& baseNode = baseNodes[index];
                     const bool                bMoved   = node._prefabPath != baseNode._prefabPath || node._parentIndex != baseNode._parentIndex || node._attachKey != baseNode._attachKey;
                     if ( bMoved )
                     {
@@ -220,12 +220,12 @@ namespace sw
                     string                              nodeState;
                     expected<void>                      overrides{};
                     PrefabPartOverride                  part{ to_string( static_cast<uint64>( index ) ), {} };
-                    vector<PrefabPartOverride>          listDeepPart;
+                    vector<PrefabPartOverride>          deepParts;
                     const bool                          bMade = pSource != nullptr && pSource->makeBaseState( sourceState ) &&
                                                                 PrefabOverrides::makeInstanceState( sourceState, baseNode._overrideXML, node._name, baseNodeState ) &&
                                                                 PrefabOverrides::makeInstanceState( sourceState, node._overrideXML, node._name, nodeState ) &&
                                                                 ( overrides = PrefabOverrides::computeOverrides( nodeState, baseNodeState, part._overrideXML ) ).has_value() &&
-                                                                PrefabOverrides::collectPartOverrides( node._overrideXML, listDeepPart );
+                                                                PrefabOverrides::collectPartOverrides( node._overrideXML, deepParts );
                     if ( bMade == false )
                     {
                         SW_LOG_ERROR_ID( "PrefabAsset.VariantNodeDeltaFailed", "Variant '%#': the difference of nested instance '%#' could not be made (%#)", prefabName, node._name,
@@ -233,17 +233,17 @@ namespace sw
                         return false;
                     }
                     if ( part._overrideXML.empty() == false )
-                        inoutListPart.push_back( std::move( part ) );
-                    for ( PrefabPartOverride& deepPart : listDeepPart )
+                        inoutParts.push_back( std::move( part ) );
+                    for ( PrefabPartOverride& deepPart : deepParts )
                     {
                         deepPart._partPath = PrefabPartOverride::joinPath( to_string( static_cast<uint64>( index ) ), deepPart._partPath );
-                        inoutListPart.push_back( std::move( deepPart ) );
+                        inoutParts.push_back( std::move( deepPart ) );
                     }
                 }
-                outListOwnNode.clear();
-                for ( size_t index = inherited; index < listNode.size(); ++index )
+                outOwnNodes.clear();
+                for ( size_t index = inherited; index < nodes.size(); ++index )
                 {
-                    PrefabInstanceNode node = listNode[index];
+                    PrefabInstanceNode node = nodes[index];
                     if ( node.hasParentNode() && static_cast<size_t>( node._parentIndex ) < inherited )
                     {
                         SW_LOG_ERROR_ID( "PrefabAsset.VariantNodeUnderInherited", "Variant '%#': nested instance '%#' hangs under an inherited one - a variant adds nodes only at its root or under its own", prefabName, node._name );
@@ -251,7 +251,7 @@ namespace sw
                     }
                     if ( node.hasParentNode() )
                         node._parentIndex -= static_cast<int32>( inherited );
-                    outListOwnNode.push_back( std::move( node ) );
+                    outOwnNodes.push_back( std::move( node ) );
                 }
                 return true;
             }
@@ -267,16 +267,16 @@ namespace sw
              * @brief @p root 가 스폰한 부품(`PrefabInstanceRegistrySubsystem`)을 중첩 인스턴스 노드로 만듭니다 — 원본 프리팹과 다른 점이 오버라이드가 됩니다.
              * @details 부모 노드가 자식 노드보다 앞에 오도록 레지스트리의 기록 순서(스폰 순서)로 돈다. 사용자가 옮긴 부품 · 원본을 읽지 못한 부품은 싣지 않는다.
              */
-            static void captureNestedParts( const GameObject& root, PrefabCache* pPrefabs, vector<PrefabInstanceNode>& outListNode )
+            static void captureNestedParts( const GameObject& root, PrefabCache* pPrefabs, vector<PrefabInstanceNode>& outNodes )
             {
-                outListNode.clear();
+                outNodes.clear();
                 const GameObjectManager* pManager = root.getManager();
                 if ( pManager == nullptr )
                     return;
                 const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
-                vector<uint64>                         listPartID;
-                registry.collectNestedPartsOf( root.getObjectID(), listPartID );
-                if ( listPartID.empty() )
+                vector<uint64>                         partIDs;
+                registry.collectNestedPartsOf( root.getObjectID(), partIDs );
+                if ( partIDs.empty() )
                     return;
                 if ( pPrefabs == nullptr )
                 {
@@ -284,8 +284,8 @@ namespace sw
                     return;
                 }
 
-                vector<NestedPartEntry> listCaptured;
-                for ( const uint64 partID : listPartID )
+                vector<NestedPartEntry> capturedList;
+                for ( const uint64 partID : partIDs )
                 {
                     const GameObject* pPart        = pManager->findGameObjectByID( partID );
                     const bool        bForeignPart = pPart == nullptr || pPart->isPendingDestroy() || registry.isAttachedNestedPart( pPart ) == false;
@@ -299,7 +299,7 @@ namespace sw
                     if ( pParent != &root )
                     {
                         bool bParentCaptured = false;
-                        for ( const NestedPartEntry& entry : listCaptured )
+                        for ( const NestedPartEntry& entry : capturedList )
                         {
                             if ( entry._pObject != pParent )
                                 continue;
@@ -333,19 +333,19 @@ namespace sw
                     }
                     const ObjectSaveParams saveParams = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리(부모 노드 · attach)가 적는다
                     // 부품 아래 부품(원본이 스폰하는 것)을 고친 것은 노드의 `<Part>` 로 싣는다 — 노드로 담지 않으므로 싣지 않으면 Apply 가 버린다.
-                    vector<PrefabPartOverride> listDeepPart;
+                    vector<PrefabPartOverride> deepParts;
                     const expected<string>     partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, saveParams );
                     const expected<void>       overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseState, node._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
                     const bool                 bOverridesMade =
-                        overrides.has_value() && pPrefabs->collectPartOverrides( *pPart, *pSource, nullptr, listDeepPart ) && PrefabOverrides::appendPartOverrides( node._overrideXML, listDeepPart );
+                        overrides.has_value() && pPrefabs->collectPartOverrides( *pPart, *pSource, nullptr, deepParts ) && PrefabOverrides::appendPartOverrides( node._overrideXML, deepParts );
                     if ( bOverridesMade == false )
                     {
                         SW_LOG_WARNING_ID( "PrefabAsset.OverridesNestedPrefabInstance", "Overrides of nested prefab instance '%#' could not be computed (%#) - it is not written to the prefab", node._name,
                                            overrides.has_value() ? string_view{ "its nested part overrides could not be collected" } : overrides.error().message() );
                         continue;
                     }
-                    listCaptured.push_back( NestedPartEntry{ pPart, static_cast<int32>( outListNode.size() ) } );
-                    outListNode.push_back( std::move( node ) );
+                    capturedList.push_back( NestedPartEntry{ pPart, static_cast<int32>( outNodes.size() ) } );
+                    outNodes.push_back( std::move( node ) );
                 }
             }
 
@@ -391,8 +391,8 @@ namespace sw
         , _stateData{}
         , _basePath{}
         , _variantOverrideXML{}
-        , _listNestedInstance{}
-        , _listVariantPart{}
+        , _nestedInstances{}
+        , _variantParts{}
         , _sourceHash{ 0 }
         , _stateFormat{ SerializeFormat::XML }
         , _bValid{ SW_FALSE }
@@ -478,10 +478,10 @@ namespace sw
 
         // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
         ValidationContext          context( sourceName );
-        vector<PrefabInstanceNode> listNode;
+        vector<PrefabInstanceNode> nodes;
         auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context );
-        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
-                                       PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
+        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, nodes, context ) &&
+                                       PrefabAssetInternal::isEveryNodeWellFormed( nodes, sourceName );
         (void)context.report();
         if ( bNodesRead == false )
             return false;
@@ -499,8 +499,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "PrefabAsset.MissingGameObjectPrefab", "Missing <GameObject> in <Prefab>: %#", sourceName );
                 return false;
             }
-            _stateData          = bodyNode.toString();
-            _listNestedInstance = std::move( listNode );
+            _stateData       = bodyNode.toString();
+            _nestedInstances = std::move( nodes );
         }
         else
         {
@@ -510,7 +510,7 @@ namespace sw
                 return false;
             }
             const XMLNode overrides = root.findChild( PrefabOverrides::kRootName );
-            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( listNode ), sourceName ) == false )
+            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( nodes ), sourceName ) == false )
                 return false;
         }
 
@@ -522,7 +522,7 @@ namespace sw
         return true;
     }
 
-    bool PrefabAsset::resolveVariant( const string_view basePath, const string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, const string_view sourceName )
+    bool PrefabAsset::resolveVariant( const string_view basePath, const string_view overrideXML, vector<PrefabInstanceNode> ownNodes, const string_view sourceName )
     {
         PrefabPathStack::List& stack = t_variantStack;
         const string           baseID{ basePath };
@@ -560,8 +560,8 @@ namespace sw
             return false;
         const string_view baseState = *baseStateView;
 
-        vector<PrefabPartOverride> listOwnPart;
-        if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, listOwnPart ) == false )
+        vector<PrefabPartOverride> ownParts;
+        if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, ownParts ) == false )
             return false;
         if ( PrefabOverrides::makeInstanceState( baseState, overrideXML, _name, _stateData ) == false )
         {
@@ -570,22 +570,22 @@ namespace sw
         }
         _basePath           = baseID;
         _variantOverrideXML = string{ overrideXML };
-        _listVariantPart    = base.getVariantPartOverrides();
-        _listVariantPart.insert( _listVariantPart.end(), listOwnPart.begin(), listOwnPart.end() );
+        _variantParts       = base.getVariantPartOverrides();
+        _variantParts.insert( _variantParts.end(), ownParts.begin(), ownParts.end() );
 
         // 부모 노드가 앞이고 자기 노드의 부모 인덱스는 그만큼 밀린다 — 부품 경로(`<Part>` 의 `2/0`)가 부모와 같은 번호를 유지한다.
-        _listNestedInstance            = base.getNestedInstances();
-        const int32 inheritedNodeCount = static_cast<int32>( _listNestedInstance.size() );
-        for ( PrefabInstanceNode& node : listOwnNode )
+        _nestedInstances               = base.getNestedInstances();
+        const int32 inheritedNodeCount = static_cast<int32>( _nestedInstances.size() );
+        for ( PrefabInstanceNode& node : ownNodes )
         {
             if ( node.hasParentNode() )
                 node._parentIndex += inheritedNodeCount;
-            _listNestedInstance.push_back( std::move( node ) );
+            _nestedInstances.push_back( std::move( node ) );
         }
         return true;
     }
 
-    bool PrefabAsset::makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outListOwnNode ) const
+    bool PrefabAsset::makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const
     {
         outOverrideXML.clear();
         PrefabAsset base;
@@ -606,18 +606,18 @@ namespace sw
                              overrides.has_value() ? string_view{} : overrides.error().message() );
             return false;
         }
-        vector<PrefabPartOverride> listPart;
-        for ( const PrefabPartOverride& part : _listVariantPart )
+        vector<PrefabPartOverride> parts;
+        for ( const PrefabPartOverride& part : _variantParts )
         {
             // 부모에게서 물려받은 부품 덮어쓰기는 부모가 적는다.
             const bool bInherited = ContainerUtil::containsIf( base.getVariantPartOverrides(), [&part]( const PrefabPartOverride& basePart )
             { return basePart._partPath == part._partPath && basePart._overrideXML == part._overrideXML; } );
             if ( bInherited == false )
-                listPart.push_back( part );
+                parts.push_back( part );
         }
-        if ( PrefabAssetInternal::splitVariantNodes( base, _listNestedInstance, _name, outListOwnNode, listPart ) == false )
+        if ( PrefabAssetInternal::splitVariantNodes( base, _nestedInstances, _name, outOwnNodes, parts ) == false )
             return false;
-        return PrefabOverrides::appendPartOverrides( outOverrideXML, listPart );
+        return PrefabOverrides::appendPartOverrides( outOverrideXML, parts );
     }
 
     bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const SerializeFormat format )
@@ -659,8 +659,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
             return false;
         }
-        vector<PrefabInstanceNode> listNode( nodeCount );
-        for ( PrefabInstanceNode& node : listNode )
+        vector<PrefabInstanceNode> nodes( nodeCount );
+        for ( PrefabInstanceNode& node : nodes )
         {
             arch >> node._name >> node._prefabPath >> node._attachKey >> node._overrideXML >> node._resolvedStateXML >> node._partPath >> node._parentIndex >> node._localID;
         }
@@ -669,10 +669,10 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
             return false;
         }
-        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, absPath ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( nodes, absPath ) == false )
             return false;
-        _listNestedInstance = std::move( listNode );
-        _stateFormat        = PrefabAssetInternal::detectStateFormat( _stateData );
+        _nestedInstances = std::move( nodes );
+        _stateFormat     = PrefabAssetInternal::detectStateFormat( _stateData );
 
         _bValid = SW_TRUE;
         SW_LOG_INFO_ID( "PrefabAsset.LoadedBinary", "Loaded '%#' from binary %#", _name, absPath );
@@ -713,13 +713,13 @@ namespace sw
         if ( _basePath.empty() == false )
         {
             string                     overrideXML;
-            vector<PrefabInstanceNode> listOwnNode;
+            vector<PrefabInstanceNode> ownNodes;
             XMLDocument                overrideDoc;
-            const bool                 bProperties   = makeVariantFileProperties( overrideXML, listOwnNode );
+            const bool                 bProperties   = makeVariantFileProperties( overrideXML, ownNodes );
             const bool                 bHasOverrides = bProperties && overrideXML.empty() == false;
             if ( bHasOverrides && overrideDoc.parse( overrideXML ) )
                 (void)root.appendClone( overrideDoc.getRoot() );
-            if ( bProperties == false || PrefabAssetInternal::writeNodesToXML( root, listOwnNode, PrefabInstanceNode::kRootParent ) == false )
+            if ( bProperties == false || PrefabAssetInternal::writeNodesToXML( root, ownNodes, PrefabInstanceNode::kRootParent ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabVariantNotWritten", "Prefab variant '%#' could not be written - '%#' is left as it was", _name, absPath.str() );
                 return false;
@@ -728,7 +728,7 @@ namespace sw
             XMLDocument fullBodyDoc;
             if ( fullBody.empty() == false && fullBodyDoc.parse( fullBody ) )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
-            bCompleteNodes = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabInstanceNode::kRootParent );
+            bCompleteNodes = PrefabAssetInternal::writeNodesToXML( completeRoot, _nestedInstances, PrefabInstanceNode::kRootParent );
         }
         else
         {
@@ -751,7 +751,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabCouldNotConverted", "Prefab '%#' could not be converted to XML - '%#' is left as it was", _name, absPath.str() );
                 return false;
             }
-            if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabInstanceNode::kRootParent ) == false )
+            if ( PrefabAssetInternal::writeNodesToXML( root, _nestedInstances, PrefabInstanceNode::kRootParent ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedInstancesCannot", "Prefab '%#' has nested instances that cannot be written - '%#' is left as it was", _name, absPath.str() );
                 return false;
@@ -815,8 +815,8 @@ namespace sw
         arch.writeFormatHeader( kBinFormat );
         arch << _name;
         arch << _stateData;
-        arch << static_cast<uint32>( _listNestedInstance.size() );
-        for ( const PrefabInstanceNode& node : _listNestedInstance )
+        arch << static_cast<uint32>( _nestedInstances.size() );
+        for ( const PrefabInstanceNode& node : _nestedInstances )
         {
             arch << node._name << node._prefabPath << node._attachKey << node._overrideXML << node._resolvedStateXML << node._partPath << node._parentIndex << node._localID;
         }
@@ -831,8 +831,8 @@ namespace sw
 
     void PrefabAsset::setFromGameObject( const GameObject* pGameObject, PrefabCache* pNestedPrefabs )
     {
-        _listNestedInstance.clear();
-        _listVariantPart.clear(); // 살아 있는 부품에 이미 얹혀 있다 — 노드의 오버라이드로 다시 담긴다
+        _nestedInstances.clear();
+        _variantParts.clear(); // 살아 있는 부품에 이미 얹혀 있다 — 노드의 오버라이드로 다시 담긴다
         _variantOverrideXML.clear();
         discardSpawnTemplate();
         if ( pGameObject == nullptr )
@@ -853,7 +853,7 @@ namespace sw
         PrefabCache* pPrefabs = pNestedPrefabs;
         if ( pPrefabs == nullptr && engine::isEveryEngineSubsystemBound() )
             pPrefabs = &engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
-        PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _listNestedInstance );
+        PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _nestedInstances );
     }
 
     bool PrefabAsset::makeBaseState( string& outStateXML ) const
@@ -905,19 +905,19 @@ namespace sw
 
     bool PrefabAsset::applyNestedSpawnTemplateTo( GameObject* pTarget, const size_t nodeIndex ) const
     {
-        if ( nodeIndex >= _listNestedSpawnTemplate.size() || _listNestedSpawnTemplate[nodeIndex].empty() )
+        if ( nodeIndex >= _nestedSpawnTemplates.size() || _nestedSpawnTemplates[nodeIndex].empty() )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateMissing", "Nested node %# of prefab '%#' has no spawn template - only flattened nodes of prefabs loaded or flattened by PrefabCache have one",
                              nodeIndex, _name );
             return false;
         }
-        return PrefabAssetInternal::loadSpawnTemplate( pTarget, _listNestedSpawnTemplate[nodeIndex] );
+        return PrefabAssetInternal::loadSpawnTemplate( pTarget, _nestedSpawnTemplates[nodeIndex] );
     }
 
     bool PrefabAsset::createSpawnTemplate()
     {
         _spawnTemplate.clear();
-        _listNestedSpawnTemplate.assign( _listNestedInstance.size(), {} );
+        _nestedSpawnTemplates.assign( _nestedInstances.size(), {} );
         const bool bHasState = StringUtil::trim( _stateData ).empty() == false;
         if ( bHasState == false && hasResolvedNestedInstances() == false )
             return true;
@@ -931,14 +931,14 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.SpawnTemplateNotBuilt", "Prefab '%#' state could not be read into a spawn template - the prefab is not loaded", _name );
             return false;
         }
-        for ( size_t index = 0; index < _listNestedInstance.size(); ++index )
+        for ( size_t index = 0; index < _nestedInstances.size(); ++index )
         {
-            const PrefabInstanceNode& node = _listNestedInstance[index];
+            const PrefabInstanceNode& node = _nestedInstances[index];
             if ( node.isResolved() == false )
                 continue;
             const auto readNodeState = [&]( GameObject* pTemp )
             { return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, ObjectLoadContext::makePrefabSpawn() ); };
-            if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _listNestedSpawnTemplate[index] ) == false )
+            if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _nestedSpawnTemplates[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateNotBuilt", "Nested instance '%#' of prefab '%#' could not be read into a spawn template - the prefab is not loaded", node._name, _name );
                 return false;
@@ -947,36 +947,36 @@ namespace sw
         return true;
     }
 
-    void PrefabAsset::collectReferencedPrefabPaths( vector<string>& outListPath ) const
+    void PrefabAsset::collectReferencedPrefabPaths( vector<string>& outPaths ) const
     {
-        outListPath.clear();
-        vector<string> listFound;
+        outPaths.clear();
+        vector<string> foundList;
         // 중첩 인스턴스의 원본이 먼저다 — 스폰이 바로 읽는다. 펼친 노드는 원본을 읽지 않으므로 그 안에 적힌 경로만 본다.
-        for ( const PrefabInstanceNode& node : _listNestedInstance )
+        for ( const PrefabInstanceNode& node : _nestedInstances )
         {
             if ( node.isResolved() )
             {
-                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, SerializeFormat::XML, listFound );
+                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, SerializeFormat::XML, foundList );
                 continue;
             }
-            listFound.push_back( node._prefabPath );
-            PrefabOverrides::collectPrefabPaths( node._overrideXML, SerializeFormat::XML, listFound );
+            foundList.push_back( node._prefabPath );
+            PrefabOverrides::collectPrefabPaths( node._overrideXML, SerializeFormat::XML, foundList );
         }
-        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, SerializeFormat::XML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
-        PrefabOverrides::collectPrefabPaths( _stateData, _stateFormat == SerializeFormat::JSON ? SerializeFormat::JSON : SerializeFormat::XML, listFound );
+        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, SerializeFormat::XML, foundList ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
+        PrefabOverrides::collectPrefabPaths( _stateData, _stateFormat == SerializeFormat::JSON ? SerializeFormat::JSON : SerializeFormat::XML, foundList );
 
-        vector<string> listKey;
-        for ( const string& path : listFound )
+        vector<string> keys;
+        for ( const string& path : foundList )
         {
-            PrefabAssetInternal::appendUniquePath( path, outListPath, listKey );
+            PrefabAssetInternal::appendUniquePath( path, outPaths, keys );
         }
     }
 
-    bool PrefabAsset::setNestedInstances( vector<PrefabInstanceNode> listNode )
+    bool PrefabAsset::setNestedInstances( vector<PrefabInstanceNode> nodes )
     {
-        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, _name ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( nodes, _name ) == false )
             return false;
-        _listNestedInstance = std::move( listNode );
+        _nestedInstances = std::move( nodes );
         discardSpawnTemplate();
         return true;
     }
@@ -984,18 +984,18 @@ namespace sw
     void PrefabAsset::discardSpawnTemplate()
     {
         _spawnTemplate.clear();
-        _listNestedSpawnTemplate.clear();
+        _nestedSpawnTemplates.clear();
     }
 
     bool PrefabAsset::hasResolvedNestedInstances() const
     {
-        return ContainerUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
+        return ContainerUtil::containsIf( _nestedInstances, [&]( const PrefabInstanceNode& node )
         { return node.isResolved(); } );
     }
 
     bool PrefabAsset::hasSourceNestedInstances() const
     {
-        return ContainerUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
+        return ContainerUtil::containsIf( _nestedInstances, [&]( const PrefabInstanceNode& node )
         { return node.isResolved() == false; } );
     }
 

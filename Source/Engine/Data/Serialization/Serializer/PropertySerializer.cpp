@@ -465,17 +465,17 @@ namespace sw
         return ValueSerializer::formatValueText( ValueAddress{ pValue }, prop._typeName, context, prop.findValueBinding() );
     }
 
-    optional<uint32> PropertySerializer::findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw )
+    optional<uint32> PropertySerializer::findPropertyIndexByKey( PropertyListView props, string_view keyRaw )
     {
         // 지금 이름을 모두 본 뒤에만 옛 이름(Alias)을 본다. 앞 프로퍼티의 옛 이름이 뒤 프로퍼티의 지금 이름을 가로채지 않는다.
-        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
+        for ( size_t propIndex = 0; propIndex < props.size(); ++propIndex )
         {
-            if ( hashed_string::matchesWrittenName( keyRaw, listProp[propIndex]._name.view() ) )
+            if ( hashed_string::matchesWrittenName( keyRaw, props[propIndex]._name.view() ) )
                 return static_cast<uint32>( propIndex );
         }
-        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
+        for ( size_t propIndex = 0; propIndex < props.size(); ++propIndex )
         {
-            for ( const hashed_string& alias : listProp[propIndex]._listAlias )
+            for ( const hashed_string& alias : props[propIndex]._aliases )
             {
                 if ( alias.empty() == false && hashed_string::matchesWrittenName( keyRaw, alias.view() ) )
                     return static_cast<uint32>( propIndex );
@@ -484,23 +484,23 @@ namespace sw
         return nullopt;
     }
 
-    optional<uint32> PropertySerializer::findPropertyIndexByNameHash( PropertyListView listProp, const uint32 nameHash, const uint32 expectedIndex )
+    optional<uint32> PropertySerializer::findPropertyIndexByNameHash( PropertyListView props, const uint32 nameHash, const uint32 expectedIndex )
     {
-        if ( expectedIndex < listProp.size() && listProp[expectedIndex].getNameHash() == nameHash )
+        if ( expectedIndex < props.size() && props[expectedIndex].getNameHash() == nameHash )
             return expectedIndex;
-        return findPropertyIndexByNameHash( listProp, nameHash );
+        return findPropertyIndexByNameHash( props, nameHash );
     }
 
-    optional<uint32> PropertySerializer::findPropertyIndexByNameHash( PropertyListView listProp, uint32 nameHash )
+    optional<uint32> PropertySerializer::findPropertyIndexByNameHash( PropertyListView props, uint32 nameHash )
     {
-        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
+        for ( size_t propIndex = 0; propIndex < props.size(); ++propIndex )
         {
-            if ( listProp[propIndex].getNameHash() == nameHash )
+            if ( props[propIndex].getNameHash() == nameHash )
                 return static_cast<uint32>( propIndex );
         }
-        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
+        for ( size_t propIndex = 0; propIndex < props.size(); ++propIndex )
         {
-            if ( listProp[propIndex].matchesRedirectHash( nameHash ) )
+            if ( props[propIndex].matchesRedirectHash( nameHash ) )
                 return static_cast<uint32>( propIndex );
         }
         return nullopt;

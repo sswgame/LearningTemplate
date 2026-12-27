@@ -165,7 +165,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
         LedgerAssetKind _kind;
         const utf8*     _pName;
     };
-    const Sample arrListSample[] = {
+    const Sample samples[] = {
         { "cur.gold", LedgerAssetKind::Currency, "gold" },
         { "item.sword", LedgerAssetKind::Item, "sword" },
         { "item.sword-0000000000001234", LedgerAssetKind::ItemInstance, "sword-0000000000001234" },
@@ -174,7 +174,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
         { "cur.", LedgerAssetKind::Custom, "cur." },
         { "xp.level", LedgerAssetKind::Custom, "xp.level" },
     };
-    for ( const Sample& sample : arrListSample )
+    for ( const Sample& sample : samples )
     {
         const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( sample._pText );
         SW_REQUIRE_TRUE_MSG( assetID.has_value(), sample._pText );
@@ -325,28 +325,28 @@ SW_TEST_CASE( LedgerTransferRequestTest, IssueInstancesSplitsEquipmentPostings )
     };
     LedgerTransferRequest request = make( 2 );
     SW_EXPECT_FALSE( request.issueInstances( policy, 0 ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), request._listPosting.size() );
-    SW_EXPECT_TRUE( request._listMintItem.empty() );
+    SW_EXPECT_EQUAL( size_t( 2 ), request._postings.size() );
+    SW_EXPECT_TRUE( request._mintItems.empty() );
 
     SW_REQUIRE_TRUE( request.issueInstances( policy, 9 ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), request._listPosting.size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), request._listMintItem.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), request._postings.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), request._mintItems.size() );
     for ( size_t index = 0; index < 2; ++index )
     {
-        SW_EXPECT_TRUE( request._listPosting[index]._assetID == request._listMintItem[index]._assetID );
-        SW_EXPECT_TRUE( request._listPosting[index]._assetID.getKind() == LedgerAssetKind::ItemInstance );
-        SW_EXPECT_EQUAL( int64( 1 ), request._listPosting[index]._amount );
+        SW_EXPECT_TRUE( request._postings[index]._assetID == request._mintItems[index]._assetID );
+        SW_EXPECT_TRUE( request._postings[index]._assetID.getKind() == LedgerAssetKind::ItemInstance );
+        SW_EXPECT_EQUAL( int64( 1 ), request._postings[index]._amount );
     }
-    SW_EXPECT_TRUE( request._listMintItem[0]._assetID != request._listMintItem[1]._assetID );
+    SW_EXPECT_TRUE( request._mintItems[0]._assetID != request._mintItems[1]._assetID );
     LedgerTransferRequest again = make( 2 );
     SW_REQUIRE_TRUE( again.issueInstances( policy, 9 ) );
-    SW_EXPECT_TRUE( again._listMintItem[0]._assetID == request._listMintItem[0]._assetID ); // 충돌 재시도가 같은 개체를 짠다
+    SW_EXPECT_TRUE( again._mintItems[0]._assetID == request._mintItems[0]._assetID ); // 충돌 재시도가 같은 개체를 짠다
 
     LedgerTransferRequest full = make( LedgerConstant::kMaxPostingCount - 1 );
     SW_EXPECT_TRUE( full.issueInstances( policy, 9 ) );
     LedgerTransferRequest over = make( LedgerConstant::kMaxPostingCount );
     SW_EXPECT_FALSE( over.issueInstances( policy, 9 ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), over._listPosting.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), over._postings.size() );
 
     LedgerTransferRequest goldOnly{ policy };
     goldOnly.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( 7 ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 5 );
@@ -360,11 +360,11 @@ SW_TEST_CASE( LedgerTransferRequestTest, IssuePostingCountIsClamped )
     const ILedgerPolicy&            policy    = test::OpenLedgerPolicy::get();
     const LedgerAssetID             equipment = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
     const LedgerAssetAmount         gold{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 500 };
-    const vector<LedgerAssetAmount> listSmall{ gold, LedgerAssetAmount{ equipment, 3 } };
-    SW_EXPECT_EQUAL( 4, LedgerTransferRequest::computeIssuePostingCount( policy, listSmall ) );
+    const vector<LedgerAssetAmount> smallList{ gold, LedgerAssetAmount{ equipment, 3 } };
+    SW_EXPECT_EQUAL( 4, LedgerTransferRequest::computeIssuePostingCount( policy, smallList ) );
     const LedgerAssetAmount         huge{ equipment, LedgerConstant::kMaxAmount };
-    const vector<LedgerAssetAmount> listHuge{ huge, huge, gold };
-    SW_EXPECT_EQUAL( LedgerConstant::kMaxPostingCount + 1, LedgerTransferRequest::computeIssuePostingCount( policy, listHuge ) );
+    const vector<LedgerAssetAmount> hugeList{ huge, huge, gold };
+    SW_EXPECT_EQUAL( LedgerConstant::kMaxPostingCount + 1, LedgerTransferRequest::computeIssuePostingCount( policy, hugeList ) );
 
     LedgerItemState left;
     left._durability      = 10.0f;

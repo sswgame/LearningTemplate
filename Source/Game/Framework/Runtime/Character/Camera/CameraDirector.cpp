@@ -38,7 +38,7 @@ namespace sw
                 io.value( blend._exponent );
                 io.value( blend._springFrequency );
                 io.value( blend._springDamping );
-                io.list( blend._listCustomKey, 8, [&]( BlendCurveKey& key )
+                io.list( blend._customKeys, 8, [&]( BlendCurveKey& key )
                 {
                     io.value( key._time );
                     io.value( key._value );
@@ -48,10 +48,10 @@ namespace sw
     } // namespace
 
     CameraDirector::CameraDirector()
-        : _listLayer{}
+        : _layers{}
         , _impulseListener{}
         , _fieldOfViewKickListener{}
-        , _listPostProcessOverlay{}
+        , _postProcessOverlays{}
         , _emptyState{}
         , _outputPose{}
         , _userSettings{}
@@ -99,42 +99,42 @@ namespace sw
         {
             if ( _bHasPose == SW_TRUE )
                 _bCutQueued = SW_TRUE;
-            _listLayer.clear();
+            _layers.clear();
             layer._weight = 1.0f;
-            _listLayer.push_back( layer );
+            _layers.push_back( layer );
             return;
         }
         // 스택이 비었는데 화면은 있다(복원 실패 뒤) — 지금 화면을 고정 층으로 깔고 거기서 섞는다.
-        if ( _listLayer.empty() )
-            _listLayer.push_back( makeFrozenLayer( _outputPose ) );
+        if ( _layers.empty() )
+            _layers.push_back( makeFrozenLayer( _outputPose ) );
         layer._weight = 0.0f;
-        _listLayer.push_back( layer );
+        _layers.push_back( layer );
         collapseOverflow();
     }
 
     void CameraDirector::refreshActivePreset( const CameraPresetDef& def )
     {
-        if ( _listLayer.empty() == false )
-            _listLayer.back()._def = def;
+        if ( _layers.empty() == false )
+            _layers.back()._def = def;
     }
 
     void CameraDirector::blendFromPose( const CameraPose& from, const BlendCurveDef& blend )
     {
         if ( hasActivePreset() == false )
             return;
-        Layer top = _listLayer.back();
-        _listLayer.clear();
+        Layer top = _layers.back();
+        _layers.clear();
         top._elapsed = 0.0f;
         if ( blend.isCut() )
         {
             top._weight = 1.0f;
-            _listLayer.push_back( top );
+            _layers.push_back( top );
             return;
         }
         top._blend  = blend;
         top._weight = 0.0f;
-        _listLayer.push_back( makeFrozenLayer( from ) );
-        _listLayer.push_back( top );
+        _layers.push_back( makeFrozenLayer( from ) );
+        _layers.push_back( top );
         // 화면은 이미 @p from 이다 — 다음 프레임부터 거기서 섞는다(처음 켠 프리셋처럼 바로 붙지 않게).
         _outputPose = from;
         _bHasPose   = SW_TRUE;
@@ -143,7 +143,7 @@ namespace sw
     void CameraDirector::applyInput( const CameraModeInput& input, float32 deltaTime )
     {
         if ( hasActivePreset() )
-            CameraModeState::applyInput( _listLayer.back()._def, input, deltaTime, _listLayer.back()._state );
+            CameraModeState::applyInput( _layers.back()._def, input, deltaTime, _layers.back()._state );
     }
 
     CameraDirector::Layer CameraDirector::makeFrozenLayer( const CameraPose& pose )
@@ -159,19 +159,19 @@ namespace sw
 
     void CameraDirector::collapseOverflow()
     {
-        while ( _listLayer.size() > kMaxLayerCount )
+        while ( _layers.size() > kMaxLayerCount )
         {
-            const Layer& bottom = _listLayer[0];
-            const Layer& above  = _listLayer[1];
+            const Layer& bottom = _layers[0];
+            const Layer& above  = _layers[1];
             // 아직 한 번도 풀지 않은 층(같은 프레임에 켰다 다시 바꾼 것)은 가중치 0 이라 섞인 화면에 없다 — 그냥 뺀다.
             if ( above._bFresh == SW_TRUE )
             {
-                VectorUtil::removeAt( _listLayer, 1 );
+                VectorUtil::removeAt( _layers, 1 );
                 continue;
             }
             const Layer merged = makeFrozenLayer( CameraPose::blend( bottom._pose, above._pose, above._weight ) );
-            _listLayer.erase( _listLayer.begin(), _listLayer.begin() + 2 );
-            _listLayer.insert( _listLayer.begin(), merged );
+            _layers.erase( _layers.begin(), _layers.begin() + 2 );
+            _layers.insert( _layers.begin(), merged );
         }
     }
 
@@ -191,20 +191,20 @@ namespace sw
 
     const CameraPose& CameraDirector::step( float32 deltaTime, const CameraTarget& target )
     {
-        if ( _listLayer.empty() )
+        if ( _layers.empty() )
             return _outputPose;
         const float32 elapsed = MathUtil::max( 0.0f, deltaTime );
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
             evaluateLayer( layer, elapsed, target );
         }
 
         // 아래에서 위로 섞는다. 다 섞인 층(가중치 1)이 있으면 그 아래는 화면에 없으므로 버린다.
-        CameraPose blended        = _listLayer[0]._pose;
+        CameraPose blended        = _layers[0]._pose;
         size_t     completedIndex = 0;
-        for ( size_t index = 1; index < _listLayer.size(); ++index )
+        for ( size_t index = 1; index < _layers.size(); ++index )
         {
-            Layer& layer = _listLayer[index];
+            Layer& layer = _layers[index];
             layer._elapsed += elapsed;
             const float32 normalizedTime = layer._blend.computeNormalizedTime( layer._elapsed );
             layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
@@ -213,7 +213,7 @@ namespace sw
                 completedIndex = index;
         }
         if ( completedIndex > 0 )
-            _listLayer.erase( _listLayer.begin(), _listLayer.begin() + static_cast<ptrdiff_t>( completedIndex ) );
+            _layers.erase( _layers.begin(), _layers.begin() + static_cast<ptrdiff_t>( completedIndex ) );
         _bHasPose = SW_TRUE;
 
         // 충격은 섞인 포즈 위에 마지막으로 — 블렌드가 흔들림을 고정해 출발점에 싣지 않게.
@@ -224,7 +224,7 @@ namespace sw
         if ( _fieldOfViewKickListener.isActive() )
             _outputPose = _fieldOfViewKickListener.applyToPose( _outputPose );
         // 후처리 덧칠도 섞인 포즈 위에 — 프리셋 블렌드가 덧칠을 출발점에 싣지 않게.
-        for ( const PostProcessOverlay& overlay : _listPostProcessOverlay )
+        for ( const PostProcessOverlay& overlay : _postProcessOverlays )
         {
             // 볼륨 섞기 규칙 — 후처리 머티리얼은 더하기만 한다. 포즈 블렌드(`blend`)는 덧칠에 없는 머티리얼(앞 덧칠 · 프리셋의 것)을 지운다.
             PostProcessSettings::blendOverrides( _outputPose._postProcess, overlay._values, PostProcessOverrides::makeAll(), overlay._weight );
@@ -234,44 +234,44 @@ namespace sw
 
     void CameraDirector::setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight )
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&PostProcessOverlay::_source>( _listPostProcessOverlay, source );
+        const optional<size_t> index = VectorUtil::findIndexBy<&PostProcessOverlay::_source>( _postProcessOverlays, source );
         if ( weight <= 0.0f )
         {
             if ( index.has_value() )
-                VectorUtil::removeAt( _listPostProcessOverlay, *index );
+                VectorUtil::removeAt( _postProcessOverlays, *index );
             return;
         }
         const PostProcessOverlay overlay{ source, values, MathUtil::min( weight, 1.0f ) };
         if ( index.has_value() )
-            _listPostProcessOverlay[*index] = overlay;
+            _postProcessOverlays[*index] = overlay;
         else
-            _listPostProcessOverlay.push_back( overlay );
+            _postProcessOverlays.push_back( overlay );
     }
 
     const CameraPresetDef& CameraDirector::getActivePreset() const
     {
         static const CameraPresetDef s_emptyPreset{};
-        return _listLayer.empty() ? s_emptyPreset : _listLayer.back()._def;
+        return _layers.empty() ? s_emptyPreset : _layers.back()._def;
     }
 
     float32 CameraDirector::getBlendWeight() const
     {
-        return _listLayer.size() > 1 ? _listLayer.back()._weight : 1.0f;
+        return _layers.size() > 1 ? _layers.back()._weight : 1.0f;
     }
 
     CameraModeState& CameraDirector::getModeState()
     {
-        return _listLayer.empty() ? _emptyState : _listLayer.back()._state;
+        return _layers.empty() ? _emptyState : _layers.back()._state;
     }
 
     const CameraModeState& CameraDirector::getModeState() const
     {
-        return _listLayer.empty() ? _emptyState : _listLayer.back()._state;
+        return _layers.empty() ? _emptyState : _layers.back()._state;
     }
 
     void CameraDirector::applyWorldOffset( const float3& delta )
     {
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
             layer._state._previousFocus += delta;
             layer._state._bobPreviousFocus += delta;
@@ -286,12 +286,12 @@ namespace sw
     {
         const bool bRestart = type == TeleportType::ResetPhysics;
         // 앞 프리셋에서 섞던 중이면 지난 자리의 화면과 섞이지 않게 새 프리셋만 남긴다.
-        if ( bRestart && _listLayer.size() > 1 )
+        if ( bRestart && _layers.size() > 1 )
         {
-            VectorUtil::keepLast( _listLayer, 1 );
-            _listLayer.back()._weight = 1.0f;
+            VectorUtil::keepLast( _layers, 1 );
+            _layers.back()._weight = 1.0f;
         }
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
             CameraModeState& state   = layer._state;
             state._bHasPreviousFocus = SW_FALSE;
@@ -316,7 +316,7 @@ namespace sw
         };
         const float32 turnedYaw   = link.transformYaw( 0.0f );
         bool          bMoveOutput = false;
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
             CameraModeState& state  = layer._state;
             state._previousFocus    = link.transformPoint( state._previousFocus );
@@ -382,15 +382,15 @@ namespace sw
         CameraPose outputPose = _outputPose;
         io.value( bHasPose );
         Internal::serializePose( io, outputPose );
-        uint32 layerCount = static_cast<uint32>( _listLayer.size() );
+        uint32 layerCount = static_cast<uint32>( _layers.size() );
         io.count( Internal::kLayerMinBytes, layerCount );
         if ( io.validate( layerCount <= kMaxLayerCount ) == false )
             return;
         // 읽기는 임시에 다 받고 끝까지 맞을 때만 바꾼다 — 반쯤 읽은 스택을 남기지 않는다.
-        vector<Layer> listRestoredLayer;
+        vector<Layer> restoredLayers;
         if ( io.isReading() )
-            listRestoredLayer.resize( layerCount );
-        for ( Layer& layer : io.isWriting() ? _listLayer : listRestoredLayer )
+            restoredLayers.resize( layerCount );
+        for ( Layer& layer : io.isWriting() ? _layers : restoredLayers )
         {
             hashed_string id = layer._def._id;
             io.value( id );
@@ -420,7 +420,7 @@ namespace sw
         }
         if ( io.isWriting() )
             return;
-        _listLayer  = std::move( listRestoredLayer );
+        _layers     = std::move( restoredLayers );
         _outputPose = std::move( outputPose );
         _bHasPose   = bHasPose == SW_TRUE ? SW_TRUE : SW_FALSE;
         _bCutQueued = SW_FALSE;

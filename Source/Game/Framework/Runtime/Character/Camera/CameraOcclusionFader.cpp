@@ -9,29 +9,29 @@
 
 namespace sw
 {
-    void CameraOcclusionFader::step( const CameraOcclusionDef& def, const vector<uint64>& listHitObjectID, float32 deltaTime )
+    void CameraOcclusionFader::step( const CameraOcclusionDef& def, const vector<uint64>& hitObjectIDs, float32 deltaTime )
     {
         // 지난 걸음에 다 돌아온 물체는 부르는 쪽이 1 을 썼다. 이제 뺀다.
-        const size_t countBefore = _listOccluder.size();
-        VectorUtil::removeIf( _listOccluder, []( const CameraOccluder& occluder )
+        const size_t countBefore = _occluders.size();
+        VectorUtil::removeIf( _occluders, []( const CameraOccluder& occluder )
         { return occluder._bHit == 0 && occluder._opacity >= 1.0f; } );
-        if ( _listOccluder.size() != countBefore )
+        if ( _occluders.size() != countBefore )
             ++_setVersion;
-        for ( CameraOccluder& occluder : _listOccluder )
+        for ( CameraOccluder& occluder : _occluders )
         {
             occluder._bHit = 0;
         }
         if ( def._mode != CameraOcclusionMode::None )
         {
             _mode = def._mode;
-            for ( const uint64 objectID : listHitObjectID )
+            for ( const uint64 objectID : hitObjectIDs )
             {
-                CameraOccluder* pFound = VectorUtil::findIf( _listOccluder, [objectID]( const CameraOccluder& occluder )
+                CameraOccluder* pFound = VectorUtil::findIf( _occluders, [objectID]( const CameraOccluder& occluder )
                 { return occluder._objectID == objectID; } );
                 if ( pFound == nullptr )
                 {
-                    _listOccluder.push_back( CameraOccluder{ objectID, 1.0f, 0 } );
-                    pFound = &_listOccluder.back();
+                    _occluders.push_back( CameraOccluder{ objectID, 1.0f, 0 } );
+                    pFound = &_occluders.back();
                     ++_setVersion;
                 }
                 pFound->_bHit = 1;
@@ -41,7 +41,7 @@ namespace sw
         const float32 minOpacity = MathUtil::saturate( def._opacity );
         const float32 seconds    = def._fade.toSecondsFloat32();
         const float32 move       = seconds > 0.0f && minOpacity < 1.0f ? ( 1.0f - minOpacity ) * MathUtil::max( 0.0f, deltaTime ) / seconds : 1.0f;
-        for ( CameraOccluder& occluder : _listOccluder )
+        for ( CameraOccluder& occluder : _occluders )
         {
             const float32 target = occluder._bHit != 0 ? minOpacity : 1.0f;
             occluder._opacity    = occluder._opacity > target ? MathUtil::max( target, occluder._opacity - move ) : MathUtil::min( target, occluder._opacity + move );
@@ -50,7 +50,7 @@ namespace sw
 
     const CameraOccluder* CameraOcclusionFader::findOccluder( uint64 objectID ) const
     {
-        return VectorUtil::findIf( _listOccluder, [objectID]( const CameraOccluder& occluder )
+        return VectorUtil::findIf( _occluders, [objectID]( const CameraOccluder& occluder )
         { return occluder._objectID == objectID; } );
     }
 

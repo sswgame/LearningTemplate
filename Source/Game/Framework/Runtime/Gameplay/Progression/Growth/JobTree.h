@@ -35,7 +35,7 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        vector<JobRequirement> _listRequire{};
+        vector<JobRequirement> _requires{};
     };
 
     /** @brief `JobTree` 의 데이터입니다. */
@@ -45,7 +45,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<JobDef> _listJob{};
+        vector<JobDef> _jobs{};
 
         const JobDef* findJob( const hashed_string& id ) const;
     };
@@ -57,8 +57,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 직업별 레벨 @p listLevel 이 조건을 모두 채우는지입니다(JRPG 전직과 함께 씁니다). */
-        static bool isMet( const vector<JobRequirement>& listRequire, const vector<NamedCount>& listLevel );
+        /** @brief 직업별 레벨 @p levelList 이 조건을 모두 채우는지입니다(JRPG 전직과 함께 씁니다). */
+        static bool isMet( const vector<JobRequirement>& requires, const vector<NamedCount>& levelList );
 
         /** @brief 주직업을 바꿉니다. 모르는 직업 · 조건 미달 · 부직업과 같으면 false 입니다. */
         [[nodiscard]] bool setMainJob( const JobTreeRules& rules, const hashed_string& jobID );
@@ -67,7 +67,7 @@ namespace sw
         /** @brief 지금 주직업의 레벨을 올립니다(주직업이 없으면 아무것도 하지 않는다). */
         void addLevel( int32 levels );
 
-        int32                getLevel( const hashed_string& jobID ) const { return NamedCount::get( _listLevel, jobID ); }
+        int32                getLevel( const hashed_string& jobID ) const { return NamedCount::get( _levels, jobID ); }
         const hashed_string& getMainJob() const { return _main; }
         const hashed_string& getSecondaryJob() const { return _sub; }
 
@@ -76,7 +76,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<NamedCount> _listLevel{};
+        vector<NamedCount> _levels{};
         PROPERTY( RuntimeState )
         hashed_string _main{};
         PROPERTY( RuntimeState )

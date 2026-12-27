@@ -49,7 +49,7 @@ namespace sw
         uint8 getCost( int32 x, int32 y ) const
         {
             const optional<size_t> cellIndex = _topology.findOffset( x, y );
-            return cellIndex.has_value() ? _listCost[*cellIndex] : kNavBlockedCost;
+            return cellIndex.has_value() ? _costs[*cellIndex] : kNavBlockedCost;
         }
 
         /** @brief 월드 위치가 속한 셀입니다. 격자 밖이어도 계산하므로 `isInside` 로 확인합니다. */
@@ -72,7 +72,7 @@ namespace sw
         int32         computeIndex( const int2& cell ) const { return _topology.toIndex( cell ); }
 
     private:
-        vector<uint8> _listCost; ///< 행 우선(y × width + x)
+        vector<uint8> _costs; ///< 행 우선(y × width + x)
         float3        _origin;
         float32       _cellSize;
         GridTopology  _topology; ///< 너비, 높이, 셀 번호

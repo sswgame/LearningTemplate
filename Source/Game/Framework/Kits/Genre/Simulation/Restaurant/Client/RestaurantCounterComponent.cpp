@@ -195,11 +195,11 @@ namespace sw
         hud.setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
         hud.setHouse( simulation.getReputation(), simulation.findBestCookLevel() );
         hud.setCustomers( simulation.getCurrentHour(), simulation.getToday()._served, simulation.countOccupiedSeats() );
-        const vector<DishDef>& listDish        = pCatalog->getDishes();
+        const vector<DishDef>& dishes          = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.requirePantry().getItemCount( director.getIngredients()[row].key() ) : 0;
-        const bool             bDishRow        = row < listDish.size();
-        hud.setSelection( bDishRow ? string_view{ listDish[row]._name } : string_view{}, bDishRow ? static_cast<int32>( simulation.getMenuPrice( listDish[row]._id ) ) : 0, ingredientCount );
+        const bool             bDishRow        = row < dishes.size();
+        hud.setSelection( bDishRow ? string_view{ dishes[row]._name } : string_view{}, bDishRow ? static_cast<int32>( simulation.getMenuPrice( dishes[row]._id ) ) : 0, ingredientCount );
     }
 
     void RestaurantCounterComponent::draw( const RestaurantGameModeComponent& director, GameObjectManager& manager )

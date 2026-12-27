@@ -35,17 +35,17 @@ namespace sw
 
     bool RPGSystemsDemoComponent::playChat()
     {
-        vector<hashed_string> listParty;
-        for ( const StoryCharacterDef& character : _storyRules._listCharacter )
+        vector<hashed_string> parties;
+        for ( const StoryCharacterDef& character : _storyRules._characterList )
         {
-            listParty.push_back( character._id );
+            parties.push_back( character._id );
         }
-        return _story.playPartyChat( _storyRules, listParty ).has_value();
+        return _story.playPartyChat( _storyRules, parties ).has_value();
     }
 
     int32 RPGSystemsDemoComponent::getOptionValue( const hashed_string& id ) const
     {
-        const RolledOption* const pOption = VectorUtil::findBy<&RolledOption::_id>( _listOption, id );
+        const RolledOption* const pOption = VectorUtil::findBy<&RolledOption::_id>( _optionList, id );
         return pOption != nullptr ? pOption->_value : 0;
     }
 

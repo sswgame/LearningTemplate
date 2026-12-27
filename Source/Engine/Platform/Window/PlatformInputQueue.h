@@ -19,15 +19,15 @@ namespace sw
     class PlatformInputQueue
     {
     public:
-        void pushInput( const PlatformInputEvent& event ) { _listInput.push_back( event ); }
+        void pushInput( const PlatformInputEvent& event ) { _inputs.push_back( event ); }
 
         void pushText( WindowTextInputKind kind, string_view text )
         {
             PendingText pending;
-            pending._inputPosition = _listInput.size();
+            pending._inputPosition = _inputs.size();
             pending._kind          = kind;
             pending._text.assign( text.data(), text.size() );
-            _listText.push_back( std::move( pending ) );
+            _texts.push_back( std::move( pending ) );
         }
 
         /**
@@ -37,27 +37,27 @@ namespace sw
         template <typename OnInput, typename OnText>
         void flush( OnInput&& onInput, OnText&& onText )
         {
-            vector<PlatformInputEvent> listInput = std::move( _listInput );
-            vector<PendingText>        listText  = std::move( _listText );
-            _listInput.clear();
-            _listText.clear();
+            vector<PlatformInputEvent> inputs = std::move( _inputs );
+            vector<PendingText>        texts  = std::move( _texts );
+            _inputs.clear();
+            _texts.clear();
             size_t textIndex = 0;
-            for ( size_t inputIndex = 0; inputIndex <= listInput.size(); ++inputIndex )
+            for ( size_t inputIndex = 0; inputIndex <= inputs.size(); ++inputIndex )
             {
                 // 이 입력 앞에 온 글을 먼저 넘긴다.
-                for ( ; textIndex < listText.size() && listText[textIndex]._inputPosition <= inputIndex; ++textIndex )
+                for ( ; textIndex < texts.size() && texts[textIndex]._inputPosition <= inputIndex; ++textIndex )
                 {
-                    onText( listText[textIndex]._kind, listText[textIndex]._text );
+                    onText( texts[textIndex]._kind, texts[textIndex]._text );
                 }
-                if ( inputIndex < listInput.size() )
-                    onInput( listInput[inputIndex] );
+                if ( inputIndex < inputs.size() )
+                    onInput( inputs[inputIndex] );
             }
-            listInput.clear();
-            listText.clear();
-            if ( _listInput.empty() )
-                _listInput = std::move( listInput );
-            if ( _listText.empty() )
-                _listText = std::move( listText );
+            inputs.clear();
+            texts.clear();
+            if ( _inputs.empty() )
+                _inputs = std::move( inputs );
+            if ( _texts.empty() )
+                _texts = std::move( texts );
         }
 
     private:
@@ -69,7 +69,7 @@ namespace sw
             string              _text;
         };
 
-        vector<PlatformInputEvent> _listInput;
-        vector<PendingText>        _listText;
+        vector<PlatformInputEvent> _inputs;
+        vector<PendingText>        _texts;
     };
 } // namespace sw

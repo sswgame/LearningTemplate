@@ -21,18 +21,18 @@ SW_TEST_CASE( StrandHairShapeTest, BuildsRootsOnCapWithEqualSegments )
     shape._rootRadius  = 0.2f;
     shape._capAngle    = 1.0f;
 
-    vector<float4> listPoint;
-    shape.buildRestPoints( listPoint );
+    vector<float4> points;
+    shape.buildRestPoints( points );
     const size_t expectedCount = static_cast<size_t>( shape._strandCount ) * shape._pointCount;
-    SW_EXPECT_EQUAL( listPoint.size(), expectedCount );
-    if ( listPoint.size() != expectedCount )
+    SW_EXPECT_EQUAL( points.size(), expectedCount );
+    if ( points.size() != expectedCount )
         return;
 
     const float32 lowestRootHeight = shape._rootRadius * MathUtil::cos( shape._capAngle );
     const float32 segmentLength    = shape._length / static_cast<float32>( shape._pointCount - 1 );
     for ( uint32 strandIndex = 0; strandIndex < shape._strandCount; ++strandIndex )
     {
-        const float4* pStrand = listPoint.data() + static_cast<size_t>( strandIndex ) * shape._pointCount;
+        const float4* pStrand = points.data() + static_cast<size_t>( strandIndex ) * shape._pointCount;
         const float3  root{ pStrand[0]._x, pStrand[0]._y, pStrand[0]._z };
         SW_EXPECT_NEAR( root.getLength(), shape._rootRadius, 1e-4f );
         SW_EXPECT_TRUE( lowestRootHeight - 1e-4f <= root._y );

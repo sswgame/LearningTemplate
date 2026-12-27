@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ShotEffect">
 	<GameObject _schemaVersion="0" _name="ShotEffect" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -16,6 +16,6 @@
 			               _bVisible="false" />
 			<ShooterEffectComponent _localID="16051758424760315970" _componentName="ShooterEffectComponent" _bActive="true" />
 			<PoolableComponent _localID="5210987134600000007" _componentName="PoolableComponent" _bActive="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

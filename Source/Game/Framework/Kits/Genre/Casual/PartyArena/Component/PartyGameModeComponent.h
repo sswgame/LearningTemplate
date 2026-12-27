@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineRules _arenaSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
+        EnumArray<TrampolineEventKind, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Round Sound" )
         hashed_string _roundSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Item Spawned Sound" )
@@ -152,11 +152,11 @@ namespace sw
         PROPERTY( CustomState )
         TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )
-        vector<TrampolineEvent> _listArenaEvent;
+        vector<TrampolineEvent> _arenaEvents;
         PROPERTY( Transient )
-        vector<PartyItemEvent> _listItemEvent;
+        vector<PartyItemEvent> _itemEvents;
         PROPERTY( Transient )
-        vector<PartySeriesEvent> _listSeriesEvent;
+        vector<PartySeriesEvent> _seriesEvents;
         PROPERTY( RuntimeState )
         Countdown _phaseTimer{}; ///< 쉬는 시간
         PROPERTY( RuntimeState )
@@ -168,7 +168,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "PartyArena.PlayerHits", Tooltip = "Rivals the local player knocked back with a dash" )
         int32 _playerHitCount{ 0 };
         PROPERTY( Transient )
-        EnumArray<TrampolineEventKind, int32> _arrPlayerEventCount{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
+        EnumArray<TrampolineEventKind, int32> _playerEventCounts{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
         PROPERTY( Transient )
         uint8                  _bBotsFrozen : 1; ///< 개발 명령 `party.freezebots`
         [[maybe_unused]] uint8 _reserved    : 7;

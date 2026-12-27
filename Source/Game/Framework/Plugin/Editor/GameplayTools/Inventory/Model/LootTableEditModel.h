@@ -29,14 +29,14 @@ namespace sw::editor
     /** @brief 테이블 하나의 줄입니다. 번호는 런타임 카탈로그(`LootCatalog::getAt`)와 같다. */
     struct LootTableRow
     {
-        vector<LootEntryRow> _listEntry;         ///< `<Entry>`(문서 순서) 다음에 `<Always>`(문서 순서)
+        vector<LootEntryRow> _entryList;         ///< `<Entry>`(문서 순서) 다음에 `<Always>`(문서 순서)
         float32              _noneShare{ 0.0f }; ///< 한 번 뽑을 때 아무것도 나오지 않을 몫(0..1)
         int32                _element{ 0 };      ///< `<Table>` 원소 번호
     };
 
     /**
      * @class LootTableEditModel
-     * @brief 파일 머리말 참고. 줄 번호는 그 테이블의 `_listEntry` 번호다.
+     * @brief 파일 머리말 참고. 줄 번호는 그 테이블의 `_entryList` 번호다.
      */
     class LootTableEditModel final : public CatalogDomainEditModel
     {
@@ -45,7 +45,7 @@ namespace sw::editor
 
         /** @brief 런타임 로더가 읽은 테이블입니다. `getTableRows` 가 비었으면(읽지 못한 문서) 보지 않는다. */
         const LootCatalog&          getCatalog() const { return _catalog; }
-        const vector<LootTableRow>& getTableRows() const { return _listTable; }
+        const vector<LootTableRow>& getTableRows() const { return _tables; }
 
         /** @brief 줄의 가중치(`<Entry>`)나 확률(`<Always>`)을 적습니다. 지금 값과 같으면 단계를 남기지 않고 false 입니다. */
         [[nodiscard]] bool setEntryValue( uint32 table, uint32 entry, float32 value );
@@ -57,7 +57,7 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        LootCatalog          _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<LootTableRow> _listTable; ///< 테이블(카탈로그 순서 = 문서 순서)
+        LootCatalog          _catalog; ///< 지금 원문을 런타임 로더로 읽은 사본
+        vector<LootTableRow> _tables;  ///< 테이블(카탈로그 순서 = 문서 순서)
     };
 } // namespace sw::editor

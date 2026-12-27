@@ -24,7 +24,7 @@ namespace sw::editor
     /** @brief 폴더들, 확장자, 훑는 깊이로 파일을 모으는 잡의 입력이고, 그 본문의 주인입니다. */
     struct EditorFileCollectInput
     {
-        vector<DiskPath> _listFolder; ///< 차례로 훑는다(게임이 싣는 팩마다의 폴더 — `EditorPaths::collectGamePackFolders`)
+        vector<DiskPath> _folders; ///< 차례로 훑는다(게임이 싣는 팩마다의 폴더 — `EditorPaths::collectGamePackFolders`)
         string           _extension;
         ScanDepth        _depth{}; ///< 처음 값은 `ScanDepth::TopOnly`
 
@@ -44,7 +44,7 @@ namespace sw::editor
     public:
         EditorFileCollectList()
             : _job{}
-            , _listFile{}
+            , _fileList{}
             , _bStale{ SW_TRUE }
             , _reserved{ 0 }
         {
@@ -52,7 +52,7 @@ namespace sw::editor
 
         /** @brief 다음 `poll` 이 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
         void                    markStale() { _bStale = SW_TRUE; }
-        const vector<DiskPath>& getFiles() const { return _listFile; }
+        const vector<DiskPath>& getFiles() const { return _fileList; }
 
         /**
          * @brief 끝난 훑기 결과를 받고, 낡았으면 @p makeInput() 이 준 입력으로 다시 훑기를 겁니다. 메뉴가 열린 동안 그리기마다 부른다.
@@ -61,10 +61,10 @@ namespace sw::editor
         template <typename TMakeInput>
         bool poll( TMakeInput&& makeInput )
         {
-            vector<DiskPath>    listNewFile;
-            const EditorJobPoll state = _job.take( listNewFile );
+            vector<DiskPath>    newFiles;
+            const EditorJobPoll state = _job.take( newFiles );
             if ( state == EditorJobPoll::Ready )
-                _listFile = std::move( listNewFile );
+                _fileList = std::move( newFiles );
             if ( state == EditorJobPoll::Running )
                 return true;
             if ( _bStale == SW_FALSE )
@@ -77,7 +77,7 @@ namespace sw::editor
 
     private:
         EditorFileCollectJob   _job;
-        vector<DiskPath>       _listFile;
+        vector<DiskPath>       _fileList;
         uint8                  _bStale   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

@@ -29,11 +29,11 @@ namespace sw::editor
          */
         uint64 computeInputDigest( const GameObjectManager& manager, const SceneNavigationSubsystem& navigation )
         {
-            vector<hashed_string> listAgentType; // 마련한 종류는 한두 개다
-            navigation.collectBakedAgentTypes( listAgentType );
+            vector<hashed_string> agentTypes; // 마련한 종류는 한두 개다
+            navigation.collectBakedAgentTypes( agentTypes );
             Hasher digest;
             digest.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &manager ) ) );
-            for ( const hashed_string& agentType : listAgentType )
+            for ( const hashed_string& agentType : agentTypes )
             {
                 const INavMesh* const pNavMesh = navigation.findNavMesh( agentType ); // 방금 모은 종류라 있다
                 digest.add( agentType ).add( static_cast<uint64>( reinterpret_cast<uintptr_t>( pNavMesh ) ) ).add( pNavMesh->getRevision() );

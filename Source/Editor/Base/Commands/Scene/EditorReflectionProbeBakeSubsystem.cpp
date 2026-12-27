@@ -56,7 +56,7 @@ namespace sw::editor
             result._bSucceeded        = made.has_value();
             if ( made.has_value() == false )
                 result._error = toString( made.error() );
-            if ( result._bSucceeded && result._data._listTexel.empty() )
+            if ( result._bSucceeded && result._data._texels.empty() )
             {
                 result._bSucceeded = false;
                 result._error      = "the baker produced no reflection data";
@@ -94,9 +94,9 @@ namespace sw::editor
 
     EditorReflectionProbeBakeSubsystem::~EditorReflectionProbeBakeSubsystem() = default; // 잡의 상태는 shared_ptr 라 도는 워커가 있어도 이 객체보다 오래 산다
 
-    void EditorReflectionProbeBakeSubsystem::collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const
+    void EditorReflectionProbeBakeSubsystem::collectTargets( GameObjectManager& manager, vector<uint64>& outObjectIDs ) const
     {
-        collectTargetsOf<ReflectionProbeComponent>( manager, outListObjectID );
+        collectTargetsOf<ReflectionProbeComponent>( manager, outObjectIDs );
     }
 
     const utf8* EditorReflectionProbeBakeSubsystem::findStartBlocker() const
@@ -171,17 +171,17 @@ namespace sw::editor
         if ( assetPath.empty() )
             return;
         // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeCapture::captureProbes`).
-        vector<ReflectionProbeComponent*> listProbe;
-        listProbe.push_back( pProbe );
-        vector<ReflectionProbeFaceSet> listFaceSet;
-        const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, listProbe, listFaceSet );
-        if ( captured.has_value() == false || listFaceSet.empty() )
+        vector<ReflectionProbeComponent*> probes;
+        probes.push_back( pProbe );
+        vector<ReflectionProbeFaceSet> faceSets;
+        const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, probes, faceSets );
+        if ( captured.has_value() == false || faceSets.empty() )
         {
             reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : toString( captured.error() ) );
             return;
         }
         EditorReflectionProbeFilterInput input;
-        input._pFaceSet  = make_shared<const ReflectionProbeFaceSet>( std::move( listFaceSet[0] ) );
+        input._pFaceSet  = make_shared<const ReflectionProbeFaceSet>( std::move( faceSets[0] ) );
         input._assetPath = assetPath;
         input._objectID  = objectID;
         _pFilterJob->start<&EditorReflectionProbeFilterInput::filter>( "EditorReflectionProbeFilter", std::move( input ) );

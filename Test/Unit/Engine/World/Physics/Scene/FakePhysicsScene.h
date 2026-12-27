@@ -32,7 +32,7 @@ namespace sw
         void                        step( float32 ) override {}
         void                        beginPartialStep( const IPhysicsStepFilter& ) override {}
         void                        endPartialStep() override {}
-        const vector<ContactEvent>& getContactEvents() const override { return _listContactEvent; }
+        const vector<ContactEvent>& getContactEvents() const override { return _contactEvents; }
         void                        setContactStayListener( uint64, bool ) override {}
         void                        setGravity( const Vector& ) override {}
         Vector                      getGravity() const override { return Vector{}; }
@@ -47,7 +47,7 @@ namespace sw
         const PhysicsBodyRecord<TDimension>* findBody( PhysicsBodyHandle ) const override { return nullptr; }
         uint32                           getBodyCount() const override { return 0; }
         void                             setBodyEnabled( PhysicsBodyHandle, bool ) override {}
-        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
+        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _movedBodies; }
         bool                             getBodyTransform( PhysicsBodyHandle, Vector&, Rotation& ) const override { return false; }
         void                             readBodyStates( span<const PhysicsBodyHandle>, span<BodyState> ) const override {}
         void                             setBodyTransform( PhysicsBodyHandle, const Vector&, const Rotation& ) override {}
@@ -102,8 +102,8 @@ namespace sw
         bool                   setCharacterSizeImpl( PhysicsCharacterHandle, float32, float32 ) override { return false; }
 
     private:
-        vector<ContactEvent>      _listContactEvent{};
-        vector<PhysicsBodyHandle> _listMovedBody{};
+        vector<ContactEvent>      _contactEvents{};
+        vector<PhysicsBodyHandle> _movedBodies{};
         CollisionLayers           _layers{};
     };
 

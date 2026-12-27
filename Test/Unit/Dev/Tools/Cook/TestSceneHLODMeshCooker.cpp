@@ -33,8 +33,8 @@ namespace
         static string makeMesh( const utf8* pID, const utf8* pMesh, const utf8* pPosition )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<node id=\"%#\" name=\"M%#\"><GameObject _schemaVersion=\"0\" _name=\"M%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"true\" _bVisible=\"true\" /></_listComponent></GameObject></node>",
+            builder.appendFormat( "<node id=\"%#\" name=\"M%#\"><GameObject _schemaVersion=\"0\" _name=\"M%#\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
+                                  "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"true\" _bVisible=\"true\" /></_components></GameObject></node>",
                                   pID, pID, pID, pPosition, pMesh );
             return string( builder.view() );
         }
@@ -85,13 +85,13 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
 
     MeshAssetData data{};
     SW_REQUIRE_TRUE( SceneHLODMeshCooker::buildMesh( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodmesh.scene.xml", data ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, data._listSection.size() ); // 셀 둘, 머티리얼 하나씩
-    SW_EXPECT_EQUAL( static_cast<size_t>( Util::getMergedIndexCount( "Cube" ) * 3 + Util::getMergedIndexCount( "Sphere" ) ), data._listIndex.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, data._sections.size() ); // 셀 둘, 머티리얼 하나씩
+    SW_EXPECT_EQUAL( static_cast<size_t>( Util::getMergedIndexCount( "Cube" ) * 3 + Util::getMergedIndexCount( "Sphere" ) ), data._indexList.size() );
     vector<uint8> bytes;
     MeshAssetFormat::makeBytes( data, bytes );
     MeshAssetData readBack{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), readBack ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, readBack._listSection.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, readBack._sections.size() );
 
     // 대리가 그릴 메시를 실제로 두고 먼저 받아 쥔다 — 없는 파일의 비동기 로드는 이 테스트가 끝난 뒤 다른 테스트에 경고를 낸다.
     StringBuilder<constant::buffer::kMax256> meshIDBuilder;
@@ -123,7 +123,7 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
         SW_EXPECT_EQUAL( meshID, pInstanced->getMeshID() );
         SW_REQUIRE_EQUAL( size_t{ 1 }, pInstanced->getInstances().size() );
         bool bSectionFound = false;
-        for ( const MeshSection& section : data._listSection )
+        for ( const MeshSection& section : data._sections )
         {
             bSectionFound = bSectionFound || section._name == pInstanced->getSectionName();
         }

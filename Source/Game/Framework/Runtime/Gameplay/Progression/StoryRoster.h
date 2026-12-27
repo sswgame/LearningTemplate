@@ -24,7 +24,7 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        vector<hashed_string> _listChapter{};
+        vector<hashed_string> _chapters{};
     };
 
     /** @brief 파티 대화 하나입니다. 참가자가 모두 파티에 있고 챕터를 모두 마쳤으면 한 번 나옵니다. */
@@ -36,9 +36,9 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        vector<hashed_string> _listMember{};
+        vector<hashed_string> _members{};
         PROPERTY()
-        vector<hashed_string> _listChapter{};
+        vector<hashed_string> _chapters{};
     };
 
     /** @brief `StoryRoster` 의 데이터입니다. */
@@ -48,9 +48,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<StoryCharacterDef> _listCharacter{};
+        vector<StoryCharacterDef> _characterList{};
         PROPERTY()
-        vector<PartyChatDef> _listChat{};
+        vector<PartyChatDef> _chats{};
 
         const StoryCharacterDef* findCharacter( const hashed_string& id ) const;
     };
@@ -66,17 +66,17 @@ namespace sw
         [[nodiscard]] bool switchTo( const StoryRules& rules, const hashed_string& characterID );
         /** @brief 지금 주인공의 다음 챕터를 마치고 그 id 를 돌려줍니다(주인공이 없거나 다 마쳤으면 빈 값). */
         [[nodiscard]] optional<hashed_string> completeChapter( const StoryRules& rules );
-        int32                                 getCompletedCount( const hashed_string& characterID ) const { return NamedCount::get( _listProgress, characterID ); }
+        int32                                 getCompletedCount( const hashed_string& characterID ) const { return NamedCount::get( _progressList, characterID ); }
         bool                                  isChapterDone( const StoryRules& rules, const hashed_string& chapterID ) const;
         /** @brief 지금 파티로 볼 수 있는 아직 안 본 첫 대화를 본 것으로 적고 돌려줍니다. */
-        [[nodiscard]] optional<hashed_string> playPartyChat( const StoryRules& rules, const vector<hashed_string>& listParty );
+        [[nodiscard]] optional<hashed_string> playPartyChat( const StoryRules& rules, const vector<hashed_string>& parties );
         const hashed_string&                  getCurrent() const { return _current; }
 
     private:
         PROPERTY( RuntimeState )
-        vector<NamedCount> _listProgress{}; ///< 주인공 id → 마친 챕터 수
+        vector<NamedCount> _progressList{}; ///< 주인공 id → 마친 챕터 수
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listSeenChat{};
+        vector<hashed_string> _seenChats{};
         PROPERTY( RuntimeState )
         hashed_string _current{};
     };

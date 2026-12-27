@@ -32,8 +32,8 @@ namespace
         const uint32 boneCount = skeleton.getBoneCount();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            clip._listTrackName.push_back( skeleton.getBone( boneIndex )._name );
-            clip._listTrackParent.push_back( skeleton.getBone( boneIndex )._parentIndex );
+            clip._trackNames.push_back( skeleton.getBone( boneIndex )._name );
+            clip._trackParents.push_back( skeleton.getBone( boneIndex )._parentIndex );
         }
         for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
         {
@@ -43,7 +43,7 @@ namespace
             {
                 BoneTransform transform = skeleton.getBone( boneIndex )._referencePose;
                 transform._rotation     = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, angle );
-                clip._listSample.push_back( transform );
+                clip._samples.push_back( transform );
             }
         }
         return clip;

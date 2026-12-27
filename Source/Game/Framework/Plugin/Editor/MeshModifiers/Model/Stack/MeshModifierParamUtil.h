@@ -50,10 +50,10 @@ namespace sw::editor
         /** @brief '\0' 으로 나눈 이름 목록의 이름 수입니다. nullptr 이면 0 입니다. */
         static uint32 getComboItemCount( const utf8* pComboItems );
         /** @brief 행 수입니다(남는 원소는 세지 않습니다). 행 원소 수는 선언의 `getSafeStride` 다. */
-        static size_t getRowCount( const vector<float32>& listNumber, const MeshModifierParamDef& def );
+        static size_t getRowCount( const vector<float32>& numbers, const MeshModifierParamDef& def );
 
         /** @brief 0 으로 채운 행 하나를 끝에 붙입니다. */
-        static void appendRow( vector<float32>& inoutListNumber, const MeshModifierParamDef& def );
+        static void appendRow( vector<float32>& inoutNumbers, const MeshModifierParamDef& def );
 
         // 항목 연산은 곡선 · 참조 · 모디파이어 목록(항목 = 원소 1 개)과 숫자 표(항목 = 행 = 원소 stride 개)가 한 벌이다.
         // 항목 크기만 인자로 받으면 되므로 열거 `switch` 와 범위 · 상한 규칙을 목록 종류마다 따로 두지 않는다.
@@ -153,7 +153,7 @@ namespace sw::editor
          * @brief 매개변수 선언 목록의 구역 이름을 처음 나온 순서로 모읍니다. 구역 없는 매개변수가 있으면 빈 글이 맨 앞입니다.
          * @details 패널은 이 순서로 구역을 그리고, 구역마다 선언 순서대로 매개변수를 그린다.
          */
-        static void makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string_view>& outListGroup );
+        static void makeGroupOrder( const vector<MeshModifierParamDef>& defs, vector<string_view>& outGroups );
         /** @brief 매개변수가 구역 @p group(빈 글은 구역 없음)에 속하면 true 입니다. */
         static bool isInGroup( const MeshModifierParamDef& def, string_view group );
     };

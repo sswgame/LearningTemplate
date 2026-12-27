@@ -50,9 +50,9 @@ namespace sw
         /** @brief 점이 속한 방 번호입니다. 어느 방에도 없으면 `kOutside` 입니다. */
         uint32 findRoom( const float3& point ) const;
         /** @brief 방 수입니다. */
-        uint32 getRoomCount() const { return static_cast<uint32>( _listRoom.size() ); }
+        uint32 getRoomCount() const { return static_cast<uint32>( _rooms.size() ); }
         /** @brief 포털 수입니다. */
-        uint32 getPortalCount() const { return static_cast<uint32>( _listPortal.size() ); }
+        uint32 getPortalCount() const { return static_cast<uint32>( _portals.size() ); }
 
         /** @brief 리스너 → 에미터의 가림(0 = 같은 방이거나 열린 길, 1 = 길이 없음)과, 문을 돌아 오는 길이면 겉보기 위치 · 회절입니다. */
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;
@@ -79,12 +79,12 @@ namespace sw
         float32 computeBestTransmittance( uint32 fromNode, uint32 targetNode ) const;
 
     private:
-        vector<Room>            _listRoom;
-        vector<Portal>          _listPortal;
+        vector<Room>            _rooms;
+        vector<Portal>          _portals;
         float32                 _openPortalOcclusion;
         float32                 _wallLeak;
-        mutable vector<float32> _listTransmittance; ///< 길 찾기 작업 버퍼(노드마다 지금까지의 최대 투과율)
-        mutable vector<uint8>   _listVisited;       ///< 길 찾기 작업 버퍼
-        mutable vector<uint32>  _listViaPortal;     ///< 길 찾기 작업 버퍼(노드마다 가장 좋은 길이 마지막으로 지난 포털, 없으면 `constant::invalid_index::kUint32`)
+        mutable vector<float32> _transmittances; ///< 길 찾기 작업 버퍼(노드마다 지금까지의 최대 투과율)
+        mutable vector<uint8>   _visitedList;    ///< 길 찾기 작업 버퍼
+        mutable vector<uint32>  _viaPortals;     ///< 길 찾기 작업 버퍼(노드마다 가장 좋은 길이 마지막으로 지난 포털, 없으면 `constant::invalid_index::kUint32`)
     };
 } // namespace sw

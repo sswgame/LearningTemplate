@@ -35,8 +35,8 @@ SW_TEST_CASE( ArenaProjectileQueryTest, PierceMemoryFollowsUnitIDNotSnapshotInde
     bullet._team = ArenaUnitSnapshot::kPlayerTeam;
     bullet.rememberHit( ProjectileTargetID{ 2 } ); // 지난 프레임에 B(번호 2)를 꿰뚫었다. 그때 스냅샷은 A(1) B(2) C(3)
 
-    const vector<ArenaUnitSnapshot> listView{ makeGrunt( 2, 2.0f ), makeGrunt( 3, 4.0f ) }; // A 가 정리되어 B C 만 남았다
-    const ArenaProjectileQuery  query( listView, 0.5f, 100.0f );
+    const vector<ArenaUnitSnapshot> views{ makeGrunt( 2, 2.0f ), makeGrunt( 3, 4.0f ) }; // A 가 정리되어 B C 만 남았다
+    const ArenaProjectileQuery  query( views, 0.5f, 100.0f );
     ProjectileHit               hit;
     SW_REQUIRE_TRUE( query.sweep( bullet, float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, hit ) );
     SW_EXPECT_TRUE( hit._kind == ProjectileHitKind::Target );

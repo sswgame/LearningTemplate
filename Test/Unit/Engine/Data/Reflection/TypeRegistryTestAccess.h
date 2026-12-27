@@ -25,7 +25,7 @@ namespace sw
         static constexpr const utf8* kRelinkAffectedLocked = "relinkAffectedLocked";
         static constexpr const utf8* kRebuildAffected      = "rebuildAffected";
         static constexpr const utf8* kMutexField           = "_mutex";
-        static constexpr const utf8* kMapClassTypeField    = "_mapFqnToClassType";
+        static constexpr const utf8* kMapClassTypeField    = "_fqnToClassType";
 
         static void registerTypeAlias( TypeRegistry& registry, const utf8* pAliasName, const utf8* pCanonicalName )
         {
@@ -42,18 +42,18 @@ namespace sw
         static void populateLookupCaches( const TypeRegistry& registry )
         {
             TypeRegistry&     mutableRegistry = const_cast<TypeRegistry&>( registry ); // 칸 · 개발 메서드 도우미는 비const 객체를 받는다(레지스트리의 잠금이 mutable 이다)
-            vector<TypeInfo*> listType;
+            vector<TypeInfo*> types;
             {
                 UniqueLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
                 for ( const auto& [fqn, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
                 {
                     (void)fqn;
                     if ( pInfo->isAlive() )
-                        listType.push_back( pInfo.get() );
+                        types.push_back( pInfo.get() );
                 }
-                test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRelinkAffectedLocked, listType );
+                test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRelinkAffectedLocked, types );
             }
-            test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRebuildAffected, listType );
+            test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRebuildAffected, types );
         }
     };
 } // namespace sw

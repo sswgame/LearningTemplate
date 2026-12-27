@@ -69,7 +69,7 @@ namespace sw
         _lastTicket          = _lastTicket >= MathUtil::kMaxUInt32 - 1 ? 1u : _lastTicket + 1; // 0 은 "표 없음", 끝 값은 링의 빈 키(`KeyedRingBuffer::kEmpty`)다
         const uint32  ticket = _lastTicket;
         TicketResult& slot   = _ringResult.claim( ticket );
-        if ( _listPending.size() >= kMaxPendingCount )
+        if ( _pendingList.size() >= kMaxPendingCount )
         {
             SW_LOG_ERROR_ID( "Screenshot.QueueFull", "Screenshot '%#' was not requested - %# requests are already waiting", request._name, kMaxPendingCount );
             slot = TicketResult{ true, false, {} };
@@ -78,17 +78,17 @@ namespace sw
         slot = TicketResult{}; // 받았지만 아직 처리하지 않았다 — 칸을 비워 옛 표의 결과로 읽히지 않게
         (void)_requestedSerial.fetch_add( 1, std::memory_order_acq_rel );
         request._ticket = ticket;
-        _listPending.push_back( std::move( request ) );
+        _pendingList.push_back( std::move( request ) );
         return ticket;
     }
 
     bool ScreenshotRequestQueueSubsystem::take( ScreenshotRequest& outRequest )
     {
         const ScopedLock<mutex> lock{ _mutex };
-        if ( _listPending.empty() )
+        if ( _pendingList.empty() )
             return false;
-        outRequest = std::move( _listPending.front() );
-        _listPending.pop_front();
+        outRequest = std::move( _pendingList.front() );
+        _pendingList.pop_front();
         return true;
     }
 

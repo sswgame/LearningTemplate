@@ -61,10 +61,10 @@ namespace sw
     {
         Component::onBeginPlay();
         const ConditionNameResolver names = GameFlags::makeNameResolver();
-        _listRule.clear();
-        for ( const PartyMemberDef& def : _listDefinition )
+        _ruleList.clear();
+        for ( const PartyMemberDef& def : _definitions )
         {
-            CompiledRule& rule     = _listRule.emplace_back();
+            CompiledRule& rule     = _ruleList.emplace_back();
             const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
             const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
             const bool    bCoop    = ConditionExpr::compile( def._coopWhen, def._id.view(), rule._coopCondition, names );
@@ -81,7 +81,7 @@ namespace sw
     const PartyComponent::CompiledRule* PartyComponent::findRule( const hashed_string& id ) const
     {
         const PartyMemberDef* const pDef = findDefinition( id );
-        return pDef != nullptr ? VectorUtil::findAt( _listRule, static_cast<int32>( pDef - _listDefinition.data() ) ) : nullptr;
+        return pDef != nullptr ? VectorUtil::findAt( _ruleList, static_cast<int32>( pDef - _definitions.data() ) ) : nullptr;
     }
 
     void PartyComponent::onTick( TickContext& context )
@@ -105,7 +105,7 @@ namespace sw
                 } );
             }
         }
-        const PartyMember* pLeaving = VectorUtil::findIf( _listMember, [this]( const PartyMember& member )
+        const PartyMember* pLeaving = VectorUtil::findIf( _members, [this]( const PartyMember& member )
         { return isLeaving( member ); } );
         if ( pLeaving != nullptr )
         {
@@ -148,7 +148,7 @@ namespace sw
         PartyMember member;
         member._id      = id;
         member._bActive = countActiveKind( pDef->_kind ) < ( pDef->_kind == PartyMemberKind::Pet ? _maxActivePet : _maxActive );
-        _listMember.push_back( member );
+        _members.push_back( member );
         SW_LOG_INFO_ID( "Party.Joined", "'%#' joined the party (%#)", id.c_str(), member._bActive ? "active" : "reserve" );
         return member._bActive ? PartyResult::Joined : PartyResult::Reserved;
     }
@@ -161,7 +161,7 @@ namespace sw
 
     bool PartyComponent::recruitNext()
     {
-        for ( const PartyMemberDef& def : _listDefinition )
+        for ( const PartyMemberDef& def : _definitions )
         {
             if ( findMember( def._id ) == nullptr && recruitByName( def._id ) )
                 return true;
@@ -174,7 +174,7 @@ namespace sw
         const PartyMember* pMember = findMember( id );
         if ( pMember == nullptr )
             return false;
-        _listMember.erase( _listMember.begin() + ( pMember - _listMember.data() ) );
+        _members.erase( _members.begin() + ( pMember - _members.data() ) );
         SW_LOG_INFO_ID( "Party.Left", "'%#' left the party", id.c_str() );
         return true;
     }
@@ -195,7 +195,7 @@ namespace sw
         if ( bFull )
         {
             // 펫 소환 칸이 차면 먼저 나온 펫을 돌려보내고 바꿔 세운다
-            for ( PartyMember& other : _listMember )
+            for ( PartyMember& other : _members )
             {
                 if ( countActiveKind( PartyMemberKind::Pet ) < limit )
                     break;
@@ -211,10 +211,10 @@ namespace sw
 
     void PartyComponent::cycleOrder()
     {
-        if ( _listMember.empty() )
+        if ( _members.empty() )
             return;
-        const PartyOrder order = computeNextPartyOrder( _listMember.front()._order );
-        for ( PartyMember& member : _listMember )
+        const PartyOrder order = computeNextPartyOrder( _members.front()._order );
+        for ( PartyMember& member : _members )
         {
             member._order        = order;
             member._bPosted      = false;
@@ -224,7 +224,7 @@ namespace sw
 
     void PartyComponent::orderAttack( const GameObjectHandle& target )
     {
-        for ( PartyMember& member : _listMember )
+        for ( PartyMember& member : _members )
         {
             member._order        = PartyOrder::Attack;
             member._bPosted      = false;
@@ -234,7 +234,7 @@ namespace sw
 
     void PartyComponent::orderFollow()
     {
-        for ( PartyMember& member : _listMember )
+        for ( PartyMember& member : _members )
         {
             member._order        = PartyOrder::Follow;
             member._bPosted      = false;
@@ -255,7 +255,7 @@ namespace sw
 
     void PartyComponent::sendTo( const float3& point, const hashed_string& id )
     {
-        for ( PartyMember& member : _listMember )
+        for ( PartyMember& member : _members )
         {
             if ( id.empty() == false && member._id != id )
                 continue;
@@ -295,7 +295,7 @@ namespace sw
                 if ( bMemberTargeted )
                     return cycleMemberOrder( command._memberID );
                 cycleOrder();
-                return _listMember.empty() == false;
+                return _members.empty() == false;
             }
             case PartyCommandKind::SendTo:
             {
@@ -321,31 +321,31 @@ namespace sw
     {
         if ( hasAuthority() )
             return execute( command );
-        if ( _listOutgoing.size() >= kMaxOutgoingCommand )
+        if ( _outgoingList.size() >= kMaxOutgoingCommand )
             return false;
-        _listOutgoing.push_back( command );
+        _outgoingList.push_back( command );
         return true;
     }
 
-    void PartyComponent::takeOutgoingCommands( vector<PartyCommand>& outListCommand )
+    void PartyComponent::takeOutgoingCommands( vector<PartyCommand>& outCommands )
     {
-        outListCommand.insert( outListCommand.end(), _listOutgoing.begin(), _listOutgoing.end() );
-        _listOutgoing.clear();
+        outCommands.insert( outCommands.end(), _outgoingList.begin(), _outgoingList.end() );
+        _outgoingList.clear();
     }
 
-    void PartyComponent::applyReplicatedMembers( const vector<PartyMember>& listMember )
+    void PartyComponent::applyReplicatedMembers( const vector<PartyMember>& members )
     {
-        _listMember.clear();
-        for ( const PartyMember& member : listMember )
+        _members.clear();
+        for ( const PartyMember& member : members )
         {
             if ( findDefinition( member._id ) != nullptr )
-                _listMember.push_back( member );
+                _members.push_back( member );
         }
     }
 
     const PartyMemberDef* PartyComponent::findDefinitionByName( string_view name ) const
     {
-        return VectorUtil::findIf( _listDefinition, [name]( const PartyMemberDef& def )
+        return VectorUtil::findIf( _definitions, [name]( const PartyMemberDef& def )
         { return def._id.view() == name; } );
     }
 
@@ -382,11 +382,11 @@ namespace sw
     int32 PartyComponent::evaluateLeave()
     {
         int32 leftCount = 0;
-        for ( size_t index = _listMember.size(); index > 0; --index )
+        for ( size_t index = _members.size(); index > 0; --index )
         {
-            if ( isLeaving( _listMember[index - 1] ) == false )
+            if ( isLeaving( _members[index - 1] ) == false )
                 continue;
-            const hashed_string id = _listMember[index - 1]._id;
+            const hashed_string id = _members[index - 1]._id;
             leftCount += dismiss( id ) ? 1 : 0;
         }
         return leftCount;
@@ -398,7 +398,7 @@ namespace sw
         if ( pReputation == nullptr || pReputation->isOpen() == false )
             return;
         static const hashed_string s_together{ BondRules::kTogetherActivity };
-        for ( const PartyMember& member : _listMember )
+        for ( const PartyMember& member : _members )
         {
             if ( member._bActive )
                 (void)pReputation->requireReputation().perform( member._id, s_together, day ); // 활동을 정하지 않은 일원은 쌓이는 것이 없다
@@ -425,12 +425,12 @@ namespace sw
 
     const PartyMemberDef* PartyComponent::findDefinition( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&PartyMemberDef::_id>( _listDefinition, id );
+        return VectorUtil::findBy<&PartyMemberDef::_id>( _definitions, id );
     }
 
     const PartyMember* PartyComponent::findMember( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&PartyMember::_id>( _listMember, id );
+        return VectorUtil::findBy<&PartyMember::_id>( _members, id );
     }
 
     PartyMember* PartyComponent::findMutableMember( const hashed_string& id )
@@ -441,7 +441,7 @@ namespace sw
     int32 PartyComponent::countActiveKind( PartyMemberKind kind ) const
     {
         int32 count = 0;
-        for ( const PartyMember& member : _listMember )
+        for ( const PartyMember& member : _members )
         {
             const PartyMemberDef* pDef = findDefinition( member._id );
             count += member._bActive && pDef != nullptr && pDef->_kind == kind ? 1 : 0;
@@ -452,7 +452,7 @@ namespace sw
     int32 PartyComponent::getActiveCount() const
     {
         int32 count = 0;
-        for ( const PartyMember& member : _listMember )
+        for ( const PartyMember& member : _members )
         {
             count += member._bActive ? 1 : 0;
         }
@@ -471,7 +471,7 @@ namespace sw
     {
         io.reflected( *this );
         const GameObjectManager* const pManager = findManager();
-        for ( PartyMember& member : _listMember )
+        for ( PartyMember& member : _members )
         {
             uint64 targetID = member._attackTarget.objectID();
             io.objectID( targetID );

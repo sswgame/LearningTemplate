@@ -43,15 +43,15 @@ namespace
         GameObject _movementOwner;
         ShooterBodyMovementComponent _movement{ _movementOwner };
         ShooterMoveState             _state{};
-        vector<ShooterArenaBox>      _listBox{};
+        vector<ShooterArenaBox>      _boxes{};
 
-        void step( const vector<ShooterFloorStep>& listFloor, const float3& move = float3{}, bool bJump = false )
+        void step( const vector<ShooterFloorStep>& floors, const float3& move = float3{}, bool bJump = false )
         {
             ShooterMoveInput input;
             input._move  = move;
             input._bJump = bJump ? SW_TRUE : SW_FALSE;
             bool bLanded = false;
-            _state       = _movement.simulate( _listBox, listFloor, _state, input, kFloorTestStep, bLanded );
+            _state       = _movement.simulate( _boxes, floors, _state, input, kFloorTestStep, bLanded );
         }
     };
 } // namespace
@@ -104,14 +104,14 @@ SW_TEST_CASE( ShooterFloorStepTest, SpeedScaleSlowsTheWalk )
 SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
 {
     const float3                   halfSize{ 1.0f, 0.25f, 1.0f };
-    const vector<ShooterFloorStep> listFloor{ makeFloorStep( float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 2.0f }, halfSize ), makeFloorStep( float3{ 0.0f, 0.0f, 4.0f }, float3{ 0.0f, 0.0f, 4.0f }, halfSize ) };
+    const vector<ShooterFloorStep> floors{ makeFloorStep( float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 2.0f }, halfSize ), makeFloorStep( float3{ 0.0f, 0.0f, 4.0f }, float3{ 0.0f, 0.0f, 4.0f }, halfSize ) };
     FloorWalker                    walker;
     uint8                          highestNumber = 0;
     bool                           bFirst        = false;
     for ( int32 step = 0; step < 20; ++step )
     {
-        walker.step( listFloor, float3{ 0.0f, 0.0f, 1.0f } ); // 초당 5.5 m — 걸음마다 0.18 m
-        const uint8 number = ShooterFloorStep::findNumber( listFloor, walker._state._position );
+        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } ); // 초당 5.5 m — 걸음마다 0.18 m
+        const uint8 number = ShooterFloorStep::findNumber( floors, walker._state._position );
         bFirst             = bFirst || number == 1;
         highestNumber      = MathUtil::max( highestNumber, number );
     }
@@ -121,22 +121,22 @@ SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
 
     for ( int32 step = 0; step < 30; ++step )
     {
-        walker.step( listFloor, float3{ 0.0f, 0.0f, 1.0f } );
+        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } );
     }
     SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f ); // 끝에서 내려섰다
     SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
 
     walker._state                 = ShooterMoveState{};
     walker._state._position       = float3{ 0.0f, 1.25f, 2.0f };
-    vector<ShooterFloorStep> listTall = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
-    walker.step( listTall );
+    vector<ShooterFloorStep> tallList = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
+    walker.step( tallList );
     SW_EXPECT_NEAR( 1.25f, walker._state._position._y, 1.0e-4f );
-    listTall.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
-    walker.step( listTall );
+    tallList.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
+    walker.step( tallList );
     SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
     for ( int32 step = 0; step < 30; ++step )
     {
-        walker.step( listTall );
+        walker.step( tallList );
     }
     SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
 
@@ -191,7 +191,7 @@ namespace
             , _projectiles{}
             , _scope{}
             , _gameScope{}
-            , _arrSide{}
+            , _sides{}
             , _enemiesOff{ 1 }
             , _halfSize{ halfSize }
         {
@@ -210,7 +210,7 @@ namespace
             conditions._jitter   = Duration::fromSeconds( 0.01 );
             conditions._lossRate = 0.03f;
             _cluster.setConditions( conditions );
-            for ( Side& side : _arrSide )
+            for ( Side& side : _sides )
             {
                 build( side );
             }
@@ -219,7 +219,7 @@ namespace
 
         ~ShooterNetRig()
         {
-            for ( Side& side : _arrSide )
+            for ( Side& side : _sides )
             {
                 side._manager.endPlay();
                 side._manager.getSubsystem<SceneNetContextSubsystem>().unlink();
@@ -232,7 +232,7 @@ namespace
         /** @brief 월드 @p sideIndex(0 은 서버)의 플레이를 시작합니다. 클라이언트는 이때 서버의 월드에 들어온다. */
         void start( int32 sideIndex )
         {
-            Side&        side = _arrSide[sideIndex];
+            Side&        side = _sides[sideIndex];
             SceneNetContext link;
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
@@ -247,8 +247,8 @@ namespace
             side._bStarted = SW_TRUE;
         }
 
-        Side& getServer() { return _arrSide[0]; }
-        Side& getClient( int32 clientIndex ) { return _arrSide[clientIndex + 1]; }
+        Side& getServer() { return _sides[0]; }
+        Side& getClient( int32 clientIndex ) { return _sides[clientIndex + 1]; }
 
         void run( float32 seconds )
         {
@@ -264,7 +264,7 @@ namespace
             _cluster.step( static_cast<float64>( kFrame ) );
             for ( int32 sideIndex = 0; sideIndex <= kClientCount; ++sideIndex )
             {
-                Side& side = _arrSide[sideIndex];
+                Side& side = _sides[sideIndex];
                 (void)side._router.poll( _cluster.getEndpoint( sideIndex ) );
                 if ( side._bStarted == SW_FALSE )
                     continue;
@@ -277,9 +277,9 @@ namespace
         /** @brief 서버에서 자리 @p seatIndex 의 몸의 발입니다. */
         float3 getServerFeet( size_t seatIndex )
         {
-            vector<GameObjectHandle> listObject;
-            getServer()._pNetPawn->collectPlayerObjects( listObject );
-            GameObject* pObject = seatIndex < listObject.size() ? getServer()._manager.resolveGameObject( listObject[seatIndex] ) : nullptr;
+            vector<GameObjectHandle> objects;
+            getServer()._pNetPawn->collectPlayerObjects( objects );
+            GameObject* pObject = seatIndex < objects.size() ? getServer()._manager.resolveGameObject( objects[seatIndex] ) : nullptr;
             return pObject != nullptr ? pObject->getComponent<ShooterBodyMovementComponent>()->getFeetPosition()._value : float3{};
         }
 
@@ -299,11 +299,11 @@ namespace
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _jumpButton=\"Jump\"/>" ).isRead() );
             (void)side._pPlayer->addComponent<FirstPersonCameraComponent>();
             ShooterPlayerComponent* pShooter   = side._pPlayer->addComponent<ShooterPlayerComponent>();
-            constexpr const utf8*   kPlayerXML = "<ShooterPlayerComponent _spawnPosition=\"0,0.25,0\" _hitboxLayer=\"Default\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\"><_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>";
+            constexpr const utf8*   kPlayerXML = "<ShooterPlayerComponent _spawnPosition=\"0,0.25,0\" _hitboxLayer=\"Default\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\"><_weaponIDs><item>rifle</item><item>rifle</item><item>rifle</item></_weaponIDs></ShooterPlayerComponent>";
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), kPlayerXML ).isRead() );
             pShooter->linkGameMode( pGameMode->getHandle() );
             side._pNetPawn = side._pPlayer->addComponent<ShooterNetPawnComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>0,0.25,1.5</item></_listGuestSpawn></ShooterNetPawnComponent>" ).isRead() );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_guestSpawns><item>0,0.25,1.5</item></_guestSpawns></ShooterNetPawnComponent>" ).isRead() );
         }
 
     private:
@@ -313,7 +313,7 @@ namespace
         ProjectileCatalog                 _projectiles;
         SubsystemCollection               _scope;
         unique_ptr<game::ScopedGameScope> _gameScope;
-        Side                              _arrSide[kClientCount + 1];
+        Side                              _sides[kClientCount + 1];
         GlobalValue<int32>                _enemiesOff;
         float3                            _halfSize;
     };
@@ -344,20 +344,20 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     for ( int32 frame = 0; frame < 240; ++frame )
     {
         rig.runFrame();
-        float3 arrGap[ShooterNetRig::kClientCount]{}; // 손님 − 씬의 몸
+        float3 gaps[ShooterNetRig::kClientCount]{}; // 손님 − 씬의 몸
         for ( int32 clientIndex = 0; clientIndex < ShooterNetRig::kClientCount; ++clientIndex )
         {
             ShooterNetRig::Side&             client = rig.getClient( clientIndex );
             const AbsolutePosition           own    = client._pMovement->getFeetPosition();
             const optional<AbsolutePosition> other  = client._pNetPawn->findNearestRemotePawn( own );
             SW_REQUIRE_TRUE( other.has_value() );
-            arrGap[clientIndex] = clientIndex == 0 ? other->_value - own._value : own._value - other->_value;
+            gaps[clientIndex] = clientIndex == 0 ? other->_value - own._value : own._value - other->_value;
             SW_EXPECT_NEAR( 0.25f, own._value._y, 0.02f );
         }
         if ( frame == 0 )
-            firstGap = arrGap[0];
-        worstGap  = MathUtil::max( worstGap, ( arrGap[0] - arrGap[1] ).getLength() );
-        worstSlip = MathUtil::max( worstSlip, ( arrGap[0] - firstGap ).getLength() );
+            firstGap = gaps[0];
+        worstGap  = MathUtil::max( worstGap, ( gaps[0] - gaps[1] ).getLength() );
+        worstSlip = MathUtil::max( worstSlip, ( gaps[0] - firstGap ).getLength() );
         lowestX   = MathUtil::min( lowestX, rig.getClient( 0 )._pMovement->getFeetPosition()._value._x );
         highestX  = MathUtil::max( highestX, rig.getClient( 0 )._pMovement->getFeetPosition()._value._x );
     }
@@ -370,11 +370,11 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     for ( int32 clientIndex = 0; clientIndex < ShooterNetRig::kClientCount; ++clientIndex )
     {
         ShooterNetRig::Side& client = rig.getClient( clientIndex );
-        ShooterAvatarPose    arrPose[2]{};
-        const bool           bSceneBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID, arrPose[0] );
-        const bool           bGuestBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID + 1u, arrPose[1] );
+        ShooterAvatarPose    poses[2]{};
+        const bool           bSceneBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID, poses[0] );
+        const bool           bGuestBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID + 1u, poses[1] );
         SW_REQUIRE_TRUE( bSceneBody != bGuestBody );
-        const ShooterAvatarPose&         pose  = bSceneBody ? arrPose[0] : arrPose[1];
+        const ShooterAvatarPose&         pose  = bSceneBody ? poses[0] : poses[1];
         const optional<AbsolutePosition> other = client._pNetPawn->findNearestRemotePawn( client._pMovement->getFeetPosition() );
         SW_REQUIRE_TRUE( other.has_value() );
         SW_EXPECT_TRUE( ( pose._feet._value - other->_value ).getLength() < 1.0e-3f );
@@ -404,7 +404,7 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, CrossingAndJumpingStayPredicted, ._time
         {
             client._intent.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
             rig.runFrame();
-            client._intent._listTrigger.clear();
+            client._intent._triggers.clear();
         }
         rig.run( seconds );
     };

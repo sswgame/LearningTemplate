@@ -24,7 +24,7 @@ SW_TEST_CASE( FrameViewTargetResetTest, ResetStateKeepsPoolAndAddress )
     view._stillFrameCount   = 30;
     view._rect              = RenderViewRect{ 4, 4 };
     view._previousRectScale = float2{ 0.5f, 0.5f };
-    view._listPassDisabled.push_back( SW_TRUE );
+    view._passDisabledList.push_back( SW_TRUE );
     const FrameViewTarget* const pBefore = &view;
 
     view.resetState();
@@ -37,7 +37,7 @@ SW_TEST_CASE( FrameViewTargetResetTest, ResetStateKeepsPoolAndAddress )
     SW_EXPECT_TRUE( view._stillFrameCount == 0 );
     SW_EXPECT_TRUE( view._rect._width == 0 && view._rect._height == 0 );
     SW_EXPECT_TRUE( view._previousRectScale._x == 1.0f && view._previousRectScale._y == 1.0f );
-    SW_EXPECT_TRUE( view._listPassDisabled.empty() );
+    SW_EXPECT_TRUE( view._passDisabledList.empty() );
 }
 
 SW_TEST_FILE_END()

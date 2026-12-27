@@ -22,25 +22,25 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesNestedValues )
 {
     AssetRefSampleHolder holder;
     SW_REQUIRE_TRUE( holder._inner._reference.assign( "game/a/inner.reftarget.xml" ) );
-    holder._listInner.resize( 1 );
-    SW_REQUIRE_TRUE( holder._listInner[0]._reference.assign( "game/a/listed.reftarget.xml" ) );
-    holder._listInner[0]._listReference.resize( 1 );
-    SW_REQUIRE_TRUE( holder._listInner[0]._listReference[0].assign( "game/a/deep.reftarget.xml" ) );
+    holder._innerList.resize( 1 );
+    SW_REQUIRE_TRUE( holder._innerList[0]._reference.assign( "game/a/listed.reftarget.xml" ) );
+    holder._innerList[0]._references.resize( 1 );
+    SW_REQUIRE_TRUE( holder._innerList[0]._references[0].assign( "game/a/deep.reftarget.xml" ) );
 
-    vector<string> listPath;
-    vector<string> listTop;
-    ComponentAssetPathUtil::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&listPath, &listTop]( const AssetPathValue& value )
+    vector<string> paths;
+    vector<string> topList;
+    ComponentAssetPathUtil::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&paths, &topList]( const AssetPathValue& value )
     {
         if ( value.getPath().empty() )
             return;
-        listPath.emplace_back( value.getPath() );
-        listTop.emplace_back( value._pTopProperty->_name.c_str() );
+        paths.emplace_back( value.getPath() );
+        topList.emplace_back( value._pTopProperty->_name.c_str() );
         if ( value.getPath() == "game/a/deep.reftarget.xml" )
             SW_EXPECT_TRUE( value.assign( "game/b/deep.reftarget.xml" ) );
     } ) );
-    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/inner.reftarget.xml", "game/a/listed.reftarget.xml", "game/a/deep.reftarget.xml" } ) );
-    SW_EXPECT_TRUE( ( listTop == vector<string>{ "_inner", "_listInner", "_listInner" } ) );
-    SW_EXPECT_TRUE( holder._listInner[0]._listReference[0] == "game/b/deep.reftarget.xml" );
+    SW_EXPECT_TRUE( ( paths == vector<string>{ "game/a/inner.reftarget.xml", "game/a/listed.reftarget.xml", "game/a/deep.reftarget.xml" } ) );
+    SW_EXPECT_TRUE( ( topList == vector<string>{ "_inner", "_innerList", "_innerList" } ) );
+    SW_EXPECT_TRUE( holder._innerList[0]._references[0] == "game/b/deep.reftarget.xml" );
 }
 
 /**
@@ -49,21 +49,21 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesNestedValues )
 SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesDataPaths )
 {
     AssetRefSampleHolder holder;
-    const string         xml = "<AssetRefSampleHolder _dataPath=\"game/a/data.xml\"><_listDataPath><item>game/a/one.xml</item><item>game/a/two.xml</item></_listDataPath></AssetRefSampleHolder>";
+    const string         xml = "<AssetRefSampleHolder _dataPath=\"game/a/data.xml\"><_dataPaths><item>game/a/one.xml</item><item>game/a/two.xml</item></_dataPaths></AssetRefSampleHolder>";
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &holder, *AssetRefSampleHolder::StaticType(), xml ).isRead() );
 
-    vector<string> listPath;
-    ComponentAssetPathUtil::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&listPath]( const AssetPathValue& value )
+    vector<string> paths;
+    ComponentAssetPathUtil::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&paths]( const AssetPathValue& value )
     {
         if ( value.getPath().empty() )
             return;
-        listPath.emplace_back( value.getPath() );
+        paths.emplace_back( value.getPath() );
         if ( value.getPath() == "game/a/two.xml" )
             SW_EXPECT_TRUE( value.assign( "game/b/two.xml" ) );
     } ) );
-    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/data.xml", "game/a/one.xml", "game/a/two.xml" } ) );
-    SW_REQUIRE_TRUE( holder._listDataPath.size() == 2 );
-    SW_EXPECT_TRUE( holder._listDataPath[1] == "game/b/two.xml" );
+    SW_EXPECT_TRUE( ( paths == vector<string>{ "game/a/data.xml", "game/a/one.xml", "game/a/two.xml" } ) );
+    SW_REQUIRE_TRUE( holder._dataPaths.size() == 2 );
+    SW_EXPECT_TRUE( holder._dataPaths[1] == "game/b/two.xml" );
 }
 
 SW_TEST_FILE_END()

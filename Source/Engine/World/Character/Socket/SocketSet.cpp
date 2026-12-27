@@ -46,7 +46,7 @@ namespace sw
                 if ( ( mask & SocketFieldBit::kPreview ) != 0 )
                     inoutLower._previewMesh = upper._previewMesh;
                 if ( ( mask & SocketFieldBit::kFallback ) != 0 )
-                    inoutLower._listFallback = upper._listFallback;
+                    inoutLower._fallbacks = upper._fallbacks;
                 if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
                     inoutLower._anchor = upper._anchor;
                 inoutLower._fieldMask = static_cast<uint16>( inoutLower._fieldMask | mask );
@@ -77,14 +77,14 @@ namespace sw
     void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         const SocketKindsRootParams params = reader.readProperties<SocketKindsRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
-        for ( const SocketKindParams& kind : params._listKind )
+        for ( const SocketKindParams& kind : params._kinds )
         {
             if ( kind._name.empty() )
                 continue;
             if ( hasKind( kind._name ) )
                 reader.addError( "Character.SocketKindRepeated", "<Kind> repeats kind '%#'", kind._name.c_str() );
             else
-                _listKind.push_back( kind._name );
+                _kinds.push_back( kind._name );
         }
     }
 
@@ -92,12 +92,12 @@ namespace sw
     {
         if ( name.empty() || hasKind( name ) )
             return;
-        _listKind.push_back( name );
+        _kinds.push_back( name );
     }
 
     bool SocketKindTable::hasKind( const hashed_string& name ) const
     {
-        return VectorUtil::contains( _listKind, name );
+        return VectorUtil::contains( _kinds, name );
     }
 
     float4x4 SocketDef::makeLocalTransform() const
@@ -120,7 +120,7 @@ namespace sw
         _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
         readRoot( root, kinds, reader );
         if ( pBones != nullptr )
-            (void)validateBones( pBones->_listName, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+            (void)validateBones( pBones->_nameList, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
     bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
@@ -179,7 +179,7 @@ namespace sw
     {
         // 칸 · 필수 · 모르는 이름은 스키마가 본다. 여기서는 겹친 이름과 종류만 본다.
         const SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
-        for ( const VirtualBoneDef& virtualBone : params._listVirtualBone )
+        for ( const VirtualBoneDef& virtualBone : params._virtualBones )
         {
             const bool bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
             if ( bIncompleteVirtualBone )
@@ -187,9 +187,9 @@ namespace sw
             if ( findVirtualBone( virtualBone._name ) != nullptr )
                 reader.addError( "Character.VirtualBoneRepeated", "<VirtualBone> repeats virtual bone '%#'", virtualBone._name.c_str() );
             else
-                _listVirtualBone.push_back( virtualBone );
+                _virtualBones.push_back( virtualBone );
         }
-        for ( const SocketParams& socket : params._listSocket )
+        for ( const SocketParams& socket : params._sockets )
         {
             addSocket( socket, kinds, reader );
         }
@@ -230,18 +230,18 @@ namespace sw
             socket._scale = *params._scale;
         if ( markWritten( params._preview.has_value(), SocketFieldBit::kPreview ) )
             socket._previewMesh = string( StringUtil::trim( *params._preview ) );
-        if ( markWritten( params._listFallback.empty() == false, SocketFieldBit::kFallback ) )
-            socket._listFallback = params._listFallback;
+        if ( markWritten( params._fallbacks.empty() == false, SocketFieldBit::kFallback ) )
+            socket._fallbacks = params._fallbacks;
         if ( markWritten( params._anchor.has_value(), SocketFieldBit::kAnchor ) )
             socket._anchor = *params._anchor;
-        _listSocket.push_back( std::move( socket ) );
+        _sockets.push_back( std::move( socket ) );
     }
 
     string SocketSet::saveToString() const
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "SocketSet" );
-        for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
+        for ( const VirtualBoneDef& virtualBone : _virtualBones )
         {
             XMLNode node = root.appendChild( "VirtualBone" );
             XMLFields::writeFieldText( node, virtualBone, virtualBone._name, virtualBone._name.view() );
@@ -250,7 +250,7 @@ namespace sw
             XMLFields::writeFieldText( node, virtualBone, virtualBone._weight, CharacterDataReader::formatFloat( virtualBone._weight ) );
         }
         const SocketParams shape{};
-        for ( const SocketDef& socket : _listSocket )
+        for ( const SocketDef& socket : _sockets )
         {
             XMLNode node = root.appendChild( "Socket" );
             XMLFields::writeFieldText( node, shape, shape._name, socket._name.view() );
@@ -267,8 +267,8 @@ namespace sw
                 XMLFields::writeFieldText( node, shape, shape._scale, CharacterDataReader::formatFloat3( socket._scale ) );
             if ( ( mask & SocketFieldBit::kPreview ) != 0 && socket._previewMesh.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._preview, socket._previewMesh );
-            if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._listFallback.empty() == false )
-                XMLFields::writeFieldText( node, shape, shape._listFallback, CharacterDataReader::formatNameList( socket._listFallback ) );
+            if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._fallbacks.empty() == false )
+                XMLFields::writeFieldText( node, shape, shape._fallbacks, CharacterDataReader::formatNameList( socket._fallbacks ) );
             if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
                 XMLFields::writeFieldText( node, shape, shape._anchor, getEnumName( socket._anchor ) );
         }
@@ -277,51 +277,51 @@ namespace sw
 
     void SocketSet::addSocket( const SocketDef& socket )
     {
-        VectorUtil::upsertBy<&SocketDef::_name>( _listSocket, socket );
+        VectorUtil::upsertBy<&SocketDef::_name>( _sockets, socket );
     }
 
     void SocketSet::addVirtualBone( const VirtualBoneDef& virtualBone )
     {
-        VectorUtil::upsertBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone );
+        VectorUtil::upsertBy<&VirtualBoneDef::_name>( _virtualBones, virtualBone );
     }
 
     const SocketDef* SocketSet::findSocket( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&SocketDef::_name>( _listSocket, name );
+        return VectorUtil::findBy<&SocketDef::_name>( _sockets, name );
     }
 
     const VirtualBoneDef* SocketSet::findVirtualBone( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&VirtualBoneDef::_name>( _listVirtualBone, name );
+        return VectorUtil::findBy<&VirtualBoneDef::_name>( _virtualBones, name );
     }
 
     void SocketSet::clear()
     {
-        _listSocket.clear();
-        _listVirtualBone.clear();
+        _sockets.clear();
+        _virtualBones.clear();
         _baseID.clear();
     }
 
     void SocketSet::applyOverride( const SocketSet& upper )
     {
-        for ( const VirtualBoneDef& virtualBone : upper._listVirtualBone )
+        for ( const VirtualBoneDef& virtualBone : upper._virtualBones )
         {
             addVirtualBone( virtualBone );
         }
-        for ( const SocketDef& upperSocket : upper._listSocket )
+        for ( const SocketDef& upperSocket : upper._sockets )
         {
-            SocketDef* pLowerSocket = VectorUtil::findBy<&SocketDef::_name>( _listSocket, upperSocket._name );
+            SocketDef* pLowerSocket = VectorUtil::findBy<&SocketDef::_name>( _sockets, upperSocket._name );
             if ( pLowerSocket != nullptr )
                 SocketSetInternal::mergeSocket( *pLowerSocket, upperSocket );
             else
-                _listSocket.push_back( upperSocket );
+                _sockets.push_back( upperSocket );
         }
     }
 
     bool SocketSet::validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
-        for ( const SocketDef& socket : _listSocket )
+        for ( const SocketDef& socket : _sockets )
         {
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
             {
@@ -329,7 +329,7 @@ namespace sw
                 if ( pOutIssues != nullptr )
                     pOutIssues->addError( "Character.SocketKindUnknown", "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
             }
-            for ( const hashed_string& fallback : socket._listFallback )
+            for ( const hashed_string& fallback : socket._fallbacks )
             {
                 if ( findSocket( fallback ) != nullptr )
                     continue;
@@ -341,22 +341,22 @@ namespace sw
         return bValid;
     }
 
-    bool SocketSet::validateBones( const vector<hashed_string>& listBoneName, ValidationContext* pOutIssues ) const
+    bool SocketSet::validateBones( const vector<hashed_string>& boneNames, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
-        for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
+        for ( const VirtualBoneDef& virtualBone : _virtualBones )
         {
-            const bool bFromKnown = VectorUtil::contains( listBoneName, virtualBone._from );
-            const bool bToKnown   = VectorUtil::contains( listBoneName, virtualBone._to );
+            const bool bFromKnown = VectorUtil::contains( boneNames, virtualBone._from );
+            const bool bToKnown   = VectorUtil::contains( boneNames, virtualBone._to );
             if ( bFromKnown && bToKnown )
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
                 pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(), bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
         }
-        for ( const SocketDef& socket : _listSocket )
+        for ( const SocketDef& socket : _sockets )
         {
-            const bool bParentEmptyOrResolved = socket._parent.empty() || VectorUtil::contains( listBoneName, socket._parent ) || findVirtualBone( socket._parent ) != nullptr;
+            const bool bParentEmptyOrResolved = socket._parent.empty() || VectorUtil::contains( boneNames, socket._parent ) || findVirtualBone( socket._parent ) != nullptr;
             if ( bParentEmptyOrResolved )
                 continue;
             bValid = false;

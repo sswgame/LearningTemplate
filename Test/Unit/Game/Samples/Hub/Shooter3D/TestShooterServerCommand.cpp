@@ -62,8 +62,8 @@ SW_TEST_CASE( ShooterServerCommandTest, ShotsLeaveFromWhereTheCommandWalked )
 SW_TEST_CASE( ShooterServerCommandTest, EachTriggerIsJudgedAtTheTimeItSaw )
 {
     ShooterServerTestWorld::expectHitSound();
-    constexpr bool kArrSeenPast[] = { true, false };
-    for ( const bool bSeenPast : kArrSeenPast )
+    constexpr bool kSeenPastArray[] = { true, false };
+    for ( const bool bSeenPast : kSeenPastArray )
     {
         SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
         World                 world{ World::WeaponTable::Present };
@@ -98,8 +98,8 @@ SW_TEST_CASE( ShooterServerCommandTest, EachTriggerIsJudgedAtTheTimeItSaw )
 SW_TEST_CASE( ShooterServerCommandTest, FlyingBulletKeepsTheDelayTheShooterSaw )
 {
     ShooterServerTestWorld::expectHitSound();
-    constexpr bool kArrSeenPast[] = { true, false };
-    for ( const bool bSeenPast : kArrSeenPast )
+    constexpr bool kSeenPastArray[] = { true, false };
+    for ( const bool bSeenPast : kSeenPastArray )
     {
         SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
         World                 world{ World::WeaponTable::Present };
@@ -170,8 +170,8 @@ SW_TEST_CASE( ShooterServerCommandTest, CommandsOfADownedBodyAreRefused )
 SW_TEST_CASE( ShooterServerCommandTest, ShotsLeaveFromTheEyeHeightSetting )
 {
     ShooterServerTestWorld::expectHitSound();
-    constexpr float32 kArrEyeHeight[] = { 1.5f, 2.2f };
-    for ( const float32 eyeHeight : kArrEyeHeight )
+    constexpr float32 kEyeHeights[] = { 1.5f, 2.2f };
+    for ( const float32 eyeHeight : kEyeHeights )
     {
         SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
         World                 world{ World::WeaponTable::Present, eyeHeight };

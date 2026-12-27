@@ -266,9 +266,9 @@ namespace sw
             }
 
             /** @brief TTL 쓸기가 지우는 신청의 역색인 `<계정>/<길드>` 를 같은 트랜잭션에서 지웁니다 — 빼면 만료된 신청마다 역색인 줄이 탈퇴 때까지 남는다. */
-            static ServiceStoreResult stageApplicationRemoval( IServiceStoreConnection&, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
+            static ServiceStoreResult stageApplicationRemoval( IServiceStoreConnection&, const vector<const ServiceRecord*>& erasedList, ServiceTransaction& inoutTransaction )
             {
-                for ( const ServiceRecord* pRecord : listErased )
+                for ( const ServiceRecord* pRecord : erasedList )
                 {
                     removeAccountApplication( inoutTransaction, pRecord->_key );
                 }
@@ -281,9 +281,9 @@ namespace sw
         {
             GuildActivityStoreRecord        _guild;
             GuildAccountActivityStoreRecord _account;
-            vector<GuildBaseStoreRecord>    _listBase; ///< 정책의 `_listBase` 와 같은 순서이다
-            vector<uint64>                  _listBaseVersion;
-            vector<uint8>                   _listBaseDirty;
+            vector<GuildBaseStoreRecord>    _bases; ///< 정책의 `_bases` 와 같은 순서이다
+            vector<uint64>                  _baseVersions;
+            vector<uint8>                   _baseDirtyList;
             uint64                          _guildVersion{ 0 };
             uint64                          _accountVersion{ 0 };
         };
@@ -303,16 +303,16 @@ namespace sw
             static int32 computeBonus( const GuildActivitySettings& policy, const GuildActivityState& state, uint64 guildID, GuildEffect effect )
             {
                 int32 percent = 0;
-                for ( const GuildBuffState& buff : state._guild._listBuff )
+                for ( const GuildBuffState& buff : state._guild._buffs )
                 {
-                    const GuildBuffDef* pDef = VectorUtil::findBy<&GuildBuffDef::_id>( policy._listBuff, buff._id );
+                    const GuildBuffDef* pDef = VectorUtil::findBy<&GuildBuffDef::_id>( policy._buffs, buff._id );
                     if ( pDef != nullptr && pDef->_effect == effect )
                         percent += pDef->_percent;
                 }
-                for ( size_t index = 0; index < policy._listBase.size(); ++index )
+                for ( size_t index = 0; index < policy._bases.size(); ++index )
                 {
-                    if ( policy._listBase[index]._effect == effect && state._listBase[index]._ownerID == guildID )
-                        percent += policy._listBase[index]._percent;
+                    if ( policy._bases[index]._effect == effect && state._bases[index]._ownerID == guildID )
+                        percent += policy._bases[index]._percent;
                 }
                 return percent;
             }
@@ -330,15 +330,15 @@ namespace sw
             static void advanceQuests( const GuildActivitySettings& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, GuildQuestMetric metric,
                                        int64 amount )
             {
-                for ( const GuildQuestDef& def : policy._listQuest )
+                for ( const GuildQuestDef& def : policy._quests )
                 {
                     if ( def._metric != metric )
                         continue;
-                    GuildQuestProgress* pProgress = VectorUtil::findBy<&GuildQuestProgress::_id>( inoutState._guild._listQuest, def._id );
+                    GuildQuestProgress* pProgress = VectorUtil::findBy<&GuildQuestProgress::_id>( inoutState._guild._quests, def._id );
                     if ( pProgress == nullptr )
                     {
-                        inoutState._guild._listQuest.emplace_back();
-                        pProgress      = &inoutState._guild._listQuest.back();
+                        inoutState._guild._quests.emplace_back();
+                        pProgress      = &inoutState._guild._quests.back();
                         pProgress->_id = def._id;
                     }
                     pProgress->_progress = MathUtil::min( def._target, addCapped( pProgress->_progress, amount ) );
@@ -405,9 +405,9 @@ namespace sw
                     }
                 }
                 resolveWar( base, now, policy._baseProtection );
-                inoutState._listBase.push_back( std::move( base ) );
-                inoutState._listBaseVersion.push_back( version );
-                inoutState._listBaseDirty.push_back( SW_FALSE );
+                inoutState._bases.push_back( std::move( base ) );
+                inoutState._baseVersions.push_back( version );
+                inoutState._baseDirtyList.push_back( SW_FALSE );
                 return ServiceStoreResult::Ok;
             }
 
@@ -423,23 +423,23 @@ namespace sw
                 view._level              = level;
                 view._role               = role;
                 view._bCheckedIn         = state._account._bCheckedIn;
-                for ( const GuildQuestDef& def : policy._listQuest )
+                for ( const GuildQuestDef& def : policy._quests )
                 {
-                    const GuildQuestProgress* pProgress = VectorUtil::findBy<&GuildQuestProgress::_id>( state._guild._listQuest, def._id );
-                    view._listQuest.push_back( GuildQuestView{ def._id, def._metric, pProgress != nullptr ? pProgress->_progress : 0, def._target } );
+                    const GuildQuestProgress* pProgress = VectorUtil::findBy<&GuildQuestProgress::_id>( state._guild._quests, def._id );
+                    view._quests.push_back( GuildQuestView{ def._id, def._metric, pProgress != nullptr ? pProgress->_progress : 0, def._target } );
                 }
-                for ( const GuildBuffDef& def : policy._listBuff )
+                for ( const GuildBuffDef& def : policy._buffs )
                 {
-                    const GuildBuffState* pBuff = VectorUtil::findBy<&GuildBuffState::_id>( state._guild._listBuff, def._id );
-                    view._listBuff.push_back(
+                    const GuildBuffState* pBuff = VectorUtil::findBy<&GuildBuffState::_id>( state._guild._buffs, def._id );
+                    view._buffs.push_back(
                         GuildBuffView{ def._id, def._effect, def._percent, def._cost, def._minLevel, pBuff != nullptr ? pBuff->_expires : UnixMilliseconds{} } );
                 }
-                for ( size_t index = 0; index < policy._listBase.size(); ++index )
+                for ( size_t index = 0; index < policy._bases.size(); ++index )
                 {
-                    const GuildBaseDef&         def  = policy._listBase[index];
-                    const GuildBaseStoreRecord& base = state._listBase[index];
-                    view._listBase.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, base._ownerID, base._attackerID, base._ownerScore,
-                                                             base._attackerScore, base._warEnds, def._tier } );
+                    const GuildBaseDef&         def  = policy._bases[index];
+                    const GuildBaseStoreRecord& base = state._bases[index];
+                    view._bases.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, base._ownerID, base._attackerID, base._ownerScore,
+                                                          base._attackerScore, base._warEnds, def._tier } );
                 }
                 return view;
             }
@@ -889,18 +889,18 @@ namespace sw
              */
             ServiceStoreResult commitMemberExit( ServiceCommitAttempt& connection, ServiceTransaction& transaction, const ServiceTransaction& grantRemoval )
             {
-                const vector<ServiceWrite>& listRemoval = grantRemoval.getWrites();
-                const size_t                writeCount  = transaction.getWrites().size() + listRemoval.size();
+                const vector<ServiceWrite>& removals   = grantRemoval.getWrites();
+                const size_t                writeCount = transaction.getWrites().size() + removals.size();
                 if ( writeCount <= static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 {
                     transaction.append( grantRemoval );
                     return connection.commit( transaction );
                 }
                 ServiceTransaction page;
-                const size_t       pageCount = MathUtil::min( listRemoval.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
+                const size_t       pageCount = MathUtil::min( removals.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
                 for ( size_t index = 0; index < pageCount; ++index )
                 {
-                    page.addWrite( listRemoval[index] );
+                    page.addWrite( removals[index] );
                 }
                 const ServiceStoreResult committed = connection.commit( page );
                 if ( committed == ServiceStoreResult::Ok )
@@ -916,10 +916,10 @@ namespace sw
             ServiceStoreResult stageDissolution( IServiceStoreConnection& connection, uint64 guildID, ServiceTransaction& inoutTransaction )
             {
                 using Internal = GuildLogicInternal;
-                vector<LedgerBalance> listBalance;
-                if ( LedgerStore::listBalances( connection, Internal::makeStorageHolder( guildID ), listBalance ) != ServiceStoreResult::Ok )
+                vector<LedgerBalance> balances;
+                if ( LedgerStore::listBalances( connection, Internal::makeStorageHolder( guildID ), balances ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                if ( listBalance.empty() == false )
+                if ( balances.empty() == false )
                     return fail( SocialResult::StorageNotEmpty );
                 // 맡긴 사람 기록을 끝까지 본다 — 뒤를 못 보고 해산하면 그 몫이 주인 없이 남는다
                 ServiceStoreResult       stopped = ServiceStoreResult::Ok;
@@ -929,10 +929,10 @@ namespace sw
                     uint64     keyGuildID  = 0;
                     AccountID  depositorID = kInvalidAccountID;
                     const bool bShareRead  = GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) &&
-                                             LedgerStore::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) == ServiceStoreResult::Ok;
+                                             LedgerStore::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), balances ) == ServiceStoreResult::Ok;
                     if ( bShareRead == false )
                         stopped = ServiceStoreResult::Unavailable;
-                    else if ( listBalance.empty() == false )
+                    else if ( balances.empty() == false )
                         stopped = fail( SocialResult::StorageNotEmpty ); // 맡긴 몫이 남았다 — 몫의 주인이 꺼낸 뒤에 해산한다
                     else
                         inoutTransaction.erase( GuildLogic::getDepositorTable(), record._key, record._version );
@@ -998,15 +998,15 @@ namespace sw
                 if ( read != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
                 const LedgerHolder    share = Internal::makeDepositorHolder( guildID, depositorID );
-                vector<LedgerBalance> listBalance;
-                if ( LedgerStore::listBalances( connection, share, listBalance ) != ServiceStoreResult::Ok )
+                vector<LedgerBalance> balances;
+                if ( LedgerStore::listBalances( connection, share, balances ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                if ( listBalance.empty() == false )
+                if ( balances.empty() == false )
                 {
                     if ( LedgerJournalKey::isValid( _request._journalKey ) == false )
                         return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                     LedgerTransferRequest transfer{ _ledgerPolicy };
-                    for ( const LedgerBalance& balance : listBalance ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
+                    for ( const LedgerBalance& balance : balances ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
                     {
                         transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
                     }
@@ -1020,7 +1020,7 @@ namespace sw
                     if ( staged != LedgerResult::Ok )
                         return failLedger( staged );
                     if ( transferResult._bReplayed == SW_FALSE )
-                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 커밋이 지면 시도가 결과를 비운다
+                        transferResult.appendAccountChanges( _serviceResult._balanceChanges ); // 커밋이 지면 시도가 결과를 비운다
                 }
                 inoutTransaction.erase( GuildLogic::getDepositorTable(), depositorKey.view(), depositorRecord._version );
                 return ServiceStoreResult::Ok;
@@ -1060,13 +1060,13 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 const string prefix    = GuildDepositorKey::makePrefix( guildID );
                 string       recordKey = cursor._depositorID == kInvalidAccountID ? string() : GuildDepositorKey{ guildID, cursor._depositorID }.str();
-                while ( static_cast<int32>( _serviceResult._listStorage.size() ) < maxCount )
+                while ( static_cast<int32>( _serviceResult._storages.size() ) < maxCount )
                 {
-                    vector<ServiceRecord>   listDepositorRecord;
-                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, GuildLogic::getDepositorTable(), prefix, recordKey, maxCount, SortOrder::Ascending, listDepositorRecord );
+                    vector<ServiceRecord>   depositorRecords;
+                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, GuildLogic::getDepositorTable(), prefix, recordKey, maxCount, SortOrder::Ascending, depositorRecords );
                     if ( page.isOk() == false )
                         return ServiceStoreResult::Unavailable;
-                    for ( const ServiceRecord& record : listDepositorRecord )
+                    for ( const ServiceRecord& record : depositorRecords )
                     {
                         uint64    keyGuildID  = 0;
                         AccountID depositorID = kInvalidAccountID;
@@ -1074,16 +1074,16 @@ namespace sw
                             return ServiceStoreResult::Unavailable;
                         if ( appendStoragePage( connection, Internal::makeDepositorHolder( guildID, depositorID ), depositorID, nullopt, maxCount ) != ServiceStoreResult::Ok )
                             return ServiceStoreResult::Unavailable;
-                        if ( static_cast<int32>( _serviceResult._listStorage.size() ) == maxCount )
+                        if ( static_cast<int32>( _serviceResult._storages.size() ) == maxCount )
                             break;
                     }
                     if ( page.hasMore() == false )
                         break;
                     recordKey = page._nextCursor;
                 }
-                if ( static_cast<int32>( _serviceResult._listStorage.size() ) == maxCount )
+                if ( static_cast<int32>( _serviceResult._storages.size() ) == maxCount )
                 {
-                    const GuildStorageItem& last      = _serviceResult._listStorage.back();
+                    const GuildStorageItem& last      = _serviceResult._storages.back();
                     _serviceResult._storageNextCursor = GuildStorageCursor{ last._assetID, last._depositorID };
                 }
                 return cursor.isEnd() ? appendOwnGrants( connection, guildID ) : ServiceStoreResult::Ok;
@@ -1092,11 +1092,11 @@ namespace sw
             /** @brief 요청한 계정이 준 꺼내기 허용을 결과에 담습니다. */
             ServiceStoreResult appendOwnGrants( IServiceStoreConnection& connection, uint64 guildID )
             {
-                vector<ServiceRecord> listRecord;
+                vector<ServiceRecord> records;
                 const string          prefix = GuildGrantKey::makePrefix( guildID, _request._accountID );
-                if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, records )._result != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                for ( const ServiceRecord& record : listRecord )
+                for ( const ServiceRecord& record : records )
                 {
                     uint64                        keyGuildID  = 0;
                     AccountID                     depositorID = kInvalidAccountID;
@@ -1106,7 +1106,7 @@ namespace sw
                     const bool                    bRead     = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, granteeID, assetID ) && GuildLogicInternal::decodeGrant( record, remaining );
                     const optional<LedgerAssetID> parsed    = bRead ? LedgerAssetID::tryParse( assetID ) : nullopt;
                     if ( parsed.has_value() )
-                        _serviceResult._listGrant.push_back( GuildStorageGrant{ granteeID, *parsed, remaining } );
+                        _serviceResult._grants.push_back( GuildStorageGrant{ granteeID, *parsed, remaining } );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -1114,16 +1114,16 @@ namespace sw
             /** @brief 보유자 @p holder 의 잔액을 @p afterAssetID 다음부터 쪽이 찰 때까지(@p maxCount) 창고 품목으로 결과에 붙입니다. */
             ServiceStoreResult appendStoragePage( IServiceStoreConnection& connection, const LedgerHolder& holder, AccountID depositorID, const optional<LedgerAssetID>& afterAssetID, int32 maxCount )
             {
-                const int32 remaining = maxCount - static_cast<int32>( _serviceResult._listStorage.size() );
+                const int32 remaining = maxCount - static_cast<int32>( _serviceResult._storages.size() );
                 if ( remaining <= 0 )
                     return ServiceStoreResult::Ok;
-                vector<LedgerBalance>    listBalance;
-                const ServiceStoreResult listed = LedgerStore::listBalancePage( connection, holder, afterAssetID, remaining, listBalance );
+                vector<LedgerBalance>    balances;
+                const ServiceStoreResult listed = LedgerStore::listBalancePage( connection, holder, afterAssetID, remaining, balances );
                 if ( listed != ServiceStoreResult::Ok )
                     return listed;
-                for ( LedgerBalance& balance : listBalance )
+                for ( LedgerBalance& balance : balances )
                 {
-                    _serviceResult._listStorage.push_back( GuildStorageItem{ std::move( balance._assetID ), balance._amount, depositorID } );
+                    _serviceResult._storages.push_back( GuildStorageItem{ std::move( balance._assetID ), balance._amount, depositorID } );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -1145,8 +1145,8 @@ namespace sw
                         const bool       bLive      = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
                                                       GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
                         if ( bLive )
-                            _serviceResult._listApplication.push_back( application );
-                        return _serviceResult._listApplication.size() < static_cast<size_t>( GuildLimit::kMaxApplication );
+                            _serviceResult._applications.push_back( application );
+                        return _serviceResult._applications.size() < static_cast<size_t>( GuildLimit::kMaxApplication );
                     } );
                     return listed == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
                 }
@@ -1274,10 +1274,10 @@ namespace sw
                 }
                 else if ( bShare )
                 {
-                    vector<LedgerBalance> listBalance;
-                    if ( LedgerStore::listBalances( connection, storage, listBalance ) != ServiceStoreResult::Ok )
+                    vector<LedgerBalance> balances;
+                    if ( LedgerStore::listBalances( connection, storage, balances ) != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
-                    if ( LedgerStore::hasRoomForAsset( listBalance, _request._assetID, GuildLimit::kMaxDepositorAsset ) == false )
+                    if ( LedgerStore::hasRoomForAsset( balances, _request._assetID, GuildLimit::kMaxDepositorAsset ) == false )
                         return fail( SocialResult::StorageLimit ); // 떠날 때 몫 전체를 이동 하나(다리 상한)로 돌려준다
                     transaction.put( GuildLogic::getDepositorTable(), GuildDepositorKey{ guildID, depositorID }.view(), depositorID );
                 }
@@ -1301,19 +1301,19 @@ namespace sw
                     const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                     if ( committed != LedgerResult::Ok )
                         return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
-                    transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
+                    transferResult.appendAccountChanges( _serviceResult._balanceChanges ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
                 }
                 const AccountID                            itemDepositorID = bShare ? depositorID : kInvalidAccountID;
                 const LedgerTransferResult::HolderBalance* pStorageBalance =
-                    VectorUtil::findBy<&LedgerTransferResult::HolderBalance::_holder>( transferResult._listHolderBalance, storage );
+                    VectorUtil::findBy<&LedgerTransferResult::HolderBalance::_holder>( transferResult._holderBalances, storage );
                 if ( pStorageBalance != nullptr )
                 {
-                    _serviceResult._listStorage.push_back( GuildStorageItem{ pStorageBalance->_balance._assetID, pStorageBalance->_balance._amount, itemDepositorID } );
+                    _serviceResult._storages.push_back( GuildStorageItem{ pStorageBalance->_balance._assetID, pStorageBalance->_balance._amount, itemDepositorID } );
                     return ServiceStoreResult::Ok;
                 }
                 LedgerBalance balance; // 다시 온 요청이면 이동 뒤 잔액이 없을 수 있어 지금 잔액을 읽는다
                 if ( LedgerStore::readBalance( connection, storage, _request._assetID, balance ) == ServiceStoreResult::Ok )
-                    _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID, balance._amount, itemDepositorID } );
+                    _serviceResult._storages.push_back( GuildStorageItem{ _request._assetID, balance._amount, itemDepositorID } );
                 return ServiceStoreResult::Ok;
             }
 
@@ -1366,8 +1366,8 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 if ( _ledgerPolicy.isTransferable( _request._assetID.getText() ) )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 공용 창고 자산에는 맡긴 사람별 허용이 없다
-                vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, makeGrantRequest( guildID ), listReply );
+                vector<uint8>            replies;
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, makeGrantRequest( guildID ), replies );
                 if ( found == ServiceStoreResult::Ok )
                     return ServiceStoreResult::Ok; // 이미 적용한 요청이다(기록은 성공만 남는다)
                 if ( found == ServiceStoreResult::Invalid )
@@ -1393,11 +1393,11 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( bExists == false )
                 {
-                    vector<ServiceRecord> listGrantRecord;
+                    vector<ServiceRecord> grantRecords;
                     const string          prefix = GuildGrantKey::makePrefix( guildID, _request._accountID );
-                    if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, listGrantRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, grantRecords )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
-                    if ( listGrantRecord.size() >= static_cast<size_t>( _policy._maxStorageGrant ) )
+                    if ( grantRecords.size() >= static_cast<size_t>( _policy._maxStorageGrant ) )
                         return fail( SocialResult::StorageLimit ); // 쓰지 않는 허용을 거둔 뒤에 준다
                 }
                 transaction.put( GuildLogic::getGrantTable(), recordKey.view(), Internal::encodeGrant( _request._amount ), bExists ? grantRecord._version : ServiceRecord::kAbsentVersion );
@@ -1424,24 +1424,24 @@ namespace sw
                 using Internal        = GuildLogicInternal;
                 GuildBrowseInfo& view = _serviceResult._browse;
                 view._myGuildID       = myGuildID;
-                vector<ServiceRecord> listRecord;
+                vector<ServiceRecord> records;
                 // shortcut: 첫 쪽만 본다. 길드가 `kMaxListPage` 를 넘으면 공개 길드 색인과 검색을 둔다
-                if ( ServiceRecordReader::readPage( connection, GuildLogic::getGuildTable(), "", "", OnlineLimit::kMaxListPage, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, GuildLogic::getGuildTable(), "", "", OnlineLimit::kMaxListPage, SortOrder::Ascending, records )._result != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                for ( const ServiceRecord& record : listRecord )
+                for ( const ServiceRecord& record : records )
                 {
                     uint64    guildID = 0;
                     GuildInfo info;
-                    if ( view._listOpen.size() >= static_cast<size_t>( GuildLimit::kMaxBrowse ) )
+                    if ( view._openList.size() >= static_cast<size_t>( GuildLimit::kMaxBrowse ) )
                         break;
                     const bool bDecoded = GuildKey::tryParse( record._key, guildID ) && Internal::decodeGuild( record, guildID, info );
                     if ( bDecoded && info._bOpenToApply == SW_TRUE )
-                        view._listOpen.push_back( GuildListEntry{ info._name, guildID, info._memberCount } );
+                        view._openList.push_back( GuildListEntry{ info._name, guildID, info._memberCount } );
                 }
                 const string prefix = GuildInviteKey::makePrefix( _request._accountID );
-                if ( ServiceRecordReader::readPage( connection, GuildLogic::getInviteTable(), prefix, "", GuildLimit::kMaxBrowse, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, GuildLogic::getInviteTable(), prefix, "", GuildLimit::kMaxBrowse, SortOrder::Ascending, records )._result != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                for ( const ServiceRecord& record : listRecord )
+                for ( const ServiceRecord& record : records )
                 {
                     uint64           accountID = 0;
                     uint64           guildID   = 0;
@@ -1450,7 +1450,7 @@ namespace sw
                     GuildInfo        info;
                     const bool       bLive = GuildInviteKey::tryParse( record._key, accountID, guildID ) && Internal::decodeInviteExpiry( record, expires ) && _request._now < expires;
                     if ( bLive && Internal::readGuild( connection, guildID, guildRecord, info ) )
-                        view._listInvite.push_back( GuildListEntry{ info._name, guildID, info._memberCount } );
+                        view._invites.push_back( GuildListEntry{ info._name, guildID, info._memberCount } );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -1544,17 +1544,17 @@ namespace sw
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), GuildLogicInternal::encodeGuild( inoutInfo ), guildRecord._version );
                     if ( bAccountChanged )
                         transaction.put( GuildLogic::getAccountActivityTable(), GuildAccountKey{ _request._accountID }.view(), state._account, state._accountVersion );
-                    for ( size_t index = 0; index < rules._listBase.size(); ++index )
+                    for ( size_t index = 0; index < rules._bases.size(); ++index )
                     {
-                        if ( state._listBaseDirty[index] == SW_TRUE )
-                            transaction.put( GuildLogic::getBaseTable(), rules._listBase[index]._id, state._listBase[index], state._listBaseVersion[index] );
+                        if ( state._baseDirtyList[index] == SW_TRUE )
+                            transaction.put( GuildLogic::getBaseTable(), rules._bases[index]._id, state._bases[index], state._baseVersions[index] );
                     }
                     if ( _request._operation == GuildOperation::Donate )
                     {
                         const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                         if ( committed != LedgerResult::Ok )
                             return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
-                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange );
+                        transferResult.appendAccountChanges( _serviceResult._balanceChanges );
                     }
                     else
                     {
@@ -1578,7 +1578,7 @@ namespace sw
                     GuildLogic::getAccountActivityTable().read( connection, GuildAccountKey{ _request._accountID }.view(), outState._account, &outState._accountVersion );
                 if ( ServiceStoreResultInfo::isReadAnswered( guildRead ) == false || ServiceStoreResultInfo::isReadAnswered( accountRead ) == false )
                     return ServiceStoreResult::Unavailable;
-                for ( const GuildBaseDef& def : rules._listBase )
+                for ( const GuildBaseDef& def : rules._bases )
                 {
                     const ServiceStoreResult base = GuildActivityInternal::readBase( connection, def, rules, _request._now, outState );
                     if ( base != ServiceStoreResult::Ok )
@@ -1601,9 +1601,9 @@ namespace sw
                 if ( outState._guild._questPeriod != period )
                 {
                     outState._guild._questPeriod = period;
-                    outState._guild._listQuest.clear();
+                    outState._guild._quests.clear();
                 }
-                VectorUtil::removeIf( outState._guild._listBuff, [this]( const GuildBuffState& buff )
+                VectorUtil::removeIf( outState._guild._buffs, [this]( const GuildBuffState& buff )
                 { return buff._expires <= _request._now; } );
                 return ServiceStoreResult::Ok;
             }
@@ -1611,15 +1611,15 @@ namespace sw
             /** @brief 내 길드가 끼인 전쟁에 점수를 더합니다. */
             static void addWarScore( GuildActivityState& inoutState, uint64 guildID, int64 score )
             {
-                for ( size_t index = 0; index < inoutState._listBase.size(); ++index )
+                for ( size_t index = 0; index < inoutState._bases.size(); ++index )
                 {
-                    GuildBaseStoreRecord& base  = inoutState._listBase[index];
+                    GuildBaseStoreRecord& base  = inoutState._bases[index];
                     const bool            bMine = base._ownerID == guildID || base._attackerID == guildID;
                     if ( base._attackerID == 0 || bMine == false )
                         continue;
                     int64& side                      = base._ownerID == guildID ? base._ownerScore : base._attackerScore;
                     side                             = GuildActivityInternal::addCapped( side, score );
-                    inoutState._listBaseDirty[index] = SW_TRUE;
+                    inoutState._baseDirtyList[index] = SW_TRUE;
                 }
             }
 
@@ -1628,22 +1628,22 @@ namespace sw
                 const GuildActivitySettings& rules = _policy._activity;
                 if ( role < rules._minBuffRole )
                     return fail( SocialResult::NotAllowed );
-                const GuildBuffDef* pDef = VectorUtil::findBy<&GuildBuffDef::_id>( rules._listBuff, _request._text );
+                const GuildBuffDef* pDef = VectorUtil::findBy<&GuildBuffDef::_id>( rules._buffs, _request._text );
                 if ( pDef == nullptr )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _levelCurve.computeLevel( info._experience ) < pDef->_minLevel )
                     return fail( SocialResult::GuildLevelTooLow );
-                vector<GuildBuffState>& listBuff = inoutState._guild._listBuff;
-                if ( VectorUtil::findBy<&GuildBuffState::_id>( listBuff, pDef->_id ) != nullptr )
+                vector<GuildBuffState>& buffs = inoutState._guild._buffs;
+                if ( VectorUtil::findBy<&GuildBuffState::_id>( buffs, pDef->_id ) != nullptr )
                     return fail( SocialResult::BuffActive );
-                if ( listBuff.size() >= static_cast<size_t>( rules._maxActiveBuff ) )
+                if ( buffs.size() >= static_cast<size_t>( rules._maxActiveBuff ) )
                     return fail( SocialResult::BuffLimit );
                 if ( inoutState._guild._funds < pDef->_cost )
                     return fail( SocialResult::NotEnoughGuildFunds );
                 inoutState._guild._funds -= pDef->_cost;
-                listBuff.emplace_back();
-                listBuff.back()._id      = pDef->_id;
-                listBuff.back()._expires = _request._now + pDef->_duration;
+                buffs.emplace_back();
+                buffs.back()._id      = pDef->_id;
+                buffs.back()._expires = _request._now + pDef->_duration;
                 return ServiceStoreResult::Ok;
             }
 
@@ -1653,16 +1653,16 @@ namespace sw
                 const GuildActivitySettings& rules = _policy._activity;
                 if ( role < rules._minWarRole )
                     return fail( SocialResult::NotAllowed );
-                const GuildBaseDef* pDef = VectorUtil::findBy<&GuildBaseDef::_id>( rules._listBase, _request._text );
+                const GuildBaseDef* pDef = VectorUtil::findBy<&GuildBaseDef::_id>( rules._bases, _request._text );
                 if ( pDef == nullptr )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _levelCurve.computeLevel( info._experience ) < pDef->_minLevel )
                     return fail( SocialResult::GuildLevelTooLow );
                 bool bHoldsNode = false;
-                for ( size_t other = 0; other < inoutState._listBase.size(); ++other )
+                for ( size_t other = 0; other < inoutState._bases.size(); ++other )
                 {
-                    const GuildBaseStoreRecord& base  = inoutState._listBase[other];
-                    const GuildBaseTier         tier  = rules._listBase[other]._tier;
+                    const GuildBaseStoreRecord& base  = inoutState._bases[other];
+                    const GuildBaseTier         tier  = rules._bases[other]._tier;
                     const bool                  bMine = base._ownerID == info._guildID || base._attackerID == info._guildID;
                     if ( bMine && tier == pDef->_tier )
                         return fail( SocialResult::AlreadyHoldsBase );
@@ -1670,8 +1670,8 @@ namespace sw
                 }
                 if ( pDef->_tier == GuildBaseTier::Castle && bHoldsNode == false )
                     return fail( SocialResult::NodeRequired );
-                const size_t          index = static_cast<size_t>( pDef - rules._listBase.data() );
-                GuildBaseStoreRecord& base  = inoutState._listBase[index];
+                const size_t          index = static_cast<size_t>( pDef - rules._bases.data() );
+                GuildBaseStoreRecord& base  = inoutState._bases[index];
                 if ( _request._now < base._protectedUntil )
                     return fail( SocialResult::BaseProtected );
                 if ( base._attackerID != 0 )
@@ -1688,7 +1688,7 @@ namespace sw
                     base._attackerID = info._guildID;
                     base._warEnds    = _request._now + rules._warDuration;
                 }
-                inoutState._listBaseDirty[index] = SW_TRUE;
+                inoutState._baseDirtyList[index] = SW_TRUE;
                 return ServiceStoreResult::Ok;
             }
 
@@ -1707,20 +1707,20 @@ namespace sw
                                        bApplication || bActivity;
                 if ( bSkip )
                     return;
-                vector<ServiceRecord> listRecord;
+                vector<ServiceRecord> records;
                 const string          prefix = GuildMemberKey::makePrefix( _serviceResult._guildID );
-                if ( ServiceRecordReader::readPage( connection, GuildLogic::getMemberTable(), prefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, GuildLogic::getMemberTable(), prefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, records )._result != ServiceStoreResult::Ok )
                     return; // 알림만 빠지며 클라이언트가 다시 조회한다
-                for ( const ServiceRecord& record : listRecord )
+                for ( const ServiceRecord& record : records )
                 {
                     GuildMember member;
                     uint64      keyGuildID = 0;
                     const bool  bParsed    = GuildMemberKey::tryParse( record._key, keyGuildID, member._accountID ) && GuildLogicInternal::decodeMember( record, member );
                     if ( bParsed == false )
                         continue;
-                    _serviceResult._listNotifyMember.push_back( member._accountID );
+                    _serviceResult._notifyMembers.push_back( member._accountID );
                     if ( _request._operation == GuildOperation::Get )
-                        _serviceResult._info._listMember.push_back( member );
+                        _serviceResult._info._members.push_back( member );
                 }
             }
 
@@ -1813,11 +1813,11 @@ namespace sw
             }
 
             /** @brief 남은 멤버 중 다음 길드장(가장 높은 역할, 같으면 먼저 들어온 사람, 같으면 작은 id)을 고릅니다. 없으면 false 입니다. */
-            static bool chooseSuccessor( const vector<ServiceRecord>& listMemberRecord, AccountID deletedID, AccountID& outSuccessorID, GuildMember& outMember,
+            static bool chooseSuccessor( const vector<ServiceRecord>& memberRecords, AccountID deletedID, AccountID& outSuccessorID, GuildMember& outMember,
                                          uint64& outVersion )
             {
                 bool bFound = false;
-                for ( const ServiceRecord& record : listMemberRecord )
+                for ( const ServiceRecord& record : memberRecords )
                 {
                     GuildMember member;
                     uint64      keyGuildID       = 0;
@@ -1903,13 +1903,13 @@ namespace sw
                 }
                 if ( bMaster )
                 {
-                    vector<ServiceRecord> listMemberRecord;
-                    if ( ServiceRecordReader::readPage( connection, GuildLogic::getMemberTable(), guildPrefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, listMemberRecord )._result != ServiceStoreResult::Ok )
+                    vector<ServiceRecord> memberRecords;
+                    if ( ServiceRecordReader::readPage( connection, GuildLogic::getMemberTable(), guildPrefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, memberRecords )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     AccountID   successorID = kInvalidAccountID;
                     GuildMember successor;
                     uint64      successorVersion = 0;
-                    if ( chooseSuccessor( listMemberRecord, accountID, successorID, successor, successorVersion ) )
+                    if ( chooseSuccessor( memberRecords, accountID, successorID, successor, successorVersion ) )
                     {
                         transaction.put( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, successorID }.view(), Internal::encodeMember( GuildRole::Master, successor._joined ),
                                          successorVersion );
@@ -2053,40 +2053,40 @@ namespace sw
         const bool bRoleInvalid = _minBuffRole >= GuildRole::Count || _minWarRole >= GuildRole::Count;
         if ( bRoleInvalid || _questPeriod.toMilliseconds() <= 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity roles or quest period are out of range" } );
-        vector<string_view> listID;
-        for ( const GuildQuestDef& def : _listQuest )
+        vector<string_view> ids;
+        for ( const GuildQuestDef& def : _quests )
         {
-            listID.push_back( def._id );
+            ids.push_back( def._id );
         }
-        for ( const GuildBuffDef& def : _listBuff )
+        for ( const GuildBuffDef& def : _buffs )
         {
-            listID.push_back( def._id );
+            ids.push_back( def._id );
         }
-        for ( const GuildBaseDef& def : _listBase )
+        for ( const GuildBaseDef& def : _bases )
         {
-            listID.push_back( def._id );
+            ids.push_back( def._id );
         }
-        for ( const string_view id : listID )
+        for ( const string_view id : ids )
         {
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
-        VectorUtil::sort( listID );
-        if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
+        VectorUtil::sort( ids );
+        if ( std::adjacent_find( ids.begin(), ids.end() ) != ids.end() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity ids are not unique" } );
         return {};
     }
 
-    expected<void> GuildLogic::setLevelTable( const vector<int64>& listLevelExperience )
+    expected<void> GuildLogic::setLevelTable( const vector<int64>& levelExperiences )
     {
-        if ( listLevelExperience.size() > static_cast<size_t>( GuildLimit::kMaxLevelCount ) )
+        if ( levelExperiences.size() > static_cast<size_t>( GuildLimit::kMaxLevelCount ) )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
-            detailBuilder.appendFormat( "%# levels, at most %#", listLevelExperience.size(), static_cast<int32>( GuildLimit::kMaxLevelCount ) );
+            detailBuilder.appendFormat( "%# levels, at most %#", levelExperiences.size(), static_cast<int32>( GuildLimit::kMaxLevelCount ) );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
         }
         int64 previous = 0;
-        for ( const int64 experience : listLevelExperience )
+        for ( const int64 experience : levelExperiences )
         {
             if ( experience <= previous )
             {
@@ -2097,15 +2097,15 @@ namespace sw
             previous = experience;
         }
         // 설정은 레벨마다의 누적 경험치이고, 곡선은 레벨 사이 차이를 든다(위에서 늘어남을 봤으니 차이는 1 이상이다).
-        vector<int64> listXPToNext;
-        listXPToNext.reserve( listLevelExperience.size() );
+        vector<int64> xpToNextList;
+        xpToNextList.reserve( levelExperiences.size() );
         int64 reached = 0;
-        for ( const int64 experience : listLevelExperience )
+        for ( const int64 experience : levelExperiences )
         {
-            listXPToNext.push_back( experience - reached );
+            xpToNextList.push_back( experience - reached );
             reached = experience;
         }
-        _levelCurve.setTable( listXPToNext );
+        _levelCurve.setTable( xpToNextList );
         return {};
     }
 
@@ -2125,13 +2125,13 @@ namespace sw
             const int32 level             = computeLevel( serviceResult._info._experience );
             completion._info              = std::move( serviceResult._info ); // 멤버 목록(최대 `kMaxMember`)을 요청마다 복사하지 않는다 — 아래는 `_info` 를 읽지 않는다
             completion._info._level       = level;
-            completion._listStorage       = std::move( serviceResult._listStorage );
+            completion._storages          = std::move( serviceResult._storages );
             completion._storageNextCursor = std::move( serviceResult._storageNextCursor );
-            completion._listApplication   = std::move( serviceResult._listApplication );
-            completion._listGrant         = std::move( serviceResult._listGrant );
+            completion._applications      = std::move( serviceResult._applications );
+            completion._grants            = std::move( serviceResult._grants );
             completion._activity          = std::move( serviceResult._activity );
             completion._browse            = std::move( serviceResult._browse );
-            completion._listBalanceChange = std::move( serviceResult._listBalanceChange );
+            completion._balanceChanges    = std::move( serviceResult._balanceChanges );
             _completionBuffer.push( std::move( completion ) );
         }
         if ( serviceResult._result != SocialResult::Ok )
@@ -2150,7 +2150,7 @@ namespace sw
             _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._invitedID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildInvited } );
         if ( request._operation == GuildOperation::Get )
             return;
-        for ( const AccountID memberID : serviceResult._listNotifyMember )
+        for ( const AccountID memberID : serviceResult._notifyMembers )
         {
             if ( memberID != request._accountID )
                 _notificationBuffer.push( SocialNotification{ SocialPresence{}, memberID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildChanged } );

@@ -66,18 +66,18 @@ namespace sw
         EquipmentConditionKind _kind{ EquipmentConditionKind::SetComplete };
 
         /**
-         * @brief 슬롯 @p selfSlotIndex 의 아이템 조건 @p condition 이 @p listSlot 에서 맞는지 판정합니다.
+         * @brief 슬롯 @p selfSlotIndex 의 아이템 조건 @p condition 이 @p slots 에서 맞는지 판정합니다.
          * @details 다른 장비의 태그는 자기 슬롯과 숨김 슬롯을 빼고 검사한다. 세트 조건은 @p pSetLookup 이 없으면 맞지 않는다.
          */
-        static bool isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex, const ItemCatalog& catalog,
+        static bool isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& slots, int32 selfSlotIndex, const ItemCatalog& catalog,
                            const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext& context );
 
         /**
-         * @brief 아이템 조건끼리의 순환(A 가 B 를, B 가 A 를 요구)을 찾습니다. 순환이 있으면 그 경로를 @p outListCycle 에 담고 true 를 반환합니다.
+         * @brief 아이템 조건끼리의 순환(A 가 B 를, B 가 A 를 요구)을 찾습니다. 순환이 있으면 그 경로를 @p outCycles 에 담고 true 를 반환합니다.
          * @details 간선은 "A 의 조건을 B 가 채울 수 있다" 는 뜻이다. A 가 요구하는 세트의 조각이나 A 가 요구하는 태그를 가진 아이템이 B 가 된다.
          *          조건이 없는 아이템은 경로를 연결하지 않는다. 그냥 끼면 되기 때문이다. 자기 자신으로 가는 간선은 세지 않는다. 조건은 자기를 낀 상태로 판정하기 때문이다.
          */
-        [[nodiscard]] static bool tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
+        [[nodiscard]] static bool tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outCycles );
     };
 
     /** @brief 장착 조건이 참조하는 캐릭터 쪽 정보입니다. 캐릭터(장비의 주인)가 들고 장비가 빌려 봅니다. 바꾸면 `Equipment::settleCharacterChange` 를 부릅니다. */
@@ -120,15 +120,15 @@ namespace sw
 
         virtual bool hasSet( const hashed_string& setID ) const = 0;
         /** @brief 슬롯 목록에서 세트 조각을 셉니다. 숨김(`_bSuppressed`) 슬롯은 세지 않습니다. */
-        virtual EquipmentSetProgress computeProgress( const hashed_string& setID, const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType ) const = 0;
+        virtual EquipmentSetProgress computeProgress( const hashed_string& setID, const vector<EquipmentSlot>& slots, const hashed_string& bodyType ) const = 0;
         /** @brief 세트의 조각이 될 수 있는 모든 아이템(모든 몸 변형)을 추가합니다. 조건 순환 검사가 씁니다. */
-        virtual void collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const = 0;
+        virtual void collectSetItems( const hashed_string& setID, vector<hashed_string>& outItemIDs ) const = 0;
         /** @brief 두 아이템을 함께 낄 수 없는 조합(`<Exclusive>`)인지입니다. */
         virtual bool isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const = 0;
         /**
          * @brief 낀 조각 수가 채운 세트 효과와, 낀 장비의 태그 수가 채운 태그 수 효과(`<Bonus>`)를 모두 추가합니다. 숨김 슬롯은 세지 않습니다.
          * @param catalog 낀 아이템의 태그를 읽을 아이템 카탈로그입니다(세트는 아이템 id 만 알고 태그는 아이템 정의에 있다).
          */
-        virtual void collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const = 0;
+        virtual void collectBonusEffects( const vector<EquipmentSlot>& slots, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outEffects ) const = 0;
     };
 } // namespace sw

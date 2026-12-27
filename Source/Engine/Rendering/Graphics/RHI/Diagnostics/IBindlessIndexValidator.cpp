@@ -56,7 +56,7 @@ namespace sw
     struct RHIBufferStrideTable::State
     {
         mutable shared_mutex                                _mutex;
-        unordered_map<RHIBufferSRVIndex, uint32> _mapStride SW_GUARDED_BY( _mutex ); ///< 구조 버퍼 SRV → 원소 바이트 수
+        unordered_map<RHIBufferSRVIndex, uint32> _strideMap SW_GUARDED_BY( _mutex ); ///< 구조 버퍼 SRV → 원소 바이트 수
     };
 
     RHIBufferStrideTable::RHIBufferStrideTable()
@@ -69,13 +69,13 @@ namespace sw
     void RHIBufferStrideTable::recordInternal( RHIBufferSRVIndex buffer, uint32 stride )
     {
         ScopedLock<shared_mutex> lock{ _pState->_mutex };
-        _pState->_mapStride[buffer] = stride;
+        _pState->_strideMap[buffer] = stride;
     }
 
     void RHIBufferStrideTable::removeInternal( RHIBufferSRVIndex buffer )
     {
         ScopedLock<shared_mutex> lock{ _pState->_mutex };
-        _pState->_mapStride.erase( buffer );
+        _pState->_strideMap.erase( buffer );
     }
 
     uint32 RHIBufferStrideTable::find( RHIBufferSRVIndex buffer ) const
@@ -84,8 +84,8 @@ namespace sw
         if constexpr ( kRecordsBufferStride )
         {
             ScopedSharedLock<shared_mutex> lock{ _pState->_mutex };
-            const auto                     it = _pState->_mapStride.find( buffer );
-            stride                            = it != _pState->_mapStride.end() ? it->second : 0u;
+            const auto                     it = _pState->_strideMap.find( buffer );
+            stride                            = it != _pState->_strideMap.end() ? it->second : 0u;
         }
         return stride;
     }

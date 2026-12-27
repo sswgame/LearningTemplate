@@ -25,10 +25,10 @@ namespace sw
         /// @brief 범위 수입니다 — 그림자 · 중간 · 밝은 부분(전역은 셋에 미리 합친다).
         static constexpr uint32 kRangeCount = 3;
 
-        float4 _arrWhiteBalance[3];                       ///< 화이트 밸런스 3x3 행렬의 행(xyz). 중립이면 단위 행렬
-        float4 _arrRange[kRangeCount * kRangeFieldCount]; ///< 범위마다 (채도, 대비, 감마, 게인, 오프셋)의 rgb(w 는 0) — 전역 · 범위 값과 w 를 미리 곱하고 더했다
-        float4 _params;                                   ///< x 그림자 끝 휘도, y 밝은 부분 시작 휘도, z 켬 1 · 끔 0(모든 값이 중립이면 0), w 0
-        float4 _lut;                                      ///< x LUT 한 변 N(0 = 없음), y 세기, z 둘째 LUT 의 무게(0 = 섞지 않음), w 둘째 LUT 의 한 변 N
+        float4 _whiteBalances[3];                       ///< 화이트 밸런스 3x3 행렬의 행(xyz). 중립이면 단위 행렬
+        float4 _ranges[kRangeCount * kRangeFieldCount]; ///< 범위마다 (채도, 대비, 감마, 게인, 오프셋)의 rgb(w 는 0) — 전역 · 범위 값과 w 를 미리 곱하고 더했다
+        float4 _params;                                 ///< x 그림자 끝 휘도, y 밝은 부분 시작 휘도, z 켬 1 · 끔 0(모든 값이 중립이면 0), w 0
+        float4 _lut;                                    ///< x LUT 한 변 N(0 = 없음), y 세기, z 둘째 LUT 의 무게(0 = 섞지 않음), w 둘째 LUT 의 한 변 N
 
         /**
          * @brief 후처리 값 @p values 의 그레이딩 상수입니다.
@@ -44,7 +44,7 @@ namespace sw
          * @details 플랑크 궤적 근사(Kim 외 3차식)로 흰 점의 xy 를 구하고, 틴트는 1960 UCS 의 v 를 옮긴다. 두 흰 점 사이를 Bradford 적응으로 옮긴다(언리얼 WhiteBalance 와 같은 길).
          *          6500 K · 틴트 0 은 기준 흰 점과 같은 식이라 단위 행렬이다.
          */
-        static void computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] );
+        static void computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outRows )[3] );
         /** @brief 텍스처 크기 @p width × @p height 가 LUT 띠(가로 = 세로², 세로 2 이상)인지 봅니다. */
         static bool isLUTStrip( uint32 width, uint32 height ) { return height >= 2 && width == height * height; }
     };

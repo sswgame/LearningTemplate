@@ -21,7 +21,7 @@ SW_TEST_CASE( AutomationRunTitleTest, ReproduceCommandHidesSecretVariables )
 {
     sw::AutomationReproduceInput input;
     input._scenarioArgument     = "dev/engine/automation/engine/isolation.scenario.xml";
-    input._listOriginalArgument = { "-gv_reproduceTestVault=hunter2", "-apiKey=abc123", "-unattended" };
+    input._originalArguments = { "-gv_reproduceTestVault=hunter2", "-apiKey=abc123", "-unattended" };
     const sw::string command    = sw::AutomationRunTitleInput::makeReproduceCommand( input );
     SW_EXPECT_TRUE( command.find( "hunter2" ) == sw::string::npos );
     SW_EXPECT_TRUE( command.find( "-gv_reproduceTestVault=REDACTED" ) != sw::string::npos );

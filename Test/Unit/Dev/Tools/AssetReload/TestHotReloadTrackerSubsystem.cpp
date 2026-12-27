@@ -22,20 +22,20 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
 
     tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
     tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Failed, "bad key\nsecond line" );
-    vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0].isStale() );
-    SW_EXPECT_EQUAL( uint32( 2 ), listEntry[0]._attemptCount );
-    SW_EXPECT_EQUAL( uint32( 1 ), listEntry[0]._failureCount );
-    SW_EXPECT_EQUAL( string( "bad key" ), listEntry[0]._reason );  // 첫 줄만
-    SW_EXPECT_EQUAL( uint64( 1 ), listEntry[0]._appliedSequence ); // 앞선 성공의 차례 — 지금 이 값으로 돈다
+    vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_TRUE( entries[0].isStale() );
+    SW_EXPECT_EQUAL( uint32( 2 ), entries[0]._attemptCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), entries[0]._failureCount );
+    SW_EXPECT_EQUAL( string( "bad key" ), entries[0]._reason );  // 첫 줄만
+    SW_EXPECT_EQUAL( uint64( 1 ), entries[0]._appliedSequence ); // 앞선 성공의 차례 — 지금 이 값으로 돈다
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
 
     tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
-    listEntry = tracker.copyEntries();
-    SW_EXPECT_FALSE( listEntry[0].isStale() );
-    SW_EXPECT_TRUE( listEntry[0]._reason.empty() );
-    SW_EXPECT_EQUAL( uint64( 3 ), listEntry[0]._appliedSequence );
+    entries = tracker.copyEntries();
+    SW_EXPECT_FALSE( entries[0].isStale() );
+    SW_EXPECT_TRUE( entries[0]._reason.empty() );
+    SW_EXPECT_EQUAL( uint64( 3 ), entries[0]._appliedSequence );
     SW_EXPECT_EQUAL( uint32( 0 ), tracker.countStale() );
 }
 
@@ -45,9 +45,9 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, ReportOrdersAndFilters )
     HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadKind::Asset, "game/a.material", ReloadResult::Reloaded );
     tracker.record( HotReloadKind::Shader, "engine/shaders/a.hlsl", ReloadResult::Failed, "error X3000" );
-    const vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0]._source == HotReloadKind::Shader );
+    const vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    SW_REQUIRE_EQUAL( size_t( 2 ), entries.size() );
+    SW_EXPECT_TRUE( entries[0]._source == HotReloadKind::Shader );
 
     const string all = tracker.formatReport( HotReloadReportFilter::All );
     SW_EXPECT_TRUE( all.find( "2 path(s), 1 stale" ) != string::npos );
@@ -68,9 +68,9 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
         formatstring( path, "game/%#", index );
         tracker.record( HotReloadKind::Asset, path.view(), ReloadResult::Reloaded );
     }
-    const vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
-    SW_EXPECT_EQUAL( size_t( HotReloadTrackerSubsystem::kMaxPathCount ), listEntry.size() );
-    for ( const HotReloadTrackerEntry& entry : listEntry )
+    const vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    SW_EXPECT_EQUAL( size_t( HotReloadTrackerSubsystem::kMaxPathCount ), entries.size() );
+    for ( const HotReloadTrackerEntry& entry : entries )
     {
         SW_EXPECT_TRUE( entry._path != "game/0" );
     }
@@ -92,9 +92,9 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.getFailedCount() );                         // 파일 하나의 실패다
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.getAttemptCount( HotReloadKind::Shader ) ); // 바뀌지 않은 낡지 않은 파일은 적지 않는다
-    vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( string( "PSMain: undeclared" ), listEntry[0]._reason );
+    vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_EQUAL( string( "PSMain: undeclared" ), entries[0]._reason );
 
     // 되돌리면 변형이 모두 이전 바이트와 같다 — 낡음이 풀린다.
     tracker.recordBatch( HotReloadKind::Shader, {

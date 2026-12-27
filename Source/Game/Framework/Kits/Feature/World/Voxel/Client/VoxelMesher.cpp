@@ -29,7 +29,7 @@ namespace sw
             static constexpr int32 kSizeXZ = kVoxelChunkSize + 2;
             static constexpr int32 kSizeY  = kVoxelChunkHeight + 2;
 
-            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _arrBlock;
+            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _blockArray;
 
             static constexpr int32 computeIndex( int32 localX, int32 y, int32 localZ ) { return ( ( y + 1 ) * kSizeXZ + ( localZ + 1 ) ) * kSizeXZ + ( localX + 1 ); }
             /** @brief 축(0 X, 1 Y, 2 Z)을 한 칸 가는 인덱스 걸음입니다. */
@@ -39,14 +39,14 @@ namespace sw
         /** @brief 블록 번호마다 미리 찾은 정의와 성질입니다. 메싱 안에서 카탈로그를 다시 찾지 않습니다. */
         struct VoxelMesherBlockTable
         {
-            array<const VoxelBlockDef*, 256> _arrDef{};
-            array<uint8, 256>                _arrOpaque{};
-            array<float4, 256>               _arrLinearColor{}; ///< 블록 색의 선형 값 — 면마다 `toLinear` 를 부르지 않는다
+            array<const VoxelBlockDef*, 256> _defs{};
+            array<uint8, 256>                _opaqueArray{};
+            array<float4, 256>               _linearColors{}; ///< 블록 색의 선형 값 — 면마다 `toLinear` 를 부르지 않는다
         };
 
         struct VoxelMesherInternal
         {
-            static constexpr VoxelFaceFrame kArrFaceFrame[kVoxelFaceCount] = {
+            static constexpr VoxelFaceFrame kFaceFrames[kVoxelFaceCount] = {
                 {{ 1, 0, 0 }, 0, 1, 2}, // +X : Y × Z = X
                 {{ 0, 0, 0 }, 0, 2, 1}, // -X : Z × Y = -X
                 {{ 0, 1, 0 }, 1, 2, 0}, // +Y : Z × X = Y
@@ -54,10 +54,10 @@ namespace sw
                 {{ 0, 0, 1 }, 2, 0, 1}, // +Z : X × Y = Z
                 {{ 0, 0, 0 }, 2, 1, 0}, // -Z : Y × X = -Z
             };
-            static constexpr int32 kArrAxisSize[3] = { kVoxelChunkSize, kVoxelChunkHeight, kVoxelChunkSize };
+            static constexpr int32 kAxisSizes[3] = { kVoxelChunkSize, kVoxelChunkHeight, kVoxelChunkSize };
             /** @brief 꼭짓점 0~3 이 면의 (u, v) 위에서 놓이는 자리 (0,0), (1,0), (1,1), (0,1) 입니다(그늘 마스크와 사각형이 같은 순서를 쓴다). */
-            static constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
-            static constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
+            static constexpr int32 kCornerUs[4] = { 0, 1, 1, 0 };
+            static constexpr int32 kCornerVs[4] = { 0, 0, 1, 1 };
 
             // 마스크 칸: 비트 31 있음, 비트 17~20 면 앞 칸의 광량, 비트 16 그늘이 고름(합칠 수 있음), 비트 8~15 꼭짓점 그늘 넷(2비트씩), 비트 0~7 블록 번호.
             static constexpr uint32 kLightShift       = 17;
@@ -87,16 +87,16 @@ namespace sw
             static int32 fillVolume( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelMesherVolume& outVolume )
             {
                 // 이웃 청크 아홉 개를 한 번만 찾는다([z + 1][x + 1]). 없는 청크(월드 밖 · 올라오지 않음)는 공기다.
-                const VoxelChunk* arrChunk[3][3];
+                const VoxelChunk* chunks[3][3];
                 for ( int32 offsetZ = -kBorder; offsetZ <= kBorder; ++offsetZ )
                 {
                     for ( int32 offsetX = -kBorder; offsetX <= kBorder; ++offsetX )
                     {
-                        arrChunk[offsetZ + kBorder][offsetX + kBorder] = world.findChunk( chunkX + offsetX, chunkZ + offsetZ );
+                        chunks[offsetZ + kBorder][offsetX + kBorder] = world.findChunk( chunkX + offsetX, chunkZ + offsetZ );
                     }
                 }
                 int32 solidHeight = 0;
-                outVolume._arrBlock.fill( kVoxelAirBlock );
+                outVolume._blockArray.fill( kVoxelAirBlock );
                 // y 바깥, z, x 안쪽 — 볼륨과 청크 모두 x 줄이 이어져 있어 한 줄(16칸)을 이어서 옮긴다.
                 for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                 {
@@ -104,15 +104,15 @@ namespace sw
                     {
                         const int32              neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
                         const int32              sourceZ   = localZ - neighborZ * kVoxelChunkSize;
-                        const VoxelChunk* const* arrRow    = arrChunk[neighborZ + kBorder];
-                        VoxelBlockIndex* const   pRow      = outVolume._arrBlock.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
-                        if ( arrRow[0] != nullptr )
-                            pRow[0] = arrRow[0]->_listBlock[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
-                        if ( arrRow[2] != nullptr )
-                            pRow[kVoxelChunkSize + kBorder] = arrRow[2]->_listBlock[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
-                        if ( arrRow[1] == nullptr )
+                        const VoxelChunk* const* rows      = chunks[neighborZ + kBorder];
+                        VoxelBlockIndex* const   pRow      = outVolume._blockArray.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
+                        if ( rows[0] != nullptr )
+                            pRow[0] = rows[0]->_blockList[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
+                        if ( rows[2] != nullptr )
+                            pRow[kVoxelChunkSize + kBorder] = rows[2]->_blockList[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
+                        if ( rows[1] == nullptr )
                             continue;
-                        const VoxelBlockIndex* const pSource = arrRow[1]->_listBlock.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
+                        const VoxelBlockIndex* const pSource = rows[1]->_blockList.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
                         bool                         bSolid  = false;
                         for ( int32 localX = 0; localX < kVoxelChunkSize; ++localX )
                         {
@@ -128,12 +128,12 @@ namespace sw
 
             static void fillBlockTable( const VoxelBlockCatalog& catalog, VoxelMesherBlockTable& outTable )
             {
-                const vector<VoxelBlockDef>& listBlock = catalog.getBlocks();
-                for ( size_t index = 0; index < listBlock.size() && index + 1 < outTable._arrDef.size(); ++index )
+                const vector<VoxelBlockDef>& blocks = catalog.getBlocks();
+                for ( size_t index = 0; index < blocks.size() && index + 1 < outTable._defs.size(); ++index )
                 {
-                    outTable._arrDef[index + 1]         = &listBlock[index];
-                    outTable._arrOpaque[index + 1]      = listBlock[index]._bOpaque != SW_FALSE ? 1 : 0;
-                    outTable._arrLinearColor[index + 1] = listBlock[index]._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
+                    outTable._defs[index + 1]         = &blocks[index];
+                    outTable._opaqueArray[index + 1]  = blocks[index]._bOpaque != SW_FALSE ? 1 : 0;
+                    outTable._linearColors[index + 1] = blocks[index]._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
                 }
             }
 
@@ -142,7 +142,7 @@ namespace sw
             {
                 if ( neighborBlock == kVoxelAirBlock )
                     return true;
-                if ( table._arrOpaque[neighborBlock] != 0 )
+                if ( table._opaqueArray[neighborBlock] != 0 )
                     return false;
                 return neighborBlock != block;
             }
@@ -160,14 +160,14 @@ namespace sw
             {
                 // pFront 는 면 바로 앞 칸이다.
                 uint32 occlusionBits = kOcclusionAllOpen;
-                if ( table._arrOpaque[block] != 0 )
+                if ( table._opaqueArray[block] != 0 )
                 {
                     occlusionBits = 0;
                     for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                     {
-                        const int32 sideU = ( kArrCornerU[cornerIndex] * 2 - 1 ) * strideU;
-                        const int32 sideV = ( kArrCornerV[cornerIndex] * 2 - 1 ) * strideV;
-                        const int32 level = computeOcclusion( table._arrOpaque[pFront[sideU]], table._arrOpaque[pFront[sideV]], table._arrOpaque[pFront[sideU + sideV]] );
+                        const int32 sideU = ( kCornerUs[cornerIndex] * 2 - 1 ) * strideU;
+                        const int32 sideV = ( kCornerVs[cornerIndex] * 2 - 1 ) * strideV;
+                        const int32 level = computeOcclusion( table._opaqueArray[pFront[sideU]], table._opaqueArray[pFront[sideV]], table._opaqueArray[pFront[sideU + sideV]] );
                         occlusionBits |= static_cast<uint32>( level ) << ( cornerIndex * 2 );
                     }
                 }
@@ -200,34 +200,34 @@ namespace sw
             static void appendQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, const float4& linear, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
                                     uint32 occlusionBits, int32 lightLevel, vector<MeshBuildVertex>& outList )
             {
-                const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
+                const VoxelFaceFrame& frame     = kFaceFrames[static_cast<int32>( face )];
                 const VoxelCoord      normal    = VoxelCoord::getFaceOffset( face );
                 const VoxelCoord      extent    = VoxelCoord{ 1, 1, 1 } + unit( frame._axisU, width - 1 ) + unit( frame._axisV, height - 1 );
-                const int32           tile      = block._arrFaceTile[static_cast<int32>( face )];
+                const int32           tile      = block._faceTiles[static_cast<int32>( face )];
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
                                                           static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = VoxelMesher::getFaceShade( face ) * VoxelMesher::getLightShade( lightLevel );
 
-                MeshBuildVertex arrVertex[4];
-                int32           arrOcclusion[4];
+                MeshBuildVertex vertices[4];
+                int32           occlusions[4];
                 for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                 {
-                    arrOcclusion[cornerIndex]     = static_cast<int32>( ( occlusionBits >> ( cornerIndex * 2 ) ) & 3u );
-                    const VoxelCoord cornerOffset = frame._origin + unit( frame._axisU, kArrCornerU[cornerIndex] * width ) + unit( frame._axisV, kArrCornerV[cornerIndex] * height );
-                    const float32    shade        = faceShade * VoxelMesher::getOcclusionShade( arrOcclusion[cornerIndex] );
-                    MeshBuildVertex& vertex       = arrVertex[cornerIndex];
+                    occlusions[cornerIndex]       = static_cast<int32>( ( occlusionBits >> ( cornerIndex * 2 ) ) & 3u );
+                    const VoxelCoord cornerOffset = frame._origin + unit( frame._axisU, kCornerUs[cornerIndex] * width ) + unit( frame._axisV, kCornerVs[cornerIndex] * height );
+                    const float32    shade        = faceShade * VoxelMesher::getOcclusionShade( occlusions[cornerIndex] );
+                    MeshBuildVertex& vertex       = vertices[cornerIndex];
                     vertex._position              = toFloat3( base + cornerOffset );
                     vertex._normal                = toFloat3( normal );
                     vertex._uv                    = tileBase + computeCornerLocalUV( face, cornerOffset, extent );
                     vertex._color                 = float4{ linear._x * shade, linear._y * shade, linear._z * shade, linear._w };
                 }
                 // 그늘이 0-2 대각선 쪽으로 쏠렸으면 1-3 대각선으로 자른다. 순환 순서라 감김 방향은 그대로이다.
-                const int32     firstCorner           = ( arrOcclusion[0] + arrOcclusion[2] < arrOcclusion[1] + arrOcclusion[3] ) ? 1 : 0;
-                constexpr int32 kArrTriangleCorner[6] = { 0, 1, 2, 0, 2, 3 };
-                for ( const int32 corner : kArrTriangleCorner )
+                const int32     firstCorner         = ( occlusions[0] + occlusions[2] < occlusions[1] + occlusions[3] ) ? 1 : 0;
+                constexpr int32 kTriangleCorners[6] = { 0, 1, 2, 0, 2, 3 };
+                for ( const int32 corner : kTriangleCorners )
                 {
-                    outList.push_back( arrVertex[( corner + firstCorner ) % 4] );
+                    outList.push_back( vertices[( corner + firstCorner ) % 4] );
                 }
             }
 
@@ -235,23 +235,23 @@ namespace sw
             static void meshFaceDirection( const VoxelBlockCatalog& catalog, const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, const VoxelLight& light,
                                            const VoxelCoord& chunkOrigin, VoxelFace face, int32 solidHeight, VoxelChunkMesh& outMesh )
             {
-                const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
+                const VoxelFaceFrame& frame  = kFaceFrames[static_cast<int32>( face )];
                 const VoxelCoord      normal = VoxelCoord::getFaceOffset( face );
                 // 면마다 축별 인덱스 걸음을 한 번 정해 칸마다 좌표 덧셈 · 축 분기를 하지 않는다.
                 const int32                  strideU     = VoxelMesherVolume::computeAxisStride( frame._axisU );
                 const int32                  strideV     = VoxelMesherVolume::computeAxisStride( frame._axisV );
                 const int32                  strideSlice = VoxelMesherVolume::computeAxisStride( frame._normalAxis );
                 const int32                  normalStep  = strideSlice * ( normal._x + normal._y + normal._z ); // 노멀은 축 단위 벡터다
-                const VoxelBlockIndex* const pOrigin     = volume._arrBlock.data() + VoxelMesherVolume::computeIndex( 0, 0, 0 );
+                const VoxelBlockIndex* const pOrigin     = volume._blockArray.data() + VoxelMesherVolume::computeIndex( 0, 0, 0 );
                 // y 축(1)은 가장 높은 블록까지만 훑는다 — 그 위는 모두 공기라 면이 없다.
                 const auto axisExtent = [solidHeight]( int32 axisIndex )
-                { return axisIndex == 1 ? solidHeight : kArrAxisSize[axisIndex]; };
+                { return axisIndex == 1 ? solidHeight : kAxisSizes[axisIndex]; };
                 const int32 sizeU = axisExtent( frame._axisU );
                 const int32 sizeV = axisExtent( frame._axisV );
                 // 마스크 칸 번호(곱하기 전에 size_t 로 넓힌다)
                 const auto maskIndex = [sizeU]( int32 v, int32 u )
                 { return static_cast<size_t>( v ) * static_cast<size_t>( sizeU ) + static_cast<size_t>( u ); };
-                array<uint32, static_cast<size_t>( kVoxelChunkSize * kVoxelChunkHeight )> arrMask;
+                array<uint32, static_cast<size_t>( kVoxelChunkSize * kVoxelChunkHeight )> masks;
                 for ( int32 slice = 0; slice < axisExtent( frame._normalAxis ); ++slice )
                 {
                     bool bAnyFace = false;
@@ -261,14 +261,14 @@ namespace sw
                         {
                             const VoxelBlockIndex* const pBlock   = pOrigin + ( static_cast<ptrdiff_t>( slice ) * strideSlice + static_cast<ptrdiff_t>( u ) * strideU + static_cast<ptrdiff_t>( v ) * strideV );
                             const VoxelBlockIndex        block    = *pBlock;
-                            uint32&                      cell     = arrMask[maskIndex( v, u )];
-                            const bool                   bVisible = table._arrDef[block] != nullptr && isFaceVisible( table, block, pBlock[normalStep] );
+                            uint32&                      cell     = masks[maskIndex( v, u )];
+                            const bool                   bVisible = table._defs[block] != nullptr && isFaceVisible( table, block, pBlock[normalStep] );
                             cell                                  = bVisible ? makeMaskCell( pBlock + normalStep, table, block, strideU, strideV ) : 0u;
                             if ( bVisible )
                             {
                                 // 광원 블록의 면은 앞 칸보다 어둡지 않다.
                                 const VoxelCoord front = chunkOrigin + unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v ) + normal;
-                                const int32      level = MathUtil::max( static_cast<int32>( light.getLevel( front._x, front._y, front._z ) ), table._arrDef[block]->_light );
+                                const int32      level = MathUtil::max( static_cast<int32>( light.getLevel( front._x, front._y, front._z ) ), table._defs[block]->_light );
                                 cell |= static_cast<uint32>( level ) << kLightShift;
                             }
                             bAnyFace = bAnyFace || bVisible;
@@ -280,14 +280,14 @@ namespace sw
                     {
                         for ( int32 u = 0; u < sizeU; ++u )
                         {
-                            const uint32 cell = arrMask[maskIndex( v, u )];
+                            const uint32 cell = masks[maskIndex( v, u )];
                             if ( cell == 0u )
                                 continue;
                             int32 width  = 1;
                             int32 height = 1;
                             if ( ( cell & kMaskUniform ) != 0u )
                             {
-                                while ( u + width < sizeU && arrMask[maskIndex( v, u + width )] == cell )
+                                while ( u + width < sizeU && masks[maskIndex( v, u + width )] == cell )
                                 {
                                     ++width;
                                 }
@@ -295,7 +295,7 @@ namespace sw
                                 {
                                     for ( int32 step = 0; step < width && bRowMatches; ++step )
                                     {
-                                        bRowMatches = arrMask[maskIndex( v + height, u + step )] == cell;
+                                        bRowMatches = masks[maskIndex( v + height, u + step )] == cell;
                                     }
                                     if ( bRowMatches )
                                         ++height;
@@ -305,15 +305,15 @@ namespace sw
                             {
                                 for ( int32 step = 0; step < width; ++step )
                                 {
-                                    arrMask[maskIndex( v + row, u + step )] = 0u;
+                                    masks[maskIndex( v + row, u + step )] = 0u;
                                 }
                             }
                             const VoxelBlockIndex    blockIndex = static_cast<VoxelBlockIndex>( cell & kByteMask );
-                            const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
-                            vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
+                            const VoxelBlockDef&     block      = *table._defs[blockIndex];
+                            vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._translucentVertices : outMesh._opaqueVertices;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
                             const int32              lightLevel = static_cast<int32>( ( cell >> kLightShift ) & kLightMask );
-                            appendQuad( catalog, block, table._arrLinearColor[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, lightLevel, outList );
+                            appendQuad( catalog, block, table._linearColors[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, lightLevel, outList );
                         }
                     }
                 }
@@ -350,8 +350,8 @@ namespace sw
 
     float32 VoxelMesher::getOcclusionShade( int32 occlusionLevel )
     {
-        constexpr float32 kArrShade[4] = { 0.45f, 0.65f, 0.82f, 1.0f };
-        return kArrShade[MathUtil::clamp( occlusionLevel, 0, 3 )];
+        constexpr float32 kShades[4] = { 0.45f, 0.65f, 0.82f, 1.0f };
+        return kShades[MathUtil::clamp( occlusionLevel, 0, 3 )];
     }
 
     void VoxelMesher::fillChunkMesh( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelChunkMesh& outMesh )
@@ -374,6 +374,6 @@ namespace sw
         {
             VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, light, chunkOrigin, static_cast<VoxelFace>( faceIndex ), solidHeight, outMesh );
         }
-        SW_PROFILE_COUNT( "GT.VoxelMesher.vertices", outMesh._listOpaqueVertex.size() + outMesh._listTranslucentVertex.size() );
+        SW_PROFILE_COUNT( "GT.VoxelMesher.vertices", outMesh._opaqueVertices.size() + outMesh._translucentVertices.size() );
     }
 } // namespace sw

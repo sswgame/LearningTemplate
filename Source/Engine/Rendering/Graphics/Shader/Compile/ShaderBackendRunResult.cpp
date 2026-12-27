@@ -145,7 +145,7 @@ namespace sw
                 return define;
             }
             /** @brief Tint(SPIR-V → WGSL)에 주는 인자입니다. 출력 · 입력 파일은 부르는 쪽이 뒤에 붙인다. */
-            static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
+            static constexpr const utf8* kTintArguments[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
 #if defined( SW_PLATFORM_WINDOWS )
             /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
@@ -158,7 +158,7 @@ namespace sw
                 const utf8* _pArgument;
             };
 
-            static constexpr FxcFlagArgument kArrFxcFlagArgument[] = {
+            static constexpr FxcFlagArgument kFxcFlagArguments[] = {
                 {    D3DCOMPILE_ENABLE_STRICTNESS, "/Ges"},
                 {D3DCOMPILE_PACK_MATRIX_ROW_MAJOR, "/Zpr"},
             };
@@ -166,7 +166,7 @@ namespace sw
             static constexpr UINT makeFxcCompileFlags()
             {
                 UINT flags = 0;
-                for ( const FxcFlagArgument& row : kArrFxcFlagArgument )
+                for ( const FxcFlagArgument& row : kFxcFlagArguments )
                 {
                     flags |= row._flag;
                 }
@@ -176,10 +176,10 @@ namespace sw
             /** @brief FXC 가 요청 define 말고 늘 받는 능력 매크로(값 1)입니다. 컴파일(`runFxc`)과 명령줄 인자(`makeCommandLineArguments`)가 이 한 목록을 쓴다. */
             static vector<const utf8*> makeFxcEngineMacros( ShaderStage stage )
             {
-                vector<const utf8*> listMacro{ kFxcBackendMacro, kNoWaveOperationsMacro }; // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
+                vector<const utf8*> macros{ kFxcBackendMacro, kNoWaveOperationsMacro }; // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
                 if ( stage == ShaderStage::Compute )
-                    listMacro.push_back( kComputeStageMacro );
-                return listMacro;
+                    macros.push_back( kComputeStageMacro );
+                return macros;
             }
 
             /**
@@ -198,18 +198,18 @@ namespace sw
                 if ( bPreprocessed == false && FileUtil::readFile( call._input._source, inoutText ).has_value() == false )
                     return ShaderBackendRunResult::NoOutput;
 
-                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendParams::makeRequestDefines( desc );
-                vector<D3D_SHADER_MACRO>        listMacro;
-                listMacro.reserve( listRequestDefine.size() + 4 );
+                const vector<ShaderMacroDefine> requestDefines = ShaderBackendParams::makeRequestDefines( desc );
+                vector<D3D_SHADER_MACRO>        macros;
+                macros.reserve( requestDefines.size() + 4 );
                 for ( const utf8* pMacro : makeFxcEngineMacros( desc._stage ) )
                 {
-                    listMacro.push_back( { pMacro, "1" } );
+                    macros.push_back( { pMacro, "1" } );
                 }
-                for ( const ShaderMacroDefine& def : listRequestDefine )
+                for ( const ShaderMacroDefine& def : requestDefines )
                 {
-                    listMacro.push_back( { def._name.c_str(), def._value.c_str() } );
+                    macros.push_back( { def._name.c_str(), def._value.c_str() } );
                 }
-                listMacro.push_back( { nullptr, nullptr } );
+                macros.push_back( { nullptr, nullptr } );
 
                 ResolverD3DInclude               includeHandler( *call._pIncludeResolver, call._input );
                 Microsoft::WRL::ComPtr<ID3DBlob> outputBlob;
@@ -218,11 +218,11 @@ namespace sw
                 HRESULT                          hr          = S_OK;
                 if ( step == ShaderBackendStep::Preprocess )
                 {
-                    hr = D3DPreprocess( inoutText.data(), inoutText.size(), pSourceName, listMacro.data(), &includeHandler, outputBlob.GetAddressOf(), errorBlob.GetAddressOf() );
+                    hr = D3DPreprocess( inoutText.data(), inoutText.size(), pSourceName, macros.data(), &includeHandler, outputBlob.GetAddressOf(), errorBlob.GetAddressOf() );
                 }
                 else // 전처리한 글에는 펼칠 매크로 · include 가 없다
                 {
-                    hr = D3DCompile( inoutText.data(), inoutText.size(), pSourceName, bPreprocessed ? nullptr : listMacro.data(), bPreprocessed ? nullptr : &includeHandler,
+                    hr = D3DCompile( inoutText.data(), inoutText.size(), pSourceName, bPreprocessed ? nullptr : macros.data(), bPreprocessed ? nullptr : &includeHandler,
                                      desc._entryPoint.c_str(), call._profile.c_str(), compileFlags, 0, outputBlob.GetAddressOf(), errorBlob.GetAddressOf() );
                 }
                 if ( FAILED( hr ) )
@@ -333,10 +333,10 @@ namespace sw
                 static constexpr uint32 kRegisterClassCount = 4;   ///< b · t · s · u
 
                 wstring _targetEnv;
-                wstring _arrShift[kRegisterClassCount];
+                wstring _shifts[kRegisterClassCount];
                 LPCWSTR _pHLSLVersion = nullptr; ///< `-HV` 값. 없으면 nullptr
 
-                static SPIRVArguments make( string_view targetEnv, const uint32 ( &arrShift )[kRegisterClassCount], LPCWSTR pHLSLVersion )
+                static SPIRVArguments make( string_view targetEnv, const uint32 ( &shifts )[kRegisterClassCount], LPCWSTR pHLSLVersion )
                 {
                     SPIRVArguments                          arguments;
                     StringBuilder<constant::buffer::kMax64> text; // 컴파일러 인자라 잘리면 안 된다 — 넘치면 힙으로 는다
@@ -344,38 +344,38 @@ namespace sw
                     arguments._targetEnv = StringUtil::utf8ToUTF16( text.c_str() );
                     for ( uint32 index = 0; index < kRegisterClassCount; ++index )
                     {
-                        if ( arrShift[index] != kNoShift )
-                            arguments._arrShift[index] = StringUtil::utf8ToUTF16( to_string( arrShift[index] ).c_str() );
+                        if ( shifts[index] != kNoShift )
+                            arguments._shifts[index] = StringUtil::utf8ToUTF16( to_string( shifts[index] ).c_str() );
                     }
                     arguments._pHLSLVersion = pHLSLVersion;
                     return arguments;
                 }
 
-                void appendTo( vector<LPCWSTR>& listArgument ) const
+                void appendTo( vector<LPCWSTR>& argumentList ) const
                 {
-                    static constexpr LPCWSTR kArrShiftOption[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
-                    listArgument.push_back( L"-spirv" );
-                    listArgument.push_back( _targetEnv.c_str() );
-                    listArgument.push_back( L"-fvk-use-dx-position-w" );
-                    listArgument.push_back( L"-fvk-use-dx-layout" );
+                    static constexpr LPCWSTR kShiftOptionArray[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
+                    argumentList.push_back( L"-spirv" );
+                    argumentList.push_back( _targetEnv.c_str() );
+                    argumentList.push_back( L"-fvk-use-dx-position-w" );
+                    argumentList.push_back( L"-fvk-use-dx-layout" );
                     if ( _pHLSLVersion != nullptr )
                     {
-                        listArgument.push_back( L"-HV" );
-                        listArgument.push_back( _pHLSLVersion );
+                        argumentList.push_back( L"-HV" );
+                        argumentList.push_back( _pHLSLVersion );
                     }
                     for ( uint32 index = 0; index < kRegisterClassCount; ++index )
                     {
-                        if ( _arrShift[index].empty() )
+                        if ( _shifts[index].empty() )
                             continue;
-                        listArgument.push_back( kArrShiftOption[index] );
-                        listArgument.push_back( _arrShift[index].c_str() );
-                        listArgument.push_back( L"0" );
+                        argumentList.push_back( kShiftOptionArray[index] );
+                        argumentList.push_back( _shifts[index].c_str() );
+                        argumentList.push_back( L"0" );
                     }
                 }
             };
 
             /** @brief Vulkan SPIR-V 인자입니다. */
-            static void appendSPIRVVulkanArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVVulkanArguments( vector<LPCWSTR>& argumentList )
             {
                 // 타깃 버전은 디바이스가 요구하는 최소 버전과 같은 값이다(constant::render::kVulkanRequiredMajor · kVulkanRequiredMinor). 이 타깃(1.2)에서 DXC 는 HLSL `discard` 를
                 // OpKill 로 낸다 — 셰이더는 미분 읽기를 다 마친 뒤 버린다(binding.hlsli 8-1 절).
@@ -388,11 +388,11 @@ namespace sw
                     formatstring( targetEnv, "vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
                     return SPIRVArguments::make( targetEnv.view(), { vk::kBShift, vk::kTShift, SPIRVArguments::kNoShift, vk::kUShift }, nullptr );
                 }();
-                s_arguments.appendTo( listArgument );
+                s_arguments.appendTo( argumentList );
             }
 
             /** @brief OpenGL SPIR-V 인자입니다. */
-            static void appendSPIRVOpenGLArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVOpenGLArguments( vector<LPCWSTR>& argumentList )
             {
                 // `-HV 2018`: `&&` · `||` · 삼항을 분기 없이 양쪽을 평가하는 식으로 낸다(DX11 의 FXC 와 같은 뜻이고, 두 백엔드는 같은 에뮬 갈래를 읽는다). HLSL 2021 의 단락 평가는
                 // 루프 조건 · 분기 안에 블록을 더하고, NVIDIA GL(ARB_gl_spirv)이 그 모양을 되풀이해 잘못 컴파일했다(scene_voxelize 의 루프 탈출을 지워 GPU 정지, 그림자 칸 분기).
@@ -400,19 +400,19 @@ namespace sw
                 // RW 버퍼 매크로가 명시 binding 을 두지 않아 이 시프트가 적용된다. b/t 는 명시 binding 이라 시프트와 무관하다(b 의 16 은 옛 값 그대로 둬 도구 지문을 바꾸지 않는다).
                 static constexpr uint32     kGlBShift   = 16;
                 static const SPIRVArguments s_arguments = SPIRVArguments::make( "vulkan1.1", { kGlBShift, SPIRVArguments::kNoShift, SPIRVArguments::kNoShift, shaderslot::gl::kUAVBinding0 }, L"2018" );
-                s_arguments.appendTo( listArgument );
+                s_arguments.appendTo( argumentList );
             }
 
             /**
              * @brief WebGPU SPIR-V 인자입니다. 바인드 그룹 0 하나에 b · t · s · u 를 띠로 나눠 둔다(`shaderslot::wgpu`). WEBGPU 는 DX11 과 같은 고정 슬롯 갈래를 쓰고
              *        루트 상수는 b2 상수 버퍼 에뮬이다(common.hlsli). 웨이브 연산을 빼는 매크로는 형식 표(`_bNoWaveOperations`)를 보고 `appendDXCTargetArguments` 가 넣는다.
              */
-            static void appendSPIRVWebGPUArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVWebGPUArguments( vector<LPCWSTR>& argumentList )
             {
                 namespace wgpu = shaderslot::wgpu;
                 // 타깃 판은 Tint 의 SPIR-V 입력이 받는 판(기억)이다 — 1.2 의 기능은 쓰지 않는다.
                 static const SPIRVArguments s_arguments = SPIRVArguments::make( "vulkan1.1", { wgpu::kBShift, wgpu::kTShift, wgpu::kSShift, wgpu::kUShift }, nullptr );
-                s_arguments.appendTo( listArgument );
+                s_arguments.appendTo( argumentList );
             }
 
             /** @brief GL 패치를 후처리 표의 모양(실패를 알리는 함수)으로 부릅니다. 패치는 실패하지 않는다. */
@@ -454,16 +454,16 @@ namespace sw
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string                      toolOutput;
-                const ProcessOutputDelegate onOutput         = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
+                const ProcessOutputDelegate onOutput      = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
                 {
                     toolOutput += line;
                     toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
-                vector<string>              listTintArgument = ShaderBackendParams::makeTintArguments();
-                listTintArgument.push_back( "-o" );
-                listTintArgument.push_back( wgslPath.str() );
-                listTintArgument.push_back( spirvPath.str() );
-                const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, std::move( listTintArgument ) ), {}, onOutput );
+                vector<string>              tintArguments = ShaderBackendParams::makeTintArguments();
+                tintArguments.push_back( "-o" );
+                tintArguments.push_back( wgslPath.str() );
+                tintArguments.push_back( spirvPath.str() );
+                const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, std::move( tintArguments ) ), {}, onOutput );
                 vector<uint8>         wgslBytes;
                 const bool            bRead = exitCode.has_value() && *exitCode == 0 && FileUtil::readFile( wgslPath, wgslBytes ).has_value();
                 (void)FileUtil::removeFile( spirvPath );
@@ -492,7 +492,7 @@ namespace sw
             struct DxcTargetRow
             {
                 LPCWSTR _pBackendDefine;                                                                        ///< 셰이더가 백엔드를 가르는 매크로
-                void ( *_pfnAppendArguments )( vector<LPCWSTR>& listArgument );                                 ///< 형식별 인자. 없으면 nullptr
+                void ( *_pfnAppendArguments )( vector<LPCWSTR>& argumentList );                                 ///< 형식별 인자. 없으면 nullptr
                 expected<void> ( *_pfnPostProcess )( vector<uint8>& inoutBytecode, string& inoutCompilerText ); ///< 나온 바이트코드 후처리. 없으면 nullptr. 실패하면 그 이유. 성공해도 도구 경고 글을 @p inoutCompilerText 에 덧붙인다
                 const utf8* _pLogName;                                                                          ///< 로그 이름
                 uint8       _bNativeBindless : 1;                                                               ///< 네이티브 bindless 텍스처 배열을 쓴다(common.hlsli SW_NATIVE_BINDLESS). DX12 는 t0 space1 무제한 배열(버퍼는 space0 슬롯), Vulkan 은 세트 1 배열(버퍼는 세트 0 의 시프트된 binding)
@@ -500,7 +500,7 @@ namespace sw
 
             static const DxcTargetRow& getDxcTargetRow( RHIBackend format )
             {
-                static const auto kArrDxcTargetRow = EnumArray<RHIBackend, DxcTargetRow>::makeKeyed( {
+                static const auto kDxcTargetRows = EnumArray<RHIBackend, DxcTargetRow>::makeKeyed( {
                     {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
                     {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
                     {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSPIRVVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
@@ -508,36 +508,36 @@ namespace sw
                     {   RHIBackend::WebGPU, { L"WEBGPU=1", &appendSPIRVWebGPUArguments, &convertSPIRVToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
                 } );
                 SW_ASSERT( format < RHIBackend::Count );
-                return kArrDxcTargetRow[format];
+                return kDxcTargetRows[format];
             }
 
             /** @brief 타깃(SPIR-V 레이아웃 · 레지스터 시프트, 타깃 매크로)과 스테이지에 따른 DXC 인자를 더합니다. 넣는 글은 모두 정적 수명입니다. */
-            static void appendDXCTargetArguments( const ShaderCompileDesc& desc, vector<LPCWSTR>& listArgument )
+            static void appendDXCTargetArguments( const ShaderCompileDesc& desc, vector<LPCWSTR>& argumentList )
             {
                 const DxcTargetRow& target = getDxcTargetRow( desc._targetFormat );
-                listArgument.push_back( L"-Zpr" ); // 행 우선 행렬(FXC 의 D3DCOMPILE_PACK_MATRIX_ROW_MAJOR 와 같다)
+                argumentList.push_back( L"-Zpr" ); // 행 우선 행렬(FXC 의 D3DCOMPILE_PACK_MATRIX_ROW_MAJOR 와 같다)
                 if ( target._pfnAppendArguments != nullptr )
-                    target._pfnAppendArguments( listArgument );
+                    target._pfnAppendArguments( argumentList );
 
-                listArgument.push_back( L"-D" );
-                listArgument.push_back( target._pBackendDefine );
+                argumentList.push_back( L"-D" );
+                argumentList.push_back( target._pBackendDefine );
                 if ( target._bNativeBindless != 0 )
                 {
-                    listArgument.push_back( L"-D" );
-                    listArgument.push_back( L"SW_BINDLESS=1" );
+                    argumentList.push_back( L"-D" );
+                    argumentList.push_back( L"SW_BINDLESS=1" );
                 }
                 if ( ShaderTargetFormatTable::find( desc._targetFormat )->_bNoWaveOperations != 0 )
                 {
                     // 요청 define 의 같은 이름은 makeRequestDefines 가 뺀다.
                     static const wstring s_noWaveOperations = StringUtil::utf8ToUTF16( makeEnabledDefine( kNoWaveOperationsMacro ).c_str() );
-                    listArgument.push_back( L"-D" );
-                    listArgument.push_back( s_noWaveOperations.c_str() );
+                    argumentList.push_back( L"-D" );
+                    argumentList.push_back( s_noWaveOperations.c_str() );
                 }
                 if ( desc._stage == ShaderStage::Compute )
                 {
                     static const wstring s_computeStage = StringUtil::utf8ToUTF16( makeEnabledDefine( kComputeStageMacro ).c_str() );
-                    listArgument.push_back( L"-D" );
-                    listArgument.push_back( s_computeStage.c_str() );
+                    argumentList.push_back( L"-D" );
+                    argumentList.push_back( s_computeStage.c_str() );
                 }
             }
 
@@ -592,48 +592,48 @@ namespace sw
                 wstring wProfile    = StringUtil::utf8ToUTF16( profile.c_str() );
 
                 // 인자 글의 수명: 아래 지역 벡터(경로 · 매크로)와 정적 글이 Compile 이 끝날 때까지 산다.
-                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendParams::makeRequestDefines( desc );
-                vector<LPCWSTR>                 listArgument;
-                vector<wstring>                 listDefineArgument;
-                listDefineArgument.reserve( listRequestDefine.size() );
+                const vector<ShaderMacroDefine> requestDefines = ShaderBackendParams::makeRequestDefines( desc );
+                vector<LPCWSTR>                 argumentList;
+                vector<wstring>                 defineArguments;
+                defineArguments.reserve( requestDefines.size() );
 
-                listArgument.push_back( wPath.c_str() );
-                listArgument.push_back( L"-E" );
-                listArgument.push_back( wEntryPoint.c_str() );
-                listArgument.push_back( L"-T" );
-                listArgument.push_back( wProfile.c_str() );
+                argumentList.push_back( wPath.c_str() );
+                argumentList.push_back( L"-E" );
+                argumentList.push_back( wEntryPoint.c_str() );
+                argumentList.push_back( L"-T" );
+                argumentList.push_back( wProfile.c_str() );
 
-                vector<wstring> listIncludeDirW;
-                listIncludeDirW.reserve( input._listIncludeRoot.size() );
-                for ( const DiskPath& dir : input._listIncludeRoot )
+                vector<wstring> includeDirWs;
+                includeDirWs.reserve( input._includeRoots.size() );
+                for ( const DiskPath& dir : input._includeRoots )
                 {
-                    listIncludeDirW.push_back( StringUtil::utf8ToUTF16( dir.c_str() ) );
-                    listArgument.push_back( L"-I" );
-                    listArgument.push_back( listIncludeDirW.back().c_str() );
+                    includeDirWs.push_back( StringUtil::utf8ToUTF16( dir.c_str() ) );
+                    argumentList.push_back( L"-I" );
+                    argumentList.push_back( includeDirWs.back().c_str() );
                 }
 
-                appendDXCTargetArguments( desc, listArgument );
+                appendDXCTargetArguments( desc, argumentList );
 
-                for ( const ShaderMacroDefine& def : listRequestDefine )
+                for ( const ShaderMacroDefine& def : requestDefines )
                 {
                     if ( bPreprocessed ) // 전처리한 글에는 펼칠 매크로가 없다
                         break;
                     StringBuilder<constant::buffer::kMax256> defineBuilder;
                     defineBuilder.appendFormat( "%#=%#", def._name, def._value );
-                    listDefineArgument.push_back( StringUtil::utf8ToUTF16( defineBuilder.c_str() ) );
-                    listArgument.push_back( L"-D" );
-                    listArgument.push_back( listDefineArgument.back().c_str() );
+                    defineArguments.push_back( StringUtil::utf8ToUTF16( defineBuilder.c_str() ) );
+                    argumentList.push_back( L"-D" );
+                    argumentList.push_back( defineArguments.back().c_str() );
                 }
 
                 // 디버그 코드젠은 빌드 구성이 아니라 요청이 정한다 (ShaderCompileDesc::_bDebugCodegen).
                 if ( desc._bDebugCodegen != SW_FALSE )
                 {
-                    listArgument.push_back( L"-Zi" );
-                    listArgument.push_back( L"-Od" );
+                    argumentList.push_back( L"-Zi" );
+                    argumentList.push_back( L"-Od" );
                 }
 
                 if ( step == ShaderBackendStep::Preprocess )
-                    listArgument.push_back( L"-P" );
+                    argumentList.push_back( L"-P" );
 
                 DxcBuffer sourceBuffer{};
                 sourceBuffer.Ptr      = inoutText.data();
@@ -643,8 +643,8 @@ namespace sw
                 DxcComPointer<IDxcResult> compileResult;
                 HRESULT                   hrCompile = compiler->Compile(
                     &sourceBuffer,
-                    listArgument.data(),
-                    static_cast<uint32>( listArgument.size() ),
+                    argumentList.data(),
+                    static_cast<uint32>( argumentList.size() ),
                     dxcGet( includeHandler ),
                     IID_PPV_ARGS( getDxcAddressOf( compileResult ) ) );
                 if ( FAILED( hrCompile ) )
@@ -710,73 +710,73 @@ namespace sw
     {
         const ShaderTargetFormatInfo* const pFormat        = ShaderTargetFormatTable::find( desc._targetFormat );
         const bool                          bNoWaveIsFixed = pFormat != nullptr && pFormat->_bNoWaveOperations != 0;
-        vector<ShaderMacroDefine>           listRequestDefine;
-        listRequestDefine.reserve( desc._listDefine.size() );
-        for ( const ShaderMacroDefine& def : desc._listDefine )
+        vector<ShaderMacroDefine>           requestDefines;
+        requestDefines.reserve( desc._defines.size() );
+        for ( const ShaderMacroDefine& def : desc._defines )
         {
             const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == ShaderBackendRunResultInternal::kNoWaveOperationsMacro;
             if ( def._name.empty() || bFixedNoWaveDefine )
                 continue;
-            listRequestDefine.push_back( def );
+            requestDefines.push_back( def );
         }
-        return listRequestDefine;
+        return requestDefines;
     }
 
     vector<string> ShaderBackendParams::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
         using Internal = ShaderBackendRunResultInternal;
-        vector<string>                      listArgument;
+        vector<string>                      argumentList;
         const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat == nullptr )
-            return listArgument;
+            return argumentList;
         if ( pFormat->_tool == ShaderCompilerTool::Fxc )
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            listArgument.push_back( "fxc" );
-            listArgument.push_back( "/T" );
-            listArgument.push_back( getTargetProfile( stage, targetFormat ) );
-            for ( const Internal::FxcFlagArgument& row : Internal::kArrFxcFlagArgument )
+            argumentList.push_back( "fxc" );
+            argumentList.push_back( "/T" );
+            argumentList.push_back( getTargetProfile( stage, targetFormat ) );
+            for ( const Internal::FxcFlagArgument& row : Internal::kFxcFlagArguments )
             {
-                listArgument.push_back( row._pArgument );
+                argumentList.push_back( row._pArgument );
             }
             for ( const utf8* pMacro : Internal::makeFxcEngineMacros( stage ) )
             {
-                listArgument.push_back( "/D" );
-                listArgument.push_back( Internal::makeEnabledDefine( pMacro ) );
+                argumentList.push_back( "/D" );
+                argumentList.push_back( Internal::makeEnabledDefine( pMacro ) );
             }
 #endif
-            return listArgument;
+            return argumentList;
         }
 #if defined( SW_HAS_DXC_API )
-        listArgument.push_back( "dxc" );
-        listArgument.push_back( "-T" );
-        listArgument.push_back( getTargetProfile( stage, targetFormat ) );
+        argumentList.push_back( "dxc" );
+        argumentList.push_back( "-T" );
+        argumentList.push_back( getTargetProfile( stage, targetFormat ) );
         ShaderCompileDesc desc{};
         desc._stage        = stage;
         desc._targetFormat = targetFormat;
-        vector<LPCWSTR> listWide;
-        Internal::appendDXCTargetArguments( desc, listWide );
-        for ( const LPCWSTR pWide : listWide )
+        vector<LPCWSTR> wideList;
+        Internal::appendDXCTargetArguments( desc, wideList );
+        for ( const LPCWSTR pWide : wideList )
         {
             string text; // 인자는 모두 ASCII 다(정적 글 · 숫자)
             for ( const wchar_t* pChar = pWide; *pChar != 0; ++pChar )
             {
                 text.push_back( static_cast<utf8>( *pChar ) );
             }
-            listArgument.push_back( std::move( text ) );
+            argumentList.push_back( std::move( text ) );
         }
 #endif
-        return listArgument;
+        return argumentList;
     }
 
     vector<string> ShaderBackendParams::makeTintArguments()
     {
-        vector<string> listArgument;
-        for ( const utf8* pArgument : ShaderBackendRunResultInternal::kArrTintArgument )
+        vector<string> argumentList;
+        for ( const utf8* pArgument : ShaderBackendRunResultInternal::kTintArguments )
         {
-            listArgument.push_back( pArgument );
+            argumentList.push_back( pArgument );
         }
-        return listArgument;
+        return argumentList;
     }
 
 #if defined( SW_PLATFORM_WINDOWS )

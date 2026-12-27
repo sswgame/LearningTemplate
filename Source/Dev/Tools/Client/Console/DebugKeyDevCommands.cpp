@@ -27,43 +27,43 @@ namespace sw
                 return pDebugKeys;
             }
 
-            static DevCommandResult runRebind( const vector<string>& listArgument )
+            static DevCommandResult runRebind( const vector<string>& arguments )
             {
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
                     return DevCommandFailure::make( debugKeys.error() );
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputKey                        slot{};
-                if ( InputKey::tryParse( listArgument[1], slot ) == false )
-                    return DevCommandFailure::makeFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", listArgument[1] );
+                if ( InputKey::tryParse( arguments[1], slot ) == false )
+                    return DevCommandFailure::makeFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", arguments[1] );
                 int32 bindIndex = 0;
-                if ( listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, bindIndex ) == false )
+                if ( arguments.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( arguments[2], 0, MathUtil::kMaxInt32, bindIndex ) == false )
                     return DevCommandFailure::invalidArguments();
-                const hashed_string action( listArgument[0].c_str() );
+                const hashed_string action( arguments[0].c_str() );
                 InputMap&           map             = *pDebugKeys->getInputMap();
                 const bool          bRebindRejected = map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
                 if ( bRebindRejected )
-                    return DevCommandFailure::makeFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
+                    return DevCommandFailure::makeFormat( "'%#' has no rebindable binding %#", arguments[0], bindIndex );
                 const bool bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
-                return DevCommandReply::okFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputKey::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
+                return DevCommandReply::okFormat( "%#[%#] = %#%#", arguments[0], bindIndex, InputKey::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
             }
 
-            static DevCommandResult runReset( const vector<string>& listArgument )
+            static DevCommandResult runReset( const vector<string>& arguments )
             {
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
                     return DevCommandFailure::make( debugKeys.error() );
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputMap&                       map        = *pDebugKeys->getInputMap();
-                if ( listArgument.empty() )
+                if ( arguments.empty() )
                     map.resetAllBindingsToDefault();
-                else if ( map.resetActionToDefault( hashed_string( listArgument[0].c_str() ) ) == false )
-                    return DevCommandFailure::makeFormat( "unknown action '%#'", listArgument[0] );
+                else if ( map.resetActionToDefault( hashed_string( arguments[0].c_str() ) ) == false )
+                    return DevCommandFailure::makeFormat( "unknown action '%#'", arguments[0] );
                 const bool  bSaved     = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 const utf8* pSavedNote = bSaved ? "" : " (the user file could not be updated - see the log)";
-                if ( listArgument.empty() )
+                if ( arguments.empty() )
                     return DevCommandReply::okFormat( "debug keys are back to the defaults%#", pSavedNote );
-                return DevCommandReply::okFormat( "%# is back to its default%#", listArgument[0], pSavedNote );
+                return DevCommandReply::okFormat( "%# is back to its default%#", arguments[0], pSavedNote );
             }
         };
     } // namespace

@@ -59,8 +59,8 @@ namespace
             return watch.getElapsed().toNanoseconds() / kRepeatCount;
         }
 
-        /** @brief 가상 일괄 함수에 @p listElement 를 이 스레드에서 넘기는 평균 비용(ns)입니다. */
-        static int64 measureBatch( const vector<TickBatchElement>& listElement )
+        /** @brief 가상 일괄 함수에 @p elements 를 이 스레드에서 넘기는 평균 비용(ns)입니다. */
+        static int64 measureBatch( const vector<TickBatchElement>& elements )
         {
             TickBatchCall call{};
             call._time._deltaTime       = GameSeconds{ kDeltaTime };
@@ -69,7 +69,7 @@ namespace
             const Stopwatch       watch;
             for ( uint32 round = 0; round < kRepeatCount; ++round )
             {
-                TickBatchUtil::tickVirtual( state, listElement.data(), static_cast<uint32>( listElement.size() ), call );
+                TickBatchUtil::tickVirtual( state, elements.data(), static_cast<uint32>( elements.size() ), call );
             }
             const int64 nanos = watch.getElapsed().toNanoseconds() / kRepeatCount;
             state             = saved;
@@ -83,22 +83,22 @@ SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._tags = "bench", ._disabled
 {
     using Internal = TickDispatchOrderBenchInternal;
     GameObjectManager        manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-    vector<TickBatchElement> listElement;
-    listElement.reserve( Internal::kObjectCount );
+    vector<TickBatchElement> elements;
+    elements.reserve( Internal::kObjectCount );
     for ( uint32 index = 0; index < Internal::kObjectCount; ++index )
     {
         TickOrderBenchTestComponent* pMover = Internal::addMover( manager );
-        listElement.push_back( TickBatchElement::make( *pMover, pMover->getOwner() ) );
+        elements.push_back( TickBatchElement::make( *pMover, pMover->getOwner() ) );
     }
     manager.beginPlay();
-    const int64 orderedNanos = Internal::measureBatch( listElement );
+    const int64 orderedNanos = Internal::measureBatch( elements );
 
     uint32 state = 1;
     for ( uint32 index = Internal::kObjectCount - 1; index > 0; --index )
     {
-        std::swap( listElement[index], listElement[Internal::nextRandom( state ) % ( index + 1 )] );
+        std::swap( elements[index], elements[Internal::nextRandom( state ) % ( index + 1 )] );
     }
-    const int64 scatteredNanos = Internal::measureBatch( listElement );
+    const int64 scatteredNanos = Internal::measureBatch( elements );
     SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# elements: creation order %# ns, scattered %# ns", Internal::kObjectCount, orderedNanos, scatteredNanos );
 }
 
@@ -107,10 +107,10 @@ SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._tags = "bench", ._disab
 {
     using Internal = TickDispatchOrderBenchInternal;
     GameObjectManager                    manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-    vector<TickOrderBenchTestComponent*> listMover;
+    vector<TickOrderBenchTestComponent*> movers;
     for ( uint32 index = 0; index < Internal::kObjectCount; ++index )
     {
-        listMover.push_back( Internal::addMover( manager ) );
+        movers.push_back( Internal::addMover( manager ) );
     }
     manager.beginPlay();
     const int64 freshNanos = Internal::measureUpdate( manager );
@@ -118,18 +118,18 @@ SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._tags = "bench", ._disab
     uint32 state = 1;
     for ( uint32 churn = 0; churn < Internal::kChurnCount; ++churn )
     {
-        vector<uint32> listHole;
+        vector<uint32> holes;
         for ( uint32 index = 0; index < Internal::kObjectCount; ++index )
         {
             if ( ( Internal::nextRandom( state ) & 1u ) == 0 )
                 continue;
-            manager.destroyGameObject( &listMover[index]->getOwner() );
-            listHole.push_back( index );
+            manager.destroyGameObject( &movers[index]->getOwner() );
+            holes.push_back( index );
         }
         manager.update( GameSeconds{ Internal::kDeltaTime } ); // 지연 파괴
-        for ( const uint32 index : listHole )
+        for ( const uint32 index : holes )
         {
-            listMover[index] = Internal::addMover( manager );
+            movers[index] = Internal::addMover( manager );
         }
         manager.update( GameSeconds{ Internal::kDeltaTime } ); // beginPlay · 틱 목록 넣기
     }

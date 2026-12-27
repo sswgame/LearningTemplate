@@ -9,14 +9,14 @@
 
 namespace sw
 {
-    void SavedAttributeValue::collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
+    void SavedAttributeValue::collectSorted( const unordered_map<hashed_string, float32>& valueMap, vector<SavedAttributeValue>& outValues )
     {
-        outListValue.clear();
-        for ( const auto& [name, value] : mapValue )
+        outValues.clear();
+        for ( const auto& [name, value] : valueMap )
         {
-            outListValue.push_back( SavedAttributeValue{ name, value } );
+            outValues.push_back( SavedAttributeValue{ name, value } );
         }
-        VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
+        VectorUtil::sort( outValues, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
         { return lhs._attribute.view() < rhs._attribute.view(); } );
     }
 
@@ -26,9 +26,9 @@ namespace sw
         saved._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
         saved._sourceName = spec._context._sourceName;
         saved._level      = spec._level;
-        SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
-        SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
-        saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
+        SavedAttributeValue::collectSorted( spec._setByCallerMap, saved._setByCallers );
+        SavedAttributeValue::collectSorted( spec._sourceAttributeMap, saved._sourceAttributes );
+        saved._dynamicGrantedTagList = spec._dynamicGrantedTags.getTags();
         return saved;
     }
 
@@ -38,15 +38,15 @@ namespace sw
         spec._pDef                = std::move( pDef );
         spec._level               = _level;
         spec._context._sourceName = _sourceName;
-        for ( const SavedAttributeValue& value : _listSetByCaller )
+        for ( const SavedAttributeValue& value : _setByCallers )
         {
-            spec._mapSetByCaller.insert_or_assign( value._attribute, value._value );
+            spec._setByCallerMap.insert_or_assign( value._attribute, value._value );
         }
-        for ( const SavedAttributeValue& value : _listSourceAttribute )
+        for ( const SavedAttributeValue& value : _sourceAttributes )
         {
-            spec._mapSourceAttribute.insert_or_assign( value._attribute, value._value );
+            spec._sourceAttributeMap.insert_or_assign( value._attribute, value._value );
         }
-        for ( const TagID tag : _listDynamicGrantedTag )
+        for ( const TagID tag : _dynamicGrantedTagList )
         {
             spec._dynamicGrantedTags.addTag( tag ); // 표에 없는 이름은 상태 읽기(`StateIO::declaredName`)가 이미 거절했다
         }
@@ -57,7 +57,7 @@ namespace sw
     {
         const auto isNamed = []( const SavedAttributeValue& value )
         { return value._attribute.empty() == false; };
-        return VectorUtil::allOf( _listSetByCaller, isNamed ) && VectorUtil::allOf( _listSourceAttribute, isNamed );
+        return VectorUtil::allOf( _setByCallers, isNamed ) && VectorUtil::allOf( _sourceAttributes, isNamed );
     }
 
     void AbilitySaveState::serializeState( StateIO& io )
@@ -69,25 +69,25 @@ namespace sw
     void AbilitySaveState::validateRead( ValidationContext& context ) const
     {
         // 이름 칸은 범위로 적을 수 없다 — 빈 이름을 거절한다
-        bool bNamed = VectorUtil::allOf( _listBaseValue, []( const SavedAttributeValue& value )
+        bool bNamed = VectorUtil::allOf( _baseValues, []( const SavedAttributeValue& value )
         { return value._attribute.empty() == false; } );
-        for ( const SavedAbilityEffect& effect : _listEffect )
+        for ( const SavedAbilityEffect& effect : _effectList )
         {
             bNamed = bNamed && effect._spec._effectID.empty() == false && effect._spec.hasNamedValues();
-            for ( const EvaluatedModifier& modifier : effect._listModifier )
+            for ( const EvaluatedModifier& modifier : effect._modifiers )
             {
                 bNamed = bNamed && modifier._attribute.empty() == false;
             }
         }
-        for ( const SavedAbilityTag& tag : _listLooseTag )
+        for ( const SavedAbilityTag& tag : _looseTagList )
         {
             bNamed = bNamed && tag._tag.empty() == false;
         }
-        for ( const SavedActiveAbility& active : _listActiveAbility )
+        for ( const SavedActiveAbility& active : _activeAbilities )
         {
             bNamed = bNamed && active._abilityID.empty() == false;
         }
-        for ( const SavedGrantedAbility& ability : _listAbility )
+        for ( const SavedGrantedAbility& ability : _abilityList )
         {
             bNamed = bNamed && ability._abilityID.empty() == false;
         }

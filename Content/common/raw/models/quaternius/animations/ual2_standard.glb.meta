@@ -1,5 +1,5 @@
 <AssetMeta _guid="e0918d11aad9edffb575776cd736126a" _source="ual2_standard.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="c4608f0f11367fb27f1b7e45c0e6b6c3" />
 		<AssetImportOutput _name="/animation/a_tpose.animclip" _guid="df4368226ff63430a08754a467c96583" />
 		<AssetImportOutput _name="/animation/chest_open.animclip" _guid="be5a337889a9050aa18b11925b26e47f" />
@@ -46,5 +46,5 @@
 		<AssetImportOutput _name="/animation/zombie_walk_fwd_loop.animclip" _guid="d437b6fa7f01d69171d9be123afee130" />
 		<AssetImportOutput _name="/rigs/ual2_standard.skeleton.xml" _guid="a75347603b2159d9d7b9d52e5b902bd9" />
 		<AssetImportOutput _name="/ual2_standard.animset.xml" _guid="562aef3e795f6045bad18597d272e5af" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

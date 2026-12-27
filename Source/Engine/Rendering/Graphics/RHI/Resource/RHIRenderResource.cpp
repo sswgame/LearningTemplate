@@ -33,9 +33,9 @@ namespace sw
 
             /** @brief 목록을 지킵니다. 목록과 같은 까닭으로 소멸자를 부르지 않습니다. */
             mutex                             _mutex;
-            unordered_set<RHIRenderResource*> _uniqueSetResource;
+            unordered_set<RHIRenderResource*> _resourceSet;
             /// @brief 지금 잠금 밖에서 통보받는 리소스들입니다(`notifyOneInternal`, 준비는 여러 워커가 함께 돈다). 다른 스레드가 그 리소스를 파괴하면 소멸자가 단언한다(R-17).
-            vector<NotifiedEntry> _listNotified;
+            vector<NotifiedEntry> _notifiedList;
         };
 
         /**
@@ -46,8 +46,8 @@ namespace sw
          */
         RenderResourceRegistry& getRegistryInternal()
         {
-            alignas( RenderResourceRegistry ) static uint8 s_arrStorage[sizeof( RenderResourceRegistry )];
-            static RenderResourceRegistry&                 s_registry = *sw_placement_new( s_arrStorage ) RenderResourceRegistry();
+            alignas( RenderResourceRegistry ) static uint8 s_storages[sizeof( RenderResourceRegistry )];
+            static RenderResourceRegistry&                 s_registry = *sw_placement_new( s_storages ) RenderResourceRegistry();
             return s_registry;
         }
 
@@ -55,7 +55,7 @@ namespace sw
         vector<RHIRenderResource*> copyResourcesInternal()
         {
             ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-            return vector<RHIRenderResource*>( getRegistryInternal()._uniqueSetResource.begin(), getRegistryInternal()._uniqueSetResource.end() );
+            return vector<RHIRenderResource*>( getRegistryInternal()._resourceSet.begin(), getRegistryInternal()._resourceSet.end() );
         }
 
         /**
@@ -75,19 +75,19 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
                 // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
-                if ( getRegistryInternal()._uniqueSetResource.count( pResource ) == 0 )
+                if ( getRegistryInternal()._resourceSet.count( pResource ) == 0 )
                     return;
-                getRegistryInternal()._listNotified.push_back( RenderResourceRegistry::NotifiedEntry{ pResource, thisThread } );
+                getRegistryInternal()._notifiedList.push_back( RenderResourceRegistry::NotifiedEntry{ pResource, thisThread } );
             }
             // 통보 중의 리소스를 다른 스레드가 파괴하는 것은 막지 못한다. 통보하는 쪽(백엔드 교체 · 장치 종료)이 에셋 로드 · 해제 워커를 먼저 비워야 한다.
             // 어기면 소멸자가 단언으로 알린다(파생 소멸자가 이미 돌아 기다려도 늦다).
             notify( pResource );
             ScopedLock<mutex>                              lock{ getRegistryInternal()._mutex };
-            vector<RenderResourceRegistry::NotifiedEntry>& listNotified  = getRegistryInternal()._listNotified;
-            const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( listNotified, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
+            vector<RenderResourceRegistry::NotifiedEntry>& notifiedList  = getRegistryInternal()._notifiedList;
+            const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( notifiedList, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
             { return entry._pResource == pResource && entry._thread == thisThread; } );
             if ( notifiedIndex.has_value() )
-                VectorUtil::removeAtSwap( listNotified, *notifiedIndex );
+                VectorUtil::removeAtSwap( notifiedList, *notifiedIndex );
         }
 
         /** @brief 레지스트리 전체에 통보를 차례로 밀어 넣습니다. 통보 도중 목록이 바뀌어도 안전합니다(`notifyOneInternal`). */
@@ -104,7 +104,7 @@ namespace sw
     RHIRenderResource::RHIRenderResource()
     {
         ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-        getRegistryInternal()._uniqueSetResource.insert( this );
+        getRegistryInternal()._resourceSet.insert( this );
     }
 
     RHIRenderResource::~RHIRenderResource()
@@ -112,17 +112,17 @@ namespace sw
         ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
         const thread::id  thisThread              = ThreadUtil::getCurrentThreadID();
         bool              bDestroyedWhileNotified = false;
-        for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._listNotified )
+        for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._notifiedList )
         {
             bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );
         }
         SW_LOG_ASSERT( bDestroyedWhileNotified == false,
                        "A render resource was destroyed on another thread while the device notified it (release · init) - drain asset loading before swapping or shutting down the device" );
-        unordered_set<RHIRenderResource*>& uniqueRegistry = getRegistryInternal()._uniqueSetResource;
-        uniqueRegistry.erase( this );
+        unordered_set<RHIRenderResource*>& registrySet = getRegistryInternal()._resourceSet;
+        registrySet.erase( this );
         // 마지막 리소스가 사라지면 버킷도 놓는다 — 기동 뒤 자란 표가 종료 누수 보고에 남지 않는다. 엔진 기본 에셋이 사는 동안은 비지 않으므로 실행 중에는 일어나지 않는다.
-        if ( uniqueRegistry.empty() )
-            uniqueRegistry = unordered_set<RHIRenderResource*>{};
+        if ( registrySet.empty() )
+            registrySet = unordered_set<RHIRenderResource*>{};
     }
 
     bool RHIRenderResource::initRHI( IRHIDevice* )
@@ -134,7 +134,7 @@ namespace sw
     uint32 RHIRenderResource::getRegisteredCount()
     {
         ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-        return static_cast<uint32>( getRegistryInternal()._uniqueSetResource.size() );
+        return static_cast<uint32>( getRegistryInternal()._resourceSet.size() );
     }
 
     void RHIRenderResource::releaseAllForDevice( IRHIDevice* pDevice )
@@ -164,7 +164,7 @@ namespace sw
         // 1) 디바이스 없는 준비(텍스처 파일 읽기 · 해석)를 워커에 나눈다. 통보 안에서 텍스처마다 디스크를 읽으면 백엔드 교체가 텍스처 수만큼 직렬이 된다.
         //    잠금은 사본을 뜰 때만 쥔다. 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 대신 돌므로, 잠금을 쥔 채 기다리면 같은 잠금에서 교착한다.
         {
-            const vector<RHIRenderResource*> listResource = copyResourcesInternal();
+            const vector<RHIRenderResource*> resources = copyResourcesInternal();
             struct PrepareJob
             {
                 RHIRenderResource* const* _pResource{ nullptr };
@@ -178,8 +178,8 @@ namespace sw
                     }
                 }
             };
-            PrepareJob job{ listResource.data() };
-            engine::parallelFor( static_cast<uint32>( listResource.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
+            PrepareJob job{ resources.data() };
+            engine::parallelFor( static_cast<uint32>( resources.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
         }
         // 2) GPU 생성은 디바이스를 쓰는 이 스레드에서 차례로 한다. 어느 리소스인지는 리소스가 자기 로그로 남기고, 여기서는 실패 수를 세어 부른 쪽이 교체를 멈추게 한다.
         uint32 failedCount = 0;

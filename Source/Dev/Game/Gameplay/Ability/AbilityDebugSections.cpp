@@ -59,9 +59,9 @@ namespace sw
                 StringUtil::appendJoined( tags, pAbility->getOwnedTagCounts().getTags().getTags(), ", ", []( const TagID& tag )
                 { return tag.getString() != nullptr ? tag.getString() : "?"; } );
                 writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
-                vector<AbilityEffectLogEntry> listLog;
-                pAbility->collectEffectLog( listLog );
-                for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
+                vector<AbilityEffectLogEntry> logs;
+                pAbility->collectEffectLog( logs );
+                for ( auto it = logs.rbegin(); it != logs.rend(); ++it )
                 {
                     fixed_string<constant::buffer::kMax32> label;
                     formatstring( label, "t %#", it->_time );

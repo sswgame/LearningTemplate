@@ -2,16 +2,16 @@
     "_name": "Game_Estate",
     "_kind": "Kit",
     "_description": "거점 경영 키트 — 기여도 거점망 · 일꾼 · 창고 · 운송 · 거리 무역 · 생산 작업 · 지식 대화(규칙)와 거점 디렉터(Component)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

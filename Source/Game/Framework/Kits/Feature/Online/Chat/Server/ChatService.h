@@ -60,10 +60,10 @@ namespace sw
         void flushServiceOutput( OnlineServiceHost& host );
 
     private:
-        vector<ChatCompletion>              _listCompletionScratch;
-        vector<ChatDelivery>                _listDeliveryScratch;
-        vector<ServerBusTopicChange>        _listTopicScratch;
-        unordered_map<string, Subscription> _mapTopicSubscription; ///< 버스 주제 → 그 구독. 서버가 한 대면 비어 있다
+        vector<ChatCompletion>              _completionScratchList;
+        vector<ChatDelivery>                _deliveryScratchList;
+        vector<ServerBusTopicChange>        _topicScratchList;
+        unordered_map<string, Subscription> _topicSubscriptionMap; ///< 버스 주제 → 그 구독. 서버가 한 대면 비어 있다
         ChatLogic*                          _pService;
     };
 } // namespace sw

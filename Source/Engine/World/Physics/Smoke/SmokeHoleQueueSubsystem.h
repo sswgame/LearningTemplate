@@ -30,8 +30,8 @@ namespace sw
 
         /** @brief 구멍 하나를 냅니다. 틱 본문에서도 부른다 — const 매니저로 받는다(`getMutableManager` 는 틱 중 단언). 연막이 없으면 아무 일도 하지 않습니다. */
         static void addHole( const GameObjectManager& manager, const SmokeHole& hole );
-        /** @brief 쌓인 구멍을 @p outListHole 로 옮깁니다. */
-        void take( vector<SmokeHole>& outListHole );
+        /** @brief 쌓인 구멍을 @p outHoles 로 옮깁니다. */
+        void take( vector<SmokeHole>& outHoles );
         void onSceneCleared() override;
 
     private:
@@ -40,6 +40,6 @@ namespace sw
 
     private:
         mutable mutex                          _mutex;
-        mutable vector<SmokeHole> _listPending SW_GUARDED_BY( _mutex );
+        mutable vector<SmokeHole> _pendingList SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

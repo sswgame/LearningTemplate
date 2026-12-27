@@ -73,7 +73,7 @@ namespace sw::editor
         void onGridEdited( const PropertyInfo& prop );
         void handleCanvasInteractions();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. */
-        static void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void collectAddKinds( vector<EditorGraphNodeKind>& outKinds );
         /**
          * @brief 캔버스 단축키 Ctrl+C · X · V · D 와 노드 오른쪽 클릭 메뉴(복제 · 지우기)를 받습니다. 단위는 하위 트리다(언리얼 BT 와 같다).
          * @details 복사 버퍼는 고른 첫 노드를 루트로 한 트리 글이고(`BehaviorTreeEditModel::writeSubtree`), 붙여 넣기는 고른 노드의 맨 뒤 자식(빈 트리면 루트)이다.
@@ -94,13 +94,13 @@ namespace sw::editor
 
     private:
         BehaviorTreeEditModel        _model;
-        vector<EditorGraphNodeIssue> _listIssue;
-        vector<Placement>            _listPlacement;
-        vector<uint32>               _listPreorder;
-        vector<string>               _listTaskName;
+        vector<EditorGraphNodeIssue> _issues;
+        vector<Placement>            _placements;
+        vector<uint32>               _preorders;
+        vector<string>               _taskNames;
         EditorPropertyGrid           _grid;
         string                       _statusText;
-        uint64                       _listGeneration; ///< `_listIssue` · `_listPreorder` 와 캔버스의 문제 노드를 모은 모델 세대(`BehaviorTreeEditModel::getGeneration`)
+        uint64                       _listGeneration; ///< `_issues` · `_preorders` 와 캔버스의 문제 노드를 모은 모델 세대(`BehaviorTreeEditModel::getGeneration`)
         uint32                       _selectedID;
         uint8                        _bLayoutPending : 1;
         uint8                        _bSelectPending : 1;

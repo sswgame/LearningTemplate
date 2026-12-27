@@ -49,8 +49,8 @@ namespace sw
         bool isEnabled() const;
         /** @brief @p character 의 스텝 하나를 적습니다(엔진 창구가 켜졌을 때만 부른다). */
         void record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result );
-        /** @brief @p character 의 최근 스텝(오래된 것부터)을 @p outListRecord 에 채웁니다(먼저 비운다). 적은 적이 없으면 비어 있다. */
-        void collect( const CharacterControllerComponent& character, vector<MoveRecord>& outListRecord ) const;
+        /** @brief @p character 의 최근 스텝(오래된 것부터)을 @p outRecords 에 채웁니다(먼저 비운다). 적은 적이 없으면 비어 있다. */
+        void collect( const CharacterControllerComponent& character, vector<MoveRecord>& outRecords ) const;
         /** @brief @p character 의 기록을 놓습니다(캐릭터가 오브젝트에서 떨어질 때 엔진 창구가 부른다). 적은 적이 없으면 아무것도 하지 않는다. */
         void removeCharacter( const CharacterControllerComponent& character );
         /** @brief 엔진 창구(`ICharacterMoveListener`)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
@@ -90,9 +90,9 @@ namespace sw
         static CharacterKey makeKey( const CharacterControllerComponent& character );
 
     private:
-        mutable mutex                                                                _mutex;
-        unordered_map<CharacterKey, RingBuffer<MoveRecord, kCapacity>> _mapKeyToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
-        CharacterMoveListener                                                        _characterMoveListener;
+        mutable mutex                                                             _mutex;
+        unordered_map<CharacterKey, RingBuffer<MoveRecord, kCapacity>> _keyToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
+        CharacterMoveListener                                                     _characterMoveListener;
 
         SW_SUBSYSTEM_SLOT( CharacterMoveHistorySubsystem, Required, GameVisible );
     };

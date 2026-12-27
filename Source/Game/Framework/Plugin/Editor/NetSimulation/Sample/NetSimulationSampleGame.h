@@ -71,7 +71,7 @@ namespace sw
         PROPERTY()
         uint32 _serverTick{ 0 };
         PROPERTY( MaxCount = NetSimulationSampleLimit::kMaxAvatarCount )
-        vector<NetSimulationSampleAvatarState> _listAvatar{};
+        vector<NetSimulationSampleAvatarState> _avatars{};
     };
 
     class GameObject;

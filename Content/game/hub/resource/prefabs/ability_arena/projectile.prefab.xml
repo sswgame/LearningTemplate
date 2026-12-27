@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ArenaProjectile">
 	<GameObject _schemaVersion="0" _name="ArenaProjectile" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -23,6 +23,6 @@
 			                          _areaName=""
 			                          _bIgnoreFromBuild="true" />
 			<PoolableComponent _localID="5210987134600000004" _componentName="PoolableComponent" _bActive="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

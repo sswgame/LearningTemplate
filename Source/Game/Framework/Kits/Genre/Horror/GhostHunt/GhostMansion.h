@@ -66,7 +66,7 @@ namespace sw
         Caught,
     };
 
-    /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_listHidingGhost`) 원소로 실린다. */
+    /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_hidingGhosts`) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API HidingGhostInstance
     {
@@ -83,7 +83,7 @@ namespace sw
         HidingGhostState _state{ HidingGhostState::Hiding };
     };
 
-    /** @brief 밝히지 못한 방에서 잡아 동전을 준 유령 하나입니다. 저택의 상태 칸(`GhostMansion::_listCaughtRoomGhost`) 원소로 실린다. */
+    /** @brief 밝히지 못한 방에서 잡아 동전을 준 유령 하나입니다. 저택의 상태 칸(`GhostMansion::_caughtRoomGhosts`) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API CaughtRoomGhost
     {
@@ -145,10 +145,10 @@ namespace sw
         [[nodiscard]] bool upgradeVacuum( const hashed_string& furnitureID );
         /** @brief 들킨 부에게 피해를 줍니다(청소기). 이번에 잡혔으면 true 를 반환합니다. */
         bool damageHidingGhost( const hashed_string& booID, float32 amount );
-        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<GhostMansionEvent>& outListEvent );
+        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<GhostMansionEvent>& outEvents );
         /** @brief 지금 방 싸움의 이벤트(나타남, 공격, 잡힘 등)를 꺼내 갑니다. 저택이 `update` 에서 싸움 이벤트를 받아 잡은 수를 세므로, 게임은 여기서 받아야 합니다. */
-        void pollGhostEvents( vector<GhostEvent>& outListEvent );
+        void pollGhostEvents( vector<GhostEvent>& outEvents );
 
         /**
          * @brief 싸움(`GhostEncounter`), 난수, 부(방, 가구, 체력, 시간, 상태), 뒤진 가구, 지금 방, 시드를 씁니다.
@@ -184,15 +184,15 @@ namespace sw
         PROPERTY( CustomState )
         GhostEncounter _encounter; ///< 정의 포인터 ↔ id 가 든 유령 목록이 있어 자기 손 코덱으로 싣는다(반사 구조체 칸이면 그 목록이 빠진다)
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
+        vector<hashed_string> _pendingKeyRooms{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )
-        vector<uint32> _listRewardedGhost{}; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
+        vector<uint32> _rewardedGhosts{}; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
         PROPERTY( RuntimeState )
-        vector<CaughtRoomGhost> _listCaughtRoomGhost{}; ///< 아직 어두운 방에서 잡은 유령이다. 다시 들어가도 나오지 않아 동전을 두 번 주지 않는다. 방이 밝아지면 지운다
+        vector<CaughtRoomGhost> _caughtRoomGhosts{}; ///< 아직 어두운 방에서 잡은 유령이다. 다시 들어가도 나오지 않아 동전을 두 번 주지 않는다. 방이 밝아지면 지운다
         PROPERTY( Transient )
         NotificationBuffer<GhostMansionEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
+        vector<GhostEvent> _ghostEvents; ///< 게임에 넘길 싸움 이벤트이다
         PROPERTY( RuntimeState )
         hashed_string       _currentRoom{};
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다 — 아래 빌림도 같다)
@@ -206,8 +206,8 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
-        vector<HidingGhostInstance> _listHidingGhost{}; ///< 카탈로그의 부 순서를 따른다
+        vector<HidingGhostInstance> _hidingGhosts{}; ///< 카탈로그의 부 순서를 따른다
         PROPERTY( RuntimeState )
-        vector<uint8> _listSearched{}; ///< 카탈로그의 가구 순서를 따른다(0 · 1)
+        vector<uint8> _searchedList{}; ///< 카탈로그의 가구 순서를 따른다(0 · 1)
     };
 } // namespace sw

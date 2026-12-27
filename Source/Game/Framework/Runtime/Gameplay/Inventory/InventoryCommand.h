@@ -93,10 +93,10 @@ namespace sw
          */
         [[nodiscard]] InventoryCommandResult validate( const Inventory& bag, const Equipment& equipment ) const;
         /**
-         * @brief 검사한 뒤 적용합니다. 실패하면 아무것도 바뀌지 않습니다. `Drop` 이 꺼낸 조각(개체 상태째)은 @p outListDropped 뒤에 붙습니다 — 월드에 놓는 일은 부르는 쪽이다.
+         * @brief 검사한 뒤 적용합니다. 실패하면 아무것도 바뀌지 않습니다. `Drop` 이 꺼낸 조각(개체 상태째)은 @p outDroppedList 뒤에 붙습니다 — 월드에 놓는 일은 부르는 쪽이다.
          * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 `CharacterEquipmentComponent` 가 건다). `SetCustomization` · `PickUp` · `Craft` · `CancelCraft` · `Buy` · `Enhance` · `Reroll` 은 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
          */
-        [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
+        [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outDroppedList ) const;
 
         /**
          * @brief 리플레이 명령 트랙에 싣습니다(`ControlSystem::acceptCommand`).

@@ -37,7 +37,7 @@ namespace sw::editor
         _drawnSectionCount = 0;
         if ( pDrawList == nullptr )
             return 0.0f;
-        const vector<SectionSlot>& listSlot                    = model.getSlots();
+        const vector<SectionSlot>& slots                       = model.getSlots();
         const uint32               skippedProfilerSectionCount = model.getSkippedProfilerSectionCount();
 
         // 크기를 먼저 측정한다 — 제목 줄 · 이름 열 · 값 열 · 그래프.
@@ -49,7 +49,7 @@ namespace sw::editor
         float32 labelWidth = ImGui::CalcTextSize( "view" ).x;
         float32 valueWidth = ImGui::CalcTextSize( viewLine.c_str() ).x;
         float32 height     = lineHeight;
-        for ( const SectionSlot& slot : listSlot )
+        for ( const SectionSlot& slot : slots )
         {
             const DebugHUDSectionWriter& writer = *slot._pWriter;
             if ( writer.getLineCount() == 0 && writer.hasGraph() == false )
@@ -79,7 +79,7 @@ namespace sw::editor
         pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), "view" );
         pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), viewLine.c_str() );
         y += lineHeight;
-        for ( const SectionSlot& slot : listSlot )
+        for ( const SectionSlot& slot : slots )
         {
             const DebugHUDSectionWriter& writer = *slot._pWriter;
             if ( writer.getLineCount() == 0 && writer.hasGraph() == false )
@@ -96,13 +96,13 @@ namespace sw::editor
             if ( writer.hasGraph() )
             {
                 // 막대 그래프 — 값이 끝(getGraphMax)을 넘으면 꽉 찬 막대다.
-                const vector<float32>& listValue = writer.getGraph();
-                const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
-                const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t{ 1 } ) );
-                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), 0.001f );
-                for ( size_t index = 0; index < listValue.size(); ++index )
+                const vector<float32>& values   = writer.getGraph();
+                const float32          graphH   = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
+                const float32          barWidth = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( values.size(), size_t{ 1 } ) );
+                const float32          maxValue = MathUtil::max( writer.getGraphMax(), 0.001f );
+                for ( size_t index = 0; index < values.size(); ++index )
                 {
-                    const float32 ratio = MathUtil::clamp( listValue[index] / maxValue, 0.0f, 1.0f );
+                    const float32 ratio = MathUtil::clamp( values[index] / maxValue, 0.0f, 1.0f );
                     const float32 bx    = x0 + padding + barWidth * static_cast<float32>( index );
                     pDrawList->AddRectFilled( ImVec2{ bx, y + graphH * ( 1.0f - ratio ) }, ImVec2{ bx + MathUtil::max( barWidth - 0.5f, 1.0f ), y + graphH },
                                               EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Success" ) ) );

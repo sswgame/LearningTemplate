@@ -12,10 +12,10 @@ using namespace sw;
 namespace
 {
     /** @brief 동작 목록을 `C:글` · `T:글` · `B` · `D` 로 이은 글입니다(기대값을 한 줄로 적는다). */
-    string describe( const vector<AndroidTextAction>& listAction )
+    string describe( const vector<AndroidTextAction>& actions )
     {
         string text;
-        for ( const AndroidTextAction& action : listAction )
+        for ( const AndroidTextAction& action : actions )
         {
             if ( text.empty() == false )
                 text += " ";
@@ -56,12 +56,12 @@ namespace
 SW_TEST_CASE( AndroidInputConnectionStateTest, KoreanComposeThenCommit )
 {
     AndroidInputConnectionState state;
-    vector<AndroidTextAction>   listAction;
-    state.setComposingText( "ㅎ", listAction );
-    state.setComposingText( "하", listAction );
-    state.setComposingText( "한", listAction );
-    state.commitText( "한", listAction );
-    SW_EXPECT_EQUAL( string( "C:ㅎ C:하 C:한 C: T:한" ), describe( listAction ) );
+    vector<AndroidTextAction>   actions;
+    state.setComposingText( "ㅎ", actions );
+    state.setComposingText( "하", actions );
+    state.setComposingText( "한", actions );
+    state.commitText( "한", actions );
+    SW_EXPECT_EQUAL( string( "C:ㅎ C:하 C:한 C: T:한" ), describe( actions ) );
     SW_EXPECT_TRUE( state.getComposingText().empty() );
 }
 
@@ -71,14 +71,14 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, KoreanComposeThenCommit )
 SW_TEST_CASE( AndroidInputConnectionStateTest, FinishCommitsTheComposition )
 {
     AndroidInputConnectionState state;
-    vector<AndroidTextAction>   listAction;
-    state.finishComposingText( listAction );
-    state.setComposingText( "", listAction );
-    SW_EXPECT_TRUE( listAction.empty() );
-    state.setComposingText( "かんじ", listAction );
-    state.setComposingText( "漢字", listAction );
-    state.finishComposingText( listAction );
-    SW_EXPECT_EQUAL( string( "C:かんじ C:漢字 T:漢字 C:" ), describe( listAction ) );
+    vector<AndroidTextAction>   actions;
+    state.finishComposingText( actions );
+    state.setComposingText( "", actions );
+    SW_EXPECT_TRUE( actions.empty() );
+    state.setComposingText( "かんじ", actions );
+    state.setComposingText( "漢字", actions );
+    state.finishComposingText( actions );
+    SW_EXPECT_EQUAL( string( "C:かんじ C:漢字 T:漢字 C:" ), describe( actions ) );
 }
 
 /**
@@ -87,13 +87,13 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, FinishCommitsTheComposition )
 SW_TEST_CASE( AndroidInputConnectionStateTest, PlainCommitAndCancel )
 {
     AndroidInputConnectionState state;
-    vector<AndroidTextAction>   listAction;
-    state.commitText( "a", listAction );
-    state.setComposingText( "ㄱ", listAction );
-    state.setComposingText( "", listAction );
-    state.setComposingText( "가", listAction );
-    state.cancelComposition( listAction );
-    SW_EXPECT_EQUAL( string( "T:a C:ㄱ C: C:가 C:" ), describe( listAction ) );
+    vector<AndroidTextAction>   actions;
+    state.commitText( "a", actions );
+    state.setComposingText( "ㄱ", actions );
+    state.setComposingText( "", actions );
+    state.setComposingText( "가", actions );
+    state.cancelComposition( actions );
+    SW_EXPECT_EQUAL( string( "T:a C:ㄱ C: C:가 C:" ), describe( actions ) );
 }
 
 /**
@@ -102,16 +102,16 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, PlainCommitAndCancel )
 SW_TEST_CASE( AndroidInputConnectionStateTest, DeleteSurroundingEmitsKeys )
 {
     AndroidInputConnectionState state;
-    vector<AndroidTextAction>   listAction;
-    state.setComposingText( "한", listAction );
-    listAction.clear();
-    state.deleteSurroundingText( 2, 1, listAction );
-    SW_EXPECT_EQUAL( string( "B B D" ), describe( listAction ) );
+    vector<AndroidTextAction>   actions;
+    state.setComposingText( "한", actions );
+    actions.clear();
+    state.deleteSurroundingText( 2, 1, actions );
+    SW_EXPECT_EQUAL( string( "B B D" ), describe( actions ) );
     SW_EXPECT_EQUAL( string( "한" ), state.getComposingText() );
 
-    listAction.clear();
-    state.deleteSurroundingText( 1000000, 0, listAction );
-    SW_EXPECT_EQUAL( size_t{ AndroidInputConnectionState::kMaxDeleteKeys }, listAction.size() );
+    actions.clear();
+    state.deleteSurroundingText( 1000000, 0, actions );
+    SW_EXPECT_EQUAL( size_t{ AndroidInputConnectionState::kMaxDeleteKeys }, actions.size() );
 }
 
 SW_TEST_FILE_END()

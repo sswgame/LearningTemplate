@@ -101,8 +101,8 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit hashed_string( const array<value_type, U>& arrText ) noexcept
-            : hashed_string{ intern( arrText.data() ) } {}
+        explicit hashed_string( const array<value_type, U>& texts ) noexcept
+            : hashed_string{ intern( texts.data() ) } {}
 
         /**
          * @brief 리터럴 배열을 intern 하고 그 인덱스를 가집니다. 암시적 변환이라 `isActionDown( "Jump" )` 처럼 쓸 수 있습니다.
@@ -317,7 +317,7 @@ namespace sw
         struct DeclaredNameTable
         {
             mutable shared_mutex                               _mutex;
-            unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
+            unordered_map<uint64, DeclaredNameEntry> _entryMap SW_GUARDED_BY( _mutex );
         };
         /**
          * @brief 종류 키 @p domainKey(종류 이름의 `hashed_string::computeHash`, 0 이 아니다)의 선언 표입니다. 처음 묻는 키는 빈 자리를 잡는다. 풀이 서지 않았으면 nullptr 입니다.

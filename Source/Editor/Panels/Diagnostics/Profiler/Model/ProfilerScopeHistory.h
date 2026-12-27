@@ -95,12 +95,12 @@ namespace sw::editor
         void reset();
 
         /** @brief 조건에 맞는 행을 만들어 정렬합니다. */
-        void makeRows( const ProfilerRowQuery& query, vector<ProfilerScopeRow>& outListRow ) const;
+        void makeRows( const ProfilerRowQuery& query, vector<ProfilerScopeRow>& outRows ) const;
         /**
          * @brief 이름이 붙은 구간의 최근 값을 오래된 것부터 담습니다. 그래프에 쓰며, 호출되지 않은 프레임은 0 입니다.
          * @return 그런 구간이 없으면 false 입니다.
          */
-        [[nodiscard]] bool copySeries( const string& scopeName, vector<float32>& outListValue ) const;
+        [[nodiscard]] bool copySeries( const string& scopeName, vector<float32>& outValues ) const;
         /** @brief 이름이 붙은 구간의 @p frameOffset 프레임 전 값을 구합니다. 0 이 가장 최근입니다. 그 프레임에 호출되지 않았거나 구간이 없으면 false 입니다. */
         [[nodiscard]] bool readValue( const string& scopeName, uint32 frameOffset, float32& outValue ) const;
 
@@ -122,18 +122,18 @@ namespace sw::editor
         struct ScopeTrack
         {
             string            _name;
-            vector<float32>   _listValue; ///< 크기는 창 크기이며, `_writeIndex` 가 다음에 쓸 위치다
+            vector<float32>   _valueList; ///< 크기는 창 크기이며, `_writeIndex` 가 다음에 쓸 위치다
             ProfilerScopeKind _kind{ ProfilerScopeKind::CPU };
         };
 
     private:
         /** @brief 표를 고릅니다. 카운터 표시를 먼저 보고, 나머지는 슬롯의 장치를 따릅니다(그룹은 보지 않아 새 그룹이 늘어도 이 함수는 그대로다). */
         static ProfilerScopeKind classifyScope( ProfileDevice device, bool bCounter );
-        /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. @p listSorted 는 부르는 쪽이 트랙마다 다시 쓰는 정렬 저장 공간입니다. */
-        void fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const;
+        /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. @p sortedList 는 부르는 쪽이 트랙마다 다시 쓰는 정렬 저장 공간입니다. */
+        void fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& sortedList, ProfilerScopeRow& outRow ) const;
 
     private:
-        vector<ScopeTrack> _listTrack;          ///< 인덱스가 프로파일러 슬롯 번호다
+        vector<ScopeTrack> _tracks;             ///< 인덱스가 프로파일러 슬롯 번호다
         uint64             _capturedFrameCount; ///< 담은 프레임 수
         uint64             _lastProfilerFrame;  ///< 마지막으로 담은 프로파일러 프레임 번호
         uint32             _windowFrame;        ///< 링 버퍼 크기

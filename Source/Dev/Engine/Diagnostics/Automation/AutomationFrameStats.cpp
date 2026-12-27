@@ -13,7 +13,7 @@
 namespace sw
 {
     AutomationFrameStats::AutomationFrameStats()
-        : _listFrameMilliseconds{}
+        : _frameMillisecondsList{}
         , _lastFrameEnd{}
         , _bRecording{ SW_FALSE }
     {
@@ -21,7 +21,7 @@ namespace sw
 
     void AutomationFrameStats::begin()
     {
-        _listFrameMilliseconds.clear();
+        _frameMillisecondsList.clear();
         _lastFrameEnd = MonotonicClock::now();
         _bRecording   = SW_TRUE;
     }
@@ -31,8 +31,8 @@ namespace sw
         if ( _bRecording == false )
             return false;
         _bRecording = SW_FALSE;
-        outSummary  = summarize( std::move( _listFrameMilliseconds ) );
-        _listFrameMilliseconds.clear();
+        outSummary  = summarize( std::move( _frameMillisecondsList ) );
+        _frameMillisecondsList.clear();
         return true;
     }
 
@@ -41,29 +41,29 @@ namespace sw
         if ( _bRecording == false )
             return;
         const MonotonicNanoseconds now = MonotonicClock::now();
-        _listFrameMilliseconds.push_back( ( now - _lastFrameEnd ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        _frameMillisecondsList.push_back( ( now - _lastFrameEnd ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
         _lastFrameEnd = now;
     }
 
-    FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMillisecond )
+    FrameStatsSummary AutomationFrameStats::summarize( vector<float64> millisecondList )
     {
         FrameStatsSummary summary;
-        if ( listMillisecond.empty() )
+        if ( millisecondList.empty() )
             return summary;
-        VectorUtil::sort( listMillisecond );
-        const size_t count = listMillisecond.size();
+        VectorUtil::sort( millisecondList );
+        const size_t count = millisecondList.size();
         float64      total = 0.0;
-        for ( const float64 milliseconds : listMillisecond )
+        for ( const float64 milliseconds : millisecondList )
         {
             total += milliseconds;
         }
         // 빈 표본은 위에서 돌아갔다 — 백분위는 늘 있다.
-        const auto percentile = [&listMillisecond]( uint32 percent )
-        { return *SampleStats::findNearestRankPercentile( listMillisecond, percent ); };
+        const auto percentile = [&millisecondList]( uint32 percent )
+        { return *SampleStats::findNearestRankPercentile( millisecondList, percent ); };
         summary._frameCount             = static_cast<uint32>( count );
         summary._averageMilliseconds    = total / static_cast<float64>( count );
-        summary._minMilliseconds        = listMillisecond.front();
-        summary._maxMilliseconds        = listMillisecond.back();
+        summary._minMilliseconds        = millisecondList.front();
+        summary._maxMilliseconds        = millisecondList.back();
         summary._p50Milliseconds        = percentile( SampleStats::kPercentMedian );
         summary._p95Milliseconds        = percentile( SampleStats::kPercentHigh );
         summary._p99Milliseconds        = percentile( SampleStats::kPercentTail );

@@ -89,10 +89,10 @@ namespace sw
         // 월드 범위 메시지는 같은 월드의 연결에만 나간다 — 아니면 조용히 0 이다(들어오면 처리기가 상태를 처음부터 보낸다).
         if ( target._kind == NetSendTarget::Kind::Connection )
             return peers.isInWorld( target._connectionID ) ? peers.send( target, _messageChannel, pData, size, mode ) : 0;
-        vector<int32> listConnection;
-        peers.collectInWorld( listConnection );
+        vector<int32> connections;
+        peers.collectInWorld( connections );
         int32 sentCount = 0;
-        for ( const int32 connectionID : listConnection )
+        for ( const int32 connectionID : connections )
         {
             if ( connectionID != target._connectionID )
                 sentCount += peers.send( NetSendTarget::connection( connectionID ), _messageChannel, pData, size, mode );

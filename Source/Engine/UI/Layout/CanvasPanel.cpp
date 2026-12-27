@@ -56,19 +56,19 @@ namespace sw
 
     CanvasPanel::~CanvasPanel() = default;
 
-    void CanvasPanel::collectPaintOrder( vector<uint32>& outListIndex ) const
+    void CanvasPanel::collectPaintOrder( vector<uint32>& outIndices ) const
     {
-        outListIndex.clear();
+        outIndices.clear();
         // 삽입 정렬이다. 안정 정렬이고 자식 수가 작다.
         for ( uint32 index = 0; index < getChildCount(); ++index )
         {
             const int16 zOrder = getChild( index )->getLayoutSlot()._zOrder;
-            uint32      at     = static_cast<uint32>( outListIndex.size() );
-            while ( at > 0 && getChild( outListIndex[at - 1] )->getLayoutSlot()._zOrder > zOrder )
+            uint32      at     = static_cast<uint32>( outIndices.size() );
+            while ( at > 0 && getChild( outIndices[at - 1] )->getLayoutSlot()._zOrder > zOrder )
             {
                 --at;
             }
-            outListIndex.insert( outListIndex.begin() + at, index );
+            outIndices.insert( outIndices.begin() + at, index );
         }
     }
 

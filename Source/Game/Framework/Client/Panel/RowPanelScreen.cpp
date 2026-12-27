@@ -53,7 +53,7 @@ namespace sw
             static bool isRowCommand( const FunctionInfo& function )
             {
                 const bool bTwoArguments = function._invoker.isBound() && function.getParameterCount() == 2;
-                return bTwoArguments && isBuiltin<bool>( function._pReturnType ) && isBuiltin<hashed_string>( function._listParameter[0]._pType ) && isBuiltin<int32>( function._listParameter[1]._pType );
+                return bTwoArguments && isBuiltin<bool>( function._pReturnType ) && isBuiltin<hashed_string>( function._parameterList[0]._pType ) && isBuiltin<int32>( function._parameterList[1]._pType );
             }
         };
     } // namespace
@@ -63,19 +63,19 @@ namespace sw
         , _source{}
         , _action{}
         , _revision{}
-        , _listRow{}
+        , _rows{}
         , _shownRevision{ 0 }
     {
     }
 
     RowPanelScreen::~RowPanelScreen() = default;
 
-    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& listRow, const hashed_string& command, int32 nth )
+    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& rows, const hashed_string& command, int32 nth )
     {
         int32 seen = 0;
-        for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
+        for ( int32 row = 0; row < static_cast<int32>( rows.size() ); ++row )
         {
-            if ( listRow[static_cast<size_t>( row )]._command == command && seen++ == nth )
+            if ( rows[static_cast<size_t>( row )]._command == command && seen++ == nth )
                 return row;
         }
         return nullopt;
@@ -129,9 +129,9 @@ namespace sw
         { return RowPanelScreenInternal::makeRow(); } ) );
         pRows->setRowBinder( SW_DELEGATE_LAMBDA( ListViewWidget::RowBinderDelegate, [this]( Widget& row, uint32 itemIndex )
         {
-            if ( itemIndex >= _listRow.size() )
+            if ( itemIndex >= _rows.size() )
                 return;
-            const PanelRow& panelRow = _listRow[itemIndex];
+            const PanelRow& panelRow = _rows[itemIndex];
             ButtonWidget&   button   = static_cast<ButtonWidget&>( row );
             button.setEnabled( panelRow._bEnabled && panelRow._command.empty() == false );
             BoxPanel&    box   = static_cast<BoxPanel&>( *button.getChild( 0 ) );
@@ -146,14 +146,14 @@ namespace sw
 
     void RowPanelScreen::refresh()
     {
-        _listRow.clear();
+        _rows.clear();
         if ( _revision.isBound() )
             _shownRevision = _revision();
         if ( _source.isBound() )
-            _source( _listRow );
+            _source( _rows );
         ListViewWidget* const pRows = findListView( kRowsName );
         if ( pRows != nullptr )
-            pRows->setItemCount( static_cast<uint32>( _listRow.size() ) ); // 줄 위젯은 그대로 두고 다시 잇는다
+            pRows->setItemCount( static_cast<uint32>( _rows.size() ) ); // 줄 위젯은 그대로 두고 다시 잇는다
     }
 
     string RowPanelScreen::getInputText() const

@@ -15,12 +15,12 @@ namespace
         sw::WrinkleRegionDef forehead;
         forehead._region = sw::hashed_string( "Forehead" );
         forehead._mask   = 0;
-        forehead._listSource.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "BrowUp" ), 1.0f } );
+        forehead._sources.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "BrowUp" ), 1.0f } );
         sw::WrinkleRegionDef smile;
         smile._region = sw::hashed_string( "Smile" );
         smile._mask   = 5;
-        smile._listSource.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "Happy" ), 0.8f } );
-        smile._listSource.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "Squint" ), 0.5f } );
+        smile._sources.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "Happy" ), 0.8f } );
+        smile._sources.push_back( sw::WrinkleSourceDef{ sw::hashed_string( "Squint" ), 0.5f } );
         return sw::WrinkleMap( { forehead, smile }, intensity );
     }
 } // namespace
@@ -31,10 +31,10 @@ namespace
 SW_TEST_CASE( WrinkleMapTest, SumsSourcesIntoMaskChannels )
 {
     const sw::WrinkleMap    map         = makeMap( 1.0f );
-    const sw::hashed_string arrName[]   = { sw::hashed_string( "Happy" ), sw::hashed_string( "BrowUp" ), sw::hashed_string( "Squint" ) };
-    const float32           arrWeight[] = { 0.5f, 0.25f, 0.2f };
+    const sw::hashed_string names[]   = { sw::hashed_string( "Happy" ), sw::hashed_string( "BrowUp" ), sw::hashed_string( "Squint" ) };
+    const float32           weightArray[] = { 0.5f, 0.25f, 0.2f };
     sw::WrinkleWeights      weights;
-    map.evaluate( sw::span<const sw::hashed_string>( arrName, 3 ), sw::span<const float32>( arrWeight, 3 ), weights );
+    map.evaluate( sw::span<const sw::hashed_string>( names, 3 ), sw::span<const float32>( weightArray, 3 ), weights );
     SW_EXPECT_NEAR( 0.25f, weights._maskA._x, 1e-6f );
     SW_EXPECT_NEAR( 0.5f, weights._maskB._y, 1e-6f ); // 0.8 × 0.5 + 0.5 × 0.2
     SW_EXPECT_NEAR( 0.0f, weights._maskA._y, 1e-6f );
@@ -46,13 +46,13 @@ SW_TEST_CASE( WrinkleMapTest, SumsSourcesIntoMaskChannels )
 SW_TEST_CASE( WrinkleMapTest, IntensityScalesAndSaturates )
 {
     const sw::WrinkleMap    map       = makeMap( 3.0f );
-    const sw::hashed_string arrName[] = { sw::hashed_string( "BrowUp" ) };
-    const float32           arrFull[] = { 0.5f };
-    const float32           arrNone[] = { 0.0f };
+    const sw::hashed_string names[] = { sw::hashed_string( "BrowUp" ) };
+    const float32           fullArray[] = { 0.5f };
+    const float32           noneArray[] = { 0.0f };
     sw::WrinkleWeights      weights;
-    map.evaluate( sw::span<const sw::hashed_string>( arrName, 1 ), sw::span<const float32>( arrFull, 1 ), weights );
+    map.evaluate( sw::span<const sw::hashed_string>( names, 1 ), sw::span<const float32>( fullArray, 1 ), weights );
     SW_EXPECT_NEAR( 1.0f, weights._maskA._x, 1e-6f );
-    map.evaluate( sw::span<const sw::hashed_string>( arrName, 1 ), sw::span<const float32>( arrNone, 1 ), weights );
+    map.evaluate( sw::span<const sw::hashed_string>( names, 1 ), sw::span<const float32>( noneArray, 1 ), weights );
     SW_EXPECT_TRUE( weights.isZero() );
 }
 
@@ -62,11 +62,11 @@ SW_TEST_CASE( WrinkleMapTest, IntensityScalesAndSaturates )
 SW_TEST_CASE( WrinkleMapTest, ReportsUnknownExpressions )
 {
     const sw::WrinkleMap          map       = makeMap( 1.0f );
-    const sw::hashed_string       arrName[] = { sw::hashed_string( "Happy" ), sw::hashed_string( "BrowUp" ) };
-    sw::vector<sw::hashed_string> listMissing;
-    SW_EXPECT_FALSE( map.validateExpressions( sw::span<const sw::hashed_string>( arrName, 2 ), &listMissing ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listMissing.size() );
-    SW_EXPECT_TRUE( listMissing[0] == sw::hashed_string( "Squint" ) );
+    const sw::hashed_string       names[] = { sw::hashed_string( "Happy" ), sw::hashed_string( "BrowUp" ) };
+    sw::vector<sw::hashed_string> missingList;
+    SW_EXPECT_FALSE( map.validateExpressions( sw::span<const sw::hashed_string>( names, 2 ), &missingList ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, missingList.size() );
+    SW_EXPECT_TRUE( missingList[0] == sw::hashed_string( "Squint" ) );
 }
 
 SW_TEST_FILE_END()

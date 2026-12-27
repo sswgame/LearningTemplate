@@ -6,29 +6,29 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,14,-32" _localRotation="0.6,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="0,14,-16" _minFarPlane="300" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.9,-2.1,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.4" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.1,0" _localRotation="0,0,0" _localScale="60,0.2,60" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="30" name="WallNorth">
 			<GameObject _schemaVersion="0" _name="WallNorth" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2,30.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="-29.062,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile1" _localID="163493842152904305" _localPosition="-25.188,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
@@ -46,12 +46,12 @@
 					<MeshComponent _componentName="Tile13" _localID="163493842152904317" _localPosition="21.312,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile14" _localID="163493842152904318" _localPosition="25.188,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile15" _localID="163493842152904319" _localPosition="29.062,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="31" name="WallSouth">
 			<GameObject _schemaVersion="0" _name="WallSouth" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2,-30.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="-29.062,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile1" _localID="163493842152904305" _localPosition="-25.188,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
@@ -69,12 +69,12 @@
 					<MeshComponent _componentName="Tile13" _localID="163493842152904317" _localPosition="21.312,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile14" _localID="163493842152904318" _localPosition="25.188,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile15" _localID="163493842152904319" _localPosition="29.062,-2,0" _localRotation="0,0,0" _localScale="0.969,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="32" name="WallEast">
 			<GameObject _schemaVersion="0" _name="WallEast" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-2,-28" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile1" _localID="163493842152904305" _localPosition="0,-2,-24" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
@@ -91,12 +91,12 @@
 					<MeshComponent _componentName="Tile12" _localID="163493842152904316" _localPosition="0,-2,20" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile13" _localID="163493842152904317" _localPosition="0,-2,24" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile14" _localID="163493842152904318" _localPosition="0,-2,28" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="33" name="WallWest">
 			<GameObject _schemaVersion="0" _name="WallWest" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-30.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-2,-28" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile1" _localID="163493842152904305" _localPosition="0,-2,-24" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
@@ -113,42 +113,42 @@
 					<MeshComponent _componentName="Tile12" _localID="163493842152904316" _localPosition="0,-2,20" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile13" _localID="163493842152904317" _localPosition="0,-2,24" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 					<MeshComponent _componentName="Tile14" _localID="163493842152904318" _localPosition="0,-2,28" _localRotation="0,1.5708,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:1c1b37dd678fbd61b745135b7ce96a09" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="20" name="PlayerMech">
 			<GameObject _schemaVersion="0" _name="PlayerMech" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:b100ffd46ab5c2a10f2796336320c777" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="21" name="AllyMech">
 			<GameObject _schemaVersion="0" _name="AllyMech" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:8e8c16faba77c81b968cb94bb5fb8049" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="22" name="EnemyMech0">
 			<GameObject _schemaVersion="0" _name="EnemyMech0" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="-4,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:1369d3296890597f962708b729d81103" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="23" name="EnemyMech1">
 			<GameObject _schemaVersion="0" _name="EnemyMech1" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:62639b476c82b581fe72861b5d10a5b9" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="10" name="MechArenaGameMode">
 			<GameObject _schemaVersion="0" _name="MechArenaGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<NetMechArenaGameModeComponent _localID="1630066178603867017" _progressFile="mecharena.hangar" _moveDataPath="guid:251c7cca4aba4d00904c28f400a6af88" _playerSpawn="0,0,-18" _botThink="0.6" _botKeepDistance="12" _botFireRange="30" _botMeleeRange="4" _botDashChance="0.25" _botSpecialChance="0.3" _hangarTreePath="guid:d10c6b01eb504607858bf4ef1a219303" _hangarTreeID="mecharena" _developPointsWin="100" _developPointsLoss="50" _resultHold="3" _winReward="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="Fired"></entry>
 							<entry key="Hit">MechArenaHit</entry>
 							<entry key="Downed">MechArenaDowned</entry>
@@ -162,39 +162,39 @@
 							<entry key="ComboAdvanced"></entry>
 							<entry key="MechSwapped">MechArenaRespawned</entry>
 							<entry key="MatchEnded"></entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_rules _arenaHalfSize="30" _ceiling="20" _respawnDelay="3" _respawnInvulnerable="1.5" _timeLimit="90" _teamGauge="800" _seed="7" />
-						<_listPlayerMech>
+						<_playerMeches>
 							<item>trooper</item>
 							<item>duelist</item>
 							<item>vanguard</item>
 							<item>bulwark</item>
-						</_listPlayerMech>
-						<_listPlayerSkill>
+						</_playerMeches>
+						<_playerSkills>
 							<item>overdrive</item>
 							<item>last_stand</item>
-						</_listPlayerSkill>
-						<_listAllyPlacement>
+						</_playerSkills>
+						<_allyPlacements>
 							<MechArenaPilotPlacement _mechID="sentry" _position="6,0,-18" />
-						</_listAllyPlacement>
-						<_listEnemyPlacement>
+						</_allyPlacements>
+						<_enemyPlacements>
 							<MechArenaPilotPlacement _mechID="duelist" _position="-4,0,18" />
 							<MechArenaPilotPlacement _mechID="sentry" _position="6,0,18" />
-						</_listEnemyPlacement>
+						</_enemyPlacements>
 					</NetMechArenaGameModeComponent>
 					<MechArenaViewComponent _localID="1524694205250410930" _moveAction="Move" _fireAction="MechArena.Fire" _meleeAction="MechArena.Melee" _specialAction="MechArena.Special" _dashAction="MechArena.Dash" _jumpAction="MechArena.Jump" _lockAction="MechArena.Lock" _transformAction="MechArena.Transform" _developAction="MechArena.Develop" _paintAction="MechArena.Paint" _mechHeight="2.4" _projectilePrefab="guid:46020303de234efab657c1da11224cea" _projectilePoolSize="32">
-						<_listSkillAction>
+						<_skillActions>
 							<item>MechArena.Skill</item>
-						</_listSkillAction>
-						<_listPilotBody>
+						</_skillActions>
+						<_pilotBodies>
 							<item>20</item>
 							<item>21</item>
 							<item>22</item>
 							<item>23</item>
-						</_listPilotBody>
+						</_pilotBodies>
 					</MechArenaViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:eba4db10131745e1af9a4126464fb6ac" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -22,14 +22,14 @@ namespace sw
         : _rules{}
         , _judge{}
         , _catalogKiller{}
-        , _listScoreRule{}
+        , _scoreRules{}
         , _categoryCap{}
     {
     }
 
     const AsymmetricHorrorScoreRule* AsymmetricHorrorRulesCatalog::findScoreRule( AsymmetricHorrorScoreAction action ) const
     {
-        return VectorUtil::findBy<&AsymmetricHorrorScoreRule::_action>( _listScoreRule, action );
+        return VectorUtil::findBy<&AsymmetricHorrorScoreRule::_action>( _scoreRules, action );
     }
 
     XMLElementReadResult AsymmetricHorrorRulesCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -39,10 +39,10 @@ namespace sw
         if ( bRulesRead )
             _rules = rules;
         // 살인마가 없으면 판을 열 수 없다 — 세는 줄은 살인마뿐이고 없으면 읽기 실패다.
-        using Catalog                          = AsymmetricHorrorRulesCatalog;
-        using Rules                            = AsymmetricHorrorRules;
-        using Element                          = XMLCatalogElement<Catalog>;
-        static constexpr Element kArrElement[] = {
+        using Catalog                        = AsymmetricHorrorRulesCatalog;
+        using Rules                          = AsymmetricHorrorRules;
+        using Element                        = XMLCatalogElement<Catalog>;
+        static constexpr Element kElements[] = {
             Element::of<&Catalog::_rules, &Rules::_generator>( "Generator" ).uncounted(),
             Element::of<&Catalog::_rules, &Rules::_heal>( "Heal" ).uncounted(),
             Element::of<&Catalog::loadSkillCheck>( "SkillCheck" ).uncounted(),
@@ -55,7 +55,7 @@ namespace sw
             Element::of<&Catalog::loadCategory>( "Category" ).uncounted(),
             Element::of<&Catalog::loadScore>( "Score" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool AsymmetricHorrorRulesCatalog::loadCategory( const XMLNode& node, ValidationContext& context )
@@ -83,7 +83,7 @@ namespace sw
             context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", getEnumName( rule._action ) );
             return false;
         }
-        _listScoreRule.push_back( rule );
+        _scoreRules.push_back( rule );
         return true;
     }
 

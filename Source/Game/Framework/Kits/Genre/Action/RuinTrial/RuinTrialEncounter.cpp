@@ -50,7 +50,7 @@ namespace sw
         const bool bBodies     = _player.initialize( playerRules ) && _boss.initialize( catalog.getBoss()._health );
         if ( bBodies == false || _staminaGauge.initialize( catalog.getStamina() ) == false )
             return false;
-        _listFoe.resize( catalog.getFoes().size() );
+        _foes.resize( catalog.getFoes().size() );
         resetFoes();
         _position     = float2{ rules._stakeX, rules._stakeZ };
         _bossPosition = float2{ catalog.getBoss()._x, catalog.getBoss()._z };
@@ -62,8 +62,8 @@ namespace sw
 
     bool RuinTrialEncounter::bind( const RuinTrialCatalog& catalog )
     {
-        const bool bShape      = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGear().size() ) &&
-                                 0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _listFoe.size() );
+        const bool bShape      = _foes.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGear().size() ) &&
+                                 0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _foes.size() );
         const bool bDuelTarget = _cue == RuinTrialCue::None || 0 <= _standoffFoe;
         const bool bText       = 0 <= _phrase && _phrase < static_cast<int32>( catalog.getPhrases().size() ) && 0 <= _word && _word < static_cast<int32>( catalog.getWords().size() );
         const bool bIndex      = bShape && bText;
@@ -76,12 +76,12 @@ namespace sw
         playerRules._maxHealth = catalog.getRules()._playerHealth;
         if ( _player.replaceSettings( playerRules ) == false || _boss.replaceSettings( catalog.getBoss()._health ) == false )
             return false;
-        for ( size_t index = 0; index < _listFoe.size(); ++index )
+        for ( size_t index = 0; index < _foes.size(); ++index )
         {
             HealthRules foeRules;
             foeRules._maxHealth = catalog.getFoes()[index]._health;
             foeRules._poiseMax  = catalog.getFoes()[index]._poise;
-            if ( _listFoe[index]._health.replaceSettings( foeRules ) == false )
+            if ( _foes[index]._health.replaceSettings( foeRules ) == false )
                 return false;
         }
         return true;
@@ -89,10 +89,10 @@ namespace sw
 
     void RuinTrialEncounter::resetFoes()
     {
-        for ( size_t index = 0; index < _listFoe.size(); ++index )
+        for ( size_t index = 0; index < _foes.size(); ++index )
         {
             const RuinTrialFoeDef& def   = _pCatalog->getFoes()[index];
-            RuinTrialFoeState&     state = _listFoe[index];
+            RuinTrialFoeState&     state = _foes[index];
             HealthRules            rules;
             rules._maxHealth = def._health;
             rules._poiseMax  = def._poise;
@@ -129,9 +129,9 @@ namespace sw
         if ( _trailTimer.isActive() == false )
         {
             _trailTimer.start( RuinTrialEncounterInternal::kTrailInterval );
-            if ( _listTrail.size() >= RuinTrialEncounterInternal::kTrailPoints )
-                _listTrail.erase( _listTrail.begin() );
-            _listTrail.push_back( _position );
+            if ( _trails.size() >= RuinTrialEncounterInternal::kTrailPoints )
+                _trails.erase( _trails.begin() );
+            _trails.push_back( _position );
         }
     }
 
@@ -171,13 +171,13 @@ namespace sw
             _word = ( _word + 1 ) % static_cast<int32>( _pCatalog->getWords().size() );
         if ( command._bMessage )
         {
-            if ( static_cast<int32>( _listMessage.size() ) >= rules._maxMessages )
-                _listMessage.erase( _listMessage.begin() );
+            if ( static_cast<int32>( _messages.size() ) >= rules._maxMessages )
+                _messages.erase( _messages.begin() );
             RuinTrialMessage message;
             message._position = _position;
             message._phrase   = _phrase;
             message._word     = _word;
-            _listMessage.push_back( message );
+            _messages.push_back( message );
         }
         const bool bCanDrink = _flasks > 0 && _player.getHealthRatio() < 1.0f;
         if ( command._bFlask && bCanDrink )
@@ -201,14 +201,14 @@ namespace sw
             }
             else if ( bAtSign )
             {
-                const bool bSummoned = static_cast<int32>( _listPhantom.size() ) > countClones();
+                const bool bSummoned = static_cast<int32>( _phantoms.size() ) > countClones();
                 if ( bSummoned == false )
                 {
                     RuinTrialPhantom phantom;
                     phantom._position = sign;
                     phantom._life.start( summon._duration );
                     phantom._interval.start( summon._interval );
-                    _listPhantom.push_back( phantom );
+                    _phantoms.push_back( phantom );
                     ++_stats._summons;
                 }
             }
@@ -289,7 +289,7 @@ namespace sw
         {
             _bStain = false;
             _ash += _stainAsh;
-            _listGhost.clear();
+            _ghosts.clear();
             ++_stats._recoveries;
         }
     }
@@ -300,9 +300,9 @@ namespace sw
 
         int32   best     = Internal::kNoTarget;
         float32 bestDist = reach;
-        for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _foes.size() ); ++index )
         {
-            const RuinTrialFoeState& foe = _listFoe[static_cast<size_t>( index )];
+            const RuinTrialFoeState& foe = _foes[static_cast<size_t>( index )];
             if ( foe._bActive == false || foe._health.isAlive() == false )
                 continue;
             const float32 dist = Internal::distance( _position, foe._position );
@@ -356,7 +356,7 @@ namespace sw
     void RuinTrialEncounter::strike( int32 foeIndex, float32 damage, float32 poise )
     {
         const RuinTrialRules& rules   = _pCatalog->getRules();
-        HealthStateMachine&   health  = foeIndex < 0 ? _boss : _listFoe[static_cast<size_t>( foeIndex )]._health;
+        HealthStateMachine&   health  = foeIndex < 0 ? _boss : _foes[static_cast<size_t>( foeIndex )]._health;
         const bool            bBroken = health.isPoiseBroken();
         if ( bBroken )
         {
@@ -389,13 +389,13 @@ namespace sw
         ++_stats._kills;
         _ash += def._ash;
         if ( def._bLeader )
-            terrify( _listFoe[static_cast<size_t>( foeIndex )]._position );
+            terrify( _foes[static_cast<size_t>( foeIndex )]._position );
     }
 
     void RuinTrialEncounter::terrify( const float2& center )
     {
         const RuinTrialRules& rules = _pCatalog->getRules();
-        for ( RuinTrialFoeState& foe : _listFoe )
+        for ( RuinTrialFoeState& foe : _foes )
         {
             const bool bStanding = foe._bActive && foe._health.isAlive();
             if ( bStanding == false || RuinTrialEncounterInternal::distance( center, foe._position ) > rules._terrifyRadius )
@@ -469,7 +469,7 @@ namespace sw
         _stainPosition = _position;
         _stainAsh      = _ash;
         _ash           = 0;
-        _listGhost     = _listTrail;
+        _ghosts        = _trails;
         if ( _stats._deaths > rules._maxDeaths )
         {
             _phase = RuinTrialPhase::Failed;
@@ -488,8 +488,8 @@ namespace sw
         _bossPosition = float2{ _pCatalog->getBoss()._x, _pCatalog->getBoss()._z };
         _flasks       = rules._flasks;
         _revivesLeft  = rules._revives;
-        _listPhantom.clear();
-        _listTrail.clear();
+        _phantoms.clear();
+        _trails.clear();
         _bossWindup.clear();
         _immobilizeTimer.clear();
         _transformTimer.clear();
@@ -524,7 +524,7 @@ namespace sw
                 phantom._life.start( clone._duration );
                 phantom._interval.start( clone._interval );
                 phantom._bClone = true;
-                _listPhantom.push_back( phantom );
+                _phantoms.push_back( phantom );
             }
         }
         const RuinTrialArtDef& immobilize = _pCatalog->getImmobilize();
@@ -549,9 +549,9 @@ namespace sw
             const bool bOccupied = _bMounted || _bClimbing;
             if ( command._bStandoff == false || bOccupied )
                 return;
-            for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+            for ( int32 index = 0; index < static_cast<int32>( _foes.size() ); ++index )
             {
-                const RuinTrialFoeState& foe       = _listFoe[static_cast<size_t>( index )];
+                const RuinTrialFoeState& foe       = _foes[static_cast<size_t>( index )];
                 const bool               bStanding = foe._bActive && foe._health.isAlive();
                 const bool               bDuelist  = bStanding && findFoeDef( index )._bDuelist;
                 const bool               bReady    = bDuelist && Internal::distance( _position, foe._position ) <= rules._standoffRange;
@@ -566,7 +566,7 @@ namespace sw
             }
             return;
         }
-        RuinTrialFoeState& foe = _listFoe[static_cast<size_t>( _standoffFoe )];
+        RuinTrialFoeState& foe = _foes[static_cast<size_t>( _standoffFoe )];
         if ( command._bStandoff )
         {
             const bool bWon = _cue == RuinTrialCue::Strike;
@@ -619,7 +619,7 @@ namespace sw
     {
         using Internal = RuinTrialEncounterInternal;
 
-        for ( RuinTrialPhantom& phantom : _listPhantom )
+        for ( RuinTrialPhantom& phantom : _phantoms )
         {
             (void)phantom._life.update( frameTime );
             // 일기토는 일대일이다 — 끼어들면 상대가 신호 전에 죽는다. 간격은 흘리지 않는다(끝난 스텝을 놓치면 다시 걸리지 않는다)
@@ -637,9 +637,9 @@ namespace sw
                 strike( Internal::kBossTarget, damage, 0.0f );
                 continue;
             }
-            for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+            for ( int32 index = 0; index < static_cast<int32>( _foes.size() ); ++index )
             {
-                RuinTrialFoeState& foe       = _listFoe[static_cast<size_t>( index )];
+                RuinTrialFoeState& foe       = _foes[static_cast<size_t>( index )];
                 const bool         bStanding = foe._bActive && foe._health.isAlive();
                 if ( bStanding && Internal::distance( _position, foe._position ) <= findFoeDef( index )._aggroRange )
                 {
@@ -649,7 +649,7 @@ namespace sw
                 }
             }
         }
-        VectorUtil::removeIf( _listPhantom, []( const RuinTrialPhantom& phantom )
+        VectorUtil::removeIf( _phantoms, []( const RuinTrialPhantom& phantom )
         { return phantom._life.isActive() == false; } );
     }
 
@@ -657,9 +657,9 @@ namespace sw
     {
         using Internal = RuinTrialEncounterInternal;
 
-        for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _foes.size() ); ++index )
         {
-            RuinTrialFoeState&     foe = _listFoe[static_cast<size_t>( index )];
+            RuinTrialFoeState&     foe = _foes[static_cast<size_t>( index )];
             const RuinTrialFoeDef& def = findFoeDef( index );
             if ( foe._bActive == false || foe._health.isAlive() == false )
                 continue;
@@ -704,11 +704,11 @@ namespace sw
         if ( _bInvaded == false && _boss.getHealthRatio() <= def._invasionRatio )
         {
             _bInvaded = true;
-            for ( size_t index = 0; index < _listFoe.size(); ++index )
+            for ( size_t index = 0; index < _foes.size(); ++index )
             {
                 if ( _pCatalog->getFoes()[index]._bInvader )
                 {
-                    _listFoe[index]._bActive = true;
+                    _foes[index]._bActive = true;
                     ++_stats._invasions;
                 }
             }
@@ -729,11 +729,11 @@ namespace sw
                 const int32 clones = countClones();
                 if ( clones > 0 && _random.nextChance( static_cast<float32>( clones ) / static_cast<float32>( clones + 1 ) ) )
                 {
-                    for ( size_t index = 0; index < _listPhantom.size(); ++index )
+                    for ( size_t index = 0; index < _phantoms.size(); ++index )
                     {
-                        if ( _listPhantom[index]._bClone )
+                        if ( _phantoms[index]._bClone )
                         {
-                            _listPhantom.erase( _listPhantom.begin() + static_cast<ptrdiff_t>( index ) );
+                            _phantoms.erase( _phantoms.begin() + static_cast<ptrdiff_t>( index ) );
                             break;
                         }
                     }
@@ -767,10 +767,10 @@ namespace sw
 
     void RuinTrialEncounter::placeByFoe( int32 foeIndex )
     {
-        const bool bValid = _pCatalog != nullptr && 0 <= foeIndex && foeIndex < static_cast<int32>( _listFoe.size() );
+        const bool bValid = _pCatalog != nullptr && 0 <= foeIndex && foeIndex < static_cast<int32>( _foes.size() );
         if ( bValid == false )
             return;
-        const float2& foe = _listFoe[static_cast<size_t>( foeIndex )]._position;
+        const float2& foe = _foes[static_cast<size_t>( foeIndex )]._position;
         _position         = foe - float2{ _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack, 0.0f };
         _facing           = RuinTrialEncounterInternal::toward( _position, foe );
     }
@@ -799,7 +799,7 @@ namespace sw
     int32 RuinTrialEncounter::countClones() const
     {
         int32 count = 0;
-        for ( const RuinTrialPhantom& phantom : _listPhantom )
+        for ( const RuinTrialPhantom& phantom : _phantoms )
         {
             count += phantom._bClone ? 1 : 0;
         }
@@ -809,7 +809,7 @@ namespace sw
     int32 RuinTrialEncounter::countFleeing() const
     {
         int32 count = 0;
-        for ( const RuinTrialFoeState& foe : _listFoe )
+        for ( const RuinTrialFoeState& foe : _foes )
         {
             count += foe._health.isAlive() && foe._flee.isActive() ? 1 : 0;
         }
@@ -824,9 +824,9 @@ namespace sw
             return float2{ 0.0f, 0.0f };
         float2  goal = _bossPosition;
         float32 best = -1.0f;
-        for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _foes.size() ); ++index )
         {
-            const RuinTrialFoeState& foe = _listFoe[static_cast<size_t>( index )];
+            const RuinTrialFoeState& foe = _foes[static_cast<size_t>( index )];
             if ( foe._bActive == false || foe._health.isAlive() == false )
                 continue;
             const float32 dist = Internal::distance( _position, foe._position );

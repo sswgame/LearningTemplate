@@ -62,10 +62,10 @@ namespace sw
         explicit AssetLoadTable( MemoryTag memoryTag )
             : _table{ memoryTag }
             , _loadingMutex{}
-            , _mapKeyToLoading{}
-            , _mapKeyToLoadedBytes{}
-            , _mapKeyToHeld{}
-            , _uniqueKeyNotToHold{}
+            , _keyToLoading{}
+            , _keyToLoadedBytes{}
+            , _keyToHeld{}
+            , _keyNotToHoldSet{}
             , _generation{ 0 }
             , _reloadCount{ 0 }
             , _memoryTag{ memoryTag }
@@ -107,8 +107,8 @@ namespace sw
             }
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
-                const auto        it = _mapKeyToLoading.find( key );
-                if ( it != _mapKeyToLoading.end() )
+                const auto        it = _keyToLoading.find( key );
+                if ( it != _keyToLoading.end() )
                     pOperation = it->second.lock();
                 if ( pOperation != nullptr )
                 {
@@ -126,8 +126,8 @@ namespace sw
                     }
                     else
                     {
-                        _mapKeyToLoading[key] = pOperation;
-                        bStartLoad            = true;
+                        _keyToLoading[key] = pOperation;
+                        bStartLoad         = true;
                     }
                 }
             }
@@ -155,13 +155,13 @@ namespace sw
             ScopedLock<mutex>     lock{ _loadingMutex }; // 세대 비교와 넣기를 한 잠금 안에서 한다 — 그 사이 `clear` 가 끼면 비운 표에 옛 값이 든다
             if ( generation != _generation.load( std::memory_order_relaxed ) )
                 return loaded;
-            _mapKeyToLoading.erase( key );
+            _keyToLoading.erase( key );
             bool bHold = kHeld;
             if constexpr ( kRetention == AssetRetention::Lingering )
             {
                 // 쥐지 않기로 한 로드(`dropRetention`)와, 살아 있는데 표가 쥐지 않던 값(떼어 낸 낡은 것)은 유예에 넣지 않는다.
-                const bool bDropped = _uniqueKeyNotToHold.erase( key ) > 0;
-                const bool bWeak    = _mapKeyToHeld.find( key ) == _mapKeyToHeld.end() && _table.findLive( key ) != nullptr;
+                const bool bDropped = _keyNotToHoldSet.erase( key ) > 0;
+                const bool bWeak    = _keyToHeld.find( key ) == _keyToHeld.end() && _table.findLive( key ) != nullptr;
                 bHold               = bDropped == false && bWeak == false;
             }
             if ( loaded == nullptr )
@@ -170,12 +170,12 @@ namespace sw
             if constexpr ( kHeld )
             {
                 if ( bHold )
-                    _mapKeyToHeld[key] = HeldValue{ interned, 0 };
+                    _keyToHeld[key] = HeldValue{ interned, 0 };
             }
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 if ( loadedBytes > 0 )
-                    _mapKeyToLoadedBytes[key] = loadedBytes;
+                    _keyToLoadedBytes[key] = loadedBytes;
             }
             return interned;
         }
@@ -238,7 +238,7 @@ namespace sw
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
-                _mapKeyToLoadedBytes[key] = bytes;
+                _keyToLoadedBytes[key] = bytes;
             }
             _reloadCount.fetch_add( 1, std::memory_order_release );
             return true;
@@ -254,8 +254,8 @@ namespace sw
         uint64 findLoadedBytes( const string& key ) const
         {
             ScopedLock<mutex> lock{ _loadingMutex };
-            const auto        it = _mapKeyToLoadedBytes.find( key );
-            return it != _mapKeyToLoadedBytes.end() ? it->second : 0u;
+            const auto        it = _keyToLoadedBytes.find( key );
+            return it != _keyToLoadedBytes.end() ? it->second : 0u;
         }
 
         /** @brief 살아 있는 항목 수입니다. */
@@ -270,7 +270,7 @@ namespace sw
                 bool bHeld = false;
                 {
                     ScopedLock<mutex> lock{ _loadingMutex };
-                    bHeld = _mapKeyToHeld.find( key ) != _mapKeyToHeld.end(); // 쥐지 않는 값(`dropRetention`)은 뺄 몫이 없다
+                    bHeld = _keyToHeld.find( key ) != _keyToHeld.end(); // 쥐지 않는 값(`dropRetention`)은 뺄 몫이 없다
                 }
                 func( key, value, bHeld && referenceCount > 0 ? referenceCount - 1 : referenceCount );
             } );
@@ -281,16 +281,16 @@ namespace sw
          */
         void clear()
         {
-            unordered_map<string, HeldValue> mapReleased; // 잠금 밖에서 놓는다 — 마지막 참조면 칸 주인의 소멸자가 값 표를 잠근다
+            unordered_map<string, HeldValue> releasedMap; // 잠금 밖에서 놓는다 — 마지막 참조면 칸 주인의 소멸자가 값 표를 잠근다
             {
                 // 값 표도 이 잠금 안에서 비운다(`eraseIf` 와 같은 까닭).
                 ScopedLock<mutex> lock{ _loadingMutex };
                 _generation.fetch_add( 1, std::memory_order_acq_rel );
-                _mapKeyToLoading.clear();
-                _uniqueKeyNotToHold.clear();
-                _mapKeyToLoadedBytes.clear();
-                mapReleased   = std::move( _mapKeyToHeld );
-                _mapKeyToHeld = unordered_map<string, HeldValue>{};
+                _keyToLoading.clear();
+                _keyNotToHoldSet.clear();
+                _keyToLoadedBytes.clear();
+                releasedMap = std::move( _keyToHeld );
+                _keyToHeld  = unordered_map<string, HeldValue>{};
                 _table.clear();
             }
         }
@@ -310,20 +310,20 @@ namespace sw
         size_t eraseIf( Predicate&& shouldErase )
         {
             static_assert( kStrong, "only a strong table holds the values it could test" );
-            vector<shared_ptr<ValueType>> listReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
+            vector<shared_ptr<ValueType>> releasedList; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
             {
                 // 값 표의 칸도 이 잠금 안에서 뗀다 — 밖에서 떼면 그 사이 새 세대의 로드가 아직 산 옛 값을 칸에서 받아 쥔다.
                 ScopedLock<mutex> lock{ _loadingMutex };
                 _generation.fetch_add( 1, std::memory_order_acq_rel );
-                _mapKeyToLoading.clear();
-                for ( auto it = _mapKeyToHeld.begin(); it != _mapKeyToHeld.end(); )
+                _keyToLoading.clear();
+                for ( auto it = _keyToHeld.begin(); it != _keyToHeld.end(); )
                 {
                     if ( shouldErase( it->first, *it->second._pValue ) )
                     {
-                        _mapKeyToLoadedBytes.erase( it->first );
+                        _keyToLoadedBytes.erase( it->first );
                         _table.erase( it->first );
-                        listReleased.push_back( std::move( it->second._pValue ) );
-                        it = _mapKeyToHeld.erase( it );
+                        releasedList.push_back( std::move( it->second._pValue ) );
+                        it = _keyToHeld.erase( it );
                     }
                     else
                     {
@@ -331,7 +331,7 @@ namespace sw
                     }
                 }
             }
-            return listReleased.size();
+            return releasedList.size();
         }
 
         /**
@@ -340,10 +340,10 @@ namespace sw
         size_t collectIdle( uint32 graceFrames )
         {
             static_assert( kRetention == AssetRetention::Lingering, "only a lingering table lets idle values go" );
-            vector<shared_ptr<ValueType>> listReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
+            vector<shared_ptr<ValueType>> releasedList; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
-                for ( auto it = _mapKeyToHeld.begin(); it != _mapKeyToHeld.end(); )
+                for ( auto it = _keyToHeld.begin(); it != _keyToHeld.end(); )
                 {
                     HeldValue& held = it->second;
                     if ( held._pValue.use_count() > 1 )
@@ -358,11 +358,11 @@ namespace sw
                         ++it;
                         continue;
                     }
-                    listReleased.push_back( std::move( held._pValue ) );
-                    it = _mapKeyToHeld.erase( it );
+                    releasedList.push_back( std::move( held._pValue ) );
+                    it = _keyToHeld.erase( it );
                 }
             }
-            return listReleased.size();
+            return releasedList.size();
         }
 
         /**
@@ -373,32 +373,32 @@ namespace sw
         {
             static_assert( kRetention == AssetRetention::Lingering, "only a lingering table has idle values to give up" );
             const ScopedMemoryTag            memoryScope{ _memoryTag };
-            unordered_map<string, HeldValue> mapReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
+            unordered_map<string, HeldValue> releasedMap; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
-                for ( const auto& [key, weakOperation] : _mapKeyToLoading )
+                for ( const auto& [key, weakOperation] : _keyToLoading )
                 {
-                    _uniqueKeyNotToHold.insert( key );
+                    _keyNotToHoldSet.insert( key );
                 }
-                mapReleased   = std::move( _mapKeyToHeld );
-                _mapKeyToHeld = unordered_map<string, HeldValue>{};
+                releasedMap = std::move( _keyToHeld );
+                _keyToHeld  = unordered_map<string, HeldValue>{};
             }
         }
 
         /** @brief 진행 중인 로드가 모두 끝날 때까지 기다립니다(아무도 집지 않은 로드는 이 자리에서 실행한다). 로드 작업이 캐시를 날 포인터로 쥐는 쪽(프리팹)이 소멸 전에 부른다. */
         void waitForLoads()
         {
-            vector<shared_ptr<LoadOperation>> listLoading;
+            vector<shared_ptr<LoadOperation>> loadingList;
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
-                for ( const auto& [key, weakOperation] : _mapKeyToLoading )
+                for ( const auto& [key, weakOperation] : _keyToLoading )
                 {
                     shared_ptr<LoadOperation> pOperation = weakOperation.lock();
                     if ( pOperation != nullptr )
-                        listLoading.push_back( std::move( pOperation ) );
+                        loadingList.push_back( std::move( pOperation ) );
                 }
             }
-            for ( const shared_ptr<LoadOperation>& pOperation : listLoading )
+            for ( const shared_ptr<LoadOperation>& pOperation : loadingList )
             {
                 (void)pOperation->wait();
             }
@@ -417,31 +417,31 @@ namespace sw
         {
             if constexpr ( kMemoryTagScopesEnabled && kStrong == false )
             {
-                vector<shared_ptr<ValueType>> listAlive; // 잠금 밖에서 놓는다 — 마지막 참조일 수 있다
+                vector<shared_ptr<ValueType>> aliveList; // 잠금 밖에서 놓는다 — 마지막 참조일 수 있다
                 ScopedLock<mutex>             lock{ _loadingMutex };
-                for ( auto it = _mapKeyToLoadedBytes.begin(); it != _mapKeyToLoadedBytes.end(); )
+                for ( auto it = _keyToLoadedBytes.begin(); it != _keyToLoadedBytes.end(); )
                 {
                     shared_ptr<ValueType> live = _table.findLive( it->first );
                     if ( live == nullptr )
                     {
-                        it = _mapKeyToLoadedBytes.erase( it );
+                        it = _keyToLoadedBytes.erase( it );
                         continue;
                     }
-                    listAlive.push_back( std::move( live ) );
+                    aliveList.push_back( std::move( live ) );
                     ++it;
                 }
             }
         }
 
     private:
-        WeakInternTable<string, ValueType>                              _table;
-        mutable mutex                                                   _loadingMutex;
-        unordered_map<string, weak_ptr<LoadOperation>> _mapKeyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
-        mutable unordered_map<string, uint64> _mapKeyToLoadedBytes      SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
-        unordered_map<string, HeldValue> _mapKeyToHeld                  SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(`Strong` · `Lingering` — 약한 표는 비어 있다)
-        unordered_set<string> _uniqueKeyNotToHold                       SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중에 `dropRetention` 을 받은 키(`Lingering` 만)
-        atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
-        atomic<uint32>                                                  _reloadCount;
-        MemoryTag                                                       _memoryTag; ///< 표를 고치는 함수가 여는 용도(생성자 인자)
+        WeakInternTable<string, ValueType>                           _table;
+        mutable mutex                                                _loadingMutex;
+        unordered_map<string, weak_ptr<LoadOperation>> _keyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
+        mutable unordered_map<string, uint64> _keyToLoadedBytes      SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
+        unordered_map<string, HeldValue> _keyToHeld                  SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(`Strong` · `Lingering` — 약한 표는 비어 있다)
+        unordered_set<string> _keyNotToHoldSet                       SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중에 `dropRetention` 을 받은 키(`Lingering` 만)
+        atomic<uint32>                                               _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
+        atomic<uint32>                                               _reloadCount;
+        MemoryTag                                                    _memoryTag; ///< 표를 고치는 함수가 여는 용도(생성자 인자)
     };
 } // namespace sw

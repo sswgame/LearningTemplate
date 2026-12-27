@@ -100,15 +100,15 @@ namespace sw::editor
                 bool bChanged = false;
                 if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
                 {
-                    vector<hashed_string> listName;
-                    collectNames( listName );
+                    vector<hashed_string> names;
+                    collectNames( names );
                     if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) )
                     {
                         outName  = hashed_string{};
                         bChanged = true;
                     }
                     bool bFirstName = true;
-                    for ( const hashed_string& name : listName )
+                    for ( const hashed_string& name : names )
                     {
                         const bool bSelected = name == current;
                         if ( EditorWidgets::drawSelectable( { name.c_str(), bSelected } ) )
@@ -246,7 +246,7 @@ namespace sw::editor
             EditorAutomationTags::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._slots.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
         const float2  available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
         const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight.toScreen();
         // 뷰포트가 남은 높이를 모두 차지하면 슬라이더가 늘 접힌 아래로 밀려 스크롤 없이는 닿지 못한다 — 펼쳐졌을 때는 아래 몇 줄 자리를 남긴다.
@@ -270,8 +270,8 @@ namespace sw::editor
             float4x4 viewProjection{};
             float3   eye{};
             viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
-            (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._listSocketAxisLine );
-            _published._penetrationMarkCount = EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._listPenetrationLine ) / 3u;
+            (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._socketAxisLines );
+            _published._penetrationMarkCount = EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._penetrationLines ) / 3u;
         }
         // 슬라이더는 뷰포트 아래에 둔다 — 모습이 바뀌는 것을 보며 끈다.
         const ScopedEditorTreeNode customizationHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "CustomizeReleaseASliderToRefit" ), EditorTreeNodeFlags::DefaultOpen } );
@@ -304,8 +304,8 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawAnimationControls()
     {
-        const vector<hashed_string>& listClipName = _document.getClipNames();
-        if ( listClipName.empty() )
+        const vector<hashed_string>& clipNames = _document.getClipNames();
+        if ( clipNames.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NoAnimationClipsIn", TextArgumentList().addText( "clipFolder", _document.getPaths()._animationSet.c_str() ) ).c_str() );
             return;
@@ -315,7 +315,7 @@ namespace sw::editor
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
         {
             bool bFirst = true;
-            for ( const hashed_string& name : listClipName )
+            for ( const hashed_string& name : clipNames )
             {
                 if ( EditorWidgets::drawSelectable( { name.c_str(), name == selectedClip } ) )
                     _document.selectClip( name );
@@ -464,8 +464,8 @@ namespace sw::editor
             _document.reportEdit( sockets.setParent( name, CharacterEditorPanelInternal::makeName( parent.c_str() ) ) );
 
         hashed_string pickedKind;
-        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._kind, [&sockets]( vector<hashed_string>& outListName )
-        { outListName = sockets.getKindTable().getKinds(); }, pickedKind ) )
+        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._kind, [&sockets]( vector<hashed_string>& outNames )
+        { outNames = sockets.getKindTable().getKinds(); }, pickedKind ) )
             _document.reportEdit( sockets.setKind( name, pickedKind ) );
 
         float3 translation = socket._translation;
@@ -514,19 +514,19 @@ namespace sw::editor
             // 부모가 늘 앞에 있으므로(`Skeleton`) 뒤에서부터 앞 형제로 이어 붙이면 형제가 스켈레톤 순서가 된다. 본마다 전체를 훑는 O(n²) 와 노드마다의 벡터 할당을 한 번 훑기로 줄인다.
             const Skeleton& skeleton  = _document.getSkeleton();
             const uint32    boneCount = skeleton.getBoneCount();
-            _listBoneFirstChild.clear(); // 비운 뒤 늘리면 모든 칸이 새 값으로 채워진다(저장 공간은 그대로)
-            _listBoneFirstChild.resize( boneCount, constant::invalid_index::kInt32 );
-            _listBoneNextSibling.clear();
-            _listBoneNextSibling.resize( boneCount, constant::invalid_index::kInt32 );
+            _boneFirstChildren.clear(); // 비운 뒤 늘리면 모든 칸이 새 값으로 채워진다(저장 공간은 그대로)
+            _boneFirstChildren.resize( boneCount, constant::invalid_index::kInt32 );
+            _boneNextSiblings.clear();
+            _boneNextSiblings.resize( boneCount, constant::invalid_index::kInt32 );
             int32 firstRoot = constant::invalid_index::kInt32;
             for ( uint32 index = boneCount; index-- > 0; )
             {
-                const int32 parentIndex     = skeleton.getBone( index )._parentIndex;
-                int32&      head            = parentIndex < 0 ? firstRoot : _listBoneFirstChild[static_cast<uint32>( parentIndex )];
-                _listBoneNextSibling[index] = head;
-                head                        = static_cast<int32>( index );
+                const int32 parentIndex  = skeleton.getBone( index )._parentIndex;
+                int32&      head         = parentIndex < 0 ? firstRoot : _boneFirstChildren[static_cast<uint32>( parentIndex )];
+                _boneNextSiblings[index] = head;
+                head                     = static_cast<int32>( index );
             }
-            for ( int32 rootIndex = firstRoot; rootIndex >= 0; rootIndex = _listBoneNextSibling[static_cast<uint32>( rootIndex )] )
+            for ( int32 rootIndex = firstRoot; rootIndex >= 0; rootIndex = _boneNextSiblings[static_cast<uint32>( rootIndex )] )
             {
                 drawBoneNode( static_cast<uint32>( rootIndex ) );
             }
@@ -536,7 +536,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawBoneNode( uint32 boneIndex )
     {
         const hashed_string bone       = _document.getSkeleton().getBone( boneIndex )._name;
-        const int32         firstChild = _listBoneFirstChild[boneIndex];
+        const int32         firstChild = _boneFirstChildren[boneIndex];
 
         EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
         desc._bLeaf = firstChild < 0;
@@ -544,7 +544,7 @@ namespace sw::editor
         const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
         if ( node.isOpen() )
         {
-            for ( int32 childIndex = firstChild; childIndex >= 0; childIndex = _listBoneNextSibling[static_cast<uint32>( childIndex )] )
+            for ( int32 childIndex = firstChild; childIndex >= 0; childIndex = _boneNextSiblings[static_cast<uint32>( childIndex )] )
             {
                 drawBoneNode( static_cast<uint32>( childIndex ) );
             }
@@ -581,8 +581,8 @@ namespace sw::editor
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
         _published._bodyDataDirty           = _document.isBodyDataUnsaved() ? 1u : 0u;
         _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
-        _published._bodyLayerCount          = static_cast<uint32>( state._listLayer.size() );
-        _published._bodyHiddenSlotCount     = static_cast<uint32>( ContainerUtil::countIf( state._listSlot, []( const BodyCustomizationViewState::SlotRow& row )
+        _published._bodyLayerCount          = static_cast<uint32>( state._layers.size() );
+        _published._bodyHiddenSlotCount     = static_cast<uint32>( ContainerUtil::countIf( state._slots, []( const BodyCustomizationViewState::SlotRow& row )
         { return row._bHidden == SW_TRUE; } ) );
         if ( _document.isDatabaseLoaded() == false )
         {
@@ -592,7 +592,7 @@ namespace sw::editor
 
         // 슬롯 숨김 — 투구 숨기기처럼 장비는 그대로 두고 외형 · 몸 채널만 뺀다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "BodySlotVisibility" ) );
-        for ( const BodyCustomizationViewState::SlotRow& row : state._listSlot )
+        for ( const BodyCustomizationViewState::SlotRow& row : state._slots )
         {
             bool                 bHidden = row._bHidden == SW_TRUE;
             const ScopedEditorID idScope( row._slot.c_str() );
@@ -643,7 +643,7 @@ namespace sw::editor
         BodyDataEditModel& shapes = _document.getBodyShapesModel();
         // 몸 채널 — 장비 · 프로필 · 슬라이더를 모은 값과 이 몸의 매핑(스켈레톤마다 *.bodyshape.xml). 매핑은 이 파일에서 고친다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "BodyChannels" ) );
-        if ( state._listChannel.empty() )
+        if ( state._channelList.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "BodyChannelsEmpty" ) );
             return;
@@ -652,7 +652,7 @@ namespace sw::editor
             const ScopedEditorTable table = EditorWidgets::beginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp );
             if ( table.isOpen() == false )
                 return;
-            for ( const BodyCustomizationViewState::ChannelRow& row : state._listChannel )
+            for ( const BodyCustomizationViewState::ChannelRow& row : state._channelList )
             {
                 const ScopedEditorID idScope( row._channel.c_str() );
                 ImGui::TableNextRow();
@@ -671,7 +671,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 {
                     const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
-                    const BodyDataElementKey arrAxis[]     = {
+                    const BodyDataElementKey axes[]        = {
                         BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
                     };
                     if ( row._mapping == BodyChannelMapping::Missing )
@@ -682,14 +682,14 @@ namespace sw::editor
                         if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
                             (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
                     }
-                    else if ( shapes.hasElement( arrAxis ) )
+                    else if ( shapes.hasElement( axes ) )
                     {
                         // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
-                        float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
-                        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
+                        float32 ranges[2] = { Internal::readFloat( shapes.readAttribute( axes, "min" ) ), Internal::readFloat( shapes.readAttribute( axes, "max" ) ) };
+                        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), ranges, Internal::kDragSpeed ) )
                         {
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0] );
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1] );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", ranges[0] );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", ranges[1] );
                         }
                     }
                 }
@@ -703,7 +703,7 @@ namespace sw::editor
         BodyDataEditModel& visuals = _document.getVisualsModel();
         // 염색 구간 — 별칭 · 묶음 · 염색 여부와 해석이 건 염색 채널 수. 뷰포트에서 집으면 그 구간 줄을 고르고, 드라이브를 고르면 그 include · exclude 가 고르는 구간을 강조한다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "DyeSections" ) );
-        if ( state._listSection.empty() )
+        if ( state._sections.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "DyeSectionsEmpty" ) );
             return;
@@ -719,14 +719,14 @@ namespace sw::editor
         EditorAutomationTags::record( "charactereditor.body.pickSection" );
         ImGui::SameLine();
         const uint32 highlightDrive = _preview.getHighlightDrive();
-        const utf8*  pDriveLabel    = highlightDrive < state._listDrive.size() ? state._listDrive[highlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
+        const utf8*  pDriveLabel    = highlightDrive < state._drives.size() ? state._drives[highlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
-            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), highlightDrive >= state._listDrive.size() } ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), highlightDrive >= state._drives.size() } ) )
                 _preview.setHighlightDrive( constant::invalid_index::kUint32 );
-            for ( uint32 drive = 0; drive < static_cast<uint32>( state._listDrive.size() ); ++drive )
+            for ( uint32 drive = 0; drive < static_cast<uint32>( state._drives.size() ); ++drive )
             {
-                if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == highlightDrive } ) )
+                if ( EditorWidgets::drawSelectable( { state._drives[drive]._label.c_str(), drive == highlightDrive } ) )
                     _preview.setHighlightDrive( drive );
                 if ( drive == 0 )
                     EditorAutomationTags::record( "charactereditor.body.highlight.first" );
@@ -742,9 +742,9 @@ namespace sw::editor
                                                                          ImGuiTableFlags_SizingStretchProp );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( state._sections.size() ); ++index )
         {
-            const BodyCustomizationViewState::SectionRow& row = state._listSection[index];
+            const BodyCustomizationViewState::SectionRow& row = state._sections[index];
             const ScopedEditorID                          idScope( static_cast<int32>( index ) );
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -785,7 +785,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( profiles.isOpen() == false );
             // 지글 — 리그의 Jiggle 노드 묶음마다 물성. 파생 프로필에서 고치면 그 프로필에 덮어쓰기 원소가 생긴다(상속 표가 group 으로 합친다).
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "JiggleGroups" ) );
-            for ( const BodyCustomizationViewState::JiggleRow& row : state._listJiggle )
+            for ( const BodyCustomizationViewState::JiggleRow& row : state._jiggles )
             {
                 const RigJiggleGroupParams& params = row._params;
                 const ScopedEditorID        idScope( params._group.c_str() );
@@ -796,14 +796,14 @@ namespace sw::editor
                     const utf8* _pProperty;
                     float32     _value;
                 };
-                const JiggleField arrField[] = {
+                const JiggleField fieldArray[] = {
                     {      "stiffness",    "_stiffness",          params._stiffness},
                     {        "damping",      "_damping",            params._damping},
                     {   "gravityScale", "_gravityScale",       params._gravityScale},
                     {"maxSwingDegrees",     "_maxSwing", params._maxSwing.degrees()},
                     {   "impulseScale", "_impulseScale",       params._impulseScale}
                 };
-                for ( const JiggleField& field : arrField )
+                for ( const JiggleField& field : fieldArray )
                 {
                     const PropertyGridNumericRange range = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
                     float32                        value = field._value;
@@ -829,7 +829,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "WrinkleIntensity" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##wrinkleIntensity" ), &intensity, static_cast<float32>( intensityRange._clampMin ), static_cast<float32>( intensityRange._clampMax ) ) )
                 (void)BodyCustomizationViewModel::setWrinkleIntensity( profiles, state._bodyProfile, intensity );
-            for ( const BodyCustomizationViewState::WrinkleRow& row : state._listWrinkle )
+            for ( const BodyCustomizationViewState::WrinkleRow& row : state._wrinkles )
             {
                 const WrinkleRegionDef& region = row._region;
                 const ScopedEditorID    idScope( region._region.c_str() );
@@ -839,7 +839,7 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( "mask" ); // 데이터 칸 이름
                 if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##mask" ), &mask, static_cast<int32>( maskRange._clampMin ), static_cast<int32>( maskRange._clampMax ) ) )
                     (void)BodyCustomizationViewModel::setWrinkleMask( profiles, state._bodyProfile, region._region, static_cast<uint32>( mask ) );
-                for ( const WrinkleSourceDef& source : region._listSource )
+                for ( const WrinkleSourceDef& source : region._sources )
                 {
                     float32 weight = source._weight;
                     bool    bWeightChanged{};
@@ -856,31 +856,31 @@ namespace sw::editor
 
             // 체액 경로 — 얼굴 UV 위 흐름 길(점 둘 이상)과 흐름 값.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "FluidPaths" ) );
-            for ( const BodyCustomizationViewState::FluidRow& row : state._listFluid )
+            for ( const BodyCustomizationViewState::FluidRow& row : state._fluids )
             {
                 const ScopedEditorID idScope( row._name.c_str() );
                 ImGui::TextUnformatted( row._name.c_str() );
-                vector<float2> listPoint = row._listPathPoint;
-                bool           bChanged  = false;
-                for ( size_t point = 0; point < listPoint.size(); ++point )
+                vector<float2> points   = row._pathPoints;
+                bool           bChanged = false;
+                for ( size_t point = 0; point < points.size(); ++point )
                 {
                     const ScopedEditorID idScope2( static_cast<int32>( point ) );
-                    bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
+                    bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &points[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, points );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && points.empty() == false )
                 {
-                    listPoint.push_back( listPoint.back() );
-                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
+                    points.push_back( points.back() );
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, points );
                 }
                 ImGui::SameLine();
                 {
-                    const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( listPoint.size() <= 2 );
+                    const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( points.size() <= 2 );
                     if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
                     {
-                        listPoint.pop_back();
-                        (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
+                        points.pop_back();
+                        (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, points );
                     }
                 }
                 struct FluidField
@@ -890,12 +890,12 @@ namespace sw::editor
                     float32     _value;
                     float32     _speed;
                 };
-                const FluidField arrField[] = {
+                const FluidField fieldArray[] = {
                     {"ratePerSecond", "_ratePerSecond", row._ratePerSecond,   Internal::kDragSpeed},
                     {        "speed",         "_speed",         row._speed, Internal::kUVDragSpeed},
                     {       "radius",        "_radius",        row._radius, Internal::kUVDragSpeed}
                 };
-                for ( const FluidField& field : arrField )
+                for ( const FluidField& field : fieldArray )
                 {
                     const PropertyGridNumericRange range = Internal::getDataRange<BodyFluidDef>( field._pProperty );
                     float32                        value = field._value;
@@ -924,7 +924,7 @@ namespace sw::editor
         float4x4 viewProjection{};
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
-        (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _preview.getState()._listPickLine );
+        (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _preview.getState()._pickLines );
         _preview.dropStalePickLayer();
         if ( _preview.isPicking() == false )
             return;
@@ -963,9 +963,9 @@ namespace sw::editor
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "AddSkinLayer" ), "AddSkinLayer" ), "" ) )
         {
             bool bPlaceableMarked = false;
-            for ( size_t index = 0; index < state._listAvailableLayer.size(); ++index )
+            for ( size_t index = 0; index < state._availableLayers.size(); ++index )
             {
-                const hashed_string& layer = state._listAvailableLayer[index];
+                const hashed_string& layer = state._availableLayers[index];
                 if ( EditorWidgets::drawSelectable( { layer.c_str() } ) )
                     (void)BodyCustomizationViewModel::addSkinLayer( appearance, database, layer );
                 if ( index == 0 )
@@ -980,17 +980,17 @@ namespace sw::editor
             }
         }
         EditorAutomationTags::record( "charactereditor.body.addLayer" );
-        if ( state._listLayer.empty() )
+        if ( state._layers.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SkinLayersEmpty" ) );
             return;
         }
         _preview.dropStalePickLayer();
         // 목록 뒤가 위다 — 위층부터 그려 위가 위에 보이게 한다.
-        for ( size_t reverse = state._listLayer.size(); reverse > 0; --reverse )
+        for ( size_t reverse = state._layers.size(); reverse > 0; --reverse )
         {
             const uint32                                index = static_cast<uint32>( reverse - 1 );
-            const BodyCustomizationViewState::LayerRow& row   = state._listLayer[index];
+            const BodyCustomizationViewState::LayerRow& row   = state._layers[index];
             SkinLayerValue                              value = row._value;
             const ScopedEditorID                        idScope( static_cast<int32>( index ) );
             bool                                        bVisible = value._bHidden == SW_FALSE;
@@ -1014,11 +1014,11 @@ namespace sw::editor
                 (void)appearance.removeSkinLayer( index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
-            if ( row._listSwatch.empty() && EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
+            if ( row._swatches.empty() && EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
                 (void)appearance.setSkinLayer( index, value );
-            for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
+            for ( size_t swatch = 0; swatch < row._swatches.size(); ++swatch )
             {
-                const float4& color = row._listSwatch[swatch];
+                const float4& color = row._swatches[swatch];
                 {
                     const ScopedEditorID idScope2( static_cast<int32>( swatch ) );
                     if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
@@ -1044,7 +1044,7 @@ namespace sw::editor
                     else
                         _preview.startLayerPlacing( index, value._layer );
                 }
-                if ( index == 0 || reverse == state._listLayer.size() )
+                if ( index == 0 || reverse == state._layers.size() )
                     EditorAutomationTags::record( "charactereditor.body.placeLayer" );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOffset" ), SW_LOCKEY( "EdPlugin", "LayerOffsetTooltip" ) );
                 bool bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##offset" ), &value._offset._x, CharacterEditorPanelInternal::kDragSpeed, 0.0f, 1.0f );
@@ -1082,7 +1082,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
             _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Hit, {}, SW_FALSE } );
         EditorAutomationTags::record( "charactereditor.body.hit" );
-        for ( const hashed_string& trigger : state._listFluidTrigger )
+        for ( const hashed_string& trigger : state._fluidTriggers )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
@@ -1094,7 +1094,7 @@ namespace sw::editor
         // 동작 태그 시험(달리기 · 공격) — 몸에 태그를 켜 지글 동작 배율을 걸고, 켠 동안 걸음 간격마다 착지 충격을 준다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ActionTagTest" ) );
         bool bAnyActive = false;
-        for ( const BodyCustomizationViewState::ActionRow& action : state._listAction )
+        for ( const BodyCustomizationViewState::ActionRow& action : state._actions )
         {
             bool bActive = action._bActive == SW_TRUE;
             ImGui::SameLine();
@@ -1156,11 +1156,11 @@ namespace sw::editor
         {
             hashed_string pickedPreset;
             const bool    bPresetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "BasePreset" ), "Base preset" ), selection._basePresetID,
-                                                                                       [&database]( vector<hashed_string>& outListName )
+                                                                                       [&database]( vector<hashed_string>& outNames )
             {
                 for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
                 {
-                    outListName.push_back( preset._id );
+                    outNames.push_back( preset._id );
                 }
             },
                                                                                     pickedPreset, "charactereditor.basePreset.first" );
@@ -1197,7 +1197,7 @@ namespace sw::editor
         if ( _document.isDatabaseLoaded() == false )
         {
             string text; // 칸의 글이 곧 아이템 id 라 길이 상한이 없는 글로 고친다
-            for ( const AppearanceSlotRequest& request : selection._listSlot )
+            for ( const AppearanceSlotRequest& request : selection._slots )
             {
                 const ScopedEditorID idScope( request._slot.c_str() );
                 text = request._itemID.c_str();
@@ -1214,11 +1214,11 @@ namespace sw::editor
         // 세트 고르기는 칸 목록 위에 둔다 — 패널이 낮아도 보이게.
         hashed_string pickedSet;
         const bool    bSetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EquipmentSet" ), "Equip set" ), hashed_string{},
-                                                                                [&database]( vector<hashed_string>& outListName )
+                                                                                [&database]( vector<hashed_string>& outNames )
         {
             for ( const EquipmentSetDef& set : database.getSets().getSets() )
             {
-                outListName.push_back( set._id );
+                outNames.push_back( set._id );
             }
         },
                                                                              pickedSet, "charactereditor.equipSet.first" );
@@ -1233,8 +1233,8 @@ namespace sw::editor
             hashed_string        picked;
             const ScopedEditorID idScope( def._name.c_str() );
             if ( CharacterEditorPanelInternal::drawNameCombo( def._name.c_str(), appearance.findSlotItem( def._name ),
-                                                              [&database, &def]( vector<hashed_string>& outListName )
-            { AppearanceEditModel::collectSlotItems( database, def._name, outListName ); }, picked ) )
+                                                              [&database, &def]( vector<hashed_string>& outNames )
+            { AppearanceEditModel::collectSlotItems( database, def._name, outNames ); }, picked ) )
                 (void)appearance.setSlotItem( def._name, picked );
             if ( bFirstSlot )
             {
@@ -1242,7 +1242,7 @@ namespace sw::editor
                 bFirstSlot = false;
             }
             // 비움(빈 아이템)과 달리 요청 자체를 빼서 기본 프리셋의 것이 다시 보이게 한다. 요청이 있는 칸에만 버튼을 둔다.
-            if ( VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, def._name ) != nullptr &&
+            if ( VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._slots, def._name ) != nullptr &&
                  EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 (void)appearance.removeSlot( def._name );
         }
@@ -1280,7 +1280,7 @@ namespace sw::editor
         bool          bFirstSlider = true;
         hashed_string category{};
         bool          bFirst = true;
-        for ( const CustomizationParamDef& param : pSchema->_listParameter )
+        for ( const CustomizationParamDef& param : pSchema->_parameterList )
         {
             if ( param.isActive( *pSchema, normalized ) == false )
                 continue;
@@ -1299,7 +1299,7 @@ namespace sw::editor
                     float32 number = pValue != nullptr ? pValue->_number._x : param._default;
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
                     if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
-                        appearance.setNumberSymmetric( pSchema->_listParameter, param, number );
+                        appearance.setNumberSymmetric( pSchema->_parameterList, param, number );
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     if ( bFirstSlider )
                         EditorAutomationTags::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
@@ -1308,13 +1308,13 @@ namespace sw::editor
                 }
                 case CustomizationKind::Color:
                 {
-                    const float4 current     = pValue != nullptr ? pValue->_number : param._defaultColor;
-                    float32      arrColor[4] = { current._x, current._y, current._z, current._w };
+                    const float4 current   = pValue != nullptr ? pValue->_number : param._defaultColor;
+                    float32      colors[4] = { current._x, current._y, current._z, current._w };
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() );
-                    if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), arrColor ) )
+                    if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), colors ) )
                     {
-                        const float4 edited{ arrColor[0], arrColor[1], arrColor[2], arrColor[3] };
-                        appearance.setColorSymmetric( pSchema->_listParameter, param, edited );
+                        const float4 edited{ colors[0], colors[1], colors[2], colors[3] };
+                        appearance.setColorSymmetric( pSchema->_parameterList, param, edited );
                     }
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     break;
@@ -1325,7 +1325,7 @@ namespace sw::editor
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
                     {
-                        for ( const CustomizationOptionDef& option : param._listOption )
+                        for ( const CustomizationOptionDef& option : param._optionList )
                         {
                             if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
@@ -1360,23 +1360,23 @@ namespace sw::editor
 
         if ( report._bUnknownBasePreset == SW_TRUE )
             EditorThemeUtil::textWarning( "Base preset is not in the data" );
-        for ( const hashed_string& dropped : report._listDroppedParameter )
+        for ( const hashed_string& dropped : report._droppedParameters )
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Dropped", TextArgumentList().addText( "dropped", dropped.c_str() ) ).c_str() );
         }
-        for ( const hashed_string& clamped : report._listClampedParameter )
+        for ( const hashed_string& clamped : report._clampedParameters )
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Clamped", TextArgumentList().addText( "clamped", clamped.c_str() ) ).c_str() );
         }
-        for ( const AppearanceSelectionReport::SlotFallback& fallback : report._listSlotFallback )
+        for ( const AppearanceSelectionReport::SlotFallback& fallback : report._slotFallbacks )
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Slot", TextArgumentList().addText( "slot", fallback._slot.c_str() ).addText( "requestedItem", fallback._requestedItem.c_str() ).addText( "fallbackItem", fallback._fallbackItem.c_str() ).addText( "reason", getEnumName( fallback._reason ) ) ).c_str() );
         }
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##RuleTrace", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kExplanationListLines ) }, ImGuiChildFlags_Borders ) )
         {
-            if ( resolved._listTrace.empty() )
+            if ( resolved._traces.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoRuleFired" ) );
-            for ( const AppearanceTraceEntry& entry : resolved._listTrace )
+            for ( const AppearanceTraceEntry& entry : resolved._traces )
             {
                 ImGui::TextWrapped( "[%s] %s: %s", getEnumName( entry._step ), entry._source.c_str(), entry._message.c_str() );
             }
@@ -1394,17 +1394,17 @@ namespace sw::editor
             return;
         }
         const FitCheckSummary& fit = _document.getFit();
-        for ( const FitPartSummary& part : fit._listPart )
+        for ( const FitPartSummary& part : fit._parts )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "CutVertsMovedMax", TextArgumentList().addText( "name", part._name.c_str() ).addInteger( "cutTriangleCount", static_cast<int64>( part._cutTriangleCount ) ).addInteger( "triangleCount", static_cast<int64>( part._triangleCount ) ).addDecimal( "cutRatio", static_cast<float64>( part._cutRatio * 100.0f ), 0 ).addInteger( "movedVertexCount", static_cast<int64>( part._movedVertexCount ) ).addDecimal( "maxDelta", static_cast<float64>( part._maxDelta ), 3 ) ).c_str() );
         }
         if ( fit.hasPenetration() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoPenetration" ) );
-        for ( const FitPenetrationSummary& penetration : fit._listPenetration )
+        for ( const FitPenetrationSummary& penetration : fit._penetrations )
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
         }
-        for ( const string& message : fit._listMessage )
+        for ( const string& message : fit._messages )
         {
             ImGui::TextWrapped( "%s", message.c_str() );
         }
@@ -1537,13 +1537,13 @@ namespace sw::editor
         return _document.saveFiles( writer ); // 실패 까닭은 상태 줄에 남는다
     }
 
-    void CharacterEditorPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void CharacterEditorPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
-        vector<string> listAssetID;
-        _document.collectFilesToSave( listAssetID );
-        for ( const string& assetID : listAssetID )
+        vector<string> assetIDs;
+        _document.collectFilesToSave( assetIDs );
+        for ( const string& assetID : assetIDs )
         {
-            appendFileToSave( assetID, outListPath );
+            appendFileToSave( assetID, outPaths );
         }
     }
 

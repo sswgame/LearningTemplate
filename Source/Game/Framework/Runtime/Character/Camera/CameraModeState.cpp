@@ -107,7 +107,7 @@ namespace sw
                 if ( bCollisionProbe )
                 {
                     float32 hitDistance = distance;
-                    bHit                = pProbe->sweepSphere( pivot, pivot + backward * distance, collision._radius, collision._listLayer, hitDistance );
+                    bHit                = pProbe->sweepSphere( pivot, pivot + backward * distance, collision._radius, collision._layers, hitDistance );
                     if ( bHit )
                         allowed = MathUtil::clamp( hitDistance, MathUtil::min( collision._minDistance, distance ), distance );
                 }
@@ -300,7 +300,7 @@ namespace sw
                 if ( inoutState._bDollyPathBuilt == SW_FALSE )
                 {
                     // 점이 모자라면 곡선이 비고 isValid 가 false 다. 그때는 오프셋 위치에 선다.
-                    (void)inoutState._dollyPath.initialize( def._dolly._listPoint, def._dolly._type, def._dolly._bClosed );
+                    (void)inoutState._dollyPath.initialize( def._dolly._pointList, def._dolly._type, def._dolly._bClosed );
                     inoutState._bDollyPathBuilt = SW_TRUE;
                 }
                 if ( inoutState._dollyPath.isValid() )

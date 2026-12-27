@@ -56,9 +56,9 @@ namespace sw::editor
                 BoneTransform      combined{};
                 if ( instance.tryGetOwnTargetBinding( targetIndex, bone, combined ) == false )
                     return false;
-                const vector<float4x4>& listModel = unit.getModelSpaceTransforms();
-                const bool              bOnBone   = bone.has_value() && *bone < listModel.size();
-                const float4x4          boneWorld = bOnBone ? listModel[*bone] * unit.getWorldMatrix() : unit.getWorldMatrix();
+                const vector<float4x4>& models    = unit.getModelSpaceTransforms();
+                const bool              bOnBone   = bone.has_value() && *bone < models.size();
+                const float4x4          boneWorld = bOnBone ? models[*bone] * unit.getWorldMatrix() : unit.getWorldMatrix();
                 const RigTargetDef&     def       = instance.getTargetDef( targetIndex );
                 outParentWorld                    = def._offset.toMatrix().inverse() * combined.toMatrix() * boneWorld;
                 return true;
@@ -109,11 +109,11 @@ namespace sw::editor
         outState._bAvailable = true;
     }
 
-    void RigTargetGizmoViewModel::apply( const vector<EditorGizmoCommand>& listCommand )
+    void RigTargetGizmoViewModel::apply( const vector<EditorGizmoCommand>& commands )
     {
         using Internal                = RigTargetGizmoViewModelInternal;
         RigTargetGizmoViewModel& edit = *this;
-        for ( const EditorGizmoCommand& command : listCommand )
+        for ( const EditorGizmoCommand& command : commands )
         {
             Internal::Target target{};
             if ( Internal::tryResolveTarget( edit, target ) == false )
@@ -125,9 +125,9 @@ namespace sw::editor
                 continue;
             if ( command._kind == EditorDragCommandKind::Drag )
             {
-                if ( command._listTarget.empty() )
+                if ( command._targets.empty() )
                     continue; // 쥐고 있지만 이번 프레임에 옮기지 않았다
-                BoneTransform moved = BoneTransform::makeFromMatrix( command._listTarget[0]._world * target._parentWorld.inverse() );
+                BoneTransform moved = BoneTransform::makeFromMatrix( command._targets[0]._world * target._parentWorld.inverse() );
                 moved._scale        = float3{ 1.0f, 1.0f, 1.0f };
                 edit._pending       = moved;
                 edit._bPending      = SW_TRUE;
@@ -138,7 +138,7 @@ namespace sw::editor
                 continue; // 옮기지 않은 끌기다
             edit._bDragging = SW_FALSE;
             RigSaveParams params;
-            params._listTarget.push_back( RigTargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
+            params._targets.push_back( RigTargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
             edit._status = RigSaveParams::writeToRigFile( *target._pModifier, params, "Move Rig Target" );
             // 저장하지 못했으면 파일이 다시 읽히지 않는다 — 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아오게 한다.
             if ( edit._status != RigSaveParams::kSavedStatus )

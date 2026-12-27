@@ -13,7 +13,7 @@ namespace sw
     {
         AdventureMaterial found{ AdventureMaterial::Empty };
         const auto        isSame = [this, material]( AdventureMaterial key )
-        { return _arrMaterial[key] == material; };
+        { return _materials[key] == material; };
         return EnumTableUtil::tryGetEnumIf( isSame, found ) ? optional<AdventureMaterial>{ found } : nullopt;
     }
 
@@ -21,7 +21,7 @@ namespace sw
         : _pTable{ std::move( pTable ) }
         , _indices{ indices }
         , _grid{ std::move( grid ) }
-        , _listGridEvent{}
+        , _gridEvents{}
         , _eventBuffer{}
         , _revision{ IdentityToken::make() }
     {
@@ -41,8 +41,8 @@ namespace sw
         RuleIndices indices;
         for ( const AdventureMaterial material : EnumRange<AdventureMaterial>{} )
         {
-            const utf8* const pName        = getEnumName( material );
-            indices._arrMaterial[material] = require( table.findMaterial( hashed_string( pName ) ), "Material", pName );
+            const utf8* const pName      = getEnumName( material );
+            indices._materials[material] = require( table.findMaterial( hashed_string( pName ) ), "Material", pName );
         }
         indices._burningStatus    = require( table.findStatus( ElementRuleCatalog::kBurningStatus ), "Status", ElementRuleCatalog::kBurningStatus );
         indices._chargedStatus    = require( table.findStatus( ElementRuleCatalog::kChargedStatus ), "Status", ElementRuleCatalog::kChargedStatus );
@@ -55,7 +55,7 @@ namespace sw
 
     bool AdventureElementGrid::hasOnlyKnownMaterials( const ElementRuleCatalog& table, const RuleIndices& indices )
     {
-        if ( indices._arrMaterial[AdventureMaterial::Empty] != 0 )
+        if ( indices._materials[AdventureMaterial::Empty] != 0 )
         {
             SW_LOG_ERROR_ID( "AdventureElementGrid.EmptyIsNotFirst", "원소 규칙 테이블의 첫 <Material> 이 Empty 가 아니다 - 기반 격자는 빈 칸을 첫 재질로 둔다" );
             return false;
@@ -70,7 +70,7 @@ namespace sw
         bool bAllKnown = true;
         for ( const ElementStimulusDef& stimulus : table.getStimuli() )
         {
-            for ( const ElementStimulusRule& rule : stimulus._listRule )
+            for ( const ElementStimulusRule& rule : stimulus._ruleList )
             {
                 bAllKnown = isKnown( rule._setMaterial ) && bAllKnown;
             }
@@ -105,7 +105,7 @@ namespace sw
 
     void AdventureElementGrid::setMaterial( const int2& cell, AdventureMaterial material )
     {
-        _grid.setMaterial( cell, _indices._arrMaterial[material] );
+        _grid.setMaterial( cell, _indices._materials[material] );
         _revision = IdentityToken::make();
     }
 
@@ -156,11 +156,11 @@ namespace sw
         return stepCount;
     }
 
-    void AdventureElementGrid::pollEvents( vector<AdventureElementEvent>& outListEvent )
+    void AdventureElementGrid::pollEvents( vector<AdventureElementEvent>& outEvents )
     {
-        _listGridEvent.clear();
-        _grid.pollEvents( _listGridEvent );
-        for ( const ElementEvent& gridEvent : _listGridEvent )
+        _gridEvents.clear();
+        _grid.pollEvents( _gridEvents );
+        for ( const ElementEvent& gridEvent : _gridEvents )
         {
             const optional<AdventureElementEventKind> kind = tryParseEnum<AdventureElementEventKind>( string_view( gridEvent._name.c_str() ) );
             if ( kind.has_value() == false )
@@ -170,7 +170,7 @@ namespace sw
             event._type = *kind;
             _eventBuffer.push( event );
         }
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     bool AdventureElementGrid::isBurning( const int2& cell ) const
@@ -188,15 +188,15 @@ namespace sw
         return isBurning( cell ) && _grid.hasFlag( cell, _indices._updraftFlag );
     }
 
-    void AdventureElementGrid::collectUpdraft( vector<int2>& outListCell ) const
+    void AdventureElementGrid::collectUpdraft( vector<int2>& outCells ) const
     {
-        outListCell.clear();
+        outCells.clear();
         for ( int32 y = 0; y < _grid.getHeight(); ++y )
         {
             for ( int32 x = 0; x < _grid.getWidth(); ++x )
             {
                 if ( hasUpdraft( int2{ x, y } ) )
-                    outListCell.push_back( int2{ x, y } );
+                    outCells.push_back( int2{ x, y } );
             }
         }
     }
@@ -225,7 +225,7 @@ namespace sw
                 }
             }
             _revision = IdentityToken::make();
-            _listGridEvent.clear();
+            _gridEvents.clear();
             _eventBuffer.clear();
         }
     }

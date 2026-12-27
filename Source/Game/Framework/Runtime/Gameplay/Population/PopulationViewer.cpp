@@ -23,7 +23,7 @@ namespace sw
 {
     vector<PopulationViewer> PopulationViewer::collect( const GameObjectManager& manager )
     {
-        vector<PopulationViewer> listViewer;
+        vector<PopulationViewer> viewers;
         for ( const PawnComponent* pPawn : manager.getComponentRegistry().getAll<PawnComponent>() )
         {
             const GameObject&     owner   = pPawn->getOwner();
@@ -35,17 +35,17 @@ namespace sw
             viewer._position = pScene->getWorldPosition();
             viewer._forward  = OrientationUtil::computeLookDirection( pPawn->getControlYaw(), 0.0f );
             viewer._objectID = owner.getObjectID();
-            listViewer.push_back( viewer );
+            viewers.push_back( viewer );
         }
-        VectorUtil::sort( listViewer, []( const PopulationViewer& lhs, const PopulationViewer& rhs )
+        VectorUtil::sort( viewers, []( const PopulationViewer& lhs, const PopulationViewer& rhs )
         { return lhs._objectID < rhs._objectID; } );
-        return listViewer;
+        return viewers;
     }
 
-    optional<float32> PopulationViewer::computeNearestDistance( const vector<PopulationViewer>& listViewer, const float3& point )
+    optional<float32> PopulationViewer::computeNearestDistance( const vector<PopulationViewer>& viewers, const float3& point )
     {
         optional<float32> nearest;
-        for ( const PopulationViewer& viewer : listViewer )
+        for ( const PopulationViewer& viewer : viewers )
         {
             const float32 distance = float3::getHorizontalDistance( viewer._position, point );
             nearest                = nearest.has_value() ? MathUtil::min( *nearest, distance ) : distance;
@@ -53,10 +53,10 @@ namespace sw
         return nearest;
     }
 
-    bool PopulationViewer::isSeen( const GameObjectManager& manager, const PopulationSight& sight, const vector<PopulationViewer>& listViewer, const float3& point, uint64 targetObjectID )
+    bool PopulationViewer::isSeen( const GameObjectManager& manager, const PopulationSight& sight, const vector<PopulationViewer>& viewers, const float3& point, uint64 targetObjectID )
     {
         const float3 eyeOffset{ 0.0f, sight._eyeHeight, 0.0f };
-        for ( const PopulationViewer& viewer : listViewer )
+        for ( const PopulationViewer& viewer : viewers )
         {
             const bool bFacing = OrientationUtil::isInFlatCone( viewer._position, viewer._forward, sight._halfAngle.degrees(), sight._maxDistance, point );
             if ( bFacing && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( viewer._position + eyeOffset, point + eyeOffset, viewer._objectID, targetObjectID ) )
@@ -65,11 +65,11 @@ namespace sw
         return false;
     }
 
-    bool PopulationViewer::canSpawnAt( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer, const float3& point )
+    bool PopulationViewer::canSpawnAt( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers, const float3& point )
     {
-        const optional<float32> nearest  = computeNearestDistance( listViewer, point );
+        const optional<float32> nearest  = computeNearestDistance( viewers, point );
         const bool              bOutside = nearest.has_value() && *nearest >= params._spawnInner;
-        return bOutside && isSeen( manager, params.makeSight(), listViewer, point, 0 ) == false;
+        return bOutside && isSeen( manager, params.makeSight(), viewers, point, 0 ) == false;
     }
 
     hashed_string PopulationViewer::findZone( const GameObjectManager& manager, const PopulationCatalog& catalog ) const
@@ -94,7 +94,7 @@ namespace sw
         return pRoot != nullptr && float3::getHorizontalDistance( pRoot->getWorldPosition(), _position ) <= params._recycleDistance;
     }
 
-    optional<float3> PopulationViewer::findWalkPoint( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer,
+    optional<float3> PopulationViewer::findWalkPoint( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers,
                                                       DeterministicRandom32& random ) const
     {
         const SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
@@ -104,7 +104,7 @@ namespace sw
             const float32 radius = random.nextRange( params._spawnInner, params._spawnOuter );
             const float3  thrown = _position + OrientationUtil::computeLookDirection( yaw, 0.0f ) * radius;
             NavLocation   location{};
-            if ( navigation.tryGetNearestPoint( params._agentType, thrown, location ) && canSpawnAt( manager, params, listViewer, location._position ) )
+            if ( navigation.tryGetNearestPoint( params._agentType, thrown, location ) && canSpawnAt( manager, params, viewers, location._position ) )
                 return location._position;
         }
         return nullopt;

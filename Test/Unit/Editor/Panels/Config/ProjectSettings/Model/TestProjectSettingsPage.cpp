@@ -33,8 +33,8 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter                             writer{ AssetWriteBaseline::Captured };
     CommandStack                            stack{ kTestLimit };
-    vector<unique_ptr<ProjectSettingsPage>> listPage;
-    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    vector<unique_ptr<ProjectSettingsPage>> pages;
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( pages ) );
     for ( uint32 index = 0; index < 2; ++index )
     {
         unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readCommit() );
@@ -42,16 +42,16 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
         pPage->_entry._absolutePath           = file;
         pPage->open( writer );
         SW_REQUIRE_TRUE( pPage->_bTypeFound );
-        listPage.push_back( std::move( pPage ) );
+        pages.push_back( std::move( pPage ) );
     }
-    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
-    ProjectSettingsJSONDocument& table = listPage[1]->_tableDocument;
-    SW_REQUIRE_TRUE( table.setLeafText( table.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
-    SW_EXPECT_FALSE( listPage[0]->isUnsaved() );
-    SW_EXPECT_TRUE( listPage[1]->isUnsaved() );
-    SW_EXPECT_TRUE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( pages ) );
+    ProjectSettingsJSONDocument& table = pages[1]->_tableDocument;
+    SW_REQUIRE_TRUE( table.setLeafText( table.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0], "2" ) );
+    SW_EXPECT_FALSE( pages[0]->isUnsaved() );
+    SW_EXPECT_TRUE( pages[1]->isUnsaved() );
+    SW_EXPECT_TRUE( ProjectSettingsPage::hasUnsaved( pages ) );
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( pages ) );
 }
 
 // 형식을 찾지 못하면 열었다고 표시하되 형식 없음으로 남고, 표시를 켜지 않는다.

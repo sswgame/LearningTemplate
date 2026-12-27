@@ -84,7 +84,7 @@ namespace sw
                 target.setAttribute( string( rest ).c_str(), value.c_str() );
             }
 
-            /** @brief @p source 를 @p destinationParent 아래로 옮겨 적되, 속성, 자식, 텍스트가 없는 요소(빈 컨테이너 `<_listEvent />`)는 뺍니다. 손으로 쓴 문서와 같은 형태로 만들기 위해서입니다. */
+            /** @brief @p source 를 @p destinationParent 아래로 옮겨 적되, 속성, 자식, 텍스트가 없는 요소(빈 컨테이너 `<_events />`)는 뺍니다. 손으로 쓴 문서와 같은 형태로 만들기 위해서입니다. */
             static void copyWithoutEmptyElements( const XMLNode& source, const XMLNode& destinationParent )
             {
                 const XMLNode destination = destinationParent.appendChild( source.getName() );
@@ -104,7 +104,7 @@ namespace sw
             }
 
             /** @brief 위젯 @p widget 과 그 자식을 @p parent 아래 원소로 씁니다. */
-            static void writeWidget( const Widget& widget, const XMLNode& parent, const vector<UIBindingDef>& listBinding, AssetFieldWrite fieldWrite )
+            static void writeWidget( const Widget& widget, const XMLNode& parent, const vector<UIBindingDef>& bindings, AssetFieldWrite fieldWrite )
             {
                 const TypeInfo* pType = widget.getTypeInfo();
                 if ( pType == nullptr )
@@ -120,7 +120,7 @@ namespace sw
                     // 다른 필드가 없어도 위젯 요소는 남긴다(타입이 곧 내용이다). 적었는지는 반환하지 않는다
                     (void)writeDifference( currentDocument.getRoot(), bDefaults ? defaultDocument.getRoot() : XMLNode{}, element, *pType );
                 }
-                for ( const UIBindingDef& binding : listBinding )
+                for ( const UIBindingDef& binding : bindings )
                 {
                     if ( binding._widget == widget.getID() )
                         writeAtPath( element, binding._propertyPath, binding._expression );
@@ -131,14 +131,14 @@ namespace sw
                     return;
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    writeWidget( *child, element, listBinding, fieldWrite );
+                    writeWidget( *child, element, bindings, fieldWrite );
                 }
             }
         };
     } // namespace
 
-    string UIDocumentWriter::write( const UIScreenDef& desc, const vector<string>& listStyleSheet, const Widget& root, const vector<UIBindingDef>& listBinding,
-                                    const vector<UIAnimation>& listAnimation, AssetFieldWrite fieldWrite )
+    string UIDocumentWriter::write( const UIScreenDef& desc, const vector<string>& styleSheets, const Widget& root, const vector<UIBindingDef>& bindings,
+                                    const vector<UIAnimation>& animations, AssetFieldWrite fieldWrite )
     {
         using Internal = UIDocumentWriterInternal;
         XMLDocument   document;
@@ -158,30 +158,30 @@ namespace sw
                 (void)documentRoot.appendClone( scratchElement );
         }
 
-        if ( listStyleSheet.empty() == false )
+        if ( styleSheets.empty() == false )
         {
-            const XMLNode list = documentRoot.appendChild( "_listStyleSheet" );
-            for ( const string& path : listStyleSheet )
+            const XMLNode list = documentRoot.appendChild( "_styleSheets" );
+            for ( const string& path : styleSheets )
             {
                 list.appendChild( kXMLItemTag ).setValue( string_view{ AssetIndex::makeIndexedReferenceText( path ) } );
             }
         }
 
-        // 애니메이션은 컨테이너(UIAnimationList)로 직렬화한 `_listAnimation` 요소를 그대로 옮긴다.
-        if ( listAnimation.empty() == false )
+        // 애니메이션은 컨테이너(UIAnimationList)로 직렬화한 `_animations` 요소를 그대로 옮긴다.
+        if ( animations.empty() == false )
         {
             UIAnimationList holder{};
-            holder._listAnimation = listAnimation;
+            holder._animations = animations;
             XMLDocument animationDocument;
             if ( animationDocument.parse( XMLSerializer::serialize( &holder, *UIAnimationList::StaticType() ) ) )
             {
-                const XMLNode list = animationDocument.getRoot().findChild( "_listAnimation" );
+                const XMLNode list = animationDocument.getRoot().findChild( "_animations" );
                 if ( list.isValid() )
                     Internal::copyWithoutEmptyElements( list, documentRoot );
             }
         }
 
-        Internal::writeWidget( root, documentRoot, listBinding, fieldWrite );
+        Internal::writeWidget( root, documentRoot, bindings, fieldWrite );
         return document.saveToString();
     }
 } // namespace sw

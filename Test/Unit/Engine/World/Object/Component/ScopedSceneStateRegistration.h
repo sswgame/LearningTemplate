@@ -1,7 +1,7 @@
 /**
  * @file ScopedSceneStateRegistration.h
  * @brief 테스트 동안 `SceneComponent` 에 상태 코덱을 거는 가드입니다(Tests 폴더라 배포에 없다).
- * @details 뜬 상태는 값 하나(`kStateByte`)이고, 되돌린 바이트를 `s_listRestored` 에 모은다. 만들 때와 풀 때 목록을 비운다.
+ * @details 뜬 상태는 값 하나(`kStateByte`)이고, 되돌린 바이트를 `s_restoredList` 에 모은다. 만들 때와 풀 때 목록을 비운다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -18,20 +18,20 @@ namespace sw::test
     public:
         static constexpr uint8 kStateByte = 42;
 
-        static inline vector<uint8> s_listRestored{};
+        static inline vector<uint8> s_restoredList{};
 
         ScopedSceneStateRegistration()
             : _codec{ "SceneComponent", &SceneComponent::StaticType, &ScopedSceneStateRegistration::write, &ScopedSceneStateRegistration::restore }
             , _registration{}
         {
-            s_listRestored.clear();
+            s_restoredList.clear();
             _registration = ComponentStateCodec::subscribe( &_codec );
             SW_EXPECT_TRUE( _registration.isActive() );
         }
         ~ScopedSceneStateRegistration()
         {
             _registration.reset();
-            s_listRestored = vector<uint8>{};
+            s_restoredList = vector<uint8>{};
         }
         ScopedSceneStateRegistration( const ScopedSceneStateRegistration& )            = delete;
         ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
@@ -42,7 +42,7 @@ namespace sw::test
             outBytes.assign( 1, kStateByte );
             return true;
         }
-        static void restore( Component& /*component*/, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) { s_listRestored.insert( s_listRestored.end(), bytes.begin(), bytes.end() ); }
+        static void restore( Component& /*component*/, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) { s_restoredList.insert( s_restoredList.end(), bytes.begin(), bytes.end() ); }
 
     private:
         ComponentStateCodec _codec;

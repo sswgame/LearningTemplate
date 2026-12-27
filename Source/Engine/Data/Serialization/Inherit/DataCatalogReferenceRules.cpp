@@ -112,12 +112,12 @@ namespace sw
                 {
                     bValid = readRow( row, issues, outRule );
                 }
-                outRule._rootName      = string( rootName );
-                outRule._listOwnerPath = splitElementPath( outRule._owner );
-                outRule._bUnique       = bUnique;
+                outRule._rootName   = string( rootName );
+                outRule._ownerPaths = splitElementPath( outRule._owner );
+                outRule._bUnique    = bUnique;
                 if ( outRule._targetKey.empty() )
                     outRule._targetKey = DataCatalogReferenceRule{}._targetKey;
-                if ( bValid && outRule._listOwnerPath.empty() )
+                if ( bValid && outRule._ownerPaths.empty() )
                 {
                     issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has an owner path with no element", row.getName(), rootName );
                     bValid = false;
@@ -165,7 +165,7 @@ namespace sw
             template <typename TVisit>
             static void visitIDs( string_view value, bool bNamed, const TVisit& visit )
             {
-                for ( string_view token : StringUtil::split( value, XMLReadUtil::kListSeparators, StringUtil::kSplitTrimDropEmpty ) )
+                for ( string_view token : StringUtil::split( value, XMLReadUtil::kSeparators, StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( bNamed )
                     {
@@ -178,29 +178,29 @@ namespace sw
                 }
             }
 
-            /** @brief @p parent 의 자식 중 규칙의 대상 원소의 id 를 @p outListID 에 정렬해 담습니다(먼저 비운다). */
-            static void collectIDs( const XMLNode& parent, const DataCatalogReferenceRule& rule, vector<string_view>& outListID )
+            /** @brief @p parent 의 자식 중 규칙의 대상 원소의 id 를 @p outIDs 에 정렬해 담습니다(먼저 비운다). */
+            static void collectIDs( const XMLNode& parent, const DataCatalogReferenceRule& rule, vector<string_view>& outIDs )
             {
-                outListID.clear();
+                outIDs.clear();
                 for ( const XMLNode target : parent.children( rule._target.c_str() ) )
                 {
                     const string_view id = target.getAttributeText( rule._targetKey.c_str() );
                     if ( id.empty() == false )
-                        outListID.push_back( id );
+                        outIDs.push_back( id );
                 }
-                VectorUtil::sort( outListID );
+                VectorUtil::sort( outIDs );
             }
 
-            /** @brief @p node 아래에서 경로 @p listPath 의 @p depth 번째 원소부터 따라가 끝 원소마다 @p visit 를 부릅니다. */
+            /** @brief @p node 아래에서 경로 @p paths 의 @p depth 번째 원소부터 따라가 끝 원소마다 @p visit 를 부릅니다. */
             template <typename TVisit>
-            static void visitOwners( const XMLNode& node, const vector<string>& listPath, size_t depth, const TVisit& visit )
+            static void visitOwners( const XMLNode& node, const vector<string>& paths, size_t depth, const TVisit& visit )
             {
-                for ( const XMLNode child : node.children( listPath[depth].c_str() ) )
+                for ( const XMLNode child : node.children( paths[depth].c_str() ) )
                 {
-                    if ( depth + 1 == listPath.size() )
+                    if ( depth + 1 == paths.size() )
                         visit( child );
                     else
-                        visitOwners( child, listPath, depth + 1, visit );
+                        visitOwners( child, paths, depth + 1, visit );
                 }
             }
 
@@ -229,18 +229,18 @@ namespace sw
     } // namespace
 
     DataCatalogReferenceRules::DataCatalogReferenceRules()
-        : _listRule{}
-        , _listKeyTarget{}
-        , _listKeyField{}
-        , _listKeyStruct{}
-        , _listKeyElement{}
-        , _listKeyDerived{}
-        , _listCookedRoot{}
+        : _ruleList{}
+        , _keyTargets{}
+        , _keyFieldList{}
+        , _keyStructs{}
+        , _keyElements{}
+        , _keyDerivedList{}
+        , _cookedRoots{}
     {
         // `XMLCatalog` 프레임의 루트는 선언(`kXMLRootName`)을 configure 가 구운 표에서 온다 — 표 글의 `<Cooked>` 는 프레임 밖 루트만 적고, 프레임 루트를 다시 적으면 겹친 줄이다.
-        for ( const utf8* const* ppRoot = config::kArrXMLCatalogRoot; *ppRoot != nullptr; ++ppRoot )
+        for ( const utf8* const* ppRoot = config::kXMLCatalogRoots; *ppRoot != nullptr; ++ppRoot )
         {
-            _listCookedRoot.push_back( string( *ppRoot ) );
+            _cookedRoots.push_back( string( *ppRoot ) );
         }
     }
 
@@ -327,7 +327,7 @@ namespace sw
                 return false;
             if ( made._targetKey.empty() )
                 made._targetKey = DataCatalogKeyTarget{}._targetKey;
-            return addRow( row, issues, _rules._listKeyTarget, std::move( made ), []( const DataCatalogKeyTarget& a, const DataCatalogKeyTarget& b )
+            return addRow( row, issues, _rules._keyTargets, std::move( made ), []( const DataCatalogKeyTarget& a, const DataCatalogKeyTarget& b )
             { return a._tag == b._tag; } );
         }
 
@@ -336,7 +336,7 @@ namespace sw
             DataCatalogKeyField made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._listKeyField, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
+            return addRow( row, issues, _rules._keyFieldList, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
@@ -345,7 +345,7 @@ namespace sw
             DataCatalogKeyStruct made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._listKeyStruct, std::move( made ), []( const DataCatalogKeyStruct& a, const DataCatalogKeyStruct& b )
+            return addRow( row, issues, _rules._keyStructs, std::move( made ), []( const DataCatalogKeyStruct& a, const DataCatalogKeyStruct& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
@@ -355,7 +355,7 @@ namespace sw
             DataCatalogKeyElement made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._listKeyElement, std::move( made ), []( const DataCatalogKeyElement& a, const DataCatalogKeyElement& b )
+            return addRow( row, issues, _rules._keyElements, std::move( made ), []( const DataCatalogKeyElement& a, const DataCatalogKeyElement& b )
             { return a._type == b._type && a._catalog == b._catalog && a._path == b._path; } );
         }
 
@@ -364,7 +364,7 @@ namespace sw
             DataCatalogRootRow made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._listCookedRoot, std::move( made._root ), []( const string& a, const string& b )
+            return addRow( row, issues, _rules._cookedRoots, std::move( made._root ), []( const string& a, const string& b )
             { return a == b; } );
         }
 
@@ -373,7 +373,7 @@ namespace sw
             DataCatalogKeyDerived made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._listKeyDerived, std::move( made ), []( const DataCatalogKeyDerived& a, const DataCatalogKeyDerived& b )
+            return addRow( row, issues, _rules._keyDerivedList, std::move( made ), []( const DataCatalogKeyDerived& a, const DataCatalogKeyDerived& b )
             { return a._type == b._type; } );
         }
 
@@ -384,13 +384,13 @@ namespace sw
             if ( Internal::readRow( catalog, issues, rootRow ) == false )
                 return false;
             // `_rootName` 은 원문 글을 가리키는 보기라 읽은 사본이 아니라 원소의 글을 잡는다
-            _rootName                      = catalog.getAttributeText( XMLFields::getFieldAttributeName( rootRow, rootRow._root ).c_str() );
-            using Row                      = XMLElementRow<TableReader>;
-            static constexpr Row kArrRow[] = {
+            _rootName                    = catalog.getAttributeText( XMLFields::getFieldAttributeName( rootRow, rootRow._root ).c_str() );
+            using Row                    = XMLElementRow<TableReader>;
+            static constexpr Row kRows[] = {
                 Row::of<&TableReader::readRule>( Internal::kReferenceElement ),
                 Row::of<&TableReader::readRule>( Internal::kUniqueElement ),
             };
-            return XMLElementReadResult::readChildren( *this, catalog, issues, kArrRow, _source ).isClean();
+            return XMLElementReadResult::readChildren( *this, catalog, issues, kRows, _source ).isClean();
         }
 
         [[nodiscard]] bool readRule( const XMLNode& row, ValidationContext& issues )
@@ -398,7 +398,7 @@ namespace sw
             DataCatalogReferenceRule rule;
             if ( Internal::readRule( row, _rootName, issues, rule ) == false )
                 return false;
-            _rules._listRule.push_back( std::move( rule ) );
+            _rules._ruleList.push_back( std::move( rule ) );
             return true;
         }
     };
@@ -412,8 +412,8 @@ namespace sw
             SW_LOG_ERROR_ID( "DataCatalogReferences.TableInvalid", "Catalog reference rule table '%#' could not be parsed: %#", sourceName, doc.getLastError() );
             return false;
         }
-        using Row                      = XMLElementRow<TableReader>;
-        static constexpr Row kArrRow[] = {
+        using Row                    = XMLElementRow<TableReader>;
+        static constexpr Row kRows[] = {
             Row::of<&TableReader::readKeyTarget>( Internal::kKeyTargetElement ),
             Row::of<&TableReader::readKeyField>( Internal::kKeyFieldElement ),
             Row::of<&TableReader::readKeyStruct>( Internal::kKeyStructElement ),
@@ -424,9 +424,9 @@ namespace sw
         };
         ValidationContext issues( sourceName );
         TableReader       reader{ *this, XMLSourceText::make( doc ) };
-        XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow, reader._source ).relayTo( issues );
+        XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kRows, reader._source ).relayTo( issues );
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
-        for ( const DataCatalogKeyField& field : _listKeyField )
+        for ( const DataCatalogKeyField& field : _keyFieldList )
         {
             if ( findKeyTarget( field._tag ) == nullptr )
             {
@@ -435,10 +435,10 @@ namespace sw
             }
         }
         // 바탕을 따라가다 자기에게 돌아오면 대조가 끝나지 않는다 — 형식마다 바탕은 하나라 줄 수만큼 올라가면 끝나야 한다.
-        for ( const DataCatalogKeyDerived& row : _listKeyDerived )
+        for ( const DataCatalogKeyDerived& row : _keyDerivedList )
         {
             const DataCatalogKeyDerived* pStep = &row;
-            for ( size_t step = 0; pStep != nullptr && step < _listKeyDerived.size(); ++step )
+            for ( size_t step = 0; pStep != nullptr && step < _keyDerivedList.size(); ++step )
             {
                 pStep = findKeyDerived( pStep->_base );
             }
@@ -450,19 +450,19 @@ namespace sw
 
     const DataCatalogKeyStruct* DataCatalogReferenceRules::findKeyStruct( string_view owner, string_view field ) const
     {
-        return VectorUtil::findIf( _listKeyStruct, [owner, field]( const DataCatalogKeyStruct& row )
+        return VectorUtil::findIf( _keyStructs, [owner, field]( const DataCatalogKeyStruct& row )
         { return row._owner == owner && row._field == field; } );
     }
 
     const DataCatalogKeyDerived* DataCatalogReferenceRules::findKeyDerived( string_view type ) const
     {
-        return VectorUtil::findIf( _listKeyDerived, [type]( const DataCatalogKeyDerived& row )
+        return VectorUtil::findIf( _keyDerivedList, [type]( const DataCatalogKeyDerived& row )
         { return row._type == type; } );
     }
 
     const DataCatalogKeyElement* DataCatalogReferenceRules::findKeyElement( string_view type ) const
     {
-        return VectorUtil::findIf( _listKeyElement, [type]( const DataCatalogKeyElement& row )
+        return VectorUtil::findIf( _keyElements, [type]( const DataCatalogKeyElement& row )
         { return row._type == type; } );
     }
 
@@ -474,67 +474,67 @@ namespace sw
         return ReflectionNameUtil::makePropertyAttributeName( field._field );
     }
 
-    void DataCatalogReferenceRules::collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID )
+    void DataCatalogReferenceRules::collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutIDs )
     {
-        const vector<string> listPath = DataCatalogReferenceRulesInternal::splitElementPath( target._entry );
-        if ( listPath.empty() )
+        const vector<string> paths = DataCatalogReferenceRulesInternal::splitElementPath( target._entry );
+        if ( paths.empty() )
             return;
         // 항목 하나짜리 파일(루트가 항목 원소 — 에디터가 내보낸 `*.appearance.xml`, 런타임 `AppearanceDatabase::loadPresetFile` 이 읽는 꼴)도 그 항목을 정의한다.
         // 카탈로그 루트만 보면 에디터 콤보 · 쿠커 키 검사가 런타임이 읽는 항목을 모른다.
-        if ( listPath.size() == 1 && listPath[0] == string_view( root.getName() ) )
+        if ( paths.size() == 1 && paths[0] == string_view( root.getName() ) )
         {
             const string_view id = root.getAttributeText( target._targetKey.c_str() );
             if ( id.empty() == false )
-                inoutListID.push_back( id );
+                inoutIDs.push_back( id );
             return;
         }
         if ( target._catalog != string_view( root.getName() ) )
             return;
-        DataCatalogReferenceRulesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& entry )
+        DataCatalogReferenceRulesInternal::visitOwners( root, paths, 0, [&]( const XMLNode& entry )
         {
             const string_view id = entry.getAttributeText( target._targetKey.c_str() );
             if ( id.empty() == false )
-                inoutListID.push_back( id );
+                inoutIDs.push_back( id );
         } );
     }
 
     const DataCatalogKeyTarget* DataCatalogReferenceRules::findKeyTarget( string_view tag ) const
     {
-        return VectorUtil::findIf( _listKeyTarget, [tag]( const DataCatalogKeyTarget& target )
+        return VectorUtil::findIf( _keyTargets, [tag]( const DataCatalogKeyTarget& target )
         { return target._tag == tag; } );
     }
 
     const DataCatalogKeyField* DataCatalogReferenceRules::findKeyField( string_view owner, string_view field ) const
     {
-        return VectorUtil::findIf( _listKeyField, [owner, field]( const DataCatalogKeyField& row )
+        return VectorUtil::findIf( _keyFieldList, [owner, field]( const DataCatalogKeyField& row )
         { return row._owner == owner && row._field == field; } );
     }
 
     bool DataCatalogReferenceRules::hasRulesFor( string_view rootName ) const
     {
-        return ContainerUtil::containsIf( _listRule, [rootName]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _ruleList, [rootName]( const DataCatalogReferenceRule& rule )
         { return DataCatalogReferenceRulesInternal::isRuleForRoot( rule, rootName ); } );
     }
 
     bool DataCatalogReferenceRules::isCookedRoot( string_view rootName ) const
     {
-        return ContainerUtil::containsIf( _listCookedRoot, [rootName]( const string& root )
+        return ContainerUtil::containsIf( _cookedRoots, [rootName]( const string& root )
         { return root == rootName; } );
     }
 
     bool DataCatalogReferenceRules::isCookedRootMentioned( string_view text ) const
     {
-        return ContainerUtil::containsIf( _listCookedRoot, [text]( const string& root )
+        return ContainerUtil::containsIf( _cookedRoots, [text]( const string& root )
         { return DataCatalogReferenceRulesInternal::isElementMentioned( text, root ); } );
     }
 
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
         using Internal = DataCatalogReferenceRulesInternal;
-        return ContainerUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _ruleList, [text]( const DataCatalogReferenceRule& rule )
         {
             // 루트를 가리지 않는 줄은 루트 이름으로 거를 수 없다 — 그 줄이 보는 항목 원소가 적힌 글을 고른다.
-            return Internal::isElementMentioned( text, rule._rootName == Internal::kAnyRoot ? rule._listOwnerPath[0] : rule._rootName );
+            return Internal::isElementMentioned( text, rule._rootName == Internal::kAnyRoot ? rule._ownerPaths[0] : rule._rootName );
         } );
     }
 
@@ -543,7 +543,7 @@ namespace sw
         using Internal             = DataCatalogReferenceRulesInternal;
         const string_view rootName = root.getName();
         bool              bValid   = true;
-        for ( const DataCatalogReferenceRule& rule : _listRule )
+        for ( const DataCatalogReferenceRule& rule : _ruleList )
         {
             if ( Internal::isRuleForRoot( rule, rootName ) == false )
                 continue;
@@ -554,7 +554,7 @@ namespace sw
             }
             // 가리킬 수 있는 id — 정렬해 두고 이진 검색한다(항목 수십 · 수백). 항목 안 참조(`inEntry`)는 항목마다 다시 모은다.
             // 다른 파일의 원소(`file`)는 루트가 적은 에셋을 펼쳐 읽어 그 루트에서 모은다 — 루트가 적지 않았으면 이 줄은 보지 않는다(파일 이름이 필수인지는 읽는 코드가 안다).
-            vector<string_view> listTargetID;
+            vector<string_view> targetIDs;
             XMLDocument         targetDoc;
             string_view         targetFile;
             if ( rule._fileAttribute.empty() == false )
@@ -572,16 +572,16 @@ namespace sw
                     bValid = false;
                     continue;
                 }
-                Internal::collectIDs( targetDoc.getRoot(), rule, listTargetID );
+                Internal::collectIDs( targetDoc.getRoot(), rule, targetIDs );
             }
             else if ( rule._bInEntry == false )
             {
-                Internal::collectIDs( root, rule, listTargetID );
+                Internal::collectIDs( root, rule, targetIDs );
             }
-            for ( const XMLNode entry : root.children( rule._listOwnerPath[0].c_str() ) )
+            for ( const XMLNode entry : root.children( rule._ownerPaths[0].c_str() ) )
             {
                 if ( rule._bInEntry )
-                    Internal::collectIDs( entry, rule, listTargetID );
+                    Internal::collectIDs( entry, rule, targetIDs );
                 const string_view entryID      = entry.getAttributeText( "id" );
                 const string_view ownerName    = entryID.empty() ? string_view{ entry.getName() } : entryID;
                 const auto        validateNode = [&]( const XMLNode& owner )
@@ -591,7 +591,7 @@ namespace sw
                         value = owner.getAttributeText( rule._defaultAttribute.c_str() );
                     Internal::visitIDs( value, rule._bNamed, [&]( string_view id )
                     {
-                        const bool bFound = std::binary_search( listTargetID.begin(), listTargetID.end(), id );
+                        const bool bFound = std::binary_search( targetIDs.begin(), targetIDs.end(), id );
                         if ( rule._bAbsent )
                         {
                             if ( bFound == false )
@@ -614,10 +614,10 @@ namespace sw
                         bValid = false;
                     } );
                 };
-                if ( rule._listOwnerPath.size() == 1 )
+                if ( rule._ownerPaths.size() == 1 )
                     validateNode( entry );
                 else
-                    Internal::visitOwners( entry, rule._listOwnerPath, 1, validateNode );
+                    Internal::visitOwners( entry, rule._ownerPaths, 1, validateNode );
             }
         }
         return bValid;
@@ -625,25 +625,25 @@ namespace sw
 
     bool DataCatalogReferenceRules::validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues )
     {
-        unordered_set<string_view> uniqueSeen; // 줄마다 본 값 목록을 훑지 않는다(카탈로그 줄 수의 제곱). 값은 문서가 든 글이다
+        unordered_set<string_view> seenSet; // 줄마다 본 값 목록을 훑지 않는다(카탈로그 줄 수의 제곱). 값은 문서가 든 글이다
         bool                       bValid       = true;
         const auto                 validateNode = [&]( const XMLNode& owner )
         {
             const string_view value = owner.getAttributeText( rule._attribute.c_str() );
             if ( value.empty() )
                 return; // 빈 값은 그 원소의 읽기가 오류로 알린다
-            if ( uniqueSeen.insert( value ).second == false )
+            if ( seenSet.insert( value ).second == false )
             {
                 issues.addError( "XMLCatalog.DuplicateID", "<%#> %#=\"%#\" is written twice in one file - the catalog does not load", owner.getName(), rule._attribute.c_str(), value );
                 bValid = false;
             }
         };
-        for ( const XMLNode entry : root.children( rule._listOwnerPath[0].c_str() ) )
+        for ( const XMLNode entry : root.children( rule._ownerPaths[0].c_str() ) )
         {
-            if ( rule._listOwnerPath.size() == 1 )
+            if ( rule._ownerPaths.size() == 1 )
                 validateNode( entry );
             else
-                DataCatalogReferenceRulesInternal::visitOwners( entry, rule._listOwnerPath, 1, validateNode );
+                DataCatalogReferenceRulesInternal::visitOwners( entry, rule._ownerPaths, 1, validateNode );
         }
         return bValid;
     }
@@ -661,17 +661,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     DataCatalogKeyCheck::DataCatalogKeyCheck( const DataCatalogReferenceRules& rules )
         : _rules{ rules }
-        , _mapTagID{}
-        , _listUse{}
+        , _tagIDMap{}
+        , _uses{}
     {
     }
 
     bool DataCatalogKeyCheck::isMentioned( string_view text ) const
     {
         // 표마다 이름 칸만 다르다 — 칸 포인터를 받아 한 식으로 훑는다.
-        const auto isMentionedIn = [text]( const auto& listRow, const auto pNameField )
+        const auto isMentionedIn = [text]( const auto& rows, const auto pNameField )
         {
-            return ContainerUtil::containsIf( listRow, [text, pNameField]( const auto& row )
+            return ContainerUtil::containsIf( rows, [text, pNameField]( const auto& row )
             { return DataCatalogReferenceRulesInternal::isElementMentioned( text, row.*pNameField ); } );
         };
         return isMentionedIn( _rules.getKeyTargets(), &DataCatalogKeyTarget::_catalog ) || isMentionedIn( _rules.getFieldRows(), &DataCatalogKeyField::_owner ) || isMentionedIn( _rules.getStructRows(), &DataCatalogKeyStruct::_owner ) || isMentionedIn( _rules.getDerivedRows(), &DataCatalogKeyDerived::_type ) || isMentionedIn( _rules.getElementRows(), &DataCatalogKeyElement::_catalog );
@@ -679,65 +679,65 @@ namespace sw
 
     void DataCatalogKeyCheck::addDocument( const XMLNode& root, string_view sourceName )
     {
-        vector<string_view> listID;
+        vector<string_view> ids;
         for ( const DataCatalogKeyTarget& target : _rules.getKeyTargets() )
         {
-            listID.clear();
-            DataCatalogReferenceRules::collectEntryIDs( root, target, listID );
-            unordered_set<string>& uniqueID = _mapTagID[target._tag];
-            for ( const string_view id : listID )
+            ids.clear();
+            DataCatalogReferenceRules::collectEntryIDs( root, target, ids );
+            unordered_set<string>& idSet = _tagIDMap[target._tag];
+            for ( const string_view id : ids )
             {
-                uniqueID.insert( string( id ) );
+                idSet.insert( string( id ) );
             }
         }
-        vector<DataCatalogKeyUse> listUse;
-        _rules.collectKeyUses( root, listUse );
-        for ( const DataCatalogKeyUse& use : listUse )
+        vector<DataCatalogKeyUse> uses;
+        _rules.collectKeyUses( root, uses );
+        for ( const DataCatalogKeyUse& use : uses )
         {
-            _listUse.push_back( KeyUse{ use._pField->_tag, string( use._id ), string( sourceName ), use._pField->_owner, use._pField->_field } );
+            _uses.push_back( KeyUse{ use._pField->_tag, string( use._id ), string( sourceName ), use._pField->_owner, use._pField->_field } );
         }
     }
 
-    void DataCatalogReferenceRules::collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const
+    void DataCatalogReferenceRules::collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutUses ) const
     {
         const string_view rootName = root.getName();
         // 카탈로그 정의의 키 칸(무기 → 탄)은 정의 원소(`<Element>`)에서 속성으로 찾는다.
-        for ( const DataCatalogKeyElement& element : _listKeyElement )
+        for ( const DataCatalogKeyElement& element : _keyElements )
         {
             if ( element._catalog != rootName )
                 continue;
-            const vector<string> listPath = DataCatalogReferenceRulesInternal::splitElementPath( element._path );
-            if ( listPath.empty() == false )
+            const vector<string> paths = DataCatalogReferenceRulesInternal::splitElementPath( element._path );
+            if ( paths.empty() == false )
             {
-                DataCatalogReferenceRulesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& node )
-                { collectTypedUses( node, element._type, true, inoutListUse ); } );
+                DataCatalogReferenceRulesInternal::visitOwners( root, paths, 0, [&]( const XMLNode& node )
+                { collectTypedUses( node, element._type, true, inoutUses ); } );
             }
         }
-        collectUses( root, inoutListUse );
+        collectUses( root, inoutUses );
     }
 
-    void DataCatalogReferenceRules::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const
+    void DataCatalogReferenceRules::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutUses ) const
     {
-        collectTypedUses( node, node.getName(), false, inoutListUse );
+        collectTypedUses( node, node.getName(), false, inoutUses );
         for ( const XMLNode child : node.children() )
         {
             if ( child.isElement() )
-                collectUses( child, inoutListUse );
+                collectUses( child, inoutUses );
         }
     }
 
-    void DataCatalogReferenceRules::collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const
+    void DataCatalogReferenceRules::collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutUses ) const
     {
         using Internal           = DataCatalogReferenceRulesInternal;
         const size_t ownerOffset = node.getSourceOffset().value_or( string_view::npos );
-        for ( const DataCatalogKeyField& field : _listKeyField )
+        for ( const DataCatalogKeyField& field : _keyFieldList )
         {
             if ( field._owner != typeName )
                 continue;
             const auto addUse = [&]( string_view id )
             {
                 if ( Internal::isEmptyKeyText( id ) == false )
-                    inoutListUse.push_back( DataCatalogKeyUse{ &field, ownerOffset, id, bCatalogElement } );
+                    inoutUses.push_back( DataCatalogKeyUse{ &field, ownerOffset, id, bCatalogElement } );
             };
             if ( bCatalogElement )
             {
@@ -752,17 +752,17 @@ namespace sw
         // 물려받은 형식이면 바탕의 칸 줄도 이 원소의 것이다(원소 이름은 가장 아래 형식이다).
         const DataCatalogKeyDerived* pDerived = findKeyDerived( typeName );
         if ( pDerived != nullptr )
-            collectTypedUses( node, pDerived->_base, bCatalogElement, inoutListUse );
+            collectTypedUses( node, pDerived->_base, bCatalogElement, inoutUses );
         // 구조체 칸 하나는 칸 이름의 원소로 적힌다. 일반 순회는 원소 이름이 칸 이름이라 주인을 못 찾으므로 그 원소를 칸 형식으로 다시 본다.
         if ( bCatalogElement )
             return;
-        for ( const DataCatalogKeyStruct& row : _listKeyStruct )
+        for ( const DataCatalogKeyStruct& row : _keyStructs )
         {
             if ( row._owner != typeName )
                 continue;
             for ( const XMLNode child : node.children( row._field.c_str() ) )
             {
-                collectTypedUses( child, row._type, false, inoutListUse );
+                collectTypedUses( child, row._type, false, inoutUses );
             }
         }
     }
@@ -770,10 +770,10 @@ namespace sw
     bool DataCatalogKeyCheck::validate() const
     {
         bool bValid = true;
-        for ( const KeyUse& use : _listUse )
+        for ( const KeyUse& use : _uses )
         {
-            const auto mapIter = _mapTagID.find( use._tag );
-            if ( mapIter != _mapTagID.end() && ContainerUtil::contains( mapIter->second, use._id ) )
+            const auto mapIter = _tagIDMap.find( use._tag );
+            if ( mapIter != _tagIDMap.end() && ContainerUtil::contains( mapIter->second, use._id ) )
                 continue;
             const DataCatalogKeyTarget* pTarget = _rules.findKeyTarget( use._tag );
             SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" names no <%#> in any <%#> being cooked (rules in %#)", use._sourceName, use._owner, use._field, use._id,

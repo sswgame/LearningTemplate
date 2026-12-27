@@ -48,7 +48,7 @@ namespace sw::editor
         {
             _openID = comboID;
             _search.clear();
-            TName::Registry::collectAll( _listName );
+            TName::Registry::collectAll( _nameList );
             collectTree();
         }
         (void)EditorWidgets::drawSearchField( "##search", _search );
@@ -58,27 +58,27 @@ namespace sw::editor
             outPicked = TName{};
             bPicked   = true;
         }
-        if ( _listName.empty() )
+        if ( _nameList.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NoDeclaredNames" ) );
         // 검색 글이 있으면 맞는 전체 이름의 목록이다 — 나무로 거르면 맞는 이름의 조상을 모두 펴야 하고, 목록은 `Ammo.Arrow` 처럼 자리까지 보인다.
-        if ( _listTreeRow.empty() == false && _search.empty() )
+        if ( _treeRows.empty() == false && _search.empty() )
         {
             const bool bTreePicked = drawTree( current, bOpenedNow, outPicked );
             return bPicked || bTreePicked;
         }
         const EditorListFilter filter{ _search.c_str() };
-        _listShownIndex.clear();
-        for ( uint32 index = 0; index < static_cast<uint32>( _listName.size() ); ++index )
+        _shownIndices.clear();
+        for ( uint32 index = 0; index < static_cast<uint32>( _nameList.size() ); ++index )
         {
-            if ( filter.matches( _listName[index].getString() ) )
-                _listShownIndex.push_back( index );
+            if ( filter.matches( _nameList[index].getString() ) )
+                _shownIndices.push_back( index );
         }
-        EditorVirtualList virtualList( static_cast<int32>( _listShownIndex.size() ) ); // 선언 표는 수백 줄이 될 수 있다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _shownIndices.size() ) ); // 선언 표는 수백 줄이 될 수 있다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
             {
-                const TName& name      = _listName[_listShownIndex[static_cast<size_t>( shownIndex )]];
+                const TName& name      = _nameList[_shownIndices[static_cast<size_t>( shownIndex )]];
                 const utf8*  pName     = name.getString();
                 const bool   bSelected = current == string_view( pName );
                 if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
@@ -95,42 +95,42 @@ namespace sw::editor
     template <typename TName>
     void DeclaredNameCombo<TName>::collectTree()
     {
-        _listTreeRow.clear();
+        _treeRows.clear();
         if constexpr ( std::is_same_v<TName, TagID> )
         {
-            const uint32                  count = static_cast<uint32>( _listName.size() );
-            unordered_map<uint64, uint32> mapIndex; // 이름 id → `_listName` 자리
-            mapIndex.reserve( count );
+            const uint32                  count = static_cast<uint32>( _nameList.size() );
+            unordered_map<uint64, uint32> indexMap; // 이름 id → `_nameList` 자리
+            indexMap.reserve( count );
             for ( uint32 index = 0; index < count; ++index )
             {
-                mapIndex.emplace( _listName[index].getID(), index );
+                indexMap.emplace( _nameList[index].getID(), index );
             }
             // 뒤에서부터 넣어 자식 목록 · 뿌리 더미가 이름 역순이다 — 더미에서 꺼내면 이름순이 된다.
-            vector<vector<uint32>> listChild( count );
-            vector<uint32>         listDepth( count, 0 );
-            vector<uint32>         listStack;
+            vector<vector<uint32>> children( count );
+            vector<uint32>         depths( count, 0 );
+            vector<uint32>         stacks;
             for ( uint32 index = count; index > 0; --index )
             {
-                const TName parent  = TName::Registry::getParent( _listName[index - 1] );
-                const auto  itFound = parent.isValid() ? mapIndex.find( parent.getID() ) : mapIndex.end();
-                if ( itFound == mapIndex.end() )
-                    listStack.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
+                const TName parent  = TName::Registry::getParent( _nameList[index - 1] );
+                const auto  itFound = parent.isValid() ? indexMap.find( parent.getID() ) : indexMap.end();
+                if ( itFound == indexMap.end() )
+                    stacks.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
                 else
-                    listChild[itFound->second].push_back( index - 1 );
+                    children[itFound->second].push_back( index - 1 );
             }
-            _listTreeRow.reserve( count );
-            while ( listStack.empty() == false )
+            _treeRows.reserve( count );
+            while ( stacks.empty() == false )
             {
-                const uint32 index = listStack.back();
-                listStack.pop_back();
-                const string_view fullName{ _listName[index].getString() };
+                const uint32 index = stacks.back();
+                stacks.pop_back();
+                const string_view fullName{ _nameList[index].getString() };
                 const size_t      lastDot = fullName.rfind( '.' );
-                _listTreeRow.push_back( TreeRow{ _listName[index], listDepth[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
-                                                 listChild[index].empty() == false } );
-                for ( const uint32 child : listChild[index] )
+                _treeRows.push_back( TreeRow{ _nameList[index], depths[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
+                                              children[index].empty() == false } );
+                for ( const uint32 child : children[index] )
                 {
-                    listDepth[child] = listDepth[index] + 1;
-                    listStack.push_back( child );
+                    depths[child] = depths[index] + 1;
+                    stacks.push_back( child );
                 }
             }
         }
@@ -144,16 +144,16 @@ namespace sw::editor
         {
             const optional<TName>        currentName = bRevealCurrent ? TName::Registry::find( current ) : nullopt;
             constexpr uint32             kNoSkip     = constant::invalid_index::kUint32;
-            vector<ScopedEditorTreeNode> listOpenNode;        // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
+            vector<ScopedEditorTreeNode> openNodes;           // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
             uint32                       skipDepth = kNoSkip; // 접힌 노드의 깊이 — 그보다 깊은 줄은 건너뛴다
-            for ( const TreeRow& row : _listTreeRow )
+            for ( const TreeRow& row : _treeRows )
             {
                 if ( skipDepth != kNoSkip && row._depth > skipDepth )
                     continue;
                 skipDepth = kNoSkip;
-                while ( listOpenNode.size() > row._depth )
+                while ( openNodes.size() > row._depth )
                 {
-                    listOpenNode.pop_back();
+                    openNodes.pop_back();
                 }
                 // 노드는 화살표만 그리고(이름표 없음, 펼침은 ImGui 가 전체 이름 id 로 기억한다) 이름은 그 뒤의 고르기 줄이다.
                 // 화살표 누름은 펴고 접기만 하고, 이름 누름은 고르고 콤보를 닫는다.
@@ -176,7 +176,7 @@ namespace sw::editor
                 }
                 EditorAutomationTags::recordFormat( "inspector.declaredname.choice.%#", pName );
                 if ( node.isOpen() )
-                    listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
+                    openNodes.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
                 else
                     skipDepth = row._depth;
             }

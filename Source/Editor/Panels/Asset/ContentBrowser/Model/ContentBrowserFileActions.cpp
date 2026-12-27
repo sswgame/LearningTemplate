@@ -16,7 +16,7 @@
 namespace sw::editor
 {
     ContentBrowserMoveQueue::ContentBrowserMoveQueue()
-        : _listMove{}
+        : _moveList{}
     {
     }
 
@@ -26,12 +26,12 @@ namespace sw::editor
         Move move;
         move._bRename = true;
         move._newName = string( newName );
-        _listMove.push_back( std::move( move ) );
+        _moveList.push_back( std::move( move ) );
     }
 
     void ContentBrowserMoveQueue::addMove( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
     {
-        for ( Move& move : _listMove )
+        for ( Move& move : _moveList )
         {
             if ( move._bRename == false && move._sourceAbs.isSamePath( sourceAbs ) )
             {
@@ -42,21 +42,21 @@ namespace sw::editor
         Move move;
         move._sourceAbs = sourceAbs;
         move._folderAbs = folderAbs;
-        _listMove.push_back( std::move( move ) );
+        _moveList.push_back( std::move( move ) );
     }
 
     void ContentBrowserMoveQueue::discardRename()
     {
-        VectorUtil::removeIf( _listMove, []( const Move& move )
+        VectorUtil::removeIf( _moveList, []( const Move& move )
         { return move._bRename; } );
     }
 
     bool ContentBrowserMoveQueue::takeNext( Move& outMove )
     {
-        if ( _listMove.empty() )
+        if ( _moveList.empty() )
             return false;
-        outMove = std::move( _listMove.front() );
-        VectorUtil::removeAt( _listMove, 0 );
+        outMove = std::move( _moveList.front() );
+        VectorUtil::removeAt( _moveList, 0 );
         return true;
     }
 
@@ -81,14 +81,14 @@ namespace sw::editor
 
     bool ContentBrowserFileActions::planMoveToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
     {
-        const expected<vector<EditorAssetMove>> listMove = collectMovesToFolder( sourceAbs, folderAbs );
-        if ( listMove.has_value() == false )
+        const expected<vector<EditorAssetMove>> moves = collectMovesToFolder( sourceAbs, folderAbs );
+        if ( moves.has_value() == false )
         {
             outPlan          = EditorAssetMovePlan{};
-            outPlan._failure = toString( listMove.error() );
+            outPlan._failure = toString( moves.error() );
             return false;
         }
-        return EditorAssetFileCommands::planAssetMoves( *listMove, index, outPlan );
+        return EditorAssetFileCommands::planAssetMoves( *moves, index, outPlan );
     }
 
     bool ContentBrowserFileActions::moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs, EditorAssetIndex& inoutIndex, AbsolutePath& outDestinationAbs )
@@ -99,18 +99,18 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ContentBrowserFileActions.NothingMoved", "Nothing was moved - %#", collected.error() );
             return false;
         }
-        const vector<EditorAssetMove>& listMove = *collected;
-        const bool                     bFolder  = FileUtil::isFolder( sourceAbs );
+        const vector<EditorAssetMove>& moves   = *collected;
+        const bool                     bFolder = FileUtil::isFolder( sourceAbs );
         EditorAssetMovePlan            plan;
-        if ( EditorAssetFileCommands::applyAssetMoves( listMove, inoutIndex, plan ) == false )
+        if ( EditorAssetFileCommands::applyAssetMoves( moves, inoutIndex, plan ) == false )
             return false; // 이유와 되돌림은 applyAssetMoves 가 알렸다
-        outDestinationAbs = bFolder ? folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) ) : listMove.front()._destinationAbs;
+        outDestinationAbs = bFolder ? folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) ) : moves.front()._destinationAbs;
         if ( bFolder )
         {
             // 파일은 모두 옮겼다 — 빈 폴더 나무만 남았을 때만 지운다(`removeFolder` 는 재귀라, 그 사이 누가 넣은 파일이 있으면 지우지 않고 둔다)
-            vector<AbsolutePath> listLeftFile;
-            const bool           bListed  = FileUtil::collectFiles( sourceAbs, "", listLeftFile, ScanDepth::Recursive );
-            const bool           bRemoved = bListed && listLeftFile.empty() && FileUtil::removeFolder( sourceAbs ).has_value();
+            vector<AbsolutePath> leftFiles;
+            const bool           bListed  = FileUtil::collectFiles( sourceAbs, "", leftFiles, ScanDepth::Recursive );
+            const bool           bRemoved = bListed && leftFiles.empty() && FileUtil::removeFolder( sourceAbs ).has_value();
             if ( bRemoved == false )
             {
                 SW_LOG_WARNING_ID( "ContentBrowserFileActions.SourceFolderKept", "Moved every file of '%#' but kept the folder (not empty or could not be removed)",

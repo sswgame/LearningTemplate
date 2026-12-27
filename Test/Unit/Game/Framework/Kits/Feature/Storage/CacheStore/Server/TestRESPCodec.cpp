@@ -78,9 +78,9 @@ SW_TEST_CASE( RESPCodecTest, ParsesEveryValueKind )
     SW_EXPECT_TRUE( value.isNull() );
 
     SW_REQUIRE_TRUE( Util::parseOne( "*2\r\n*1\r\n:1\r\n$2\r\nhi\r\n", value ) == StreamParseResult::Complete );
-    SW_REQUIRE_EQUAL( value._listElement.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( value._listElement[0]._listElement[0]._integer, int64{ 1 } );
-    SW_EXPECT_TRUE( value._listElement[1].isText( "hi" ) );
+    SW_REQUIRE_EQUAL( value._elements.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( value._elements[0]._elements[0]._integer, int64{ 1 } );
+    SW_EXPECT_TRUE( value._elements[1].isText( "hi" ) );
 }
 
 // 바이트가 몇 조각으로 와도 같은 값이고, 끝나지 않은 값은 기다린다. 값 뒤에 이어진 값도 차례로 나온다.
@@ -89,19 +89,19 @@ SW_TEST_CASE( RESPCodecTest, ByteByByteGivesTheSameValues )
     const string_view text = "*2\r\n$5\r\nhe\r\no\r\n:7\r\n+next\r\n";
     RESPParser        parser;
     RESPValue         value;
-    vector<RESPValue> listValue;
+    vector<RESPValue> values;
     for ( const char byte : text )
     {
         Util::append( parser, string_view( &byte, 1 ) );
         const StreamParseResult result = parser.next( value );
         SW_REQUIRE_TRUE( result != StreamParseResult::Failed );
         if ( result == StreamParseResult::Complete )
-            listValue.push_back( std::move( value ) ); // 값은 옮기기만 한다(몸이 지우는 버퍼다)
+            values.push_back( std::move( value ) ); // 값은 옮기기만 한다(몸이 지우는 버퍼다)
     }
-    SW_REQUIRE_EQUAL( listValue.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( string( listValue[0]._listElement[0].getText() ), string( "he\r\no" ) );
-    SW_EXPECT_EQUAL( listValue[0]._listElement[1]._integer, int64{ 7 } );
-    SW_EXPECT_TRUE( listValue[1].isText( "next" ) );
+    SW_REQUIRE_EQUAL( values.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( string( values[0]._elements[0].getText() ), string( "he\r\no" ) );
+    SW_EXPECT_EQUAL( values[0]._elements[1]._integer, int64{ 7 } );
+    SW_EXPECT_TRUE( values[1].isText( "next" ) );
     SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
 
     RESPParser batch;
@@ -234,13 +234,13 @@ SW_TEST_CASE( RESPCodecTest, IncompleteArrayResumesWhereItStopped )
             const bool bLastChunk = position + chunkSize >= text.size();
             SW_REQUIRE_TRUE( parser.next( value ) == ( bLastChunk ? StreamParseResult::Complete : StreamParseResult::NeedMore ) );
         }
-        SW_REQUIRE_EQUAL( value._listElement.size(), size_t{ 3 } );
-        SW_REQUIRE_EQUAL( value._listElement[0]._listElement.size(), size_t{ 2 } );
-        SW_EXPECT_EQUAL( value._listElement[0]._listElement[0]._integer, int64{ 1 } );
-        SW_EXPECT_TRUE( value._listElement[0]._listElement[1].isText( "abc" ) );
-        SW_EXPECT_TRUE( value._listElement[1]._type == RESPValueKind::Array );
-        SW_EXPECT_TRUE( value._listElement[1]._listElement.empty() );
-        SW_EXPECT_TRUE( value._listElement[2].isText( "tail" ) );
+        SW_REQUIRE_EQUAL( value._elements.size(), size_t{ 3 } );
+        SW_REQUIRE_EQUAL( value._elements[0]._elements.size(), size_t{ 2 } );
+        SW_EXPECT_EQUAL( value._elements[0]._elements[0]._integer, int64{ 1 } );
+        SW_EXPECT_TRUE( value._elements[0]._elements[1].isText( "abc" ) );
+        SW_EXPECT_TRUE( value._elements[1]._type == RESPValueKind::Array );
+        SW_EXPECT_TRUE( value._elements[1]._elements.empty() );
+        SW_EXPECT_TRUE( value._elements[2].isText( "tail" ) );
         SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
     }
 
@@ -259,7 +259,7 @@ SW_TEST_CASE( RESPCodecTest, IncompleteArrayResumesWhereItStopped )
         completeCount += parser.next( value ) == StreamParseResult::Complete ? 1 : 0;
     }
     SW_EXPECT_EQUAL( completeCount, 1 );
-    SW_EXPECT_EQUAL( value._listElement.size(), size_t{ 4000 } );
+    SW_EXPECT_EQUAL( value._elements.size(), size_t{ 4000 } );
 }
 
 // 읽던 배열이 열린 채로 버퍼 앞을 당겨 지워도(원소는 오프셋이 아니라 값으로 쥔다) 이어 읽힌다.
@@ -275,10 +275,10 @@ SW_TEST_CASE( RESPCodecTest, OpenArraySurvivesBufferCompaction )
     SW_REQUIRE_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
     Util::append( parser, "$1\r\nz\r\n" );
     SW_REQUIRE_TRUE( parser.next( value ) == StreamParseResult::Complete );
-    SW_REQUIRE_EQUAL( value._listElement.size(), size_t{ 3 } );
-    SW_EXPECT_EQUAL( value._listElement[0]._bytes.size(), size_t{ 5000 } );
-    SW_EXPECT_TRUE( value._listElement[1].isText( "part" ) );
-    SW_EXPECT_TRUE( value._listElement[2].isText( "z" ) );
+    SW_REQUIRE_EQUAL( value._elements.size(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( value._elements[0]._bytes.size(), size_t{ 5000 } );
+    SW_EXPECT_TRUE( value._elements[1].isText( "part" ) );
+    SW_EXPECT_TRUE( value._elements[2].isText( "z" ) );
 }
 
 // 읽다 만 배열은 reset 과 오류에서 지워진다 - 남으면 다음 스트림의 첫 값이 그 배열의 원소로 들어간다.

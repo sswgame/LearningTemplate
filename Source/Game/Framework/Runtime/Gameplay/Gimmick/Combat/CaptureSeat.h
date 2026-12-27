@@ -39,12 +39,12 @@ namespace sw
 
         static constexpr float32 kEntryTime = 0.25f; ///< 궤도에 올라타는 시간(초). `_age` 와 같은 누적 초라 float 다
 
-        /** @brief 궤도 @p listPoint 의 @p cursor 자리입니다. 점이 없으면 0 입니다. */
-        static float3 samplePath( const vector<float3>& listPoint, float32 cursor );
+        /** @brief 궤도 @p points 의 @p cursor 자리입니다. 점이 없으면 0 입니다. */
+        static float3 samplePath( const vector<float3>& points, float32 cursor );
         /** @brief @p position 에 가장 가까운 궤도 점을 시작 자리로 삼습니다. */
-        void seatAt( const vector<float3>& listPoint, const float3& center, const float3& position );
+        void seatAt( const vector<float3>& points, const float3& center, const float3& position );
         /** @brief 궤도를 @p speed(m/s)로 @p deltaTime 만큼 돌고 `_position` · `_velocity` 를 고칩니다. */
-        void advance( const vector<float3>& listPoint, const float3& center, float32 speed, float32 deltaTime );
+        void advance( const vector<float3>& points, const float3& center, float32 speed, float32 deltaTime );
         /** @brief 놓는 속도입니다. 접선 방식은 곡선의 속도 그대로, 나머지는 크기 @p speed 이고 방향이 없으면 @p aim 입니다. */
         float3 computeReleaseVelocity( CaptureReleaseMode mode, const float3& center, const float3& aim, float32 speed ) const;
     };

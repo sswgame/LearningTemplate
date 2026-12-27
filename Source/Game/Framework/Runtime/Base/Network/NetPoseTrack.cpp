@@ -17,7 +17,7 @@ namespace sw
     } // namespace
 
     NetPoseTrack::NetPoseTrack()
-        : _listSlot{}
+        : _slots{}
         , _renderClock{}
         , _previousTick{ 0 }
         , _secondsSinceSample{ 0.0f }
@@ -27,7 +27,7 @@ namespace sw
 
     void NetPoseTrack::clear()
     {
-        _listSlot.clear();
+        _slots.clear();
         _renderClock.reset();
         _previousTick       = 0;
         _secondsSinceSample = 0.0f;
@@ -56,9 +56,9 @@ namespace sw
     {
         using Internal = NetPoseTrackInternal;
         SW_ASSERT( _renderClock.hasSample() );
-        if ( slot >= _listSlot.size() )
-            _listSlot.resize( slot + 1 );
-        Slot&        entry      = _listSlot[slot];
+        if ( slot >= _slots.size() )
+            _slots.resize( slot + 1 );
+        Slot&        entry      = _slots[slot];
         const uint32 serverTick = _renderClock.getNewestTick();
         const bool   bContinued = entry._buffer.isEmpty() == false && entry._newestTick == _previousTick;
         if ( bContinued == false )
@@ -86,7 +86,7 @@ namespace sw
         _bTickPending = SW_FALSE;
         _renderClock.follow( clock );
         _secondsSinceSample = MathUtil::max( 0.0f, static_cast<float32>( clock.getServerTick() - static_cast<float64>( _renderClock.getNewestTick() ) ) * NetClock::kTickStep );
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             slot._buffer.removeConsumed( _renderClock.getRenderTick() );
         }
@@ -95,13 +95,13 @@ namespace sw
     optional<NetTrackPose> NetPoseTrack::findPose( size_t slot ) const
     {
         using Sample = InterpolationBuffer<NetTrackPose>::Sample;
-        if ( slot >= _listSlot.size() )
+        if ( slot >= _slots.size() )
             return nullopt;
         const Sample*  pFrom = nullptr;
         const Sample*  pTo   = nullptr;
         NetSampleRatio ratio = NetSampleRatio::makeHeld();
         // 첫 표본보다 앞이면 첫 표본 자리에 세운다.
-        if ( _listSlot[slot]._buffer.findBracket( _renderClock.getRenderTick(), pFrom, pTo, ratio ) == InterpolationBracketKind::Empty )
+        if ( _slots[slot]._buffer.findBracket( _renderClock.getRenderTick(), pFrom, pTo, ratio ) == InterpolationBracketKind::Empty )
             return nullopt;
         ratio.breakAt( pFrom->_value._jumpCount, pTo->_value._jumpCount );
         NetTrackPose pose = pFrom->_value;

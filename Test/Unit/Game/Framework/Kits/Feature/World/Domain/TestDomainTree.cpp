@@ -77,7 +77,7 @@ SW_TEST_CASE( DomainTreeTest, HigherPriorityTakesAParticipant )
     SW_REQUIRE_TRUE( tree.canClaim( strong, victim ) );
     tree.claim( strong, victim, float3{ 0.0f, 0.0f, 0.0f }, "" );
     SW_EXPECT_EQUAL( strong, tree.findHolder( victim ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, tree.find( weak )->_listMember.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, tree.find( weak )->_members.size() );
 }
 
 SW_TEST_CASE( DomainTreeTest, ObjectsBelongToOneWorldAndChildrenCloseFirst )
@@ -96,11 +96,11 @@ SW_TEST_CASE( DomainTreeTest, ObjectsBelongToOneWorldAndChildrenCloseFirst )
     const uint32 base = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "base", DomainMode::InPlace, 9 ), observer );
     SW_EXPECT_FALSE( tree.canClaim( base, hero ) );
 
-    vector<uint32> listSerial;
-    tree.collectCloseOrder( world, listSerial );
-    SW_REQUIRE_TRUE( listSerial.size() == 2 );
-    SW_EXPECT_EQUAL( field, listSerial[0] );
-    SW_EXPECT_EQUAL( world, listSerial[1] );
+    vector<uint32> serials;
+    tree.collectCloseOrder( world, serials );
+    SW_REQUIRE_TRUE( serials.size() == 2 );
+    SW_EXPECT_EQUAL( field, serials[0] );
+    SW_EXPECT_EQUAL( world, serials[1] );
 
     tree.removeMember( world, hero );
     SW_EXPECT_EQUAL( 0u, tree.findHolder( hero ) );
@@ -164,24 +164,24 @@ SW_TEST_CASE( DomainTreeTest, MembersOfADeeperWorldAreCollectedOnce )
     tree.claim( outer, rival, float3{ 0.0f, 0.0f, 0.0f }, "" );
     tree.claim( outer, guest, float3{ 0.0f, 0.0f, 0.0f }, "" );
 
-    vector<GameObjectHandle> listNested;
-    tree.collectNestedWorldMembers( outer, listNested );
-    SW_EXPECT_TRUE( listNested.empty() );
+    vector<GameObjectHandle> nestedList;
+    tree.collectNestedWorldMembers( outer, nestedList );
+    SW_EXPECT_TRUE( nestedList.empty() );
 
     // 제자리 영역은 부모의 세계에 있어 부모의 경계를 그대로 본다
     const uint32 field = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "field", DomainMode::InPlace ), rival );
-    tree.collectNestedWorldMembers( outer, listNested );
+    tree.collectNestedWorldMembers( outer, nestedList );
     SW_REQUIRE_TRUE( field != 0 );
-    SW_EXPECT_TRUE( listNested.empty() );
+    SW_EXPECT_TRUE( nestedList.empty() );
     tree.remove(field );
 
     const uint32 inner = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "inner", DomainMode::NewWorld ), hero );
     tree.claim( inner, rival, float3{ 0.0f, 0.0f, 0.0f }, "Domain_1" );
-    tree.collectNestedWorldMembers( outer, listNested );
-    SW_REQUIRE_TRUE( inner != 0 && listNested.size() == 2 );
-    SW_EXPECT_TRUE( listNested[0] == rival && listNested[1] == hero ); // 번호 순서로 정렬한다
-    tree.collectNestedWorldMembers( inner, listNested );
-    SW_EXPECT_TRUE( listNested.empty() );
+    tree.collectNestedWorldMembers( outer, nestedList );
+    SW_REQUIRE_TRUE( inner != 0 && nestedList.size() == 2 );
+    SW_EXPECT_TRUE( nestedList[0] == rival && nestedList[1] == hero ); // 번호 순서로 정렬한다
+    tree.collectNestedWorldMembers( inner, nestedList );
+    SW_EXPECT_TRUE( nestedList.empty() );
 }
 
 SW_TEST_FILE_END()

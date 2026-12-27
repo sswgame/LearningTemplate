@@ -113,7 +113,7 @@ namespace sw::editor
     /**
      * @struct EditorVisualizerRetainedShapes
      * @brief 한 박자 늦어도 되는 시각화 하나가 지난번에 모은 선 · 글자와, 다시 모으는 창 예산입니다(`EditorVisualizerDrawList::tryReuseGathered`).
-     * @details 배지(`_listBillboard`)는 간직하지 않는다 — 클릭 선택이 그 프레임에 그은 자리로 집는다.
+     * @details 배지(`_billboards`)는 간직하지 않는다 — 클릭 선택이 그 프레임에 그은 자리로 집는다.
      */
     struct SW_EDITOR_API EditorVisualizerRetainedShapes
     {
@@ -127,8 +127,8 @@ namespace sw::editor
             Retained   ///< 지난번에 모은 도형을 간직하고 있다
         };
 
-        vector<EditorVisualizerLine> _listLine;
-        vector<EditorVisualizerText> _listText;
+        vector<EditorVisualizerLine> _lines;
+        vector<EditorVisualizerText> _texts;
         EditorRefreshBudget          _refreshBudget;
         GatherFunction               _pGather;         ///< 이 칸의 모으기 함수. 등록 줄이 바뀌면(확장 다시 읽기) 칸을 새로 만든다
         uint64                       _inputDigest;     ///< 모을 때의 입력 요약 — 달라지면 예산과 무관하게 다시 모은다
@@ -153,23 +153,23 @@ namespace sw::editor
          */
         static constexpr uint32 kMaxDrawnSelectionCount = 256;
 
-        vector<EditorVisualizerLine>           _listLine;
-        vector<EditorVisualizerText>           _listText;
-        vector<EditorVisualizerBillboard>      _listBillboard;
-        vector<uint32>                         _listGatheredLineCount; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
+        vector<EditorVisualizerLine>           _lines;
+        vector<EditorVisualizerText>           _texts;
+        vector<EditorVisualizerBillboard>      _billboards;
+        vector<uint32>                         _gatheredLineCounts; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
         bool                                   _bDebugDrawGathered{ false };
-        vector<EditorVisualizerRetainedShapes> _listRetained;                        ///< 등록 순서마다 간직한 도형(프레임 사이에 남는다 — `clear` 가 지우지 않는다)
+        vector<EditorVisualizerRetainedShapes> _retainedList;                        ///< 등록 순서마다 간직한 도형(프레임 사이에 남는다 — `clear` 가 지우지 않는다)
         EditorVisualizerRetainedShapes*        _pGatheringRetained{ nullptr };       ///< `gatherOne` 이 모으기 함수를 부르는 동안의 그 칸
         ClockReference                         _clock{ ClockReference::realTime() }; ///< 다시 모으는 창을 재는 시계(테스트가 손 시계로 바꾼다)
 
         /** @brief 목록을 비웁니다(용량은 남긴다). */
         void clear();
         /** @brief 선분 하나를 더합니다. */
-        void addLine( const EditorVisualizerLine& line ) { _listLine.push_back( line ); }
+        void addLine( const EditorVisualizerLine& line ) { _lines.push_back( line ); }
         /** @brief 상자의 12 모서리를 선분으로 더합니다. @p prototype 의 색 · 굵기 · 역할 · 통계를 모든 모서리에 쓴다. */
         void addBox( const AABB& box, const EditorVisualizerLine& prototype );
         /** @brief 닫힌 꺾은선(마지막 점에서 첫 점으로 잇는다)을 더합니다. */
-        void addLoop( const float3* pArrPoint, uint32 pointCount, const EditorVisualizerLine& prototype );
+        void addLoop( const float3* pPoints, uint32 pointCount, const EditorVisualizerLine& prototype );
         /**
          * @brief 골격 · AI 같은 대상별 디버그 그림이 @p object 를 그릴지입니다. 숨긴 오브젝트는 빼고, "선택만"(`args._bSelectedOnly`)이면 선택한 것만 남깁니다.
          * @param pLogicOwner 그림을 내는 쪽이 따로 있으면(AI 조종자 오브젝트) 그것을 선택해도 그립니다.

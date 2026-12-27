@@ -20,10 +20,10 @@ namespace sw
     {
         if ( participantCount <= 0 )
             return 0.0f;
-        if ( _listParticipantScale.empty() )
+        if ( _participantScales.empty() )
             return 1.0f + static_cast<float32>( participantCount - 1 ) * _extraParticipantScale;
-        const size_t index = MathUtil::min( static_cast<size_t>( participantCount ), _listParticipantScale.size() ) - 1;
-        return _listParticipantScale[index];
+        const size_t index = MathUtil::min( static_cast<size_t>( participantCount ), _participantScales.size() ) - 1;
+        return _participantScales[index];
     }
 
     InteractionProgress::InteractionProgress()
@@ -49,7 +49,7 @@ namespace sw
 
     void InteractionProgress::reset()
     {
-        _listParticipant.clear();
+        _participants.clear();
         _eventBuffer.clear();
         _random.setSeed( _seed );
         _skillCheckParticipant = 0;
@@ -79,16 +79,16 @@ namespace sw
 
     bool InteractionProgress::hasParticipant( uint32 participantID ) const
     {
-        return VectorUtil::contains( _listParticipant, participantID );
+        return VectorUtil::contains( _participants, participantID );
     }
 
     bool InteractionProgress::join( uint32 participantID )
     {
-        const bool bFull       = static_cast<int32>( _listParticipant.size() ) >= _config._maxParticipants;
+        const bool bFull       = static_cast<int32>( _participants.size() ) >= _config._maxParticipants;
         const bool bCannotJoin = _bCompleted == SW_TRUE || bFull || hasParticipant( participantID );
         if ( bCannotJoin )
             return false;
-        _listParticipant.push_back( participantID );
+        _participants.push_back( participantID );
         _bRegressing = SW_FALSE;
         pushEvent( InteractionEvent::Kind::Joined, participantID, _progress );
         return true;
@@ -96,12 +96,12 @@ namespace sw
 
     bool InteractionProgress::leave( uint32 participantID )
     {
-        if ( VectorUtil::removeSingle( _listParticipant, participantID ) == 0 )
+        if ( VectorUtil::removeSingle( _participants, participantID ) == 0 )
             return false;
         if ( _bSkillCheckPending == SW_TRUE && _skillCheckParticipant == participantID )
             _bSkillCheckPending = SW_FALSE; // 떠난 사람의 체크는 취소한다
         pushEvent( InteractionEvent::Kind::Left, participantID, _progress );
-        if ( _listParticipant.empty() && _bCompleted == SW_FALSE )
+        if ( _participants.empty() && _bCompleted == SW_FALSE )
         {
             if ( _config._bResetOnInterrupt == SW_TRUE )
                 _progress = 0.0f;
@@ -119,7 +119,7 @@ namespace sw
             return;
         _bCompleted         = SW_TRUE;
         _bSkillCheckPending = SW_FALSE;
-        pushEvent( InteractionEvent::Kind::Completed, _listParticipant.empty() ? 0u : _listParticipant.front(), 1.0f );
+        pushEvent( InteractionEvent::Kind::Completed, _participants.empty() ? 0u : _participants.front(), 1.0f );
     }
 
     void InteractionProgress::setProgress( float32 progress )
@@ -135,7 +135,7 @@ namespace sw
             return;
         _time += deltaTime;
 
-        if ( _listParticipant.empty() )
+        if ( _participants.empty() )
         {
             const bool bCanRegress = _config._regressionRate > 0.0f && _progress > 0.0f;
             if ( bCanRegress && _bRegressing == SW_FALSE )
@@ -153,7 +153,7 @@ namespace sw
         if ( bSkillCheckExpired )
             resolveSkillCheck( nullptr );
 
-        const int32 participantCount = static_cast<int32>( _listParticipant.size() );
+        const int32 participantCount = static_cast<int32>( _participants.size() );
         addProgress( _config.computeParticipantScale( participantCount ) / _config._duration.toSecondsFloat32() * deltaTime );
         if ( _bCompleted == SW_TRUE )
             return;
@@ -165,7 +165,7 @@ namespace sw
             if ( _skillCheckCountdown.isActive() == false )
             {
                 const int32 pick       = _random.nextInt( 0, participantCount - 1 );
-                _skillCheckParticipant = _listParticipant[static_cast<size_t>( pick )];
+                _skillCheckParticipant = _participants[static_cast<size_t>( pick )];
                 _skillCheckTarget      = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTime.toSecondsFloat32() );
                 _bSkillCheckPending    = SW_TRUE;
                 pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckParticipant, _skillCheckTarget );
@@ -211,9 +211,9 @@ namespace sw
         addProgress( -_config._skillCheckPenalty );
     }
 
-    void InteractionProgress::pollEvents( vector<InteractionEvent>& outListEvent )
+    void InteractionProgress::pollEvents( vector<InteractionEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void InteractionProgress::serializeState( StateIO& io )
@@ -223,10 +223,10 @@ namespace sw
 
     void InteractionProgress::validateRead( ValidationContext& context ) const
     {
-        if ( _listParticipant.size() > static_cast<size_t>( _config._maxParticipants ) ) // 칸 사이 검사 — 상한은 규칙이다
+        if ( _participants.size() > static_cast<size_t>( _config._maxParticipants ) ) // 칸 사이 검사 — 상한은 규칙이다
             context.addError( "interaction holds more participants than its rules allow" );
         // `join` 은 같은 id 를 두 번 넣지 않고 `leave` · 완료는 체크를 거둔다. 어긋난 바이트는 한 사람을 두 몫으로 세거나 없는 사람의 체크에 벌점을 준다.
-        if ( VectorUtil::findDuplicate( _listParticipant ) != nullptr )
+        if ( VectorUtil::findDuplicate( _participants ) != nullptr )
             context.addError( "interaction lists a participant twice" );
         const bool bCheckOwnerGone = _bCompleted != SW_FALSE || hasParticipant( _skillCheckParticipant ) == false;
         if ( _bSkillCheckPending != SW_FALSE && bCheckOwnerGone )

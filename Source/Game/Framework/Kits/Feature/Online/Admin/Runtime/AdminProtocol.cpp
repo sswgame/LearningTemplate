@@ -8,14 +8,14 @@ namespace sw
 {
     const utf8* toString( AdminRole role )
     {
-        static constexpr auto kArrName = EnumArray<AdminRole, const utf8*>::makeKeyed( {
+        static constexpr auto kNames = EnumArray<AdminRole, const utf8*>::makeKeyed( {
             {    AdminRole::None,     "none"},
             {  AdminRole::Viewer,   "viewer"},
             { AdminRole::Support,  "support"},
             {AdminRole::Operator, "operator"},
             {   AdminRole::Super,    "super"},
         } );
-        return role < AdminRole::Count ? kArrName[role] : "unknown";
+        return role < AdminRole::Count ? kNames[role] : "unknown";
     }
 
     AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table )

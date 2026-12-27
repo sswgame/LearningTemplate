@@ -33,38 +33,38 @@ namespace sw
             };
 
             /** @brief 활성 씬에서 두 대상을 고릅니다(`AutomationTarget` 규칙). 못 고르거나 `<object>` 에 스마트 오브젝트가 없으면 그 까닭입니다. */
-            [[nodiscard]] static expected<ClaimTarget, DevCommandFailure> findClaimTarget( const vector<string>& listArgument )
+            [[nodiscard]] static expected<ClaimTarget, DevCommandFailure> findClaimTarget( const vector<string>& arguments )
             {
-                const expected<GameObject*> claimant = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> claimant = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( claimant.has_value() == false )
                     return DevCommandFailure::make( claimant.error() );
-                const expected<SmartObjectComponent*> smart = AutomationTarget::findComponentInActiveScene<SmartObjectComponent>( listArgument[1] );
+                const expected<SmartObjectComponent*> smart = AutomationTarget::findComponentInActiveScene<SmartObjectComponent>( arguments[1] );
                 if ( smart.has_value() == false )
                     return DevCommandFailure::make( smart.error() );
                 return ClaimTarget{ *claimant, *smart };
             }
 
             /** @brief `smartobject.claim <claimant> <object> <tag>` — 태그에 맞는 빈 슬롯을 차지합니다. */
-            static DevCommandResult runClaim( const vector<string>& listArgument )
+            static DevCommandResult runClaim( const vector<string>& arguments )
             {
-                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
+                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( arguments );
                 if ( target.has_value() == false )
                     return DevCommandFailure::make( target.error() );
-                const optional<TagID> tag = TagRegistry::find( listArgument[2] );
+                const optional<TagID> tag = TagRegistry::find( arguments[2] );
                 if ( tag.has_value() == false )
-                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
+                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", arguments[2] );
                 TagContainer required;
                 required.addTag( *tag );
                 const optional<int32> slot = target->_pSmart->claimFreeSlot( *target->_pClaimant, required );
                 if ( slot.has_value() )
-                    return DevCommandReply::okFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
-                return DevCommandReply::okFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
+                    return DevCommandReply::okFormat( "%# claimed slot %# of %#", arguments[0], *slot, arguments[1] );
+                return DevCommandReply::okFormat( "no free slot of %# has the tag %#", arguments[1], arguments[2] ); // 거절도 명령의 답이다
             }
 
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */
-            static DevCommandResult runRelease( const vector<string>& listArgument )
+            static DevCommandResult runRelease( const vector<string>& arguments )
             {
-                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
+                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( arguments );
                 if ( target.has_value() == false )
                     return DevCommandFailure::make( target.error() );
                 return DevCommandReply::ok( target->_pSmart->releaseSlot( *target->_pClaimant ) ? "released" : "held no slot" );

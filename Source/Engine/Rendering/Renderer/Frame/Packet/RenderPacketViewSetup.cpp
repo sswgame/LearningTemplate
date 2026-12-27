@@ -70,7 +70,7 @@ namespace sw
     void RenderPacketViewSetup::resolvePostProcessMaterials( RenderFramePacket& packet )
     {
         _postProcessMaterials.resolve( packet._mainView );
-        for ( RenderViewRequest& request : packet._listView )
+        for ( RenderViewRequest& request : packet._viewList )
         {
             _postProcessMaterials.resolve( request._settings );
         }
@@ -249,7 +249,7 @@ namespace sw
             const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getOcclusionSnapshot() : nullptr;
             const RenderViewCollectResult                 result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
                                                                                                                mainView._autoRenderScale, _renderViewClock, maxCameraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
-                                                                                                               packet._listView );
+                                                                                                               packet._viewList );
             _lastHiddenViewCount                                     = result._hiddenCount;
             _lastOverflowViewCount                                   = result._overflowCount;
             _lastDrawnViewCount                                      = result._drawnCount;
@@ -258,26 +258,26 @@ namespace sw
         auto isScreenRectView = []( const RenderViewRequest& request )
         { return request._outputKind == RenderViewOutputKind::ScreenRect; };
         if ( views.isSceneViewMain() )
-            VectorUtil::removeIf( packet._listView, isScreenRectView );
+            VectorUtil::removeIf( packet._viewList, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
-            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._listView );
+            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._viewList );
         bool bExtraCameraCut = false;
-        for ( const RenderViewRequest& request : packet._listView )
+        for ( const RenderViewRequest& request : packet._viewList )
         {
             bExtraCameraCut = bExtraCameraCut || ( request._bRender == SW_TRUE && request._settings._bCut == SW_TRUE );
         }
         if ( _bOriginShifted != SW_FALSE )
         {
-            for ( RenderViewRequest& request : packet._listView )
+            for ( RenderViewRequest& request : packet._viewList )
             {
                 request._settings._bCut = SW_TRUE;
             }
             _bOriginShifted = SW_FALSE;
         }
         // 찍는 뷰는 늘 컷이라(면마다 다른 곳을 본다) 위의 카메라 컷 판정 뒤에 싣는다.
-        if ( bCaptureView && packet._listView.size() < maxExtraViewCount )
+        if ( bCaptureView && packet._viewList.size() < maxExtraViewCount )
         {
-            packet._listView.push_back( std::move( captureRequest ) );
+            packet._viewList.push_back( std::move( captureRequest ) );
         }
         else if ( bCaptureView )
         {

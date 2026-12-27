@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Turret">
 	<GameObject _schemaVersion="0" _name="Turret" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 			                _bActive="true"
 			                _localPosition="0,0,0"
@@ -31,11 +31,11 @@
 			                 _fireInterval="0.5"
 			                 _damage="10">
 				<_targetTags>
-					<_listTag>
+					<_tagList>
 						<item>Player</item>
-					</_listTag>
+					</_tagList>
 				</_targetTags>
 			</TurretComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

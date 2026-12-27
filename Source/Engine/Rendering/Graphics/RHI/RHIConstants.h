@@ -17,7 +17,7 @@ namespace sw
 
         /**
          * @brief 백버퍼 컬러 포맷입니다. 다섯 백엔드의 스왑체인과 파이프라인 RTV 기본값이 같아야 합니다.
-         * @details 파이프라인은 `RHIPipelineStateDesc::_arrRTVFormat` 으로 렌더 패스와 PSO 를 만든다.
+         * @details 파이프라인은 `RHIPipelineStateDesc::_rtvFormats` 으로 렌더 패스와 PSO 를 만든다.
          *          스왑체인이 다른 포맷을 고르면 백버퍼에 직접 그리는 패스가 모두 비호환이 된다.
          *          예를 들어 Vulkan 이 `B8G8R8A8_UNORM` 을 고르면 에디터 없이 실행하는 경로가 렌더 패스 비호환으로 깨진다.
          *          백엔드가 이 포맷을 낼 수 없으면 조용히 다른 포맷을 고르지 말고

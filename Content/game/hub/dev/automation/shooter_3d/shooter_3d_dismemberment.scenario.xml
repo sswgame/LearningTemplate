@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 해골 적의 절단 — 아레나의 다섯째 보통 적(_listEnemyKind 의 SkeletonMinion, 오브젝트 이름도 프리셋)은 절단이 붙은 사람형이다.
+  사격장 해골 적의 절단 — 아레나의 다섯째 보통 적(_enemyKinds 의 SkeletonMinion, 오브젝트 이름도 프리셋)은 절단이 붙은 사람형이다.
   맞음은 게임의 총알 길과 같이 보낸다(개발 명령 combat.hit). 쓰러짐은 적의 체력(ShooterEnemyComponent)이 정하고 같은 오브젝트에 치명 사건을 낸다
   (CharacterHitResult::deliverFatalHit). 래그돌이 넘어가고 절단이 맞은 영역을 떼어 낸다.
   ① 쓰러뜨리지 못한 맞음은 자르지 않는다. ② 왼팔 뼈의 치명 맞음 → 영역 하나가 잘리고 SkeletonMinion_Arm_L 조각이 생겨 바닥까지 떨어진다. 영역에 피가 오른다.

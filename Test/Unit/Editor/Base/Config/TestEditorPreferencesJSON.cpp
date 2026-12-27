@@ -29,11 +29,11 @@ SW_TEST_CASE( EditorPreferencesJSONTest, DifferenceTextRoundTripsThroughApply )
     SW_REQUIRE_TRUE( jsonText.has_value() );
 
     EngineConfig   target{};
-    vector<string> listUnknownKey;
-    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, *jsonText, listUnknownKey ) );
+    vector<string> unknownKeys;
+    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, *jsonText, unknownKeys ) );
     SW_EXPECT_EQUAL( edited._dataInheritanceMaxDepth, target._dataInheritanceMaxDepth );
     SW_EXPECT_EQUAL( defaults._maxFixedStepPerFrame, target._maxFixedStepPerFrame );
-    SW_EXPECT_TRUE( listUnknownKey.empty() );
+    SW_EXPECT_TRUE( unknownKeys.empty() );
 }
 
 /**
@@ -43,12 +43,12 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnknownKeysAreListedAndNonObjectsRefuse
 {
     const TypeInfo& type = *EngineConfig::StaticType();
     EngineConfig    target{};
-    vector<string>  listUnknownKey;
-    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, R"({"_noSuchSetting": "1"})", listUnknownKey ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listUnknownKey.size() );
-    SW_EXPECT_EQUAL( string( "_noSuchSetting" ), listUnknownKey[0] );
+    vector<string>  unknownKeys;
+    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, R"({"_noSuchSetting": "1"})", unknownKeys ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, unknownKeys.size() );
+    SW_EXPECT_EQUAL( string( "_noSuchSetting" ), unknownKeys[0] );
 
-    SW_EXPECT_FALSE( EditorPreferencesStore::applyJSON( type, &target, "[1, 2]", listUnknownKey ) );
+    SW_EXPECT_FALSE( EditorPreferencesStore::applyJSON( type, &target, "[1, 2]", unknownKeys ) );
 }
 
 /**

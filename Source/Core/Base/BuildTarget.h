@@ -27,18 +27,18 @@ namespace sw
     struct BuildTargetInfo
     {
         /** @brief 열거자 순서의 이름입니다(대소문자 그대로). */
-        static constexpr const utf8* kArrName[] = {
+        static constexpr const utf8* kNames[] = {
 #define SW_BUILD_TARGET_NAME( Target ) #Target,
             SW_BUILD_TARGET_TABLE( SW_BUILD_TARGET_NAME )
 #undef SW_BUILD_TARGET_NAME
         };
-        static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( BuildTarget::Count ), "one name per BuildTarget enumerator" );
+        static_assert( SW_COUNT_OF( kNames ) == static_cast<size_t>( BuildTarget::Count ), "one name per BuildTarget enumerator" );
 
         /** @brief @p target 의 이름(`Game` · `Client` · `Server`)입니다. 쿠킹 키 · 스테이징 폴더 이름에 들어가 철자를 바꾸면 모든 팩을 다시 굽는다. 범위 밖 값이면 `"Unknown"` 입니다. */
         [[nodiscard]] static constexpr const utf8* getName( BuildTarget target )
         {
             const size_t index = static_cast<size_t>( target );
-            return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
+            return index < SW_COUNT_OF( kNames ) ? kNames[index] : "Unknown";
         }
     };
 } // namespace sw

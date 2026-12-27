@@ -45,12 +45,12 @@ SW_TEST_CASE( SurvivalPerkTest, PerkStatNothingReadsIsAnError )
     CharacterGrowthComponent* pGrowth = pObject->addComponent<CharacterGrowthComponent>();
     pGrowth->setSkillTreeCatalog( &catalog );
     pGrowth->setSkillTreeID( hashed_string( "good" ) );
-    SW_EXPECT_TRUE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
+    SW_EXPECT_TRUE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kNames ) );
 
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     pGrowth->addExtraSkillTreeID( hashed_string( "typo" ) );
-    SW_EXPECT_FALSE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
-    SW_EXPECT_FALSE( catalog.validateStatNames( SurvivorMeleeStat::kArrName ) );
+    SW_EXPECT_FALSE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kNames ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( SurvivorMeleeStat::kNames ) );
 }
 
 SW_TEST_FILE_END()

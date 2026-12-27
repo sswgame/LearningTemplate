@@ -62,9 +62,9 @@ namespace sw
         struct AutomationReproduceRules
         {
             /** @brief 보고 · 녹화 · 크래시 보고처럼 시나리오의 결과를 바꾸지 않고 사용자 쪽 경로 · 주소를 싣는 인자의 이름(앞의 `-` 없이)입니다. 재현 명령에서 뺀다. */
-            static constexpr string_view kArrDroppedName[] = { "scenario-report", "scenario-record", "scenario-record-watches", "crash-reporter" };
+            static constexpr string_view kDroppedNames[] = { "scenario-report", "scenario-record", "scenario-record-watches", "crash-reporter" };
             /** @brief 이름에 이 조각이 들어 있으면(대소문자 무시) 값이 비밀이다 — 이름은 남기고 값을 `REDACTED` 로 가린다. */
-            static constexpr string_view kArrSecretFragment[] = { "token", "secret", "password", "passwd", "apikey", "api_key", "api-key", "credential", "auth", "license" };
+            static constexpr string_view kSecretFragments[] = { "token", "secret", "password", "passwd", "apikey", "api_key", "api-key", "credential", "auth", "license" };
             /** @brief 비밀 값을 대신하는 글입니다(셸에서 따옴표 없이 써도 뜻이 변하지 않는 글자만). */
             static constexpr string_view kRedactedValue = "REDACTED";
             /** @brief 백엔드를 고르는 인자 이름인지입니다(원본에 하나라도 있으면 실행기가 백엔드를 덧붙이지 않는다). 백엔드 플래그는 백엔드 기술자 표의 명령줄 이름이다. */
@@ -72,7 +72,7 @@ namespace sw
 
             static bool isDropped( string_view name )
             {
-                return VectorUtil::contains( kArrDroppedName, name );
+                return VectorUtil::contains( kDroppedNames, name );
             }
 
             static bool isSecret( string_view name )
@@ -84,7 +84,7 @@ namespace sw
                 if ( pVariable != nullptr && pVariable->_type == GlobalVariableType::Secret )
                     return true;
                 const string lower = StringUtil::toLower( name );
-                for ( const string_view fragment : kArrSecretFragment )
+                for ( const string_view fragment : kSecretFragments )
                 {
                     if ( string_view{ lower }.find( fragment ) != string_view::npos )
                         return true;
@@ -110,9 +110,9 @@ namespace sw
             }
 
             /** @brief 원본 인자 가운데 이름이 @p name 인 것이 있는지 봅니다. */
-            static bool hasName( const vector<string>& listArgument, string_view name )
+            static bool hasName( const vector<string>& arguments, string_view name )
             {
-                for ( const string& argument : listArgument )
+                for ( const string& argument : arguments )
                 {
                     if ( CommandLine::getArgumentName( argument ) == name )
                         return true;
@@ -125,7 +125,7 @@ namespace sw
     string AutomationRunTitleInput::makeReproduceCommand( const AutomationReproduceInput& input )
     {
         using Rules                = AutomationReproduceRules;
-        const bool bScenarioInArgs = Rules::hasName( input._listOriginalArgument, "scenario" );
+        const bool bScenarioInArgs = Rules::hasName( input._originalArguments, "scenario" );
         if ( bScenarioInArgs == false && input._scenarioArgument.empty() )
             return string{};
         // 공백이나 점이 든 인자는 감싼다 — PowerShell 이 `-scenario=a.b.xml` 을 점에서 쪼갠다.
@@ -154,17 +154,17 @@ namespace sw
             command += executableName;
         }
         // 원본 인자를 그대로 옮긴다(버릴 것과 비밀 값만 규칙이 거른다). 아래는 원본에 없는 것만 실행기가 아는 값으로 채운다(세션 없이 돈 실행 · 실제 백엔드).
-        for ( const string& original : input._listOriginalArgument )
+        for ( const string& original : input._originalArguments )
         {
             string argument;
             if ( Rules::apply( original, argument ) )
                 appendArgument( command, argument );
         }
         const auto hasInOriginal = [&]( string_view name )
-        { return Rules::hasName( input._listOriginalArgument, name ); };
+        { return Rules::hasName( input._originalArguments, name ); };
         // 경로가 들 수 있어(-scenario=) 잘리지 않게 StringBuilder 로 만든다.
         StringBuilder<constant::buffer::kMax1024> namedArgument;
-        const bool                                bBackendInArgs = ContainerUtil::containsIf( input._listOriginalArgument,
+        const bool                                bBackendInArgs = ContainerUtil::containsIf( input._originalArguments,
                                                                                               [&]( const string& argument )
         { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
         if ( input._backendName.empty() == false && bBackendInArgs == false )
@@ -183,7 +183,7 @@ namespace sw
         }
         if ( input._failurePolicy == ScenarioFailurePolicy::KeepGoing && hasInOriginal( "scenario-keep-going" ) == false )
             appendArgument( command, "-scenario-keep-going" );
-        for ( const string& extra : input._listExtraArgument )
+        for ( const string& extra : input._extraArguments )
         {
             string argument;
             if ( hasInOriginal( CommandLine::getArgumentName( extra ) ) == false && Rules::apply( extra, argument ) )
@@ -192,13 +192,13 @@ namespace sw
         return command;
     }
 
-    string AutomationRunTitleInput::makeBenchSummary( vector<string> listPair )
+    string AutomationRunTitleInput::makeBenchSummary( vector<string> pairs )
     {
         static constexpr string_view kPrefix = "gv_stressTest";
-        (void)VectorUtil::removeIf( listPair, []( const string& pair )
+        (void)VectorUtil::removeIf( pairs, []( const string& pair )
         { return string_view{ pair }.substr( 0, kPrefix.size() ) != kPrefix; } ); // 지운 개수는 쓰지 않는다 — 요약에는 남은 쌍만 든다
-        VectorUtil::sort( listPair );
-        return StringUtil::join( listPair, " " );
+        VectorUtil::sort( pairs );
+        return StringUtil::join( pairs, " " );
     }
 
     AutomationRunTitleTracker::AutomationRunTitleTracker()
@@ -237,15 +237,15 @@ namespace sw
             _bInitialized = SW_TRUE;
             if ( pCommandLine != nullptr )
             {
-                vector<string> listPair;
+                vector<string> pairs;
                 for ( const string& name : pCommandLine->collectPendingGlobalNames() )
                 {
                     string value;
                     if ( pCommandLine->findPendingGlobalValue( name, value ) == false )
                         continue;
-                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPair, "%#=%#", name, value );
+                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( pairs, "%#=%#", name, value );
                 }
-                _benchSummary = AutomationRunTitleInput::makeBenchSummary( std::move( listPair ) );
+                _benchSummary = AutomationRunTitleInput::makeBenchSummary( std::move( pairs ) );
             }
             if ( _benchSummary.empty() == false )
                 SW_LOG_INFO_ID( "Automation.BackendArgs", "[Bench] backend %# args %#", string{ backendName }.c_str(), _benchSummary.c_str() );

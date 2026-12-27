@@ -1,8 +1,8 @@
 <AssetMeta _guid="892dfab1deff4242b6db81cf904692df" _source="rain.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="80e4a3b74a6440c9946a4e681d3ed389" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

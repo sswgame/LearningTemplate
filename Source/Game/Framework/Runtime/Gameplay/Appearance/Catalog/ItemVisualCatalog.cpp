@@ -115,7 +115,7 @@ namespace sw
             {
                 auto [params, bRead]             = GameDataXML::readDef<AppearanceMaterialValueParams>( node, source, context );
                 AppearanceMaterialValueDef value = static_cast<const AppearanceMaterialValueDef&>( params );
-                const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._listValue );
+                const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._valueList );
                 if ( bound.has_value() )
                     value._value = *bound;
                 else if ( bRead ) // 빠졌거나 숫자가 아닌 값은 위 읽기가 보고서에 남겼다
@@ -123,22 +123,22 @@ namespace sw
                 return value;
             }
 
-            /** @brief 구간 원소(`<Section name material>`)를 @p inoutListSection 에 더합니다. 같은 이름이 이미 있으면 오류입니다. */
-            static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID,
+            /** @brief 구간 원소(`<Section name material>`)를 @p inoutSections 에 더합니다. 같은 이름이 이미 있으면 오류입니다. */
+            static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutSections, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
                 auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, source, context );
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
-                const bool bMixedWholeMesh = inoutListSection.empty() == false && ( section._name.empty() || inoutListSection.front()._name.empty() );
-                if ( bMixedWholeMesh || VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutListSection, section._name ) )
+                const bool bMixedWholeMesh = inoutSections.empty() == false && ( section._name.empty() || inoutSections.front()._name.empty() );
+                if ( bMixedWholeMesh || VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutSections, section._name ) )
                 {
                     context.addError( "Appearance.SectionInvalid", "%#: visual '%#' part '%#' has a duplicate section '%#' (a section without a name is the whole mesh and must be alone)", source._path, visualID.c_str(),
                                       partName.c_str(), section._name.c_str() );
                 }
                 else
                 {
-                    inoutListSection.push_back( section );
+                    inoutSections.push_back( section );
                 }
             }
 
@@ -152,7 +152,7 @@ namespace sw
 
                 bool readSection( const XMLNode& node, ValidationContext& context )
                 {
-                    ItemVisualCatalogInternal::readSection( node, _variant._listSection, context, _source, _visualID, _part._name );
+                    ItemVisualCatalogInternal::readSection( node, _variant._sections, context, _source, _visualID, _part._name );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
@@ -165,7 +165,7 @@ namespace sw
                     }
                     else
                     {
-                        _variant._listMaterialValue.push_back( value );
+                        _variant._materialValues.push_back( value );
                     }
                     return true;
                 }
@@ -176,25 +176,25 @@ namespace sw
                                              const hashed_string& visualID )
             {
                 // 구간은 스킨드 부품만 가진다. 다른 종류의 `<Section>` 은 모르는 원소다.
-                using Element                                 = XMLCatalogElement<VariantReader>;
-                static constexpr Element kArrSkinnedElement[] = {
+                using Element                               = XMLCatalogElement<VariantReader>;
+                static constexpr Element kSkinnedElements[] = {
                     Element::of<&VariantReader::readSection>( "Section" ),
                     Element::of<&VariantReader::readMaterial>( "Material" ),
                 };
-                static constexpr Element kArrElement[] = {
+                static constexpr Element kElements[] = {
                     Element::of<&VariantReader::readMaterial>( "Material" ),
                 };
                 VariantReader reader{ part, inoutVariant, source, visualID };
                 if ( part._kind == AppearancePartKind::Skinned )
-                    XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kSkinnedElements, source ).relayTo( context );
                 else
-                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
             }
 
             /** @brief 변형 @p variant 가 적은 구간 이름(`<Section>` · `<Material section>`)이 부품 @p part 의 구간인지 봅니다. 없는 구간이면 오류입니다(조용히 아무것도 바꾸지 않게). */
             static void reportUnknownVariantSections( const AppearancePartDef& part, const AppearancePartVariantDef& variant, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID )
             {
-                for ( const AppearanceSectionDef& section : variant._listSection )
+                for ( const AppearanceSectionDef& section : variant._sections )
                 {
                     if ( part.findSection( section._name ) == nullptr )
                     {
@@ -202,7 +202,7 @@ namespace sw
                                           variant._name.c_str(), section._name.c_str() );
                     }
                 }
-                for ( const AppearanceMaterialValueDef& value : variant._listMaterialValue )
+                for ( const AppearanceMaterialValueDef& value : variant._materialValues )
                 {
                     if ( value._section.empty() == false && part.findSection( value._section ) == nullptr )
                     {
@@ -230,7 +230,7 @@ namespace sw
                     if ( variant._name.empty() || _part.findVariant( variant._name ) != nullptr )
                         context.addError( "Appearance.VariantNameInvalid", "%#: visual '%#' part '%#' has a variant without a name or a duplicate '%#'", _source._path, _visualID.c_str(), _part._name.c_str(), variant._name.c_str() );
                     else
-                        _part._listVariant.push_back( variant );
+                        _part._variants.push_back( variant );
                     return true;
                 }
                 bool readMaterialVariant( const XMLNode& node, ValidationContext& context )
@@ -247,27 +247,27 @@ namespace sw
                                           _part._name.c_str(), variant._name.c_str() );
                     }
                     // 머티리얼 변형은 머티리얼 · 구간 머티리얼 · 머티리얼 값 가운데 하나는 바꿔야 한다(아무것도 바꾸지 않는 변형은 철자 실수다).
-                    const bool bChangesNothing = variant._material.empty() && variant._listSection.empty() && variant._listMaterialValue.empty();
+                    const bool bChangesNothing = variant._material.empty() && variant._sections.empty() && variant._materialValues.empty();
                     const bool bInvalidVariant = variant._name.empty() || bChangesNothing || variant._skeleton.empty() == false || _part.findMaterialVariant( variant._name ) != nullptr;
                     if ( bInvalidVariant )
                         context.addError( "Appearance.VariantNameInvalid", "%#: visual '%#' part '%#' has a bad or duplicate material variant '%#'", _source._path, _visualID.c_str(), _part._name.c_str(), variant._name.c_str() );
                     else
-                        _part._listMaterialVariant.push_back( variant );
+                        _part._materialVariants.push_back( variant );
                     return true;
                 }
                 bool readSection( const XMLNode& node, ValidationContext& context )
                 {
-                    ItemVisualCatalogInternal::readSection( node, _part._listSection, context, _source, _visualID, _part._name );
+                    ItemVisualCatalogInternal::readSection( node, _part._sections, context, _source, _visualID, _part._name );
                     return true;
                 }
                 bool readMorph( const XMLNode& node, ValidationContext& context )
                 {
-                    _part._listMorph.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, _source, context )._value );
+                    _part._morphs.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, _source, context )._value );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
                 {
-                    _part._listMaterialValue.push_back( readMaterialValue( node, context, _source ) );
+                    _part._materialValues.push_back( readMaterialValue( node, context, _source ) );
                     return true;
                 }
                 bool readChannelMaterial( const XMLNode& node, ValidationContext& context )
@@ -282,7 +282,7 @@ namespace sw
                     }
                     else
                     {
-                        _part._listChannelMaterial.push_back( channelMaterial );
+                        _part._channelMaterials.push_back( channelMaterial );
                     }
                     return true;
                 }
@@ -290,7 +290,7 @@ namespace sw
                 {
                     const AppearanceHideRegionParams params = GameDataXML::readDef<AppearanceHideRegionParams>( node, _source, context )._value;
                     if ( params._name.empty() == false )
-                        _part._listHiddenRegion.push_back( params._name ); // 이름 없는 구역은 보고서에 오류로 남았다
+                        _part._hiddenRegions.push_back( params._name ); // 이름 없는 구역은 보고서에 오류로 남았다
                     return true;
                 }
             };
@@ -298,30 +298,30 @@ namespace sw
             /** @brief 부품 @p node 의 자식을 읽습니다. 몸 수정은 모프 · 머티리얼 값 · 숨김 구역만, 다른 종류는 변형 · 채널 머티리얼(스킨드는 구간도)만 받는다. */
             static void readPartChildren( const XMLNode& node, AppearancePartDef& inoutPart, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID )
             {
-                using Element                                      = XMLCatalogElement<PartReader>;
-                static constexpr Element kArrModificationElement[] = {
+                using Element                                    = XMLCatalogElement<PartReader>;
+                static constexpr Element kModificationElements[] = {
                     Element::of<&PartReader::readMorph>( "Morph" ),
                     Element::of<&PartReader::readMaterial>( "Material" ),
                     Element::of<&PartReader::readHideRegion>( "HideRegion" ),
                 };
-                static constexpr Element kArrSkinnedElement[] = {
+                static constexpr Element kSkinnedElements[] = {
                     Element::of<&PartReader::readVariant>( "Variant" ),
                     Element::of<&PartReader::readMaterialVariant>( "MaterialVariant" ),
                     Element::of<&PartReader::readSection>( "Section" ),
                     Element::of<&PartReader::readChannelMaterial>( "ChannelMaterial" ),
                 };
-                static constexpr Element kArrElement[] = {
+                static constexpr Element kElements[] = {
                     Element::of<&PartReader::readVariant>( "Variant" ),
                     Element::of<&PartReader::readMaterialVariant>( "MaterialVariant" ),
                     Element::of<&PartReader::readChannelMaterial>( "ChannelMaterial" ),
                 };
                 PartReader reader{ inoutPart, source, visualID };
                 if ( inoutPart._kind == AppearancePartKind::BodyModification )
-                    XMLElementReadResult::readChildren( reader, node, context, kArrModificationElement, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kModificationElements, source ).relayTo( context );
                 else if ( inoutPart._kind == AppearancePartKind::Skinned )
-                    XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kSkinnedElements, source ).relayTo( context );
                 else
-                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
             }
 
             /** @brief 상태 하나의 자식(`<Place>` · `<HidePart>`)을 읽는 쪽입니다. 부품은 먼저 다 읽었다(`readVisual`). */
@@ -335,14 +335,14 @@ namespace sw
                 {
                     const AppearanceStatePlacementDef placement = GameDataXML::readDef<AppearanceStatePlacementDef>( node, _source, context )._value; // 오류는 보고서에 쌓인다
                     if ( hasPart( _visual, placement._part, context, _source, "<Place>" ) )
-                        _state._listPlacement.push_back( placement );
+                        _state._placements.push_back( placement );
                     return true;
                 }
                 bool readHidePart( const XMLNode& node, ValidationContext& context )
                 {
                     const AppearanceHidePartParams params = GameDataXML::readDef<AppearanceHidePartParams>( node, _source, context )._value;
                     if ( hasPart( _visual, params._part, context, _source, "<HidePart>" ) )
-                        _state._listHiddenPart.push_back( params._part );
+                        _state._hiddenParts.push_back( params._part );
                     return true;
                 }
             };
@@ -365,7 +365,7 @@ namespace sw
                     }
                     else
                     {
-                        _stage._listVariant.push_back( entry );
+                        _stage._variants.push_back( entry );
                     }
                     return true;
                 }
@@ -383,7 +383,7 @@ namespace sw
                                           _stage._name.c_str(), value._section.c_str() );
                         return true;
                     }
-                    _stage._listMaterialValue.push_back( value );
+                    _stage._materialValues.push_back( value );
                     return true;
                 }
             };
@@ -447,9 +447,9 @@ namespace sw
                         context.addError( "Appearance.PartAssetMissing", "%#: visual '%#' part '%#' needs '%#'", _source._path, _visual._id.c_str(), part._name.c_str(), assetAttribute.c_str() );
                     // 소켓에 붙는 부품(프리팹 · 스프라이트 · 휘지 않는 스킨드 조각)은 붙을 소켓을 적는다.
                     const bool bSocketBound = part._kind == AppearancePartKind::SocketPrefab || part._kind == AppearancePartKind::Sprite || bRigidSkinned;
-                    if ( bSocketBound && part._listSocket.empty() )
+                    if ( bSocketBound && part._sockets.empty() )
                         context.addError( "Appearance.PartSocketMissing", "%#: visual '%#' part '%#' needs a socket", _source._path, _visual._id.c_str(), part._name.c_str() );
-                    const bool bSocketOrBreakable = part._listSocket.empty() == false || part.isBreakable();
+                    const bool bSocketOrBreakable = part._sockets.empty() == false || part.isBreakable();
                     if ( part._kind == AppearancePartKind::BodyModification && bSocketOrBreakable )
                         context.addError( "Appearance.PartBodyModificationInvalid", "%#: visual '%#' body modification '%#' cannot have a socket or break off", _source._path, _visual._id.c_str(), part._name.c_str() );
                     readPartChildren( node, part, context, _source, _visual._id );
@@ -459,21 +459,21 @@ namespace sw
                         context.addError( "Appearance.LODRuleNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have lodDetail / lodDropLevel (only merged Skinned parts)", _source._path, _visual._id.c_str(),
                                           part._name.c_str(), getEnumName( part._kind ) );
                     }
-                    if ( part._listSection.empty() == false && part._material.empty() == false )
+                    if ( part._sections.empty() == false && part._material.empty() == false )
                     {
                         context.addError( "Appearance.SectionWithPartMaterial", "%#: visual '%#' part '%#' has both 'material' and <Section> - give each section its material", _source._path,
                                           _visual._id.c_str(), part._name.c_str() );
                     }
                     // 구간은 변형보다 뒤에 적을 수 있다 — 다 읽은 뒤 변형이 짚는 구간을 본다.
-                    for ( const AppearancePartVariantDef& variant : part._listVariant )
+                    for ( const AppearancePartVariantDef& variant : part._variants )
                     {
                         reportUnknownVariantSections( part, variant, context, _source, _visual._id );
                     }
-                    for ( const AppearancePartVariantDef& variant : part._listMaterialVariant )
+                    for ( const AppearancePartVariantDef& variant : part._materialVariants )
                     {
                         reportUnknownVariantSections( part, variant, context, _source, _visual._id );
                     }
-                    _visual._listPart.push_back( part );
+                    _visual._parts.push_back( part );
                     return true;
                 }
 
@@ -485,14 +485,14 @@ namespace sw
                         context.addError( "Appearance.StateNameInvalid", "%#: visual '%#' has a state without a name or a duplicate '%#'", _source._path, _visual._id.c_str(), state._name.c_str() );
                         return true;
                     }
-                    using Element                          = XMLCatalogElement<StateReader>;
-                    static constexpr Element kArrElement[] = {
+                    using Element                        = XMLCatalogElement<StateReader>;
+                    static constexpr Element kElements[] = {
                         Element::of<&StateReader::readPlace>( "Place" ),
                         Element::of<&StateReader::readHidePart>( "HidePart" ),
                     };
                     StateReader reader{ _visual, state, _source };
-                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ).relayTo( context );
-                    _visual._listState.push_back( state );
+                    XMLElementReadResult::readChildren( reader, node, context, kElements, _source ).relayTo( context );
+                    _visual._states.push_back( state );
                     return true;
                 }
 
@@ -501,7 +501,7 @@ namespace sw
                     auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageLevelDef>( node, _source, context );
                     if ( bStageRead == false )
                         return true;
-                    const float32 previous            = _visual._listDamageStage.empty() ? 0.0f : _visual._listDamageStage.back()._threshold;
+                    const float32 previous            = _visual._damageStages.empty() ? 0.0f : _visual._damageStages.back()._threshold;
                     const bool    bOrdered            = previous < stage._threshold && stage._threshold <= 1.0f;
                     const bool    bInvalidDamageStage = stage._name.empty() || _visual.findDamageStage( stage._name ) != nullptr || bOrdered == false;
                     if ( bInvalidDamageStage )
@@ -509,14 +509,14 @@ namespace sw
                         context.addError( "Appearance.DamageStageThreshold", "%#: visual '%#' damage stage '%#' needs a unique name and a threshold in (previous, 1]", _source._path, _visual._id.c_str(), stage._name.c_str() );
                         return true;
                     }
-                    using Element                          = XMLCatalogElement<DamageStageReader>;
-                    static constexpr Element kArrElement[] = {
+                    using Element                        = XMLCatalogElement<DamageStageReader>;
+                    static constexpr Element kElements[] = {
                         Element::of<&DamageStageReader::readVariant>( "Variant" ),
                         Element::of<&DamageStageReader::readMaterial>( "Material" ),
                     };
                     DamageStageReader reader{ _visual, stage, _source };
-                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ).relayTo( context );
-                    _visual._listDamageStage.push_back( stage );
+                    XMLElementReadResult::readChildren( reader, node, context, kElements, _source ).relayTo( context );
+                    _visual._damageStages.push_back( stage );
                     return true;
                 }
 
@@ -525,17 +525,17 @@ namespace sw
                 {
                     auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
                     if ( bLayerRead )
-                        (void)GameDataXML::addUnique<&BodyChannelLayerDef::_name>( layer, node, _source, context, _visual._listBodyChannel, _visual._id.c_str() ); // 겹친 채널은 오류로 남는다
+                        (void)GameDataXML::addUnique<&BodyChannelLayerDef::_name>( layer, node, _source, context, _visual._bodyChannels, _visual._id.c_str() ); // 겹친 채널은 오류로 남는다
                     return true;
                 }
 
                 bool readBodyVariant( const XMLNode& node, ValidationContext& context )
                 {
                     const ItemVisualBodyVariant variant = GameDataXML::readDef<ItemVisualBodyVariant>( node, _source, context )._value;
-                    if ( variant._listBody.empty() )
+                    if ( variant._bodyList.empty() )
                         context.addError( "Appearance.ForBodyShape", "%#: visual '%#' <ForBody> needs bodies", _source._path, _visual._id.c_str() );
                     else if ( variant._visual.empty() == false )
-                        _visual._listBodyVariant.push_back( variant );
+                        _visual._bodyVariants.push_back( variant );
                     return true;
                 }
             };
@@ -543,8 +543,8 @@ namespace sw
             static void readVisualChildren( const XMLNode& node, ItemVisualDef& inoutVisual, ValidationContext& context, const XMLSourceText& source )
             {
                 // 부품을 먼저 모두 읽는다(표 순서). 상태와 피해 단계가 파일 안의 순서와 상관없이 부품을 가리킬 수 있게 하기 위해서다.
-                using Element                          = XMLCatalogElement<VisualReader>;
-                static constexpr Element kArrElement[] = {
+                using Element                        = XMLCatalogElement<VisualReader>;
+                static constexpr Element kElements[] = {
                     Element::of<&VisualReader::readPart>( "Part" ),
                     Element::of<&VisualReader::readState>( "State" ),
                     Element::of<&VisualReader::readBodyChannel>( "BodyChannel" ),
@@ -552,12 +552,12 @@ namespace sw
                     Element::of<&VisualReader::readBodyVariant>( "ForBody" ),
                 };
                 VisualReader reader{ inoutVisual, source };
-                XMLElementReadResult::readChildrenInTableOrder( reader, node, context, kArrElement, source ).relayTo( context );
+                XMLElementReadResult::readChildrenInTableOrder( reader, node, context, kElements, source ).relayTo( context );
                 if ( inoutVisual._defaultState.empty() == false && inoutVisual.findState( inoutVisual._defaultState ) == nullptr )
                     context.addError( "Appearance.DefaultStateUnknown", "%#: visual '%#' default state '%#' is not one of its states", source._path, inoutVisual._id.c_str(), inoutVisual._defaultState.c_str() );
-                if ( inoutVisual._defaultState.empty() && inoutVisual._listState.empty() == false )
-                    inoutVisual._defaultState = inoutVisual._listState.front()._name;
-                for ( const AppearancePartDef& part : inoutVisual._listPart )
+                if ( inoutVisual._defaultState.empty() && inoutVisual._states.empty() == false )
+                    inoutVisual._defaultState = inoutVisual._states.front()._name;
+                for ( const AppearancePartDef& part : inoutVisual._parts )
                 {
                     if ( part._breakStage.empty() == false && inoutVisual.findDamageStage( part._breakStage ) == nullptr )
                         context.addError( "Appearance.DamageStageUnknown", "%#: visual '%#' part '%#' breaks at unknown damage stage '%#'", source._path, inoutVisual._id.c_str(), part._name.c_str(), part._breakStage.c_str() );
@@ -577,12 +577,12 @@ namespace sw
         };
     } // namespace
 
-    optional<float4> AppearanceMaterialValueDef::makeValue( const vector<float32>& listComponent )
+    optional<float4> AppearanceMaterialValueDef::makeValue( const vector<float32>& components )
     {
-        if ( listComponent.empty() || listComponent.size() > 4 )
+        if ( components.empty() || components.size() > 4 )
             return {};
-        const auto component = [&listComponent]( size_t index )
-        { return index < listComponent.size() ? listComponent[index] : 0.0f; };
+        const auto component = [&components]( size_t index )
+        { return index < components.size() ? components[index] : 0.0f; };
         return float4( component( 0 ), component( 1 ), component( 2 ), component( 3 ) );
     }
 
@@ -592,27 +592,27 @@ namespace sw
 
     const AppearancePartVariantDef* AppearancePartDef::findVariant( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AppearancePartVariantDef::_name>( _listVariant, name );
+        return VectorUtil::findBy<&AppearancePartVariantDef::_name>( _variants, name );
     }
 
     const AppearancePartVariantDef* AppearancePartDef::findMaterialVariant( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AppearancePartVariantDef::_name>( _listMaterialVariant, name );
+        return VectorUtil::findBy<&AppearancePartVariantDef::_name>( _materialVariants, name );
     }
 
     const AppearanceSectionDef* AppearancePartDef::findSection( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AppearanceSectionDef::_name>( _listSection, name );
+        return VectorUtil::findBy<&AppearanceSectionDef::_name>( _sections, name );
     }
 
     const AppearancePartDef* ItemVisualDef::findPart( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AppearancePartDef::_name>( _listPart, name );
+        return VectorUtil::findBy<&AppearancePartDef::_name>( _parts, name );
     }
 
     bool AppearanceSectionDef::matchesTag( const hashed_string& tag ) const
     {
-        return _name == tag || ( _alias.empty() == false && _alias == tag ) || VectorUtil::contains( _listGroup, tag );
+        return _name == tag || ( _alias.empty() == false && _alias == tag ) || VectorUtil::contains( _groupList, tag );
     }
 
     float32 AppearanceChannelMaterialDef::computeValue( float32 channelValue ) const
@@ -623,9 +623,9 @@ namespace sw
 
     bool ItemVisualDef::hasSectionTag( const hashed_string& tag ) const
     {
-        for ( const AppearancePartDef& part : _listPart )
+        for ( const AppearancePartDef& part : _parts )
         {
-            for ( const AppearanceSectionDef& section : part._listSection )
+            for ( const AppearanceSectionDef& section : part._sections )
             {
                 if ( section.matchesTag( tag ) )
                     return true;
@@ -636,26 +636,26 @@ namespace sw
 
     const AppearanceStateDef* ItemVisualDef::findState( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AppearanceStateDef::_name>( _listState, name );
+        return VectorUtil::findBy<&AppearanceStateDef::_name>( _states, name );
     }
 
     const AppearanceDamageLevelDef* ItemVisualDef::findDamageStage( const hashed_string& name ) const
     {
         const optional<int32> index = findDamageStageIndex( name );
-        return index.has_value() ? &_listDamageStage[static_cast<size_t>( *index )] : nullptr;
+        return index.has_value() ? &_damageStages[static_cast<size_t>( *index )] : nullptr;
     }
 
     optional<int32> ItemVisualDef::findDamageStageIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&AppearanceDamageLevelDef::_name, int32>( _listDamageStage, name );
+        return VectorUtil::findIndexBy<&AppearanceDamageLevelDef::_name, int32>( _damageStages, name );
     }
 
     int32 ItemVisualDef::computeDamageStageIndex( float32 damage ) const
     {
         int32 stageIndex = constant::invalid_index::kInt32;
-        for ( size_t index = 0; index < _listDamageStage.size(); ++index )
+        for ( size_t index = 0; index < _damageStages.size(); ++index )
         {
-            if ( _listDamageStage[index]._threshold <= damage )
+            if ( _damageStages[index]._threshold <= damage )
                 stageIndex = static_cast<int32>( index );
         }
         return stageIndex;
@@ -675,9 +675,9 @@ namespace sw
         const ItemVisualDef* pVisual = findVisual( id );
         if ( pVisual == nullptr || bodyVisual.empty() )
             return pVisual;
-        for ( const ItemVisualBodyVariant& variant : pVisual->_listBodyVariant )
+        for ( const ItemVisualBodyVariant& variant : pVisual->_bodyVariants )
         {
-            if ( VectorUtil::contains( variant._listBody, bodyVisual ) )
+            if ( VectorUtil::contains( variant._bodyList, bodyVisual ) )
                 return findVisual( variant._visual ); // 읽기 마무리가 있는 id 인지 봤다
         }
         return pVisual;

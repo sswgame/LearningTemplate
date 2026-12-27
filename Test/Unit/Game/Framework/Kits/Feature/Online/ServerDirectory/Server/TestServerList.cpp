@@ -49,7 +49,7 @@ namespace
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;
             }
-            _listHeld.push_back( HeldRequest{ context._token, std::move( request._kind ) } );
+            _heldList.push_back( HeldRequest{ context._token, std::move( request._kind ) } );
             if ( _bHoldAnswers == false )
                 answerHeld( host );
         }
@@ -89,7 +89,7 @@ namespace
 
         void answerHeld( OnlineServiceHost& host )
         {
-            for ( const HeldRequest& held : _listHeld )
+            for ( const HeldRequest& held : _heldList )
             {
                 if ( held._kind != kKnownKind )
                 {
@@ -97,14 +97,14 @@ namespace
                     continue;
                 }
                 ServerListReply reply;
-                reply._listEntry = makeKnownList();
+                reply._entryList = makeKnownList();
                 (void)host.respondMessage<ServerDirectoryProtocol::MessageTypes>( held._token, reply );
             }
-            _listHeld.clear();
+            _heldList.clear();
         }
 
     private:
-        vector<HeldRequest> _listHeld{};
+        vector<HeldRequest> _heldList{};
     };
 
     /**
@@ -202,11 +202,11 @@ SW_TEST_CASE( ServerListTest, AnsweredListIsLoaded )
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( OnlineError::kOk, rig._model.getErrorCode() );
     SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
-    const vector<ServerListEntry> listExpected = FakeServerDirectoryLogic::makeKnownList();
-    SW_REQUIRE_EQUAL( listExpected.size(), rig._model.getEntries().size() );
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    const vector<ServerListEntry> expectedList = FakeServerDirectoryLogic::makeKnownList();
+    SW_REQUIRE_EQUAL( expectedList.size(), rig._model.getEntries().size() );
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        SW_EXPECT_TRUE( isSameEntry( listExpected[index], rig._model.getEntries()[index] ) );
+        SW_EXPECT_TRUE( isSameEntry( expectedList[index], rig._model.getEntries()[index] ) );
     }
 }
 

@@ -60,8 +60,8 @@ namespace sw
         void advance( float32 deltaSeconds, IInputFeedbackDevice& output );
         /** @brief 모든 재생을 잊습니다. 출력은 건드리지 않습니다(장치의 `stopVibration` 이 부른다). */
         void   clear();
-        bool   isPlaying() const { return _listActive.empty() == false; }
-        uint32 getActiveCount() const { return static_cast<uint32>( _listActive.size() ); }
+        bool   isPlaying() const { return _activeList.empty() == false; }
+        uint32 getActiveCount() const { return static_cast<uint32>( _activeList.size() ); }
 
     private:
         /** @brief 재생 중인 효과 하나입니다. */
@@ -76,7 +76,7 @@ namespace sw
         float2 combine() const;
 
     private:
-        vector<ActiveEffect> _listActive;
+        vector<ActiveEffect> _activeList;
         float2               _sentValue; ///< 마지막으로 출력에 낸 값(같으면 다시 내지 않는다)
     };
 } // namespace sw

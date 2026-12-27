@@ -77,12 +77,12 @@ namespace sw
         , _packFilePath{}
         , _header{}
         , _compression{ CompressionCodecKind::None }
-        , _listEntry{}
-        , _listBlock{}
-        , _listFolderEntry{}
+        , _entryList{}
+        , _blockList{}
+        , _folderEntries{}
         , _mountDomain{}
         , _stringPoolBytes{}
-        , _listBlockDigest{}
+        , _blockDigests{}
         , _pDigestSlot{}
     {
     }
@@ -98,12 +98,12 @@ namespace sw
         , _packFilePath{}
         , _header{}
         , _compression{ CompressionCodecKind::None }
-        , _listEntry{}
-        , _listBlock{}
-        , _listFolderEntry{}
+        , _entryList{}
+        , _blockList{}
+        , _folderEntries{}
         , _mountDomain{}
         , _stringPoolBytes{}
-        , _listBlockDigest{}
+        , _blockDigests{}
         , _pDigestSlot{}
     {
         // 새 객체의 잠금도 잡는다 — 아직 아무도 보지 않지만, 그래야 넘겨받는 칸이 `_fileMutex` 아래라는 선언과 맞는다.
@@ -128,12 +128,12 @@ namespace sw
         _packFilePath    = std::move( other._packFilePath );
         _header          = other._header;
         _compression     = other._compression;
-        _listEntry       = std::move( other._listEntry );
-        _listBlock       = std::move( other._listBlock );
-        _listFolderEntry = std::move( other._listFolderEntry );
+        _entryList       = std::move( other._entryList );
+        _blockList       = std::move( other._blockList );
+        _folderEntries   = std::move( other._folderEntries );
         _mountDomain     = std::move( other._mountDomain );
         _stringPoolBytes = std::move( other._stringPoolBytes );
-        _listBlockDigest = std::move( other._listBlockDigest );
+        _blockDigests    = std::move( other._blockDigests );
         _pDigestSlot     = std::move( other._pDigestSlot );
         // 옮겨진 쪽의 헤더 사본 · 옮긴 벡터(유효하나 내용 불특정)가 옛 팩 값으로 남지 않게 닫힌 상태로 되돌린다.
         other.closeLocked();
@@ -229,7 +229,7 @@ namespace sw
     {
         if ( size > static_cast<uint64>( MathUtil::kMaxInt32 ) )
             return false;
-        return provider.tryComputeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
+        return provider.tryComputeSHA256( pData, static_cast<int32>( size ), outDigest._byteArray );
     }
 
     bool PackReader::tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, const uint64 fileSize, PackDigest& outDigest )
@@ -258,12 +258,12 @@ namespace sw
         _packFilePath = DiskPath{};
         _header       = PackHeader{};
         _compression  = CompressionCodecKind::None;
-        _listEntry.clear();
-        _listBlock.clear();
-        _listFolderEntry.clear();
+        _entryList.clear();
+        _blockList.clear();
+        _folderEntries.clear();
         _mountDomain.clear();
         _stringPoolBytes.clear();
-        _listBlockDigest.clear();
+        _blockDigests.clear();
         _pDigestSlot.reset(); // 걸린 읽기의 계획은 제 사본을 들고 끝까지 간다
     }
 
@@ -283,16 +283,16 @@ namespace sw
     optional<PackReader::EntryIndex> PackReader::findEntryIndex( uint64 pathHash ) const
     {
         // FAT 은 경로 해시 오름차순이고 같은 해시가 없다(열 때 확인했다) — 이진 탐색이다. 30 만 항목에 19 단계.
-        const PackFileEntryOnDisk* pEntry = VectorUtil::findSortedBy<&PackFileEntryOnDisk::_pathHash>( _listEntry, pathHash );
+        const PackFileEntryOnDisk* pEntry = VectorUtil::findSortedBy<&PackFileEntryOnDisk::_pathHash>( _entryList, pathHash );
         if ( pEntry == nullptr )
             return nullopt;
-        return static_cast<EntryIndex>( pEntry - _listEntry.data() );
+        return static_cast<EntryIndex>( pEntry - _entryList.data() );
     }
 
     string_view PackReader::getEntryPath( EntryIndex entryIndex ) const
     {
         const string_view pool{ _stringPoolBytes.data(), _stringPoolBytes.size() };
-        const uint32      offset = _listEntry[entryIndex]._stringPoolOffset;
+        const uint32      offset = _entryList[entryIndex]._stringPoolOffset;
         return pool.substr( offset, pool.find( '\0', offset ) - offset );
     }
 
@@ -318,7 +318,7 @@ namespace sw
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
         if ( entryIndex.has_value() == false )
             return false;
-        const PackFileEntryOnDisk& diskEntry = _listEntry[*entryIndex];
+        const PackFileEntryOnDisk& diskEntry = _entryList[*entryIndex];
         outEntry._pathHash                   = diskEntry._pathHash;
         outEntry._dataOffset                 = diskEntry.getDataOffset();
         outEntry._storage                    = static_cast<PackEntryStorage>( diskEntry.getStorageValue() ); // 열 때 범위를 확인했다
@@ -334,30 +334,30 @@ namespace sw
         return getFileEntry( makePathHash( relativePath ), outEntry );
     }
 
-    void PackReader::collectAllEntryPaths( vector<string>& outListPath ) const
+    void PackReader::collectAllEntryPaths( vector<string>& outPaths ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
-        for ( EntryIndex entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        for ( EntryIndex entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
         {
-            outListPath.emplace_back( getEntryPath( entryIndex ) );
+            outPaths.emplace_back( getEntryPath( entryIndex ) );
         }
     }
 
-    void PackReader::collectPathHashes( vector<uint64>& outListPathHash ) const
+    void PackReader::collectPathHashes( vector<uint64>& outPathHashes ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
-        for ( const PackFileEntryOnDisk& entry : _listEntry )
+        for ( const PackFileEntryOnDisk& entry : _entryList )
         {
-            outListPathHash.push_back( entry._pathHash );
+            outPathHashes.push_back( entry._pathHash );
         }
     }
 
-    void PackReader::collectFolderEntries( string_view folder, vector<string>& outListPath ) const
+    void PackReader::collectFolderEntries( string_view folder, vector<string>& outPaths ) const
     {
         // 폴더 색인(`populateFolderIndex`)에서 그 폴더의 항목만 읽는다 — 팩 전체를 잠금 안에서 훑지 않는다. 경로 해시는 대소문자를 무시하므로 폴더 비교도 그렇다.
         const uint64      folderHash = makePathHash( folder );
         ScopedLock<mutex> lock{ _fileMutex };
-        const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
+        const auto        range = std::equal_range( _folderEntries.begin(), _folderEntries.end(), FolderEntry{ folderHash, 0 },
                                                     []( const FolderEntry& left, const FolderEntry& right )
         { return left._folderHash < right._folderHash; } );
         for ( auto it = range.first; it != range.second; ++it )
@@ -366,21 +366,21 @@ namespace sw
             const string_view           path      = getEntryPath( it->_entryIndex );
             const optional<string_view> entryRoot = PackReaderInternal::findFolder( path );
             if ( entryRoot.has_value() && StringUtil::equals( *entryRoot, folder, TextCase::IgnoreCase ) )
-                outListPath.emplace_back( path );
+                outPaths.emplace_back( path );
         }
     }
 
     void PackReader::populateFolderIndex()
     {
-        _listFolderEntry.clear();
-        _listFolderEntry.reserve( _listEntry.size() );
-        for ( EntryIndex entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        _folderEntries.clear();
+        _folderEntries.reserve( _entryList.size() );
+        for ( EntryIndex entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
         {
             const optional<string_view> folder = PackReaderInternal::findFolder( getEntryPath( entryIndex ) );
             if ( folder.has_value() )
-                _listFolderEntry.push_back( FolderEntry{ makePathHash( *folder ), entryIndex } );
+                _folderEntries.push_back( FolderEntry{ makePathHash( *folder ), entryIndex } );
         }
-        VectorUtil::sort( _listFolderEntry, []( const FolderEntry& left, const FolderEntry& right )
+        VectorUtil::sort( _folderEntries, []( const FolderEntry& left, const FolderEntry& right )
         { return left._folderHash != right._folderHash ? left._folderHash < right._folderHash : left._entryIndex < right._entryIndex; } );
     }
 
@@ -390,7 +390,7 @@ namespace sw
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
         if ( entryIndex.has_value() == false )
             return nullopt;
-        return static_cast<uint64>( _listEntry[*entryIndex]._uncompressedSize );
+        return static_cast<uint64>( _entryList[*entryIndex]._uncompressedSize );
     }
 
     ReadResult PackReader::makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
@@ -402,7 +402,7 @@ namespace sw
         if ( entryIndex.has_value() == false )
             return ReadResult::Missing;
 
-        const PackFileEntryOnDisk& entry  = _listEntry[*entryIndex];
+        const PackFileEntryOnDisk& entry  = _entryList[*entryIndex];
         const uint64               offset = range._offset;
         uint64                     length = 0;
         if ( range.resolveSize( entry._uncompressedSize, length ) == false )
@@ -413,7 +413,7 @@ namespace sw
         const uint32 firstBlock   = static_cast<uint32>( offset / blockSize );
         const uint32 endBlock     = length == 0 ? firstBlock : static_cast<uint32>( ( offset + length - 1 ) / blockSize + 1 );
         const size_t tableBegin   = static_cast<size_t>( entry._firstBlock ) + firstBlock;
-        outPlan._storedBegin      = firstBlock == 0 || length == 0 ? 0 : _listBlock[tableBegin - 1]._compressedEnd;
+        outPlan._storedBegin      = firstBlock == 0 || length == 0 ? 0 : _blockList[tableBegin - 1]._compressedEnd;
         outPlan._storedOffset     = entry.getDataOffset() + outPlan._storedBegin;
         outPlan._firstBlockIndex  = firstBlock;
         outPlan._uncompressedSize = entry._uncompressedSize;
@@ -426,10 +426,10 @@ namespace sw
         outPlan._bVerifyCRC        = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         const ptrdiff_t tableFirst = static_cast<ptrdiff_t>( tableBegin );
         const ptrdiff_t tableEnd   = tableFirst + ( endBlock - firstBlock );
-        outPlan._listBlock.assign( _listBlock.begin() + tableFirst, _listBlock.begin() + tableEnd );
+        outPlan._blockList.assign( _blockList.begin() + tableFirst, _blockList.begin() + tableEnd );
         outPlan._pDigestSlot = _pDigestSlot;
         if ( _pDigestSlot != nullptr ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
-            outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableFirst, _listBlockDigest.begin() + tableEnd );
+            outPlan._blockDigests.assign( _blockDigests.begin() + tableFirst, _blockDigests.begin() + tableEnd );
         outFile = _file;
         return ReadResult::Read;
     }
@@ -456,9 +456,9 @@ namespace sw
         // 원본 크기는 파일에서 온 값이다. 블록마다 저장 바이트로 나올 수 있는 크기인지 본 뒤에만 resize 한다(B-5).
         uint32 storedBegin = plan._storedBegin;
         size_t decodedSize = 0;
-        for ( size_t ordinal = 0; ordinal < plan._listBlock.size(); ++ordinal )
+        for ( size_t ordinal = 0; ordinal < plan._blockList.size(); ++ordinal )
         {
-            const uint32 storedSize = plan._listBlock[ordinal]._compressedEnd - storedBegin;
+            const uint32 storedSize = plan._blockList[ordinal]._compressedEnd - storedBegin;
             const size_t rawSize    = getRawSize( ordinal );
             const bool   bFits      = pCodec != nullptr ? rawSize <= pCodec->decompressBound( storedSize ) : rawSize == storedSize;
             if ( bFits == false )
@@ -467,7 +467,7 @@ namespace sw
                                  static_cast<uint64>( rawSize ), storedSize );
                 return false;
             }
-            storedBegin = plan._listBlock[ordinal]._compressedEnd;
+            storedBegin = plan._blockList[ordinal]._compressedEnd;
             decodedSize += rawSize;
         }
         if ( storedBytes.size() != storedBegin - plan._storedBegin )
@@ -476,9 +476,9 @@ namespace sw
         // 통째 읽기는 결과 버퍼에 바로 풀고, 범위 읽기는 걸친 블록을 푼 뒤 그 범위만 남긴다.
         outBytes.resize( decodedSize );
         storedBegin = plan._storedBegin;
-        for ( size_t ordinal = 0; ordinal < plan._listBlock.size(); ++ordinal )
+        for ( size_t ordinal = 0; ordinal < plan._blockList.size(); ++ordinal )
         {
-            const PackBlockEntryOnDisk& block      = plan._listBlock[ordinal];
+            const PackBlockEntryOnDisk& block      = plan._blockList[ordinal];
             const uint8*                pStored    = storedBytes.data() + ( storedBegin - plan._storedBegin );
             const size_t                storedSize = block._compressedEnd - storedBegin;
             uint8*                      pRaw       = outBytes.data() + ordinal * plan._blockSize;
@@ -494,7 +494,7 @@ namespace sw
                     const DigestProviderSlot&      slot = *plan._pDigestSlot;
                     ScopedSharedLock<shared_mutex> providerLock{ slot._mutex };
                     bRetired = slot._pProvider == nullptr;
-                    bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
+                    bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._byteArray );
                 }
                 if ( bRetired )
                 {
@@ -502,7 +502,7 @@ namespace sw
                     outBytes.clear();
                     return false;
                 }
-                if ( bHashed == false || actualDigest != plan._listBlockDigest[ordinal] )
+                if ( bHashed == false || actualDigest != plan._blockDigests[ordinal] )
                 {
                     SW_LOG_ERROR_ID( "PackReader.BlockDigestMismatch", "Block %# of a signed pack does not match its digest - the pack was changed after signing: %#",
                                      static_cast<uint64>( plan._firstBlockIndex + ordinal ), packPath );
@@ -670,9 +670,9 @@ namespace sw
 
         // 색인 구역(FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더)은 `_indexOffset` 부터 파일 끝까지 빈틈 없는 한 구간이다(`validateHeaderGeometry`).
         // 한 번 읽어 요약을 견주고 그 바이트에서 색인을 꺼낸다 — 검증한 바이트가 곧 쓰는 바이트다(확인과 사용 사이의 틈이 없다).
-        vector<uint8> listIndexByte;
-        listIndexByte.resize( static_cast<size_t>( fileSize - _header._indexOffset ) );
-        if ( _file.readAt( _header._indexOffset, listIndexByte.data(), listIndexByte.size() ) == false )
+        vector<uint8> indexBytes;
+        indexBytes.resize( static_cast<size_t>( fileSize - _header._indexOffset ) );
+        if ( _file.readAt( _header._indexOffset, indexBytes.data(), indexBytes.size() ) == false )
         {
             SW_LOG_ERROR_ID( "PackReader.FailedReadFATIndex", "Failed to read FAT index table from pack: %#", _packFilePath.str() );
             return false;
@@ -681,14 +681,14 @@ namespace sw
         if ( pTrust != nullptr )
         {
             PackDigest actualDigest;
-            const bool bHashed = tryComputeDigest( pTrust->getProvider(), listIndexByte.data(), listIndexByte.size(), actualDigest );
+            const bool bHashed = tryComputeDigest( pTrust->getProvider(), indexBytes.data(), indexBytes.size(), actualDigest );
             if ( bHashed == false || actualDigest != pTrust->getIndexDigest() )
             {
                 SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath.str() );
                 return false;
             }
             // 헤더는 요약보다 먼저 따로 읽었다 — 요약한 바이트의 헤더와 같아야 그 헤더를 믿는다.
-            if ( Memory::compare( listIndexByte.data() + listIndexByte.size() - sizeof( PackHeader ), &_header, sizeof( PackHeader ) ) != 0 )
+            if ( Memory::compare( indexBytes.data() + indexBytes.size() - sizeof( PackHeader ), &_header, sizeof( PackHeader ) ) != 0 )
             {
                 SW_LOG_ERROR_ID( "PackReader.IndexChangedWhileOpening", "Pack header changed while the pack was opened: %#", _packFilePath.str() );
                 return false;
@@ -703,18 +703,18 @@ namespace sw
         }
         // 잠금을 쥔 이 함수에서 값을 떠 넘긴다 — 람다 본문은 쥔 잠금을 물려받지 않는다(스레드 안전성 분석).
         const uint64 indexOffset   = _header._indexOffset;
-        const auto   copyIndexPart = [indexOffset, &listIndexByte]( uint64 offset, void* pDestination, size_t size )
+        const auto   copyIndexPart = [indexOffset, &indexBytes]( uint64 offset, void* pDestination, size_t size )
         {
             if ( size > 0 )
-                Memory::copy( pDestination, listIndexByte.data() + ( offset - indexOffset ), size );
+                Memory::copy( pDestination, indexBytes.data() + ( offset - indexOffset ), size );
         };
-        vector<PackFileEntryOnDisk> listDiskEntry( _header._fileCount );
-        _listBlock.resize( _header._blockCount );
-        _listBlockDigest.resize( pTrust != nullptr ? _header._blockCount : 0 ); // 신뢰 없이 연 팩은 블록 요약을 견주지 않으므로 표를 들지 않는다
+        vector<PackFileEntryOnDisk> diskEntries( _header._fileCount );
+        _blockList.resize( _header._blockCount );
+        _blockDigests.resize( pTrust != nullptr ? _header._blockCount : 0 ); // 신뢰 없이 연 팩은 블록 요약을 견주지 않으므로 표를 들지 않는다
         _stringPoolBytes.resize( static_cast<size_t>( _header._stringPoolSize ) );
-        copyIndexPart( _header._indexOffset, listDiskEntry.data(), listDiskEntry.size() * sizeof( PackFileEntryOnDisk ) );
-        copyIndexPart( _header._blockTableOffset, _listBlock.data(), _listBlock.size() * sizeof( PackBlockEntryOnDisk ) );
-        copyIndexPart( _header._blockHashOffset, _listBlockDigest.data(), _listBlockDigest.size() * sizeof( PackDigest ) );
+        copyIndexPart( _header._indexOffset, diskEntries.data(), diskEntries.size() * sizeof( PackFileEntryOnDisk ) );
+        copyIndexPart( _header._blockTableOffset, _blockList.data(), _blockList.size() * sizeof( PackBlockEntryOnDisk ) );
+        copyIndexPart( _header._blockHashOffset, _blockDigests.data(), _blockDigests.size() * sizeof( PackDigest ) );
         copyIndexPart( _header._stringPoolOffset, _stringPoolBytes.data(), _stringPoolBytes.size() );
 
         const string_view pool{ _stringPoolBytes.data(), _stringPoolBytes.size() };
@@ -735,16 +735,16 @@ namespace sw
 
         // FAT 은 경로 해시 오름차순이어야 한다 — 리더는 정렬을 믿고 이진 탐색한다. 같은 해시 둘도 거절한다(어느 쪽이 이길지 조용히 정하지 않는다).
         // 항목 검사보다 먼저 FAT 전체를 본다 — 순서가 바뀐 FAT 은 블록 줄도 어긋나므로, 뒤에서 보면 원인 대신 블록 불일치로 보고된다.
-        for ( size_t entryIndex = 1; entryIndex < listDiskEntry.size(); ++entryIndex )
+        for ( size_t entryIndex = 1; entryIndex < diskEntries.size(); ++entryIndex )
         {
-            if ( listDiskEntry[entryIndex]._pathHash <= listDiskEntry[entryIndex - 1]._pathHash )
+            if ( diskEntries[entryIndex]._pathHash <= diskEntries[entryIndex - 1]._pathHash )
             {
                 SW_LOG_ERROR_ID( "PackReader.UnsortedIndex", "Pack index is not in ascending path hash order (entry %#) - cook it again: %#", static_cast<uint64>( entryIndex ), _packFilePath.str() );
                 return false;
             }
         }
         uint32 expectedFirstBlock = 0;
-        for ( const PackFileEntryOnDisk& diskEntry : listDiskEntry )
+        for ( const PackFileEntryOnDisk& diskEntry : diskEntries )
         {
             // 항목도 페이로드 구역 안을 가리켜야 하고 블록 줄이 맞아야 한다. `readFile` 은 항목 · 블록이 적어 둔 크기를 그대로 `resize` 에 넣는다 —
             // 손상된 32바이트 항목 하나가 4GB 할당 요청이 된다. 여기서 한 번 걸러 두면 `readFile` 은 그 값을 믿어도 된다.
@@ -774,7 +774,7 @@ namespace sw
             return false;
         }
 
-        _listEntry = std::move( listDiskEntry );
+        _entryList = std::move( diskEntries );
         populateFolderIndex();
         return true;
     }
@@ -871,11 +871,11 @@ namespace sw
 
         // 블록 줄은 앞 항목의 줄에 바로 이어지고, 누적 끝은 0 이 아닌 크기로 오르며 마지막이 항목의 저장 크기다(블록 i 의 자리를 그대로 믿는다).
         const uint64 blockCount = ( static_cast<uint64>( diskEntry._uncompressedSize ) + _header._blockSize - 1 ) / _header._blockSize;
-        bool         bBlocksFit = diskEntry._firstBlock == expectedFirstBlock && expectedFirstBlock <= _listBlock.size() && blockCount <= _listBlock.size() - expectedFirstBlock;
+        bool         bBlocksFit = diskEntry._firstBlock == expectedFirstBlock && expectedFirstBlock <= _blockList.size() && blockCount <= _blockList.size() - expectedFirstBlock;
         uint32       storedEnd  = 0;
         for ( uint64 index = 0; bBlocksFit && index < blockCount; ++index )
         {
-            const uint32 blockEnd = _listBlock[static_cast<size_t>( expectedFirstBlock + index )]._compressedEnd;
+            const uint32 blockEnd = _blockList[static_cast<size_t>( expectedFirstBlock + index )]._compressedEnd;
             bBlocksFit            = blockEnd > storedEnd;
             storedEnd             = blockEnd;
         }

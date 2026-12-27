@@ -54,13 +54,13 @@ namespace sw
                 if ( kitConfig._catalog.empty() )
                     SW_LOG_WARNING_ID( "LeaderboardOnlineServerKit.LeaderboardKitNeitherCatalog", "Leaderboard kit: no _catalog - no boards are registered" );
                 // 옛 점수 · 시즌 결과의 백필은 카탈로그 보드의 사본으로 줄 시각을 잰다
-                const vector<LeaderboardDef> listCatalogBoard = _pCatalog != nullptr ? _pCatalog->getBoards() : vector<LeaderboardDef>{};
-                ServiceTTLRule               scoreRule        = LeaderboardLogic::makeScoreTTLRule( kitConfig._pastScoreTTL.getExpireAfter() );
-                scoreRule._pBackfillSource                    = LeaderboardLogic::makeScoreBackfillSource( listCatalogBoard );
-                scoreRule._backfillVersion                    = 0;
-                ServiceTTLRule resultRule                     = LeaderboardLogic::makeSeasonResultTTLRule( kitConfig._seasonResultTTL.getExpireAfter() );
-                resultRule._pBackfillSource                   = LeaderboardLogic::makeSeasonResultBackfillSource( listCatalogBoard );
-                resultRule._backfillVersion                   = 0;
+                const vector<LeaderboardDef> catalogBoards = _pCatalog != nullptr ? _pCatalog->getBoards() : vector<LeaderboardDef>{};
+                ServiceTTLRule               scoreRule     = LeaderboardLogic::makeScoreTTLRule( kitConfig._pastScoreTTL.getExpireAfter() );
+                scoreRule._pBackfillSource                 = LeaderboardLogic::makeScoreBackfillSource( catalogBoards );
+                scoreRule._backfillVersion                 = 0;
+                ServiceTTLRule resultRule                  = LeaderboardLogic::makeSeasonResultTTLRule( kitConfig._seasonResultTTL.getExpireAfter() );
+                resultRule._pBackfillSource                = LeaderboardLogic::makeSeasonResultBackfillSource( catalogBoards );
+                resultRule._backfillVersion                = 0;
                 _service.setReadPolicy( kitConfig._maxAroundRadius, kitConfig._nameCacheTTL );
                 _service.setPastScoreRetention( kitConfig._pastScoreTTL.getExpireAfter() ); // 탈퇴 정리가 지울 지난 기간 — TTL 규칙과 같은 값
                 // 매칭 키트가 실력 모드의 통계를 읽는다. 접속한 계정의 통계만 메모리에 있다.
@@ -120,16 +120,16 @@ namespace sw
             /** @brief 보드 · 업적 정의를 서비스에 올립니다. 규칙을 어긴 정의가 있으면 대상이 그 id 인 오류입니다. */
             [[nodiscard]] expected<void> registerDefinitions()
             {
-                const vector<LeaderboardDef>        listNoBoard;
-                const vector<OnlineAchievementDef>  listNoAchievement;
-                const vector<LeaderboardDef>&       listBoard       = _pCatalog != nullptr ? _pCatalog->getBoards() : listNoBoard;
-                const vector<OnlineAchievementDef>& listAchievement = _pCatalog != nullptr ? _pCatalog->getAchievements() : listNoAchievement;
-                for ( const LeaderboardDef& board : listBoard )
+                const vector<LeaderboardDef>        noBoards;
+                const vector<OnlineAchievementDef>  noAchievements;
+                const vector<LeaderboardDef>&       boards       = _pCatalog != nullptr ? _pCatalog->getBoards() : noBoards;
+                const vector<OnlineAchievementDef>& achievements = _pCatalog != nullptr ? _pCatalog->getAchievements() : noAchievements;
+                for ( const LeaderboardDef& board : boards )
                 {
                     if ( _service.registerBoard( board ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the error above)", board._boardID } );
                 }
-                for ( const OnlineAchievementDef& achievement : listAchievement )
+                for ( const OnlineAchievementDef& achievement : achievements )
                 {
                     if ( _service.registerAchievement( achievement ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the achievement breaks an achievement rule (see the error above)", achievement._achievementID } );

@@ -48,12 +48,12 @@ namespace sw
             if ( findChannelIndex( channel._name ).has_value() )
                 reader.addError( "Character.SurfaceChannelRepeated", child, "repeats channel '%#'", channel._name.c_str() );
             else
-                _listChannel.push_back( channel );
+                _channelList.push_back( channel );
         }
         // 마스크 채널은 RGBA 텍스처의 칸을 나눠 쓴다 — 칸이 겹치거나 해상도가 다르면 담을 수 없다.
         uint32 usedSlots  = 0;
         uint16 resolution = 0;
-        for ( const SurfaceChannelDef& channel : _listChannel )
+        for ( const SurfaceChannelDef& channel : _channelList )
         {
             if ( channel._maskResolution == 0 )
                 continue;
@@ -69,16 +69,16 @@ namespace sw
 
     void SurfaceChannelTable::addChannel( const SurfaceChannelDef& channel )
     {
-        VectorUtil::upsertBy<&SurfaceChannelDef::_name>( _listChannel, channel );
+        VectorUtil::upsertBy<&SurfaceChannelDef::_name>( _channelList, channel );
     }
 
     optional<uint32> SurfaceChannelTable::findChannelIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&SurfaceChannelDef::_name, uint32>( _listChannel, name );
+        return VectorUtil::findIndexBy<&SurfaceChannelDef::_name, uint32>( _channelList, name );
     }
 
     SurfaceMask::SurfaceMask()
-        : _listTexel{}
+        : _texels{}
         , _paintedMin{}
         , _paintedMax{}
         , _revision{ 0 }
@@ -94,7 +94,7 @@ namespace sw
         _peakValue  = 0.0f;
         _paintedMin = int2{};
         _paintedMax = int2{};
-        _listTexel  = vector<float32>{}; // 셀은 처음 칠할 때 잡는다
+        _texels     = vector<float32>{}; // 셀은 처음 칠할 때 잡는다
     }
 
     uint32 SurfaceMask::paintCircle( const float2& uvCenter, float32 uvRadius, float32 value )
@@ -125,9 +125,9 @@ namespace sw
                 const float32 weighted = value * weight;
                 if ( weighted <= 0.0f )
                     continue;
-                if ( _listTexel.empty() )
-                    _listTexel.assign( static_cast<size_t>( _resolution ) * _resolution, 0.0f );
-                float32& texel = _listTexel[grid.toOffset( texelX, texelY )];
+                if ( _texels.empty() )
+                    _texels.assign( static_cast<size_t>( _resolution ) * _resolution, 0.0f );
+                float32& texel = _texels[grid.toOffset( texelX, texelY )];
                 if ( weighted <= texel )
                     continue;
                 texel      = weighted;
@@ -149,24 +149,24 @@ namespace sw
 
     float32 SurfaceMask::sample( const float2& uv ) const
     {
-        if ( _listTexel.empty() )
+        if ( _texels.empty() )
             return 0.0f;
         const int32 maxTexel = static_cast<int32>( _resolution ) - 1;
         const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * static_cast<float32>( _resolution ), 0, maxTexel );
         const int32 texelY   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._y ) * static_cast<float32>( _resolution ), 0, maxTexel );
-        return _listTexel[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
+        return _texels[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
     }
 
     float32 SurfaceMask::computeCoverage( float32 threshold ) const
     {
-        if ( _listTexel.empty() )
+        if ( _texels.empty() )
             return 0.0f;
         size_t count = 0;
-        for ( const float32 texel : _listTexel )
+        for ( const float32 texel : _texels )
         {
             count += texel >= threshold ? 1u : 0u;
         }
-        return static_cast<float32>( count ) / static_cast<float32>( _listTexel.size() );
+        return static_cast<float32>( count ) / static_cast<float32>( _texels.size() );
     }
 
     void SurfaceMask::decay( float32 amount )
@@ -178,7 +178,7 @@ namespace sw
         // 칠한 사각형 밖은 늘 0 이다
         for ( int32 texelY = _paintedMin._y; texelY < _paintedMax._y; ++texelY )
         {
-            float32* const pRow = _listTexel.data() + static_cast<size_t>( texelY ) * _resolution;
+            float32* const pRow = _texels.data() + static_cast<size_t>( texelY ) * _resolution;
             for ( int32 texelX = _paintedMin._x; texelX < _paintedMax._x; ++texelX )
             {
                 pRow[texelX] = MathUtil::max( 0.0f, pRow[texelX] - amount );
@@ -191,24 +191,24 @@ namespace sw
     void CharacterSurfaceState::initialize( const SurfaceChannelTable& channels, uint32 regionCount, uint32 partCount )
     {
         ++_revision;
-        _listChannel = channels.getChannels();
+        _channelList = channels.getChannels();
         _regionCount = regionCount;
         _partCount   = partCount;
-        _listRegionValue.assign( static_cast<size_t>( regionCount ) * _listChannel.size(), 0.0f );
-        _listMask.clear();
-        _listMask.resize( static_cast<size_t>( partCount ) * _listChannel.size() );
+        _regionValues.assign( static_cast<size_t>( regionCount ) * _channelList.size(), 0.0f );
+        _masks.clear();
+        _masks.resize( static_cast<size_t>( partCount ) * _channelList.size() );
         for ( uint32 part = 0; part < partCount; ++part )
         {
-            for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
+            for ( size_t channelIndex = 0; channelIndex < _channelList.size(); ++channelIndex )
             {
-                _listMask[part * _listChannel.size() + channelIndex].initialize( _listChannel[channelIndex]._maskResolution );
+                _masks[part * _channelList.size() + channelIndex].initialize( _channelList[channelIndex]._maskResolution );
             }
         }
     }
 
     optional<size_t> CharacterSurfaceState::findChannelIndex( const hashed_string& channel ) const
     {
-        return VectorUtil::findIndexBy<&SurfaceChannelDef::_name>( _listChannel, channel );
+        return VectorUtil::findIndexBy<&SurfaceChannelDef::_name>( _channelList, channel );
     }
 
     bool CharacterSurfaceState::setRegionValue( uint32 region, const hashed_string& channel, float32 value )
@@ -216,8 +216,8 @@ namespace sw
         const optional<size_t> channelIndex = findChannelIndex( channel );
         if ( channelIndex.has_value() == false || region >= _regionCount )
             return false;
-        float32&      slot    = _listRegionValue[region * _listChannel.size() + *channelIndex];
-        const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[*channelIndex]._maxValue );
+        float32&      slot    = _regionValues[region * _channelList.size() + *channelIndex];
+        const float32 clamped = MathUtil::clamp( value, 0.0f, _channelList[*channelIndex]._maxValue );
         if ( slot != clamped )
             ++_revision;
         slot = clamped;
@@ -247,8 +247,8 @@ namespace sw
 
     void CharacterSurfaceState::addToSlot( uint32 region, size_t channelIndex, float32 amount )
     {
-        float32&      slot    = _listRegionValue[region * _listChannel.size() + channelIndex];
-        const float32 clamped = MathUtil::clamp( slot + amount, 0.0f, _listChannel[channelIndex]._maxValue );
+        float32&      slot    = _regionValues[region * _channelList.size() + channelIndex];
+        const float32 clamped = MathUtil::clamp( slot + amount, 0.0f, _channelList[channelIndex]._maxValue );
         if ( slot != clamped )
             ++_revision;
         slot = clamped;
@@ -259,17 +259,17 @@ namespace sw
         const optional<size_t> channelIndex = findChannelIndex( channel );
         if ( channelIndex.has_value() == false || region >= _regionCount )
             return 0.0f;
-        return _listRegionValue[region * _listChannel.size() + *channelIndex];
+        return _regionValues[region * _channelList.size() + *channelIndex];
     }
 
-    void CharacterSurfaceState::getRegionParameters( uint32 region, vector<float32>& outListValue ) const
+    void CharacterSurfaceState::getRegionParameters( uint32 region, vector<float32>& outValues ) const
     {
-        outListValue.clear();
+        outValues.clear();
         if ( region >= _regionCount )
             return;
-        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
+        for ( size_t channelIndex = 0; channelIndex < _channelList.size(); ++channelIndex )
         {
-            outListValue.push_back( _listRegionValue[region * _listChannel.size() + channelIndex] );
+            outValues.push_back( _regionValues[region * _channelList.size() + channelIndex] );
         }
     }
 
@@ -278,8 +278,8 @@ namespace sw
         const optional<size_t> channelIndex = findChannelIndex( channel );
         if ( part >= _partCount || channelIndex.has_value() == false )
             return false;
-        const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[*channelIndex]._maxValue );
-        if ( _listMask[part * _listChannel.size() + *channelIndex].paintCircle( uvCenter, uvRadius, clamped ) > 0 )
+        const float32 clamped = MathUtil::clamp( value, 0.0f, _channelList[*channelIndex]._maxValue );
+        if ( _masks[part * _channelList.size() + *channelIndex].paintCircle( uvCenter, uvRadius, clamped ) > 0 )
             ++_revision;
         if ( region != CharacterGeometryConstant::kNoGroup )
             (void)addRegionValue( region, channel, clamped );
@@ -289,10 +289,10 @@ namespace sw
     const SurfaceMask* CharacterSurfaceState::findMask( uint32 part, const hashed_string& channel ) const
     {
         const optional<size_t> channelIndex = findChannelIndex( channel );
-        const bool             bNoMask      = channelIndex.has_value() == false || _listChannel[*channelIndex]._maskResolution == 0;
+        const bool             bNoMask      = channelIndex.has_value() == false || _channelList[*channelIndex]._maskResolution == 0;
         if ( part >= _partCount || bNoMask )
             return nullptr;
-        return &_listMask[part * _listChannel.size() + *channelIndex];
+        return &_masks[part * _channelList.size() + *channelIndex];
     }
 
     void CharacterSurfaceState::update( float32 deltaSeconds )
@@ -303,22 +303,22 @@ namespace sw
 
     void CharacterSurfaceState::decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond )
     {
-        const size_t channelCount = _listChannel.size();
+        const size_t channelCount = _channelList.size();
         for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            const float32 amount = _listChannel[channelIndex].*pRatePerSecond * seconds;
+            const float32 amount = _channelList[channelIndex].*pRatePerSecond * seconds;
             if ( amount <= 0.0f )
                 continue;
             for ( uint32 region = 0; region < _regionCount; ++region )
             {
-                float32& value = _listRegionValue[region * channelCount + channelIndex];
+                float32& value = _regionValues[region * channelCount + channelIndex];
                 if ( value > 0.0f )
                     ++_revision;
                 value = MathUtil::max( 0.0f, value - amount );
             }
             for ( uint32 part = 0; part < _partCount; ++part )
             {
-                SurfaceMask& mask           = _listMask[part * channelCount + channelIndex];
+                SurfaceMask& mask           = _masks[part * channelCount + channelIndex];
                 const uint32 revisionBefore = mask.getRevision();
                 mask.decay( amount );
                 if ( mask.getRevision() != revisionBefore )
@@ -329,13 +329,13 @@ namespace sw
 
     void CharacterSurfaceState::clear()
     {
-        for ( float32& value : _listRegionValue )
+        for ( float32& value : _regionValues )
         {
             if ( value != 0.0f )
                 ++_revision;
             value = 0.0f;
         }
-        for ( SurfaceMask& mask : _listMask )
+        for ( SurfaceMask& mask : _masks )
         {
             const uint32 revisionBefore = mask.getRevision();
             mask.decay( MathUtil::kMaxFloat ); // 모든 셀을 0 으로(감쇠는 0 아래로 내려가지 않는다)
@@ -359,12 +359,12 @@ namespace sw
         float32 maxValue = 0.0f;
         for ( uint32 region = 0; region < _regionCount; ++region )
         {
-            maxValue = MathUtil::max( maxValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
+            maxValue = MathUtil::max( maxValue, _regionValues[region * _channelList.size() + *channelIndex] );
         }
         // 영역 없이 칠한 자리(체액 줄기 · 탄착)는 마스크에만 있다.
         for ( uint32 part = 0; part < _partCount; ++part )
         {
-            maxValue = MathUtil::max( maxValue, _listMask[part * _listChannel.size() + *channelIndex].getPeakValue() );
+            maxValue = MathUtil::max( maxValue, _masks[part * _channelList.size() + *channelIndex].getPeakValue() );
         }
         return maxValue;
     }
@@ -377,27 +377,27 @@ namespace sw
         float32 floorValue = MathUtil::kMaxFloat;
         for ( uint32 region = 0; region < _regionCount; ++region )
         {
-            floorValue = MathUtil::min( floorValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
+            floorValue = MathUtil::min( floorValue, _regionValues[region * _channelList.size() + *channelIndex] );
         }
         return floorValue;
     }
 
-    uint32 SurfaceMask::markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outListTorn ) const
+    uint32 SurfaceMask::markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outTornList ) const
     {
-        outListTorn.assign( geometry.getTriangleCount(), SW_FALSE );
-        if ( geometry._listUV.size() != geometry._listPosition.size() || getResolution() == 0 )
+        outTornList.assign( geometry.getTriangleCount(), SW_FALSE );
+        if ( geometry._uvList.size() != geometry._positionList.size() || getResolution() == 0 )
             return 0;
         uint32 tornCount = 0;
         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
         {
-            const float2& uvA = geometry._listUV[geometry.getCornerVertexIndex( triangle, 0 )];
-            const float2& uvB = geometry._listUV[geometry.getCornerVertexIndex( triangle, 1 )];
-            const float2& uvC = geometry._listUV[geometry.getCornerVertexIndex( triangle, 2 )];
+            const float2& uvA = geometry._uvList[geometry.getCornerVertexIndex( triangle, 0 )];
+            const float2& uvB = geometry._uvList[geometry.getCornerVertexIndex( triangle, 1 )];
+            const float2& uvC = geometry._uvList[geometry.getCornerVertexIndex( triangle, 2 )];
             const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / 3.0f, ( uvA._y + uvB._y + uvC._y ) / 3.0f );
             const bool    bTorn = sample( uvA ) >= threshold && sample( uvB ) >= threshold && sample( uvC ) >= threshold && sample( centroid ) >= threshold;
             if ( bTorn == false )
                 continue;
-            outListTorn[triangle] = SW_TRUE;
+            outTornList[triangle] = SW_TRUE;
             ++tornCount;
         }
         return tornCount;

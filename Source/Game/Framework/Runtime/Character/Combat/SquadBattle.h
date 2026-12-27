@@ -84,9 +84,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<SquadMemberDef> _listMember{};
+        vector<SquadMemberDef> _members{};
         PROPERTY()
-        vector<SquadPartDef> _listPart{};
+        vector<SquadPartDef> _parts{};
         PROPERTY( Min = 0 )
         int32 _bossAttack{ 10 }; ///< 한 번의 공격 = 이 값 × (1 + 산 부위의 `_attackShare` 합)
         PROPERTY( Min = 0.01, Units = s )
@@ -189,18 +189,18 @@ namespace sw
         /** @brief @p part 에 피해를 넣고, 깨지면 추가 공격을 잇습니다. */
         void                          damagePart( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp );
         void                          attackSquad( const SquadBattleDef& setup );
-        int32                         getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
-        bool                          isMemberAlive( int32 member ) const { return _listMember[static_cast<size_t>( member )]._cover._memberHP > 0; }
+        int32                         getMemberCount() const { return static_cast<int32>( _members.size() ); }
+        bool                          isMemberAlive( int32 member ) const { return _members[static_cast<size_t>( member )]._cover._memberHP > 0; }
         [[nodiscard]] optional<int32> findAliveMember( int32 first ) const;
         int32                         computeSyncedLevel( const SquadBattleDef& setup, int32 member ) const;
 
     private:
         PROPERTY( RuntimeState )
-        vector<SquadMemberState> _listMember{};
+        vector<SquadMemberState> _members{};
         PROPERTY( RuntimeState )
-        vector<int32> _listPartHP{};
+        vector<int32> _partHPs{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPartAura{}; ///< 부위에 붙어 있는 속성
+        vector<hashed_string> _partAuras{}; ///< 부위에 붙어 있는 속성
         PROPERTY( RuntimeState, Min = 0 )
         int32 _reactionCount{ 0 };
         PROPERTY( RuntimeState )

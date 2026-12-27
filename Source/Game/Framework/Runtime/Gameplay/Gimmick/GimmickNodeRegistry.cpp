@@ -50,23 +50,23 @@ namespace sw
                 return paramInfo;
             }
 
-            static GimmickNodeKind makeKind( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
-                                             std::initializer_list<const utf8*> listOutput, std::initializer_list<GimmickParamInfo> listParam, uint16 floatCount,
+            static GimmickNodeKind makeKind( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> inputs,
+                                             std::initializer_list<const utf8*> outputs, std::initializer_list<GimmickParamInfo> params, uint16 floatCount,
                                              uint16 intCount, GimmickNodeKind::InitializeFunction pInitialize, GimmickNodeKind::StepFunction pStep,
                                              GimmickNodeKind::StepFunction pCommit = nullptr, GimmickNodeKind::StateRangeFunction pIsStateInRange = nullptr )
             {
                 GimmickNodeKind kind;
                 kind._name     = hashed_string( pName );
                 kind._category = category;
-                for ( const utf8* pPort : listInput )
+                for ( const utf8* pPort : inputs )
                 {
-                    kind._listInput.push_back( hashed_string( pPort ) );
+                    kind._inputs.push_back( hashed_string( pPort ) );
                 }
-                for ( const utf8* pPort : listOutput )
+                for ( const utf8* pPort : outputs )
                 {
-                    kind._listOutput.push_back( hashed_string( pPort ) );
+                    kind._outputs.push_back( hashed_string( pPort ) );
                 }
-                kind._listParam.assign( listParam.begin(), listParam.end() );
+                kind._paramList.assign( params.begin(), params.end() );
                 kind._floatStateCount = floatCount;
                 kind._intStateCount   = intCount;
                 kind._pInitialize     = pInitialize;
@@ -447,13 +447,13 @@ namespace sw
 
             [[nodiscard]] static bool initializeElevator( GimmickNodeContext& context )
             {
-                vector<float32> listFloor;
-                if ( XMLReadUtil::parseFloatList( context.getText( 0 ), kMaxElevatorFloor, listFloor ) == false )
+                vector<float32> floors;
+                if ( XMLReadUtil::parseFloatList( context.getText( 0 ), kMaxElevatorFloor, floors ) == false )
                     return failParam( context, "floors needs 1..kMaxElevatorFloor numeric heights (\"0 4 8\")" );
-                const uint32 floorCount = static_cast<uint32>( listFloor.size() );
+                const uint32 floorCount = static_cast<uint32>( floors.size() );
                 for ( uint32 floor = 0; floor < floorCount; ++floor )
                 {
-                    context._pFloatState[1 + floor] = listFloor[floor];
+                    context._pFloatState[1 + floor] = floors[floor];
                 }
                 context._pIntState[1]   = static_cast<int32>( floorCount );
                 context._pIntState[0]   = MathUtil::clamp( static_cast<int32>( context.getNumber( 2 ) ), 0, static_cast<int32>( floorCount ) - 1 );
@@ -740,17 +740,17 @@ namespace sw
 
     optional<uint32> GimmickNodeKind::findInput( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _listInput, name );
+        return VectorUtil::findIndex<uint32>( _inputs, name );
     }
 
     optional<uint32> GimmickNodeKind::findOutput( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _listOutput, name );
+        return VectorUtil::findIndex<uint32>( _outputs, name );
     }
 
     optional<uint32> GimmickNodeKind::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _listParam, name );
+        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _paramList, name );
     }
 
     SubsystemInitResult GimmickNodeRegistrySubsystem::initializeSubsystem()
@@ -780,12 +780,12 @@ namespace sw
 
     bool GimmickNodeRegistry::registerKind( const GimmickNodeKind& kind )
     {
-        const bool bTooManyPorts = kind._listInput.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
-                                   kind._listOutput.size() > GimmickNodeRegistryInternal::kMaxPortCount;
+        const bool bTooManyPorts = kind._inputs.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
+                                   kind._outputs.size() > GimmickNodeRegistryInternal::kMaxPortCount;
         // 상태 슬롯 상한은 회로 상태의 스키마 결합형 상한이다. 여기서 막아 두면 만들어진 회로의 상태는 늘 쓸 수 있다.
         const bool bTooManySlots = kind._floatStateCount > GimmickNodeState::kMaxSlotCount || kind._intStateCount > GimmickNodeState::kMaxSlotCount;
         // 대상 종류 없는 에셋 매개변수는 아무 경로나 받고, 다른 형식에 단 종류는 아무도 보지 않는다.
-        const bool bBadAssetParam = VectorUtil::findIndexIf( kind._listParam, []( const GimmickParamInfo& paramInfo )
+        const bool bBadAssetParam = VectorUtil::findIndexIf( kind._paramList, []( const GimmickParamInfo& paramInfo )
         { return ( paramInfo._type == GimmickParamKind::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
                                         .has_value();
         const bool bInvalidKind   = bTooManyPorts || bTooManySlots || bBadAssetParam || kind._pStep == nullptr;
@@ -807,13 +807,13 @@ namespace sw
 
     void GimmickNodeRegistry::registerBuiltinKinds( GimmickNodeRegistry& inoutRegistry )
     {
-        using Internal                          = GimmickNodeRegistryInternal;
-        constexpr GimmickNodeCategory kS        = GimmickNodeCategory::Trigger;
-        constexpr GimmickNodeCategory kO        = GimmickNodeCategory::Operator;
-        constexpr GimmickNodeCategory kA        = GimmickNodeCategory::Actuator;
-        constexpr GimmickParamKind    kV        = GimmickParamKind::Vector;
-        constexpr GimmickParamKind    kT        = GimmickParamKind::Text;
-        const GimmickNodeKind         arrKind[] = {
+        using Internal                        = GimmickNodeRegistryInternal;
+        constexpr GimmickNodeCategory kS      = GimmickNodeCategory::Trigger;
+        constexpr GimmickNodeCategory kO      = GimmickNodeCategory::Operator;
+        constexpr GimmickNodeCategory kA      = GimmickNodeCategory::Actuator;
+        constexpr GimmickParamKind    kV      = GimmickParamKind::Vector;
+        constexpr GimmickParamKind    kT      = GimmickParamKind::Text;
+        const GimmickNodeKind         kinds[] = {
             // 트리거
             Internal::makeKind( "Volume", kS, {}, { "Occupied", "Empty", "OnEnter", "OnExit" }, { Internal::makeParam( "minCount", "1" ) }, 0, 1, nullptr,
                                 &Internal::stepVolume ),
@@ -881,7 +881,7 @@ namespace sw
                                 &Internal::stepSwitch ),
             Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
-        for ( const GimmickNodeKind& kind : arrKind )
+        for ( const GimmickNodeKind& kind : kinds )
         {
             [[maybe_unused]] const bool bAdded = inoutRegistry.registerKind( kind );
             SW_ASSERT( bAdded );

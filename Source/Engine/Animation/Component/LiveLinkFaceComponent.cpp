@@ -16,7 +16,7 @@ namespace sw
         , _layout{}
         , _source{}
         , _frame{}
-        , _listReceive{}
+        , _receives{}
         , _transport{}
         , _sender{}
         , _bLoopbackOnly{ SW_TRUE } // 배포 빌드가 모든 네트워크 카드에서 받지 않게 한다(언리얼 Live Link 도 원격 소스는 사용자가 켠다)
@@ -75,12 +75,12 @@ namespace sw
         NetAddress from{};
         bool       bApplied = false;
         // 늦게 읽어 쌓였으면 마지막 패킷이 지금 얼굴이다. 상한까지 풀고 마지막 성공 하나만 옮긴다.
-        for ( uint32 packetIndex = 0; packetIndex < kMaxPacketsPerTick && _transport->receive( from, _listReceive ); ++packetIndex )
+        for ( uint32 packetIndex = 0; packetIndex < kMaxPacketsPerTick && _transport->receive( from, _receives ); ++packetIndex )
         {
             // 첫 유효 패킷을 보낸 기계만 받는다(같은 망의 다른 기계가 얼굴을 덮지 못하게). 앱을 다시 켜면 원본 포트가 바뀌므로 포트는 보지 않는다.
             if ( _sender.isValid() && _sender.hasSameHost( from ) == false )
                 continue;
-            expected<LiveLinkFaceFrame> parsed = LiveLinkFaceFrame::parse( _listReceive.data(), _listReceive.size(), _layout );
+            expected<LiveLinkFaceFrame> parsed = LiveLinkFaceFrame::parse( _receives.data(), _receives.size(), _layout );
             if ( parsed.has_value() )
             {
                 _sender  = from;

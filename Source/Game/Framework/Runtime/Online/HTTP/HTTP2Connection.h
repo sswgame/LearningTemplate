@@ -44,7 +44,7 @@ namespace sw
      */
     struct HTTP2EncodedRequest
     {
-        SecretBuffer _listHeaderBlock{};
+        SecretBuffer _headerBlockBytes{};
         SecretBuffer _bodyBytes{};
     };
 
@@ -108,19 +108,19 @@ namespace sw
         void cancel( uint64 requestID, const utf8* pFailure, SecretBuffer& outBytes );
         /** @brief 남은 요청을 모두 실패로 끝내고 연결을 쓸 수 없게 합니다(전송이 닫혔다). */
         void failAll( const utf8* pFailure );
-        /** @brief 끝난 응답을 @p outListResponse 뒤에 붙입니다. 붙인 수입니다. */
-        int32 takeResponses( vector<HTTPClientResponse>& outListResponse );
+        /** @brief 끝난 응답을 @p outResponses 뒤에 붙입니다. 붙인 수입니다. */
+        int32 takeResponses( vector<HTTPClientResponse>& outResponses );
 
         /** @brief 새 요청을 받을 수 있는가 — 시작했고 GOAWAY · 연결 오류가 없고 스트림 id 가 남았다. */
         bool isUsable() const;
         bool hasGoneAway() const { return _bGoAway == SW_TRUE; }
         /** @brief 열린 스트림과 줄 선 요청의 합입니다. */
-        int32 getActiveCount() const { return static_cast<int32>( _mapStream.size() + _listQueued.size() ); }
+        int32 getActiveCount() const { return static_cast<int32>( _streamMap.size() + _queuedList.size() ); }
 
     private:
         struct Stream
         {
-            vector<HTTPHeader> _listHeader{};
+            vector<HTTPHeader> _headers{};
             SecretBuffer       _responseBytes{}; ///< 받은 본문(토큰 응답). 응답으로 옮긴다
             SecretBuffer       _sendBytes{};     ///< 아직 보내지 않은 요청 본문(앞 `_sendOffset` 바이트는 보냈다). 앞을 덜지 않고 오프셋으로 넘긴다(프레임마다 남은 몫을 밀지 않는다)
             size_t             _sendOffset{ 0 };
@@ -161,11 +161,11 @@ namespace sw
     private:
         HPACKDecoder                    _decoder;
         HTTP2ConnectionDesc             _settings;
-        unordered_map<uint32, Stream>   _mapStream;
-        deque<Queued>                   _listQueued; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
+        unordered_map<uint32, Stream>   _streamMap;
+        deque<Queued>                   _queuedList; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
         EventBuffer<HTTPClientResponse> _responseBuffer;
-        SecretBuffer                    _inBytes;         ///< 아직 프레임으로 끊지 못한 받은 평문
-        SecretBuffer                    _listHeaderBlock; ///< 이어 받는 헤더 블록(Set-Cookie 같은 자격 머리가 실릴 수 있다). 풀고 나면 지운다
+        SecretBuffer                    _inBytes;          ///< 아직 프레임으로 끊지 못한 받은 평문
+        SecretBuffer                    _headerBlockBytes; ///< 이어 받는 헤더 블록(Set-Cookie 같은 자격 머리가 실릴 수 있다). 풀고 나면 지운다
         uint32                          _headerStreamID;
         int64                           _connectionSendWindow;
         int64                           _peerInitialWindow;

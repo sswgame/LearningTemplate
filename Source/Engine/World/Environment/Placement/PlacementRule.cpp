@@ -48,9 +48,9 @@ namespace sw
                 int32          _cellCountU{ 1 };
                 int32          _cellCountV{ 1 };
                 int32          _reach{ 2 };
-                vector<int32>  _listHead; ///< 셀마다 마지막에 놓인 점(-1 이면 비었다)
-                vector<int32>  _listNext; ///< 점마다 같은 셀의 앞 점
-                vector<float2> _listPoint;
+                vector<int32>  _heads;    ///< 셀마다 마지막에 놓인 점(-1 이면 비었다)
+                vector<int32>  _nextList; ///< 점마다 같은 셀의 앞 점
+                vector<float2> _pointList;
 
                 /** @param pointCount 놓을 수 있는 점 수의 상한입니다. 점이 적으면 셀을 키워 빈 셀을 잡지 않는다. */
                 void initialize( const AABB2D& region, float32 minDistance, uint32 pointCount )
@@ -65,7 +65,7 @@ namespace sw
                     _cellCountU             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
                     _cellCountV             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
                     _reach                  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
-                    _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), -1 );
+                    _heads.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), -1 );
                 }
 
                 [[nodiscard]] int32 cellU( float32 x ) const { return MathUtil::floorToIntClamped<int32>( ( x - _origin._x ) / _cellSize, 0, _cellCountU - 1 ); }
@@ -80,9 +80,9 @@ namespace sw
                     const int32   maxV    = MathUtil::min( centerV + _reach, _cellCountV - 1 );
                     const int32   minU    = MathUtil::max( centerU - _reach, 0 );
                     const int32   maxU    = MathUtil::min( centerU + _reach, _cellCountU - 1 );
-                    const int32*  pHead   = _listHead.data();
-                    const int32*  pNext   = _listNext.data();
-                    const float2* pPoint  = _listPoint.data();
+                    const int32*  pHead   = _heads.data();
+                    const int32*  pNext   = _nextList.data();
+                    const float2* pPoint  = _pointList.data();
                     for ( int32 v = minV; v <= maxV; ++v )
                     {
                         for ( int32 u = minU; u <= maxU; ++u )
@@ -102,9 +102,9 @@ namespace sw
                 void add( const float2& position )
                 {
                     const size_t cell = static_cast<size_t>( cellV( position._y ) ) * static_cast<size_t>( _cellCountU ) + static_cast<size_t>( cellU( position._x ) );
-                    _listNext.push_back( _listHead[cell] );
-                    _listHead[cell] = static_cast<int32>( _listPoint.size() );
-                    _listPoint.push_back( position );
+                    _nextList.push_back( _heads[cell] );
+                    _heads[cell] = static_cast<int32>( _pointList.size() );
+                    _pointList.push_back( position );
                 }
             };
 
@@ -131,7 +131,7 @@ namespace sw
             }
 
             /** @brief 후보 하나를 최소 거리 앞까지 판정합니다. 통과하지 못하면 `_bPassed` 만 끈다. */
-            static void evaluateCandidate( const PlacementRule& rule, const IPlacementSurface* pSurface, const vector<PlacedVolumeShape>& listExclusion,
+            static void evaluateCandidate( const PlacementRule& rule, const IPlacementSurface* pSurface, const vector<PlacedVolumeShape>& exclusions,
                                            const float2& position, uint32 candidateIndex, PlacementCandidate& outCandidate )
             {
                 outCandidate = PlacementCandidate{};
@@ -146,7 +146,7 @@ namespace sw
                     return;
                 }
                 // 제외 모양은 3D 라 표면 높이를 안 뒤에 본다(언덕 위 볼륨이 아래 골짜기까지 비우지 않는다).
-                if ( PlacementScatter::isExcluded( listExclusion, float3{ position._x, sample._height, position._y } ) )
+                if ( PlacementScatter::isExcluded( exclusions, float3{ position._x, sample._height, position._y } ) )
                     return;
 
                 const float32 slope = PlacementScatter::computeSlope( sample._normal );
@@ -205,68 +205,68 @@ namespace sw
         return MathUtil::acos( MathUtil::clamp( normal._y / length, -1.0f, 1.0f ) );
     }
 
-    bool PlacementScatter::isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position )
+    bool PlacementScatter::isExcluded( const vector<PlacedVolumeShape>& exclusions, const float3& position )
     {
-        return ContainerUtil::containsIf( listExclusion, [&position]( const PlacedVolumeShape& exclusion )
+        return ContainerUtil::containsIf( exclusions, [&position]( const PlacedVolumeShape& exclusion )
         { return exclusion.contains( position ); } );
     }
 
-    optional<int32> PlacementScatter::pickEntry( const vector<float32>& listEntryWeight, float32 unit )
+    optional<int32> PlacementScatter::pickEntry( const vector<float32>& entryWeights, float32 unit )
     {
-        if ( listEntryWeight.empty() )
+        if ( entryWeights.empty() )
             return 0;
-        return DeterministicRandom32::pickWeightedIndexWithRoll( listEntryWeight, []( float32 weight )
+        return DeterministicRandom32::pickWeightedIndexWithRoll( entryWeights, []( float32 weight )
         { return weight; }, 0.0f,
                                                                  [unit]( float32 total )
         { return unit * total; } );
     }
 
     void PlacementScatter::scatter( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                                    const vector<PlacedVolumeShape>& listExclusion, const vector<float32>& listEntryWeight,
-                                    vector<PlacementInstance>& outListInstance )
+                                    const vector<PlacedVolumeShape>& exclusions, const vector<float32>& entryWeights,
+                                    vector<PlacementInstance>& outInstances )
     {
-        vector<PlacementCandidate> listCandidate;
-        sampleCandidates( rule, region, pSurface, listExclusion, listCandidate );
-        resolveCandidates( rule, region, listCandidate, listEntryWeight, outListInstance );
+        vector<PlacementCandidate> candidates;
+        sampleCandidates( rule, region, pSurface, exclusions, candidates );
+        resolveCandidates( rule, region, candidates, entryWeights, outInstances );
     }
 
     void PlacementScatter::sampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                                             const vector<PlacedVolumeShape>& listExclusion, vector<PlacementCandidate>& outListCandidate )
+                                             const vector<PlacedVolumeShape>& exclusions, vector<PlacementCandidate>& outCandidates )
     {
         using Internal = PlacementRuleInternal;
         bool         bClamped{ false };
         const uint32 candidateCount = Internal::computeCandidateCount( rule, region, bClamped );
         if ( bClamped )
             SW_LOG_WARNING_ID( "PlacementScatter.PlacementAsksMoreCandidates", "Placement asks for more than %# candidates (density %# over the region) - clamped", kMaxCandidateCount, rule._density );
-        outListCandidate.resize( candidateCount );
+        outCandidates.resize( candidateCount );
         // 후보마다 독립이다(위치는 (시드, 번호) 해시, 판정은 읽기 전용 표면 · 제외 영역) - 구간으로 나눠 워커에 돌린다. 풀 레이어(후보 약 6 만)가 Debug 에서 0.2 초였다.
         // 결과 칸은 `parallelFor` 가 후보마다 건넨다(워커가 목록에 쓰기 접근을 하지 않는다 - 경합 감지기는 다른 칸이어도 쓰기로 본다).
-        const Internal::SampleJob job{ &rule, &region, pSurface, &listExclusion, nullptr };
-        engine::parallelFor( span<PlacementCandidate>( outListCandidate ), ParallelSchedule::byCost(), job );
+        const Internal::SampleJob job{ &rule, &region, pSurface, &exclusions, nullptr };
+        engine::parallelFor( span<PlacementCandidate>( outCandidates ), ParallelSchedule::byCost(), job );
     }
 
     bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                                               const vector<PlacedVolumeShape>& listExclusion, const AABB2D& dirtyArea,
-                                               vector<PlacementCandidate>& inoutListCandidate )
+                                               const vector<PlacedVolumeShape>& exclusions, const AABB2D& dirtyArea,
+                                               vector<PlacementCandidate>& inoutCandidates )
     {
         using Internal = PlacementRuleInternal;
         bool         bClamped{ false };
         const uint32 candidateCount = Internal::computeCandidateCount( rule, region, bClamped );
-        if ( inoutListCandidate.size() != candidateCount )
+        if ( inoutCandidates.size() != candidateCount )
             return false;
-        const Internal::SampleJob job{ &rule, &region, pSurface, &listExclusion, &dirtyArea };
-        engine::parallelFor( span<PlacementCandidate>( inoutListCandidate ), ParallelSchedule::byCost(), job );
+        const Internal::SampleJob job{ &rule, &region, pSurface, &exclusions, &dirtyArea };
+        engine::parallelFor( span<PlacementCandidate>( inoutCandidates ), ParallelSchedule::byCost(), job );
         return true;
     }
 
-    void PlacementScatter::resolveCandidates( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& listCandidate,
-                                              const vector<float32>& listEntryWeight, vector<PlacementInstance>& outListInstance )
+    void PlacementScatter::resolveCandidates( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& candidates,
+                                              const vector<float32>& entryWeights, vector<PlacementInstance>& outInstances )
     {
         using Internal = PlacementRuleInternal;
-        outListInstance.clear();
+        outInstances.clear();
 
         uint32 passedCount{ 0 };
-        for ( const PlacementCandidate& candidate : listCandidate )
+        for ( const PlacementCandidate& candidate : candidates )
         {
             passedCount += candidate._bPassed == SW_TRUE ? 1u : 0u;
         }
@@ -279,17 +279,17 @@ namespace sw
 
         const float32 scaleMin       = MathUtil::min( rule._scaleMin, rule._scaleMax );
         const float32 scaleMax       = MathUtil::max( rule._scaleMin, rule._scaleMax );
-        const uint32  candidateCount = static_cast<uint32>( listCandidate.size() );
+        const uint32  candidateCount = static_cast<uint32>( candidates.size() );
         for ( uint32 candidateIndex = 0; candidateIndex < candidateCount; ++candidateIndex )
         {
-            const PlacementCandidate& candidate = listCandidate[candidateIndex];
+            const PlacementCandidate& candidate = candidates[candidateIndex];
             if ( candidate._bPassed == SW_FALSE )
                 continue;
             const float2 position = Internal::computeCandidatePosition( rule, region, candidateIndex );
             if ( bPoisson && grid.isTooClose( position ) )
                 continue;
 
-            const optional<int32> entryIndex = pickEntry( listEntryWeight, toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamEntry ) ) );
+            const optional<int32> entryIndex = pickEntry( entryWeights, toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamEntry ) ) );
             if ( entryIndex.has_value() == false )
                 return; // 비중 합이 0 이면 놓을 것이 없다.
 
@@ -305,7 +305,7 @@ namespace sw
             instance._alignToNormal = MathUtil::saturate( rule._alignToNormal );
             instance._hash          = hashCandidate( rule._seed, candidateIndex, 0xA5A5A5A5u );
             instance._entryIndex    = *entryIndex;
-            outListInstance.push_back( instance );
+            outInstances.push_back( instance );
         }
     }
 

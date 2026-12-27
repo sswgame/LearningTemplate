@@ -34,8 +34,8 @@ namespace sw::editor
         /** @brief 애니메이션 채널 하나를 통째로 읽은 것입니다. 키 시각, 값, 보간 방식을 담습니다. */
         struct ChannelData
         {
-            vector<float32>          _listTime;
-            vector<float32>          _listValue;
+            vector<float32>          _times;
+            vector<float32>          _valueList;
             uint32                   _componentCount{ 0 };
             cgltf_interpolation_type _interpolation{ cgltf_interpolation_type_linear };
         };
@@ -51,21 +51,21 @@ namespace sw::editor
         /** @brief 부가 데이터(`<y>.clips.json`)에 적힌 클립 하나의 설정입니다. */
         struct ClipExtra
         {
-            vector<AnimationNotifyEvent> _listNotify;
-            vector<AnimationClipCurve>   _listCurve;
+            vector<AnimationNotifyEvent> _notifies;
+            vector<AnimationClipCurve>   _curves;
             optional<LoopMode>           _loopMode{}; ///< 적지 않았으면 값이 없다(클립 기본을 쓴다). `Once` 또는 `Loop` 다
         };
 
         /** @brief 노드의 로컬 TRS 를 glTF 공간으로 읽습니다. 행렬로 적힌 노드는 분해합니다. */
         static BoneTransform readNodeLocal( const cgltf_node& node );
 
-        /** @brief 노드에서 가장 가까운 조상 중 관절 표(@p mapJoint — 본 번호 · 슬롯 번호 어느 쪽이든 키만 본다)에 든 것을 찾습니다(자기 자신은 제외). 없으면 nullptr 입니다. */
+        /** @brief 노드에서 가장 가까운 조상 중 관절 표(@p jointMap — 본 번호 · 슬롯 번호 어느 쪽이든 키만 본다)에 든 것을 찾습니다(자기 자신은 제외). 없으면 nullptr 입니다. */
         template <typename TJointValue>
-        static const cgltf_node* findJointAncestor( const cgltf_node& node, const unordered_map<const cgltf_node*, TJointValue>& mapJoint )
+        static const cgltf_node* findJointAncestor( const cgltf_node& node, const unordered_map<const cgltf_node*, TJointValue>& jointMap )
         {
             for ( const cgltf_node* pParent = node.parent; pParent != nullptr; pParent = pParent->parent )
             {
-                if ( mapJoint.find( pParent ) != mapJoint.end() )
+                if ( jointMap.find( pParent ) != jointMap.end() )
                     return pParent;
             }
             return nullptr;
@@ -104,8 +104,8 @@ namespace sw::editor
          * @brief glTF 애니메이션 하나를 관절마다 균일한 간격으로 다시 샘플링합니다. 샘플 레이트는 길이를 정확히 나누도록 조금 조정합니다(마지막 샘플이 끝 시각이 된다).
          * @return 채널 접근자를 읽지 못하거나 표본 수가 `kMaxSampleIntervalCount` 를 넘으면 false 입니다.
          */
-        [[nodiscard]] static bool resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& mapJointBone,
-                                                     const vector<BoneTransform>& listRest, const vector<float4x4>& listParentOffset, float32 sampleRate, Duration minimumDuration,
+        [[nodiscard]] static bool resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& jointBoneMap,
+                                                     const vector<BoneTransform>& rests, const vector<float4x4>& parentOffsets, float32 sampleRate, Duration minimumDuration,
                                                      AnimationRawClip& outRawClip );
 
         /**
@@ -114,13 +114,13 @@ namespace sw::editor
          * @param outDuration 가중치 채널의 마지막 키 시각입니다. 클립 길이의 하한이 됩니다.
          * @return 채널 접근자를 읽지 못하거나, 키 시각이 틀렸거나, 값이 키 수보다 모자라면 false 입니다.
          */
-        [[nodiscard]] static bool readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outListCurve, float32& outDuration );
+        [[nodiscard]] static bool readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outCurves, float32& outDuration );
 
         /**
          * @brief 부가 데이터(`<y>.clips.json`)를 읽습니다. 파일이 없으면 빈 맵으로 true 를 반환하고, 모르는 키나 잘못된 값이 있으면 false 를 반환합니다.
          * @details 형식은 `{ "clips": { "<클립>": { "loopMode": "Loop", "notifies": [ { "name", "time", "duration" } ], "curves": { "<곡선>": { "keys": [ { "time", "value" } ] } } } } }` 이다(시각은 초).
          *          형식이 틀린 칸과 순증가하지 않는 곡선 시각도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.
          */
-        [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra );
+        [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outExtraMap );
     };
 } // namespace sw::editor

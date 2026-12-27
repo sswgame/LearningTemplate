@@ -238,7 +238,7 @@ namespace sw
         outValue                    = AnimatedValue{};
         for ( uint32 index = 0; index < property._componentCount; ++index )
         {
-            outValue._arrChannel[index] = static_cast<float64>( value._arrComponent[index] );
+            outValue._channelArray[index] = static_cast<float64>( value._components[index] );
         }
         outValue._channelCount = property._componentCount;
         return true;
@@ -255,7 +255,7 @@ namespace sw
         UIAnimatedValue widgetValue = property.readValue( *pWidget );
         for ( uint32 index = 0; index < property._componentCount && index < value._channelCount; ++index )
         {
-            widgetValue._arrComponent[index] = static_cast<float32>( value._arrChannel[index] );
+            widgetValue._components[index] = static_cast<float32>( value._channelArray[index] );
         }
         return property.writeValue( *pWidget, widgetValue );
     }
@@ -556,11 +556,11 @@ namespace sw
         _pWorldOutput->paintTree( *_worldTree, measuredCount, paint, size ); // 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다
     }
 
-    void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const
+    void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutTargets ) const
     {
         if ( _space != WidgetSpace::World || _worldTree == nullptr )
             return;
-        CanvasTargetDrawList& target = inoutListTarget.emplace_back();
+        CanvasTargetDrawList& target = inoutTargets.emplace_back();
         target._targetPath           = _worldTargetName;
         target._pList                = _pWorldOutput->getSharedCanvas(); // 칠할 때 대상 크기를 텍스처 크기로 정했다(`updateWorldCanvas`)
         target._clearColor           = float4{};

@@ -49,7 +49,7 @@ HEX = re.compile(r"(?<![\w.])0[xX][0-9A-Fa-f']+[uUlL]*(?![\w.])")
 INTEGER = re.compile(r"(?<![\w.'\\])\d[\d']+[uUlL]*(?![\w.'])")
 DIGIT = re.compile(r"\d")
 SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
-# 이름 뒤의 배열 차원(`kArrStep[] = {` · `kArrStep[4]{`)도 이름 붙은 정의다.
+# 이름 뒤의 배열 차원(`kSteps[] = {` · `kSteps[4]{`)도 이름 붙은 정의다.
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
@@ -136,7 +136,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
     list_row: list[LiteralRow] = []
     paren_depth = 0       # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
-    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kArrRow = EnumArray<…>::makeKeyed( {` — 행이 그 표의 행이다)
+    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kRows = EnumArray<…>::makeKeyed( {` — 행이 그 표의 행이다)
     for index, line in enumerate(file.code.split("\n")):
         in_call = paren_depth > 0 and not b_named_call
         if paren_depth == 0:
@@ -230,13 +230,13 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("if ( *p == L'\\0' ) {}") == [], "an escaped char literal is not a number"
         assert counted_values("const Vec3 down( 0.0f, -1, 0.0f );") == [], "direction -1 is arithmetic"
         assert counted_values("static constexpr float32 kSpeed = 3.5f;") == [], "a named definition is not counted"
-        assert counted_values("static constexpr float64 kArrStep[] = { 1.0, 15.0, 30.0 };") == [], "a named array definition is not counted"
-        assert counted_values("static constexpr float64 kArrStep[3]{ 1.0, 15.0, 30.0 };") == [], "a sized named array definition is not counted"
+        assert counted_values("static constexpr float64 kSteps[] = { 1.0, 15.0, 30.0 };") == [], "a named array definition is not counted"
+        assert counted_values("static constexpr float64 kSteps[3]{ 1.0, 15.0, 30.0 };") == [], "a sized named array definition is not counted"
         assert counted_values("    { 3.5f, 12, 0x10 },") == [], "an initializer table row is not counted"
-        assert counted_values("static constexpr Row kArrRow[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
+        assert counted_values("static constexpr Row kRows[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
         assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"
         assert counted_values("foo( a );\n    { 3.5f, 12 },") == [], "a closed call does not leak into the next line"
-        assert counted_values("constexpr auto kArrRow = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
+        assert counted_values("constexpr auto kRows = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
         assert counted_values("int32 _target = -1;") == ["-1"], "an index sentinel -1 is counted"
         assert counted_values("io.check( 0 <= a && -1 <= b );") == ["-1"], "-1 after a logical operator is unary"
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"

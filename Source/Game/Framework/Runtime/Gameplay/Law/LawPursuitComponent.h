@@ -20,7 +20,7 @@ namespace sw
 
     /**
      * @class LawPursuitComponent
-     * @brief `_listUnit` 의 추적자(꺼 둔 `StealthObserverComponent` 오브젝트)를 앞에서부터 보냅니다. 쓰러진 추적자는 세지 않아 다음 예비가 나갑니다.
+     * @brief `_unitList` 의 추적자(꺼 둔 `StealthObserverComponent` 오브젝트)를 앞에서부터 보냅니다. 쓰러진 추적자는 세지 않아 다음 예비가 나갑니다.
      * @details 보낼 수는 `LawPursuitDef::_lawmen` 이고, 수배가 풀려 0 이 되면 모두 거둡니다. 게임이 틱 밖(게임 스레드)에서 부릅니다.
      *          미리 둔 예비를 켜는 방식이라 추적자 수 · 자리가 씬 데이터에 있고 결과가 결정적입니다.
      */
@@ -46,7 +46,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Pursuit", DisplayName = "Units", Tooltip = "Names of the inactive pursuer objects, sent in this order" )
-        vector<hashed_string> _listUnit{};
+        vector<hashed_string> _unitList{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _sentCount{ 0 };
     };

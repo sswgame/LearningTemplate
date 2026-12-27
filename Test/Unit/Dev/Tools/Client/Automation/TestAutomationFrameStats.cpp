@@ -10,13 +10,13 @@ using namespace sw;
 
 SW_TEST_CASE( AutomationFrameStatsTest, SummaryUsesNearestRankPercentiles )
 {
-    vector<float64> listMillisecond;
+    vector<float64> millisecondList;
     for ( int32 index = 1; index <= 100; ++index )
     {
-        listMillisecond.push_back( static_cast<float64>( index ) ); // 1 … 100 ms, 섞이지 않은 순서로도 정렬해 본다
+        millisecondList.push_back( static_cast<float64>( index ) ); // 1 … 100 ms, 섞이지 않은 순서로도 정렬해 본다
     }
-    std::swap( listMillisecond[0], listMillisecond[99] );
-    const FrameStatsSummary summary = AutomationFrameStats::summarize( listMillisecond );
+    std::swap( millisecondList[0], millisecondList[99] );
+    const FrameStatsSummary summary = AutomationFrameStats::summarize( millisecondList );
     SW_EXPECT_EQUAL( 100u, summary._frameCount );
     SW_EXPECT_NEAR( 50.5, summary._averageMilliseconds, 1e-9 );
     SW_EXPECT_NEAR( 1.0, summary._minMilliseconds, 1e-9 );

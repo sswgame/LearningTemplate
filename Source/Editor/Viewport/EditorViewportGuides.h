@@ -42,9 +42,9 @@ namespace sw::editor
         struct OrientationCubeLayout
         {
             float2                _center{};
-            OrientationCubeHandle _arrHandle[kOrientationAxisCount]{};
+            OrientationCubeHandle _handles[kOrientationAxisCount]{};
 
-            /** @brief 화면 점 @p mousePosition 아래의 손잡이 번호(`_arrHandle`)입니다. 겹치면 앞의 것이다. 없으면 비어 있다. */
+            /** @brief 화면 점 @p mousePosition 아래의 손잡이 번호(`_handles`)입니다. 겹치면 앞의 것이다. 없으면 비어 있다. */
             [[nodiscard]] optional<uint32> findHandleAt( const float2& mousePosition ) const;
         };
 

@@ -32,25 +32,25 @@ namespace
         /** @brief [0, 1) 의 고르게 퍼진 입력 1M 개입니다. 황금비 수열이라 같은 값이 겹치지 않고 실행마다 같다. */
         static vector<float32> makeUnitInputs()
         {
-            vector<float32> listInput;
-            listInput.reserve( kInputCount );
+            vector<float32> inputs;
+            inputs.reserve( kInputCount );
             float64 value = 0.0;
             for ( uint32 index = 0; index < kInputCount; ++index )
             {
                 value += 0.6180339887498949;
                 value -= std::floor( value );
-                listInput.push_back( static_cast<float32>( value ) );
+                inputs.push_back( static_cast<float32>( value ) );
             }
-            return listInput;
+            return inputs;
         }
 
         /** @brief @p function 을 입력마다 한 번씩 불러 걸린 ns 를 돌려주고 결과 합을 @p inoutChecksum 에 더합니다. */
         template <typename TFunction>
-        static int64 measure( const vector<float32>& listInput, TFunction function, float64& inoutChecksum )
+        static int64 measure( const vector<float32>& inputs, TFunction function, float64& inoutChecksum )
         {
             float64         sum = 0.0;
             const Stopwatch watch;
-            for ( const float32 input : listInput )
+            for ( const float32 input : inputs )
             {
                 sum += static_cast<float64>( function( input ) );
             }
@@ -69,20 +69,20 @@ using namespace sw;
 SW_TEST_CASE( MathBenchTest, SinCosTanThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MathBenchInternal;
-    vector<float32> listInput = Internal::makeUnitInputs();
-    for ( float32& input : listInput )
+    vector<float32> inputs = Internal::makeUnitInputs();
+    for ( float32& input : inputs )
     {
         input = ( input - 0.5f ) * Internal::kAngleRange;
     }
 
     float64     standardChecksum = 0.0;
     float64     mathChecksum = 0.0;
-    const int64 standardSin      = Internal::measure( listInput, []( float32 x ) { return std::sin( x ); }, standardChecksum );
-    const int64 mathSin      = Internal::measure( listInput, []( float32 x ) { return MathUtil::sin( x ); }, mathChecksum );
-    const int64 standardCos      = Internal::measure( listInput, []( float32 x ) { return std::cos( x ); }, standardChecksum );
-    const int64 mathCos      = Internal::measure( listInput, []( float32 x ) { return MathUtil::cos( x ); }, mathChecksum );
-    const int64 standardTan      = Internal::measure( listInput, []( float32 x ) { return std::tan( x ); }, standardChecksum );
-    const int64 mathTan      = Internal::measure( listInput, []( float32 x ) { return MathUtil::tan( x ); }, mathChecksum );
+    const int64 standardSin      = Internal::measure( inputs, []( float32 x ) { return std::sin( x ); }, standardChecksum );
+    const int64 mathSin      = Internal::measure( inputs, []( float32 x ) { return MathUtil::sin( x ); }, mathChecksum );
+    const int64 standardCos      = Internal::measure( inputs, []( float32 x ) { return std::cos( x ); }, standardChecksum );
+    const int64 mathCos      = Internal::measure( inputs, []( float32 x ) { return MathUtil::cos( x ); }, mathChecksum );
+    const int64 standardTan      = Internal::measure( inputs, []( float32 x ) { return std::tan( x ); }, standardChecksum );
+    const int64 mathTan      = Internal::measure( inputs, []( float32 x ) { return MathUtil::tan( x ); }, mathChecksum );
     SW_LOG_INFO_ID( "MathBenchTest.SinCosTanThroughput", "libm / MathUtil ns per 1000: sin %# / %# · cos %# / %# · tan %# / %# (checksum %# / %#)",
                     Internal::toNanosPer1000( standardSin ), Internal::toNanosPer1000( mathSin ), Internal::toNanosPer1000( standardCos ), Internal::toNanosPer1000( mathCos ),
                     Internal::toNanosPer1000( standardTan ), Internal::toNanosPer1000( mathTan ), standardChecksum, mathChecksum );
@@ -95,21 +95,21 @@ SW_TEST_CASE( MathBenchTest, SinCosTanThroughput, ._tags = "bench", ._disabledRe
 SW_TEST_CASE( MathBenchTest, InverseTrigThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MathBenchInternal;
-    vector<float32> listInput = Internal::makeUnitInputs();
-    for ( float32& input : listInput )
+    vector<float32> inputs = Internal::makeUnitInputs();
+    for ( float32& input : inputs )
     {
         input = input * 2.0f - 1.0f;
     }
 
     float64     standardChecksum = 0.0;
     float64     mathChecksum = 0.0;
-    const int64 standardAsin     = Internal::measure( listInput, []( float32 x ) { return std::asin( x ); }, standardChecksum );
-    const int64 mathAsin     = Internal::measure( listInput, []( float32 x ) { return MathUtil::asin( x ); }, mathChecksum );
-    const int64 standardAcos     = Internal::measure( listInput, []( float32 x ) { return std::acos( x ); }, standardChecksum );
-    const int64 mathAcos     = Internal::measure( listInput, []( float32 x ) { return MathUtil::acos( x ); }, mathChecksum );
+    const int64 standardAsin     = Internal::measure( inputs, []( float32 x ) { return std::asin( x ); }, standardChecksum );
+    const int64 mathAsin     = Internal::measure( inputs, []( float32 x ) { return MathUtil::asin( x ); }, mathChecksum );
+    const int64 standardAcos     = Internal::measure( inputs, []( float32 x ) { return std::acos( x ); }, standardChecksum );
+    const int64 mathAcos     = Internal::measure( inputs, []( float32 x ) { return MathUtil::acos( x ); }, mathChecksum );
     // atan2 의 두 인자는 입력 t 하나로 만든다(y = t, x = 1 - 2|t|). 네 사분면을 모두 지난다.
-    const int64 standardAtan2 = Internal::measure( listInput, []( float32 x ) { return std::atan2( x, 1.0f - 2.0f * std::fabs( x ) ); }, standardChecksum );
-    const int64 mathAtan2 = Internal::measure( listInput, []( float32 x ) { return MathUtil::atan2( x, 1.0f - 2.0f * std::fabs( x ) ); }, mathChecksum );
+    const int64 standardAtan2 = Internal::measure( inputs, []( float32 x ) { return std::atan2( x, 1.0f - 2.0f * std::fabs( x ) ); }, standardChecksum );
+    const int64 mathAtan2 = Internal::measure( inputs, []( float32 x ) { return MathUtil::atan2( x, 1.0f - 2.0f * std::fabs( x ) ); }, mathChecksum );
     SW_LOG_INFO_ID( "MathBenchTest.InverseTrigThroughput", "libm / MathUtil ns per 1000: asin %# / %# · acos %# / %# · atan2 %# / %# (checksum %# / %#)",
                     Internal::toNanosPer1000( standardAsin ), Internal::toNanosPer1000( mathAsin ), Internal::toNanosPer1000( standardAcos ), Internal::toNanosPer1000( mathAcos ),
                     Internal::toNanosPer1000( standardAtan2 ), Internal::toNanosPer1000( mathAtan2 ), standardChecksum, mathChecksum );

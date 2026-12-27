@@ -9,120 +9,120 @@
 	감쇠 프리셋은 소리(이벤트 · 클립)가 이름으로 고른다. 가림(0..1)은 최대에서 -12 dB · 900 Hz 로우패스다.
 -->
 <AudioMixerDef _maxVoiceCount="256" _maxRealVoiceCount="64" _inaudibleDb="-60" _voiceStealFade="0.01" _maxStealFadeVoiceCount="16">
-	<_listBus>
+	<_buses>
 		<AudioBusDef _name="master">
-			<_listEffect>
+			<_effectList>
 				<AudioEffectDef _type="LowPass" _name="Muffle" />
 				<AudioEffectDef _type="Limiter">
-					<_listParameter>
+					<_parameterList>
 						<AudioEffectParameterDef _name="ceilingDb" _value="-1" />
 						<AudioEffectParameterDef _name="lookaheadMs" _value="2" />
-					</_listParameter>
+					</_parameterList>
 				</AudioEffectDef>
-			</_listEffect>
+			</_effectList>
 		</AudioBusDef>
 		<AudioBusDef _name="music" _parent="master" _bPlaysInGamePause="true" />
 		<AudioBusDef _name="sfx" _parent="master">
-			<_listSend>
+			<_sends>
 				<AudioSendDef _bus="reverb" _levelDb="-14" />
-			</_listSend>
+			</_sends>
 		</AudioBusDef>
 		<AudioBusDef _name="voice" _parent="master">
-			<_listSend>
+			<_sends>
 				<AudioSendDef _bus="reverb" _levelDb="-18" />
-			</_listSend>
+			</_sends>
 		</AudioBusDef>
 		<AudioBusDef _name="ambient" _parent="master">
-			<_listSend>
+			<_sends>
 				<AudioSendDef _bus="reverb" _levelDb="-12" />
-			</_listSend>
+			</_sends>
 		</AudioBusDef>
 		<AudioBusDef _name="ui" _parent="master" _channels="Stereo" _bPlaysInGamePause="true" />
 		<AudioBusDef _name="reverb" _parent="master">
-			<_listEffect>
+			<_effectList>
 				<AudioEffectDef _type="Reverb">
-					<_listParameter>
+					<_parameterList>
 						<AudioEffectParameterDef _name="roomSize" _value="0.6" />
 						<AudioEffectParameterDef _name="damping" _value="0.5" />
 						<AudioEffectParameterDef _name="wet" _value="0.33" />
 						<AudioEffectParameterDef _name="dry" _value="0" />
-					</_listParameter>
+					</_parameterList>
 				</AudioEffectDef>
-			</_listEffect>
+			</_effectList>
 		</AudioBusDef>
-	</_listBus>
-	<_listAttenuation>
+	</_buses>
+	<_attenuations>
 		<AudioAttenuationDef _name="Default" _curve="Inverse" _minDistance="1" _maxDistance="40" />
 		<AudioAttenuationDef _name="Small" _curve="Inverse" _minDistance="0.5" _maxDistance="20">
-			<_lowPassCurve><_listKey>
+			<_lowPassCurve><_keys>
 				<FloatCurveKey _interpolation="Linear" _time="4" _value="20000" />
 				<FloatCurveKey _interpolation="Linear" _time="20" _value="4000" />
-			</_listKey></_lowPassCurve>
+			</_keys></_lowPassCurve>
 		</AudioAttenuationDef>
 		<AudioAttenuationDef _name="Large" _curve="Inverse" _minDistance="4" _maxDistance="120">
-			<_lowPassCurve><_listKey>
+			<_lowPassCurve><_keys>
 				<FloatCurveKey _interpolation="Linear" _time="30" _value="20000" />
 				<FloatCurveKey _interpolation="Linear" _time="120" _value="2500" />
-			</_listKey></_lowPassCurve>
+			</_keys></_lowPassCurve>
 		</AudioAttenuationDef>
 		<AudioAttenuationDef _name="Linear" _curve="Linear" _minDistance="1" _maxDistance="30" />
 		<AudioAttenuationDef _name="Vehicle" _curve="Inverse" _minDistance="3" _maxDistance="80" _dopplerFactor="1" />
 		<AudioAttenuationDef _name="Ambient" _curve="Linear" _minDistance="2" _maxDistance="25" _bOcclusion="false" />
-	</_listAttenuation>
+	</_attenuations>
 	<_occlusion _volumeDb="-12" _lowPassHz="900" _smoothing="0.15" />
-	<_listSnapshot>
+	<_snapshots>
 		<AudioSnapshotDef _name="Underwater" _fadeIn="0.3" _fadeOut="0.6">
-			<_listBusVolume>
+			<_busVolumes>
 				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-4" />
 				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-8" />
-			</_listBusVolume>
-			<_listEffectParameter>
+			</_busVolumes>
+			<_effectParameters>
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="600" />
-			</_listEffectParameter>
+			</_effectParameters>
 		</AudioSnapshotDef>
 		<AudioSnapshotDef _name="PauseMenu" _fadeIn="0.2" _fadeOut="0.3">
-			<_listBusVolume>
+			<_busVolumes>
 				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-18" />
 				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-12" />
 				<AudioSnapshotBusDef _bus="voice" _volumeDb="-12" />
 				<AudioSnapshotBusDef _bus="music" _volumeDb="-6" />
-			</_listBusVolume>
-			<_listEffectParameter>
+			</_busVolumes>
+			<_effectParameters>
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="3000" />
-			</_listEffectParameter>
+			</_effectParameters>
 		</AudioSnapshotDef>
 		<!-- 섬광탄의 먹먹함(FlashReactionComponent) — 세기는 귀가 먹은 정도. shortcut: 이명 톤 소리는 음원이 없어 걸러 먹먹하게만 한다, 에셋이 들어오면 이 스냅숏과 함께 반복 소리를 낸다. -->
 		<AudioSnapshotDef _name="Flashbang" _fadeIn="0.05" _fadeOut="1.5">
-			<_listBusVolume>
+			<_busVolumes>
 				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-14" />
 				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-18" />
 				<AudioSnapshotBusDef _bus="voice" _volumeDb="-12" />
 				<AudioSnapshotBusDef _bus="music" _volumeDb="-8" />
-			</_listBusVolume>
-			<_listEffectParameter>
+			</_busVolumes>
+			<_effectParameters>
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="500" />
-			</_listEffectParameter>
+			</_effectParameters>
 		</AudioSnapshotDef>
 		<AudioSnapshotDef _name="Cave" _fadeIn="0" _fadeOut="0">
-			<_listSend>
+			<_sends>
 				<AudioSnapshotSendDef _bus="sfx" _target="reverb" _levelDb="-4" />
 				<AudioSnapshotSendDef _bus="voice" _target="reverb" _levelDb="-8" />
 				<AudioSnapshotSendDef _bus="ambient" _target="reverb" _levelDb="-4" />
-			</_listSend>
-			<_listEffectParameter>
+			</_sends>
+			<_effectParameters>
 				<AudioSnapshotEffectDef _bus="reverb" _effect="Reverb" _parameter="roomSize" _value="0.92" />
 				<AudioSnapshotEffectDef _bus="reverb" _effect="Reverb" _parameter="damping" _value="0.3" />
-			</_listEffectParameter>
+			</_effectParameters>
 		</AudioSnapshotDef>
 		<AudioSnapshotDef _name="Hall" _fadeIn="0" _fadeOut="0">
-			<_listSend>
+			<_sends>
 				<AudioSnapshotSendDef _bus="sfx" _target="reverb" _levelDb="-8" />
 				<AudioSnapshotSendDef _bus="voice" _target="reverb" _levelDb="-10" />
-			</_listSend>
-			<_listEffectParameter>
+			</_sends>
+			<_effectParameters>
 				<AudioSnapshotEffectDef _bus="reverb" _effect="Reverb" _parameter="roomSize" _value="0.8" />
 				<AudioSnapshotEffectDef _bus="reverb" _effect="Reverb" _parameter="preDelayMs" _value="25" />
-			</_listEffectParameter>
+			</_effectParameters>
 		</AudioSnapshotDef>
-	</_listSnapshot>
+	</_snapshots>
 </AudioMixerDef>

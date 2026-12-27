@@ -13,8 +13,8 @@
 namespace sw::editor
 {
     ComponentInspectorSubsystem::ComponentInspectorSubsystem()
-        : _listEntry{}
-        , _mapTypeInspector{}
+        : _entryList{}
+        , _typeInspectorMap{}
         , _syncedGeneration{ kNotSynced }
         , _cacheTypeGeneration{ 0 }
     {
@@ -25,7 +25,7 @@ namespace sw::editor
     IComponentInspector* ComponentInspectorSubsystem::find( string_view typeName ) const
     {
         const hashed_string name( typeName );
-        for ( const ComponentInspectorEntry& entry : _listEntry )
+        for ( const ComponentInspectorEntry& entry : _entryList )
         {
             if ( entry._typeName == name )
                 return entry._pInstance.get();
@@ -39,8 +39,8 @@ namespace sw::editor
         const uint32 typeGeneration = TypeRegistry::getGeneration();
         if ( typeGeneration != _cacheTypeGeneration )
             resetTypeCache( typeGeneration );
-        const auto iter = _mapTypeInspector.find( &type );
-        if ( iter != _mapTypeInspector.end() )
+        const auto iter = _typeInspectorMap.find( &type );
+        if ( iter != _typeInspectorMap.end() )
             return iter->second;
 
         ComponentInspectorSet inspectorSet{};
@@ -49,20 +49,20 @@ namespace sw::editor
             IComponentInspector* pInspector = find( pType->_name.c_str() );
             if ( pInspector == nullptr )
                 continue;
-            inspectorSet._listInspector.push_back( pInspector );
+            inspectorSet._inspectors.push_back( pInspector );
             for ( const PropertyInfo& prop : pType->getProperties( TypeScope::Own ) )
             {
                 if ( prop._metadata->getEditor()._bInspectorExtension == SW_TRUE )
-                    inspectorSet._listDrawnProperty.push_back( prop._name );
+                    inspectorSet._drawnProperties.push_back( prop._name );
             }
         }
-        VectorUtil::reverse( inspectorSet._listInspector ); // 사슬은 파생 → 기반이다. 확장은 기반 → 파생으로 그린다
-        return _mapTypeInspector.emplace( &type, std::move( inspectorSet ) ).first->second;
+        VectorUtil::reverse( inspectorSet._inspectors ); // 사슬은 파생 → 기반이다. 확장은 기반 → 파생으로 그린다
+        return _typeInspectorMap.emplace( &type, std::move( inspectorSet ) ).first->second;
     }
 
     void ComponentInspectorSubsystem::resetTypeCache( uint32 typeGeneration )
     {
-        _mapTypeInspector.clear();
+        _typeInspectorMap.clear();
         _cacheTypeGeneration = typeGeneration;
     }
 
@@ -82,13 +82,13 @@ namespace sw::editor
         resetTypeCache( _cacheTypeGeneration ); // 아래에서 확장을 지우고 만든다
 
         // 1) 등록 목록에서 사라진 줄의 확장을 지운다
-        VectorUtil::removeIf( _listEntry, []( const ComponentInspectorEntry& entry )
+        VectorUtil::removeIf( _entryList, []( const ComponentInspectorEntry& entry )
         { return InspectorRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
         // 2) 새 줄은 만든다 — 같은 타입의 확장이 이미 있으면 거절하고 알린다
         for ( uint32 index = 0; index < InspectorRegistry::getCount(); ++index )
         {
             const EditorInspectorRegistration& registration = InspectorRegistry::getAt( index );
-            if ( VectorUtil::findBy<&ComponentInspectorEntry::_pRegistration>( _listEntry, &registration ) != nullptr )
+            if ( VectorUtil::findBy<&ComponentInspectorEntry::_pRegistration>( _entryList, &registration ) != nullptr )
                 continue;
             const utf8* pTypeName = registration._pGetComponentType()->_name.c_str();
             if ( find( pTypeName ) != nullptr )
@@ -101,7 +101,7 @@ namespace sw::editor
             entry._typeName      = hashed_string( pTypeName );
             entry._pInstance     = registration._pCreate();
             entry._pRegistration = &registration;
-            _listEntry.push_back( std::move( entry ) );
+            _entryList.push_back( std::move( entry ) );
         }
     }
 

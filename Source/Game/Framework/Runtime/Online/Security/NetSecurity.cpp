@@ -78,13 +78,13 @@ namespace sw
              * @param bDevCertificate 개발 인증서면 그 인증서를 지문으로 못 박는다
              */
             [[nodiscard]] static expected<unique_ptr<ITLSContext>> makeClientContext( INetSecurityProvider& provider, string_view trustText, string_view sourceLabel, bool bDevCertificate,
-                                                                                      string_view serverName, const vector<string>& listALPNProtocol )
+                                                                                      string_view serverName, const vector<string>& alpnProtocols )
             {
                 TLSContextDesc settings;
-                settings._role             = NetPeerRole::Client;
-                settings._serverName       = string( serverName );
-                settings._listALPNProtocol = listALPNProtocol;
-                expected<void> pem         = extractCertificatePEM( trustText, sourceLabel, settings._trustPEM );
+                settings._role          = NetPeerRole::Client;
+                settings._serverName    = string( serverName );
+                settings._alpnProtocols = alpnProtocols;
+                expected<void> pem      = extractCertificatePEM( trustText, sourceLabel, settings._trustPEM );
                 if ( pem.has_value() == false )
                     return unexpected( pem.error() );
                 if ( bDevCertificate && provider.tryComputeCertificateSHA256( settings._trustPEM, settings._pinnedCertificateSHA256Hex ) == false )
@@ -187,7 +187,7 @@ namespace sw
         return provider.createTLSContext( settings ); // 키 · 암호는 `settings` 가 사라질 때 지워진다
     }
 
-    expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, const vector<string>& listALPNProtocol )
+    expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, const vector<string>& alpnProtocols )
     {
         expected<AbsolutePath> trustPath = resolveProjectPath( trustFile );
         if ( trustPath.has_value() == false )
@@ -204,7 +204,7 @@ namespace sw
         expected<void> read = NetSecurityInternal::readSecretPEM( *trustPath, pem );
         if ( read.has_value() == false )
             return unexpected( read.error() );
-        return NetSecurityInternal::makeClientContext( provider, pem.view(), trustPath->str(), bDevCertificate, serverName, listALPNProtocol );
+        return NetSecurityInternal::makeClientContext( provider, pem.view(), trustPath->str(), bDevCertificate, serverName, alpnProtocols );
     }
 
     expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContextFromAsset( INetSecurityProvider& provider, const DataPath& trustAsset, string_view serverName )

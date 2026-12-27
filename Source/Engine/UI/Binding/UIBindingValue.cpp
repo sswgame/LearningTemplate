@@ -116,17 +116,17 @@ namespace sw
             static constexpr uint32 kKindCount = static_cast<uint32>( kEnumCount<ReflectBuiltinKind> );
 
             /** @brief 종류 표입니다. 줄은 열거자와 같은 목록(`SW_REFLECT_BUILTIN_KIND_LIST`)에서 나온다 — 종류 `X` 의 줄은 위의 `readX` · `writeX` 이고, 없으면 컴파일이 멈춘다. */
-            static const KindOps kArrKindOps[];
+            static const KindOps kKindOps[];
 
             /** @brief 종류의 줄입니다. 범위 밖 값(깨진 메모리 · 캐스트)은 'none' 줄로 떨어진다(이름 "none", 읽기 {}, 쓰기 false). */
             [[nodiscard]] static const KindOps& getKindOps( ReflectBuiltinKind kind )
             {
                 const uint32 index = static_cast<uint32>( kind );
-                return index < UIBindingValueInternal::kKindCount ? kArrKindOps[index] : kArrKindOps[static_cast<uint32>( ReflectBuiltinKind::None )];
+                return index < UIBindingValueInternal::kKindCount ? kKindOps[index] : kKindOps[static_cast<uint32>( ReflectBuiltinKind::None )];
             }
         };
 
-        constexpr UIBindingValueInternal::KindOps UIBindingValueInternal::kArrKindOps[] = {
+        constexpr UIBindingValueInternal::KindOps UIBindingValueInternal::kKindOps[] = {
 #define SW_UI_BINDING_KIND_OPS( id ) { &UIBindingValueInternal::read##id, &UIBindingValueInternal::write##id },
             SW_REFLECT_BUILTIN_KIND_LIST( SW_UI_BINDING_KIND_OPS )
 #undef SW_UI_BINDING_KIND_OPS
@@ -223,12 +223,12 @@ namespace sw
             }
             case ReflectBuiltinKind::Number:
             {
-                utf8 arrBuffer[constant::buffer::kMax64];
+                utf8 buffers[constant::buffer::kMax64];
                 if ( _bInteger )
-                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( _number ) );
+                    StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( _number ) );
                 else
-                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), _number );
-                return arrBuffer;
+                    StringUtil::formatNumber( buffers, sizeof( buffers ), _number );
+                return buffers;
             }
             case ReflectBuiltinKind::Text:
             case ReflectBuiltinKind::Other:
@@ -246,9 +246,9 @@ namespace sw
 
     bool UIPropertyPath::isValid() const
     {
-        if ( _listProperty.empty() )
+        if ( _propertyList.empty() )
             return false;
-        for ( const PropertyHandle& handle : _listProperty )
+        for ( const PropertyHandle& handle : _propertyList )
         {
             if ( handle.find() == nullptr )
                 return false;
@@ -264,9 +264,9 @@ namespace sw
     void* UIPropertyPath::findLeafOwner( void* pRoot ) const
     {
         void* pOwner = pRoot;
-        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _listProperty.size() ) && pOwner != nullptr; ++index )
+        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _propertyList.size() ) && pOwner != nullptr; ++index )
         {
-            pOwner = _listProperty[index].get().getRawPointer( pOwner );
+            pOwner = _propertyList[index].get().getRawPointer( pOwner );
         }
         return pOwner;
     }
@@ -312,7 +312,7 @@ namespace sw
                 outPath = UIPropertyPath{};
                 return unexpected( Error{ ErrorKind::Unsupported, "the path goes through a container", path } );
             }
-            outPath._listProperty.push_back( PropertyHandle::of( *pType, *pProperty ) );
+            outPath._propertyList.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
                 pType = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
         }

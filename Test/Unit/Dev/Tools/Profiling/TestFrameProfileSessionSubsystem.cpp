@@ -50,17 +50,17 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MeasureWindowClosesOnTheFirstTar
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPeriods )
 {
     using sw::FrameProfileSessionSubsystem;
-    uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
+    uint32 bins[FrameProfileSessionSubsystem::kPacingBinCount]{};
 
-    const FrameProfileSessionSubsystem::FramePacing empty = FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
+    const FrameProfileSessionSubsystem::FramePacing empty = FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount );
     SW_EXPECT_EQUAL( empty._medianMicro, static_cast<int64>( 0 ) );
     SW_EXPECT_EQUAL( empty._overOneAndHalfMedian, 0u );
     SW_EXPECT_EQUAL( empty._overTwoAndHalfMedian, 0u );
 
-    arrBin[60]                                             = 100; // 6.0 ~ 6.1 ms — 제 주기
-    arrBin[121]                                            = 3;   // 12.1 ms — 주기 하나 놓침
-    arrBin[182]                                            = 2;   // 18.2 ms — 주기 둘 놓침
-    const FrameProfileSessionSubsystem::FramePacing pacing = FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
+    bins[60]                                             = 100; // 6.0 ~ 6.1 ms — 제 주기
+    bins[121]                                            = 3;   // 12.1 ms — 주기 하나 놓침
+    bins[182]                                            = 2;   // 18.2 ms — 주기 둘 놓침
+    const FrameProfileSessionSubsystem::FramePacing pacing = FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount );
     SW_EXPECT_EQUAL( pacing._medianMicro, static_cast<int64>( 6050 ) );
     SW_EXPECT_EQUAL( pacing._overOneAndHalfMedian, 5u );
     SW_EXPECT_EQUAL( pacing._overTwoAndHalfMedian, 2u );
@@ -73,14 +73,14 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPe
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
 {
     using sw::FrameProfileSessionSubsystem;
-    uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 0 ) );
+    uint32 bins[FrameProfileSessionSubsystem::kPacingBinCount]{};
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 0 ) );
 
-    arrBin[60]  = 100; // 6.0 ~ 6.1 ms
-    arrBin[121] = 5;   // 12.1 ms
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 6050 ) );
-    arrBin[121] = 10;
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
+    bins[60]  = 100; // 6.0 ~ 6.1 ms
+    bins[121] = 5;   // 12.1 ms
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 6050 ) );
+    bins[121] = 10;
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
 }
 
 /**
@@ -89,9 +89,9 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95AboveHundredMillisecondsIsNotClipped )
 {
     using sw::FrameProfileSessionSubsystem;
-    uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
-    arrBin[FrameProfileSessionSubsystem::findPacingBinIndex( 146000 )] = 10;
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
+    uint32 bins[FrameProfileSessionSubsystem::kPacingBinCount]{};
+    bins[FrameProfileSessionSubsystem::findPacingBinIndex( 146000 )] = 10;
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( bins, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
 }
@@ -195,13 +195,13 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
     SW_EXPECT_EQUAL( 50u, first._scale );
     SW_EXPECT_EQUAL( int64( 8 ), first._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), first._listWorstFrameMicro.size() );
-    SW_EXPECT_TRUE( first._listWorstFrameMicro.back() > 0 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), first._worstFrameMicroList.size() );
+    SW_EXPECT_TRUE( first._worstFrameMicroList.back() > 0 );
     // 히치 줄은 임계값마다 하나이고 그 임계값을 함께 싣는다(임계값을 더해도 보고 칸을 따로 고치지 않는다).
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kArrHitchThresholdMicro ), first._listHitchCount.size() );
-    for ( size_t index = 0; index < first._listHitchCount.size(); ++index )
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kHitchThresholdMicros ), first._hitchCountList.size() );
+    for ( size_t index = 0; index < first._hitchCountList.size(); ++index )
     {
-        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kArrHitchThresholdMicro[index], first._listHitchCount[index]._thresholdMicro );
+        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kHitchThresholdMicros[index], first._hitchCountList[index]._thresholdMicro );
     }
 
     session.setLoadScale( 200 );
@@ -209,9 +209,9 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
     SW_EXPECT_EQUAL( 200u, second._scale );
     SW_EXPECT_EQUAL( int64( 1 ), second._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), second._listWorstFrameMicro.size() );
-    SW_EXPECT_TRUE( second._listWorstFrameMicro[0] > 0 );
-    SW_EXPECT_EQUAL( int64( 0 ), second._listWorstFrameMicro[1] );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), second._worstFrameMicroList.size() );
+    SW_EXPECT_TRUE( second._worstFrameMicroList[0] > 0 );
+    SW_EXPECT_EQUAL( int64( 0 ), second._worstFrameMicroList[1] );
 }
 
 SW_TEST_FILE_END()

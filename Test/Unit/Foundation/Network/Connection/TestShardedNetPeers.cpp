@@ -43,8 +43,8 @@ namespace
             SW_REQUIRE_TRUE( _lateClient.initialize( _network.createEndpoint( 5003 ), _settings ) );
             SW_REQUIRE_TRUE( _firstShard.listen() );
             SW_REQUIRE_TRUE( _secondShard.listen() );
-            const vector<NetEndpoint*> listShard = { &_firstShard, &_secondShard };
-            SW_REQUIRE_TRUE( _peers.initialize( listShard, _settings._maxConnections ) );
+            const vector<NetEndpoint*> shards = { &_firstShard, &_secondShard };
+            SW_REQUIRE_TRUE( _peers.initialize( shards, _settings._maxConnections ) );
             SW_REQUIRE_TRUE( _firstClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
             SW_REQUIRE_TRUE( _secondClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4001 ) } ) );
             run( 30 );
@@ -66,15 +66,15 @@ namespace
         /** @brief @p client 가 받은 메시지의 값을 모두 꺼냅니다. */
         static vector<int32> takeValues( NetEndpoint& client )
         {
-            vector<int32>  listValue;
+            vector<int32>  values;
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
             SecretBuffer   buffer;
             while ( client.receiveMessage( connectionID, channel, buffer ) )
             {
-                listValue.push_back( NetTestUtil::readMessageValue( buffer ) );
+                values.push_back( NetTestUtil::readMessageValue( buffer ) );
             }
-            return listValue;
+            return values;
         }
     };
 } // namespace
@@ -91,19 +91,19 @@ SW_TEST_CASE( ShardedNetPeersTest, ConnectionIDsFoldTheShardIndex )
     SW_EXPECT_TRUE( rig._peers.findShardIndex( 1 ) == optional<int32>{ 1 } );
     SW_EXPECT_FALSE( rig._peers.findShardIndex( 2 ).has_value() );
     SW_EXPECT_FALSE( rig._peers.findShardIndex( -1 ).has_value() );
-    vector<int32> listConnection;
-    rig._peers.collectConnected( listConnection );
-    SW_EXPECT_TRUE( listConnection == ( vector<int32>{ 0, 1 } ) );
+    vector<int32> connections;
+    rig._peers.collectConnected( connections );
+    SW_EXPECT_TRUE( connections == ( vector<int32>{ 0, 1 } ) );
     SW_EXPECT_TRUE( rig._peers.getConnectionAddress( 1 ) == NetAddress::makeLoopback( 5002 ) );
     SW_EXPECT_TRUE( rig._peers.getConnectionState( 2 ) == NetConnectionState::Disconnected );
     SW_EXPECT_FALSE( rig._peers.getClientIndex().has_value() ); // 샤드 여럿은 서버라 자기 번호가 없다
 
     SW_REQUIRE_TRUE( rig._lateClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     rig.run( 30 );
-    vector<NetEndpointEvent> listEvent;
-    rig._lateClient.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::ServerFull );
+    vector<NetEndpointEvent> events;
+    rig._lateClient.pollEvents( events );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._reason == NetDisconnectReason::ServerFull );
     SW_EXPECT_EQUAL( 2, rig._peers.getConnectedCount() );
 
     // 첫 샤드가 찬 채로 둘째 샤드의 빈자리는 새 접속을 받는다.
@@ -147,18 +147,18 @@ SW_TEST_CASE( ShardedNetPeersTest, InboundAndDisconnectUseFoldedIDs )
     rig.run( 30 );
     NetInbound inbound;
     rig._peers.pollInbound( inbound );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), inbound._listEvent.size() ); // 접속 둘
-    SW_EXPECT_EQUAL( 0, inbound._listEvent[0]._connectionID );
-    SW_EXPECT_EQUAL( 1, inbound._listEvent[1]._connectionID );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), inbound._listMessage.size() );
-    const int32 arrExpected[] = { 101, 202 };
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), inbound._events.size() ); // 접속 둘
+    SW_EXPECT_EQUAL( 0, inbound._events[0]._connectionID );
+    SW_EXPECT_EQUAL( 1, inbound._events[1]._connectionID );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), inbound._messages.size() );
+    const int32 expectedArray[] = { 101, 202 };
     for ( int32 index = 0; index < 2; ++index )
     {
-        const NetInboundMessage& message = inbound._listMessage[static_cast<size_t>( index )];
+        const NetInboundMessage& message = inbound._messages[static_cast<size_t>( index )];
         SW_EXPECT_EQUAL( index, message._connectionID );
         SW_REQUIRE_TRUE( message._size == 4 && static_cast<size_t>( message._offset + message._size ) <= inbound._bytes.size() );
         const vector<uint8> bytes( inbound._bytes.data() + message._offset, inbound._bytes.data() + message._offset + message._size );
-        SW_EXPECT_EQUAL( arrExpected[index], NetTestUtil::readMessageValue( bytes ) );
+        SW_EXPECT_EQUAL( expectedArray[index], NetTestUtil::readMessageValue( bytes ) );
     }
 
     rig._peers.disconnect( 1, NetLinger::none() );
@@ -176,12 +176,12 @@ SW_TEST_CASE( ShardedNetPeersTest, InvalidShardListsAreRejected )
     SW_EXPECT_LOG( "ShardedNetPeers.ShardHostMissing" );
     NetEndpoint                first;
     NetEndpoint                second;
-    const vector<NetEndpoint*> listShard = { &first, &second };
+    const vector<NetEndpoint*> shards = { &first, &second };
     ShardedNetPeers            peers;
     SW_EXPECT_FALSE( peers.initialize( {}, 1 ) );
-    SW_EXPECT_FALSE( peers.initialize( listShard, 0 ) );
-    SW_EXPECT_FALSE( peers.initialize( listShard, MathUtil::kMaxInt32 ) );
-    SW_REQUIRE_TRUE( peers.initialize( listShard, 1 ) );
+    SW_EXPECT_FALSE( peers.initialize( shards, 0 ) );
+    SW_EXPECT_FALSE( peers.initialize( shards, MathUtil::kMaxInt32 ) );
+    SW_REQUIRE_TRUE( peers.initialize( shards, 1 ) );
     SW_EXPECT_FALSE( peers.initialize( { &first, nullptr }, 1 ) ); // 앞에 세운 묶음도 비운다
     SW_EXPECT_EQUAL( 0, peers.getShardCount() );
     SW_EXPECT_FALSE( peers.findShardIndex( 0 ).has_value() );

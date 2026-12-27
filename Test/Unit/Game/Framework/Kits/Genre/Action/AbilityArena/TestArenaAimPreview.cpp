@@ -17,12 +17,12 @@ SW_TEST_CASE( ArenaAimPreviewTest, ShapeComesFromAbilityData )
     AreaShape               shape{};
     SW_EXPECT_FALSE( ArenaUnitComponent::tryMakeAimShape( ability, nullptr, shape ) );
 
-    ability.getDef()._mapParameter[hashed_string( "range" )] = 2.2f;
+    ability.getDef()._parameterMap[hashed_string( "range" )] = 2.2f;
     SW_REQUIRE_TRUE( ArenaUnitComponent::tryMakeAimShape( ability, nullptr, shape ) );
     SW_EXPECT_TRUE( shape._kind == AreaShapeKind::Circle );
     SW_EXPECT_NEAR( 2.2f, shape._radius, 1.0e-5f );
 
-    ability.getDef()._mapNameParameter[hashed_string( "projectile" )] = hashed_string( "arena_fireball" );
+    ability.getDef()._nameParameterMap[hashed_string( "projectile" )] = hashed_string( "arena_fireball" );
     SW_EXPECT_FALSE( ArenaUnitComponent::tryMakeAimShape( ability, nullptr, shape ) );
 }
 

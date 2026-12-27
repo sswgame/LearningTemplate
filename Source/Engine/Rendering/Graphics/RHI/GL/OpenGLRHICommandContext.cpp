@@ -37,7 +37,7 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRHICommandContextInternal
         {
-            static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, GLenum>::makeKeyed( {
+            static constexpr auto kBlendFactors = EnumArray<BlendFactor, GLenum>::makeKeyed( {
                 {               BlendFactor::Zero,                GL_ZERO},
                 {                BlendFactor::One,                 GL_ONE},
                 {           BlendFactor::SrcColor,           GL_SRC_COLOR},
@@ -50,14 +50,14 @@ namespace sw
                 {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
                 {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
             } );
-            static constexpr auto kArrBlendOp     = EnumArray<BlendOp, GLenum>::makeKeyed( {
+            static constexpr auto kBlendOps     = EnumArray<BlendOp, GLenum>::makeKeyed( {
                 {            BlendOp::Add,              GL_FUNC_ADD},
                 {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
                 {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
                 {            BlendOp::Min,                   GL_MIN},
                 {            BlendOp::Max,                   GL_MAX},
             } );
-            static constexpr auto kArrCompare     = EnumArray<CompareOp, GLenum>::makeKeyed( {
+            static constexpr auto kCompares     = EnumArray<CompareOp, GLenum>::makeKeyed( {
                 {       CompareOp::Never,    GL_NEVER},
                 {        CompareOp::Less,     GL_LESS},
                 {       CompareOp::Equal,    GL_EQUAL},
@@ -67,7 +67,7 @@ namespace sw
                 {CompareOp::GreaterEqual,   GL_GEQUAL},
                 {      CompareOp::Always,   GL_ALWAYS},
             } );
-            static constexpr auto kArrStencilOp   = EnumArray<StencilOp, GLenum>::makeKeyed( {
+            static constexpr auto kStencilOps   = EnumArray<StencilOp, GLenum>::makeKeyed( {
                 {          StencilOp::Keep,      GL_KEEP},
                 {          StencilOp::Zero,      GL_ZERO},
                 {       StencilOp::Replace,   GL_REPLACE},
@@ -78,10 +78,10 @@ namespace sw
                 { StencilOp::DecrementWrap, GL_DECR_WRAP},
             } );
 
-            static GLenum toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
-            static GLenum toBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
-            static GLenum toCompare( CompareOp func ) { return kArrCompare[func]; }
-            static GLenum toStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
+            static GLenum toBlendFactor( BlendFactor factor ) { return kBlendFactors[factor]; }
+            static GLenum toBlendOp( BlendOp op ) { return kBlendOps[op]; }
+            static GLenum toCompare( CompareOp func ) { return kCompares[func]; }
+            static GLenum toStencilOp( StencilOp op ) { return kStencilOps[op]; }
 
             static void apply( const RenderState& state, uint32 colorCount )
             {
@@ -144,7 +144,7 @@ namespace sw
 
                 for ( uint32 targetIndex = 0; targetIndex < colorCount; ++targetIndex )
                 {
-                    const BlendTargetState& target = state._arrBlendTarget[targetIndex];
+                    const BlendTargetState& target = state._blendTargetArray[targetIndex];
                     const uint32            mask   = static_cast<uint32>( target._colorWriteMask );
                     glColorMaski( targetIndex, ( mask & 1u ) != 0, ( mask & 2u ) != 0, ( mask & 4u ) != 0, ( mask & 8u ) != 0 );
                     if ( target._bEnableBlend == SW_FALSE )
@@ -163,7 +163,7 @@ namespace sw
         constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
 
         /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
-        constexpr auto kArrBufferStateBarrier = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
+        constexpr auto kBufferStateBarriers = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
             {          RHIBufferState::Common,                                                                  0},
             {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
             { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
@@ -184,7 +184,7 @@ namespace sw
             uint8     _bInteger;
         };
 
-        constexpr auto kArrGlVertexFormat = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
+        constexpr auto kGlVertexFormats = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
@@ -193,7 +193,7 @@ namespace sw
             {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
         } );
 
-        constexpr auto kArrGlPrimitive = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
+        constexpr auto kGlPrimitives = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
             {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
             {    RHIPrimitiveTopology::LineList,     GL_LINES},
             {   RHIPrimitiveTopology::PointList,    GL_POINTS},
@@ -278,7 +278,7 @@ namespace sw
     RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         // 백버퍼(컬러 `kRHIBackBufferTexture`)면 그 창에 컨텍스트를 건다 — 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다.
-        const bool                bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
+        const bool                bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._colorTargets[0] == kRHIBackBufferTexture;
         const OpenGLRHISwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
         if ( pSwapChain == nullptr )
             return RHIRenderPassBeginResult::Failed;
@@ -287,26 +287,26 @@ namespace sw
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
         const uint32     colorCount = beginInfo.getBoundColorCount();
-        RHITextureHandle arrColorHandle[kMaxColorAttachments]{};
+        RHITextureHandle colorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
-            arrColorHandle[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+            colorHandles[attachmentIndex] = beginInfo._colorTargets[attachmentIndex];
         }
 
         bool       bDepthOnly         = ( bBindColor == false );
-        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && arrColorHandle[0] != kRHIBackBufferTexture;
+        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture;
         if ( bSingleColorTarget )
         {
-            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( arrColorHandle[0] );
+            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( colorHandles[0] );
             if ( pColorRecord != nullptr && pColorRecord->_bDepthStencil != SW_FALSE )
                 bDepthOnly = true;
         }
 
-        const RHITextureHandle sizedTarget = bBindColor ? arrColorHandle[0] : beginInfo._depthTarget;
+        const RHITextureHandle sizedTarget = bBindColor ? colorHandles[0] : beginInfo._depthTarget;
         if ( sizedTarget != nullptr && sizedTarget != kRHIBackBufferTexture )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
-            const uint32                                      mip    = bBindColor ? beginInfo._arrColorTargetMip[0] : beginInfo._depthTargetMip;
+            const uint32                                      mip    = bBindColor ? beginInfo._colorTargetMips[0] : beginInfo._depthTargetMip;
             if ( pSized != nullptr )
                 outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pSized->_width, mip ), MathUtil::getMipExtent( pSized->_height, mip ) };
         }
@@ -314,16 +314,16 @@ namespace sw
         // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가
         // 조용히 빠진 채 그려진다(다른 백엔드도 패스를 열지 못한 대상에는 그리지 않는다).
         GLuint     fbo{ 0 };
-        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && arrColorHandle[0] != kRHIBackBufferTexture;
+        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && colorHandles[0] != kRHIBackBufferTexture;
         const bool bDepthAsColor      = bSingleColorTarget && bDepthOnly; // 깊이 텍스처를 컬러 자리로 건 경우 — 그 텍스처를 깊이 첨부로 쓴다
         if ( bUseColorComposite )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( arrColorHandle, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
+            fbo = _pDevice->ensureCompositeFboMrt( colorHandles, beginInfo._colorTargetSlices, beginInfo._colorTargetMips, colorCount, beginInfo._depthTarget,
                                                    beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
         }
         else if ( bDepthAsColor )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, arrColorHandle[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
+            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, colorHandles[0], beginInfo._colorTargetSlices[0], beginInfo._colorTargetMips[0] );
         }
         else if ( bBindColor == false && bHasDepth )
         {
@@ -336,7 +336,7 @@ namespace sw
 
         const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
         if ( bOffscreenRequested && fbo == 0 )
-            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", arrColorHandle[0].getPacked(), beginInfo._depthTarget.getPacked() );
+            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", colorHandles[0].getPacked(), beginInfo._depthTarget.getPacked() );
 
         glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 
@@ -374,12 +374,12 @@ namespace sw
             {
                 if ( colorCount > 1 )
                 {
-                    GLenum arrDrawBuffer[kMaxColorAttachments]{};
+                    GLenum drawBuffers[kMaxColorAttachments]{};
                     for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
                     {
-                        arrDrawBuffer[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
+                        drawBuffers[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
                     }
-                    glDrawBuffers( static_cast<GLsizei>( colorCount ), arrDrawBuffer );
+                    glDrawBuffers( static_cast<GLsizei>( colorCount ), drawBuffers );
                 }
                 else
                 {
@@ -402,13 +402,13 @@ namespace sw
             glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
             for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
             {
-                const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
-                const float4&             clear  = beginInfo._arrClearColor[attachmentIndex];
+                const RHIRenderPassLoadOp loadOp = beginInfo._loadOps[attachmentIndex];
+                const float4&             clear  = beginInfo._clearColors[attachmentIndex];
                 if ( loadOp != RHIRenderPassLoadOp::Clear )
                     continue;
 
-                const GLfloat arrClearValue[4] = { clear._x, clear._y, clear._z, clear._w };
-                glClearBufferfv( GL_COLOR, static_cast<GLint>( attachmentIndex ), arrClearValue );
+                const GLfloat clearValues[4] = { clear._x, clear._y, clear._z, clear._w };
+                glClearBufferfv( GL_COLOR, static_cast<GLint>( attachmentIndex ), clearValues );
             }
         }
         const bool bDepthAttached = bHasDepth || bDepthOnly;
@@ -472,7 +472,7 @@ namespace sw
         GLbitfield barrierBits{ 0 };
         for ( uint32 index = 0; index < count; ++index )
         {
-            barrierBits |= kArrBufferStateBarrier[pTransition[index]._state];
+            barrierBits |= kBufferStateBarriers[pTransition[index]._state];
         }
         if ( barrierBits != 0 )
             glMemoryBarrier( barrierBits );
@@ -504,7 +504,7 @@ namespace sw
             slots.markAllDirty();
             for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
             {
-                slots._arrDirtyMask[kind] |= native._arrBoundSlotMask[kind];
+                slots._dirtyMasks[kind] |= native._boundSlotMasks[kind];
             }
             constants.markAllDirty();
             native._pLastFlushedSlots = &slots;
@@ -526,14 +526,14 @@ namespace sw
         }
         for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
         {
-            native._arrBoundSlotMask[kind] = slots._arrBoundMask[kind];
+            native._boundSlotMasks[kind] = slots._boundMasks[kind];
         }
 
         if ( constants.isDirty() == false || _pDevice->ensureRootConstantUbo( point ) == false )
             return;
         // GL 에는 루트 상수가 없다 — 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL → UBO binding, SW_ROOT_CONSTANTS_BEGIN)의 작은 UBO 로 흉내 낸다. 바인드 포인트마다 따로다.
-        const GLuint ubo = _pDevice->_arrRootConstantUbo[static_cast<uint32>( point )];
-        glNamedBufferSubData( ubo, 0, static_cast<GLsizeiptr>( sizeof( constants._arrDword ) ), constants._arrDword ); // 초기화가 GL 4.5 함수를 확인했다
+        const GLuint ubo = _pDevice->_rootConstantUbos[static_cast<uint32>( point )];
+        glNamedBufferSubData( ubo, 0, static_cast<GLsizeiptr>( sizeof( constants._dwords ) ), constants._dwords ); // 초기화가 GL 4.5 함수를 확인했다
         glBindBufferBase( GL_UNIFORM_BUFFER, shaderslot::kRootConstantEmulationSlot, ubo );
         constants.markFlushed();
     }
@@ -609,11 +609,11 @@ namespace sw
     bool OpenGLRHICommandContext::bindVertexInputsForDraw( const RHIVertexLayout& input )
     {
         // GL 은 슬롯마다 버퍼를 걸지 않고 속성마다 포인터를 건다 — 순회는 슬롯의 GL 버퍼만 풀어 두고, 속성은 아래 공용 표로 건다.
-        GLuint     arrBuffer[constant::render::kVertexBufferSlotCount]{};
-        const bool bResolved = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), input, [this, &arrBuffer]( uint32 slot, const RHIBufferBinding& binding )
+        GLuint     buffers[constant::render::kVertexBufferSlotCount]{};
+        const bool bResolved = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), input, [this, &buffers]( uint32 slot, const RHIBufferBinding& binding )
         {
-            arrBuffer[slot] = _pDevice->resolveGlBuffer( binding._buffer );
-            return arrBuffer[slot] != 0;
+            buffers[slot] = _pDevice->resolveGlBuffer( binding._buffer );
+            return buffers[slot] != 0;
         } );
         if ( bResolved == false )
             return false;
@@ -635,14 +635,14 @@ namespace sw
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             const RHIVertexAttribute& attribute = pAttributeTable[attributeIndex];
-            const GLuint              glBuffer  = arrBuffer[attribute._inputSlot];
+            const GLuint              glBuffer  = buffers[attribute._inputSlot];
             if ( glBuffer == 0 )
             {
                 if ( shadow.update( attributeIndex, OpenGLVertexAttribShadow::Entry::makeDisabled() ) )
                     glDisableVertexAttribArray( attribute._location );
                 continue;
             }
-            const RHIBufferBinding&               binding = _bindings._geometry._arrVertexSlot[attribute._inputSlot];
+            const RHIBufferBinding&               binding = _bindings._geometry._vertexSlots[attribute._inputSlot];
             const OpenGLVertexAttribShadow::Entry desired{ glBuffer, binding._stride, binding._offset + attribute._byteOffset, attribute._format, attribute._bPerInstance, SW_TRUE };
             if ( shadow.update( attributeIndex, desired ) == false )
                 continue;
@@ -650,7 +650,7 @@ namespace sw
             const void* const pOffset = OpenGLRHIDevice::toGlBufferOffset( desired._offset );
             glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
             glEnableVertexAttribArray( attribute._location );
-            const GLVertexFormatRow& vertexFormat = kArrGlVertexFormat[attribute._format];
+            const GLVertexFormatRow& vertexFormat = kGlVertexFormats[attribute._format];
             if ( vertexFormat._bInteger != SW_FALSE )
                 glVertexAttribIPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, stride, pOffset );
             else
@@ -664,7 +664,7 @@ namespace sw
     {
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                   OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
-        outMode                                                = kArrGlPrimitive[pPSO->_topology];
+        outMode                                                = kGlPrimitives[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         useProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾸므로 `useProgram` 이 현재 프로그램과 비교해 건다

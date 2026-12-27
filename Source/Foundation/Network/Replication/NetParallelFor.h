@@ -58,7 +58,7 @@ namespace sw
     {
     public:
         NetParallelScratch()
-            : _listSlot{}
+            : _slots{}
             , _pSlot{ nullptr }
             , _slotCount{ 0 }
         {
@@ -72,10 +72,10 @@ namespace sw
         void prepare( const NetParallelFor& parallel )
         {
             const size_t slotCount = static_cast<size_t>( parallel.getSlotCount() );
-            if ( _listSlot.size() < slotCount )
-                _listSlot.resize( slotCount );
-            _pSlot     = _listSlot.data();
-            _slotCount = static_cast<uint32>( _listSlot.size() );
+            if ( _slots.size() < slotCount )
+                _slots.resize( slotCount );
+            _pSlot     = _slots.data();
+            _slotCount = static_cast<uint32>( _slots.size() );
         }
 
         /**
@@ -90,12 +90,12 @@ namespace sw
             return _pSlot[slot];
         }
 
-        vector<TScratch>&       getSlots() { return _listSlot; }
-        const vector<TScratch>& getSlots() const { return _listSlot; }
+        vector<TScratch>&       getSlots() { return _slots; }
+        const vector<TScratch>& getSlots() const { return _slots; }
 
     private:
-        vector<TScratch> _listSlot;
-        TScratch*        _pSlot;     ///< `prepare` 가 받아 둔 `_listSlot.data()` — 워커는 이것으로만 접근한다
+        vector<TScratch> _slots;
+        TScratch*        _pSlot;     ///< `prepare` 가 받아 둔 `_slots.data()` — 워커는 이것으로만 접근한다
         uint32           _slotCount; ///< `_pSlot` 의 슬롯 수
     };
 } // namespace sw

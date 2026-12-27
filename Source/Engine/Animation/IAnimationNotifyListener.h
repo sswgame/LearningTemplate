@@ -20,13 +20,13 @@ namespace sw
     /**
      * @struct AnimationNotifyFrame
      * @brief 한 프레임의 알림 묶음입니다. 가리키는 배열은 이 호출 동안만 유효합니다.
-     * @details `_listActivePlayable` 은 현재 재생 중인(섞이는 슬롯과 레이어 포함) 재생할 것이다. 열린 구간 알림의 클립이 여기 없으면 그 구간은 끊긴 것이라
+     * @details `_activePlayableList` 은 현재 재생 중인(섞이는 슬롯과 레이어 포함) 재생할 것이다. 열린 구간 알림의 클립이 여기 없으면 그 구간은 끊긴 것이라
      *          받는 쪽이 `End` 를 대신 낸다(상태가 바뀌어 클립이 빠졌다).
      */
     struct AnimationNotifyFrame
     {
-        vector_reference<const AnimationFiredNotify>      _listFired;
-        vector_reference<const IAnimationPlayable* const> _listActivePlayable;
+        vector_reference<const AnimationFiredNotify>      _firedList;
+        vector_reference<const IAnimationPlayable* const> _activePlayableList;
         float32                                           _deltaSeconds{ 0.0f };
         uint8                                             _bFromTick{ SW_FALSE };  ///< 병렬 틱 워커에서 호출됐다. 월드를 바꾸는 일은 틱 뒤로 미룬다.
         uint8                                             _bRestarted{ SW_FALSE }; ///< 재생할 것이 바뀌었다(같은 객체를 다른 구간으로 다시 쓰는 스프라이트). 받는 쪽은 열린 구간을 먼저 닫는다.
@@ -68,19 +68,19 @@ namespace sw
         /** @brief 목록을 비우고 이번 프레임에 울린 알림을 받을 목록을 돌려줍니다(재생기 `update` 에 넘긴다). */
         vector<AnimationFiredNotify>* beginFrame()
         {
-            _listFired.clear();
-            return &_listFired;
+            _firedList.clear();
+            return &_firedList;
         }
         /** @brief 이번 프레임에 모은 알림입니다(다음 `beginFrame` 까지 유효). */
-        const vector<AnimationFiredNotify>& getFired() const { return _listFired; }
-        /** @brief 받는 쪽이 있으면 모은 알림과 재생 중인 @p listActivePlayable 을 한 프레임으로 넘깁니다. 플래그 뜻은 `AnimationNotifyFrame` 과 같다. */
-        void dispatch( vector_reference<const IAnimationPlayable* const> listActivePlayable, float32 deltaSeconds, bool bFromTick, bool bRestarted ) const
+        const vector<AnimationFiredNotify>& getFired() const { return _firedList; }
+        /** @brief 받는 쪽이 있으면 모은 알림과 재생 중인 @p activePlayableList 을 한 프레임으로 넘깁니다. 플래그 뜻은 `AnimationNotifyFrame` 과 같다. */
+        void dispatch( vector_reference<const IAnimationPlayable* const> activePlayableList, float32 deltaSeconds, bool bFromTick, bool bRestarted ) const
         {
             if ( _pListener == nullptr )
                 return;
             AnimationNotifyFrame frame{};
-            frame._listFired          = vector_reference<const AnimationFiredNotify>{ _listFired.data(), _listFired.size() };
-            frame._listActivePlayable = listActivePlayable;
+            frame._firedList          = vector_reference<const AnimationFiredNotify>{ _firedList.data(), _firedList.size() };
+            frame._activePlayableList = activePlayableList;
             frame._deltaSeconds       = deltaSeconds;
             frame._bFromTick          = bFromTick ? SW_TRUE : SW_FALSE;
             frame._bRestarted         = bRestarted ? SW_TRUE : SW_FALSE;
@@ -88,7 +88,7 @@ namespace sw
         }
 
     private:
-        vector<AnimationFiredNotify> _listFired{};
+        vector<AnimationFiredNotify> _firedList{};
         IAnimationNotifyListener*    _pListener{ nullptr };
     };
 

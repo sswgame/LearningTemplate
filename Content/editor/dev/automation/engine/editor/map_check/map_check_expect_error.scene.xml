@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="ZeroRadiusLight">
 			<GameObject _schemaVersion="0" _name="ZeroRadiusLight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _componentName="PointLightComponent"
 					                     _bActive="true"
 					                     _localPosition="0,1,0"
@@ -17,12 +17,12 @@
 					                     _color="1,0.9,0.7,1"
 					                     _intensity="2"
 					                     _radius="0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="FineLight">
 			<GameObject _schemaVersion="0" _name="FineLight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _componentName="PointLightComponent"
 					                     _bActive="true"
 					                     _localPosition="3,1,0"
@@ -34,7 +34,7 @@
 					                     _color="0.55,0.75,1,1"
 					                     _intensity="2"
 					                     _radius="6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

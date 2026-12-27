@@ -25,11 +25,11 @@ namespace
     struct PackImage
     {
         PackHeader                        _header{};
-        vector<PackFileEntryOnDisk>       _listEntry;
-        vector<PackBlockEntryOnDisk>      _listBlock;
-        vector<uint8>                     _listData;
+        vector<PackFileEntryOnDisk>       _entryList;
+        vector<PackBlockEntryOnDisk>      _blockList;
+        vector<uint8>                     _dataBytes;
         string                            _pool;
-        vector<pair<string, string>> _listAdded;
+        vector<pair<string, string>> _addedList;
 
         explicit PackImage( string_view domain = "game/test" )
         {
@@ -42,44 +42,44 @@ namespace
             _pool.push_back( '\0' );
         }
 
-        void add( string_view path, string_view content ) { _listAdded.emplace_back( string{ path }, string{ content } ); }
+        void add( string_view path, string_view content ) { _addedList.emplace_back( string{ path }, string{ content } ); }
 
         /** @brief 모은 항목으로 구역을 짓고 머리를 채웁니다. 망가뜨리기 전에 부릅니다. */
         void finalize()
         {
-            VectorUtil::sort( _listAdded, []( const pair<string, string>& left, const pair<string, string>& right )
+            VectorUtil::sort( _addedList, []( const pair<string, string>& left, const pair<string, string>& right )
             { return Hash::compute( left.first, TextCase::IgnoreCase ) < Hash::compute( right.first, TextCase::IgnoreCase ); } );
-            for ( const pair<string, string>& added : _listAdded )
+            for ( const pair<string, string>& added : _addedList )
             {
                 PackFileEntryOnDisk entry;
                 entry._pathHash = Hash::compute( added.first, TextCase::IgnoreCase );
-                SW_REQUIRE_TRUE( entry.trySetPlacement( _listData.size(), PackEntryStorage::Blocks ) );
+                SW_REQUIRE_TRUE( entry.trySetPlacement( _dataBytes.size(), PackEntryStorage::Blocks ) );
                 entry._compressedSize   = static_cast<uint32>( added.second.size() );
                 entry._uncompressedSize = static_cast<uint32>( added.second.size() );
-                entry._firstBlock       = static_cast<uint32>( _listBlock.size() );
+                entry._firstBlock       = static_cast<uint32>( _blockList.size() );
                 entry._stringPoolOffset = static_cast<uint32>( _pool.size() );
                 for ( size_t offset = 0; offset < added.second.size(); offset += kPackMinBlockSize )
                 {
                     const size_t size = added.second.size() - offset < kPackMinBlockSize ? added.second.size() - offset : kPackMinBlockSize;
-                    _listBlock.push_back( { static_cast<uint32>( offset + size ), Hash::compute<HashAlgorithm::CRC32>( added.second.data() + offset, size ) } );
+                    _blockList.push_back( { static_cast<uint32>( offset + size ), Hash::compute<HashAlgorithm::CRC32>( added.second.data() + offset, size ) } );
                 }
-                _listEntry.push_back( entry );
+                _entryList.push_back( entry );
                 _pool.append( added.first );
                 _pool.push_back( '\0' );
-                _listData.insert( _listData.end(), added.second.begin(), added.second.end() );
+                _dataBytes.insert( _dataBytes.end(), added.second.begin(), added.second.end() );
             }
-            _header._fileCount        = static_cast<uint32>( _listEntry.size() );
-            _header._totalDataSize    = _listData.size();
-            _header._indexOffset      = _listData.size();
-            _header._indexSize        = _listEntry.size() * sizeof( PackFileEntryOnDisk );
+            _header._fileCount        = static_cast<uint32>( _entryList.size() );
+            _header._totalDataSize    = _dataBytes.size();
+            _header._indexOffset      = _dataBytes.size();
+            _header._indexSize        = _entryList.size() * sizeof( PackFileEntryOnDisk );
             _header._blockTableOffset = _header._indexOffset + _header._indexSize;
-            _header._blockCount       = static_cast<uint32>( _listBlock.size() );
-            _header._stringPoolOffset = _header._blockTableOffset + _listBlock.size() * sizeof( PackBlockEntryOnDisk );
+            _header._blockCount       = static_cast<uint32>( _blockList.size() );
+            _header._stringPoolOffset = _header._blockTableOffset + _blockList.size() * sizeof( PackBlockEntryOnDisk );
             _header._stringPoolSize   = _pool.size();
         }
 
         /** @brief `finalize` 뒤 항목 @p index 의 경로입니다. */
-        string getPath( size_t index ) const { return string{ _pool.c_str() + _listEntry[index]._stringPoolOffset }; }
+        string getPath( size_t index ) const { return string{ _pool.c_str() + _entryList[index]._stringPoolOffset }; }
 
         void write( const AbsolutePath& path ) const
         {
@@ -89,9 +89,9 @@ namespace
                 const uint8* pByte = static_cast<const uint8*>( pData );
                 bytes.insert( bytes.end(), pByte, pByte + size );
             };
-            append( _listData.data(), _listData.size() );
-            append( _listEntry.data(), _listEntry.size() * sizeof( PackFileEntryOnDisk ) );
-            append( _listBlock.data(), _listBlock.size() * sizeof( PackBlockEntryOnDisk ) );
+            append( _dataBytes.data(), _dataBytes.size() );
+            append( _entryList.data(), _entryList.size() * sizeof( PackFileEntryOnDisk ) );
+            append( _blockList.data(), _blockList.size() * sizeof( PackBlockEntryOnDisk ) );
             append( _pool.data(), _pool.size() );
             append( &_header, sizeof( PackHeader ) );
             SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
@@ -182,19 +182,19 @@ SW_TEST_CASE( PackReaderTest, FolderListingHoldsOnlyItsOwnEntries )
     const PackTestFile file;
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( Util::makeValidImage(), reader ) );
-    vector<string> listPath;
-    reader.collectFolderEntries( "MAPS", listPath );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
-    SW_EXPECT_TRUE( listPath[0] == "maps/town.xml" );
-    listPath.clear();
-    reader.collectFolderEntries( "", listPath );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
-    SW_EXPECT_TRUE( listPath[0] == "top.txt" );
-    listPath.clear();
-    reader.collectFolderEntries( "nowhere", listPath );
-    SW_EXPECT_TRUE( listPath.empty() );
-    reader.collectAllEntryPaths( listPath );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listPath.size() );
+    vector<string> paths;
+    reader.collectFolderEntries( "MAPS", paths );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
+    SW_EXPECT_TRUE( paths[0] == "maps/town.xml" );
+    paths.clear();
+    reader.collectFolderEntries( "", paths );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
+    SW_EXPECT_TRUE( paths[0] == "top.txt" );
+    paths.clear();
+    reader.collectFolderEntries( "nowhere", paths );
+    SW_EXPECT_TRUE( paths.empty() );
+    reader.collectAllEntryPaths( paths );
+    SW_EXPECT_EQUAL( size_t{ 3 }, paths.size() );
 }
 
 SW_TEST_CASE( PackReaderTest, EmptyPackStillHasItsDomain )
@@ -355,8 +355,8 @@ SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
 {
     SW_EXPECT_LOG( "PackReader.CorruptedPackHeader" );
     const PackTestFile file;
-    const uint8        arrShort[4] = { 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, arrShort, sizeof( arrShort ) ).has_value() );
+    const uint8        shortArray[4] = { 1, 2, 3, 4 };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, shortArray, sizeof( shortArray ) ).has_value() );
     PackReader reader;
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, file._path ) );
 }
@@ -417,12 +417,12 @@ SW_TEST_CASE( PackReaderTest, EntryPayloadMustLieInsideTheFile )
     const PackTestFile file;
     PackReader         reader;
     PackImage          farOffset = Util::makeValidImage();
-    SW_REQUIRE_TRUE( farOffset._listEntry[0].trySetPlacement( 1ull << 40, PackEntryStorage::Blocks ) );
+    SW_REQUIRE_TRUE( farOffset._entryList[0].trySetPlacement( 1ull << 40, PackEntryStorage::Blocks ) );
     SW_EXPECT_FALSE( file.open( farOffset, reader ) );
 
     PackImage hugeSize                       = Util::makeValidImage();
-    hugeSize._listEntry[0]._compressedSize   = 0xFFFFFFFFu;
-    hugeSize._listEntry[0]._uncompressedSize = 0xFFFFFFFFu;
+    hugeSize._entryList[0]._compressedSize   = 0xFFFFFFFFu;
+    hugeSize._entryList[0]._uncompressedSize = 0xFFFFFFFFu;
     SW_EXPECT_FALSE( file.open( hugeSize, reader ) );
 }
 
@@ -436,16 +436,16 @@ SW_TEST_CASE( PackReaderTest, BlocksMustMatchTheEntry )
     const PackTestFile file;
     PackReader         reader;
     PackImage          biggerRaw              = Util::makeValidImage();
-    biggerRaw._listEntry[0]._uncompressedSize = 0x00100000u; // 블록 줄이 모자란다
+    biggerRaw._entryList[0]._uncompressedSize = 0x00100000u; // 블록 줄이 모자란다
     SW_EXPECT_FALSE( file.open( biggerRaw, reader ) );
 
     PackImage skipped                 = Util::makeValidImage();
-    skipped._listEntry[1]._firstBlock = 0; // 앞 항목의 줄과 겹친다
+    skipped._entryList[1]._firstBlock = 0; // 앞 항목의 줄과 겹친다
     SW_EXPECT_FALSE( file.open( skipped, reader ) );
 
     PackImage spareBlock = Util::makeValidImage();
-    spareBlock._listBlock.push_back( { 1u, 0u } );
-    spareBlock._header._blockCount = static_cast<uint32>( spareBlock._listBlock.size() );
+    spareBlock._blockList.push_back( { 1u, 0u } );
+    spareBlock._header._blockCount = static_cast<uint32>( spareBlock._blockList.size() );
     spareBlock._header._stringPoolOffset += sizeof( PackBlockEntryOnDisk );
     SW_EXPECT_FALSE( file.open( spareBlock, reader ) );
 
@@ -464,7 +464,7 @@ SW_TEST_CASE( PackReaderTest, DeclaredSizeMustMatchTheUnpackedBytes )
     {
         PackReader reader;
         PackImage  image = Util::makeValidImage();
-        image._listEntry[0]._uncompressedSize += static_cast<uint32>( delta );
+        image._entryList[0]._uncompressedSize += static_cast<uint32>( delta );
         SW_REQUIRE_TRUE( file.open( image, reader ) );
         vector<uint8> bytes;
         SW_EXPECT_FALSE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
@@ -480,11 +480,11 @@ SW_TEST_CASE( PackReaderTest, EntryPathMustLieInThePoolAndMatchItsHash )
     const PackTestFile file;
     PackReader         reader;
     PackImage          outside              = Util::makeValidImage();
-    outside._listEntry[0]._stringPoolOffset = 0xFFFFFFF0u;
+    outside._entryList[0]._stringPoolOffset = 0xFFFFFFF0u;
     SW_EXPECT_FALSE( file.open( outside, reader ) );
 
     PackImage wrongHash = Util::makeValidImage();
-    wrongHash._listEntry[0]._pathHash ^= 1u;
+    wrongHash._entryList[0]._pathHash ^= 1u;
     SW_EXPECT_FALSE( file.open( wrongHash, reader ) );
 }
 
@@ -495,7 +495,7 @@ SW_TEST_CASE( PackReaderTest, CorruptedPayloadFailsTheChecksum )
     const PackTestFile file;
     PackReader         reader;
     PackImage          image = Util::makeValidImage();
-    image._listData[0] ^= 0xFFu; // 해시 순 첫 항목의 첫 바이트
+    image._dataBytes[0] ^= 0xFFu; // 해시 순 첫 항목의 첫 바이트
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     vector<uint8> bytes;
     SW_EXPECT_FALSE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
@@ -503,7 +503,7 @@ SW_TEST_CASE( PackReaderTest, CorruptedPayloadFailsTheChecksum )
     SW_EXPECT_TRUE( reader.readFile( image.getPath( 1 ), ByteRange::whole(), bytes ) ); // 다른 항목은 읽힌다
 
     PackImage zeroed            = Util::makeValidImage();
-    zeroed._listBlock[0]._crc32 = 0;
+    zeroed._blockList[0]._crc32 = 0;
     SW_REQUIRE_TRUE( file.open( zeroed, reader ) );
     SW_EXPECT_FALSE( reader.readFile( zeroed.getPath( 0 ), ByteRange::whole(), bytes ) );
 }
@@ -514,7 +514,7 @@ SW_TEST_CASE( PackReaderTest, ChecksumIsOptionalByFlag )
     PackReader         reader;
     PackImage          image = Util::makeValidImage();
     image._header._flags     = static_cast<uint16>( PackFlag::HasStringPool );
-    image._listData[0] ^= 0xFFu;
+    image._dataBytes[0] ^= 0xFFu;
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     vector<uint8> bytes;
     SW_EXPECT_TRUE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
@@ -530,12 +530,12 @@ SW_TEST_CASE( PackReaderTest, UnsortedIndexIsRefused )
     const PackTestFile file;
     PackReader         reader;
     PackImage          swapped = Util::makeValidImage();
-    std::swap( swapped._listEntry[0], swapped._listEntry[1] );
+    std::swap( swapped._entryList[0], swapped._entryList[1] );
     SW_EXPECT_FALSE( file.open( swapped, reader ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 
     PackImage duplicated               = Util::makeValidImage();
-    duplicated._listEntry[1]._pathHash = duplicated._listEntry[0]._pathHash;
+    duplicated._entryList[1]._pathHash = duplicated._entryList[0]._pathHash;
     SW_EXPECT_FALSE( file.open( duplicated, reader ) );
 }
 
@@ -549,10 +549,10 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     {
         content[index] = static_cast<uint8>( index < content.size() / 2 ? ( index * 31 ) ^ ( index >> 9 ) : index / 4096 );
     }
-    vector<pair<string, vector<uint8>>> listEntry;
-    listEntry.emplace_back( "textures/mips.dds", content );
-    listEntry.emplace_back( "small.txt", vector<uint8>{ 'h', 'i' } );
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
+    vector<pair<string, vector<uint8>>> entries;
+    entries.emplace_back( "textures/mips.dds", content );
+    entries.emplace_back( "small.txt", vector<uint8>{ 'h', 'i' } );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), entries ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
@@ -562,7 +562,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     SW_REQUIRE_TRUE( whole == content );
 
     const uint32                    size       = static_cast<uint32>( content.size() );
-    const pair<uint32, uint32> arrRange[] = {
+    const pair<uint32, uint32> ranges[] = {
         {                0,             1},
         {                0,     blockSize},
         {    blockSize - 1,             2},
@@ -573,7 +573,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
         {                0,          size},
         {2 * blockSize + 5,             0},
     };
-    for ( const pair<uint32, uint32>& range : arrRange )
+    for ( const pair<uint32, uint32>& range : ranges )
     {
         vector<uint8> slice;
         SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ range.first, range.second }, slice ) );
@@ -610,7 +610,7 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
     PackImage image;
     image.add( "big.bin", content );
     image.finalize();
-    image._listData[2 * kPackMinBlockSize + 5] ^= 0x5Au; // 블록 2 안
+    image._dataBytes[2 * kPackMinBlockSize + 5] ^= 0x5Au; // 블록 2 안
     const PackTestFile file;
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( image, reader ) );
@@ -663,13 +663,13 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == stored );
-    const pair<uint32, uint32> arrRange[] = {
+    const pair<uint32, uint32> ranges[] = {
         {                                       0,       128},
         {                           blockSize - 3,         6},
         {                          blockSize + 10, blockSize},
         {static_cast<uint32>( stored.size() ) - 9,         9}
     };
-    for ( const pair<uint32, uint32>& range : arrRange )
+    for ( const pair<uint32, uint32>& range : ranges )
     {
         vector<uint8> slice;
         SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange{ range.first, range.second }, slice ) );
@@ -693,7 +693,7 @@ SW_TEST_CASE( PackReaderTest, UnknownEntryStorageIsRefused )
     const PackTestFile file;
     PackReader         reader;
     PackImage          image = Util::makeValidImage();
-    SW_REQUIRE_TRUE( image._listEntry[0].trySetPlacement( image._listEntry[0].getDataOffset(), static_cast<PackEntryStorage>( kPackEntryStorageCount ) ) );
+    SW_REQUIRE_TRUE( image._entryList[0].trySetPlacement( image._entryList[0].getDataOffset(), static_cast<PackEntryStorage>( kPackEntryStorageCount ) ) );
     SW_EXPECT_FALSE( file.open( image, reader ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 }

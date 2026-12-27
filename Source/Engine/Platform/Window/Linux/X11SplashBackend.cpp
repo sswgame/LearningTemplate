@@ -41,10 +41,10 @@ namespace sw
         // 주 모니터의 가운데다 - X screen 은 모니터를 모두 이은 크기라 그 가운데는 모니터 경계에 걸린다.
         X11Monitors monitors;
         monitors.initialize( pDisplay );
-        vector<WindowMonitor> listMonitor;
-        monitors.read( 1.0f, listMonitor );
+        vector<WindowMonitor> monitorList;
+        monitors.read( 1.0f, monitorList );
         monitors.shutdown();
-        const WindowMonitor* const pPrimary  = WindowMonitor::findPrimary( listMonitor );
+        const WindowMonitor* const pPrimary  = WindowMonitor::findPrimary( monitorList );
         const WindowMonitorRect    area      = pPrimary != nullptr ? pPrimary->_area : WindowMonitorRect{
                                                                                            int2{ 0, 0 },
                                                                                            int2{ DisplayWidth( pDisplay, screen ), DisplayHeight( pDisplay, screen ) }
@@ -159,12 +159,12 @@ namespace sw
 
         // 창 크기로 줄여 둔 것을 찍는다. `XPutImage` 는 늘리거나 줄이지 못하므로 원본을 그대로
         // 넘기면 창보다 큰 이미지는 좌상단만 보인다(1376×768 원본, 480×280 창). 픽셀은 시작 전에 정해져 바뀌지 않는다.
-        if ( frame._listScaledPixel.empty() == false )
+        if ( frame._scaledPixels.empty() == false )
         {
             XImage* pImage = XCreateImage(
                 pDisplay, DefaultVisual( pDisplay, screen ),
                 static_cast<uint32>( DefaultDepth( pDisplay, screen ) ), ZPixmap, 0,
-                const_cast<utf8*>( reinterpret_cast<const utf8*>( frame._listScaledPixel.data() ) ),
+                const_cast<utf8*>( reinterpret_cast<const utf8*>( frame._scaledPixels.data() ) ),
                 width, height, 32, 0 );
             if ( pImage != nullptr )
             {

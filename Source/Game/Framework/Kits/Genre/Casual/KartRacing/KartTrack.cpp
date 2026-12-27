@@ -43,10 +43,10 @@ namespace sw
     KartTrack::KartTrack()
         : _def{}
         , _spline{}
-        , _listGate{}
-        , _listItemBoxPosition{}
-        , _listCoinPosition{}
-        , _listBoostPad{}
+        , _gates{}
+        , _itemBoxPositions{}
+        , _coinPositions{}
+        , _boostPads{}
         , _revision{}
     {
     }
@@ -55,13 +55,13 @@ namespace sw
     {
         _def = def;
         _spline.clear();
-        if ( def._listControlPoint.size() < 3 || def._width <= 0.0f )
+        if ( def._controlPoints.size() < 3 || def._width <= 0.0f )
         {
             SW_LOG_WARNING_ID( "KartTrack.TrackNeedsLeastControl", "track '%#' needs at least 3 control points and a positive width", def._id.c_str() );
             return rebuildFromSpline();
         }
         // 조절점 i 와 i+1 사이를 i-1, i+2 를 이웃으로 보간하는 닫힌 곡선이다. 표를 못 만들면 빈 곡선으로 아래에서 거절된다.
-        if ( _spline.initialize( def._listControlPoint, SplineKind::CatmullRom, true, MathUtil::max( 1, def._samplesPerSegment ) ) == false )
+        if ( _spline.initialize( def._controlPoints, SplineKind::CatmullRom, true, MathUtil::max( 1, def._samplesPerSegment ) ) == false )
             _spline.clear();
         return rebuildFromSpline();
     }
@@ -82,12 +82,12 @@ namespace sw
     bool KartTrack::rebuildFromSpline()
     {
         _revision = IdentityToken::make();
-        _listGate.clear();
-        _listItemBoxPosition.clear();
-        _listCoinPosition.clear();
-        _listBoostPad.clear();
-        const vector<float32> listDefCheckpoint = _def._listCheckpoint;
-        _def._listCheckpoint.clear();
+        _gates.clear();
+        _itemBoxPositions.clear();
+        _coinPositions.clear();
+        _boostPads.clear();
+        const vector<float32> defCheckpoints = _def._checkpointList;
+        _def._checkpointList.clear();
         if ( _spline.isValid() == false )
             return false; // 까닭은 부른 쪽이 남겼다
         if ( getLength() < KartTrackInternal::kMinSegmentLength )
@@ -99,35 +99,35 @@ namespace sw
         }
 
         // 문: 결승선(0) 다음에 체크포인트를 거리 순으로 둔다.
-        vector<float32> listCheckpoint = listDefCheckpoint;
-        VectorUtil::sort( listCheckpoint );
-        _listGate.push_back( makeGate( 0.0f ) );
-        for ( const float32 fraction : listCheckpoint )
+        vector<float32> checkpoints = defCheckpoints;
+        VectorUtil::sort( checkpoints );
+        _gates.push_back( makeGate( 0.0f ) );
+        for ( const float32 fraction : checkpoints )
         {
             if ( fraction <= 0.0f || fraction >= 1.0f )
             {
                 SW_LOG_WARNING_ID( "KartTrack.TrackCheckpointOutsideSkipped", "track '%#': checkpoint at %# is outside (0, 1) - skipped", _def._id.c_str(), fraction );
                 continue;
             }
-            _def._listCheckpoint.push_back( fraction );
-            _listGate.push_back( makeGate( fraction * getLength() ) );
+            _def._checkpointList.push_back( fraction );
+            _gates.push_back( makeGate( fraction * getLength() ) );
         }
 
         // 아이템 상자와 부스트 패드를 거리로 바꾼다.
-        for ( const KartItemBoxDef& box : _def._listItemBox )
+        for ( const KartItemBoxDef& box : _def._itemBoxes )
         {
-            _listItemBoxPosition.push_back( sample( box._at * getLength() ).makePoint( box._offset ) );
+            _itemBoxPositions.push_back( sample( box._at * getLength() ).makePoint( box._offset ) );
         }
-        for ( const KartCoinDef& coin : _def._listCoin )
+        for ( const KartCoinDef& coin : _def._coins )
         {
-            _listCoinPosition.push_back( sample( coin._at * getLength() ).makePoint( coin._offset ) );
+            _coinPositions.push_back( sample( coin._at * getLength() ).makePoint( coin._offset ) );
         }
-        for ( const KartBoostPadDef& pad : _def._listBoostPad )
+        for ( const KartBoostPadDef& pad : _def._boostPads )
         {
             KartBoostPad boostPad;
             boostPad._def      = pad;
             boostPad._distance = wrapDistance( pad._at * getLength() );
-            _listBoostPad.push_back( boostPad );
+            _boostPads.push_back( boostPad );
         }
         return true;
     }
@@ -180,7 +180,7 @@ namespace sw
 
     int32 KartTrack::computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const
     {
-        const KartTrackGate* const pGate = VectorUtil::findAt( _listGate, gateIndex );
+        const KartTrackGate* const pGate = VectorUtil::findAt( _gates, gateIndex );
         if ( pGate == nullptr )
             return 0;
         const KartTrackGate& gate  = *pGate;
@@ -204,12 +204,12 @@ namespace sw
 
     optional<int32> KartTrack::findBoostPadAt( const float3& position ) const
     {
-        if ( _listBoostPad.empty() )
+        if ( _boostPads.empty() )
             return nullopt;
         const KartTrackProjection projection = project( position );
-        for ( size_t padIndex = 0; padIndex < _listBoostPad.size(); ++padIndex )
+        for ( size_t padIndex = 0; padIndex < _boostPads.size(); ++padIndex )
         {
-            const KartBoostPad& pad   = _listBoostPad[padIndex];
+            const KartBoostPad& pad   = _boostPads[padIndex];
             const float32       along = MathUtil::abs( computeSignedGap( pad._distance, projection._distance ) );
             const float32       side  = MathUtil::abs( projection._offset - pad._def._offset );
             if ( along <= pad._def._length * 0.5f && side <= pad._def._width * 0.5f )
@@ -226,7 +226,7 @@ namespace sw
             inoutLastPad = pad.value_or( constant::invalid_index::kInt32 ); // 저장 상태 칸(`KartRacer::_lastBoostPad`)의 "패드 밖"
         if ( bNew == false )
             return false;
-        const KartBoostPadDef& def = _listBoostPad[static_cast<size_t>( *pad )]._def;
+        const KartBoostPadDef& def = _boostPads[static_cast<size_t>( *pad )]._def;
         motor.startBoost( def._duration, -1 );
         if ( def._launchSpeed > 0.0f )
             motor.launch( def._launchSpeed, def._glideGravity );
@@ -235,10 +235,10 @@ namespace sw
 
     optional<float32> KartTrack::collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const
     {
-        const int32 coinCount = static_cast<int32>( _listCoinPosition.size() );
+        const int32 coinCount = static_cast<int32>( _coinPositions.size() );
         for ( int32 coin = 0; coin < coinCount; ++coin )
         {
-            const bool bNew = coin != inoutLastCoin && float3::getHorizontalDistanceSquared( position, _listCoinPosition[static_cast<size_t>( coin )] ) <= _def._coinReach * _def._coinReach;
+            const bool bNew = coin != inoutLastCoin && float3::getHorizontalDistanceSquared( position, _coinPositions[static_cast<size_t>( coin )] ) <= _def._coinReach * _def._coinReach;
             if ( bNew == false )
                 continue;
             inoutLastCoin = coin;
@@ -269,7 +269,7 @@ namespace sw
         surface._rollingResistance           = _def._rollingResistance;
         if ( MathUtil::abs( projection._offset ) > _def._width * 0.5f )
             surface._speedScale = _def._offroadScale;
-        for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
+        for ( const KartSurfaceZoneDef& zone : _def._surfaceZones )
         {
             if ( isInZone( zone, projection ) )
             {
@@ -293,7 +293,7 @@ namespace sw
         if ( isValid() == false )
             return nullptr;
         const KartTrackProjection projection = project( position );
-        for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
+        for ( const KartSurfaceZoneDef& zone : _def._surfaceZones )
         {
             if ( zone._kind == kind && isInZone( zone, projection ) )
                 return &zone;
@@ -326,7 +326,7 @@ namespace sw
     {
         if ( pRoad != nullptr )
             _width = pRoad->_profile._width;
-        for ( KartSurfaceZoneDef& zone : _listSurfaceZone )
+        for ( KartSurfaceZoneDef& zone : _surfaceZones )
         {
             if ( zone._section.empty() )
                 continue;
@@ -349,11 +349,11 @@ namespace sw
     XMLElementReadResult KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 트랙을 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                          = XMLCatalogElement<KartTrackCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<KartTrackCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )
@@ -365,31 +365,31 @@ namespace sw
             {
                 auto [point, bPointRead] = XMLFields::readProperties<KartTrackPointDef>( node, context );
                 bValid                   = bPointRead && bValid;
-                def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
+                def._controlPoints.push_back( float3{ point._x, point._y, point._z } );
             }
             else if ( node.isNamed( "Checkpoint" ) )
             {
                 auto [checkpoint, bCheckpointRead] = XMLFields::readProperties<KartCheckpointDef>( node, context );
                 bValid                             = bCheckpointRead && bValid;
-                def._listCheckpoint.push_back( checkpoint._at );
+                def._checkpointList.push_back( checkpoint._at );
             }
             else if ( node.isNamed( "ItemBox" ) )
             {
                 auto [box, bBoxRead] = XMLFields::readProperties<KartItemBoxDef>( node, context );
                 bValid               = bBoxRead && bValid;
-                def._listItemBox.push_back( box );
+                def._itemBoxes.push_back( box );
             }
             else if ( node.isNamed( "Coin" ) )
             {
                 auto [coin, bCoinRead] = XMLFields::readProperties<KartCoinDef>( node, context );
                 bValid                 = bCoinRead && bValid;
-                def._listCoin.push_back( coin );
+                def._coins.push_back( coin );
             }
             else if ( node.isNamed( "BoostPad" ) )
             {
                 auto [pad, bPadRead] = XMLFields::readProperties<KartBoostPadDef>( node, context );
                 bValid               = bPadRead && bValid;
-                def._listBoostPad.push_back( pad );
+                def._boostPads.push_back( pad );
             }
             else if ( node.isNamed( "Surface" ) )
             {
@@ -400,7 +400,7 @@ namespace sw
                     context.addError( "KartTrack.SurfaceNeedsSpan", "track '%#' has a <Surface> with neither a from/to span nor a road section", def._id.c_str() );
                     bValid = false;
                 }
-                def._listSurfaceZone.push_back( zone );
+                def._surfaceZones.push_back( zone );
             }
             else
             {
@@ -409,7 +409,7 @@ namespace sw
             }
         }
         // 점이 없는 트랙은 씬의 스플라인을 중심선으로 쓴다(`KartGameModeComponent` 의 Scene Spline). 한두 점은 곡선이 되지 않는다.
-        if ( def._listControlPoint.empty() == false && def._listControlPoint.size() < 3 )
+        if ( def._controlPoints.empty() == false && def._controlPoints.size() < 3 )
         {
             context.addError( "KartTrack.TrackNeedsMorePoint", "track '%#' needs 3 or more <Point>", def._id.c_str() );
             bValid = false;

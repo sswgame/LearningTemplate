@@ -59,8 +59,8 @@ namespace sw
         float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
         /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
         uint32 _source{ constant::invalid_index::kUint32 };
-        /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
-        float4 _arrConstant[2]{};
+        /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_constants`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
+        float4 _constants[2]{};
 
         /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameRecorder::bindForDraw`). */
         static constexpr uint32 kSourceDwordEnd = 24;
@@ -72,7 +72,7 @@ namespace sw
                        offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
                        offsetof( DrawRootConstants, _source ) == offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) &&
                        offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
-                       offsetof( DrawRootConstants, _arrConstant ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
+                       offsetof( DrawRootConstants, _constants ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
                        sizeof( DrawRootConstants ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
                    "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
     static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );

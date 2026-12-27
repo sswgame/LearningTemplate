@@ -48,14 +48,14 @@ namespace sw
         static constexpr size_t kMaxPendingLines = 1024; ///< 쌓아 두는 줄 수. 넘친 뒤쪽 줄은 버린다(경고). 입력이 루프보다 빨라도 메모리가 끝없이 늘지 않게
 
         /**
-         * @brief @p inoutListLine 의 앞에서부터 줄을 처리하고 처리한 줄을 지웁니다. `quit` 이나 `stop` 이면 거기서 멈추고 true 이며, 그 뒤의 줄은 버린다(경고에 수를 적는다).
+         * @brief @p inoutLines 의 앞에서부터 줄을 처리하고 처리한 줄을 지웁니다. `quit` 이나 `stop` 이면 거기서 멈추고 true 이며, 그 뒤의 줄은 버린다(경고에 수를 적는다).
          * @details 그 밖의 비지 않은 줄은 @p onCommand 로 넘긴다. 한 번에 `kMaxLinesPerPoll` 줄까지, 쌓인 줄은 `kMaxPendingLines` 까지만 두고 긴 줄(`kMaxLineBytes` 초과)은 버린다.
          *          `poll` 의 본체이고, 테스트는 읽기 스레드 없이 이것을 부른다.
          */
-        [[nodiscard]] static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand );
+        [[nodiscard]] static bool dispatchLines( vector<string>& inoutLines, const StandardInputCommandDelegate& onCommand );
 
     private:
-        unique_ptr<StandardInputReader> _reader;   ///< `start` 뒤에만 있다
-        vector<string>                  _listLine; ///< 읽기 스레드에서 꺼내 아직 처리하지 않은 줄
+        unique_ptr<StandardInputReader> _reader; ///< `start` 뒤에만 있다
+        vector<string>                  _lines;  ///< 읽기 스레드에서 꺼내 아직 처리하지 않은 줄
     };
 } // namespace sw

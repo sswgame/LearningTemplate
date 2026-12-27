@@ -30,9 +30,9 @@ namespace sw::test
         }
         ~ScopedHostLoopState()
         {
-            vector<uint8> listLeftover;
+            vector<uint8> leftovers;
             if ( _pStateStore != nullptr )
-                (void)_pStateStore->take( GameHostLoop::kGameStateKey, listLeftover ); // 남은 것이 없으면 치울 것도 없다
+                (void)_pStateStore->take( GameHostLoop::kGameStateKey, leftovers ); // 남은 것이 없으면 치울 것도 없다
             if ( _pScenes == nullptr )
                 return;
             if ( _bWasPlaying && _pScenes->isWorldPlaying() == false )

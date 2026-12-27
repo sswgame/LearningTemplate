@@ -53,11 +53,11 @@ namespace sw
                 const int32 fd = open( pathBuilder.c_str(), O_RDONLY );
                 if ( fd < 0 )
                     return 0;
-                char          arrText[8]{};
-                const ssize_t byteCount = read( fd, arrText, sizeof( arrText ) - 1 );
+                char          texts[8]{};
+                const ssize_t byteCount = read( fd, texts, sizeof( texts ) - 1 );
                 close( fd );
                 uint64     vendorID = 0;
-                const bool bParsed  = byteCount > 0 && StringUtil::parseUint64( arrText, vendorID, kHexBase );
+                const bool bParsed  = byteCount > 0 && StringUtil::parseUint64( texts, vendorID, kHexBase );
                 return bParsed ? static_cast<uint16>( vendorID ) : uint16{ 0 };
             }
 
@@ -95,8 +95,8 @@ namespace sw
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
         , _reconnectTimer{}
-        , _listButtonCode{}
-        , _listAxisCode{}
+        , _buttonCodes{}
+        , _axisCodes{}
         , _vendorID{ 0 }
         , _bHasForceFeedback{ SW_FALSE }
         , _bAnalogTrigger{ SW_FALSE }
@@ -136,8 +136,8 @@ namespace sw
         uint8 buttonCount = 0;
         if ( ioctl( fd, JSIOCGBUTTONS, &buttonCount ) < 0 )
             buttonCount = 0;
-        uint16     arrButtonCode[KEY_MAX - BTN_MISC + 1]{};
-        const bool bInvalidButtonMap = buttonCount == 0 || ioctl( fd, JSIOCGBTNMAP, arrButtonCode ) < 0 || isGamepadButtonMap( arrButtonCode, buttonCount ) == false;
+        uint16     buttonCodes[KEY_MAX - BTN_MISC + 1]{};
+        const bool bInvalidButtonMap = buttonCount == 0 || ioctl( fd, JSIOCGBTNMAP, buttonCodes ) < 0 || isGamepadButtonMap( buttonCodes, buttonCount ) == false;
         if ( bInvalidButtonMap ) // 버튼 수(uint8) < 맵 크기
         {
             close( fd );
@@ -146,17 +146,17 @@ namespace sw
 
         // 번호 → 코드 맵으로 옮긴다(`EvdevGamepadLayout`)
         uint8 axisCount = 0;
-        uint8 arrAxisCode[ABS_CNT]{};
-        if ( ioctl( fd, JSIOCGAXES, &axisCount ) < 0 || ioctl( fd, JSIOCGAXMAP, arrAxisCode ) < 0 )
+        uint8 axisCodes[ABS_CNT]{};
+        if ( ioctl( fd, JSIOCGAXES, &axisCount ) < 0 || ioctl( fd, JSIOCGAXMAP, axisCodes ) < 0 )
         {
             close( fd );
             return;
         }
-        _listButtonCode.assign( arrButtonCode, arrButtonCode + buttonCount );
-        _listAxisCode.assign( arrAxisCode, arrAxisCode + axisCount );
+        _buttonCodes.assign( buttonCodes, buttonCodes + buttonCount );
+        _axisCodes.assign( axisCodes, axisCodes + axisCount );
         _vendorID       = LinuxGamepadBackendInternal::readVendorID( _userIndex );
         _bAnalogTrigger = SW_FALSE;
-        for ( const uint8 code : _listAxisCode )
+        for ( const uint8 code : _axisCodes )
         {
             if ( EvdevGamepadLayout::mapAxis( code ) == GamepadDevice::Axis::LeftTrigger )
                 _bAnalogTrigger = SW_TRUE;
@@ -199,9 +199,9 @@ namespace sw
                     continue;
                 // INPUT_PROP_ACCELEROMETER 인 노드의 ABS_RX · RY · RZ 가 자이로다.
                 // 출처: https://www.kernel.org/doc/html/latest/input/event-codes.html
-                uintptr_t  arrPropertyBits[( INPUT_PROP_MAX + 1 ) / ( sizeof( uintptr_t ) * 8 ) + 1]{};
-                const bool bMotion = ioctl( fd, EVIOCGPROP( sizeof( arrPropertyBits ) ), arrPropertyBits ) >= 0 &&
-                                     LinuxGamepadBackendInternal::testFeatureBit( arrPropertyBits, INPUT_PROP_ACCELEROMETER );
+                uintptr_t  propertyBitsArray[( INPUT_PROP_MAX + 1 ) / ( sizeof( uintptr_t ) * 8 ) + 1]{};
+                const bool bMotion = ioctl( fd, EVIOCGPROP( sizeof( propertyBitsArray ) ), propertyBitsArray ) >= 0 &&
+                                     LinuxGamepadBackendInternal::testFeatureBit( propertyBitsArray, INPUT_PROP_ACCELEROMETER );
                 if ( bMotion )
                 {
                     _fdMotion = fd;
@@ -229,7 +229,7 @@ namespace sw
             return;
         // 회전 축의 resolution 은 도/초당 단위 수다(input_absinfo, https://github.com/torvalds/linux/blob/master/include/uapi/linux/input.h).
         // hid-playstation 은 센서 좌표(피치 · 요 · 롤) 그대로이고 hid-nintendo 는 패드 원시 축이다.
-        float32 arrRate[3]{};
+        float32 rates[3]{};
         for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
         {
             input_absinfo info{};
@@ -239,9 +239,9 @@ namespace sw
                 pad.setSensorGyro( float3{} );
                 return;
             }
-            arrRate[axisIndex] = static_cast<float32>( info.value ) / static_cast<float32>( info.resolution );
+            rates[axisIndex] = static_cast<float32>( info.value ) / static_cast<float32>( info.resolution );
         }
-        const float3 rate{ arrRate[0], arrRate[1], arrRate[2] };
+        const float3 rate{ rates[0], rates[1], rates[2] };
         pad.setSensorGyro( EvdevGamepadLayout::toSensorGyro( rate, _vendorID ) );
     }
 
@@ -289,8 +289,8 @@ namespace sw
 
         // 이 evdev 노드가 실제로 force-feedback(EV_FF)을 지원하는지 확인한다.
         // EVIOCGBIT 커널 비트맵 규격상 네이티브 워드 폭 배열이 필요해 uintptr_t 를 쓴다.
-        uintptr_t arrFeatureBits[( FF_MAX + 1 ) / ( sizeof( uintptr_t ) * 8 ) + 1]{};
-        if ( ioctl( fd, EVIOCGBIT( EV_FF, sizeof( arrFeatureBits ) ), arrFeatureBits ) < 0 )
+        uintptr_t featureBitsArray[( FF_MAX + 1 ) / ( sizeof( uintptr_t ) * 8 ) + 1]{};
+        if ( ioctl( fd, EVIOCGBIT( EV_FF, sizeof( featureBitsArray ) ), featureBitsArray ) < 0 )
         {
             close( fd );
             return;
@@ -298,7 +298,7 @@ namespace sw
 
         // 비트맵을 검사하지 않으면 럼블이 없는 노드도 통과해 setVibration 이 매번 EVIOCSFF 에서 실패한다.
         // 지원 여부는 여기서 한 번에 걸러 낸다.
-        if ( LinuxGamepadBackendInternal::testFeatureBit( arrFeatureBits, FF_RUMBLE ) == false )
+        if ( LinuxGamepadBackendInternal::testFeatureBit( featureBitsArray, FF_RUMBLE ) == false )
         {
             close( fd );
             return;
@@ -366,7 +366,7 @@ namespace sw
             const uint8 type = joystickEvent.type & static_cast<uint8>( ~JS_EVENT_INIT );
             if ( type == JS_EVENT_BUTTON )
             {
-                const uint16        code   = joystickEvent.number < _listButtonCode.size() ? _listButtonCode[joystickEvent.number] : uint16{ 0 };
+                const uint16        code   = joystickEvent.number < _buttonCodes.size() ? _buttonCodes[joystickEvent.number] : uint16{ 0 };
                 const GamepadButton button = EvdevGamepadLayout::mapButton( code, _vendorID );
                 if ( button != GamepadButton::Count )
                 {
@@ -379,7 +379,7 @@ namespace sw
             }
             else if ( type == JS_EVENT_AXIS )
             {
-                const uint8 code = joystickEvent.number < _listAxisCode.size() ? _listAxisCode[joystickEvent.number] : uint8{ 0xFF };
+                const uint8 code = joystickEvent.number < _axisCodes.size() ? _axisCodes[joystickEvent.number] : uint8{ 0xFF };
                 if ( code == EvdevGamepadLayout::kHatX )
                 {
                     pad.setButtonDown( GamepadButton::DPadLeft, joystickEvent.value < 0 );

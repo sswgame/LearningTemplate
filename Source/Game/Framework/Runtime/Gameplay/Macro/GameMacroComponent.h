@@ -38,14 +38,14 @@ namespace sw
         explicit GameMacroComponent( GameObject& owner );
         ~GameMacroComponent() override;
 
-        /** @brief 저장된 것이 없으면 `_listDefault` 로 채웁니다. */
+        /** @brief 저장된 것이 없으면 `_defaultList` 로 채웁니다. */
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         SW_DECLARE_STATE_IO_IN_PLACE();
 
         const GameMacro*         findMacro( const hashed_string& name ) const;
-        const vector<GameMacro>& getMacros() const { return _listMacro; }
+        const vector<GameMacro>& getMacros() const { return _macros; }
         const GameMacroPolicy&   getPolicy() const { return _policy; }
 
         /** @brief 매크로를 겁니다(도는 중이면 멈춘다). 없거나 금지면 false 입니다. */
@@ -102,11 +102,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Macro", DisplayName = "Default Macros" )
-        vector<GameMacro> _listDefault{};
+        vector<GameMacro> _defaultList{};
         PROPERTY( Category = "Macro", DisplayName = "Policy" )
         GameMacroPolicy _policy{};
         PROPERTY( RuntimeState )
-        vector<GameMacro> _listMacro{};
+        vector<GameMacro> _macros{};
         PROPERTY( RuntimeState )
         GameMacroRunner _runner{};
         PROPERTY( RuntimeState )

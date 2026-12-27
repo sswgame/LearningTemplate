@@ -6,21 +6,21 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="731520000000000201" _localPosition="4,9,-4"
 					                 _localRotation="1.1,0,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SRPGGameModeComponent _localID="731520000000000203" _componentName="SRPGGameModeComponent"
 					                       _bActive="true"
 					                       _seed="7"
 					                       _floorCount="2"
 					                       _pilot="demo_pilot">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="PhaseStarted"></entry>
 							<entry key="UnitTurnStarted"></entry>
 							<entry key="Moved"></entry>
@@ -36,29 +36,29 @@
 							<entry key="ExtraAction"></entry>
 							<entry key="MoraleTier"></entry>
 							<entry key="Supported"></entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
-						<_listNodeRule>
+						<_nodeRules>
 							<RunNodeRule _kind="Battle" _weight="1" _minFloor="0" _maxFloor="1" />
-						</_listNodeRule>
-						<_listRosterStart>
+						</_nodeRules>
+						<_rosterStarts>
 							<SRPGRosterStart _unitID="rule_knight" />
 							<SRPGRosterStart _unitID="rule_scout" />
-						</_listRosterStart>
-						<_listMission>
+						</_rosterStarts>
+						<_missions>
 							<SRPGMissionLayout _kind="Battle" _width="8" _height="5" _defaultTerrain="plain">
-								<_listDeployCell>
+								<_deployCells>
 									<SRPGDeployCell _cell="0,0" />
 									<SRPGDeployCell _cell="0,2" />
-								</_listDeployCell>
-								<_listEnemyPlacement>
+								</_deployCells>
+								<_enemyPlacements>
 									<SRPGUnitPlacement _unitID="rule_guard" _cell="2,1" />
 									<SRPGUnitPlacement _unitID="rule_raider" _cell="4,3" />
-								</_listEnemyPlacement>
+								</_enemyPlacements>
 							</SRPGMissionLayout>
-						</_listMission>
+						</_missions>
 					</SRPGGameModeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

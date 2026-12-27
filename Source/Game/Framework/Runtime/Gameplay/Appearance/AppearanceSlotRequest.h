@@ -31,7 +31,7 @@ namespace sw
         PROPERTY()
         CustomizationValueSet _customization{}; ///< 아이템 인스턴스의 꾸미기 값
         PROPERTY()
-        vector<hashed_string> _listDetachedPart{}; ///< 떨어져 나간 부품
+        vector<hashed_string> _detachedParts{}; ///< 떨어져 나간 부품
         PROPERTY()
         hashed_string _slot{};
         PROPERTY()

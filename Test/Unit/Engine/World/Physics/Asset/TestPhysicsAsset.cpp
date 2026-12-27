@@ -25,7 +25,7 @@ namespace
             PhysicsAssetBodyDef body;
             body._bone = hashed_string( pBone );
             body._mass = mass;
-            body._listShape.emplace_back();
+            body._shapeList.emplace_back();
             return body;
         }
     };
@@ -38,8 +38,8 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
 {
     const test::ScopedScratchDomain domain;
     PhysicsAsset                    base;
-    base._listBody.push_back( PhysicsAssetTestUtil::makeBody( "pelvis", 10.0f ) );
-    base._listBody.push_back( PhysicsAssetTestUtil::makeBody( "spine", 6.0f ) );
+    base._bodyList.push_back( PhysicsAssetTestUtil::makeBody( "pelvis", 10.0f ) );
+    base._bodyList.push_back( PhysicsAssetTestUtil::makeBody( "spine", 6.0f ) );
     const optional<AbsolutePath> basePath = AbsolutePath::tryMake( domain.makeDiskPath( "base.physics.xml" ).str() );
     SW_REQUIRE_TRUE( basePath.has_value() );
     SW_REQUIRE_TRUE( base.saveToFile( *basePath ) );
@@ -49,9 +49,9 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     StringBuilder<constant::buffer::kMax256> childXML;
     childXML.appendFormat( "<PhysicsAsset _base=\"%#\" />", baseID );
     SW_REQUIRE_TRUE( child.loadFromDetachedText( childXML.view(), "child.physics.xml" ) );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( child._listBody.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( child._bodyList.size() ) );
     SW_EXPECT_EQUAL( baseID, child._baseID );
-    child._listBody[1]._mass = 4.0f;
+    child._bodyList[1]._mass = 4.0f;
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.physics.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );
@@ -64,10 +64,10 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     const shared_ptr<const PhysicsAsset> pReloaded = SharedAssetCache<PhysicsAsset>::acquire( test::ScopedScratchDomain::makeID( "child.physics.xml" ).view() ).snapshot();
     SW_REQUIRE_TRUE( pReloaded != nullptr );
     const PhysicsAsset& reloaded = *pReloaded;
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( reloaded._listBody.size() ) );
-    SW_EXPECT_NEAR( 10.0f, reloaded._listBody[0]._mass, 0.0f );
-    SW_EXPECT_NEAR( 4.0f, reloaded._listBody[1]._mass, 0.0f );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listBody[1]._listShape.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( reloaded._bodyList.size() ) );
+    SW_EXPECT_NEAR( 10.0f, reloaded._bodyList[0]._mass, 0.0f );
+    SW_EXPECT_NEAR( 4.0f, reloaded._bodyList[1]._mass, 0.0f );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._bodyList[1]._shapeList.size() ) );
     SW_EXPECT_EQUAL( baseID, reloaded._baseID );
 }
 

@@ -64,12 +64,12 @@ namespace sw
     /** @brief 결과 행 목록과 바뀐 행 수입니다. */
     struct SQLRowSet
     {
-        vector<vector<SQLValue>> _listRow{};
+        vector<vector<SQLValue>> _rows{};
         int64                    _affectedRowCount{ 0 };
 
         void clear()
         {
-            _listRow.clear();
+            _rows.clear();
             _affectedRowCount = 0;
         }
     };

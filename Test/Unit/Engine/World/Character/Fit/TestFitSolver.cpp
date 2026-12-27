@@ -21,19 +21,19 @@ namespace
         static AppearanceGeometry makeBodyStrip()
         {
             AppearanceGeometry geometry;
-            geometry._listGroupName = { hashed_string( "torso" ), hashed_string( "head" ) };
+            geometry._groupNames = { hashed_string( "torso" ), hashed_string( "head" ) };
             for ( uint32 column = 0; column <= 4u; ++column )
             {
                 for ( uint32 row = 0; row <= 1u; ++row )
                 {
-                    geometry._listPosition.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
-                    geometry._listVertexGroup.push_back( column <= 2u ? 0u : 1u );
+                    geometry._positionList.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
+                    geometry._vertexGroups.push_back( column <= 2u ? 0u : 1u );
                 }
             }
             for ( uint32 quad = 0; quad < 4u; ++quad )
             {
                 const uint32 corner = quad * 2u; // (x, 0) 이 2x, (x, 1) 이 2x + 1
-                geometry._listIndex.insert( geometry._listIndex.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
+                geometry._indexList.insert( geometry._indexList.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
             }
             return geometry;
         }
@@ -42,13 +42,13 @@ namespace
         static AppearanceGeometry makeFarShirt()
         {
             AppearanceGeometry geometry;
-            geometry._listPosition = {
+            geometry._positionList = {
                 float3{0.0f, 0.0f, 5.0f},
                 float3{1.0f, 0.0f, 5.0f},
                 float3{1.0f, 1.0f, 5.0f},
                 float3{0.0f, 1.0f, 5.0f}
             };
-            geometry._listIndex = { 0u, 1u, 2u, 0u, 2u, 3u };
+            geometry._indexList = { 0u, 1u, 2u, 0u, 2u, 3u };
             return geometry;
         }
     };
@@ -79,13 +79,13 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     const CharacterBoneArray bones;
     FitInput                 input;
     input._pBindBones = &bones;
-    input._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
-    input._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
+    input._parts.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
+    input._parts.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
     FitResult result;
     SW_REQUIRE_TRUE( solver.solve( tables, input, result ) );
 
     // 사각형 0(열 0..1)은 지운다. 사각형 1(열 1..2)도 숨김 영역이지만 남는 사각형 2 와 열 2 를 나눠 경계로 남는다. 사각형 2 · 3 은 머리가 섞여 숨기지 않는다.
-    const FitPartResult& bodyResult = result._listPart[0];
+    const FitPartResult& bodyResult = result._parts[0];
     SW_EXPECT_EQUAL( 2u, bodyResult._cutTriangleCount );
     SW_EXPECT_FALSE( bodyResult.isTriangleVisible( 0 ) );
     SW_EXPECT_FALSE( bodyResult.isTriangleVisible( 1 ) );
@@ -93,7 +93,7 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     {
         SW_EXPECT_TRUE( bodyResult.isTriangleVisible( triangle ) );
     }
-    SW_EXPECT_EQUAL( 0u, result._listPart[1]._cutTriangleCount );
+    SW_EXPECT_EQUAL( 0u, result._parts[1]._cutTriangleCount );
 }
 
 /**

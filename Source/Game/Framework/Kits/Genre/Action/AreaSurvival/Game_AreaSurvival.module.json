@@ -2,16 +2,16 @@
     "_name": "Game_AreaSurvival",
     "_kind": "Kit",
     "_description": "구역 생존 키트(생존 경쟁 장르) — 상자 · 채집 · 조합 제작 · 장비 · 무기 숙련 · 야생 동물과 보스 · 금지 구역 · 팀 순위 · 봇 · 명령 기록 리플레이",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

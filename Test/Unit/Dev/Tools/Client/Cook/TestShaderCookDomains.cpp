@@ -27,20 +27,20 @@ namespace
 /** @brief [ShaderCookDomainsTest] 요청이 있는 도메인만 처음 나온 순서로 모은다. 요청이 없는 폴더(editor)는 판정 대상이 아니다. shaders 칸이 없는 요청은 건너뛴다 */
 SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
 {
-    vector<ShaderCookRequest> listRequest( 5 );
-    listRequest[0]._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
-    listRequest[1]._shaderPath = "game/shaders/hub/sub/demo.hlsl";
-    listRequest[2]._shaderPath = "engine/shaders/sky/sky.hlsl";
-    listRequest[3]._shaderPath = "common/shaders/surface/toon.hlsl";
-    listRequest[4]._shaderPath = "not/a/shader/path.hlsl";
+    vector<ShaderCookRequest> requests( 5 );
+    requests[0]._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
+    requests[1]._shaderPath = "game/shaders/hub/sub/demo.hlsl";
+    requests[2]._shaderPath = "engine/shaders/sky/sky.hlsl";
+    requests[3]._shaderPath = "common/shaders/surface/toon.hlsl";
+    requests[4]._shaderPath = "not/a/shader/path.hlsl";
 
-    vector<string> listDomain{ "stale" };
-    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
-    const vector<string> listExpected{ "engine", "game", "common" };
-    SW_EXPECT_TRUE( listDomain == listExpected );
+    vector<string> domains{ "stale" };
+    ShaderBatchCooker::collectCookedDomains( requests, domains );
+    const vector<string> expectedList{ "engine", "game", "common" };
+    SW_EXPECT_TRUE( domains == expectedList );
 
-    ShaderBatchCooker::collectCookedDomains( {}, listDomain );
-    SW_EXPECT_TRUE( listDomain.empty() );
+    ShaderBatchCooker::collectCookedDomains( {}, domains );
+    SW_EXPECT_TRUE( domains.empty() );
 }
 
 /**
@@ -49,12 +49,12 @@ SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
  */
 SW_TEST_CASE( ShaderCookDomainsTest, ShadersFolderCaseDoesNotDropTheDomain )
 {
-    vector<ShaderCookRequest> listRequest( 1 );
-    listRequest[0]._shaderPath = "game/Shaders/hub/demo.hlsl";
-    vector<string> listDomain;
-    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
-    const vector<string> listExpected{ "game" };
-    SW_EXPECT_TRUE( listDomain == listExpected );
+    vector<ShaderCookRequest> requests( 1 );
+    requests[0]._shaderPath = "game/Shaders/hub/demo.hlsl";
+    vector<string> domains;
+    ShaderBatchCooker::collectCookedDomains( requests, domains );
+    const vector<string> expectedList{ "game" };
+    SW_EXPECT_TRUE( domains == expectedList );
 }
 
 /**
@@ -73,12 +73,12 @@ SW_TEST_CASE( ShaderCookWebLossTest, WebCookNamesTheDroppedReads, ._timeout = Du
 
     const auto cookForWeb = []( const utf8* pTextureCount )
     {
-        vector<ShaderCookRequest> listRequest( 1 );
-        listRequest[0]._shaderPath      = "engine/shaders/surface/forward_lit.hlsl";
-        listRequest[0]._entryPoint      = "PSMain";
-        listRequest[0]._stage           = ShaderStage::Pixel;
-        listRequest[0]._listPermutation = { "MATERIAL_SURFACE_MODEL_LIT=1", pTextureCount };
-        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::makeScratchPath( "cooked" ), listRequest, { RHIBackend::WebGPU } ).isClean() );
+        vector<ShaderCookRequest> requests( 1 );
+        requests[0]._shaderPath      = "engine/shaders/surface/forward_lit.hlsl";
+        requests[0]._entryPoint      = "PSMain";
+        requests[0]._stage           = ShaderStage::Pixel;
+        requests[0]._permutations = { "MATERIAL_SURFACE_MODEL_LIT=1", pTextureCount };
+        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::makeScratchPath( "cooked" ), requests, { RHIBackend::WebGPU } ).isClean() );
     };
     const string         kLossID = "ShaderCooker.WebTextureLoss";
     AutomationLogCapture capture;

@@ -1,4 +1,4 @@
-// PackEntryIDPropertiesTest — 쓰는 것만 담는 쿠킹의 항목 id 칸 표(`PackConfig::_cookRules._listEntryIDField`)를 저장소의 데이터와 대조한다(nogpu).
+// PackEntryIDPropertiesTest — 쓰는 것만 담는 쿠킹의 항목 id 칸 표(`PackConfig::_cookRules._entryIDFieldList`)를 저장소의 데이터와 대조한다(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
@@ -48,7 +48,7 @@ namespace sw
         static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Test/Unit/Dev/Tools/Cook/EntryIDFieldExemptions.json" };
 
         PROPERTY( Required )
-        vector<PackEntryIDFieldExemption> _listExempt;
+        vector<PackEntryIDFieldExemption> _exemptList;
     };
 } // namespace sw
 
@@ -64,7 +64,7 @@ namespace
         /** @brief 저장소 데이터의 모든 항목 id 와 카탈로그 파일입니다. */
         struct Catalogs
         {
-            unordered_set<string> _uniqueID;
+            unordered_set<string> _idSet;
         };
 
         /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 도메인의 `raw` 폴더라 훑기에 들지 않는다. */
@@ -75,7 +75,7 @@ namespace
 
         static const PackEntryCatalog* findRule( const PackCookRules& rules, string_view relativePath )
         {
-            for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
+            for ( const PackEntryCatalog& rule : rules._entryCatalogs )
             {
                 if ( StringUtil::endsWith( relativePath, rule._suffix ) )
                     return &rule;
@@ -84,12 +84,12 @@ namespace
         }
 
         /** @brief 값의 낱말 중 항목 id 가 있으면 첫 낱말, 없으면 빈 글입니다. */
-        static string findIDToken( string_view value, const unordered_set<string>& uniqueID )
+        static string findIDToken( string_view value, const unordered_set<string>& idSet )
         {
             string found;
-            StringUtil::forEachToken( value, sw::XMLReadUtil::kListSeparators, [&]( string_view token )
+            StringUtil::forEachToken( value, sw::XMLReadUtil::kSeparators, [&]( string_view token )
             {
-                if ( ContainerUtil::contains( uniqueID, string( token ) ) == false )
+                if ( ContainerUtil::contains( idSet, string( token ) ) == false )
                     return true;
                 found = string( token );
                 return false;
@@ -111,33 +111,33 @@ namespace
         struct Scan
         {
             const PackCookRules&             _rules;
-            const unordered_set<string>&     _uniqueID;
+            const unordered_set<string>&     _idSet;
             const DataCatalogReferenceRules& _catalogKeys;
-            unordered_set<string>            _uniqueAllowed;
-            unordered_set<string>            _uniqueKeyField; ///< 이 문서의 `CatalogKey<Tag>` 칸(`makeOwnerKey`) — 형식이 어느 카탈로그를 가리키는지 안다
+            unordered_set<string>            _allowedSet;
+            unordered_set<string>            _keyFieldSet; ///< 이 문서의 `CatalogKey<Tag>` 칸(`makeOwnerKey`) — 형식이 어느 카탈로그를 가리키는지 안다
             string                           _relativePath;
             const PackEntryCatalog*          _pRule;
 
             /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencyGraph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
             {
-                _uniqueKeyField.clear();
-                vector<DataCatalogKeyUse> listUse;
-                _catalogKeys.collectKeyUses( root, listUse );
-                for ( const DataCatalogKeyUse& use : listUse )
+                _keyFieldSet.clear();
+                vector<DataCatalogKeyUse> uses;
+                _catalogKeys.collectKeyUses( root, uses );
+                for ( const DataCatalogKeyUse& use : uses )
                 {
                     const string name = use._bCatalogElement ? DataCatalogReferenceRules::findElementAttribute( *use._pField ) : use._pField->_field;
-                    _uniqueKeyField.insert( makeOwnerKey( use._ownerOffset, name ) );
+                    _keyFieldSet.insert( makeOwnerKey( use._ownerOffset, name ) );
                 }
             }
 
             void expectValue( size_t ownerOffset, string_view field, string_view value ) const
             {
-                if ( ContainerUtil::contains( _uniqueAllowed, string( field ) ) || ContainerUtil::contains( _uniqueKeyField, makeOwnerKey( ownerOffset, field ) ) )
+                if ( ContainerUtil::contains( _allowedSet, string( field ) ) || ContainerUtil::contains( _keyFieldSet, makeOwnerKey( ownerOffset, field ) ) )
                     return;
-                const string                             token = findIDToken( value, _uniqueID );
+                const string                             token = findIDToken( value, _idSet );
                 fixed_string<constant::buffer::kMax1024> text;
-                formatTruncated( text, "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _listEntryIDField (Config/Engine/PackConfig.json) - the cook would drop that "
+                formatTruncated( text, "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _entryIDFieldList (Config/Engine/PackConfig.json) - the cook would drop that "
                                             "entry's assets. Declare it CatalogKey<Tag>, or if it is not a reference, add it to %#",
                                             _relativePath, field, token, kExemptionPath );
                 SW_EXPECT_TRUE_MSG( token.empty(), text );
@@ -188,11 +188,11 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     PackConfig config = *loadedConfig;
-    // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_listEntryIDField` 에 둔다.
+    // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_entryIDFieldList` 에 둔다.
     const AbsolutePath   gameConfigFolder = ProcessRoots::get()._project.join( sw::config::kDirRuntimeGamePreset );
-    vector<AbsolutePath> listGameConfig;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", listGameConfig, ScanDepth::TopOnly ) );
-    for ( const AbsolutePath& gameConfigPath : listGameConfig )
+    vector<AbsolutePath> gameConfigs;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", gameConfigs, ScanDepth::TopOnly ) );
+    for ( const AbsolutePath& gameConfigPath : gameConfigs )
     {
         GameConfig gameConfig;
         SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
@@ -206,15 +206,15 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     SW_REQUIRE_TRUE( exemptions.has_value() );
 
     const AbsolutePath   contentRoot = ProcessRoots::get()._content;
-    vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, "", listFile ) );
+    vector<AbsolutePath> files;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, "", files ) );
 
     // 카탈로그 줄마다 항목 id 를 모은다.
-    unordered_set<string> uniqueID;
-    for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
+    unordered_set<string> idSet;
+    for ( const PackEntryCatalog& rule : rules._entryCatalogs )
     {
         uint32 entryCount = 0;
-        for ( const AbsolutePath& file : listFile )
+        for ( const AbsolutePath& file : files )
         {
             const AbsolutePath normalized = file;
             if ( StringUtil::endsWith( normalized.str(), rule._suffix ) == false )
@@ -228,7 +228,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
                 const string_view id = entry.getAttributeText( rule._idAttribute.c_str() );
                 if ( id.empty() == false )
                 {
-                    uniqueID.insert( string( id ) );
+                    idSet.insert( string( id ) );
                     ++entryCount;
                 }
             }
@@ -238,13 +238,13 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
                                     rule._idAttribute );
         SW_EXPECT_TRUE_MSG( entryCount > 0u, text );
     }
-    SW_REQUIRE_FALSE( uniqueID.empty() );
+    SW_REQUIRE_FALSE( idSet.empty() );
 
     // `CatalogKey<Tag>` 칸은 참조 표(리플렉션과 대조된다 — `DataCatalogReferencesTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
     const shared_ptr<const DataCatalogReferenceRules> pCatalogKeys = DataCatalogReferenceRules::load();
     SW_REQUIRE_TRUE( pCatalogKeys != nullptr );
     const DataCatalogReferenceRules& catalogKeys = *pCatalogKeys;
-    for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
+    for ( const PackEntryCatalog& rule : rules._entryCatalogs )
     {
         if ( rule._catalogKeyTag.empty() )
             continue;
@@ -255,26 +255,26 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         SW_EXPECT_TRUE_MSG( pTarget != nullptr && pTarget->_entry == rule._entryElement, text );
     }
 
-    Util::Scan scan{ rules, uniqueID, catalogKeys, {}, {}, {}, nullptr };
-    scan._uniqueAllowed.insert( "_base" ); // 항목 부모 칸은 고르기가 따로 따라간다(`kEntryBaseAttribute`)
-    for ( const PackEntryIDField& field : rules._listEntryIDField )
+    Util::Scan scan{ rules, idSet, catalogKeys, {}, {}, {}, nullptr };
+    scan._allowedSet.insert( "_base" ); // 항목 부모 칸은 고르기가 따로 따라간다(`kEntryBaseAttribute`)
+    for ( const PackEntryIDField& field : rules._entryIDFieldList )
     {
-        scan._uniqueAllowed.insert( field._field );
+        scan._allowedSet.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
-        formatTruncated( text, "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._kind );
-        SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._listEntryCatalog, [&field]( const PackEntryCatalog& rule )
+        formatTruncated( text, "_entryIDFieldList row '%#' names unknown kind '%#'", field._field, field._kind );
+        SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._entryCatalogs, [&field]( const PackEntryCatalog& rule )
         { return rule._kind == field._kind; } ),
                             text );
     }
-    for ( const PackEntryIDFieldExemption& exemption : exemptions->_listExempt )
+    for ( const PackEntryIDFieldExemption& exemption : exemptions->_exemptList )
     {
         SW_EXPECT_FALSE( exemption._reason.empty() ); // 예외는 이유와 함께다
-        scan._uniqueAllowed.insert( exemption._field );
+        scan._allowedSet.insert( exemption._field );
     }
 
     // 쿠킹하는 데이터의 모든 칸을 본다.
     uint32 scannedCount = 0;
-    for ( const AbsolutePath& file : listFile )
+    for ( const AbsolutePath& file : files )
     {
         const AbsolutePath normalized = file;
         if ( StringUtil::endsWith( normalized.str(), ".xml" ) == false )

@@ -88,7 +88,7 @@ namespace sw
 
     private:
         shared_ptr<const VFXEmitterDef> _pDef;
-        vector<uint8>                   _listBurstFired;
+        vector<uint8>                   _burstFiredList;
         uint64                          _spawnedCount;
         uint64                          _stepCount;
         Duration                        _pendingRewind;  ///< 아직 단계가 되지 않은 되감을 시간

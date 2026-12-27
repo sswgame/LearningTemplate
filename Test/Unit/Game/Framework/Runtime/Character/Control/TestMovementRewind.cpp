@@ -61,15 +61,15 @@ namespace
         /** @brief 발판에서 걸어 내려와(떨어짐 · 착지) 벽에 비스듬히 부딪쳐 미끄러지고 돌아서는 의도 열입니다. */
         static vector<ControlIntent> makeIntents()
         {
-            vector<ControlIntent> listIntent( 150 );
-            for ( size_t tick = 0; tick < listIntent.size(); ++tick )
+            vector<ControlIntent> intents( 150 );
+            for ( size_t tick = 0; tick < intents.size(); ++tick )
             {
-                ControlIntent& intent = listIntent[tick];
+                ControlIntent& intent = intents[tick];
                 intent._controlYaw    = tick < 90 ? 0.0f : 2.0f;
                 intent._move          = tick < 50 ? float2{ 0.0f, 1.0f } : ( tick < 90 ? float2{ 0.6f, 0.8f } : ( tick < 120 ? float2{ -0.5f, 0.5f } : float2{} ) );
                 intent.quantize();
             }
-            return listIntent;
+            return intents;
         }
 
         static bool isSame( const CharacterMoveState& left, const CharacterMoveState& right )
@@ -112,20 +112,20 @@ SW_TEST_CASE( MovementRewindTest, ReplayEqualsContinuing )
 {
     TestMovementRewindWorld world;
     world.build();
-    const vector<ControlIntent> listIntent = TestMovementRewindWorld::makeIntents();
-    vector<CharacterMoveState>  listState;
-    listState.push_back( world._pMovement->getState() );
-    for ( const ControlIntent& intent : listIntent )
+    const vector<ControlIntent> intents = TestMovementRewindWorld::makeIntents();
+    vector<CharacterMoveState>  states;
+    states.push_back( world._pMovement->getState() );
+    for ( const ControlIntent& intent : intents )
     {
-        listState.push_back( world.step( listState.back(), intent, CharacterMotionPass::Live ) );
+        states.push_back( world.step( states.back(), intent, CharacterMotionPass::Live ) );
     }
     for ( const size_t rewindTick : { size_t{ 0 }, size_t{ 12 }, size_t{ 47 }, size_t{ 88 }, size_t{ 140 } } )
     {
-        CharacterMoveState state = listState[rewindTick];
-        for ( size_t tick = rewindTick; tick < listIntent.size(); ++tick )
+        CharacterMoveState state = states[rewindTick];
+        for ( size_t tick = rewindTick; tick < intents.size(); ++tick )
         {
-            state = world.step( state, listIntent[tick], CharacterMotionPass::Replay );
-            SW_REQUIRE_TRUE( TestMovementRewindWorld::isSame( state, listState[tick + 1u] ) );
+            state = world.step( state, intents[tick], CharacterMotionPass::Replay );
+            SW_REQUIRE_TRUE( TestMovementRewindWorld::isSame( state, states[tick + 1u] ) );
         }
     }
 }

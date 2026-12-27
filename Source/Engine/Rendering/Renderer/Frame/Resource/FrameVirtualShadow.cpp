@@ -15,7 +15,7 @@ namespace sw
     FrameVirtualShadow::FrameVirtualShadow()
         : _clipmap{}
         , _pool{}
-        , _arrCullInput{}
+        , _cullInputs{}
         , _cullSlotBase{ kMainCullSlot }
         , _elementIndex{ 0 }
         , _drawnLevelMask{ 0 }
@@ -29,7 +29,7 @@ namespace sw
         return textureLimit.has_value() == false || *textureLimit >= SW_VIRTUAL_SHADOW_MIN_STAGE_TEXTURES;
     }
 
-    void FrameVirtualShadow::beginFrame( IRHIDevice* pDevice, bool bEnabled, const VirtualShadowInput* pInput, RHIFormat depthFormat, vector<GPULight>& inoutListElement )
+    void FrameVirtualShadow::beginFrame( IRHIDevice* pDevice, bool bEnabled, const VirtualShadowInput* pInput, RHIFormat depthFormat, vector<GPULight>& inoutElements )
     {
         _elementIndex   = 0;
         _drawnLevelMask = 0;
@@ -72,7 +72,7 @@ namespace sw
             float4x4 cullViewProj{};
             if ( _clipmap.tryMakeLevelCullViewProj( level, cullViewProj ) == false )
                 continue;
-            RenderView& input = _arrCullInput[level];
+            RenderView& input = _cullInputs[level];
             if ( input._cullCb.isValid() == false && input._cullCb.create( pDevice, sizeof( GPUCullParams ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameVirtualShadow.FailedCreateCullConstant", "가상 그림자 컬링 상수 버퍼를 만들지 못했습니다. 방향광 그림자는 캐스케이드만 그립니다" );
@@ -86,15 +86,15 @@ namespace sw
 
         if ( _clipmap.isActive() )
         {
-            _elementIndex = static_cast<uint32>( inoutListElement.size() ) + 1u;
-            _clipmap.appendElements( inoutListElement );
+            _elementIndex = static_cast<uint32>( inoutElements.size() ) + 1u;
+            _clipmap.appendElements( inoutElements );
         }
     }
 
     void FrameVirtualShadow::release( IRHIDevice* pDevice )
     {
         _pool.release( pDevice );
-        for ( RenderView& input : _arrCullInput )
+        for ( RenderView& input : _cullInputs )
         {
             input._cullCb.release( pDevice );
         }

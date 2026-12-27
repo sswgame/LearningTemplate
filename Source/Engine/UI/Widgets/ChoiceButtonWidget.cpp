@@ -34,18 +34,18 @@ namespace sw
 
     const PropertyName& ChoiceButtonWidget::getChoicesPropertyName()
     {
-        return SW_PROPERTY_NAME( ChoiceButtonWidget, _listOption );
+        return SW_PROPERTY_NAME( ChoiceButtonWidget, _optionList );
     }
 
-    void ChoiceButtonWidget::setChoices( const vector<string>& listOption )
+    void ChoiceButtonWidget::setChoices( const vector<string>& optionList )
     {
-        _listOption = listOption;
+        _optionList = optionList;
         setSelectedIndex( _selectedIndex ); // 목록이 줄었으면 범위 밖 번호를 없음으로 거른다
     }
 
     void ChoiceButtonWidget::setSelectedIndex( uint32 index )
     {
-        _selectedIndex = index < _listOption.size() ? index : constant::invalid_index::kUint32;
+        _selectedIndex = index < _optionList.size() ? index : constant::invalid_index::kUint32;
         refreshLabel();
     }
 
@@ -57,7 +57,7 @@ namespace sw
 
     bool ChoiceButtonWidget::selectByUser( uint32 index )
     {
-        if ( index >= _listOption.size() || index == _selectedIndex )
+        if ( index >= _optionList.size() || index == _selectedIndex )
             return false;
         setSelectedIndex( index );
         _onSelectionChanged.broadcast( index );
@@ -67,7 +67,7 @@ namespace sw
 
     void ChoiceButtonWidget::refreshLabel()
     {
-        _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _listOption[_selectedIndex] } : string_view{} );
+        _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _optionList[_selectedIndex] } : string_view{} );
         invalidate( WidgetDirty::kPaint );
     }
 
@@ -76,7 +76,7 @@ namespace sw
         ButtonWidget::describeAccessible( outInfo );
         outInfo._role = _accessibleRole;
         outInfo._name = getAccessibleName();
-        if ( _selectedIndex < _listOption.size() )
-            outInfo._value = LocalizedText::resolveNow( _listOption[_selectedIndex] ); // 선택지는 키이거나 원문이다
+        if ( _selectedIndex < _optionList.size() )
+            outInfo._value = LocalizedText::resolveNow( _optionList[_selectedIndex] ); // 선택지는 키이거나 원문이다
     }
 } // namespace sw

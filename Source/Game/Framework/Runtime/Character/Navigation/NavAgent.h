@@ -54,9 +54,9 @@ namespace sw
         static float3 arrive( const float3& position, const float3& target, float32 maxSpeed, float32 slowDistance );
         /**
          * @brief 이웃과 겹치지 않게 미는 속도를 반환합니다. 가까울수록 세며, 두 반지름 합 안에서만 밀어냅니다.
-         * @param listNeighbor 이웃 위치이다. 자기 자신은 빼고 넘겨야 하며, 같은 위치는 무시한다.
+         * @param neighbors 이웃 위치이다. 자기 자신은 빼고 넘겨야 하며, 같은 위치는 무시한다.
          */
-        static float3 separate( const float3& position, float32 radius, const vector<float3>& listNeighbor, float32 neighborRadius );
+        static float3 separate( const float3& position, float32 radius, const vector<float3>& neighbors, float32 neighborRadius );
         /** @brief 속도를 원하는 속도로 바꿉니다. 가속 한계 안에서만 바꿉니다. */
         static float3 accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime );
     };
@@ -84,40 +84,40 @@ namespace sw
          */
         [[nodiscard]] bool moveTo( const NavGrid& grid, GridPathfinder& pathfinder, const float3& target );
         /**
-         * @brief @p from 에서 @p target 까지 행위자가 따라갈 월드 경로를 @p outListPoint 에 만듭니다(A*, 다듬기). 상태가 없어 워커에서 불러도 됩니다(탐색기는 스레드마다 하나).
-         * @details 첫 점(지금 칸 가운데)은 빼고, 닿았으면 끝점은 칸 가운데가 아니라 실제 목표다. 갈 수 없으면(`NoPath` · `InvalidStart`) @p outListPoint 는 비어 있다.
+         * @brief @p from 에서 @p target 까지 행위자가 따라갈 월드 경로를 @p outPoints 에 만듭니다(A*, 다듬기). 상태가 없어 워커에서 불러도 됩니다(탐색기는 스레드마다 하나).
+         * @details 첫 점(지금 칸 가운데)은 빼고, 닿았으면 끝점은 칸 가운데가 아니라 실제 목표다. 갈 수 없으면(`NoPath` · `InvalidStart`) @p outPoints 는 비어 있다.
          */
-        static GridPathResult planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outListPoint );
+        static GridPathResult planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outPoints );
         /** @brief 이미 구한 월드 경로를 따라갑니다. 오른값은 옮겨 받아 점 목록을 다시 할당하지 않습니다. */
-        void followPath( const vector<float3>& listPoint );
-        void followPath( vector<float3>&& listPoint );
+        void followPath( const vector<float3>& points );
+        void followPath( vector<float3>&& points );
         /** @brief 흐름장을 따라 @p target(흐름장의 목적지 근처)까지 갑니다. */
         void followFlowField( const FlowField* pFlowField, const float3& target );
         void stop();
 
         /** @brief 한 틱을 돌립니다. 원하는 속도, 분리, 가속, 막힌 셀 미끄러지기, 도착과 끼임 판정 순으로 처리합니다. */
-        void update( const NavGrid& grid, const vector<float3>& listNeighbor, float32 deltaTime );
+        void update( const NavGrid& grid, const vector<float3>& neighbors, float32 deltaTime );
 
         const float3&           getPosition() const { return _position; }
         const float3&           getVelocity() const { return _velocity; }
         NavAgentState           getState() const { return _state; }
         bool                    isMoving() const { return _state == NavAgentState::FollowingPath || _state == NavAgentState::FollowingFlow; }
         const float3&           getTarget() const { return _target; }
-        const vector<float3>&   getPath() const { return _listPathPoint; }
+        const vector<float3>&   getPath() const { return _pathPoints; }
         size_t                  getWaypointIndex() const { return _waypointIndex; }
         const NavAgentSettings& getSettings() const { return _settings; }
 
     private:
         /** @brief 가까이 간 중간 경로점을 넘깁니다. `computeDesiredVelocity` 앞에 부릅니다. */
         void advanceWaypointIndex();
-        /** @brief `_listPathPoint` 를 채운 뒤 그 경로를 따르는 상태로 바꿉니다. */
+        /** @brief `_pathPoints` 를 채운 뒤 그 경로를 따르는 상태로 바꿉니다. */
         void   beginFollowingPath();
         float3 computeDesiredVelocity( const NavGrid& grid ) const;
         void   moveWithCollision( const NavGrid& grid, const float3& delta );
 
     private:
         NavAgentSettings _settings;
-        vector<float3>   _listPathPoint;
+        vector<float3>   _pathPoints;
         const FlowField* _pFlowField;
         float3           _position;
         float3           _velocity;

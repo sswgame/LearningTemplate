@@ -135,7 +135,7 @@ namespace sw
         };
 
         INetTransport*       _pInner;
-        vector<Destination>  _listDestination;
+        vector<Destination>  _destinations;
         NetSimulationTraffic _traffic;
     };
 
@@ -276,7 +276,7 @@ namespace sw
         INetSimulationSceneSource*        _pSceneSource; ///< 빌린 씬이면 돌려줄 곳
         Scene*                            _pScene;       ///< 쓰는 씬(만든 것 또는 빌린 것)
         unique_ptr<INetSimulationSession> _pSession;
-        vector<NetEndpointEvent>          _listEvent;
+        vector<NetEndpointEvent>          _events;
         int32                             _worldIndex;
         uint32                            _localTick;
         NetPeerRole                       _role;
@@ -345,10 +345,10 @@ namespace sw
         /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
         NetSimulationWorld* findWorld( int32 worldIndex ) const;
         /** @brief 살아 있는 클라이언트 월드를 들어온 순서대로 모읍니다. */
-        void collectClients( vector<NetSimulationWorld*>& outListWorld ) const;
+        void collectClients( vector<NetSimulationWorld*>& outWorlds ) const;
         /** @brief 서버(0)와 살아 있는 클라이언트의 월드 번호를 들어온 순서대로 모읍니다. 월드 포인터 목록을 따로 짓지 않는다(프레임마다 부른다). */
-        void  collectWorldIndices( vector<int32>& outListWorldIndex ) const;
-        int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
+        void  collectWorldIndices( vector<int32>& outWorldIndices ) const;
+        int32 getClientCount() const { return static_cast<int32>( _clientList.size() ); }
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
         bool isEveryClientConnected() const;
 
@@ -375,9 +375,9 @@ namespace sw
         NetSimulationDesc                      _settings;
         SceneEngineSubsystems                  _services; ///< `initialize` 가 받은 묶음(빌림). 월드의 씬을 이것으로 짓는다
         unique_ptr<LoopbackNetwork>            _pNetwork;
-        vector<unique_ptr<Link>>               _listLink;
+        vector<unique_ptr<Link>>               _linkList;
         unique_ptr<NetSimulationWorld>         _pServer;
-        vector<unique_ptr<NetSimulationWorld>> _listClient; ///< 들어온 순서대로 보관한다
+        vector<unique_ptr<NetSimulationWorld>> _clientList; ///< 들어온 순서대로 보관한다
         INetSimulationGame*                    _pGame;
         MonotonicNanoseconds                   _time;
         uint32                                 _tick;

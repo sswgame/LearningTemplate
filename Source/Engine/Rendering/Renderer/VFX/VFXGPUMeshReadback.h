@@ -39,13 +39,13 @@ namespace sw
         VFXGPUMeshReadback& operator=( const VFXGPUMeshReadback& ) = delete;
 
         /**
-         * @brief 이번 프레임의 방출기 @p listSource 마다 살아 있는 수와 배치의 인스턴스 수를 모으는 복사를 넣고 되읽기를 요청합니다. 렌더 패스 밖, 컬링 · 그리기가 끝난 뒤 부릅니다.
-         * @param listInstance        칸 순 인스턴스(`GPUScene::getInstances`) — 방출기 칸의 배치 번호를 읽는다
+         * @brief 이번 프레임의 방출기 @p sources 마다 살아 있는 수와 배치의 인스턴스 수를 모으는 복사를 넣고 되읽기를 요청합니다. 렌더 패스 밖, 컬링 · 그리기가 끝난 뒤 부릅니다.
+         * @param instances        칸 순 인스턴스(`GPUScene::getInstances`) — 방출기 칸의 배치 번호를 읽는다
          * @param mainIndirectArgs    주 시점의 간접 인자 버퍼(배치마다 `RHIDrawIndexedIndirectCommand`)
          * @param bGPUCullingActive   이번 프레임에 컬링 컴퓨트가 돌았다 — 아니면 인자는 CPU 가 채운 배치 전체 수라 되읽지 않는다
          * @details 방출기가 없으면 복사 없이 0 을 바로 낸다(재생이 끝난 방출기는 배치를 숨긴다 — `VFXComponent`).
          */
-        void requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& listSource, const vector<GPUInstance>& listInstance,
+        void requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& sources, const vector<GPUInstance>& instances,
                               RHIBufferHandle mainIndirectArgs, bool bGPUCullingActive );
         /** @brief 도착한 가장 최근 사본을 원자값으로 냅니다. 프레임 앞에서 부릅니다. */
         void poll();
@@ -72,7 +72,7 @@ namespace sw
         struct ReadbackMeta
         {
             uint32                      _emitterCount{ 0 };
-            array<uint32, kMaxEmitters> _arrBatch{};
+            array<uint32, kMaxEmitters> _batches{};
         };
 
         /** @brief 방출기 하나의 단어 수입니다 — (살아 있는 수, 그린 수). */
@@ -84,9 +84,9 @@ namespace sw
     private:
         RHIStructuredBuffer                       _probeBuffer; ///< 방출기마다 (살아 있는 수, 그린 수) 두 단어
         AsyncBufferReadbackWithMeta<ReadbackMeta> _readback;
-        vector<uint8>                             _listPollBytes; ///< `poll` 이 받는 사본(프레임마다 재사용)
-        vector<RHIBufferTransition>               _listBefore;    ///< `requestReadback` 의 복사 앞 전환(프레임마다 재사용)
-        vector<RHIBufferTransition>               _listAfter;     ///< 복사 뒤 전환
+        vector<uint8>                             _pollBytes;  ///< `poll` 이 받는 사본(프레임마다 재사용)
+        vector<RHIBufferTransition>               _beforeList; ///< `requestReadback` 의 복사 앞 전환(프레임마다 재사용)
+        vector<RHIBufferTransition>               _afterList;  ///< 복사 뒤 전환
         atomic<uint32>                            _emitterCount;
         atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
         atomic<uint8>                             _bHasValue;

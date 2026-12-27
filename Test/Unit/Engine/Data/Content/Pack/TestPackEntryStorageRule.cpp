@@ -21,10 +21,10 @@ using namespace sw;
 SW_TEST_CASE( PackEntryStorageRuleTest, CompressedTextureEntry )
 {
     SW_EXPECT_LOG( "PackEntryStorageRule.CompressedTextureEntry" );
-    const vector<string> listStored{ ".dds", ".ogg" };
-    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/textures/grass.dds", listStored ).value() == PackEntryStorage::Stored );
-    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/textures/GRASS.DDS", listStored ).value() == PackEntryStorage::Stored );
-    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/data/table.xml", listStored ).value() == PackEntryStorage::Blocks );
+    const vector<string> storedList{ ".dds", ".ogg" };
+    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/textures/grass.dds", storedList ).value() == PackEntryStorage::Stored );
+    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/textures/GRASS.DDS", storedList ).value() == PackEntryStorage::Stored );
+    SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/data/table.xml", storedList ).value() == PackEntryStorage::Blocks );
     SW_EXPECT_FALSE( PackEntryStorageRule::select( "engine/textures/grass.dds", vector<string>{ ".ogg" } ).has_value() );
 }
 

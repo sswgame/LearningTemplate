@@ -17,24 +17,24 @@ using namespace sw;
 /** @brief [InventoryEquipSlotWidgetTest] 패널에 다른 자식이 끼고 단추 순서가 칸 순서와 달라도, 화면 `refresh` 가 쓰는 짝짓기는 단추마다 제 칸을 준다 */
 SW_TEST_CASE( InventoryEquipSlotWidgetTest, PanelOrderDoesNotPickSlot )
 {
-    vector<EquipmentSlot> listSlot( 2 );
-    listSlot[0]._name          = hashed_string( "Head" );
-    listSlot[0]._item._itemID  = hashed_string( "Helmet" );
-    listSlot[0]._item._count   = 1;
-    listSlot[1]._name          = hashed_string( "Ring1" );
-    listSlot[1]._item._itemID  = hashed_string( "Ring" );
-    listSlot[1]._item._count   = 1;
+    vector<EquipmentSlot> slots( 2 );
+    slots[0]._name          = hashed_string( "Head" );
+    slots[0]._item._itemID  = hashed_string( "Helmet" );
+    slots[0]._item._count   = 1;
+    slots[1]._name          = hashed_string( "Ring1" );
+    slots[1]._item._itemID  = hashed_string( "Ring" );
+    slots[1]._item._count   = 1;
     ButtonWidget panel;
     (void)panel.addChild( make_unique<TextWidget>() ); // 문서가 둔 머리글
     (void)panel.addChild( make_unique<InventoryEquipSlotWidget>( hashed_string( "Ring1" ) ) );
     (void)panel.addChild( make_unique<InventoryEquipSlotWidget>( hashed_string( "Head" ) ) );
     (void)panel.addChild( make_unique<InventoryEquipSlotWidget>( hashed_string( "Feet" ) ) ); // 장비에 없는 칸
-    const vector<InventoryEquipSlotWidget::SlotMatch> listMatch = InventoryEquipSlotWidget::matchPanelChildren( panel, listSlot );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listMatch.size() );
-    SW_EXPECT_TRUE( listMatch[0]._pButton == panel.getChild( 1 ) );
-    SW_EXPECT_TRUE( listMatch[0]._pSlot == &listSlot[1] );
-    SW_EXPECT_TRUE( listMatch[1]._pButton == panel.getChild( 2 ) );
-    SW_EXPECT_TRUE( listMatch[1]._pSlot == &listSlot[0] );
+    const vector<InventoryEquipSlotWidget::SlotMatch> matches = InventoryEquipSlotWidget::matchPanelChildren( panel, slots );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, matches.size() );
+    SW_EXPECT_TRUE( matches[0]._pButton == panel.getChild( 1 ) );
+    SW_EXPECT_TRUE( matches[0]._pSlot == &slots[1] );
+    SW_EXPECT_TRUE( matches[1]._pButton == panel.getChild( 2 ) );
+    SW_EXPECT_TRUE( matches[1]._pSlot == &slots[0] );
 }
 
 /** @brief [InventoryEquipSlotWidgetTest] 집은 칸이 있으면 단추의 칸에 끼는 명령, 없으면 그 칸을 벗기는 명령이다 */

@@ -51,18 +51,18 @@ namespace sw
         SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _socketSet == nullptr )
             return;
-        vector<hashed_string> listBone;
+        vector<hashed_string> boneList;
         for ( const SocketDef& socket : _socketSet->getSockets() )
         {
             if ( socket._parent.empty() == false )
-                listBone.push_back( socket._parent );
+                boneList.push_back( socket._parent );
         }
         for ( const VirtualBoneDef& virtualBone : _socketSet->getVirtualBones() )
         {
-            listBone.push_back( virtualBone._from );
-            listBone.push_back( virtualBone._to );
+            boneList.push_back( virtualBone._from );
+            boneList.push_back( virtualBone._to );
         }
-        _boneRequirement = pUnit->requireBones( std::move( listBone ) );
+        _boneRequirement = pUnit->requireBones( std::move( boneList ) );
     }
 
     void SocketSetComponent::validateAgainstUnit() const
@@ -75,7 +75,7 @@ namespace sw
         CharacterBoneArray bones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bones );
         ValidationContext issues;
-        if ( _socketSet->validateBones( bones._listName, &issues ) == false )
+        if ( _socketSet->validateBones( bones._nameList, &issues ) == false )
         {
             for ( const ValidationIssue& issue : issues.getIssues() )
             {

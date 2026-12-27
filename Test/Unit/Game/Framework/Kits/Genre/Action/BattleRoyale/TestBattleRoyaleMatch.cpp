@@ -105,15 +105,15 @@ namespace
         /** @brief 지금까지의 알림 중 @p kind 를 모두 꺼냅니다. 나머지는 버립니다. */
         sw::vector<sw::BattleRoyaleEvent> drainKind( EventKind kind )
         {
-            sw::vector<sw::BattleRoyaleEvent> listAll;
-            _match->pollEvents( listAll );
-            sw::vector<sw::BattleRoyaleEvent> listKind;
-            for ( const sw::BattleRoyaleEvent& event : listAll )
+            sw::vector<sw::BattleRoyaleEvent> allList;
+            _match->pollEvents( allList );
+            sw::vector<sw::BattleRoyaleEvent> kinds;
+            for ( const sw::BattleRoyaleEvent& event : allList )
             {
                 if ( event._kind == kind )
-                    listKind.push_back( event );
+                    kinds.push_back( event );
             }
-            return listKind;
+            return kinds;
         }
     };
 } // namespace
@@ -156,10 +156,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ArmorFiltersDamageUntilDowned )
     SW_EXPECT_NEAR( 10.0f, bench._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance );
     SW_EXPECT_NEAR( 10.0f, bench._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance ); // 내구도 30 을 다 썼다
     SW_EXPECT_TRUE( bench.player( 0 )._loadout.getHelmet().isEmpty() );
-    const sw::vector<sw::BattleRoyaleEvent> listBroken = bench.drainKind( EventKind::ArmorBroken );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listBroken.size() );
-    SW_EXPECT_EQUAL( static_cast<int32>( sw::BattleRoyaleHitZone::Head ), listBroken[0]._value );
-    SW_EXPECT_TRUE( listBroken[0]._other == 2 );
+    const sw::vector<sw::BattleRoyaleEvent> brokenList = bench.drainKind( EventKind::ArmorBroken );
+    SW_REQUIRE_EQUAL( size_t( 1 ), brokenList.size() );
+    SW_EXPECT_EQUAL( static_cast<int32>( sw::BattleRoyaleHitZone::Head ), brokenList[0]._value );
+    SW_EXPECT_TRUE( brokenList[0]._other == 2 );
 
     SW_EXPECT_NEAR( 30.0f, bench._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance );
     SW_EXPECT_NEAR( 50.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
@@ -191,11 +191,11 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DownedPlayersBleedOutAndCreditTheKnocker )
     SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
     SW_EXPECT_EQUAL( 1, bench.player( 2 )._kills );
     SW_EXPECT_EQUAL( 2, bench._match->countRemainingPlayers() );
-    const sw::vector<sw::BattleRoyaleEvent> listKilled = bench.drainKind( EventKind::PlayerKilled );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listKilled.size() );
-    SW_EXPECT_TRUE( listKilled[0]._player == 0 );
-    SW_EXPECT_TRUE( listKilled[0]._other == 2 );
-    SW_EXPECT_EQUAL( 2, listKilled[0]._value );
+    const sw::vector<sw::BattleRoyaleEvent> killedList = bench.drainKind( EventKind::PlayerKilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), killedList.size() );
+    SW_EXPECT_TRUE( killedList[0]._player == 0 );
+    SW_EXPECT_TRUE( killedList[0]._other == 2 );
+    SW_EXPECT_EQUAL( 2, killedList[0]._value );
     SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 죽은 사람
 }
 
@@ -227,10 +227,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReviveRestoresTheDownedTeammate )
     SW_EXPECT_NEAR( 50.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance ); // 최대 × 0.5
     SW_EXPECT_EQUAL( -1, bench.player( 1 )._revivingTarget );
     SW_EXPECT_EQUAL( -1, bench.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> listRevived = bench.drainKind( EventKind::PlayerRevived );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRevived.size() );
-    SW_EXPECT_TRUE( listRevived[0]._player == 0 );
-    SW_EXPECT_TRUE( listRevived[0]._other == 1 );
+    const sw::vector<sw::BattleRoyaleEvent> revivedList = bench.drainKind( EventKind::PlayerRevived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), revivedList.size() );
+    SW_EXPECT_TRUE( revivedList[0]._player == 0 );
+    SW_EXPECT_TRUE( revivedList[0]._other == 1 );
 }
 
 /**
@@ -316,11 +316,11 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
     SW_EXPECT_TRUE( bench._match->getMatchState().getPhase() == sw::MatchPhase::Ended );
     SW_EXPECT_TRUE( bench._match->getMatchState().getWinningTeam() == 1 );
 
-    sw::vector<sw::BattleRoyaleEvent> listAll;
-    bench._match->pollEvents( listAll );
+    sw::vector<sw::BattleRoyaleEvent> allList;
+    bench._match->pollEvents( allList );
     int32               eliminatedPlacement = 0;
     sw::optional<int32> endedTeam{};
-    for ( const sw::BattleRoyaleEvent& event : listAll )
+    for ( const sw::BattleRoyaleEvent& event : allList )
     {
         if ( event._kind == EventKind::TeamEliminated )
             eliminatedPlacement = event._value;
@@ -378,9 +378,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, UnknownAttackerCountsAsEnvironment )
     (void)bench._match->applyDamage( 0, 99, 150.0f, sw::BattleRoyaleHitZone::Limb );
     SW_REQUIRE_TRUE( bench.player( 0 ).isDowned() );
     SW_EXPECT_EQUAL( -1, bench.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> listDowned = bench.drainKind( EventKind::PlayerDowned );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDowned.size() );
-    SW_EXPECT_FALSE( listDowned[0]._other.has_value() );
+    const sw::vector<sw::BattleRoyaleEvent> downedList = bench.drainKind( EventKind::PlayerDowned );
+    SW_REQUIRE_EQUAL( size_t( 1 ), downedList.size() );
+    SW_EXPECT_FALSE( downedList[0]._other.has_value() );
 
     sw::Archive written;
     bench._match->writeState( written );
@@ -456,9 +456,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDeathKeepsTheKnockCredit )
     SW_REQUIRE_TRUE( environment.player( 0 ).isDead() );
     SW_EXPECT_EQUAL( -1, environment.player( 0 )._downedBy );
     SW_EXPECT_EQUAL( 0, environment.player( 2 )._kills );
-    const sw::vector<sw::BattleRoyaleEvent> listKilled = environment.drainKind( EventKind::PlayerKilled );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listKilled.size() );
-    SW_EXPECT_FALSE( listKilled[0]._other.has_value() );
+    const sw::vector<sw::BattleRoyaleEvent> killedList = environment.drainKind( EventKind::PlayerKilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), killedList.size() );
+    SW_EXPECT_FALSE( killedList[0]._other.has_value() );
 }
 
 /**
@@ -505,15 +505,15 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsFollowTheSchedule )
     bench.stepFrames( 3 ); // 0.3 초
     SW_REQUIRE_EQUAL( size_t( 1 ), bench._match->getSupplyDrops().size() );
     const sw::BattleRoyaleSupplyDrop& first = bench._match->getSupplyDrops()[0];
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._listItem.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._listItem[0]._itemID );
-    SW_EXPECT_EQUAL( 2, first._listItem[0]._count );
-    SW_EXPECT_EQUAL( -1, first._listItem[0]._spotIndex );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._itemList.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._itemList[0]._itemID );
+    SW_EXPECT_EQUAL( 2, first._itemList[0]._count );
+    SW_EXPECT_EQUAL( -1, first._itemList[0]._spotIndex );
     SW_EXPECT_TRUE( bench._match->getZone().isInside( first._position ) );
 
-    const sw::vector<sw::BattleRoyaleEvent> listLanded = bench.drainKind( EventKind::SupplyDropLanded );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLanded.size() );
-    SW_EXPECT_EQUAL( 0, listLanded[0]._value );
+    const sw::vector<sw::BattleRoyaleEvent> landedList = bench.drainKind( EventKind::SupplyDropLanded );
+    SW_REQUIRE_EQUAL( size_t( 1 ), landedList.size() );
+    SW_EXPECT_EQUAL( 0, landedList[0]._value );
 
     bench.stepFrames( 3 ); // 0.6 초
     SW_EXPECT_EQUAL( size_t( 2 ), bench._match->getSupplyDrops().size() );
@@ -569,9 +569,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, StateRoundTripResumes )
     SW_EXPECT_NEAR( 20.0f, restored.player( 2 )._position._x, kMatchTolerance );
     SW_EXPECT_EQUAL( size_t( 1 ), restored._match->getSupplyDrops().size() );
     SW_EXPECT_NEAR( original._match->getTime(), restored._match->getTime(), kMatchTolerance );
-    sw::vector<sw::BattleRoyaleEvent> listEvent;
-    restored._match->pollEvents( listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    sw::vector<sw::BattleRoyaleEvent> events;
+    restored._match->pollEvents( events );
+    SW_EXPECT_TRUE( events.empty() );
 
     for ( int32 step = 0; step < 30; ++step )
     {
@@ -599,9 +599,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     const auto expectRejected = [&target]( const sw::Archive& bytes, size_t offsetFromEnd, auto value )
     {
         const size_t      size = static_cast<size_t>( bytes.getSize() );
-        sw::vector<uint8> listByte( bytes.getData(), bytes.getData() + size );
-        sw::Memory::copy( listByte.data() + size - offsetFromEnd, &value, sizeof( value ) );
-        sw::Archive reading( listByte.data(), listByte.size() );
+        sw::vector<uint8> byteList( bytes.getData(), bytes.getData() + size );
+        sw::Memory::copy( byteList.data() + size - offsetFromEnd, &value, sizeof( value ) );
+        sw::Archive reading( byteList.data(), byteList.size() );
         SW_EXPECT_FALSE( target._match->readState( reading ) );
         SW_EXPECT_EQUAL( 4, target._match->getPlayerCount() );
     };

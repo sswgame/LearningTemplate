@@ -136,11 +136,11 @@ namespace sw
         markLayoutChanged();
     }
 
-    void SharedCityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void SharedCityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outValues ) const
     {
         const Wallet* const pCityWallet = findCityWallet();
         if ( pCityWallet != nullptr )
-            MinigameResultValue::addMoney( outListValue, pCityWallet->getBalance( getCity().getCurrency() ) - getStartingMoney() );
+            MinigameResultValue::addMoney( outValues, pCityWallet->getBalance( getCity().getCurrency() ) - getStartingMoney() );
     }
 
     void SharedCityGameModeComponent::updateGame( GameSeconds frameTime )

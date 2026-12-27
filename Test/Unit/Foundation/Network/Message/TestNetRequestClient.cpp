@@ -37,15 +37,15 @@ namespace
 
     struct ResponseLog
     {
-        vector<NetRequestStatus> _listStatus{};
-        vector<vector<uint8>>    _listBody{};
+        vector<NetRequestStatus> _statuses{};
+        vector<vector<uint8>>    _bodyList{};
 
         explicit ResponseLog( const ResponseLogKey& ) {}
 
         void onResponse( const NetResponse& response )
         {
-            _listStatus.push_back( response._status );
-            _listBody.emplace_back( response._pBody, response._pBody + response._bodySize );
+            _statuses.push_back( response._status );
+            _bodyList.emplace_back( response._pBody, response._pBody + response._bodySize );
         }
 
         Delegate<void( const NetResponse& )> makeCallback() { return SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &ResponseLog::onResponse, this ); }
@@ -54,20 +54,20 @@ namespace
     /** @brief 메서드 1 = 바로 메아리, 2 = 토큰을 들고 나중에(테스트가 respond). 처리 횟수를 센다. */
     struct EchoService
     {
-        vector<NetRequestToken> _listDeferred{};
-        vector<LogTraceID>      _listTraceID{};        ///< 요청 머리의 추적 id(받은 순)
-        vector<LogContext>      _listHandlerContext{}; ///< 처리기 안의 로그 문맥(받은 순)
+        vector<NetRequestToken> _deferredList{};
+        vector<LogTraceID>      _traceIDs{};        ///< 요청 머리의 추적 id(받은 순)
+        vector<LogContext>      _handlerContexts{}; ///< 처리기 안의 로그 문맥(받은 순)
         int32                   _callCount{ 0 };
 
         void onNetRequest( NetRequestServer& server, const NetRequestContext& context )
         {
             ++_callCount;
-            _listTraceID.push_back( context._traceID );
-            _listHandlerContext.push_back( LogContext::getCurrent() );
+            _traceIDs.push_back( context._traceID );
+            _handlerContexts.push_back( LogContext::getCurrent() );
             if ( context._token._method == 1 )
                 (void)server.respond( context._token, NetRequestStatus::Ok, context._pBody, context._bodySize );
             else
-                _listDeferred.push_back( context._token );
+                _deferredList.push_back( context._token );
         }
     };
 
@@ -76,14 +76,14 @@ namespace
     {
         ManualClock                    _clock{ MonotonicMilliseconds{ 1000 } }; ///< `_server` 가 빌리므로 먼저 선언한다 — 처리 중 시한 · 기억 수명을 잠들지 않고 넘긴다
         NetRequestServer               _server{ _clock };
-        vector<StreamConnectionHandle> _listOpened{};
+        vector<StreamConnectionHandle> _openedList{};
         uint64                         _principalID{ 0 };
 
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
             (void)origin;
-            _listOpened.push_back( handle );
+            _openedList.push_back( handle );
             if ( _principalID != 0 )
                 _server.setPrincipal( handle, _principalID );
         }
@@ -126,7 +126,7 @@ namespace
     /** @brief 요청 서버 · 클라이언트를 엔드포인트 한 쌍에 묶습니다. 리스너와 응답 기록이 엔드포인트 쌍보다 먼저 선언되어 오래 산다. */
     struct RequestFixture
     {
-        vector<unique_ptr<ResponseLog>> _listLog{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
+        vector<unique_ptr<ResponseLog>> _logs{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
         EchoService                          _echo{};
         ServerSide                           _serverSide{};
         ClientSide                           _clientSide{};
@@ -146,8 +146,8 @@ namespace
 
         ResponseLog& makeLog()
         {
-            _listLog.push_back( make_unique<ResponseLog>( ResponseLogKey{} ) );
-            return *_listLog.back();
+            _logs.push_back( make_unique<ResponseLog>( ResponseLogKey{} ) );
+            return *_logs.back();
         }
 
         uint64 send( StreamConnectionHandle handle, uint16 method, const vector<uint8>& bodyBytes, const NetRequestParams& params, ResponseLog& log )
@@ -166,11 +166,11 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestParams{}, echoLog ) != 0 );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestParams{}, unknownLog ) != 0 );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( echoLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( echoLog._listStatus[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( echoLog._listBody[0] == ( vector<uint8>{ 1, 2, 3 } ) );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( unknownLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( unknownLog._listStatus[0] == NetRequestStatus::UnknownMethod );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( echoLog._statuses.size() ) );
+    SW_EXPECT_TRUE( echoLog._statuses[0] == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( echoLog._bodyList[0] == ( vector<uint8>{ 1, 2, 3 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( unknownLog._statuses.size() ) );
+    SW_EXPECT_TRUE( unknownLog._statuses[0] == NetRequestStatus::UnknownMethod );
     SW_EXPECT_EQUAL( 0, rig._clientSide._client.getPendingCount() );
 }
 
@@ -182,15 +182,15 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
     params._timeout = Duration::fromMilliseconds( 20 );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, params, log ) != 0 );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
     rig._clientSide._clock.advance( sw::Duration::fromMilliseconds( 30 ) ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
     rig._clientSide._client.update();
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) );
-    SW_EXPECT_TRUE( log._listStatus[0] == NetRequestStatus::DeadlineExceeded );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
+    SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::DeadlineExceeded );
 
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) );
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
     rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) ); // 늦은 응답은 콜백을 다시 부르지 않는다
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( log._statuses.size() ) ); // 늦은 응답은 콜백을 다시 부르지 않는다
 }
 
 /**
@@ -218,10 +218,10 @@ SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
     writer.alignToByte();
     SW_EXPECT_TRUE( rig._pair._client.sendFrame( rig._pair._clientHandle, StreamFrameKind::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( atLimitLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( atLimitLog._listStatus[0] == NetRequestStatus::Ok );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( overLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( overLog._listStatus[0] == NetRequestStatus::Malformed );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( atLimitLog._statuses.size() ) );
+    SW_EXPECT_TRUE( atLimitLog._statuses[0] == NetRequestStatus::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( overLog._statuses.size() ) );
+    SW_EXPECT_TRUE( overLog._statuses[0] == NetRequestStatus::Malformed );
     SW_EXPECT_EQUAL( 1, rig._echo._callCount ); // 넘친 두 요청은 처리기에 닿지 않았다
 }
 
@@ -231,13 +231,13 @@ SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
     ResponseLog&   log       = rig.makeLog();
     const uint64   requestID = rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
     SW_EXPECT_TRUE( rig._clientSide._client.cancel( requestID ) );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) );
-    SW_EXPECT_TRUE( log._listStatus[0] == NetRequestStatus::Cancelled );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
+    SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::Cancelled );
     SW_EXPECT_FALSE( rig._clientSide._client.cancel( requestID ) ); // 이미 끝났다
     rig._pair.step( 2 );
-    SW_EXPECT_TRUE( rig._serverSide._server.isCancelled( rig._echo._listDeferred[0] ) );
+    SW_EXPECT_TRUE( rig._serverSide._server.isCancelled( rig._echo._deferredList[0] ) );
 }
 
 /**
@@ -258,21 +258,21 @@ SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
     rig._pair._client.close( first, StreamCloseMode::Abort ); // 응답 전에 끊긴다
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lostLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( lostLog._listStatus[0] == NetRequestStatus::ConnectionLost );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lostLog._statuses.size() ) );
+    SW_EXPECT_TRUE( lostLog._statuses[0] == NetRequestStatus::ConnectionLost );
 
-    const uint8 arrLateBody[1] = { 7 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, arrLateBody, 1 ) ); // 늦은 응답 — 기억된다
+    const uint8 lateBodies[1] = { 7 };
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, lateBodies, 1 ) ); // 늦은 응답 — 기억된다
 
     const StreamConnectionHandle second = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._listOpened.size() ) );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._openedList.size() ) );
     SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, params, retryLog ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 1, rig._echo._callCount );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( retryLog._listStatus[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( retryLog._listBody[0] == ( vector<uint8>{ 7 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._statuses.size() ) );
+    SW_EXPECT_TRUE( retryLog._statuses[0] == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( retryLog._bodyList[0] == ( vector<uint8>{ 7 } ) );
 
     SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, NetRequestParams{}, freshLog ) != 0 );
     rig._pair.step( 2 );
@@ -290,13 +290,13 @@ SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, secondLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
-    const uint8 arrBody[2] = { 3, 4 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, arrBody, 2 ) );
+    const uint8 bodies[2] = { 3, 4 };
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, bodies, 2 ) );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( firstLog._listStatus.size() ) );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( secondLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( firstLog._listStatus[0] == NetRequestStatus::Ok && secondLog._listStatus[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( secondLog._listBody[0] == ( vector<uint8>{ 3, 4 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( firstLog._statuses.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( secondLog._statuses.size() ) );
+    SW_EXPECT_TRUE( firstLog._statuses[0] == NetRequestStatus::Ok && secondLog._statuses[0] == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( secondLog._bodyList[0] == ( vector<uint8>{ 3, 4 } ) );
 }
 
 SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
@@ -311,14 +311,14 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
     }
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) );
-    SW_EXPECT_TRUE( log._listStatus[0] == NetRequestStatus::Overloaded );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
+    SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::Overloaded );
 
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._serverSide._listOpened.size() ) );
-    rig._pair._server.close( rig._serverSide._listOpened[0], StreamCloseMode::Abort );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._serverSide._openedList.size() ) );
+    rig._pair._server.close( rig._serverSide._openedList[0], StreamCloseMode::Abort );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 3, static_cast<int32>( log._listStatus.size() ) );
-    SW_EXPECT_TRUE( log._listStatus[1] == NetRequestStatus::ConnectionLost && log._listStatus[2] == NetRequestStatus::ConnectionLost );
+    SW_REQUIRE_EQUAL( 3, static_cast<int32>( log._statuses.size() ) );
+    SW_EXPECT_TRUE( log._statuses[1] == NetRequestStatus::ConnectionLost && log._statuses[2] == NetRequestStatus::ConnectionLost );
     SW_EXPECT_EQUAL( 0, rig._clientSide._client.getPendingCount() );
 }
 
@@ -338,19 +338,19 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 3 }, NetRequestParams{}, log ) != 0 ); // 아무 데도 없으면 서버가 만든다
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 4 }, NetRequestParams{}, log ) != 0 );
     rig._pair.step( 4 ); // 문맥 밖에서 돈다 — 처리기의 문맥은 서버가 건 것이다
-    SW_REQUIRE_EQUAL( 4, static_cast<int32>( rig._echo._listTraceID.size() ) );
-    SW_EXPECT_TRUE( rig._echo._listTraceID[0] == caller._traceID );
-    SW_EXPECT_TRUE( rig._echo._listTraceID[1] == ( LogTraceID{ 0x1, 0x2 } ) );
-    SW_EXPECT_TRUE( rig._echo._listTraceID[2].isValid() );
-    SW_EXPECT_TRUE( rig._echo._listTraceID[2] != rig._echo._listTraceID[3] );
+    SW_REQUIRE_EQUAL( 4, static_cast<int32>( rig._echo._traceIDs.size() ) );
+    SW_EXPECT_TRUE( rig._echo._traceIDs[0] == caller._traceID );
+    SW_EXPECT_TRUE( rig._echo._traceIDs[1] == ( LogTraceID{ 0x1, 0x2 } ) );
+    SW_EXPECT_TRUE( rig._echo._traceIDs[2].isValid() );
+    SW_EXPECT_TRUE( rig._echo._traceIDs[2] != rig._echo._traceIDs[3] );
     for ( int32 index = 0; index < 4; ++index )
     {
-        const LogContext& handlerContext = rig._echo._listHandlerContext[static_cast<size_t>( index )];
-        SW_EXPECT_TRUE( handlerContext._traceID == rig._echo._listTraceID[static_cast<size_t>( index )] );
+        const LogContext& handlerContext = rig._echo._handlerContexts[static_cast<size_t>( index )];
+        SW_EXPECT_TRUE( handlerContext._traceID == rig._echo._traceIDs[static_cast<size_t>( index )] );
         SW_EXPECT_EQUAL( handlerContext._principalID, uint64( 7 ) );
     }
     SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
-    SW_EXPECT_EQUAL( 4, static_cast<int32>( log._listStatus.size() ) );
+    SW_EXPECT_EQUAL( 4, static_cast<int32>( log._statuses.size() ) );
 }
 
 /**
@@ -367,24 +367,24 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, pendingLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
-    const uint8 arrPending[1] = { 1 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, arrPending, 1, NetResponseRetention::Discard ) );
+    const uint8 pendingArray[1] = { 1 };
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, pendingArray, 1, NetResponseRetention::Discard ) );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._listStatus.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._statuses.size() ) );
 
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, retryLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 2, rig._echo._callCount ); // 기억하지 않았으니 다시 처리한다
-    const uint8 arrDone[1] = { 2 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[1], NetRequestStatus::Ok, arrDone, 1 ) );
+    const uint8 doneArray[1] = { 2 };
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[1], NetRequestStatus::Ok, doneArray, 1 ) );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._listStatus.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._statuses.size() ) );
 
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, replayLog ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 끝난 결과는 기억한 답이다
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._listBody.size() ) );
-    SW_EXPECT_TRUE( replayLog._listBody[0] == ( vector<uint8>{ 2 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
+    SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 2 } ) );
 }
 
 /**
@@ -401,12 +401,12 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
         SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestParams{}, log ) != 0 );
     }
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._listDeferred.size() ) );
+    SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._deferredList.size() ) );
 
     sw::atomic<bool> bStarted{ false };
     thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&rig, &bStarted]()
     {
-        for ( const NetRequestToken& token : rig._echo._listDeferred )
+        for ( const NetRequestToken& token : rig._echo._deferredList )
         {
             bStarted.store( true );
             (void)rig._serverSide._server.respond( token, NetRequestStatus::Ok, nullptr, 0 ); // 꺼진 뒤면 false 다
@@ -416,7 +416,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     { return bStarted.load(); } ) );
     rig._serverSide._server.shutdown();
     responder.join();
-    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) );
+    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
 
     // 꺼진 서버에 온 요청은 처리기에 가지 않고 버려진다(설정 · 끝점을 짚지 않는다).
     const int32 callCountBefore = rig._echo._callCount;
@@ -450,20 +450,20 @@ SW_TEST_CASE( NetRequestTest, ExpiredInFlightKeyAnswersWaitersAndIsReleased )
     rig._serverSide._clock.advance( Duration::fromSeconds( 2 ) ); // 처리 중 요청의 시한(1 초)을 넘긴다 — 처리기는 아직 답하지 않았다
     rig._serverSide._server.update();
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( waiterLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( waiterLog._listStatus[0] == NetRequestStatus::DeadlineExceeded );
-    SW_EXPECT_TRUE( firstLog._listStatus.empty() ); // 첫 요청은 클라이언트 시계가 끝낸다(여기서는 밀지 않았다)
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( waiterLog._statuses.size() ) );
+    SW_EXPECT_TRUE( waiterLog._statuses[0] == NetRequestStatus::DeadlineExceeded );
+    SW_EXPECT_TRUE( firstLog._statuses.empty() ); // 첫 요청은 클라이언트 시계가 끝낸다(여기서는 밀지 않았다)
 
     SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, lateLog ) != 0 );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( lateLog._listStatus[0] == NetRequestStatus::Overloaded ); // 시한이 지난 처리 중 키에는 줄 서지 않는다 — 처리기를 다시 돌리지도 않는다
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._statuses.size() ) );
+    SW_EXPECT_TRUE( lateLog._statuses[0] == NetRequestStatus::Overloaded ); // 시한이 지난 처리 중 키에는 줄 서지 않는다 — 처리기를 다시 돌리지도 않는다
     SW_EXPECT_EQUAL( 1, rig._echo._callCount );
 
     rig._serverSide._clock.advance( Duration::fromSeconds( 60 ) ); // 시한 + 기억 수명을 넘긴다
     SW_EXPECT_LOG( "Net.RequestAbandoned" );
     rig._serverSide._server.update();
-    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) ); // 버린 기록이다
+    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) ); // 버린 기록이다
     SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, retryLog ) != 0 );
     rig._pair.step( 2 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 놓은 키는 처리기가 다시 받는다
@@ -485,7 +485,7 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
     const StreamConnectionHandle victim    = rig._pair._clientHandle;
     const StreamConnectionHandle attacker  = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._listOpened.size() ) );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._openedList.size() ) );
 
     NetRequestParams params;
     params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
@@ -499,15 +499,15 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
         rig._pair.step( 4 );
     }
     SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 몫(2)을 넘은 셋째 키는 처리기에 닿지 않는다
-    SW_REQUIRE_EQUAL( 3, static_cast<int32>( floodLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( floodLog._listStatus[2] == NetRequestStatus::Overloaded );
+    SW_REQUIRE_EQUAL( 3, static_cast<int32>( floodLog._statuses.size() ) );
+    SW_EXPECT_TRUE( floodLog._statuses[2] == NetRequestStatus::Overloaded );
 
     params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
     SW_EXPECT_TRUE( rig.send( victim, 1, vector<uint8>{ 9 }, params, replayLog ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 기억한 답 — 처리기를 다시 돌리지 않는다
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._listBody.size() ) );
-    SW_EXPECT_TRUE( replayLog._listBody[0] == ( vector<uint8>{ 5 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
+    SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 5 } ) );
 }
 
 /**
@@ -524,21 +524,21 @@ SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepThe
     const vector<uint8>          oversized( static_cast<size_t>( StreamFrameView::kDefaultMaxFrameSize ) + 1, 0x5A );
     SW_EXPECT_LOG( "Stream.FrameTooLarge" );
     SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( handle, 1, oversized, NetRequestParams{}, bigRequestLog ) ); // 보내지 못했다 — 콜백은 이미 불렸다
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigRequestLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( bigRequestLog._listStatus[0] == NetRequestStatus::TooLarge );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigRequestLog._statuses.size() ) );
+    SW_EXPECT_TRUE( bigRequestLog._statuses[0] == NetRequestStatus::TooLarge );
 
     SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, NetRequestParams{}, bigResponseLog ) != 0 );
     rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, oversized.data(), static_cast<int32>( oversized.size() ) ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, oversized.data(), static_cast<int32>( oversized.size() ) ) );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigResponseLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( bigResponseLog._listStatus[0] == NetRequestStatus::TooLarge );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigResponseLog._statuses.size() ) );
+    SW_EXPECT_TRUE( bigResponseLog._statuses[0] == NetRequestStatus::TooLarge );
 
     SW_EXPECT_TRUE( rig.send( handle, 1, vector<uint8>{ 7 }, NetRequestParams{}, afterLog ) != 0 );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( afterLog._listStatus[0] == NetRequestStatus::Ok ); // 연결은 살아 있다
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._statuses.size() ) );
+    SW_EXPECT_TRUE( afterLog._statuses[0] == NetRequestStatus::Ok ); // 연결은 살아 있다
 }
 
 /**
@@ -552,17 +552,17 @@ SW_TEST_CASE( NetRequestTest, ServerShutdownForgetsConnectionPrincipals )
     ResponseLog&   afterLog  = rig.makeLog();
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, beforeLog ) != 0 );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listHandlerContext.size() ) );
-    SW_EXPECT_EQUAL( uint64( 7 ), rig._echo._listHandlerContext[0]._principalID );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._handlerContexts.size() ) );
+    SW_EXPECT_EQUAL( uint64( 7 ), rig._echo._handlerContexts[0]._principalID );
 
     rig._serverSide._server.shutdown();
     rig._serverSide._server.initialize( &rig._pair._server, NetRequestServerDesc{} );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, afterLog ) != 0 );
     rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._echo._listHandlerContext.size() ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), rig._echo._listHandlerContext[1]._principalID );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( afterLog._listStatus[0] == NetRequestStatus::Ok );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._echo._handlerContexts.size() ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), rig._echo._handlerContexts[1]._principalID );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._statuses.size() ) );
+    SW_EXPECT_TRUE( afterLog._statuses[0] == NetRequestStatus::Ok );
 }
 
 /**
@@ -577,13 +577,13 @@ SW_TEST_CASE( NetRequestTest, ShutdownClientCancelsPendingAndRefusesNewRequests 
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 1 }, NetRequestParams{}, pendingLog ) != 0 );
     rig._pair.step( 2 );
     rig._clientSide._client.shutdown();
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( pendingLog._listStatus[0] == NetRequestStatus::Cancelled );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._statuses.size() ) );
+    SW_EXPECT_TRUE( pendingLog._statuses[0] == NetRequestStatus::Cancelled );
 
     const int32 callCountBefore = rig._echo._callCount;
     SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, lateLog ) );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._listStatus.size() ) );
-    SW_EXPECT_TRUE( lateLog._listStatus[0] == NetRequestStatus::Overloaded );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._statuses.size() ) );
+    SW_EXPECT_TRUE( lateLog._statuses[0] == NetRequestStatus::Overloaded );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount ); // 서버에 닿지 않았다
 }

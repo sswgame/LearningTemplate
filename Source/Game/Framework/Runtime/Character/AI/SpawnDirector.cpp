@@ -22,11 +22,11 @@
 
 namespace sw
 {
-    bool SpawnEntryDef::hasAnyTag( const vector<TagID>& listTag ) const
+    bool SpawnEntryDef::hasAnyTag( const vector<TagID>& tags ) const
     {
-        for ( const TagID& tag : _listTag )
+        for ( const TagID& tag : _tagList )
         {
-            if ( VectorUtil::contains( listTag, tag ) )
+            if ( VectorUtil::contains( tags, tag ) )
                 return true;
         }
         return false;
@@ -56,17 +56,17 @@ namespace sw
     XMLElementReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _catalog.clear();
-        _curve._listKey.clear();
+        _curve._keys.clear();
         // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
         auto [rootParams, bValid] = root.readProperties<SpawnTableRootParams>( context );
         _params                   = rootParams;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
-        using Element                          = XMLCatalogElement<SpawnTable>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<SpawnTable>;
+        static constexpr Element kElements[] = {
             Element::of<&SpawnTable::_catalog>( "Entry" ),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         if ( bValid == false || result.isClean() == false )
         {
             context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );
@@ -91,10 +91,10 @@ namespace sw
     {
         _pTable = pTable;
         _random.setSeed( seed );
-        _listAlive.clear();
-        _listAllowedTag.clear();
+        _aliveList.clear();
+        _allowedTags.clear();
         _eventBuffer.clear();
-        _listAliveCount.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
+        _aliveCounts.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
         _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
         _budgetScale  = 1.0f;
         _time         = 0.0f;
@@ -104,9 +104,9 @@ namespace sw
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
     }
 
-    void SpawnDirector::setAllowedTags( const vector<TagID>& listTag )
+    void SpawnDirector::setAllowedTags( const vector<TagID>& tags )
     {
-        _listAllowedTag = listTag;
+        _allowedTags = tags;
         if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
             _pendingIndex = constant::invalid_index::kInt32;
     }
@@ -115,18 +115,18 @@ namespace sw
     {
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
         const bool           bTimeOk     = entry._minTime.toSecondsFloat32() <= _time;
-        const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
-        const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
+        const bool           bCountOk    = entry.canSpawnMore( _aliveCounts[static_cast<size_t>( entryIndex )] );
+        const bool           bTagOk      = _allowedTags.empty() || entry._tagList.empty() || entry.hasAnyTag( _allowedTags );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }
 
     void SpawnDirector::pickPending()
     {
-        const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
-        const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
-        { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
-        _pendingIndex                          = index.has_value() ? *index : -1;
+        const vector<SpawnEntryDef>& entries = _pTable->getEntries();
+        const optional<int32>        index   = _random.pickWeightedIndex( entries, [this, &entries]( const SpawnEntryDef& entry )
+        { return isEligible( static_cast<int32>( &entry - entries.data() ) ) ? entry._weight : 0.0f; } );
+        _pendingIndex                        = index.has_value() ? *index : -1;
     }
 
     bool SpawnDirector::preparePending()
@@ -143,11 +143,11 @@ namespace sw
     void SpawnDirector::spawnPending( float32 cost )
     {
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
-        ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
+        ++_aliveCounts[static_cast<size_t>( _pendingIndex )];
         ActiveSpawn alive;
         alive._spawnID    = _spawnIDAllocator.allocate();
         alive._entryIndex = _pendingIndex;
-        _listAlive.push_back( alive );
+        _aliveList.push_back( alive );
 
         SpawnEvent event;
         event._kind    = SpawnEvent::Kind::Spawned;
@@ -211,11 +211,11 @@ namespace sw
 
     bool SpawnDirector::notifyDespawned( uint32 spawnID )
     {
-        const optional<ActiveSpawn> alive = VectorUtil::extractBy<&ActiveSpawn::_spawnID>( _listAlive, spawnID );
+        const optional<ActiveSpawn> alive = VectorUtil::extractBy<&ActiveSpawn::_spawnID>( _aliveList, spawnID );
         if ( alive.has_value() == false )
             return false;
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( alive->_entryIndex )];
-        --_listAliveCount[static_cast<size_t>( alive->_entryIndex )];
+        --_aliveCounts[static_cast<size_t>( alive->_entryIndex )];
         const float32 refund = _bRefundOnDespawn == SW_TRUE ? entry._cost : 0.0f;
         _budget              = MathUtil::min( _pTable->getMaxBudget(), _budget + refund );
 
@@ -229,15 +229,15 @@ namespace sw
         return true;
     }
 
-    void SpawnDirector::pollEvents( vector<SpawnEvent>& outListEvent )
+    void SpawnDirector::pollEvents( vector<SpawnEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     int32 SpawnDirector::getAliveCount( const hashed_string& entryID ) const
     {
         const optional<int32> entryIndex = _pTable != nullptr ? _pTable->findEntryIndex( entryID ) : optional<int32>{};
-        return entryIndex.has_value() ? _listAliveCount[static_cast<size_t>( *entryIndex )] : 0;
+        return entryIndex.has_value() ? _aliveCounts[static_cast<size_t>( *entryIndex )] : 0;
     }
 
     hashed_string SpawnDirector::getPendingEntry() const
@@ -245,13 +245,13 @@ namespace sw
         return _pendingIndex >= 0 ? _pTable->getEntries()[static_cast<size_t>( _pendingIndex )]._id : hashed_string{};
     }
 
-    void SpawnDirector::collectAliveSpawnIDs( vector<uint32>& outListSpawnID ) const
+    void SpawnDirector::collectAliveSpawnIDs( vector<uint32>& outSpawnIDs ) const
     {
-        outListSpawnID.clear();
-        outListSpawnID.reserve( _listAlive.size() );
-        for ( const ActiveSpawn& alive : _listAlive )
+        outSpawnIDs.clear();
+        outSpawnIDs.reserve( _aliveList.size() );
+        for ( const ActiveSpawn& alive : _aliveList )
         {
-            outListSpawnID.push_back( alive._spawnID );
+            outSpawnIDs.push_back( alive._spawnID );
         }
     }
 
@@ -265,7 +265,7 @@ namespace sw
         // 항목 수는 묶인 표(`initialize`)가 정한다 — 읽은 항목별 수 목록이 표와 다르면 거절한다
         const int32 entryCount = _pTable != nullptr ? static_cast<int32>( _pTable->getEntries().size() ) : 0;
         // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
-        if ( static_cast<int32>( _listAliveCount.size() ) != entryCount || _pendingIndex >= entryCount )
+        if ( static_cast<int32>( _aliveCounts.size() ) != entryCount || _pendingIndex >= entryCount )
         {
             context.addError( "spawn director state does not match the entry count of its table" );
             return;
@@ -273,17 +273,17 @@ namespace sw
         const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
         if ( maxAlive != SpawnEntryDef::kUnlimitedAlive && getTotalAliveCount() > maxAlive )
             context.addError( "spawn director holds more alive spawns than its table allows" );
-        vector<int32> listCounted( _listAliveCount.size(), 0 );
-        for ( const ActiveSpawn& alive : _listAlive )
+        vector<int32> countedList( _aliveCounts.size(), 0 );
+        for ( const ActiveSpawn& alive : _aliveList )
         {
             if ( alive._entryIndex < 0 || alive._entryIndex >= entryCount )
             {
                 context.addError( "an alive spawn names an entry outside its table" );
                 return;
             }
-            ++listCounted[static_cast<size_t>( alive._entryIndex )];
+            ++countedList[static_cast<size_t>( alive._entryIndex )];
         }
-        if ( listCounted != _listAliveCount )
+        if ( countedList != _aliveCounts )
             context.addError( "spawn director alive counts do not match its alive list" );
     }
 

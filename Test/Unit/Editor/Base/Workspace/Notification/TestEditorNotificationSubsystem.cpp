@@ -52,10 +52,10 @@ SW_TEST_CASE( EditorNotificationTest, ListIsCappedKeepingKeyedItems )
         notifications.push( { "Plain", "plain", sw::editor::NotificationKind::Info } );
     }
 
-    const sw::vector<sw::editor::NotificationItem>& listItem = notifications.getNotifications();
-    SW_REQUIRE_EQUAL( sw::editor::EditorNotificationSubsystem::kMaxNotificationCount, listItem.size() );
-    SW_EXPECT_TRUE( listItem[0]._key == "bake" );
-    for ( const sw::editor::NotificationItem& item : listItem )
+    const sw::vector<sw::editor::NotificationItem>& items = notifications.getNotifications();
+    SW_REQUIRE_EQUAL( sw::editor::EditorNotificationSubsystem::kMaxNotificationCount, items.size() );
+    SW_EXPECT_TRUE( items[0]._key == "bake" );
+    for ( const sw::editor::NotificationItem& item : items )
     {
         SW_EXPECT_FALSE( item._message == "first plain" ); // 열쇠 없는 가장 오래된 알림이 먼저 버려졌다
     }

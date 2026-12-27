@@ -417,7 +417,7 @@ namespace sw
             if ( packet._screenshot.getExposure() == PacketScreenshotExposure::Instant )
             {
                 packet._mainView._bInstantExposure = SW_TRUE;
-                for ( RenderViewRequest& request : packet._listView )
+                for ( RenderViewRequest& request : packet._viewList )
                 {
                     request._settings._bInstantExposure = SW_TRUE;
                 }
@@ -522,10 +522,10 @@ namespace sw
 
         // 렌더러가 든 프로세스 수명 상태 가운데 앞 게임 인스턴스의 몫(감시 값의 누적 카운터 · 개발 지연 장치의 변형 PSO)을 인스턴스 경계에서 비우는 짝이다.
         // 렌더러는 장치를 들어 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`). 언리얼은 PIE 를 멈출 때 월드를 정리하며 월드에 매인 렌더 상태를 놓는다.
-        static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
-        EngineRenderer* const        pRenderer        = &renderer;
+        static constexpr const utf8* kDependencies[] = { EngineRendererSubsystem::kSubsystemName };
+        EngineRenderer* const        pRenderer       = &renderer;
         (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>(
-            "EngineRendererGameInstance", kArrDependency, EngineRendererSubsystem::kSubsystemHost,
+            "EngineRendererGameInstance", kDependencies, EngineRendererSubsystem::kSubsystemHost,
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pRenderer]( GameInstanceBoundary boundary )
         { pRenderer->resetGameInstanceState( boundary ); } ),
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [pRenderer]()

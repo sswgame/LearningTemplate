@@ -40,7 +40,7 @@ namespace
         snapshot._tileSize     = kTileSize;
         snapshot._depthWidth   = 1280.0f;
         snapshot._depthHeight  = 720.0f;
-        snapshot._listTileDepth.assign( static_cast<size_t>( kColumns ) * kRows, tileDepth );
+        snapshot._tileDepths.assign( static_cast<size_t>( kColumns ) * kRows, tileDepth );
         return snapshot;
     }
 } // namespace
@@ -65,7 +65,7 @@ SW_TEST_CASE( OcclusionTileQueryTest, OnlyTheCoveredSideIsOccluded )
     {
         for ( uint32 column = 0; column < kColumns / 2; ++column )
         {
-            snapshot._listTileDepth[static_cast<size_t>( row ) * kColumns + column] = kNear;
+            snapshot._tileDepths[static_cast<size_t>( row ) * kColumns + column] = kNear;
         }
     }
     const bool bLeftOccluded  = OcclusionTileSnapshot::isSphereOccluded( snapshot, float3{ -8.0f, 0.0f, 40.0f }, 1.0f );
@@ -84,7 +84,7 @@ SW_TEST_CASE( OcclusionTileQueryTest, UnknownCasesStayVisible )
     SW_EXPECT_FALSE( OcclusionTileSnapshot::isSphereOccluded( wall, float3{ 0.0f, 0.0f, 40.0f }, 20.0f ) );  // 타일 여덟 줄을 넘게 덮는다
 
     OcclusionTileSnapshot broken = makeSnapshot( kNear );
-    broken._listTileDepth.pop_back(); // 타일 수가 격자와 맞지 않는다
+    broken._tileDepths.pop_back(); // 타일 수가 격자와 맞지 않는다
     SW_EXPECT_FALSE( broken.isValid() );
     SW_EXPECT_FALSE( OcclusionTileSnapshot::isSphereOccluded( broken, float3{ 0.0f, 0.0f, 40.0f }, 1.0f ) );
 }

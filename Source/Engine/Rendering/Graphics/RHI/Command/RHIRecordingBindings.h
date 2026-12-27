@@ -35,7 +35,7 @@ namespace sw
         static constexpr uint32 kMaskBitCount = std::numeric_limits<uint32>::digits;
         static_assert( shaderslot::kRootConstantDwords <= kMaskBitCount, "루트 상수 칸 비트가 uint32 에 들어가야 한다" );
 
-        uint32 _arrDword[shaderslot::kRootConstantDwords]{};
+        uint32 _dwords[shaderslot::kRootConstantDwords]{};
         uint32 _dirtyBegin{ 0 };                             ///< 아직 내지 않은 첫 칸
         uint32 _dirtyEnd{ shaderslot::kRootConstantDwords }; ///< 아직 내지 않은 구간의 끝(시작과 같으면 낼 것이 없다)
         // 아래 셋은 개발 구성의 대조(`IRHICommandContext::validateRootConstants`)만 쓴다. 배포는 적지도 읽지도 않는다.
@@ -103,9 +103,9 @@ namespace sw
         /// @brief 종류 하나의 칸 비트입니다. 폭은 가장 넓은 t 를 따른다.
         using Mask = RHISlotMask<kShaderResourceCount>;
 
-        RHIDescriptorIndex _arrIndex[kKindCount][kShaderResourceCount];
-        Mask               _arrBoundMask[kKindCount]{}; ///< 걸린 칸
-        Mask               _arrDirtyMask[kKindCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
+        RHIDescriptorIndex _indexArray[kKindCount][kShaderResourceCount];
+        Mask               _boundMasks[kKindCount]{}; ///< 걸린 칸
+        Mask               _dirtyMasks[kKindCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
 
         RHIShaderSlots();
 
@@ -118,16 +118,16 @@ namespace sw
         /** @brief 걸린 칸 하나를 다시 냅니다(네이티브에서 그 칸만 뗐다). */
         void markDirty( RHIShaderSlotKind kind, uint32 slot );
 
-        [[nodiscard]] bool isBound( RHIShaderSlotKind kind, uint32 slot ) const { return _arrBoundMask[static_cast<uint32>( kind )].test( slot ); }
-        [[nodiscard]] bool isDirty( RHIShaderSlotKind kind ) const { return _arrDirtyMask[static_cast<uint32>( kind )].any(); }
+        [[nodiscard]] bool isBound( RHIShaderSlotKind kind, uint32 slot ) const { return _boundMasks[static_cast<uint32>( kind )].test( slot ); }
+        [[nodiscard]] bool isDirty( RHIShaderSlotKind kind ) const { return _dirtyMasks[static_cast<uint32>( kind )].any(); }
         /** @brief 칸에 건 번호입니다. 걸리지 않았으면 무효 번호입니다. */
-        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotKind kind, uint32 slot ) const { return _arrIndex[static_cast<uint32>( kind )][slot]; }
+        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotKind kind, uint32 slot ) const { return _indexArray[static_cast<uint32>( kind )][slot]; }
 
         /** @brief 종류를 가리지 않고 바뀐 칸이 있었는지 돌려주고 바뀐 비트를 모두 지웁니다. 칸마다 내지 않고 슬롯 전부로 그룹 하나를 짓는 백엔드(WebGPU)가 쓴다. */
         [[nodiscard]] bool consumeDirty()
         {
             Mask dirty{};
-            for ( Mask& mask : _arrDirtyMask )
+            for ( Mask& mask : _dirtyMasks )
             {
                 dirty |= mask;
                 mask = Mask{};
@@ -138,8 +138,8 @@ namespace sw
         template <typename VisitFn>
         void flush( RHIShaderSlotKind kind, VisitFn&& visit )
         {
-            const Mask dirty                           = _arrDirtyMask[static_cast<uint32>( kind )];
-            _arrDirtyMask[static_cast<uint32>( kind )] = Mask{};
+            const Mask dirty                         = _dirtyMasks[static_cast<uint32>( kind )];
+            _dirtyMasks[static_cast<uint32>( kind )] = Mask{};
             dirty.forEachSet( [this, kind, &visit]( uint32 slot )
             { visit( slot, get( kind, slot ) ); } );
         }
@@ -162,14 +162,14 @@ namespace sw
     {
         static constexpr uint32 kBindPointCount = static_cast<uint32>( RHIBindPoint::Count );
 
-        RHIGeometryBindings    _geometry;                          ///< 정점 슬롯과 인덱스 버퍼
-        RHIShaderSlots         _arrSlots[kBindPointCount];         ///< 바인드 포인트마다의 셰이더 슬롯
-        RHIRootConstants       _arrRootConstants[kBindPointCount]; ///< 바인드 포인트마다의 루트 상수
-        RHIPipelineStateHandle _graphicsPSO{ 0 };                  ///< 건 그래픽스 파이프라인(0 이면 없음)
-        RHIPipelineStateHandle _computePSO{ 0 };                   ///< 건 컴퓨트 파이프라인(0 이면 없음)
+        RHIGeometryBindings    _geometry;                       ///< 정점 슬롯과 인덱스 버퍼
+        RHIShaderSlots         _slots[kBindPointCount];         ///< 바인드 포인트마다의 셰이더 슬롯
+        RHIRootConstants       _rootConstants[kBindPointCount]; ///< 바인드 포인트마다의 루트 상수
+        RHIPipelineStateHandle _graphicsPSO{ 0 };               ///< 건 그래픽스 파이프라인(0 이면 없음)
+        RHIPipelineStateHandle _computePSO{ 0 };                ///< 건 컴퓨트 파이프라인(0 이면 없음)
 
-        RHIShaderSlots&   getSlots( RHIBindPoint point ) { return _arrSlots[static_cast<uint32>( point )]; }
-        RHIRootConstants& getRootConstants( RHIBindPoint point ) { return _arrRootConstants[static_cast<uint32>( point )]; }
+        RHIShaderSlots&   getSlots( RHIBindPoint point ) { return _slots[static_cast<uint32>( point )]; }
+        RHIRootConstants& getRootConstants( RHIBindPoint point ) { return _rootConstants[static_cast<uint32>( point )]; }
 
         /** @brief 그래픽스 파이프라인을 겁니다. 다른 파이프라인이면 셰이더 슬롯과 정점 슬롯을 비우고, 같은 파이프라인이면 그대로 둡니다. */
         void setGraphicsPipeline( RHIPipelineStateHandle pso );

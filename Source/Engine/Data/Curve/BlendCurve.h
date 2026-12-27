@@ -74,7 +74,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Keys of the Custom curve, time ascending in [0, 1]" )
-        vector<BlendCurveKey> _listCustomKey{};
+        vector<BlendCurveKey> _customKeys{};
         PROPERTY( Min = 0.0, Tooltip = "Blend length; 0 cuts", Units = s )
         Duration _duration{ Duration::fromSeconds( 0.5 ) };
         PROPERTY( Min = 0.01, Tooltip = "Strength of EaseIn / EaseOut / EaseInOut / Exponential" )

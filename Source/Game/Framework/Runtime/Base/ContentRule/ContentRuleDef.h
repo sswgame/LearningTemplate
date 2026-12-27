@@ -47,11 +47,11 @@ namespace sw
         PROPERTY()
         int32 _defaultValue{ 0 };
         PROPERTY( Meta = "Localizable" )
-        vector<string> _listChoice{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
+        vector<string> _choiceList{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
         PROPERTY()
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다
         PROPERTY()
-        vector<ContentAgeLimit> _listAgeLimit{};
+        vector<ContentAgeLimit> _ageLimits{};
         /** @brief 게임의 지역 등급이 아니라 플레이어의 나이(확인한 구간 · 보호자 상한)로 누릅니다. 채팅 · 거래 · 결제 · 확률형 · 이용 시간처럼 사람에게 걸리는 규칙입니다. */
         PROPERTY()
         bool                   _bPlayerAge{ false };
@@ -82,7 +82,7 @@ namespace sw
          * @brief 이 실행에서 내용을 허용하는 나이입니다. 지역의 등급 · 확인한 나이 · 보호자 잠금 상한 가운데 가장 작은 것입니다.
          * @details 모르는 지역은 선언한 등급 가운데 가장 낮은 것을 쓴다(넓게 푸는 쪽으로 틀리지 않는다). 등급 표가 비면 등급으로는 막지 않는다.
          */
-        static int32 computeAllowedAge( const vector<ContentRegionRating>& listRating, const hashed_string& region, int32 playerAge, int32 lockAge );
+        static int32 computeAllowedAge( const vector<ContentRegionRating>& ratings, const hashed_string& region, int32 playerAge, int32 lockAge );
     };
 
     /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */

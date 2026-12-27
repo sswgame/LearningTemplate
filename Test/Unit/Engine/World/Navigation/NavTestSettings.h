@@ -19,8 +19,8 @@ namespace sw::test
             NavAreaDef area;
             area._name = hashed_string{ "Walkable" };
             NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
+            settings._agentTypes.push_back( agentType );
+            settings._areas.push_back( area );
             settings._defaultAgentType = agentType._name;
             return settings;
         }

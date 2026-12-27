@@ -28,9 +28,9 @@ namespace sw
         /** @brief 모은 전이를 `transitionBuffers` 한 번으로 내고 목록을 비웁니다. 비었으면 아무것도 내지 않는다. */
         void flush( IRHICommandList& commands );
         /** @brief 아직 내지 않은 전이입니다(넣은 차례). */
-        const vector<RHIBufferTransition>& getPending() const { return _listPending; }
+        const vector<RHIBufferTransition>& getPending() const { return _pendingList; }
 
     private:
-        vector<RHIBufferTransition> _listPending;
+        vector<RHIBufferTransition> _pendingList;
     };
 } // namespace sw

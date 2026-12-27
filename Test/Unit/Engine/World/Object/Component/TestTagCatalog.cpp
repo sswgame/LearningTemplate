@@ -64,22 +64,22 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
     SW_REQUIRE_TRUE( baseTable.declareAll( "base pack" ) );
 
     TagCatalog      modTable;
-    vector<TagID> listAdded;
+    vector<TagID> addedList;
     SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Tags><Tag name="TagTableMod"><Tag name="Zeta"/><Tag name="Alpha"><Tag name="Leaf"/></Tag></Tag></Tags>)xml", "mod pack" ) );
-    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listAdded.size() ); // TagTableMod 는 기본 팩의 것이다
-    SW_EXPECT_EQUAL( string( "TagTableMod.Zeta" ), string( listAdded[0].getString() ) );
+    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &addedList ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, addedList.size() ); // TagTableMod 는 기본 팩의 것이다
+    SW_EXPECT_EQUAL( string( "TagTableMod.Zeta" ), string( addedList[0].getString() ) );
 
-    vector<TagID> listAll;
-    TagRegistry::collectAll( listAll );
-    const auto findIndex = [&listAll]( const utf8* pName )
+    vector<TagID> allList;
+    TagRegistry::collectAll( allList );
+    const auto findIndex = [&allList]( const utf8* pName )
     {
-        for ( size_t index = 0; index < listAll.size(); ++index )
+        for ( size_t index = 0; index < allList.size(); ++index )
         {
-            if ( string_view( listAll[index].getString() ) == string_view( pName ) )
+            if ( string_view( allList[index].getString() ) == string_view( pName ) )
                 return index;
         }
-        return listAll.size();
+        return allList.size();
     };
     SW_EXPECT_TRUE( findIndex( "TagTableMod.Alpha" ) < findIndex( "TagTableMod.Alpha.Leaf" ) );
     SW_EXPECT_TRUE( findIndex( "TagTableMod.Alpha.Leaf" ) < findIndex( "TagTableMod.Zeta" ) );
@@ -88,16 +88,16 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
     SW_REQUIRE_TRUE( alpha.has_value() );
     SW_EXPECT_FALSE( TagRegistry::remove( *alpha ).has_value() ); // 자식 Leaf 가 남았다
 
-    for ( auto it = listAdded.rbegin(); it != listAdded.rend(); ++it )
+    for ( auto it = addedList.rbegin(); it != addedList.rend(); ++it )
     {
         SW_EXPECT_TRUE( TagRegistry::remove( *it ).has_value() );
     }
     SW_EXPECT_FALSE( TagRegistry::find( "TagTableMod.Alpha.Leaf" ).has_value() );
     SW_EXPECT_FALSE( TagRegistry::find( "TagTableMod.Zeta" ).has_value() );
     SW_EXPECT_TRUE( TagRegistry::find( "TagTableMod.Base" ).has_value() );
-    SW_EXPECT_FALSE( TagRegistry::remove( listAdded[0] ).has_value() ); // 이미 뺐다
-    TagRegistry::collectAll( listAll );
-    SW_EXPECT_EQUAL( listAll.size(), findIndex( "TagTableMod.Zeta" ) );
+    SW_EXPECT_FALSE( TagRegistry::remove( addedList[0] ).has_value() ); // 이미 뺐다
+    TagRegistry::collectAll( allList );
+    SW_EXPECT_EQUAL( allList.size(), findIndex( "TagTableMod.Zeta" ) );
 }
 
 /** @brief [TagTableTest] 코드가 아는 태그(`requireNative`)는 `find` 와 같은 값이고, 두 번째 부름은 풀이 쥔 값에서 오며, 태그를 빼면 쥔 값도 비워 다시 선언한 값을 돌려준다 */

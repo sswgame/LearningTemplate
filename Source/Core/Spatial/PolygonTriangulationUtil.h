@@ -17,15 +17,15 @@ namespace sw
     struct SW_API PolygonTriangulationUtil
     {
         /**
-         * @brief 고리들(@p listPoint 의 인덱스 목록)을 삼각형으로 나눠 @p outListIndex 끝에 붙입니다.
+         * @brief 고리들(@p points 의 인덱스 목록)을 삼각형으로 나눠 @p outIndices 끝에 붙입니다.
          * @details 넓이 절댓값이 가장 큰 고리의 방향이 "바깥"이다. 같은 방향의 고리는 바깥이고 반대 방향은 구멍이며, 구멍은 그것을 포함한 가장 작은
          *          바깥 고리에 다리로 이어 붙인다. 점이 3 개 미만이거나 넓이가 0 인 고리는 건너뛴다.
          * @return 모든 고리를 귀 자르기로 끝냈으면 true 입니다. 막힌 고리(자기 교차)가 있으면 남은 부분을 부채꼴로 막고 false 를 반환합니다.
          */
-        [[nodiscard]] static bool triangulate( vector_reference<const float2> listPoint, const vector<vector<uint32>>& listLoop, vector<uint32>& outListIndex );
+        [[nodiscard]] static bool triangulate( vector_reference<const float2> points, const vector<vector<uint32>>& loops, vector<uint32>& outIndices );
         /** @brief 고리의 부호 있는 넓이를 반환합니다(반시계가 +). */
-        static float32 computeSignedArea( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex );
+        static float32 computeSignedArea( vector_reference<const float2> points, vector_reference<const uint32> loopIndices );
         /** @brief 점이 고리 안에 있는지 반환합니다(짝수-홀수 규칙). */
-        static bool isPointInLoop( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex, const float2& point );
+        static bool isPointInLoop( vector_reference<const float2> points, vector_reference<const uint32> loopIndices, const float2& point );
     };
 } // namespace sw

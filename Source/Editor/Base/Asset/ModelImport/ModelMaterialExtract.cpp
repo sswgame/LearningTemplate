@@ -48,7 +48,7 @@ namespace sw::editor
             /** @brief 서술 @p meta 에서 슬롯 @p slot 의 리맵 줄입니다. 없으면 nullptr 입니다. */
             static const AssetMaterialRemap* findRemap( const AssetMeta& meta, string_view slot )
             {
-                for ( const AssetMaterialRemap& remap : meta._listMaterialRemap )
+                for ( const AssetMaterialRemap& remap : meta._materialRemaps )
                 {
                     if ( string_view{ remap._slot } == slot )
                         return &remap;
@@ -95,26 +95,26 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
         const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ".material" );
-        vector<AbsolutePath> listSlotPath;
-        if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> slotPaths;
+        if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", slotPaths, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
-        vector<ModelMaterialSlot> listSlot;
-        for ( const AbsolutePath& slotPath : listSlotPath )
+        vector<ModelMaterialSlot> slots;
+        for ( const AbsolutePath& slotPath : slotPaths )
         {
             const string              slot{ PathUtil::removeExtension( PathUtil::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
             if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
                 continue; // 사람이 둔 머티리얼이다
-            listSlot.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
+            slots.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }
         // 모델에서 사라진 슬롯의 리맵도 보인다 — 남은 줄을 지울 수 있게.
-        for ( const AssetMaterialRemap& remap : meta._listMaterialRemap )
+        for ( const AssetMaterialRemap& remap : meta._materialRemaps )
         {
-            (void)VectorUtil::addUniqueBy<&ModelMaterialSlot::_slot>( listSlot, ModelMaterialSlot{ remap._slot, remap._material } );
+            (void)VectorUtil::addUniqueBy<&ModelMaterialSlot::_slot>( slots, ModelMaterialSlot{ remap._slot, remap._material } );
         }
-        VectorUtil::sort( listSlot, []( const ModelMaterialSlot& left, const ModelMaterialSlot& right )
+        VectorUtil::sort( slots, []( const ModelMaterialSlot& left, const ModelMaterialSlot& right )
         { return left._slot < right._slot; } );
-        return listSlot;
+        return slots;
     }
 
     AbsolutePath ModelMaterialExtract::makeExtractPath( const AbsolutePath& sourcePath, string_view slot )
@@ -133,10 +133,10 @@ namespace sw::editor
 
     expected<uint32> ModelMaterialExtract::extract( const AbsolutePath& sourcePath )
     {
-        using Internal                                     = ModelMaterialExtractInternal;
-        const expected<vector<ModelMaterialSlot>> listSlot = collectSlots( sourcePath );
-        if ( listSlot.has_value() == false )
-            return unexpected( listSlot.error() );
+        using Internal                                  = ModelMaterialExtractInternal;
+        const expected<vector<ModelMaterialSlot>> slots = collectSlots( sourcePath );
+        if ( slots.has_value() == false )
+            return unexpected( slots.error() );
         string               metaText;
         AssetMeta            meta;
         const expected<void> read = Internal::readMeta( sourcePath, metaText, meta );
@@ -146,8 +146,8 @@ namespace sw::editor
         const AbsolutePath sideFolder  = Internal::findSideFolder( contentRoot, sourcePath );
 
         // 쓰기 전에 모두 본다. 대상이 하나라도 있으면 아무것도 쓰지 않는다(손 파일을 덮지 않고, 반쯤 꺼낸 상태를 남기지 않는다).
-        vector<Internal::PendingMaterial> listPending;
-        for ( const ModelMaterialSlot& slot : *listSlot )
+        vector<Internal::PendingMaterial> pendingList;
+        for ( const ModelMaterialSlot& slot : *slots )
         {
             if ( slot._material.empty() == false )
                 continue; // 이미 리맵한 슬롯
@@ -156,7 +156,7 @@ namespace sw::editor
             pending._path = makeExtractPath( sourcePath, slot._slot );
             if ( pending._path.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the model source has no owner folder for extracted materials", sourcePath.str() } );
-            const bool bTaken = FileUtil::exists( pending._path ) || ContainerUtil::containsIf( listPending, [&pending]( const Internal::PendingMaterial& other )
+            const bool bTaken = FileUtil::exists( pending._path ) || ContainerUtil::containsIf( pendingList, [&pending]( const Internal::PendingMaterial& other )
             { return other._path == pending._path; } );
             if ( bTaken )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
@@ -165,9 +165,9 @@ namespace sw::editor
             if ( text.has_value() == false )
                 return unexpected( text.error() );
             pending._text = *text;
-            listPending.push_back( std::move( pending ) );
+            pendingList.push_back( std::move( pending ) );
         }
-        if ( listPending.empty() )
+        if ( pendingList.empty() )
             return uint32{ 0 };
 
         // 새 파일과 서술을 한 저널로 묶는다 — 도중에 지면(새 머티리얼 · `.meta` 쓰기 · 서술 비교 쓰기) 만든 파일을 지우고 서술을 되돌린다. 프로세스가 죽으면 다음 기동이 되돌린다.
@@ -176,9 +176,9 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
         const AssetIdentityRules& rules    = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
         bool                      bWritten = true;
-        for ( size_t index = 0; bWritten && index < listPending.size(); ++index )
+        for ( size_t index = 0; bWritten && index < pendingList.size(); ++index )
         {
-            const Internal::PendingMaterial& pending = listPending[index];
+            const Internal::PendingMaterial& pending = pendingList[index];
             const string                     assetID = AssetPaths::toContentAssetID( contentRoot, pending._path.str() );
             bWritten                                 = transaction.setAside( pending._path ) && transaction.setAside( AssetMeta::makePath( pending._path ) ) &&
                                                        FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
@@ -189,13 +189,13 @@ namespace sw::editor
                 AssetMaterialRemap remap;
                 remap._slot     = pending._slot;
                 remap._material = AssetIndex::makeReferenceText( *guid );
-                meta._listMaterialRemap.push_back( std::move( remap ) );
+                meta._materialRemaps.push_back( std::move( remap ) );
             }
         }
         const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
         bWritten                    = bWritten && transaction.prepareOverwrite( metaPath ) && AssetWriter::replaceText( metaPath, AssetFileExpectation::existingText( metaText ), meta.toXML() ) == AssetWriteResult::Written;
         if ( bWritten && transaction.commit() )
-            return static_cast<uint32>( listPending.size() );
+            return static_cast<uint32>( pendingList.size() );
         if ( transaction.isOpen() )
             (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남는다
         return unexpected( Error{ ErrorKind::ExternalFailure, "extracting the materials failed and was rolled back (see the log)", sourcePath.str() } );

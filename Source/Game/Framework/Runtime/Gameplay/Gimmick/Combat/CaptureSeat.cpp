@@ -6,27 +6,27 @@
 
 namespace sw
 {
-    float3 CaptureSeat::samplePath( const vector<float3>& listPoint, float32 cursor )
+    float3 CaptureSeat::samplePath( const vector<float3>& points, float32 cursor )
     {
-        const size_t count = listPoint.size();
+        const size_t count = points.size();
         if ( count == 0 )
             return float3{};
         const float32 bounded = MathUtil::max( 0.0f, cursor );
         const size_t  segment = static_cast<size_t>( bounded );
         const float32 ratio   = bounded - static_cast<float32>( segment );
-        const float3& before  = listPoint[( segment + count - 1 ) % count];
-        const float3& from    = listPoint[segment % count];
-        const float3& to      = listPoint[( segment + 1 ) % count];
-        const float3& after   = listPoint[( segment + 2 ) % count];
+        const float3& before  = points[( segment + count - 1 ) % count];
+        const float3& from    = points[segment % count];
+        const float3& to      = points[( segment + 1 ) % count];
+        const float3& after   = points[( segment + 2 ) % count];
         return float3::catmullRom( before, from, to, after, ratio );
     }
 
-    void CaptureSeat::seatAt( const vector<float3>& listPoint, const float3& center, const float3& position )
+    void CaptureSeat::seatAt( const vector<float3>& points, const float3& center, const float3& position )
     {
         float32 bestDistance = MathUtil::kMaxFloat;
-        for ( size_t index = 0; index < listPoint.size(); ++index )
+        for ( size_t index = 0; index < points.size(); ++index )
         {
-            const float32 distance = float3::getDistanceSquared( center + listPoint[index], position );
+            const float32 distance = float3::getDistanceSquared( center + points[index], position );
             if ( distance < bestDistance )
             {
                 bestDistance = distance;
@@ -34,24 +34,24 @@ namespace sw
             }
         }
         _position    = position;
-        _entryOffset = listPoint.empty() ? float3{} : position - ( center + samplePath( listPoint, _pathCursor ) );
+        _entryOffset = points.empty() ? float3{} : position - ( center + samplePath( points, _pathCursor ) );
     }
 
-    void CaptureSeat::advance( const vector<float3>& listPoint, const float3& center, float32 speed, float32 deltaTime )
+    void CaptureSeat::advance( const vector<float3>& points, const float3& center, float32 speed, float32 deltaTime )
     {
-        const size_t count = listPoint.size();
+        const size_t count = points.size();
         _age += deltaTime;
         if ( count == 0 || deltaTime <= 0.0f )
             return;
         const size_t  from   = static_cast<size_t>( _pathCursor ) % count;
-        const float32 length = float3::getDistance( listPoint[from], listPoint[( from + 1 ) % count] );
+        const float32 length = float3::getDistance( points[from], points[( from + 1 ) % count] );
         _pathCursor += length > MathUtil::kEpsilon ? speed * deltaTime / length : 1.0f;
         while ( _pathCursor >= static_cast<float32>( count ) )
         {
             _pathCursor -= static_cast<float32>( count );
         }
         const float32 entryLeft = MathUtil::max( 0.0f, 1.0f - _age / kEntryTime );
-        const float3  next      = center + samplePath( listPoint, _pathCursor ) + _entryOffset * entryLeft;
+        const float3  next      = center + samplePath( points, _pathCursor ) + _entryOffset * entryLeft;
         _velocity               = ( next - _position ) * ( 1.0f / deltaTime );
         _position               = next;
     }

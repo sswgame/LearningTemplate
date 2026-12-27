@@ -22,11 +22,11 @@ namespace sw
     namespace
     {
         /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 마스크 모양 안이면 모델만 꺼내고 넣지 않는다(뒤 자리의 난수가 밀리지 않게). */
-        void plant( const PropScatterParams& params, const float3& position, DeterministicRandom32& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
+        void plant( const PropScatterParams& params, const float3& position, DeterministicRandom32& inoutRandom, vector<PropScatterPlacement>& outPlacements )
         {
-            const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const PropScatterModel& model )
+            const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._models, []( const PropScatterModel& model )
             { return model._weight; } );
-            if ( PlacementScatter::isExcluded( params._listMaskShape, position ) )
+            if ( PlacementScatter::isExcluded( params._maskShapes, position ) )
                 return;
             PropScatterPlacement placement;
             placement._position = position;
@@ -35,7 +35,7 @@ namespace sw
             if ( modelIndex.has_value() == false )
                 return;
             placement._modelIndex = *modelIndex;
-            outListPlacement.push_back( placement );
+            outPlacements.push_back( placement );
         }
 
         /** @brief [min, max] 를 @p spacing 간격으로 걸을 때의 칸 수(끝 포함)입니다. 거꾸로면 0, 끝이 무한대 · NaN 이면 유한하지 않은 값입니다. */
@@ -54,35 +54,35 @@ namespace sw
         }
     } // namespace
 
-    expected<void> PropScatterPlacement::validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial )
+    expected<void> PropScatterPlacement::validateModels( const vector<PropScatterModel>& modelList, string_view componentMaterial )
     {
-        for ( size_t modelIndex = 0; modelIndex < listModel.size(); ++modelIndex )
+        for ( size_t modelIndex = 0; modelIndex < modelList.size(); ++modelIndex )
         {
-            const PropScatterModel& model = listModel[modelIndex];
+            const PropScatterModel& model = modelList[modelIndex];
             if ( model._meshID.empty() )
                 return makeModelError( "the model has no mesh (model index)", "%#", modelIndex );
-            if ( model._listSection.empty() )
+            if ( model._sections.empty() )
                 continue;
             if ( componentMaterial.empty() == false )
                 return makeModelError( "the model lists section materials and the component also sets a material - set one of them", "%#", model._meshID.c_str() );
-            for ( size_t sectionIndex = 0; sectionIndex < model._listSection.size(); ++sectionIndex )
+            for ( size_t sectionIndex = 0; sectionIndex < model._sections.size(); ++sectionIndex )
             {
-                const MeshSectionMaterial& section = model._listSection[sectionIndex];
+                const MeshSectionMaterial& section = model._sections[sectionIndex];
                 if ( section._sectionName.empty() || section._materialPath.empty() )
                     return makeModelError( "the model section needs both a section name and a material (mesh, section index)", "%#, %#", model._meshID.c_str(), sectionIndex );
             }
-            const MeshSectionMaterial* const pRepeated = VectorUtil::findDuplicateBy<&MeshSectionMaterial::_sectionName>( model._listSection );
+            const MeshSectionMaterial* const pRepeated = VectorUtil::findDuplicateBy<&MeshSectionMaterial::_sectionName>( model._sections );
             if ( pRepeated != nullptr )
                 return makeModelError( "the model lists a section twice (mesh, section)", "%#, %#", model._meshID.c_str(), pRepeated->_sectionName.c_str() );
         }
         return {};
     }
 
-    void PropScatterPlacement::computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement )
+    void PropScatterPlacement::computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outPlacements )
     {
-        outListPlacement.clear();
+        outPlacements.clear();
         const PropScatterSettings& settings = params._settings;
-        if ( settings._spacing <= 0.0f || params._listModel.empty() )
+        if ( settings._spacing <= 0.0f || params._models.empty() )
             return;
         DeterministicRandom32 random{ settings._seed };
         const float3          regionMin = settings._regionMin;
@@ -108,7 +108,7 @@ namespace sw
                     const float32 x       = regionMin._x + static_cast<float32>( xIndex ) * spacing;
                     const float32 offsetX = random.nextFloat() * settings._inwardJitter;
                     const float32 offsetZ = random.nextFloat() * settings._inwardJitter;
-                    plant( params, float3{ x + offsetX, regionMin._y, z + offsetZ }, random, outListPlacement );
+                    plant( params, float3{ x + offsetX, regionMin._y, z + offsetZ }, random, outPlacements );
                 }
             }
             return;
@@ -119,20 +119,20 @@ namespace sw
             const float32 x       = regionMin._x + static_cast<float32>( xIndex ) * spacing;
             const float32 bottomX = x + random.nextFloat() * settings._alongJitter;
             const float32 bottomZ = regionMin._z + random.nextFloat() * settings._inwardJitter;
-            plant( params, float3{ bottomX, regionMin._y, bottomZ }, random, outListPlacement );
+            plant( params, float3{ bottomX, regionMin._y, bottomZ }, random, outPlacements );
             const float32 topX = x + random.nextFloat() * settings._alongJitter;
             const float32 topZ = regionMax._z - random.nextFloat() * settings._inwardJitter;
-            plant( params, float3{ topX, regionMin._y, topZ }, random, outListPlacement );
+            plant( params, float3{ topX, regionMin._y, topZ }, random, outPlacements );
         }
         for ( int32 zIndex = 0; ( regionMin._z + spacing ) + static_cast<float32>( zIndex ) * spacing < regionMax._z; ++zIndex )
         {
             const float32 z     = ( regionMin._z + spacing ) + static_cast<float32>( zIndex ) * spacing;
             const float32 leftX = regionMin._x + random.nextFloat() * settings._inwardJitter;
             const float32 leftZ = z + random.nextFloat() * settings._alongJitter;
-            plant( params, float3{ leftX, regionMin._y, leftZ }, random, outListPlacement );
+            plant( params, float3{ leftX, regionMin._y, leftZ }, random, outPlacements );
             const float32 rightX = regionMax._x - random.nextFloat() * settings._inwardJitter;
             const float32 rightZ = z + random.nextFloat() * settings._alongJitter;
-            plant( params, float3{ rightX, regionMin._y, rightZ }, random, outListPlacement );
+            plant( params, float3{ rightX, regionMin._y, rightZ }, random, outPlacements );
         }
     }
 
@@ -165,7 +165,7 @@ namespace sw
     PropScatterParams PropScatterComponent::makeParams() const
     {
         PropScatterParams params;
-        params._listModel                 = _listModel;
+        params._models                    = _models;
         params._settings                  = _settings;
         GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
@@ -182,11 +182,11 @@ namespace sw
             }
             // 마스크 볼륨은 월드에 놓인다. 소품은 씬 컴포넌트 아래 로컬로 서므로(`spawnProps`) 볼륨을 그 좌표로 옮겨 같은 자리를 비운다.
             // shortcut: 시작할 때의 볼륨만 본다. 플레이 중 옮긴 볼륨은 다음 시작까지 반영되지 않는다(식생 `collectExclusionShapes` 와 같다).
-            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, params._listMaskShape );
+            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, params._maskShapes );
             if ( pFrame != nullptr )
             {
                 const float4x4 frameToWorld = pFrame->getWorldMatrix();
-                for ( PlacedVolumeShape& shape : params._listMaskShape )
+                for ( PlacedVolumeShape& shape : params._maskShapes )
                 {
                     shape = shape.toFrameSpace( frameToWorld );
                 }
@@ -202,20 +202,20 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath );
+        const expected<void> models = PropScatterPlacement::validateModels( _models, _materialPath );
         if ( models.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PropScatter.InvalidModels", "Prop scatter '%#' is not spawned: %#", _propName.c_str(), models.error() );
             return;
         }
-        vector<PropScatterPlacement> listPlacement;
+        vector<PropScatterPlacement> placements;
         const PropScatterParams      params = makeParams();
         // 이 오브젝트에 씬 컴포넌트가 있으면 영역은 그 기준이다 — 하위 레벨로 얹은 씬의 장식이 얹은 자리에 선다. 없으면 월드 좌표다.
         SceneComponent* const pFrame = owner.getPrimarySceneComponent();
-        PropScatterPlacement::computePlacements( params, listPlacement );
-        _listSpawned.reserve( listPlacement.size() );
+        PropScatterPlacement::computePlacements( params, placements );
+        _spawnedList.reserve( placements.size() );
         const hashed_string propName( _propName.c_str() );
-        for ( const PropScatterPlacement& placement : listPlacement )
+        for ( const PropScatterPlacement& placement : placements )
         {
             GameObject* pProp = pManager->createGameObject( propName );
             if ( pProp == nullptr )
@@ -227,14 +227,14 @@ namespace sw
                 pManager->destroyGameObject( pProp );
                 continue;
             }
-            const PropScatterModel& model = _listModel[static_cast<size_t>( placement._modelIndex )];
+            const PropScatterModel& model = _models[static_cast<size_t>( placement._modelIndex )];
             pMesh->setMeshID( model._meshID );
             pMesh->setLocalPosition( placement._position );
             pMesh->setLocalRotation( float3{ 0.0f, placement._yaw, 0.0f } );
             pMesh->setLocalScale( float3{ placement._scale, placement._scale, placement._scale } );
             if ( pFrame != nullptr && pMesh->attachToComponent( pFrame ) == false )
                 SW_LOG_ERROR_ID( "PropScatter.PropNotAttached", "Prop scatter '%#' could not attach a prop to its own object - the prop stays at the region coordinates", _propName.c_str() );
-            if ( model._listSection.empty() )
+            if ( model._sections.empty() )
             {
                 if ( _materialPath.empty() == false )
                     pMesh->setMaterialPath( _materialPath );
@@ -242,11 +242,11 @@ namespace sw
             else
             {
                 // 첫 구간은 주 메시 컴포넌트가, 나머지는 같은 메시를 빌리는 구간 컴포넌트가 자기 머티리얼로 그린다.
-                pMesh->setSectionName( hashed_string( model._listSection[0]._sectionName.c_str() ) );
-                pMesh->setMaterialPath( model._listSection[0]._materialPath );
-                for ( size_t sectionIndex = 1; sectionIndex < model._listSection.size(); ++sectionIndex )
+                pMesh->setSectionName( hashed_string( model._sections[0]._sectionName.c_str() ) );
+                pMesh->setMaterialPath( model._sections[0]._materialPath );
+                for ( size_t sectionIndex = 1; sectionIndex < model._sections.size(); ++sectionIndex )
                 {
-                    const MeshSectionMaterial&  section  = model._listSection[sectionIndex];
+                    const MeshSectionMaterial&  section  = model._sections[sectionIndex];
                     MeshSectionComponent* const pSection = pProp->addComponent<MeshSectionComponent>();
                     if ( pSection == nullptr )
                         continue;
@@ -256,16 +256,16 @@ namespace sw
                         SW_LOG_ERROR_ID( "PropScatter.SectionNotAttached", "Prop scatter '%#' could not attach section '%#' to its mesh", _propName.c_str(), section._sectionName.c_str() );
                 }
             }
-            _listSpawned.push_back( pProp->getHandle() );
+            _spawnedList.push_back( pProp->getHandle() );
         }
     }
 
     bool PropScatterComponent::isEverySpawnedPropAlive() const
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || _listSpawned.empty() )
+        if ( pManager == nullptr || _spawnedList.empty() )
             return false;
-        for ( const GameObjectHandle& handle : _listSpawned )
+        for ( const GameObjectHandle& handle : _spawnedList )
         {
             if ( pManager->resolveGameObject( handle ) == nullptr )
                 return false;
@@ -277,7 +277,7 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listSpawned );
-        _listSpawned.clear();
+            pManager->destroyGameObjects( _spawnedList );
+        _spawnedList.clear();
     }
 } // namespace sw

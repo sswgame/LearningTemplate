@@ -64,7 +64,7 @@ namespace sw
          */
         float32 getContentScale() const override;
         /** @brief 바인드한 `wl_output` 들입니다. 자리는 컴포지터 공간이고 배율은 출력의 `scale` 이다(소수 배율은 표면마다 와서 창의 `getContentScale` 이 읽는다). 해상도는 컴포지터가 알린 모드뿐이다. */
-        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override;
+        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outMonitors ) const override;
         /** @brief 데스크톱 창은 가려지는 가장자리가 없다. */
         float4 getSafeAreaInsets() const override { return float4{}; }
         /** @brief 청하지 못한다 — Wayland 에서 클라이언트가 초점을 가져가는 길은 다른 클라이언트가 준 활성 토큰(xdg-activation)뿐이다. */

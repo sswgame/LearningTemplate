@@ -190,12 +190,12 @@ namespace sw
     private:
         static constexpr bool hasUniqueOffsets()
         {
-            constexpr uint8 arrOffset[] = { TMessage::kOffset... };
+            constexpr uint8 offsets[] = { TMessage::kOffset... };
             for ( size_t first = 0; first < sizeof...( TMessage ); ++first )
             {
                 for ( size_t second = first + 1; second < sizeof...( TMessage ); ++second )
                 {
-                    if ( arrOffset[first] == arrOffset[second] )
+                    if ( offsets[first] == offsets[second] )
                         return false;
                 }
             }

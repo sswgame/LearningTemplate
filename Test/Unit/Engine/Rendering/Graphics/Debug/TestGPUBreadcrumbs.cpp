@@ -13,11 +13,11 @@ using namespace sw;
  */
 SW_TEST_CASE( GPUBreadcrumbsTest, ParseSeparatesCompletedAndInFlight )
 {
-    const uint32                 arrMarker[] = { 7u, 6u | GPUBreadcrumbs::kEndMarkerBit };
-    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( arrMarker, 2 );
+    const uint32                 markers[] = { 7u, 6u | GPUBreadcrumbs::kEndMarkerBit };
+    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( markers, 2 );
     SW_EXPECT_EQUAL( 6u, report._lastCompletedID );
     SW_EXPECT_EQUAL( 1u, report._inFlightCount );
-    SW_EXPECT_EQUAL( 7u, report._arrInFlightID[0] );
+    SW_EXPECT_EQUAL( 7u, report._inFlightIDs[0] );
 }
 
 /**
@@ -25,8 +25,8 @@ SW_TEST_CASE( GPUBreadcrumbsTest, ParseSeparatesCompletedAndInFlight )
  */
 SW_TEST_CASE( GPUBreadcrumbsTest, ParseCompletedPassIsNotInFlight )
 {
-    const uint32                 arrMarker[] = { 9u, 9u | GPUBreadcrumbs::kEndMarkerBit };
-    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( arrMarker, 2 );
+    const uint32                 markers[] = { 9u, 9u | GPUBreadcrumbs::kEndMarkerBit };
+    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( markers, 2 );
     SW_EXPECT_EQUAL( 9u, report._lastCompletedID );
     SW_EXPECT_EQUAL( 0u, report._inFlightCount );
 }
@@ -36,12 +36,12 @@ SW_TEST_CASE( GPUBreadcrumbsTest, ParseCompletedPassIsNotInFlight )
  */
 SW_TEST_CASE( GPUBreadcrumbsTest, ParseSkipsZeroAndDuplicates )
 {
-    const uint32                 arrMarker[] = { 0u, 3u, 3u, 4u };
-    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( arrMarker, 4 );
+    const uint32                 markers[] = { 0u, 3u, 3u, 4u };
+    const GPUBreadcrumbs::Report report      = GPUBreadcrumbs::parse( markers, 4 );
     SW_EXPECT_EQUAL( 0u, report._lastCompletedID );
     SW_EXPECT_EQUAL( 2u, report._inFlightCount );
-    SW_EXPECT_EQUAL( 3u, report._arrInFlightID[0] );
-    SW_EXPECT_EQUAL( 4u, report._arrInFlightID[1] );
+    SW_EXPECT_EQUAL( 3u, report._inFlightIDs[0] );
+    SW_EXPECT_EQUAL( 4u, report._inFlightIDs[1] );
 
     const GPUBreadcrumbs::Report empty = GPUBreadcrumbs::parse( nullptr, 0 );
     SW_EXPECT_EQUAL( 0u, empty._lastCompletedID );

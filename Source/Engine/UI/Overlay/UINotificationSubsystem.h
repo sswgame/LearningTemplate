@@ -91,8 +91,8 @@ namespace sw
         /** @brief 모두 버리고 화면을 닫습니다. */
         void clear();
 
-        uint32 getVisibleCount() const { return static_cast<uint32>( _listVisible.size() ); }
-        uint32 getQueuedCount() const { return static_cast<uint32>( _listQueued.size() ); }
+        uint32 getVisibleCount() const { return static_cast<uint32>( _visibleList.size() ); }
+        uint32 getQueuedCount() const { return static_cast<uint32>( _queuedList.size() ); }
         /** @brief 알림 화면입니다(보일 것이 없으면 무효). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
         /** @brief 올린 차례가 @p order 인 항목의 위젯 이름입니다. @p part 가 비면 항목 루트(`<번호>`), 아니면 `<번호>.<part>`(`Message`, `Count`)입니다. */
@@ -125,7 +125,7 @@ namespace sw
         void showEntry( Entry& entry );
         /** @brief 항목 위젯의 텍스트와 센 횟수를 씁니다. */
         void refreshEntry( const Entry& entry );
-        /** @brief 항목 위젯을 사라지게 합니다(페이드를 걸어 `_listFading` 으로 옮기고, 움직임 줄이기이면 바로 지웁니다). */
+        /** @brief 항목 위젯을 사라지게 합니다(페이드를 걸어 `_fadingList` 으로 옮기고, 움직임 줄이기이면 바로 지웁니다). */
         void startFadeOut( const Entry& entry );
         /** @brief 항목 위젯을 트리에서 떼어 지웁니다. */
         void removeEntryWidget( const WidgetID& widget );
@@ -148,9 +148,9 @@ namespace sw
 
     private:
         NotificationSink    _notificationSink;
-        vector<Entry>       _listVisible;        ///< 보이는 알림입니다(위부터).
-        vector<Entry>       _listQueued;         ///< 기다리는 알림입니다.
-        vector<FadingEntry> _listFading;         ///< 사라지는 중인 항목의 위젯입니다.
+        vector<Entry>       _visibleList;        ///< 보이는 알림입니다(위부터).
+        vector<Entry>       _queuedList;         ///< 기다리는 알림입니다.
+        vector<FadingEntry> _fadingList;         ///< 사라지는 중인 항목의 위젯입니다.
         UISubsystem*        _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription        _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`) 구독
         uint64              _nextOrder;

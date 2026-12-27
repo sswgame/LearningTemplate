@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<DrawEntryDef> _listEntry{};
+        vector<DrawEntryDef> _entryList{};
         PROPERTY( Min = 0 )
         int32 _pityCount{ 0 }; ///< 이 횟수째에는 최고 등급이 나온다(0 은 천장 없음)
         PROPERTY( Min = 0 )
@@ -60,12 +60,12 @@ namespace sw
         [[nodiscard]] optional<hashed_string> draw( const DrawBannerDef& banner );
         /** @brief 중복 획득으로 오른 돌파 단계입니다(첫 획득은 0). */
         int32 getLimitBreakLevel( const DrawBannerDef& banner, const hashed_string& id ) const;
-        int32 getOwnedCount( const hashed_string& id ) const { return NamedCount::get( _listOwned, id ); }
+        int32 getOwnedCount( const hashed_string& id ) const { return NamedCount::get( _ownedList, id ); }
         int32 getPityProgress() const { return _sinceTop; }
 
     private:
         PROPERTY( RuntimeState )
-        vector<NamedCount> _listOwned{};
+        vector<NamedCount> _ownedList{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState, Min = 0 )

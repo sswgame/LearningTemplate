@@ -200,7 +200,7 @@ struct LightProbe
     static float4 readElement( uint elementIndex );
     static float4 load( uint probeIndex, uint element );
     static float3 evaluateSphericalHarmonics( uint probeIndex, float3 normal );
-    static float3 evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal );
+    static float3 evaluateElements( float4 elements[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal );
     static float2 loadVisibilityTexel( uint firstElement, uint texel );
     static float2 sampleVisibilityMoments( uint firstElement, float3 direction );
 };
@@ -437,7 +437,7 @@ static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNorma
         const LightData header = LightBuffer::loadElement( first );
         const LightData levels = LightBuffer::loadElement( first + 1u );
         // 레벨마다 (창 원점 x, y, 페이지 한 변 m, 0)
-        const float4 arrLevel[4] = { levels._positionRadius, levels._colorIntensity, levels._directionType, levels._params };
+        const float4 levelArray[4] = { levels._positionRadius, levels._colorIntensity, levels._directionType, levels._params };
         // 반복은 페이지만 고른다. 텍스처는 밖에서 한 번 읽어 필터 탭이 레벨 수만큼 펼쳐지지 않는다.
         uint   pageEntry      = 0u; // 풀 칸 + 1
         float  pageTexelWorld = 0.0f;
@@ -445,22 +445,22 @@ static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNorma
         float2 pageFraction   = float2( 0.0f, 0.0f );
         for ( uint level = 0u; level < 4u; ++level )
         {
-            const float pageSize   = arrLevel[level].z;
+            const float pageSize   = levelArray[level].z;
             const float texelWorld = pageSize / header._extra.z;
             // 페이지를 고르기 전에 노멀 오프셋을 먹인다 — 텍셀 크기가 레벨마다 다르다.
             const float3 samplePosition = worldPosition + worldNormal * ( header._extra.y * texelWorld );
             const float2 pageCoord      = float2( dot( samplePosition, header._positionRadius.xyz ), dot( samplePosition, header._colorIntensity.xyz ) ) / pageSize;
-            const int2   local          = int2( floor( pageCoord ) ) - int2( arrLevel[level].xy );
+            const int2   local          = int2( floor( pageCoord ) ) - int2( levelArray[level].xy );
             const bool   bInWindow      = pageEntry == 0u && all( local >= int2( 0, 0 ) ) && all( local < int2( 16, 16 ) );
             SW_BRANCH if ( bInWindow )
             {
-                const uint      entryIndex   = level * 256u + uint( local.y ) * 16u + uint( local.x );
-                const LightData table        = LightBuffer::loadElement( first + 2u + entryIndex / 20u );
-                const float4    arrVector[5] = { table._positionRadius, table._colorIntensity, table._directionType, table._params, table._extra };
-                pageEntry                    = uint( arrVector[( entryIndex % 20u ) / 4u][entryIndex % 4u] );
-                pageTexelWorld               = texelWorld;
-                pagePosition                 = samplePosition;
-                pageFraction                 = pageCoord - floor( pageCoord );
+                const uint      entryIndex = level * 256u + uint( local.y ) * 16u + uint( local.x );
+                const LightData table      = LightBuffer::loadElement( first + 2u + entryIndex / 20u );
+                const float4    vectors[5] = { table._positionRadius, table._colorIntensity, table._directionType, table._params, table._extra };
+                pageEntry                  = uint( vectors[( entryIndex % 20u ) / 4u][entryIndex % 4u] );
+                pageTexelWorld             = texelWorld;
+                pagePosition               = samplePosition;
+                pageFraction               = pageCoord - floor( pageCoord );
             }
         }
         const float depth   = ( dot( pagePosition, header._directionType.xyz ) - header._colorIntensity.w ) * header._directionType.w;
@@ -786,23 +786,23 @@ static float4 LightProbe::load( uint probeIndex, uint element )
  */
 static float3 LightProbe::evaluateSphericalHarmonics( uint probeIndex, float3 normal )
 {
-    float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT];
+    float4 elements[SW_LIGHT_PROBE_FLOAT4_COUNT];
     SW_UNROLL_EXCEPT_FXC for ( uint element = 0u; element < SW_LIGHT_PROBE_FLOAT4_COUNT; ++element )
     {
-        arrElement[element] = LightProbe::load( probeIndex, element );
+        elements[element] = LightProbe::load( probeIndex, element );
     }
-    return LightProbe::evaluateElements( arrElement, normal );
+    return LightProbe::evaluateElements( elements, normal );
 }
 
-/** @brief SH9 원소 일곱 @p arrElement 를 노멀 @p normal 로 평가합니다 — 원소가 프로브 버퍼(프로브 볼륨)에서 오든 상수(스카이 라이트)에서 오든 식은 이 하나다. */
-static float3 LightProbe::evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal )
+/** @brief SH9 원소 일곱 @p elements 를 노멀 @p normal 로 평가합니다 — 원소가 프로브 버퍼(프로브 볼륨)에서 오든 상수(스카이 라이트)에서 오든 식은 이 하나다. */
+static float3 LightProbe::evaluateElements( float4 elements[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal )
 {
     const float4 linearInput    = float4( normal, 1.0f );
     const float4 quadraticInput = normal.xyzz * normal.yzzx;
     const float  squareInput    = normal.x * normal.x - normal.y * normal.y;
-    const float3 linearTerm     = float3( dot( arrElement[0], linearInput ), dot( arrElement[1], linearInput ), dot( arrElement[2], linearInput ) );
-    const float3 quadraticTerm  = float3( dot( arrElement[3], quadraticInput ), dot( arrElement[4], quadraticInput ), dot( arrElement[5], quadraticInput ) );
-    return max( linearTerm + quadraticTerm + arrElement[6].rgb * squareInput, 0.0f );
+    const float3 linearTerm     = float3( dot( elements[0], linearInput ), dot( elements[1], linearInput ), dot( elements[2], linearInput ) );
+    const float3 quadraticTerm  = float3( dot( elements[3], quadraticInput ), dot( elements[4], quadraticInput ), dot( elements[5], quadraticInput ) );
+    return max( linearTerm + quadraticTerm + elements[6].rgb * squareInput, 0.0f );
 }
 
 /** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.hlsli 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
@@ -977,9 +977,9 @@ static float3 SkyLight::sampleDiffuse( float3 normal )
     float3 irradiance = float3( 0.0f, 0.0f, 0.0f );
     SW_BRANCH if ( SkyLight::isEnabled() )
     {
-        float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT] = { g_SkyLightAmbient0, g_SkyLightAmbient1, g_SkyLightAmbient2, g_SkyLightAmbient3,
-                                                           g_SkyLightAmbient4, g_SkyLightAmbient5, g_SkyLightAmbient6 };
-        irradiance                                     = LightProbe::evaluateElements( arrElement, normal );
+        float4 elements[SW_LIGHT_PROBE_FLOAT4_COUNT] = { g_SkyLightAmbient0, g_SkyLightAmbient1, g_SkyLightAmbient2, g_SkyLightAmbient3,
+                                                         g_SkyLightAmbient4, g_SkyLightAmbient5, g_SkyLightAmbient6 };
+        irradiance                                   = LightProbe::evaluateElements( elements, normal );
     }
     return irradiance;
 }

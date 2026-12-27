@@ -157,10 +157,10 @@ namespace sw
             return spawnTile( manager, float3{ x * _tileSpacing, 0.0f, y * _tileSpacing } );
         } );
         // 색은 칸 상태를 따라 바뀐다 — 오브젝트를 지우고 다시 세우지 않고 선 판의 틴트만 갈아 낀다(같은 인스턴스면 아무 일도 하지 않는다).
-        const vector<SimulationViewSync<bool>::Slot>& listSlot = _tileViews.getSlots();
-        for ( size_t tileIndex = 0; tileIndex < listSlot.size(); ++tileIndex )
+        const vector<SimulationViewSync<bool>::Slot>& slots = _tileViews.getSlots();
+        for ( size_t tileIndex = 0; tileIndex < slots.size(); ++tileIndex )
         {
-            GameObject* const     pView = manager.resolveGameObject( listSlot[tileIndex]._object );
+            GameObject* const     pView = manager.resolveGameObject( slots[tileIndex]._object );
             MeshComponent* const  pMesh = pView != nullptr ? pView->getComponent<MeshComponent>() : nullptr;
             const int2            cell  = topology.toCell( static_cast<int32>( tileIndex ) );
             const FarmTile* const pTile = field.findTile( cell._x, cell._y );

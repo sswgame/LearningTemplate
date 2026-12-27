@@ -53,12 +53,12 @@ namespace
         }
 
         /**
-         * @brief 만든 줄 위젯 수입니다. 개발 구성 칸 `_listRowItem` 을 이름으로 읽는다 — 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
+         * @brief 만든 줄 위젯 수입니다. 개발 구성 칸 `_rowItems` 을 이름으로 읽는다 — 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
          * @details `getValue` 는 비트 필드 갈래에서 수 변환(`static_cast<T>( 0 )`)까지 만들어 vector 에 쓰지 않고 주소(`getValuePointer`)로 읽는다.
          */
         static uint32 getCreatedRowCount( const ListViewWidget& list )
         {
-            const PropertyInfo& rowItems = ListViewWidget::StaticType()->requireCodeProperty( hashed_string( "_listRowItem" ) );
+            const PropertyInfo& rowItems = ListViewWidget::StaticType()->requireCodeProperty( hashed_string( "_rowItems" ) );
             return static_cast<uint32>( rowItems.getValuePointer<vector<uint32>>( &list )->size() );
         }
     };

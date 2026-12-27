@@ -49,15 +49,15 @@ SW_TEST_CASE( KartTrackEditModelTest, PointEditsChangeTheLengthAndRoundTrip )
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
     SW_REQUIRE_EQUAL( 2u, model.getTrackCount() );
     SW_REQUIRE_TRUE( model.findTrack( kSquare ) != nullptr );
-    SW_EXPECT_EQUAL( size_t( 4 ), model.findTrack( kSquare )->_listPoint.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), model.findTrack( kSquare )->_pointList.size() );
     const float32 length = model.getTrackLength( kSquare );
     SW_EXPECT_TRUE( length >= kPolygonLength );
     SW_EXPECT_NEAR( 0.0f, model.getTrackLength( kSceneRoad ), kTolerance ); // 조절점이 없는 트랙은 세울 길이 없다
     SW_EXPECT_NEAR( 0.0f, model.getTrackLength( 9 ), kTolerance );          // 없는 트랙
 
     SW_REQUIRE_TRUE( model.setPointPosition( kSquare, 0, 35.0f, 35.0f ) );
-    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._listControlPoint[0]._x, kTolerance );
-    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._listControlPoint[0]._z, kTolerance );
+    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._controlPoints[0]._x, kTolerance );
+    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._controlPoints[0]._z, kTolerance );
     SW_EXPECT_TRUE( model.getTrackLength( kSquare ) > length );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 한 변 40 m -->" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().isUnsaved() );
@@ -65,18 +65,18 @@ SW_TEST_CASE( KartTrackEditModelTest, PointEditsChangeTheLengthAndRoundTrip )
     KartTrackCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "KartTrackEditModelTest" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), reloaded.getCount() );
-    SW_EXPECT_NEAR( 35.0f, reloaded.getAt( kSquare )._listControlPoint[0]._x, kTolerance );
+    SW_EXPECT_NEAR( 35.0f, reloaded.getAt( kSquare )._controlPoints[0]._x, kTolerance );
 
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_NEAR( length, model.getTrackLength( kSquare ), kTolerance );
     SW_EXPECT_EQUAL( string( kTrackXML ), model.getDocument().getText() );
     SW_REQUIRE_TRUE( modelStack.redo() );
-    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._listControlPoint[0]._x, kTolerance );
+    SW_EXPECT_NEAR( 35.0f, model.getCatalog().getAt( kSquare )._controlPoints[0]._x, kTolerance );
 
     SW_REQUIRE_TRUE( model.addPoint( kSquare ) ); // 마지막 점 (20, -20) 과 첫 점 (35, 35) 의 가운데
-    SW_REQUIRE_EQUAL( size_t( 5 ), model.getCatalog().getAt( kSquare )._listControlPoint.size() );
-    SW_EXPECT_NEAR( 27.5f, model.getCatalog().getAt( kSquare )._listControlPoint[4]._x, kTolerance );
-    SW_EXPECT_NEAR( 7.5f, model.getCatalog().getAt( kSquare )._listControlPoint[4]._z, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 5 ), model.getCatalog().getAt( kSquare )._controlPoints.size() );
+    SW_EXPECT_NEAR( 27.5f, model.getCatalog().getAt( kSquare )._controlPoints[4]._x, kTolerance );
+    SW_EXPECT_NEAR( 7.5f, model.getCatalog().getAt( kSquare )._controlPoints[4]._z, kTolerance );
     SW_REQUIRE_TRUE( model.removePoint( kSquare, 4 ) );
     SW_REQUIRE_TRUE( model.removePoint( kSquare, 3 ) );
     SW_EXPECT_FALSE( model.removePoint( kSquare, 0 ) );  // 셋 아래로는 빼지 않는다
@@ -90,35 +90,35 @@ SW_TEST_CASE( KartTrackEditModelTest, MarkersAreAddedMovedAndRemoved )
     CommandStack       modelStack{ kTestLimit };
     KartTrackEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_listMarker.size() );
-    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[0]._kind == KartMarkerKind::Checkpoint );
-    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[1]._kind == KartMarkerKind::ItemBox );
-    SW_EXPECT_NEAR( 2.0f, model.findTrack( kSquare )->_listMarker[1]._offset, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_markers.size() );
+    SW_EXPECT_TRUE( model.findTrack( kSquare )->_markers[0]._kind == KartMarkerKind::Checkpoint );
+    SW_EXPECT_TRUE( model.findTrack( kSquare )->_markers[1]._kind == KartMarkerKind::ItemBox );
+    SW_EXPECT_NEAR( 2.0f, model.findTrack( kSquare )->_markers[1]._offset, kTolerance );
 
     const optional<uint32> coin = model.addMarker( kSquare, KartMarkerKind::Coin, 0.1234f );
     SW_REQUIRE_TRUE( coin.has_value() );
     SW_EXPECT_EQUAL( 1u, *coin ); // 체크포인트 다음, 아이템 상자 앞
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.findTrack( kSquare )->_listMarker.size() );
-    SW_EXPECT_NEAR( 0.123f, model.findTrack( kSquare )->_listMarker[*coin]._at, kTolerance ); // 1/1000 단위
-    SW_EXPECT_EQUAL( size_t( 1 ), model.getCatalog().getAt( kSquare )._listCoin.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.findTrack( kSquare )->_markers.size() );
+    SW_EXPECT_NEAR( 0.123f, model.findTrack( kSquare )->_markers[*coin]._at, kTolerance ); // 1/1000 단위
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getCatalog().getAt( kSquare )._coins.size() );
 
     SW_REQUIRE_TRUE( model.moveMarker( kSquare, *coin, 0.5f ) );
-    SW_EXPECT_NEAR( 0.623f, model.findTrack( kSquare )->_listMarker[*coin]._at, kTolerance );
+    SW_EXPECT_NEAR( 0.623f, model.findTrack( kSquare )->_markers[*coin]._at, kTolerance );
     SW_REQUIRE_TRUE( model.moveMarker( kSquare, *coin, 5.0f ) ); // 한 바퀴 끝에서 멈춘다
-    SW_EXPECT_NEAR( 1.0f, model.findTrack( kSquare )->_listMarker[*coin]._at, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, model.findTrack( kSquare )->_markers[*coin]._at, kTolerance );
     SW_EXPECT_FALSE( model.moveMarker( kSquare, *coin, 1.0f ) ); // 더 갈 곳이 없다
     SW_REQUIRE_TRUE( model.moveMarker( kSquare, 0, 5.0f ) );     // 체크포인트는 결승선 앞에서 멈춘다
-    SW_EXPECT_NEAR( 1.0f - KartTrackEditModel::kCheckpointMargin, model.findTrack( kSquare )->_listMarker[0]._at, kTolerance );
+    SW_EXPECT_NEAR( 1.0f - KartTrackEditModel::kCheckpointMargin, model.findTrack( kSquare )->_markers[0]._at, kTolerance );
     SW_REQUIRE_TRUE( model.findTrack( kSquare )->_path.isValid() );
     SW_EXPECT_EQUAL( 1, model.findTrack( kSquare )->_path.getCheckpointCount() ); // 달리는 길에도 문이 그대로 선다
 
     SW_REQUIRE_TRUE( modelStack.undo() );
-    SW_EXPECT_NEAR( 0.5f, model.findTrack( kSquare )->_listMarker[0]._at, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, model.findTrack( kSquare )->_markers[0]._at, kTolerance );
     SW_REQUIRE_TRUE( modelStack.redo() );
 
     SW_REQUIRE_TRUE( model.removeMarker( kSquare, *coin ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_listMarker.size() );
-    SW_EXPECT_TRUE( model.getCatalog().getAt( kSquare )._listCoin.empty() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_markers.size() );
+    SW_EXPECT_TRUE( model.getCatalog().getAt( kSquare )._coins.empty() );
     SW_EXPECT_FALSE( model.removeMarker( kSquare, 9 ) );                                 // 없는 표지
     SW_EXPECT_FALSE( model.addMarker( 9, KartMarkerKind::Coin, 0.5f ).has_value() );     // 없는 트랙
     SW_EXPECT_TRUE( model.addMarker( kSceneRoad, KartMarkerKind::ItemBox, 0.5f ).has_value() ); // 표지는 조절점이 없는 트랙에도 놓는다
@@ -131,23 +131,23 @@ SW_TEST_CASE( KartTrackEditModelTest, SurfaceEdgesStayInsideTheLap )
     CommandStack       modelStack{ kTestLimit };
     KartTrackEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), model.findTrack( kSquare )->_listSurface.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.findTrack( kSquare )->_surfaces.size() );
 
     SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::End, 0.05f, kMinSpan ) );
-    SW_EXPECT_NEAR( 0.75f, model.findTrack( kSquare )->_listSurface[0]._to, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, model.findTrack( kSquare )->_surfaces[0]._to, kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "to=\"0.75\"" ) != string::npos );
     SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Start, 1.0f, kMinSpan ) ); // 끝을 넘지 않는다
-    SW_EXPECT_NEAR( 0.75f - kMinSpan, model.findTrack( kSquare )->_listSurface[0]._from, kTolerance );
+    SW_EXPECT_NEAR( 0.75f - kMinSpan, model.findTrack( kSquare )->_surfaces[0]._from, kTolerance );
     SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Span, 1.0f, kMinSpan ) ); // 한 바퀴 끝에서 멈춘다
-    SW_EXPECT_NEAR( 1.0f, model.findTrack( kSquare )->_listSurface[0]._to, kTolerance );
-    SW_EXPECT_NEAR( 1.0f - kMinSpan, model.findTrack( kSquare )->_listSurface[0]._from, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, model.findTrack( kSquare )->_surfaces[0]._to, kTolerance );
+    SW_EXPECT_NEAR( 1.0f - kMinSpan, model.findTrack( kSquare )->_surfaces[0]._from, kTolerance );
     SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Span, 1.0f, kMinSpan ) );
     SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 3, KartSurfaceEdge::End, 0.1f, kMinSpan ) ); // 없는 구간
 
     KartTrackCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "KartTrackEditModelTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), reloaded.getAt( kSquare )._listSurfaceZone.size() );
-    SW_EXPECT_NEAR( 1.0f, reloaded.getAt( kSquare )._listSurfaceZone[0]._to, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 1 ), reloaded.getAt( kSquare )._surfaceZones.size() );
+    SW_EXPECT_NEAR( 1.0f, reloaded.getAt( kSquare )._surfaceZones[0]._to, kTolerance );
 }
 
 // 손으로 적은 값이 도구의 한계 밖이어도(가장 짧은 길이보다 짧은 구간 · 결승선에 붙은 체크포인트) 끄는 방향과 반대로 튀지 않는다.
@@ -170,9 +170,9 @@ SW_TEST_CASE( KartTrackEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
     SW_EXPECT_EQUAL( string( kTightXML ), model.getDocument().getText() );
 
     SW_REQUIRE_TRUE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::Start, -0.01f, kMinSpan ) );
-    SW_EXPECT_NEAR( 0.59f, model.findTrack( 0 )->_listSurface[0]._from, kTolerance );
+    SW_EXPECT_NEAR( 0.59f, model.findTrack( 0 )->_surfaces[0]._from, kTolerance );
     SW_REQUIRE_TRUE( model.moveMarker( 0, 0, -0.1f ) );
-    SW_EXPECT_NEAR( 0.895f, model.findTrack( 0 )->_listMarker[0]._at, kTolerance );
+    SW_EXPECT_NEAR( 0.895f, model.findTrack( 0 )->_markers[0]._at, kTolerance );
 }
 
 SW_TEST_FILE_END()

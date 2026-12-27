@@ -141,14 +141,14 @@ namespace sw
             }
 
             /** @brief 개발 명령 본문입니다(`DevCommandRegistration::_pBoundFunc`). 컴포넌트 명령의 첫 낱말은 오브젝트 이름이다. bool 을 돌려주는 메서드의 false 는 실패다(`exec` 와 같다). `expected<void>` 면 그 오류 글이 실패 까닭이다. */
-            static DevCommandResult runCommand( const DevCommandRegistration& command, const vector<string>& listArgument )
+            static DevCommandResult runCommand( const DevCommandRegistration& command, const vector<string>& arguments )
             {
                 const Entry&      entry   = *static_cast<const Entry*>( command._pContext );
                 const GameObject* pObject = nullptr;
                 size_t            first   = 0;
                 if ( entry._bComponent )
                 {
-                    const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
+                    const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
                     if ( found.has_value() == false )
                         return DevCommandFailure::make( found.error() );
                     pObject = *found;
@@ -158,7 +158,7 @@ namespace sw
                 if ( target._problem.empty() == false )
                     return DevCommandFailure::make( target._problem );
                 ReflectedValue          returned;
-                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &returned, first );
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, arguments, &returned, first );
                 if ( result != ReflectCallResult::Ok )
                     return DevCommandFailure::makeFormat( "%#: %#", entry._name, getEnumName( result ) );
                 return DevCommandReply::fromReflectedReturn( entry._name, returned );
@@ -176,10 +176,10 @@ namespace sw
                     outValue.setText( makeProblem( bKeyGiven ? "%# takes no key" : "%# needs a key", entry._name ) );
                     return false;
                 }
-                vector<string> listArgument;
+                vector<string> arguments;
                 if ( bKeyGiven )
-                    listArgument.push_back( string( key ) );
-                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &outReturned );
+                    arguments.push_back( string( key ) );
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, arguments, &outReturned );
                 if ( result != ReflectCallResult::Ok )
                 {
                     outValue.setText( makeProblem( "%# could not be called: %#", entry._name, getEnumName( result ) ) );
@@ -257,7 +257,7 @@ namespace sw
                 string usage = name;
                 if ( bComponent )
                     usage += " <object>";
-                for ( const FunctionParameterInfo& parameter : function._listParameter )
+                for ( const FunctionParameterInfo& parameter : function._parameterList )
                 {
                     const string& label = parameter._name.empty() ? parameter._typeName : parameter._name;
                     usage += parameter.hasDefaultValue() ? " [" : " <";
@@ -287,30 +287,30 @@ namespace sw
     {
     }
 
-    void ReflectedDevEntrySubsystem::collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outListEntry )
+    void ReflectedDevEntrySubsystem::collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outEntries )
     {
-        type.forEachMethod( [&type, bComponent, &outListEntry]( const FunctionInfo& function )
+        type.forEachMethod( [&type, bComponent, &outEntries]( const FunctionInfo& function )
         {
-            const FunctionEditorMetadata& editor    = function._metadata->getEditor();
-            const string* const           arrName[] = { &editor._devCommand, &editor._watch };
-            for ( size_t index = 0; index < SW_COUNT_OF( arrName ); ++index )
+            const FunctionEditorMetadata& editor  = function._metadata->getEditor();
+            const string* const           names[] = { &editor._devCommand, &editor._watch };
+            for ( size_t index = 0; index < SW_COUNT_OF( names ); ++index )
             {
-                if ( arrName[index]->empty() )
+                if ( names[index]->empty() )
                     continue;
                 unique_ptr<Entry> entry = make_unique<Entry>();
-                entry->_name            = *arrName[index];
+                entry->_name            = *names[index];
                 entry->_help            = editor._tooltip;
                 entry->_typeName        = type._name;
                 entry->_memberName      = function._hashName;
                 entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
                 entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
-                entry->_bTakesKey       = index == 1 && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
+                entry->_bTakesKey       = index == 1 && function._parameterList.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
                 entry->_usage           = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
-                outListEntry.push_back( std::move( entry ) );
+                outEntries.push_back( std::move( entry ) );
             }
         }, TypeScope::Own );
-        type.forEachProperty( [&type, bComponent, &outListEntry]( const PropertyInfo& property )
+        type.forEachProperty( [&type, bComponent, &outEntries]( const PropertyInfo& property )
         {
             const PropertyEditorMetadata& editor = property._metadata->getEditor();
             if ( editor._watch.empty() )
@@ -324,7 +324,7 @@ namespace sw
             entry->_bWatch          = SW_TRUE;
             entry->_bProperty       = SW_TRUE;
             entry->_usage           = entry->_name;
-            outListEntry.push_back( std::move( entry ) );
+            outEntries.push_back( std::move( entry ) );
         }, TypeScope::Own );
     }
 
@@ -336,12 +336,12 @@ namespace sw
         _moduleUnloading                      = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
         TypeRegistry& registry                = game::getSubsystem<TypeRegistry>();
         // 이 모듈보다 먼저 오른 모듈(엔진 · GameFramework · 키트)의 형식은 알림이 지나갔다 — 지금 있는 모듈을 모두 훑는다.
-        vector<hashed_string> listModule;
-        registry.forEachType( [&listModule]( const TypeInfo& type )
+        vector<hashed_string> modules;
+        registry.forEachType( [&modules]( const TypeInfo& type )
         {
-            VectorUtil::addUnique( listModule, type._moduleName );
+            VectorUtil::addUnique( modules, type._moduleName );
         } );
-        for ( const hashed_string& moduleName : listModule )
+        for ( const hashed_string& moduleName : modules )
         {
             addModule( moduleName.c_str() );
         }
@@ -352,9 +352,9 @@ namespace sw
     {
         _typesRegistered = Subscription{};
         _moduleUnloading = Subscription{};
-        while ( _mapModuleEntry.empty() == false )
+        while ( _moduleEntryMap.empty() == false )
         {
-            removeModule( _mapModuleEntry.begin()->first );
+            removeModule( _moduleEntryMap.begin()->first );
         }
     }
 
@@ -363,16 +363,16 @@ namespace sw
         removeModule( moduleName );
         const hashed_string       module( moduleName );
         const TypeInfo* const     pComponentType = Component::StaticType();
-        vector<unique_ptr<Entry>> listEntry;
+        vector<unique_ptr<Entry>> entries;
         game::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
         {
             if ( type._moduleName == module )
-                collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), listEntry );
+                collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), entries );
         } );
-        if ( listEntry.empty() )
+        if ( entries.empty() )
             return;
         DevCommandRegistrySubsystem* const pCommands = game::findSubsystem<DevCommandRegistrySubsystem>();
-        for ( const unique_ptr<Entry>& pEntry : listEntry )
+        for ( const unique_ptr<Entry>& pEntry : entries )
         {
             Entry& entry = *pEntry;
             if ( entry._bWatch )
@@ -395,16 +395,16 @@ namespace sw
                 entry._registration = pCommands->subscribeEntry( &entry._command );
             }
         }
-        _mapModuleEntry[string( moduleName )] = std::move( listEntry );
+        _moduleEntryMap[string( moduleName )] = std::move( entries );
     }
 
     void ReflectedDevEntrySubsystem::removeModule( string_view moduleName )
     {
-        const auto it = ContainerUtil::find( _mapModuleEntry, moduleName );
-        if ( it == _mapModuleEntry.end() )
+        const auto it = ContainerUtil::find( _moduleEntryMap, moduleName );
+        if ( it == _moduleEntryMap.end() )
             return;
         // 줄이 사라지며 제 구독이 등록을 뺀다. 명령 레지스트리가 먼저 내려갔으면 그 목록이 닫혀 뺄 것이 없다.
-        _mapModuleEntry.erase( it );
+        _moduleEntryMap.erase( it );
     }
 
     SW_MODULE_SUBSYSTEM( Process, ReflectedDevEntrySubsystem, ReflectedDevEntrySubsystem );

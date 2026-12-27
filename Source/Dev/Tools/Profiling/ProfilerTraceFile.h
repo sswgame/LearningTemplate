@@ -42,13 +42,13 @@ namespace sw
         int64                       _wallUnixMilliseconds{ 0 }; ///< 저장 시점의 UTC 유닉스 시각 — 아래 단조 시계와 한 쌍입니다
         uint64                      _monotonicNanoseconds{ 0 }; ///< 저장 시점의 단조 시계(`MonotonicClock::now` 의 count)
         bool                        _bTruncated{ false };       ///< 긴 캡처가 예산을 넘어 뒤를 담지 못했다 — 머리말과 전역 표식으로 알린다
-        vector<ProfilerTraceMarker> _listMarker;                ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
+        vector<ProfilerTraceMarker> _markers;                   ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
         /**
          * @brief 네트워크 메시지 흐름(쓰기 전용 — 읽을 때는 비어 있다). "Net messages" 줄에 짧은 구간과 흐름 이벤트(`s` · `f`)로 씁니다.
          * @details 파일로 저장하는 길(`writeTraceFile`)이 저장하는 사건의 시간 구간으로 `NetFlowLog::collect` 를 불러 채운다.
          *          합친 트레이스(`mergeTraceJSON`)에서 보낸 프로세스와 받은 프로세스의 같은 id 가 화살표로 이어진다.
          */
-        vector<NetFlowEvent> _listFlow;
+        vector<NetFlowEvent> _flows;
     };
 
     /** @brief 합칠 트레이스 하나입니다 — 파일 내용과(비면 머리말의 프로세스 이름을 쓰는) 줄 묶음 이름입니다. */
@@ -69,9 +69,9 @@ namespace sw
     struct ProfilerLoadedTrace
     {
         ProfilerTraceMeta              _meta;
-        vector<ProfilerTimelineThread> _listThread;
-        vector<string>                 _listSlotName; ///< 사건의 `_slot` 이 이 표의 번호다(이름마다 하나)
-        vector<uint64>                 _listFrameBegin;
+        vector<ProfilerTimelineThread> _threads;
+        vector<string>                 _slotNames; ///< 사건의 `_slot` 이 이 표의 번호다(이름마다 하나)
+        vector<uint64>                 _frameBegins;
         uint64                         _beginNanos{ 0 }; ///< 가장 이른 사건 시작
         uint64                         _endNanos{ 0 };   ///< 가장 늦은 사건 끝
         string                         _sourcePath;
@@ -95,14 +95,14 @@ namespace sw
 
         /**
          * @brief 모은 스레드 사건을 Trace Event JSON 문자열로 바꿉니다(순수 함수).
-         * @param listThread 스레드마다 사건(`ProfilerTimeline::collectRecentFrames` 결과)
-         * @param listFrameBegin 프레임 시작 시각(나노초) 목록
-         * @param listSlotName 슬롯 번호로 찾는 구간 이름. 범위 밖이거나 빈 이름이면 `slot <번호>` 로 냅니다
+         * @param threads 스레드마다 사건(`ProfilerTimeline::collectRecentFrames` 결과)
+         * @param frameBegins 프레임 시작 시각(나노초) 목록
+         * @param slotNames 슬롯 번호로 찾는 구간 이름. 범위 밖이거나 빈 이름이면 `slot <번호>` 로 냅니다
          * @param meta 프로세스 이름 · 시계 쌍
          * @return JSON 문자열. 시각은 마이크로초(소수 셋째 자리까지)이고 단조 시계 값을 그대로 씁니다.
          */
-        static string makeTraceJSON( const vector<ProfilerTimelineThread>& listThread, const vector<uint64>& listFrameBegin,
-                                     const vector<string>& listSlotName, const ProfilerTraceMeta& meta );
+        static string makeTraceJSON( const vector<ProfilerTimelineThread>& threads, const vector<uint64>& frameBegins,
+                                     const vector<string>& slotNames, const ProfilerTraceMeta& meta );
 
         /** @brief 긴 캡처의 스레드당 사건 수 기본 예산입니다(사건 24 B — 스레드마다 약 24 MB). */
         static constexpr uint32 kDefaultEventBudgetPerThread = 1000000;
@@ -149,9 +149,9 @@ namespace sw
          *          `id` 포함)는 그대로 옮겨, 양쪽에 같은 메시지 id 가 있으면 뷰어가 프로세스 사이 화살표를 그립니다.
          * @return 합친 Trace Event JSON(머리말 `otherData.sources` 에 파일마다 맞춘 방법 · 옮긴 양)과 사건 수. 입력이 둘 미만이거나 읽히지 않거나 사건이 없으면 그 까닭
          */
-        [[nodiscard]] static expected<ProfilerTraceMerged> mergeTraceJSON( const vector<ProfilerTraceMergeInput>& listInput );
+        [[nodiscard]] static expected<ProfilerTraceMerged> mergeTraceJSON( const vector<ProfilerTraceMergeInput>& inputs );
         /** @brief 파일들을 읽어 `mergeTraceJSON` 으로 합치고 @p outputPath 에 씁니다. 이름은 각 파일의 머리말 프로세스 이름입니다. @return 요약 답 글 또는 까닭 */
-        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& inputPaths, const AbsolutePath& outputPath );
         /**
          * @brief Trace Event JSON(이 파일이 낸 것, 또는 완전 이벤트 `X` 와 스레드 이름 메타를 가진 다른 도구의 것)을 읽습니다.
          * @details 시각은 마이크로초 → 나노초. 같은 (pid, tid) 는 한 스레드이고, 스레드 줄 이름은 `thread_name` 메타입니다(없으면 `tid <번호>`).

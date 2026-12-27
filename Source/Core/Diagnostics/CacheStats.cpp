@@ -17,7 +17,7 @@ namespace sw
             {
                 mutex              _mutex{};
                 uint32             _entryCount{ 0 };
-                CacheStatsCounters _arrEntry[CacheStats::kMaxCacheCount]{};
+                CacheStatsCounters _entryArray[CacheStats::kMaxCacheCount]{};
             };
 
             /** @brief 레지스트리입니다. 함수 정적 변수라 첫 사용 때 서고, 소멸자가 하는 일이 없어 정적 소멸 뒤의 기록도 안전하다. */
@@ -32,7 +32,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index < registry._entryCount; ++index )
                 {
-                    if ( registry._arrEntry[index].getName() == name )
+                    if ( registry._entryArray[index].getName() == name )
                         return index;
                 }
                 return nullopt;
@@ -55,7 +55,7 @@ namespace sw
                     outFailure = AddFailure::Full;
                     return nullptr;
                 }
-                CacheStatsCounters& entry = registry._arrEntry[registry._entryCount];
+                CacheStatsCounters& entry = registry._entryArray[registry._entryCount];
                 if ( entry.trySetName( name ) == false )
                 {
                     outFailure = AddFailure::BadName;
@@ -84,7 +84,7 @@ namespace sw
         {
             ScopedLock<mutex>      lock{ registry._mutex };
             const optional<uint32> index = CacheStatsInternal::findIndex( registry, name );
-            handle                       = index.has_value() ? CacheStatsHandle{ &registry._arrEntry[*index] } : CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
+            handle                       = index.has_value() ? CacheStatsHandle{ &registry._entryArray[*index] } : CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
         }
         CacheStatsInternal::reportAddFailure( failure, name );
         return handle;
@@ -96,22 +96,22 @@ namespace sw
         ScopedLock<mutex>             lock{ registry._mutex };
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            CacheStatsCounters& entry = registry._arrEntry[index];
+            CacheStatsCounters& entry = registry._entryArray[index];
             entry._windowHitBase      = entry.getHitCount();
             entry._windowMissBase     = entry.getMissCount();
             entry._windowClearBase    = entry.getClearCount();
         }
     }
 
-    void CacheStats::collect( vector<CacheStatsSnapshot>& outListSnapshot )
+    void CacheStats::collect( vector<CacheStatsSnapshot>& outSnapshots )
     {
-        outListSnapshot.clear();
+        outSnapshots.clear();
         CacheStatsInternal::Registry& registry = CacheStatsInternal::getRegistry();
         ScopedLock<mutex>             lock{ registry._mutex };
-        outListSnapshot.reserve( registry._entryCount );
+        outSnapshots.reserve( registry._entryCount );
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            const CacheStatsCounters& entry = registry._arrEntry[index];
+            const CacheStatsCounters& entry = registry._entryArray[index];
             CacheStatsSnapshot        snapshot{};
             snapshot._name            = string( entry.getName() );
             snapshot._hitCount        = entry.getHitCount() - entry._windowHitBase;
@@ -119,7 +119,7 @@ namespace sw
             snapshot._clearCount      = entry.getClearCount() - entry._windowClearBase;
             snapshot._itemCount       = entry._itemCount.load( std::memory_order_relaxed );
             snapshot._bItemCountKnown = entry._bItemCountReported.load( std::memory_order_relaxed ) == SW_TRUE;
-            outListSnapshot.push_back( std::move( snapshot ) );
+            outSnapshots.push_back( std::move( snapshot ) );
         }
     }
 

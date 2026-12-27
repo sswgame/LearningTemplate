@@ -111,7 +111,7 @@ namespace sw
         string str() const;
 
         /** @brief 키 · 메시지 · 원문인 글 여럿을 @p separator 로 잇는 글입니다(툴팁의 여러 줄). 빈 것은 건너뜁니다. 하나뿐이면 그 글 그대로입니다. */
-        static string join( string_view separator, const vector<string>& listText );
+        static string join( string_view separator, const vector<string>& texts );
         /** @brief 키로 풀지 않는 글입니다(잇는 글 안의 플레이어 글). */
         static string literal( string_view text );
         /** @brief @p text 가 이 클래스가 적은 글이면 true 입니다. */

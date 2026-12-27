@@ -30,7 +30,7 @@ namespace sw::editor
                 pending._path   = absolutePath->str();
                 pending._ticket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
                 if ( pending._ticket != 0 )
-                    getState()._listPending.push_back( std::move( pending ) );
+                    getState()._pendingList.push_back( std::move( pending ) );
             }
 
             /** @brief 끝난 요청 하나를 알립니다. */
@@ -81,7 +81,7 @@ namespace sw::editor
     void EditorScreenshotCommands::update()
     {
         using Internal = EditorScreenshotCommandsInternal;
-        VectorUtil::removeIf( Internal::getState()._listPending, []( const EditorPendingScreenshot& pending )
+        VectorUtil::removeIf( Internal::getState()._pendingList, []( const EditorPendingScreenshot& pending )
         {
             const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( pending._ticket );
             if ( state == ScreenshotTicketState::Pending )

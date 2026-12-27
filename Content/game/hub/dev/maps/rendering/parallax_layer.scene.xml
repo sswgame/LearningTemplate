@@ -6,32 +6,32 @@
 	<gameObjects>
 		<node id="1" name="Cam">
 			<GameObject _schemaVersion="0" _name="Cam" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Ambient">
 			<GameObject _schemaVersion="0" _name="Ambient" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GlobalLight2DComponent _localID="4005188986196261016" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Far">
 			<GameObject _schemaVersion="0" _name="Far" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,2,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _textureName="guid:3ef33cfa2122b8bed4be86682dbed8b2" _materialPath="guid:39c05fe22138bb5dc3f0ba06404fe9e4" _sortingLayer="Default" _orderInLayer="0" />
 					<ParallaxLayerComponent _localID="7137138597366102481" _scrollFactor="0.5,0.5" _repeatSize="0,0" _referencePoint="0,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Loop">
 			<GameObject _schemaVersion="0" _name="Loop" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,-2,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _textureName="guid:3ef33cfa2122b8bed4be86682dbed8b2" _materialPath="guid:39c05fe22138bb5dc3f0ba06404fe9e4" _sortingLayer="Default" _orderInLayer="0" />
 					<ParallaxLayerComponent _localID="7137138597366102481" _scrollFactor="0.5,0.5" _repeatSize="8,0" _referencePoint="0,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

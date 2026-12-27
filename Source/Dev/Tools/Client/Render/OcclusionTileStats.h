@@ -27,7 +27,7 @@ namespace sw
 
         /** @brief @p snapshot 을 요약합니다. 쓸 수 없는 사본(`isValid` 아님)은 0 입니다. */
         static OcclusionTileStats make( const OcclusionTileSnapshot& snapshot );
-        /** @brief 경계 구(@p listSphere — xyz 중심 · w 반지름) 가운데 사본의 깊이 뒤에 가려진 수입니다. */
-        static uint32 countOccludedSpheres( const OcclusionTileSnapshot& snapshot, vector_reference<const float4> listSphere );
+        /** @brief 경계 구(@p spheres — xyz 중심 · w 반지름) 가운데 사본의 깊이 뒤에 가려진 수입니다. */
+        static uint32 countOccludedSpheres( const OcclusionTileSnapshot& snapshot, vector_reference<const float4> spheres );
     };
 } // namespace sw

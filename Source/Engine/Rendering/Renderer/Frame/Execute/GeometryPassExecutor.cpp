@@ -34,15 +34,15 @@ namespace sw
          * @brief 선언한 컬러 출력에서 역할로 고르고, 그 역할을 받은 출력이 없으면 선언 순서(@p orderIndex)로 고릅니다.
          * @param pTaken 이미 다른 역할로 고른 출력(건너뛴다)입니다.
          */
-        static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor, EngineTextureRole role,
+        static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColors, EngineTextureRole role,
                                                      size_t orderIndex, const hashed_string* pTaken )
         {
-            const RenderGraphPassDesc::ResolvedAttachment* pByRole = VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( listDeclaredColor, role );
+            const RenderGraphPassDesc::ResolvedAttachment* pByRole = VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( declaredColors, role );
             if ( pByRole != nullptr )
                 return &pByRole->_attachment;
-            if ( orderIndex >= listDeclaredColor.size() || &listDeclaredColor[orderIndex]._attachment == pTaken )
+            if ( orderIndex >= declaredColors.size() || &declaredColors[orderIndex]._attachment == pTaken )
                 return nullptr;
-            return &listDeclaredColor[orderIndex]._attachment;
+            return &declaredColors[orderIndex]._attachment;
         }
 
         /**
@@ -119,13 +119,13 @@ namespace sw
             // 한 MRT 패스로 여섯 다 쓴다(네 백엔드 모두 MRT 8 장을 보장한다). 컬러 출력 수가 표의 값이 아닌 G버퍼는 검증(3-2)이 거부한다. 장면 색에는 자체 발광을 미리 적는다.
             FramePassContext&    context         = input._context;
             const hashed_string& passDepth       = input._passDepth;
-            const hashed_string* pAlbedoTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferAlbedo, 0, nullptr );
-            const hashed_string* pNormalTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
-            const hashed_string* pMaterialTarget = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
+            const hashed_string* pAlbedoTarget   = pickColorOutput( input._declaredColors, EngineTextureRole::GBufferAlbedo, 0, nullptr );
+            const hashed_string* pNormalTarget   = pickColorOutput( input._declaredColors, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
+            const hashed_string* pMaterialTarget = pickColorOutput( input._declaredColors, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
             // 화면 속도는 명세의 넷째 슬롯이다(GBufferLayout::kVelocitySlot — 셰이더 SV_TARGET3). 사용자 칸 · 장면 색(자체 발광)이 뒤를 잇는다(SV_TARGET4 · 5).
-            const hashed_string*         pVelocityTarget = pickColorOutput( input._listDeclaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
-            const hashed_string*         pCustomTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
-            const hashed_string*         pSceneTarget    = pickColorOutput( input._listDeclaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
+            const hashed_string*         pVelocityTarget = pickColorOutput( input._declaredColors, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
+            const hashed_string*         pCustomTarget   = pickColorOutput( input._declaredColors, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
+            const hashed_string*         pSceneTarget    = pickColorOutput( input._declaredColors, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
             const bool                   bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && recorder.findTransient( *pNormalTarget ) != nullptr &&
                                                            pMaterialTarget != nullptr && recorder.findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && recorder.findTransient( *pVelocityTarget ) != nullptr &&
                                                            pCustomTarget != nullptr && recorder.findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && recorder.findTransient( *pSceneTarget ) != nullptr;
@@ -133,14 +133,14 @@ namespace sw
             if ( bHasTargets == false || psoGBuffer == nullptr )
                 return;
             const hashed_string&      albedoTarget = *pAlbedoTarget;
-            const hashed_string       arrName[]    = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
-            const RHIRenderPassLoadOp arrLoad[]    = { recorder.getColorLoadFor( albedoTarget ), recorder.getColorLoadFor( *pNormalTarget ), recorder.getColorLoadFor( *pMaterialTarget ),
+            const hashed_string       names[]      = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
+            const RHIRenderPassLoadOp loads[]      = { recorder.getColorLoadFor( albedoTarget ), recorder.getColorLoadFor( *pNormalTarget ), recorder.getColorLoadFor( *pMaterialTarget ),
                                                        recorder.getColorLoadFor( *pVelocityTarget ), recorder.getColorLoadFor( *pCustomTarget ), recorder.getColorLoadFor( *pSceneTarget ) };
-            static_assert( sizeof( arrName ) / sizeof( arrName[0] ) == GBufferLayout::kAttachmentCount, "G버퍼 패스의 MRT 는 GBufferLayout 의 첨부 수다" );
+            static_assert( sizeof( names ) / sizeof( names[0] ) == GBufferLayout::kAttachmentCount, "G버퍼 패스의 MRT 는 GBufferLayout 의 첨부 수다" );
             // 선언 입력은 DBuffer 셋뿐이다(계약) — 이 뷰에 데칼이 없으면 출력이 없어 걸지 않고, 셰이더는 "덮지 않음" 을 읽는다.
             // 패스를 열기 전에 건다 — 입력을 셰이더 읽기로 옮기는 전이는 패스 밖의 일이라 열린 패스를 닫는다(데칼이 켜지면 G버퍼 드로우가 모두 빠져 하늘만 남았다).
             recorder.registerDeclaredInputs( context, input._passDesc );
-            if ( recorder.beginColorPassMrt( context, arrName, arrLoad, GBufferLayout::kAttachmentCount, passDepth, recorder.getColorLoadFor( passDepth ) ) == false )
+            if ( recorder.beginColorPassMrt( context, names, loads, GBufferLayout::kAttachmentCount, passDepth, recorder.getColorLoadFor( passDepth ) ) == false )
                 return;
             recorder.drawSceneMeshes( context, psoGBuffer, input._bTransparentBatch );
             context.endRenderPass();
@@ -159,7 +159,7 @@ namespace sw
                 return;
             FramePassContext&            context     = input._context;
             const hashed_string&         passDepth   = input._passDepth;
-            const hashed_string&         colorTarget = input._listDeclaredColor[0]._attachment;
+            const hashed_string&         colorTarget = input._declaredColors[0]._attachment;
             const RHIPipelineStateHandle pso         = recorder._psoManager.getPassPSO( input._passDesc );
             // 렌더 패스의 깊이 붙임은 PSO 의 깊이 형식을 따른다 — 깊이 테스트를 끈 감각 패스의 PSO 는 깊이가 없고, 둘이 다르면 Vulkan 은 그리지 않는다.
             const bool          bUsesDepth = recorder._psoManager.getCache().findDepthStencilFormat( pso ) != RHIFormat::Unknown;

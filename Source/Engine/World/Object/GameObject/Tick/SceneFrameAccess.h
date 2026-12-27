@@ -48,10 +48,10 @@ namespace sw
         {
         }
 
-        constexpr SceneDataKindSet( std::initializer_list<SceneDataKind> listKind )
+        constexpr SceneDataKindSet( std::initializer_list<SceneDataKind> kinds )
             : _bits{ 0 }
         {
-            for ( const SceneDataKind kind : listKind )
+            for ( const SceneDataKind kind : kinds )
             {
                 _bits |= toBit( kind );
             }

@@ -57,26 +57,26 @@ namespace sw
 
     ProcessCommand::ProcessCommand()
         : _executable{}
-        , _listArgument{}
+        , _arguments{}
         , _bSearchPath{ SW_FALSE }
     {
     }
 
-    ProcessCommand ProcessCommand::at( const AbsolutePath& executable, vector<string> listArgument )
+    ProcessCommand ProcessCommand::at( const AbsolutePath& executable, vector<string> arguments )
     {
         ProcessCommand command;
-        command._executable   = executable.str();
-        command._listArgument = std::move( listArgument );
-        command._bSearchPath  = SW_FALSE;
+        command._executable  = executable.str();
+        command._arguments   = std::move( arguments );
+        command._bSearchPath = SW_FALSE;
         return command;
     }
 
-    ProcessCommand ProcessCommand::fromSearchPath( string_view executableName, vector<string> listArgument )
+    ProcessCommand ProcessCommand::fromSearchPath( string_view executableName, vector<string> arguments )
     {
         ProcessCommand command;
-        command._executable   = string{ executableName };
-        command._listArgument = std::move( listArgument );
-        command._bSearchPath  = SW_TRUE;
+        command._executable  = string{ executableName };
+        command._arguments   = std::move( arguments );
+        command._bSearchPath = SW_TRUE;
         return command;
     }
 
@@ -114,7 +114,7 @@ namespace sw
         // 첫 토큰(실행 파일)은 CommandLineToArgvW 가 역슬래시를 풀지 않고 따옴표만 본다 — Windows 경로에는 따옴표가 없으므로 같은 함수로 감싸도 같다.
         string line;
         appendQuotedProcessArgument( _executable, line );
-        for ( const string& argument : _listArgument )
+        for ( const string& argument : _arguments )
         {
             line += ' ';
             appendQuotedProcessArgument( argument, line );
@@ -178,7 +178,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
             return false;
         }
-        for ( const ProcessEnvironmentEntry& entry : params._listEnvironment )
+        for ( const ProcessEnvironmentEntry& entry : params._environments )
         {
             if ( isValidEnvironmentName( entry._name ) == false )
             {
@@ -196,7 +196,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
             return false;
         }
-        if ( params._listEnvironment.empty() == false )
+        if ( params._environments.empty() == false )
         {
             SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
             return false;
@@ -254,13 +254,13 @@ namespace sw
             return false;
         if ( takeBufferedLine( _bufferedOutput, false, outLine ) )
             return true;
-        utf8 arrReadBuffer[constant::buffer::kMax4096];
+        utf8 readBuffers[constant::buffer::kMax4096];
         for ( ;; )
         {
-            const size_t bytesRead = readOutputBytes( arrReadBuffer, sizeof( arrReadBuffer ) );
+            const size_t bytesRead = readOutputBytes( readBuffers, sizeof( readBuffers ) );
             if ( bytesRead == 0 )
                 break;
-            _bufferedOutput.append( arrReadBuffer, bytesRead );
+            _bufferedOutput.append( readBuffers, bytesRead );
             if ( takeBufferedLine( _bufferedOutput, false, outLine ) )
                 return true;
         }
@@ -305,7 +305,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 엔진 자식 명령
     // ------------------------------------------------------------------------------
-    ProcessCommand ProcessCommand::forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument )
+    ProcessCommand ProcessCommand::forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> arguments )
     {
         if ( executablePath.empty() )
             return {};
@@ -313,9 +313,9 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> unattended;
             unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-            VectorUtil::addUnique( listArgument, unattended.toString() );
+            VectorUtil::addUnique( arguments, unattended.toString() );
         }
-        return at( executablePath, std::move( listArgument ) );
+        return at( executablePath, std::move( arguments ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -339,7 +339,7 @@ namespace sw
         /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
         struct ProcessSessionText
         {
-            utf8 _arrText[24]{};
+            utf8 _texts[24]{};
         };
 
         /**
@@ -353,7 +353,7 @@ namespace sw
             const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
 
             ProcessSessionText session{};
-            CharUtil::writeHexDigits( session._arrText, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
+            CharUtil::writeHexDigits( session._texts, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
             return session;
         }
     } // namespace
@@ -361,7 +361,7 @@ namespace sw
     const utf8* Process::getSessionID()
     {
         static const ProcessSessionText s_session = makeProcessSessionText();
-        return s_session._arrText;
+        return s_session._texts;
     }
 
     // ------------------------------------------------------------------------------

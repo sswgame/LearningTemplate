@@ -71,7 +71,7 @@ namespace sw
         static constexpr uint32 kCapacity = 128; ///< `ClientPrediction` 의 기록 수(60 Hz 에서 약 2 초)
 
         NetInputTickLog()
-            : _listEntry{}
+            : _entryList{}
             , _latestSequence{ 0 }
         {
         }
@@ -81,19 +81,19 @@ namespace sw
         void record( uint32 sequence, uint32 tick )
         {
             if ( sequence <= _latestSequence )
-                _listEntry.clear();
+                _entryList.clear();
             _latestSequence = sequence;
-            if ( _listEntry.empty() || _listEntry.back()._tick != tick )
-                _listEntry.push( Entry{ sequence, tick } );
+            if ( _entryList.empty() || _entryList.back()._tick != tick )
+                _entryList.push( Entry{ sequence, tick } );
         }
         /** @brief 차례 @p sequence 를 쓰기 앞의 예측 틱입니다. 보낸 적이 없거나 기록보다 오래됐으면 값이 없습니다. */
         optional<uint32> findTick( uint32 sequence ) const
         {
             if ( sequence > _latestSequence )
                 return nullopt;
-            for ( uint32 index = _listEntry.size(); index > 0; --index )
+            for ( uint32 index = _entryList.size(); index > 0; --index )
             {
-                const Entry& entry = _listEntry[index - 1];
+                const Entry& entry = _entryList[index - 1];
                 if ( entry._firstSequence <= sequence )
                     return optional<uint32>{ entry._tick };
             }
@@ -107,7 +107,7 @@ namespace sw
             uint32 _tick{ 0 };
         };
 
-        RingBuffer<Entry, kCapacity> _listEntry;
+        RingBuffer<Entry, kCapacity> _entryList;
         uint32                       _latestSequence;
     };
 

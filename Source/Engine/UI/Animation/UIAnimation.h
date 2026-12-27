@@ -1,6 +1,6 @@
 /**
  * @file UIAnimation.h
- * @brief UI 애니메이션 에셋입니다. 트랙(위젯 이름, 프로퍼티 경로, 키)과 이벤트(시각, 명령)로 이루어지며 UI 문서의 `<_listAnimation>` 에 적습니다.
+ * @brief UI 애니메이션 에셋입니다. 트랙(위젯 이름, 프로퍼티 경로, 키)과 이벤트(시각, 명령)로 이루어지며 UI 문서의 `<_animations>` 에 적습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -75,9 +75,9 @@ namespace sw
         PROPERTY( DisplayName = "Property", Tooltip = "Reflected property path: _opacity · _renderTransform._translation · _slot._widthOverride" )
         string _property{};
         PROPERTY( DisplayName = "Keys", Tooltip = "Keys in time order" )
-        vector<UIAnimationKey> _listKey{};
+        vector<UIAnimationKey> _keys{};
         PROPERTY( DisplayName = "Curve Events", Tooltip = "Commands sent when this track's value crosses a threshold (float tracks only)" )
-        vector<UIAnimationCurveEvent> _listCurveEvent{};
+        vector<UIAnimationCurveEvent> _curveEvents{};
     };
 
     /** @struct UIAnimationEvent @brief 재생이 그 시각을 지날 때 화면에 보내는 명령입니다(`UIScreen::onCommand`, 버튼 명령과 같은 경로). */
@@ -109,21 +109,21 @@ namespace sw
         PROPERTY( DisplayName = "Name" )
         hashed_string _name{};
         PROPERTY( DisplayName = "Tracks" )
-        vector<UIAnimationTrack> _listTrack{};
+        vector<UIAnimationTrack> _tracks{};
         PROPERTY( DisplayName = "Events" )
-        vector<UIAnimationEvent> _listEvent{};
+        vector<UIAnimationEvent> _events{};
 
         /** @brief 길이(초)입니다. 키와 이벤트의 가장 늦은 시각입니다. */
         Duration computeDuration() const;
     };
 
-    /** @struct UIAnimationList @brief 문서의 `<_listAnimation>` 요소를 읽고 쓰는 컨테이너입니다. */
+    /** @struct UIAnimationList @brief 문서의 `<_animations>` 요소를 읽고 쓰는 컨테이너입니다. */
     REFLECT()
     struct SW_API UIAnimationList
     {
         REFLECT_BODY();
 
         PROPERTY( DisplayName = "Animations" )
-        vector<UIAnimation> _listAnimation{};
+        vector<UIAnimation> _animations{};
     };
 } // namespace sw

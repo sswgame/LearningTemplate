@@ -62,7 +62,7 @@ namespace sw
                 float64 _max{ 0.0 };
             };
 
-            vector<Range> _listRange{};
+            vector<Range> _ranges{};
             float64       _modulus{ 0.0 }; ///< 0 이면 나머지를 내지 않는다
             utf8          _operand{ 'n' }; ///< n · i · v · f · t
             bool          _bNegated{ false };
@@ -74,8 +74,8 @@ namespace sw
         /** @brief 범주 하나의 규칙입니다. `or` 로 이은 조건들이고, 비어 있으면 이 범주는 고르지 않는다. */
         using Rule = vector<AndCondition>;
 
-        Rule                   _arrRule[5]{};   ///< zero · one · two · few · many(`PluralCategory` 순서)
-        vector<PluralOperands> _arrSample[6]{}; ///< 범주마다(other 포함) 규칙 글의 보기 — `verifySamples` 가 대조한다
+        Rule                   _rules[5]{};   ///< zero · one · two · few · many(`PluralCategory` 순서)
+        vector<PluralOperands> _samples[6]{}; ///< 범주마다(other 포함) 규칙 글의 보기 — `verifySamples` 가 대조한다
 
         /**
          * @brief 범주 키워드 @p keyword(`one` … `other`)의 규칙 글을 읽어 넣습니다. `other` 는 조건 없이 보기만 받는다(나머지 범주다).

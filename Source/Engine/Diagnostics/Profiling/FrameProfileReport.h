@@ -62,7 +62,7 @@ namespace sw
         int64 _slopeBlocksPerRound{ 0 }; ///< 회차마다 늘어난 블록 수
     };
 
-    /** @brief 히치 문턱 하나와 그보다 긴 프레임 수입니다. 문턱의 정본은 재는 쪽(`FrameProfileSessionSubsystem::kArrHitchThresholdMicro`)이고 보고는 그 값을 함께 싣는다. */
+    /** @brief 히치 문턱 하나와 그보다 긴 프레임 수입니다. 문턱의 정본은 재는 쪽(`FrameProfileSessionSubsystem::kHitchThresholdMicros`)이고 보고는 그 값을 함께 싣는다. */
     REFLECT()
     struct SW_API FrameProfileHitchCount
     {
@@ -106,9 +106,9 @@ namespace sw
         PROPERTY()
         int64 _microPerFrame{ 0 };
         PROPERTY()
-        vector<int64> _listWorstFrameMicro; ///< 가장 긴 프레임 간격(큰 순)
+        vector<int64> _worstFrameMicroList; ///< 가장 긴 프레임 간격(큰 순)
         PROPERTY()
-        vector<FrameProfileHitchCount> _listHitchCount; ///< 히치 문턱마다(작은 문턱부터)
+        vector<FrameProfileHitchCount> _hitchCountList; ///< 히치 문턱마다(작은 문턱부터)
         PROPERTY()
         int64 _pacingMedianMicro{ 0 };
         PROPERTY()
@@ -128,9 +128,9 @@ namespace sw
         PROPERTY()
         bool _bMemoryBaseline{ false }; ///< 할당 추적이 창보다 먼저(`-memory-tracking`) 켜져 있었다. false 면 태그 값은 창 안에서 잡은 몫뿐이라 예산과 견줄 수 없다
         PROPERTY()
-        vector<FrameProfileMemoryTag> _listMemoryTag; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
+        vector<FrameProfileMemoryTag> _memoryTags; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
         PROPERTY()
-        vector<FrameProfileScopeSummary> _listScope;
+        vector<FrameProfileScopeSummary> _scopes;
 
         /** @brief JSON 으로 씁니다(부모 폴더를 만든다). 쓰지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

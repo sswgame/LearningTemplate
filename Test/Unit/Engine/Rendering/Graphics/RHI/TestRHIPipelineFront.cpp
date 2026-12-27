@@ -113,16 +113,16 @@ SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
     desc._geometryEntryPoint = "GSMain";
     desc._hullEntryPoint     = "HSMain";
     desc._domainEntryPoint   = "DSMain";
-    desc._listShaderDefine   = { "SW_FORWARD" };
-    vector<ShaderCompileDesc> listShader;
-    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, RHICapabilities{}, desc, listShader );
-    SW_REQUIRE_EQUAL( size_t( 5 ), listShader.size() );
-    const ShaderStage arrStage[] = { ShaderStage::Vertex, ShaderStage::Pixel, ShaderStage::Geometry, ShaderStage::Hull, ShaderStage::Domain };
-    for ( size_t index = 0; index < listShader.size(); ++index )
+    desc._shaderDefines   = { "SW_FORWARD" };
+    vector<ShaderCompileDesc> shaderList;
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, RHICapabilities{}, desc, shaderList );
+    SW_REQUIRE_EQUAL( size_t( 5 ), shaderList.size() );
+    const ShaderStage stageArray[] = { ShaderStage::Vertex, ShaderStage::Pixel, ShaderStage::Geometry, ShaderStage::Hull, ShaderStage::Domain };
+    for ( size_t index = 0; index < shaderList.size(); ++index )
     {
-        SW_EXPECT_TRUE( listShader[index]._stage == arrStage[index] );
-        SW_REQUIRE_EQUAL( size_t( 1 ), listShader[index]._listDefine.size() );
-        SW_EXPECT_EQUAL( string( "SW_FORWARD" ), listShader[index]._listDefine[0]._name );
+        SW_EXPECT_TRUE( shaderList[index]._stage == stageArray[index] );
+        SW_REQUIRE_EQUAL( size_t( 1 ), shaderList[index]._defines.size() );
+        SW_EXPECT_EQUAL( string( "SW_FORWARD" ), shaderList[index]._defines[0]._name );
     }
 }
 
@@ -140,20 +140,20 @@ SW_TEST_CASE( RHIPipelineFrontTest, MessageDefineStaysOnlyWhereTheDeviceCanWrite
     desc._geometryEntryPoint = "GSMain";
     desc._hullEntryPoint     = "HSMain";
     desc._domainEntryPoint   = "DSMain";
-    desc._listShaderDefine   = { kGPUMessagesDefine, "SW_FORWARD" };
-    vector<ShaderCompileDesc> listShader;
-    RHIShaderRequest::appendGraphicsStages( RHIBackend::WebGPU, webGPU, desc, listShader );
-    const size_t webGPUCount = listShader.size();
-    RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX12, RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 ), desc, listShader );
+    desc._shaderDefines   = { kGPUMessagesDefine, "SW_FORWARD" };
+    vector<ShaderCompileDesc> shaderList;
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::WebGPU, webGPU, desc, shaderList );
+    const size_t webGPUCount = shaderList.size();
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX12, RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 ), desc, shaderList );
     SW_REQUIRE_EQUAL( size_t( 5 ), webGPUCount );
-    SW_REQUIRE_EQUAL( size_t( 10 ), listShader.size() );
-    for ( size_t index = 0; index < listShader.size(); ++index )
+    SW_REQUIRE_EQUAL( size_t( 10 ), shaderList.size() );
+    for ( size_t index = 0; index < shaderList.size(); ++index )
     {
-        const ShaderCompileDesc& shader    = listShader[index];
+        const ShaderCompileDesc& shader    = shaderList[index];
         const bool               bExpected = index >= webGPUCount || shader._stage == ShaderStage::Pixel;
-        SW_EXPECT_EQUAL( bExpected, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr );
-        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( "SW_FORWARD" ) ) != nullptr );
-        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) == nullptr );
+        SW_EXPECT_EQUAL( bExpected, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._defines, string_view( kGPUMessagesDefine ) ) != nullptr );
+        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._defines, string_view( "SW_FORWARD" ) ) != nullptr );
+        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._defines, string_view( kGPUMessagesBehindTargetsDefine ) ) == nullptr );
     }
 }
 
@@ -169,7 +169,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, D3D11MessageRingMovesBehindRenderTargets )
         const utf8* _pDefine;
         bool        _bMoved;
     };
-    const Row arrRow[] = {
+    const Row rows[] = {
         { SW_TRUE, kGPUMessagesDefine,  true},
         {SW_FALSE, kGPUMessagesDefine, false},
         { SW_TRUE,       "SW_FORWARD", false},
@@ -178,17 +178,17 @@ SW_TEST_CASE( RHIPipelineFrontTest, D3D11MessageRingMovesBehindRenderTargets )
     desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
     desc._pixelShaderPath    = "engine/shaders/surface/forward_lit.hlsl";
     desc._geometryEntryPoint = "GSMain";
-    for ( const Row& row : arrRow )
+    for ( const Row& row : rows )
     {
         RHICapabilities capabilities              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
         capabilities._bVertexPipelineShaderWrites = row._bFeatureLevel11_1;
-        desc._listShaderDefine                    = { row._pDefine };
-        vector<ShaderCompileDesc> listShader;
-        RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX11, capabilities, desc, listShader );
-        SW_REQUIRE_EQUAL( size_t( 3 ), listShader.size() );
-        for ( const ShaderCompileDesc& shader : listShader )
+        desc._shaderDefines                    = { row._pDefine };
+        vector<ShaderCompileDesc> shaderList;
+        RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX11, capabilities, desc, shaderList );
+        SW_REQUIRE_EQUAL( size_t( 3 ), shaderList.size() );
+        for ( const ShaderCompileDesc& shader : shaderList )
         {
-            SW_EXPECT_EQUAL( row._bMoved, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) != nullptr );
+            SW_EXPECT_EQUAL( row._bMoved, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._defines, string_view( kGPUMessagesBehindTargetsDefine ) ) != nullptr );
         }
     }
 }
@@ -207,7 +207,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
     {
         ShaderVertexInputInfo input{};
         input._semantic = pSemantic;
-        reflection._listVertexInput.push_back( input );
+        reflection._vertexInputs.push_back( input );
     };
     addInput( "POSITION" );
     SW_EXPECT_EQUAL( 1u, RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) );
@@ -243,16 +243,16 @@ SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream
     struct Variant
     {
         const utf8*         _pShader;
-        vector<const utf8*> _listDefine;
+        vector<const utf8*> _defines;
         bool                _bReadsAttributes;
     };
-    const Variant arrVariant[] = {
+    const Variant variants[] = {
         { "engine/shaders/lighting/shadow_depth.hlsl", { "SW_PASS_SHADOW" }, false },
         { "engine/shaders/lighting/shadow_depth.hlsl", { "SW_PASS_DEPTH_PREPASS" }, false },
         { "engine/shaders/surface/foliage.hlsl", { "SW_PASS_SHADOW", "MATERIAL_VERTEX_DEFORM", "MATERIAL_ALPHA_CUTOFF" }, true }, // foliage.material — 흔들림 훅과 컷오프가 색 · UV 를 읽는다
     };
     const uint32 positionOnlySlots = ( 1u << constant::render::kMeshPositionSlot ) | ( 1u << constant::render::kInstanceSlotStreamSlot );
-    for ( const Variant& variant : arrVariant )
+    for ( const Variant& variant : variants )
     {
         ShaderCompileDesc desc{};
         desc._source       = ShaderSourceID{ variant._pShader };
@@ -260,9 +260,9 @@ SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream
         desc._stage        = ShaderStage::Vertex;
         desc._targetFormat = RHIBackend::DirectX12;
         desc._enginePolicy = ShaderEnginePolicy::capture();
-        for ( const utf8* pDefine : variant._listDefine )
+        for ( const utf8* pDefine : variant._defines )
         {
-            desc._listDefine.push_back( ShaderMacroDefine::parse( pDefine ) );
+            desc._defines.push_back( ShaderMacroDefine::parse( pDefine ) );
         }
         const ShaderCompileResult result = ShaderCompiler::compileHLSL( DepthShaderTestKey::makeKey(), desc );
         SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );

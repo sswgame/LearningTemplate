@@ -60,7 +60,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _listName{};
+        vector<hashed_string> _nameList{};
     };
 
     /**
@@ -119,12 +119,12 @@ namespace sw
         Divide,
     };
 
-    /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */
+    /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_argsList[_callIndex]` 가 쥔다. */
     struct ConditionInstruction
     {
         float64           _number{ 0.0 };
         ConditionFunction _function{ nullptr };
-        uint32            _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터)이자 `_listArgs` 색인. 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
+        uint32            _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터)이자 `_argsList` 색인. 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
         ConditionOpCode   _opCode{ ConditionOpCode::PushNumber };
         CompareOp         _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
     };
@@ -162,9 +162,9 @@ namespace sw
          * @details 인자는 칸마다 토큰 하나로 읽고 식 글로 잇지 않는다. 글로 이어 다시 컴파일하면 버퍼에서 잘리고 인자에 든 `)` · `&&` 가 식을 바꾼다.
          * @return 모르는 이름이거나 인자를 칸에 읽지 못하면(수가 틀림 · 모르는 칸 · 읽지 못한 값) 그 까닭이고 식은 그대로입니다.
          */
-        [[nodiscard]] expected<void> appendCall( string_view name, const vector<string_view>& listArgument, bool bNegate = false );
+        [[nodiscard]] expected<void> appendCall( string_view name, const vector<string_view>& arguments, bool bNegate = false );
 
-        bool          isEmpty() const { return _listInstruction.empty(); }
+        bool          isEmpty() const { return _instructions.empty(); }
         const string& getText() const { return _text; }
 
         /**
@@ -175,10 +175,10 @@ namespace sw
         template <typename TVisit>
         void forEachCall( TVisit&& visit ) const
         {
-            for ( const ConditionInstruction& instruction : _listInstruction )
+            for ( const ConditionInstruction& instruction : _instructions )
             {
                 if ( instruction._opCode == ConditionOpCode::Call )
-                    visit( instruction._function, _listArgs[instruction._callIndex].get() );
+                    visit( instruction._function, _argsList[instruction._callIndex].get() );
             }
         }
 
@@ -187,8 +187,8 @@ namespace sw
         bool isEveryCallRegistered() const;
 
     private:
-        vector<ConditionInstruction>     _listInstruction;
-        vector<RegisteredParams>         _listArgs;           ///< 호출 명령의 인자를 쥔다 — 줄이 빠졌으면 놓을 때 해제 코드를 부르지 않는다(감사 S-14)
+        vector<ConditionInstruction>     _instructions;
+        vector<RegisteredParams>         _argsList;           ///< 호출 명령의 인자를 쥔다 — 줄이 빠졌으면 놓을 때 해제 코드를 부르지 않는다(감사 S-14)
         string                           _text;               ///< 읽은 글(오류 문장 · 추적 · 같은 질문 비교)
         mutable reflected_atomic<uint32> _registryGeneration; ///< 호출 줄이 모두 있음을 마지막으로 확인한 `ConditionRegistry::getRemovalGeneration`(평가는 여러 스레드)
     };

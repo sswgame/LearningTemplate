@@ -61,12 +61,12 @@ namespace sw::editor
         if ( EditorFontSetupInternal::readTypography( themeName, fontSize, iconScale ) == false )
             return false;
         // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
-        const string_view arrIconName[] = { EditorPaths::kIconFontFileName };
-        const DiskPath    basePath      = findFontFile( fonts, SystemFontCandidates::kBase );
-        const DiskPath    monoPath      = findFontFile( fonts, SystemFontCandidates::kMono );
-        const string      koreanPath    = findFontFile( fonts, SystemFontCandidates::kKorean ).str();
-        const string      kanaPath      = findFontFile( fonts, SystemFontCandidates::kJapanese ).str();
-        const string      iconPath      = findFontFile( fonts, arrIconName ).str();
+        const string_view iconNames[] = { EditorPaths::kIconFontFileName };
+        const DiskPath    basePath    = findFontFile( fonts, SystemFontCandidates::kBase );
+        const DiskPath    monoPath    = findFontFile( fonts, SystemFontCandidates::kMono );
+        const string      koreanPath  = findFontFile( fonts, SystemFontCandidates::kKorean ).str();
+        const string      kanaPath    = findFontFile( fonts, SystemFontCandidates::kJapanese ).str();
+        const string      iconPath    = findFontFile( fonts, iconNames ).str();
         if ( basePath.empty() )
             SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontCandidates::kBase 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( monoPath.empty() )
@@ -176,11 +176,11 @@ namespace sw::editor
         return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[_monoFontIndex], ImGui::GetStyle().FontSizeBase / _baseEmRatio * _monoEmRatio };
     }
 
-    DiskPath EditorFontSetup::findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName )
+    DiskPath EditorFontSetup::findFontFile( FontSubsystem& fonts, vector_reference<const string_view> fileNames )
     {
         // 에디터 팩의 글꼴 폴더가 먼저다(예전에는 같은 폴더를 두 길 - 도메인 폴더 · 콘텐츠 루트 + 도메인 - 로 두 번 봤다).
         const DiskPath fontsFolder = EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kEditorPack, EditorPaths::kFontsFolderName ) );
-        for ( const string_view name : listFileName )
+        for ( const string_view name : fileNames )
         {
             if ( name.empty() )
                 continue;

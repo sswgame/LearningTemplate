@@ -83,16 +83,16 @@ namespace sw::editor
          */
         static float32 computeFalloffWeight( float32 distance, const TerrainBrushParams& params );
 
-        /** @brief 중심 (x, z) 의 브러시가 닿는 샘플을 @p outListSample 에 채웁니다(지우고 채운다). 격자 밖은 잘라 냅니다. */
+        /** @brief 중심 (x, z) 의 브러시가 닿는 샘플을 @p outSamples 에 채웁니다(지우고 채운다). 격자 밖은 잘라 냅니다. */
         static void collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
-                                    vector<TerrainBrushSample>& outListSample );
+                                    vector<TerrainBrushSample>& outSamples );
 
         /**
          * @brief 높이 배열에 한 프레임을 적용합니다. 평탄화는 @p flattenHeight 로 당깁니다(한 프레임에 목표를 넘지 않습니다).
          * @details 스무드는 프레임 시작의 높이로 샘플마다 이웃 3 × 3 평균(격자 밖 이웃은 뺀다)을 먼저 모두 구한 뒤 당긴다 — 샘플 순서가 결과를 바꾸지 않는다.
          * @return 바뀐 샘플이 있으면 true 입니다.
          */
-        [[nodiscard]] static bool applyHeight( vector<float32>& inoutListHeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
+        [[nodiscard]] static bool applyHeight( vector<float32>& inoutHeights, uint32 resolution, const vector<TerrainBrushSample>& samples,
                                                const TerrainBrushParams& params, float32 flattenHeight, float32 deltaTime );
 
         /**
@@ -100,7 +100,7 @@ namespace sw::editor
          * @details 지울 때 그 레이어가 전부였던 샘플은 덮을 레이어가 없으므로 바탕(레이어 0)이 받는다. 바탕 자신이 전부면 지우지 않는다.
          * @return 바뀐 샘플이 있으면 true 입니다.
          */
-        [[nodiscard]] static bool applyLayerWeight( vector<SurfaceLayerWeights>& inoutListWeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
+        [[nodiscard]] static bool applyLayerWeight( vector<SurfaceLayerWeights>& inoutWeights, uint32 resolution, const vector<TerrainBrushSample>& samples,
                                                     const TerrainBrushParams& params, float32 deltaTime );
 
         /**
@@ -108,7 +108,7 @@ namespace sw::editor
          * @details 구멍은 켜고 끄는 값이라 세기 · 경과 시간을 보지 않는다. 감쇠 가중치가 반 이상인 셀만 바꾼다 — 감쇠가 칠하는 가장자리를 정한다.
          * @return 바뀐 셀이 있으면 true 입니다.
          */
-        [[nodiscard]] static bool applyHole( vector<uint8>& inoutListHole, uint32 cellResolution, const vector<TerrainBrushSample>& listSample,
+        [[nodiscard]] static bool applyHole( vector<uint8>& inoutHoles, uint32 cellResolution, const vector<TerrainBrushSample>& samples,
                                              const TerrainBrushParams& params );
 
         /** @brief 샘플 격자 @p sampleGrid 의 셀 중심 격자입니다(원점이 반 셀 옮겨지고 해상도가 하나 적다). 구멍 브러시가 셀을 고를 때 씁니다. */

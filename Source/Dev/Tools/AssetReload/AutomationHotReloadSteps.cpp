@@ -89,7 +89,7 @@ namespace sw
             context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under Intermediate/Generated/ (%#)", _baseline._header );
             return;
         }
-        for ( const auto& [name, variant] : _mapVariant )
+        for ( const auto& [name, variant] : _variantMap )
         {
             if ( variant._text.empty() )
             {
@@ -107,8 +107,8 @@ namespace sw
 
     expected<ModuleRebuildVariant> ModuleRebuildVariantTable::find( string_view variantName ) const
     {
-        const auto variantIt = _mapVariant.find( variantName );
-        if ( variantIt == _mapVariant.end() )
+        const auto variantIt = _variantMap.find( variantName );
+        if ( variantIt == _variantMap.end() )
             return unexpected( Error{ ErrorKind::NotFound, "the module rebuild variant table has no such variant", variantName } );
         return variantIt->second;
     }

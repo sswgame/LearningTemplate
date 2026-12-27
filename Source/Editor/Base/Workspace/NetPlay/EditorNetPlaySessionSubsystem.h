@@ -66,9 +66,9 @@ namespace sw::editor
         uint32                  _emulationReportCount{ 0 };  ///< 받은 보고 수 — 새 보고가 왔는지 이 값으로 본다
         NetStatsReport          _statsReport{};              ///< 마지막으로 받은 `net.stats` 의 답(Profiler 탭)
         uint32                  _statsReportCount{ 0 };      ///< 받은 `net.stats` 보고 수
-        vector<StateHashSample> _listStateHash{};            ///< 마지막으로 받은 `state.hashline` 의 답(Sync 탭의 클라이언트 원천)
+        vector<StateHashSample> _stateHashes{};              ///< 마지막으로 받은 `state.hashline` 의 답(Sync 탭의 클라이언트 원천)
         uint32                  _stateHashReportCount{ 0 };  ///< 받은 이력 답 수 — 새 답이 왔는지 이 값으로 본다
-        vector<GameObjectHash>  _listObjectHash{};           ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
+        vector<GameObjectHash>  _objectHashes{};             ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
         uint64                  _objectHashTick{ 0 };        ///< 그 답이 단 틱
         uint32                  _objectHashReportCount{ 0 }; ///< 받은 오브젝트 해시 답 수 — 새 답이 왔는지 이 값으로 본다
         int32                   _processID{ 0 };
@@ -196,7 +196,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool requestObjectHashes( int32 processIndex, uint64 minTick );
 
-        bool isRunning() const { return _listProcess.empty() == false; }
+        bool isRunning() const { return _processList.empty() == false; }
         /** @brief `requestStop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직 끝나지 않았으면 true 입니다. 이 동안 `isRunning` 은 거짓이고 `start` 는 거절한다. */
         bool isStopping() const { return _stopPhase != StopPhase::Idle; }
         /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`NetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
@@ -208,7 +208,7 @@ namespace sw::editor
         uint16 getDebugChannelPort() const { return _debugChannelPort; }
         /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. 보기는 세션이 쥔 값을 가리킨다(사본을 만들지 않는다). */
         string_view getDebugChannelToken() const { return _debugChannelToken.reveal(); }
-        int32       getProcessCount() const { return static_cast<int32>( _listProcess.size() ); }
+        int32       getProcessCount() const { return static_cast<int32>( _processList.size() ); }
         /** @brief 세션을 시작할 때마다 오르는 번호입니다. 세션별 기록(Profiler 탭의 시계열)이 세션이 바뀌었는지 본다 — 포트는 프리셋이 고정하면 세션마다 같다. */
         uint32 getSessionSerial() const { return _sessionSerial; }
         /** @brief 프로세스 @p processIndex 의 상태를 빌려줍니다(사본 없음 — 다음 `update` 까지 유효하다). 없는 번호면 빈 상태입니다. */
@@ -216,7 +216,7 @@ namespace sw::editor
         /** @brief 동기화 탭의 모델이 받는 창구(`IEditorNetPlayProcesses`)입니다. 세션이 그 인터페이스를 함께 상속하지 않는다(다중 상속 금지 — 린트 `cpp-style`). */
         IEditorNetPlayProcesses& getNetPlayProcesses() { return _processes; }
         /** @brief 패널 필터용 최근 줄입니다. `update` 가 채웁니다. */
-        const vector<EditorNetPlayLogLine>& getLogLines() const { return _listLogLine; }
+        const vector<EditorNetPlayLogLine>& getLogLines() const { return _logLines; }
         /** @brief `getLogLines` 가 바뀔 때마다(줄을 더하거나 새 세션이 비울 때) 오르는 번호입니다. 같으면 패널이 줄을 다시 모으지 않는다. */
         uint64 getLogSerial() const { return _logSerial; }
         /** @brief 지난 `stop` 이 합친 트레이스 경로입니다. 없으면 빈 문자열입니다. */
@@ -286,8 +286,8 @@ namespace sw::editor
         void stopAndWait();
         /** @brief 거둔 프로세스의 남은 줄 · 종료 코드를 로그로 남기고 합친 경로를 받아 멈춤을 끝냅니다. */
         void finishStop( const AbsolutePath& mergedTracePath );
-        /** @brief 프로세스 하나를 인자 목록 @p listArgument 로 띄우고 읽기 스레드를 붙입니다(셸을 거치지 않는다 — `ProcessCommand`). */
-        [[nodiscard]] bool launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath );
+        /** @brief 프로세스 하나를 인자 목록 @p arguments 로 띄우고 읽기 스레드를 붙입니다(셸을 거치지 않는다 — `ProcessCommand`). */
+        [[nodiscard]] bool launchChild( const string& label, const AbsolutePath& executablePath, vector<string> arguments, const AbsolutePath& tracePath );
         /** @brief 트레이스 폴더 안의 `<이름>.trace.json` 경로를 만듭니다. 트레이스가 꺼져 있으면 빈 문자열입니다. */
         AbsolutePath makeTracePath( const string& fileStem ) const;
 
@@ -313,14 +313,14 @@ namespace sw::editor
     private:
         EventCount                                                                       _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
         Processes                                                                        _processes;
-        vector<unique_ptr<ChildProcess>>                                                 _listProcess;
-        vector<unique_ptr<ChildProcess>>                                                 _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
-        unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
+        vector<unique_ptr<ChildProcess>>                                                 _processList;
+        vector<unique_ptr<ChildProcess>>                                                 _stoppingProcesses; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
+        unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;          ///< 읽기 스레드 합류 · 트레이스 합치기 잡
         unique_ptr<EditorRemoteInspector>                                                _pRemoteInspector;
         unique_ptr<EditorNetProfilerHistory>                                             _pProfilerHistory;
         unique_ptr<EditorStateHashComparer>                                              _pStateHashCompare;
-        vector<EditorNetPlayLogLine>                                                     _listLogLine;
-        uint64                                                                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
+        vector<EditorNetPlayLogLine>                                                     _logLines;
+        uint64                                                                           _logSerial; ///< `_logLines` 이 바뀐 수(`getLogSerial`)
         AbsolutePath                                                                     _traceFolder;
         AbsolutePath                                                                     _mergedTracePath;
         SecretText                                                                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다

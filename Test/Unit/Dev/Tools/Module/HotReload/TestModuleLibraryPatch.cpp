@@ -60,19 +60,19 @@ namespace
         static constexpr int64  kTagStringTable    = 5;  ///< DT_STRTAB
         static constexpr int64  kTagStringSize     = 10; ///< DT_STRSZ
 
-        /** @brief @p soname(비면 DT_SONAME 을 두지 않는다)과 DT_NEEDED 이름들 @p listNeeded 를 가진 라이브러리 바이트입니다. */
-        static vector<uint8> make( string_view soname, const vector<string_view>& listNeeded )
+        /** @brief @p soname(비면 DT_SONAME 을 두지 않는다)과 DT_NEEDED 이름들 @p neededList 를 가진 라이브러리 바이트입니다. */
+        static vector<uint8> make( string_view soname, const vector<string_view>& neededList )
         {
             vector<uint8> strings;
             strings.push_back( 0 ); // 인덱스 0 은 빈 글
             const size_t   sonameIndex = soname.empty() ? 0 : appendCString( strings, soname );
-            vector<size_t> listNeededIndex;
-            for ( const string_view needed : listNeeded )
+            vector<size_t> neededIndices;
+            for ( const string_view needed : neededList )
             {
-                listNeededIndex.push_back( appendCString( strings, needed ) );
+                neededIndices.push_back( appendCString( strings, needed ) );
             }
 
-            const size_t  entryCount   = 2 + ( soname.empty() ? 0 : 1 ) + listNeeded.size() + 1; // STRTAB · STRSZ · SONAME · NEEDED… · NULL
+            const size_t  entryCount   = 2 + ( soname.empty() ? 0 : 1 ) + neededList.size() + 1; // STRTAB · STRSZ · SONAME · NEEDED… · NULL
             const size_t  dynamicSize  = entryCount * kDynamicEntrySize;
             const size_t  stringOffset = kDynamicOffset + dynamicSize;
             vector<uint8> bytes( stringOffset, uint8( 0 ) );
@@ -101,7 +101,7 @@ namespace
             writeEntry( bytes, entry, kTagStringSize, strings.size() );
             if ( soname.empty() == false )
                 writeEntry( bytes, entry, ModuleLibraryPatch::kTagSoname, sonameIndex );
-            for ( const size_t neededIndex : listNeededIndex )
+            for ( const size_t neededIndex : neededIndices )
             {
                 writeEntry( bytes, entry, ModuleLibraryPatch::kTagNeeded, neededIndex );
             }
@@ -139,25 +139,25 @@ namespace
         static constexpr uint32 kDelayTableIndex    = 13;     ///< IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT
         static constexpr uint32 kFirstThunkRva      = 0x2000; ///< 0 이 아니기만 하면 된다(읽지 않는다)
 
-        /** @brief 일반 import 이름 @p listLoadName 과 지연 import 이름 @p listDelayName 을 가진 라이브러리 바이트입니다. 빈 목록의 표는 두지 않는다(디렉터리 RVA 0). */
-        static vector<uint8> make( const vector<string_view>& listLoadName, const vector<string_view>& listDelayName )
+        /** @brief 일반 import 이름 @p loadNames 과 지연 import 이름 @p delayNames 을 가진 라이브러리 바이트입니다. 빈 목록의 표는 두지 않는다(디렉터리 RVA 0). */
+        static vector<uint8> make( const vector<string_view>& loadNames, const vector<string_view>& delayNames )
         {
-            const uint32 loadTableSize  = listLoadName.empty() ? 0 : static_cast<uint32>( listLoadName.size() + 1 ) * kImportDescriptor; // 끝은 0 으로 찬 서술자
-            const uint32 delayTableSize = listDelayName.empty() ? 0 : static_cast<uint32>( listDelayName.size() + 1 ) * kDelayDescriptor;
+            const uint32 loadTableSize  = loadNames.empty() ? 0 : static_cast<uint32>( loadNames.size() + 1 ) * kImportDescriptor; // 끝은 0 으로 찬 서술자
+            const uint32 delayTableSize = delayNames.empty() ? 0 : static_cast<uint32>( delayNames.size() + 1 ) * kDelayDescriptor;
             const uint32 stringBegin    = loadTableSize + delayTableSize; // 섹션 안 위치
 
             vector<uint8> bytes( kRawOffset + stringBegin, uint8( 0 ) );
-            for ( size_t index = 0; index < listLoadName.size(); ++index )
+            for ( size_t index = 0; index < loadNames.size(); ++index )
             {
                 const uint32 descriptor = kRawOffset + static_cast<uint32>( index ) * kImportDescriptor;
-                const uint32 nameRva    = kSectionRva + static_cast<uint32>( appendCString( bytes, listLoadName[index] ) - kRawOffset );
+                const uint32 nameRva    = kSectionRva + static_cast<uint32>( appendCString( bytes, loadNames[index] ) - kRawOffset );
                 writeAt( bytes, descriptor + 12, nameRva );        // Name
                 writeAt( bytes, descriptor + 16, kFirstThunkRva ); // FirstThunk
             }
-            for ( size_t index = 0; index < listDelayName.size(); ++index )
+            for ( size_t index = 0; index < delayNames.size(); ++index )
             {
                 const uint32 descriptor = kRawOffset + loadTableSize + static_cast<uint32>( index ) * kDelayDescriptor;
-                const uint32 nameRva    = kSectionRva + static_cast<uint32>( appendCString( bytes, listDelayName[index] ) - kRawOffset );
+                const uint32 nameRva    = kSectionRva + static_cast<uint32>( appendCString( bytes, delayNames[index] ) - kRawOffset );
                 writeAt( bytes, descriptor + 4, nameRva ); // DllNameRVA
             }
             const uint32 rawSize = static_cast<uint32>( bytes.size() ) - kRawOffset;
@@ -170,9 +170,9 @@ namespace
             writeAt( bytes, kPeOffset + 20, kOptionalHeaderSize );              // SizeOfOptionalHeader
             writeAt( bytes, kOptionalHeader, static_cast<uint16>( 0x20B ) );    // PE32+
             writeAt( bytes, kOptionalHeader + 108, static_cast<uint32>( 16 ) ); // NumberOfRvaAndSizes
-            if ( listLoadName.empty() == false )
+            if ( loadNames.empty() == false )
                 writeAt( bytes, kDataTableBegin + kImportTableIndex * 8, kSectionRva );
-            if ( listDelayName.empty() == false )
+            if ( delayNames.empty() == false )
                 writeAt( bytes, kDataTableBegin + kDelayTableIndex * 8, kSectionRva + loadTableSize );
             writeAt( bytes, kSectionTable + 8, rawSize );      // VirtualSize
             writeAt( bytes, kSectionTable + 12, kSectionRva ); // VirtualAddress
@@ -266,14 +266,14 @@ SW_TEST_CASE( ModuleLibraryPatchTest, GenerationNameKeepsLengthAndPrefix )
 SW_TEST_CASE( ModuleLibraryPatchTest, PeImportNames )
 {
     vector<uint8>  bytes = PeImage::make( { "Engine.dll", "GameFramework.dll" }, { "GameFramework.dll", "Delayed.dll" } );
-    vector<string> listName;
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Load, listName ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
-    SW_EXPECT_EQUAL( string( "Engine.dll" ), listName[0] );
-    SW_EXPECT_EQUAL( string( "GameFramework.dll" ), listName[1] );
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, listName ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
-    SW_EXPECT_EQUAL( string( "Delayed.dll" ), listName[1] );
+    vector<string> names;
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Load, names ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
+    SW_EXPECT_EQUAL( string( "Engine.dll" ), names[0] );
+    SW_EXPECT_EQUAL( string( "GameFramework.dll" ), names[1] );
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, names ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
+    SW_EXPECT_EQUAL( string( "Delayed.dll" ), names[1] );
     SW_EXPECT_TRUE( ModuleLibraryPatch::hasImportFolder( bytes, ModuleLibraryPatch::ImportTable::Load ) );
     SW_EXPECT_TRUE( ModuleLibraryPatch::hasImportFolder( bytes, ModuleLibraryPatch::ImportTable::Delay ) );
 
@@ -283,47 +283,47 @@ SW_TEST_CASE( ModuleLibraryPatchTest, PeImportNames )
     SW_EXPECT_TRUE( bytes == original );
 
     SW_EXPECT_EQUAL( uint32( 1 ), ModuleLibraryPatch::replaceImportDLLName( bytes, "GAMEFRAMEWORK.DLL", "GameFrame0003.dll" ) );
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Load, listName ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
-    SW_EXPECT_EQUAL( string( "GameFrame0003.dll" ), listName[1] );
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, listName ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
-    SW_EXPECT_EQUAL( string( "GameFramework.dll" ), listName[0] ); // 지연 표의 같은 이름은 그대로다
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Load, names ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
+    SW_EXPECT_EQUAL( string( "GameFrame0003.dll" ), names[1] );
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, names ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
+    SW_EXPECT_EQUAL( string( "GameFramework.dll" ), names[0] ); // 지연 표의 같은 이름은 그대로다
 }
 
 /** @brief [ModuleLibraryPatchTest] import 표가 없는 PE32+ 는 빈 목록으로 읽히고, PE32+ 가 아니면 읽지 않는다 */
 SW_TEST_CASE( ModuleLibraryPatchTest, PeWithoutImportsAndOtherShapes )
 {
-    vector<string>      listName{ "stale" };
+    vector<string>      names{ "stale" };
     const vector<uint8> withoutImports = PeImage::make( {}, {} );
-    SW_EXPECT_TRUE( ModuleLibraryPatch::readImportDLLNames( withoutImports, ModuleLibraryPatch::ImportTable::Load, listName ) );
-    SW_EXPECT_TRUE( listName.empty() );
+    SW_EXPECT_TRUE( ModuleLibraryPatch::readImportDLLNames( withoutImports, ModuleLibraryPatch::ImportTable::Load, names ) );
+    SW_EXPECT_TRUE( names.empty() );
     SW_EXPECT_FALSE( ModuleLibraryPatch::hasImportFolder( withoutImports, ModuleLibraryPatch::ImportTable::Load ) );
     SW_EXPECT_FALSE( ModuleLibraryPatch::hasImportFolder( withoutImports, ModuleLibraryPatch::ImportTable::Delay ) );
 
     vector<uint8> pe32 = PeImage::make( { "Engine.dll" }, {} );
     writeAt( pe32, PeImage::kOptionalHeader, static_cast<uint16>( 0x10B ) ); // PE32
-    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( pe32, ModuleLibraryPatch::ImportTable::Load, listName ) );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( pe32, ModuleLibraryPatch::ImportTable::Load, names ) );
     SW_EXPECT_FALSE( ModuleLibraryPatch::hasImportFolder( pe32, ModuleLibraryPatch::ImportTable::Load ) );
     SW_EXPECT_EQUAL( uint32( 0 ), ModuleLibraryPatch::replaceImportDLLName( pe32, "Engine.dll", "Engi0003.dll" ) );
 
     const vector<uint8> elf = ElfImage::make( "libSWGame.so", {} );
-    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( elf, ModuleLibraryPatch::ImportTable::Load, listName ) );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( elf, ModuleLibraryPatch::ImportTable::Load, names ) );
 }
 
 /** @brief [ModuleLibraryPatchTest] 끝 서술자가 없는 import 표는 4096 번째에서 읽기를 그만둔다 — 깨진 표가 끝없이 돌지 않는다 */
 SW_TEST_CASE( ModuleLibraryPatchTest, PeImportTableWithoutEndStopsAtTheLimit )
 {
     static constexpr size_t kLimit = 4096;
-    vector<string>          listName;
+    vector<string>          names;
     const vector<uint8>     underLimit = PeImage::make( vector<string_view>( kLimit - 1, string_view{ "Engine.dll" } ), {} );
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( underLimit, ModuleLibraryPatch::ImportTable::Load, listName ) );
-    SW_EXPECT_EQUAL( kLimit - 1, listName.size() );
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::readImportDLLNames( underLimit, ModuleLibraryPatch::ImportTable::Load, names ) );
+    SW_EXPECT_EQUAL( kLimit - 1, names.size() );
 
     // 서술자 4096 개가 모두 이름을 가리키면 끝 서술자(4097 번째)를 보지 않고 실패한다.
     vector<uint8> atLimit = PeImage::make( vector<string_view>( kLimit, string_view{ "Engine.dll" } ), {} );
-    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( atLimit, ModuleLibraryPatch::ImportTable::Load, listName ) );
-    SW_EXPECT_TRUE( listName.empty() );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::readImportDLLNames( atLimit, ModuleLibraryPatch::ImportTable::Load, names ) );
+    SW_EXPECT_TRUE( names.empty() );
     SW_EXPECT_EQUAL( uint32( 0 ), ModuleLibraryPatch::replaceImportDLLName( atLimit, "Engine.dll", "Engi0003.dll" ) );
 }
 
@@ -337,8 +337,8 @@ SW_TEST_CASE( ModuleLibraryPatchTest, EveryTruncatedPeLengthIsRejected )
     {
         vector<uint8>       cut    = cutTo( loadOnly, length );
         const vector<uint8> before = cut;
-        vector<string>      listName;
-        const bool          bRead     = ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Load, listName );
+        vector<string>      names;
+        const bool          bRead     = ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Load, names );
         const uint32        replaced  = ModuleLibraryPatch::replaceImportDLLName( cut, "Engine.dll", "Engi0003.dll" );
         const bool          bRejected = bRead == false && replaced == 0 && cut == before;
         if ( bRejected == false )
@@ -347,8 +347,8 @@ SW_TEST_CASE( ModuleLibraryPatchTest, EveryTruncatedPeLengthIsRejected )
     for ( size_t length = 0; length < delayOnly.size(); ++length )
     {
         const vector<uint8> cut = cutTo( delayOnly, length );
-        vector<string>      listName;
-        if ( ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Delay, listName ) )
+        vector<string>      names;
+        if ( ModuleLibraryPatch::readImportDLLNames( cut, ModuleLibraryPatch::ImportTable::Delay, names ) )
             ++failedLength;
     }
     SW_EXPECT_EQUAL( uint32( 0 ), failedLength );

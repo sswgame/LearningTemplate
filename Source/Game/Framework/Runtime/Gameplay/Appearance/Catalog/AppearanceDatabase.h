@@ -64,7 +64,7 @@ namespace sw
          * @details 지면 읽던 데이터는 부르기 전 그대로이고 `getLoadIssues` 만 이번 읽기의 보고입니다. 구독자에게는 알리지 않는다(`reloadFromFolder` 가 알린다).
          */
         [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
-        /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_listEntryCatalog` 와 대조하는 테스트가 본다). */
+        /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_entryCatalogs` 와 대조하는 테스트가 본다). */
         [[nodiscard]] static bool isDataFile( string_view fileName );
         /** @brief 데이터 한 덩어리를 읽습니다. 루트 원소로 종류를 정하며, 테스트와 미리보기에 씁니다. 검사는 `finishLoad` 에서 합니다. */
         [[nodiscard]] bool loadSectionFromDetachedText( string_view xmlText, string_view sourceName );
@@ -75,9 +75,9 @@ namespace sw
         [[nodiscard]] bool loadPresetFile( const AssetID& presetID );
         /**
          * @brief 읽은 데이터끼리 이름을 대조합니다. 오류가 없으면 true 입니다.
-         * @param pListKnownBodyRegion 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
+         * @param pKnownBodyRegions 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
          */
-        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion = nullptr );
+        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pKnownBodyRegions = nullptr );
         void               clear();
         /**
          * @brief 실행 중인 데이터를 폴더에서 다시 읽고 구독자(`registerReloaded`)에게 알립니다(핫 리로드).
@@ -135,18 +135,18 @@ namespace sw
          * @brief 몸 부품이 가리키는 피팅 표(`fitTables`)들의 영역 이름을 모읍니다. 읽지 못한 표는 오류로 남깁니다.
          * @return 피팅 표를 가리키는 부품이 하나라도 있으면 true 입니다(그때만 숨김 영역 이름을 대조한다).
          */
-        [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outListRegion );
+        [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outRegions );
         /** @brief `readFolder` 뒤의 검사입니다(피팅 표의 몸 영역 · `finishLoad`). 오류가 없으면 true 입니다. */
         [[nodiscard]] bool finishFolderLoad( const ItemCatalog& itemCatalog );
         /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pKind — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
-        void reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName );
+        void reportHashClashes( const utf8* pKind, const vector<hashed_string>& names );
         /** @brief 공유 코드 · 네트워크가 해시로 싣는 이름 목록마다 겹침을 봅니다. */
         void validateNameHashes();
         void validateItems();
         void validateSets();
-        void validateVisuals( const vector<hashed_string>* pListKnownBodyRegion );
+        void validateVisuals( const vector<hashed_string>* pKnownBodyRegions );
         void validateSchemas();
-        void validateRules( const vector<hashed_string>* pListKnownBodyRegion );
+        void validateRules( const vector<hashed_string>* pKnownBodyRegions );
         void validatePresets();
         /** @brief 머티리얼 드라이브의 `include` · `exclude` 가 외형 @p visual 의 구간 이름 · 별칭 · 묶음인지 봅니다(없는 별칭은 오류 — 조용히 아무 구간도 칠하지 않게). */
         void validateSectionTags( const CustomizationSchemaDef& schema, const ItemVisualDef& visual, string_view where );

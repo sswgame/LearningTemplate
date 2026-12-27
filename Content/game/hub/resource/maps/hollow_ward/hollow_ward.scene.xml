@@ -8,41 +8,41 @@
 	<gameObjects>
 		<node id="1" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-10" _fovY="40" _nearZ="0.1" _farZ="200" _priority="10" _role="Game" />
 					<CameraDirectorComponent _localID="17954231826208681790" _catalogPath="guid:d1627710845fdf72f8ccdec0a8af5057" _initialPreset="rail" _target="3" _cycleAction="" _bReadInput="false">
-						<_listGroupTarget />
+						<_groupTargets />
 					</CameraDirectorComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localRotation="0.5,3.14159,0" _color="0.8,0.85,1,1" _intensity="0.7" _ambient="0.25" _shadowExtent="20" _shadowDistance="50" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _radius="0.3" _halfHeight="0.6" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _autoPossess="Player0" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
 							<item>Traversal.Rope</item>
-						</_listButton>
-						<_listAnalog />
-						<_listInputLayer>
+						</_buttons>
+						<_analogList />
+						<_inputLayers>
 							<item>Movement</item>
 							<item>Interaction</item>
 							<item>Traversal</item>
 							<item>TraversalModes</item>
-						</_listInputLayer>
+						</_inputLayers>
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope">
 						<_traversalDef _bAimAlongFacing="true" _ropeRange="12" />
@@ -53,351 +53,351 @@
 					<TagPostProcessComponent _localID="8802144070180055001" _fadeInTime="0.1" _fadeOutTime="0.4" _pulseHoldTime="0.8">
 						<_postProcess _saturation="0" _exposureCompensation="-6" _vignetteIntensity="1" />
 					</TagPostProcessComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="73,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="83,0.5,10" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="166,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 뒷벽 — 충돌 없는 배경이라 해를 가리지 않는다. -->
 		<node id="5" name="Backdrop">
 			<GameObject _schemaVersion="0" _name="Backdrop" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="90,4,9" _localScale="200,8,0.5" _meshID="Cube" _materialPath="guid:ecbe199862e9802e927e8d9d5f03540c" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Locker">
 			<GameObject _schemaVersion="0" _name="Locker" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0.8,1" />
 					<MeshComponent _localPosition="0,-1,-0.043" _localID="163493842152903304" _localScale="0.5,0.8,0.357" _attachComponent="#ae80bcb72e918025" _meshID="guid:d8dc30a73a75d213a13e0734beeb7289" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="2.964" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Hide" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<SmartObjectComponent _localID="5375787612174973679" _smartObjectID="HidingSpot" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
-						<_listClaimant />
+						<_claimants />
 					</SmartObjectComponent>
 					<HidingSpotComponent _localID="16525640875737534310" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Warden">
 			<GameObject _schemaVersion="0" _name="Warden" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="18.5,0.8,0" _localRotation="0,-1.5708,0" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<InfectedComponent _localID="8802144070180021001" _moveSpeed="2" _bSendsBack="1" _bResetsOnCatch="1" _resetPosition="18.5,0.8,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="8" name="Checkpoint">
 			<GameObject _schemaVersion="0" _name="Checkpoint" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="34,0.05,0" />
 					<TriggerComponent _localID="8802144070180055002" _radius="1.5" _activator="3" _onEnter="survival.checkpoint" _bOnce="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="9" name="Chaser">
 			<GameObject _schemaVersion="0" _name="Chaser" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="54,0.8,0" _localRotation="0,-1.5708,0" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-1.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="5" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<InfectedComponent _localID="8802144070180021001" _moveSpeed="5" _bSendsBack="1" _bResetsOnCatch="1" _resetPosition="54,0.8,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 그림자는 등불 빛(해 0.7 + 등불)이 1.5 이상이면 굳는다. 등불이 꺼지면 움직인다. -->
 		<node id="10" name="Shade">
 			<GameObject _schemaVersion="0" _name="Shade" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="76,0.8,0" _localRotation="0,-1.5708,0" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<InfectedComponent _localID="8802144070180021001" _moveSpeed="3" _freezeLight="1.5" _bSendsBack="1" _bResetsOnCatch="1" _resetPosition="76,0.8,0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="11" name="Lamp">
 			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="76,2,-1.5" _color="1,0.85,0.6,1" _intensity="6" _radius="6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="12" name="Drop">
 			<GameObject _schemaVersion="0" _name="Drop" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="94,0.05,0" />
 					<MeshComponent _localID="163493842152903304" _localScale="2,0.05,2" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<TriggerComponent _localID="8802144070180055002" _radius="1.2" _activator="3" _onEnter="survival.die" _bOnce="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 정신 조종당하는 몸 둘 — 조종자(Mind)가 플레이어의 의도를 그대로 내린다. -->
 		<node id="20" name="HuskA">
 			<GameObject _schemaVersion="0" _name="HuskA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="104,0.05,2.5" _radius="0.3" _halfHeight="0.6" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
+						</_buttons>
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="21" name="HuskB">
 			<GameObject _schemaVersion="0" _name="HuskB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="105,0.05,-2.5" _radius="0.3" _halfHeight="0.6" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
+						</_buttons>
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="22" name="HuskMindA">
 			<GameObject _schemaVersion="0" _name="HuskMindA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MirrorControllerComponent _localID="8802144070180055003" _source="3" _possessAtStart="20" _linkRange="8" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="23" name="HuskMindB">
 			<GameObject _schemaVersion="0" _name="HuskMindB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MirrorControllerComponent _localID="8802144070180055003" _source="3" _possessAtStart="21" _linkRange="8" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 덩어리 — 몸통 강체에 팔다리 강체가 경첩으로 달렸다. 조종도 정신 조종과 같은 길이다. -->
 		<node id="30" name="Blob">
 			<GameObject _schemaVersion="0" _name="Blob" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="124,0.6,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="40">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.6" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="1.15,1.26,1.09" _attachComponent="#63e709ac676dd304" _meshID="guid:ff4a481b640e4868aa5b2644e459801c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
+						</_buttons>
+						<_analogList />
 					</PawnComponent>
 					<ClusterDriveComponent _localID="8802144070180055004" _acceleration="14" _maxSpeed="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="31" name="BlobArm">
 			<GameObject _schemaVersion="0" _name="BlobArm" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-0.95,-0.25,0" _attachOwner="Blob" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.3" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="32" name="BlobLeg">
 			<GameObject _schemaVersion="0" _name="BlobLeg" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0.95,-0.25,0" _attachOwner="Blob" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Sphere" _radius="0.3" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="-0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="33" name="BlobMind">
 			<GameObject _schemaVersion="0" _name="BlobMind" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MirrorControllerComponent _localID="8802144070180055003" _source="3" _possessAtStart="30" _linkRange="14" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 덩어리가 밀고 지나가는 판자 벽 -->
 		<node id="40" name="PlankLow">
 			<GameObject _schemaVersion="0" _name="PlankLow" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="129,0.25,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="4">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.25,1" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.083,0" _localID="163493842152903304" _localScale="0.15,3.333,1" _attachComponent="#63e709ac676dd304" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="41" name="PlankHigh">
 			<GameObject _schemaVersion="0" _name="PlankHigh" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="129,0.75,0" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="4">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.25,1" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.083,0" _localID="163493842152903304" _localScale="0.15,3.333,1" _attachComponent="#63e709ac676dd304" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 그네 퍼즐 — 구덩이(x=156~165.2)는 걸어서 못 건넌다. 보에 로프를 걸고 매달려 몸을 굴려 건넌다. -->
 		<node id="50" name="FarGround">
 			<GameObject _schemaVersion="0" _name="FarGround" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="175.1,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="9.9,0.5,10" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="19.8,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="51" name="SwingBeam">
 			<GameObject _schemaVersion="0" _name="SwingBeam" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="160.5,5.5,0" _bodyType="Static" _layer="Default" _material="Default">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.15,2" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localPosition="0,0.05,0" _localID="163493842152903304" _localScale="1,2,2" _attachComponent="#ae80bcb72e918025" _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="52" name="PitDeath">
 			<GameObject _schemaVersion="0" _name="PitDeath" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="160.6,-10,0" />
 					<TriggerComponent _localID="8802144070180055002" _radius="5" _activator="3" _onEnter="survival.die" _bOnce="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="53" name="PitCheckpoint">
 			<GameObject _schemaVersion="0" _name="PitCheckpoint" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="150,0.05,0" />
 					<TriggerComponent _localID="8802144070180055002" _radius="1.5" _activator="3" _onEnter="survival.checkpoint" _bOnce="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="54" name="PlayerRope">
 			<GameObject _schemaVersion="0" _name="PlayerRope" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _attachOwner="Player" _attachOwnerID="3" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
 					<RopeLineComponent _localID="3030" _thickness="0.03" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 레버(x=170)를 당기면 걸쇠가 잠기고 문(x=173)이 올라간 채로 있다. -->
 		<node id="55" name="Lever">
 			<GameObject _schemaVersion="0" _name="Lever" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="170.5,0.5,0.5" />
 					<MeshComponent _localID="163493842152903304" _localScale="0.3,1,0.3" _attachComponent="#ae80bcb72e918025" _meshID="guid:65f886eb2edf882625549c974daeac05" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<GimmickTriggerComponent _localID="5906677949702648734" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="56" name="LeverGate">
 			<GameObject _schemaVersion="0" _name="LeverGate" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="173,4,0" _bodyType="Kinematic" _layer="Default" _material="Default">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,4,10" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localRotation="0,1.570796,0" _localPosition="0,-4,0" _localID="163493842152903304" _localScale="5,2,0.5" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="57" name="LeverLogic">
 			<GameObject _schemaVersion="0" _name="LeverLogic" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GimmickComponent _localID="12667660158642495557">
-						<_listNode>
+						<_nodes>
 							<GimmickNodeDesc _id="lever" _kind="Interaction" _params="" />
 							<GimmickNodeDesc _id="latch" _kind="Latch" _params="" />
 							<GimmickNodeDesc _id="gate" _kind="Door" _params="openTime=1; openOffset=0 3.5 0" />
-						</_listNode>
-						<_listNodeTarget>
+						</_nodes>
+						<_nodeTargets>
 							<item>55</item>
 							<item>0</item>
 							<item>56</item>
-						</_listNodeTarget>
-						<_listWire>
+						</_nodeTargets>
+						<_wires>
 							<GimmickWireDesc _from="lever.OnUsed" _to="latch.Set" />
 							<GimmickWireDesc _from="latch.Out" _to="gate.Open" />
-						</_listWire>
+						</_wires>
 					</GimmickComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

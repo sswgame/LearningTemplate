@@ -62,14 +62,14 @@ namespace sw::editor
             static constexpr string_view kKindSeparator = "|";
 
             /**
-             * @brief 모양 목록 @p listKind 의 모양마다 같은 이름의 열거자가 열거 @p info 에 있으면 true 입니다. 고를 수 없는 모양을 막는다.
+             * @brief 모양 목록 @p kinds 의 모양마다 같은 이름의 열거자가 열거 @p info 에 있으면 true 입니다. 고를 수 없는 모양을 막는다.
              * @details 적지 않은 열거자는 된다. 그 값을 고르면 이 프로퍼티를 그리지 않는다(강체 셰이프의 볼록 껍질 · 삼각 메시는 크기 손잡이가 없다).
              */
-            static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
+            static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& kinds )
             {
-                return ContainerUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
+                return ContainerUtil::containsIf( kinds, [&]( PropertyShapeKind kind )
                 {
-                    return ContainerUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
+                    return ContainerUtil::containsIf( info._enumerators, [&]( const EnumeratorInfo& enumerator )
                     { return tryParseEnum<PropertyShapeKind>( enumerator._name.view() ) == kind; } ) == false;
                 } ) == false;
             }
@@ -206,9 +206,9 @@ namespace sw::editor
              */
             static bool isValueTypeAccepted( PropertyShapeKind kind, const PropertyInfo& prop )
             {
-                static const hashed_string s_listFloat3( "vector<float3>" );
+                static const hashed_string s_float3List( "vector<float3>" );
                 if ( kind == PropertyShapeKind::Points )
-                    return prop._typeName == s_listFloat3;
+                    return prop._typeName == s_float3List;
                 if ( kind == PropertyShapeKind::Cone )
                     return isPlainType( prop, getAngleTypeName() );
                 if ( isVectorShapeKind( kind ) )
@@ -265,11 +265,11 @@ namespace sw::editor
                 return registry.findType( bSequence ? prop._container._elementTypeName : prop._typeName );
             }
 
-            /** @brief 인스턴스 @p pInstance 의 선언 @p listDecl 마다 지금 그리는 모양이면 @p visit( 선언, 값, 자리 ) 를 부릅니다. */
+            /** @brief 인스턴스 @p pInstance 의 선언 @p decls 마다 지금 그리는 모양이면 @p visit( 선언, 값, 자리 ) 를 부릅니다. */
             template <typename Visit>
-            static void visitDeclarations( const vector<PropertyShapeInfo>& listDecl, const void* pInstance, const PropertyShapeFrame& frame, const PropertyShapeOwner& owner, Visit& visit )
+            static void visitDeclarations( const vector<PropertyShapeInfo>& decls, const void* pInstance, const PropertyShapeFrame& frame, const PropertyShapeOwner& owner, Visit& visit )
             {
-                for ( const PropertyShapeInfo& decl : listDecl )
+                for ( const PropertyShapeInfo& decl : decls )
                 {
                     // 조건이 거짓인 프로퍼티(모양 열거가 다른 쪽을 고른 부피)는 인스펙터가 막는 것처럼 그리지도 끌지도 않는다.
                     if ( PropertyGridLayout::getEditState( *decl._pProperty, ObjectAddress{ pInstance } ) != PropertyEditState::Enabled )
@@ -330,16 +330,16 @@ namespace sw::editor
                 } );
             }
 
-            /** @brief 선언 @p decl 의 값 @p value 가 내는 손잡이를 @p outListHandle 뒤에 붙이고, 원소 선언이면 그 자리 @p owner 를 적습니다. */
-            static void appendHandles( uint64 componentID, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner, vector<PropertyShapeHandle>& outListHandle )
+            /** @brief 선언 @p decl 의 값 @p value 가 내는 손잡이를 @p outHandles 뒤에 붙이고, 원소 선언이면 그 자리 @p owner 를 적습니다. */
+            static void appendHandles( uint64 componentID, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner, vector<PropertyShapeHandle>& outHandles )
             {
-                const size_t        first     = outListHandle.size();
+                const size_t        first     = outHandles.size();
                 const hashed_string rangeName = decl._pRangeProperty != nullptr ? decl._pRangeProperty->_name : hashed_string{};
-                value.collectHandles( componentID, decl._pProperty->_name, rangeName, outListHandle );
-                for ( size_t index = first; index < outListHandle.size(); ++index )
+                value.collectHandles( componentID, decl._pProperty->_name, rangeName, outHandles );
+                for ( size_t index = first; index < outHandles.size(); ++index )
                 {
-                    outListHandle[index]._listProperty = owner._list;
-                    outListHandle[index]._listIndex    = owner._index;
+                    outHandles[index]._listProperty = owner._list;
+                    outHandles[index]._listIndex    = owner._index;
                 }
             }
 
@@ -388,7 +388,7 @@ namespace sw::editor
                 outValue                                 = 0.0;
                 if ( value.has_value() == false )
                     return true;
-                for ( const float3& point : value->_listPoint )
+                for ( const float3& point : value->_pointList )
                 {
                     outValue += static_cast<float64>( point._x + point._y + point._z );
                 }
@@ -415,7 +415,7 @@ namespace sw::editor
         };
     } // namespace
 
-    expected<void> PropertyShapeInfo::collect( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl )
+    expected<void> PropertyShapeInfo::collect( const TypeInfo& type, vector<PropertyShapeInfo>& outDecls )
     {
         using Internal = PropertyShapeViewModelInternal;
         static const hashed_string s_shapeKey( "Shape" );
@@ -432,7 +432,7 @@ namespace sw::editor
             if ( pShape == nullptr )
                 continue;
             // `Box|Cylinder` — 여럿이면 고르는 열거가 정한다.
-            vector<PropertyShapeKind> listKind;
+            vector<PropertyShapeKind> kinds;
             for ( const string_view part : StringUtil::split( *pShape, Internal::kKindSeparator ) )
             {
                 const optional<PropertyShapeKind> kind = tryParseEnum<PropertyShapeKind>( StringUtil::trim( part ) );
@@ -444,12 +444,12 @@ namespace sw::editor
                                               "Shape value type mismatch (Box/Arrow/Cylinder: float3 or float2, Cone: Radians, Points: vector<float3>, the others: float32 or the x of a float3/float2)",
                                               prop._name.view() } );
                 }
-                listKind.push_back( *kind );
+                kinds.push_back( *kind );
             }
             PropertyShapeInfo decl{};
             decl._pProperty = &prop;
-            decl._kind      = listKind.front();
-            for ( const PropertyShapeKind kind : listKind )
+            decl._kind      = kinds.front();
+            for ( const PropertyShapeKind kind : kinds )
             {
                 decl._kindMask = static_cast<uint16>( decl._kindMask | Internal::toKindBit( kind ) );
             }
@@ -458,17 +458,17 @@ namespace sw::editor
             {
                 const PropertyInfo* pSelectorProp = type.findProperty( hashed_string{ pSelector->c_str() } );
                 const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
-                if ( pEnum == nullptr || Internal::isEveryKindEnumerator( *pEnum, listKind ) == false )
+                if ( pEnum == nullptr || Internal::isEveryKindEnumerator( *pEnum, kinds ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
                 decl._pSelectorProperty = pSelectorProp;
                 decl._pSelectorEnum     = pEnum;
             }
-            else if ( listKind.size() > 1 )
+            else if ( kinds.size() > 1 )
             {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
-            const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
+            const bool    bRange    = ContainerUtil::containsIf( kinds, []( PropertyShapeKind kind )
             { return Internal::usesRange( kind ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
@@ -520,11 +520,11 @@ namespace sw::editor
             if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
-                const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
+                const bool                             bScalable = ContainerUtil::containsIf( kinds, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
                 { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
-                const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
+                const bool                             bPoints   = VectorUtil::contains( kinds, PropertyShapeKind::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
-                const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
+                const bool bPerAxisScale = ContainerUtil::containsIf( kinds, []( PropertyShapeKind kind )
                 { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
                          kind != PropertyShapeKind::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&
@@ -537,7 +537,7 @@ namespace sw::editor
                 }
                 decl._scaleRule = *rule;
             }
-            outListDecl.push_back( decl );
+            outDecls.push_back( decl );
         }
         return {};
     }
@@ -604,9 +604,9 @@ namespace sw::editor
         }
         else if ( value._kind == PropertyShapeKind::Points )
         {
-            const vector<float3>* pListPoint = _pProperty->getValuePointer<vector<float3>>( pInstance );
-            if ( pListPoint != nullptr )
-                value._listPoint = *pListPoint;
+            const vector<float3>* pPoints = _pProperty->getValuePointer<vector<float3>>( pInstance );
+            if ( pPoints != nullptr )
+                value._pointList = *pPoints;
         }
         else
         {
@@ -632,7 +632,7 @@ namespace sw::editor
     void PropertyShapeHandleViewModel::gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
     {
         outState._object = GameObjectHandle{};
-        outState._listHandle.clear();
+        outState._handles.clear();
         GameObject* pObject = nullptr;
         if ( dragged.isValid() )
             pObject = editor::EditorSceneUtil::findGameObject( dragged );
@@ -643,7 +643,7 @@ namespace sw::editor
             return;
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
                                                       [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
-        { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
+        { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._handles ); } );
         outState._object = pObject->getHandle();
     }
 
@@ -666,7 +666,7 @@ namespace sw::editor
                 if ( pList == nullptr || handle._listIndex >= pSequence->getSize( pList ) )
                     return false; // 끄는 사이 원소가 사라졌다
                 pTarget = pSequence->getElement( pList, handle._listIndex );
-                request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._listIndex, PropertyPathStep::Element } );
+                request._path._nodes.push_back( PropertyPathNode{ hashed_string{}, handle._listIndex, PropertyPathStep::Element } );
             }
             else
             {
@@ -675,7 +675,7 @@ namespace sw::editor
             pTargetType = PropertyShapeViewModelInternal::findOwnerType( *pListProp, registry );
             if ( pTarget == nullptr || pTargetType == nullptr )
                 return false;
-            request._path._listNode.push_back( PropertyPathNode{ handle._property, 0, PropertyPathStep::Field } );
+            request._path._nodes.push_back( PropertyPathNode{ handle._property, 0, PropertyPathStep::Field } );
         }
         const PropertyInfo* pProp = pTargetType->findProperty( handle._property );
         if ( pProp == nullptr )
@@ -705,14 +705,14 @@ namespace sw::editor
         }
         if ( handle._kind == PropertyShapeHandleKind::Point )
         {
-            const vector<float3>* pListPoint   = pProp->getValuePointer<vector<float3>>( pTarget );
+            const vector<float3>* pPoints      = pProp->getValuePointer<vector<float3>>( pTarget );
             const float3          dragged      = handle.computeDraggedVector( ray );
-            const bool            bPointExists = pListPoint != nullptr && handle._elementIndex < pListPoint->size();
-            if ( bPointExists == false || ( *pListPoint )[handle._elementIndex] == dragged )
+            const bool            bPointExists = pPoints != nullptr && handle._elementIndex < pPoints->size();
+            if ( bPointExists == false || ( *pPoints )[handle._elementIndex] == dragged )
                 return false; // 끄는 사이 점이 사라졌다
             request._kind  = PropertyEditKind::SetValue;
             request._value = TaskValue{ dragged };
-            request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._elementIndex, PropertyPathStep::Element } );
+            request._path._nodes.push_back( PropertyPathNode{ hashed_string{}, handle._elementIndex, PropertyPathStep::Element } );
             return request.applyTo( root, type, registry ) == PropertyEditResult::Applied;
         }
         if ( pProp->_typeName == Internal::getAngleTypeName() )
@@ -745,9 +745,9 @@ namespace sw::editor
         return true;
     }
 
-    void PropertyShapeHandleViewModel::apply( const vector<PropertyShapeHandleCommand>& listCommand )
+    void PropertyShapeHandleViewModel::apply( const vector<PropertyShapeHandleCommand>& commands )
     {
-        for ( const PropertyShapeHandleCommand& command : listCommand )
+        for ( const PropertyShapeHandleCommand& command : commands )
         {
             switch ( command._kind )
             {
@@ -828,28 +828,28 @@ namespace sw::editor
         const uint32 generation = TypeRegistry::getGeneration();
         if ( generation != _declarationGeneration )
         {
-            _mapDeclaration.clear();
-            _mapNestedField.clear();
-            _listReportedType.clear();
+            _declarationMap.clear();
+            _nestedFieldMap.clear();
+            _reportedTypes.clear();
             _declarationGeneration = generation;
         }
-        const auto cached = _mapDeclaration.find( &type );
-        if ( cached != _mapDeclaration.end() )
+        const auto cached = _declarationMap.find( &type );
+        if ( cached != _declarationMap.end() )
             return cached->second; // 프레임마다 부르므로 사본 없이 돌려준다. 다음 collectDeclarations 호출 전까지만 쓴다(삽입이 표를 옮길 수 있다)
 
-        vector<PropertyShapeInfo> listDecl;
-        const expected<void>      result = PropertyShapeInfo::collect( type, listDecl );
+        vector<PropertyShapeInfo> decls;
+        const expected<void>      result = PropertyShapeInfo::collect( type, decls );
         if ( result.has_value() )
         {
-            vector<PropertyShapeInfo>& listStored = _mapDeclaration[&type];
-            listStored                            = std::move( listDecl );
-            return listStored;
+            vector<PropertyShapeInfo>& storedList = _declarationMap[&type];
+            storedList                            = std::move( decls );
+            return storedList;
         }
-        vector<PropertyShapeInfo>& listStored = _mapDeclaration[&type]; // 틀린 선언은 빈 목록으로 둔다. 오류는 한 번만 알린다
-        listStored.clear();
-        if ( VectorUtil::addUnique( _listReportedType, &type ) )
+        vector<PropertyShapeInfo>& storedList = _declarationMap[&type]; // 틀린 선언은 빈 목록으로 둔다. 오류는 한 번만 알린다
+        storedList.clear();
+        if ( VectorUtil::addUnique( _reportedTypes, &type ) )
             SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
-        return listStored;
+        return storedList;
     }
 
     const vector<PropertyShapeNestedField>& PropertyShapeHandleSession::collectNestedProperties( const TypeInfo& type )
@@ -858,11 +858,11 @@ namespace sw::editor
         // 선언 표가 세대 바뀜으로 비워졌을 수 있어 먼저 `collectDeclarations` 로 세대를 맞춘다(그 표 안을 가리키는 목록이라 함께 비워야 한다).
         if ( _declarationGeneration != TypeRegistry::getGeneration() )
             (void)collectDeclarations( type );
-        const auto cached = _mapNestedField.find( &type );
-        if ( cached != _mapNestedField.end() )
+        const auto cached = _nestedFieldMap.find( &type );
+        if ( cached != _nestedFieldMap.end() )
             return cached->second;
 
-        vector<PropertyShapeNestedField> listField;
+        vector<PropertyShapeNestedField> fieldList;
         const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
         for ( const PropertyInfo& prop : type.getProperties() )
         {
@@ -874,23 +874,23 @@ namespace sw::editor
             if ( pFieldType == nullptr )
                 continue;
             if ( collectDeclarations( *pFieldType ).empty() == false )
-                listField.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
+                fieldList.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
         }
-        return _mapNestedField[&type] = std::move( listField );
+        return _nestedFieldMap[&type] = std::move( fieldList );
     }
 
-    const vector<GameObjectHandle>& PropertyShapeHandleSession::collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& listHandle, uint64 selectionRevision )
+    const vector<GameObjectHandle>& PropertyShapeHandleSession::collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& handles, uint64 selectionRevision )
     {
         // 구조 세대는 매니저끼리 겹치지 않아 씬이 바뀌어도 다시 모은다(`GameObjectManager::getStructureGeneration`).
         const uint64 digest = Hasher{}.add( selectionRevision ).add( manager.getStructureGeneration() ).add( TypeRegistry::getGeneration() ).finish();
         if ( digest == _shapeOwnerDigest )
-            return _listShapeOwner;
+            return _shapeOwners;
         _shapeOwnerDigest = digest;
-        _listShapeOwner.clear();
-        const size_t count = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
+        _shapeOwners.clear();
+        const size_t count = MathUtil::min<size_t>( handles.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
         for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
         {
-            const GameObject* pObject = manager.resolveGameObject( listHandle[handleIndex] );
+            const GameObject* pObject = manager.resolveGameObject( handles[handleIndex] );
             if ( pObject == nullptr )
                 continue;
             bool bHasShape = false;
@@ -902,16 +902,16 @@ namespace sw::editor
                 bHasShape = collectDeclarations( *pType ).empty() == false || collectNestedProperties( *pType ).empty() == false;
             } );
             if ( bHasShape )
-                _listShapeOwner.push_back( listHandle[handleIndex] );
+                _shapeOwners.push_back( handles[handleIndex] );
         }
-        return _listShapeOwner;
+        return _shapeOwners;
     }
 
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,
-                                                             vector<PropertyShapeHandle>& outListHandle )
+                                                             vector<PropertyShapeHandle>& outHandles )
     {
         PropertyShapeViewModelInternal::forEachInstanceShape( type, pInstance, frame, *this, [&]( const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
-        { PropertyShapeViewModelInternal::appendHandles( componentID, decl, value, owner, outListHandle ); } );
+        { PropertyShapeViewModelInternal::appendHandles( componentID, decl, value, owner, outHandles ); } );
     }
 
     void PropertyShapeGatherer::gather( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )

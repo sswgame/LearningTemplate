@@ -38,15 +38,15 @@ namespace sw::editor
         struct VFXPreviewViewModelInternal
         {
             /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다.
-            static constexpr string_view kEmitterList = SW_PROPERTY_NAME_TEXT( VFXEffectDef, _listEmitter );
+            static constexpr string_view kEmitterList = SW_PROPERTY_NAME_TEXT( VFXEffectDef, _emitters );
             static constexpr string_view kEmitterKey  = SW_PROPERTY_NAME_TEXT( VFXEmitterDef, _name );
 
-            static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewEmitterRow>& outListRow )
+            static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewEmitterRow>& outRows )
             {
-                outListRow.clear();
-                for ( const VFXEmitterDef& emitter : effect._listEmitter )
+                outRows.clear();
+                for ( const VFXEmitterDef& emitter : effect._emitters )
                 {
-                    VFXPreviewEmitterRow& row = outListRow.emplace_back();
+                    VFXPreviewEmitterRow& row = outRows.emplace_back();
                     row._name                 = emitter._name;
                     row._texturePath          = emitter._texturePath.path();
                     row._maxParticles         = emitter._maxParticles;
@@ -60,7 +60,7 @@ namespace sw::editor
     VFXPreviewViewModel::VFXPreviewViewModel()
         : EditorReflectedItemModel{ VFXPreviewViewModelInternal::kEmitterList, VFXPreviewViewModelInternal::kEmitterKey }
         , _selectedEmitter{}
-        , _listEmitterRow{}
+        , _emitterRows{}
         , _previewEffectPath{}
         , _loadedDiskPath{}
         , _target{}
@@ -106,14 +106,14 @@ namespace sw::editor
 
     optional<uint32> VFXPreviewViewModel::getSelectedEmitter() const
     {
-        return _selectedEmitter.has_value() && *_selectedEmitter < _listEmitterRow.size() ? _selectedEmitter : nullopt;
+        return _selectedEmitter.has_value() && *_selectedEmitter < _emitterRows.size() ? _selectedEmitter : nullopt;
     }
 
     void* VFXPreviewViewModel::editSelectedEmitter()
     {
         const optional<uint32> selected = getSelectedEmitter();
         VFXEffectDef*          pEffect  = static_cast<VFXEffectDef*>( _items.editDocument().getInstance() );
-        return pEffect != nullptr && selected.has_value() && *selected < pEffect->_listEmitter.size() ? &pEffect->_listEmitter[*selected] : nullptr;
+        return pEffect != nullptr && selected.has_value() && *selected < pEffect->_emitters.size() ? &pEffect->_emitters[*selected] : nullptr;
     }
 
     const TypeInfo* VFXPreviewViewModel::getEmitterType()
@@ -144,7 +144,7 @@ namespace sw::editor
     void VFXPreviewViewModel::removeSelectedEmitter()
     {
         const optional<uint32> selected = getSelectedEmitter();
-        if ( selected.has_value() == false || _listEmitterRow.size() < 2 )
+        if ( selected.has_value() == false || _emitterRows.size() < 2 )
             return;
         if ( _items.remove( *selected ) == false )
             return;
@@ -157,7 +157,7 @@ namespace sw::editor
     {
         const VFXEffectDef* pEffect = static_cast<const VFXEffectDef*>( _items.editDocument().getInstance() );
         if ( pEffect != nullptr )
-            VFXPreviewViewModelInternal::fillRows( *pEffect, _listEmitterRow );
+            VFXPreviewViewModelInternal::fillRows( *pEffect, _emitterRows );
     }
 
     void VFXPreviewViewModel::toggleSolo( int32 emitterIndex )
@@ -275,7 +275,7 @@ namespace sw::editor
         _loadedDiskPath    = std::move( staged._diskPath );
         _loadedContentHash = staged._contentHash;
         _seenContentSerial = staged._contentSerial;
-        VFXPreviewViewModelInternal::fillRows( *staged._pEffect, _listEmitterRow );
+        VFXPreviewViewModelInternal::fillRows( *staged._pEffect, _emitterRows );
         _previewEffectPath.clear(); // 다음 `syncEffect` 가 새 효과를 건다
         _selectedEmitter = nullopt; // 고름 · 격리는 앞 효과의 방출기 번호다(래그돌 미리보기가 고른 바디를 비우는 것과 같다)
         _soloEmitter     = kNoSolo;

@@ -63,18 +63,18 @@ namespace sw::editor
 
         uint32        getEntryCount() const override { return static_cast<uint32>( _model.getTreeRows().size() ); }
         const string& getEntryID( uint32 entry ) const override { return _model.getTreeRows()[entry]._id; }
-        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getTreeRows()[entry]._listSkill.size() ); }
-        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getTreeRows()[entry]._listSkill[node]._id; }
-        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const override;
+        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getTreeRows()[entry]._skillList.size() ); }
+        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getTreeRows()[entry]._skillList[node]._id; }
+        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdSkillTree", "AddSkill" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdSkillTree", "PickSkillHint" ); }
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdSkillTree", "AddRequirementHint" ); }
 
         [[nodiscard]] optional<uint32> addNode( uint32 entry ) override { return _model.addSkill( entry ); }
-        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& listNode ) override { return _model.removeSkills( entry, listNode ); }
+        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& nodes ) override { return _model.removeSkills( entry, nodes ); }
         // 연결은 선행에서 그것을 요구하는 스킬로 간다
         [[nodiscard]] bool addLink( uint32 entry, const CatalogGraphLink& link ) override { return _model.addRequirement( entry, link._toNode, link._fromNode ); }
-        [[nodiscard]] bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) override;
+        [[nodiscard]] bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& links ) override;
         [[nodiscard]] bool addPickedLink( uint32 entry, uint32 node, uint32 /*output*/, uint32 picked ) override { return _model.addRequirement( entry, node, picked ); }
         void               drawNodeDetail( uint32 entry, uint32 node ) override;
 
@@ -107,7 +107,7 @@ namespace sw::editor
         const SkillRow* pSkill = findSelectedSkill();
         if ( pSkill == nullptr )
             return false;
-        outValue = static_cast<int32>( pSkill->_listRequirement.size() );
+        outValue = static_cast<int32>( pSkill->_requirements.size() );
         return true;
     }
 
@@ -129,42 +129,42 @@ namespace sw::editor
         return true;
     }
 
-    void SkillTreePanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
+    void SkillTreePanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const
     {
-        const vector<SkillRow>& listSkill = _model.getTreeRows()[entry]._listSkill;
-        for ( uint32 skill = 0; skill < static_cast<uint32>( listSkill.size() ); ++skill )
+        const vector<SkillRow>& skills = _model.getTreeRows()[entry]._skillList;
+        for ( uint32 skill = 0; skill < static_cast<uint32>( skills.size() ); ++skill )
         {
-            const SkillRow&  row = listSkill[skill];
+            const SkillRow&  row = skills[skill];
             CatalogGraphNode node;
             node._title  = row._name.empty() ? row._id : row._name;
             node._column = row._depth;
             // 데이터 철자 그대로 보인다(칸 이름표와 같다). 배타 그룹은 하나만 배우는 갈림길이다.
             fixed_string<constant::buffer::kMax64> cost;
             formatstring( cost, "maxRank %#  cost %#", row._maxRank, row._cost );
-            node._listNote.push_back( cost.c_str() );
+            node._notes.push_back( cost.c_str() );
             if ( row._group.empty() == false )
             {
                 StringBuilder<constant::buffer::kMax128> group;
                 group.appendFormat( "group %#", row._group );
-                node._listNote.push_back( group.toString() );
+                node._notes.push_back( group.toString() );
             }
-            node._listOutput.push_back( string{} );
-            outListNode.push_back( std::move( node ) );
-            for ( const SkillRequirementRow& requirement : row._listRequirement )
+            node._outputs.push_back( string{} );
+            outNodes.push_back( std::move( node ) );
+            for ( const SkillRequirementRow& requirement : row._requirements )
             {
-                outListLink.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
+                outLinks.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
             }
         }
     }
 
-    bool SkillTreePanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
+    bool SkillTreePanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& links )
     {
-        vector<SkillRequirementLink> listRequirement;
-        for ( const CatalogGraphLink& link : listLink )
+        vector<SkillRequirementLink> requirements;
+        for ( const CatalogGraphLink& link : links )
         {
-            listRequirement.push_back( SkillRequirementLink{ link._toNode, link._fromNode } );
+            requirements.push_back( SkillRequirementLink{ link._toNode, link._fromNode } );
         }
-        return _model.removeRequirements( entry, listRequirement );
+        return _model.removeRequirements( entry, requirements );
     }
 
     void SkillTreePanel::drawNodeDetail( uint32 entry, uint32 node )
@@ -184,13 +184,13 @@ namespace sw::editor
             const utf8*   _pAttribute;
             const string& _value;
         };
-        const SkillRow& row       = *_model.findSkill( tree, skill );
-        const TextField arrText[] = {
+        const SkillRow& row     = *_model.findSkill( tree, skill );
+        const TextField texts[] = {
             {   SkillTreeEditModel::kNameAttribute,    row._name},
             {  SkillTreeEditModel::kGroupAttribute,   row._group},
             {SkillTreeEditModel::kAbilityAttribute, row._ability},
         };
-        for ( const TextField& field : arrText )
+        for ( const TextField& field : texts )
         {
             const ScopedEditorID idScope( field._pAttribute );
             string               value = field._value;
@@ -208,13 +208,13 @@ namespace sw::editor
             const utf8* _pMark; ///< 시나리오가 누를 표식. 없으면 nullptr
             int32       _value;
         };
-        const IntegerField arrInteger[] = {
+        const IntegerField integers[] = {
             {SkillTreeEditModel::kMaxRankAttribute, "skillTree.maxRank",       row._maxRank},
             {   SkillTreeEditModel::kCostAttribute,             nullptr,          row._cost},
             {  SkillTreeEditModel::kLevelAttribute,             nullptr, row._requiredLevel},
             {  SkillTreeEditModel::kSpentAttribute,             nullptr, row._requiredSpent},
         };
-        for ( const IntegerField& field : arrInteger )
+        for ( const IntegerField& field : integers )
         {
             const ScopedEditorID idScope( field._pAttribute );
             int32                value = field._value;
@@ -234,12 +234,12 @@ namespace sw::editor
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSkillTree", "Requirements" ) );
         const SkillRow& row = *_model.findSkill( tree, skill );
-        if ( row._listRequirement.empty() )
+        if ( row._requirements.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdSkillTree", "NoRequirementHint" ) );
             return;
         }
-        for ( const SkillRequirementRow& requirement : row._listRequirement )
+        for ( const SkillRequirementRow& requirement : row._requirements )
         {
             const string&        requiredID = getNodeID( tree, requirement._skill );
             const ScopedEditorID idScope( requiredID.c_str() );

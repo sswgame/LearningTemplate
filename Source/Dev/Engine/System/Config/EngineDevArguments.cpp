@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        const CommandLineOptionAutoRegister s_arrAutoRegister[] = {
+        const CommandLineOptionAutoRegister s_autoRegisters[] = {
 /** @brief EngineDevArgumentList.xxx 한 줄을 등록자 하나로 펼칩니다. */
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ EngineDevArguments::k##name, valueSample },
 #include "Engine/System/Subsystem/EngineDevArgumentList.xxx"

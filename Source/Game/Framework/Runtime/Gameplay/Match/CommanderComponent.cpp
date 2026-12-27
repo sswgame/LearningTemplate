@@ -54,9 +54,9 @@ namespace sw
         const optional<float3> target = findNamedPosition( *pManager, targetName );
         if ( target.has_value() == false )
             return false;
-        vector<ComponentHandle> listScratch;
+        vector<ComponentHandle> scratchList;
         int32                   orderedCount = 0;
-        pManager->forEachActiveRegistered<BattleSoldierComponent>( listScratch, [this, squad, &target, &orderedCount]( BattleSoldierComponent& soldier )
+        pManager->forEachActiveRegistered<BattleSoldierComponent>( scratchList, [this, squad, &target, &orderedCount]( BattleSoldierComponent& soldier )
         {
             const bool bOrdered = soldier.getTeam() == _team && soldier.getSquad() == squad;
             if ( bOrdered == false || soldier.isAlive() == false )

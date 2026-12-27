@@ -47,8 +47,8 @@ namespace
             doc._bValid                                      = true;
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 0, 0 };
-            cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Marker", "2,0,2" ) );
-            doc._listStreamingCell.push_back( std::move( cell ) );
+            cell._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Marker", "2,0,2" ) );
+            doc._streamingCells.push_back( std::move( cell ) );
             return doc;
         }
 

@@ -70,12 +70,12 @@ namespace sw
          * @brief 줄의 마지막 낱말을 마칠 후보를 사전순으로 채웁니다. 첫 낱말은 내장 명령 · 개발 명령 · 전역 변수, `set`/`get` 뒤는 전역 변수,
          *        `help` 뒤는 개발 명령입니다.
          */
-        void collectCompletions( string_view line, vector<string>& outListCandidate ) const;
+        void collectCompletions( string_view line, vector<string>& outCandidates ) const;
         /**
          * @brief 자동완성(Tab)입니다. 후보가 하나면 그 낱말로 바꾸고 공백을 붙이며, 여럿이면 공통 접두어까지 늘립니다.
-         * @return 줄이 바뀌었으면 true. @p outListCandidate 에 후보를 남깁니다(여럿일 때 보여 줄 것)
+         * @return 줄이 바뀌었으면 true. @p outCandidates 에 후보를 남깁니다(여럿일 때 보여 줄 것)
          */
-        bool complete( string& inoutLine, vector<string>& outListCandidate ) const;
+        bool complete( string& inoutLine, vector<string>& outCandidates ) const;
         /** @brief @p line 의 비밀 인자를 가린 줄입니다(기록 · 출력 · 로그와 같은 규칙). 그리는 쪽(오버레이 입력 줄)이 비밀을 받지 않게 넘기기 전에 쓴다. */
         [[nodiscard]] string makeMaskedLine( string_view line ) const;
 
@@ -87,14 +87,14 @@ namespace sw
          */
         [[nodiscard]] bool moveHistoryForward( string& outLine );
         /** @brief 기록 위치를 새 줄로 되돌립니다. */
-        void resetHistoryCursor() { _historyCursor = static_cast<uint32>( _listHistory.size() ); }
+        void resetHistoryCursor() { _historyCursor = static_cast<uint32>( _histories.size() ); }
 
-        const vector<string>&         getHistory() const { return _listHistory; }
-        const vector<DevConsoleLine>& getOutput() const { return _listOutput; }
+        const vector<string>&         getHistory() const { return _histories; }
+        const vector<DevConsoleLine>& getOutput() const { return _outputs; }
         /** @brief 출력 줄을 비웁니다(내장 명령 `clear` 가 부른다). 기록은 그대로입니다. */
         void clearOutput()
         {
-            _listOutput.clear();
+            _outputs.clear();
             ++_outputRevision;
         }
         /** @brief 출력 줄이 바뀔 때마다 오르는 수입니다. 그리는 쪽이 줄을 다시 지을 때를 안다(`DevConsoleController::update`). */
@@ -110,8 +110,8 @@ namespace sw
 
     private:
         GlobalVariableManager* _pVariables;
-        vector<string>         _listHistory;
-        vector<DevConsoleLine> _listOutput;
+        vector<string>         _histories;
+        vector<DevConsoleLine> _outputs;
         uint32                 _historyCursor;
         uint64                 _outputRevision;
     };

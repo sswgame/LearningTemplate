@@ -52,7 +52,7 @@ namespace sw
     void GimmickTriggerComponent::addOccupant( const GameObject& object )
     {
         const GameObjectHandle handle = object.getHandle();
-        (void)VectorUtil::addUnique( _listOccupant, handle );
+        (void)VectorUtil::addUnique( _occupants, handle );
         OccupantIndex* pIndex = findOccupantIndex();
         if ( pIndex != nullptr )
             pIndex->add( OccupantRelation::Overlap, handle, _indexSource );
@@ -60,7 +60,7 @@ namespace sw
 
     void GimmickTriggerComponent::removeOccupant( GameObjectHandle handle )
     {
-        VectorUtil::removeSingle( _listOccupant, handle );
+        VectorUtil::removeSingle( _occupants, handle );
         OccupantIndex* pIndex = findOccupantIndex();
         if ( pIndex != nullptr )
             pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
@@ -72,7 +72,7 @@ namespace sw
         const bool bIgnoreOverlap  = overlap._pOther == nullptr || bIgnoredTrigger || canAcceptOccupant( *overlap._pOther ) == false;
         if ( bIgnoreOverlap )
             return;
-        (void)VectorUtil::addUnique( overlap._bOtherTrigger == SW_TRUE ? _listTriggerOccupant : _listBodyOccupant, overlap._pOther->getHandle() );
+        (void)VectorUtil::addUnique( overlap._bOtherTrigger == SW_TRUE ? _triggerOccupants : _bodyOccupants, overlap._pOther->getHandle() );
         addOccupant( *overlap._pOther );
     }
 
@@ -85,10 +85,10 @@ namespace sw
         {
             // 몸과 트리거를 따로 센다 — 한쪽이 나가도 다른 쪽이 안이면 남는다.
             const GameObjectHandle    handle    = overlap._pOther->getHandle();
-            vector<GameObjectHandle>& listKind  = overlap._bOtherTrigger == SW_TRUE ? _listTriggerOccupant : _listBodyOccupant;
-            vector<GameObjectHandle>& listOther = overlap._bOtherTrigger == SW_TRUE ? _listBodyOccupant : _listTriggerOccupant;
-            (void)VectorUtil::removeSingleSwap( listKind, handle );
-            if ( VectorUtil::contains( listOther, handle ) == false )
+            vector<GameObjectHandle>& kinds     = overlap._bOtherTrigger == SW_TRUE ? _triggerOccupants : _bodyOccupants;
+            vector<GameObjectHandle>& otherList = overlap._bOtherTrigger == SW_TRUE ? _bodyOccupants : _triggerOccupants;
+            (void)VectorUtil::removeSingleSwap( kinds, handle );
+            if ( VectorUtil::contains( otherList, handle ) == false )
                 removeOccupant( handle );
             return;
         }
@@ -101,15 +101,15 @@ namespace sw
         OccupantIndex* pIndex = OccupantIndex::find( *pManager );
         if ( pIndex != nullptr )
         {
-            for ( const GameObjectHandle& handle : _listOccupant )
+            for ( const GameObjectHandle& handle : _occupants )
             {
                 if ( isGone( handle ) )
                     pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
             }
         }
-        VectorUtil::removeIf( _listOccupant, isGone );
-        VectorUtil::removeIf( _listBodyOccupant, isGone );
-        VectorUtil::removeIf( _listTriggerOccupant, isGone );
+        VectorUtil::removeIf( _occupants, isGone );
+        VectorUtil::removeIf( _bodyOccupants, isGone );
+        VectorUtil::removeIf( _triggerOccupants, isGone );
     }
 
     float32 GimmickTriggerComponent::computeOccupantWeight() const
@@ -118,7 +118,7 @@ namespace sw
         if ( pManager == nullptr )
             return 0.0f;
         float32 total = 0.0f;
-        for ( const GameObjectHandle& handle : _listOccupant )
+        for ( const GameObjectHandle& handle : _occupants )
         {
             const GameObject* pOccupant = pManager->resolveGameObject( handle );
             if ( pOccupant == nullptr )
@@ -192,7 +192,7 @@ namespace sw
         OccupantIndex* pIndex = OccupantIndex::find( manager );
         if ( pIndex != nullptr )
         {
-            for ( const GameObjectHandle& handle : _listOccupant )
+            for ( const GameObjectHandle& handle : _occupants )
             {
                 pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
             }
@@ -230,7 +230,7 @@ namespace sw
         OccupantIndex* pIndex = findOccupantIndex();
         if ( pIndex == nullptr )
             return;
-        for ( const GameObjectHandle& handle : _listOccupant )
+        for ( const GameObjectHandle& handle : _occupants )
         {
             pIndex->add( OccupantRelation::Overlap, handle, _indexSource );
         }
@@ -241,7 +241,7 @@ namespace sw
         OccupantIndex* pIndex = findOccupantIndex();
         if ( pIndex != nullptr )
         {
-            for ( const GameObjectHandle& handle : _listOccupant )
+            for ( const GameObjectHandle& handle : _occupants )
             {
                 pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
             }

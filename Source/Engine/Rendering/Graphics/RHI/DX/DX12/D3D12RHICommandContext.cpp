@@ -35,7 +35,7 @@ namespace sw
         : _pDevice{ pDevice }
         , _pCommandList{ nullptr }
         , _pState{ nullptr }
-        , _listBarrierScratch{}
+        , _barrierScratchList{}
         , _type{ type }
         , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12CommandListEntry{} }
         , _ownState{}
@@ -138,13 +138,13 @@ namespace sw
         struct D3D12RHICommandContextInternal
         {
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
-            static constexpr auto kArrBeginningAccess = EnumArray<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>::makeKeyed( {
+            static constexpr auto kBeginningAccesses = EnumArray<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>::makeKeyed( {
                 {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
                 {    RHIRenderPassLoadOp::Load, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE},
                 {RHIRenderPassLoadOp::DontCare,  D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD},
             } );
 
-            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp ) { return kArrBeginningAccess[loadOp]; }
+            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp ) { return kBeginningAccesses[loadOp]; }
 
             /** @brief 엔진 store op 을 네이티브 패스의 끝 접근으로 옮깁니다. */
             static D3D12_RENDER_PASS_ENDING_ACCESS_TYPE toEndingAccess( RHIRenderPassStoreOp storeOp )
@@ -156,7 +156,7 @@ namespace sw
 
     namespace
     {
-        constexpr auto kArrD3D12BufferState = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
+        constexpr auto kD3D12BufferStates = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
             {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
             {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
             { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
@@ -191,7 +191,7 @@ namespace sw
         _pState->_bRecording     = SW_TRUE;
         _pState->_boundNativePSO = nullptr; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
         _pState->_geometry.invalidate();    // 정점 · 인덱스 버퍼도 Reset 으로 풀렸다
-        for ( D3D12SlotTableState& slotState : _pState->_arrSlotState )
+        for ( D3D12SlotTableState& slotState : _pState->_slotStates )
         {
             slotState = D3D12SlotTableState{}; // 새 리스트에는 슬롯 테이블도 없다. 첫 드로우가 다시 굳힌다.
         }
@@ -231,7 +231,7 @@ namespace sw
             const uint32 block = _pDevice->acquireOnlineBlock();
             if ( block == UINT32_MAX )
                 return false;
-            _pState->_listOnlineBlock.push_back( block );
+            _pState->_onlineBlocks.push_back( block );
             _pState->_onlineCursor = D3D12RHIDevice::kBindlessDescriptorCapacity + block * D3D12RHIDevice::kOnlineBlockDescriptorCount;
             _pState->_onlineEnd    = _pState->_onlineCursor + D3D12RHIDevice::kOnlineBlockDescriptorCount;
         }
@@ -251,16 +251,16 @@ namespace sw
             return false;
 
         // 원본은 슬롯마다 흩어져 있고(오프라인 힙 여기저기) 목적지는 연속 구간 하나다. CopyDescriptors 의 N:1 형태다.
-        D3D12_CPU_DESCRIPTOR_HANDLE arrSource[D3D12RHIDevice::kMaxSlotTableSize]{};
-        UINT                        arrSourceSize[D3D12RHIDevice::kMaxSlotTableSize]{};
+        D3D12_CPU_DESCRIPTOR_HANDLE sources[D3D12RHIDevice::kMaxSlotTableSize]{};
+        UINT                        sourceSizes[D3D12RHIDevice::kMaxSlotTableSize]{};
         for ( uint32 slot = 0; slot < count; ++slot )
         {
-            arrSource[slot]     = ( pSlots[slot].ptr != 0 ) ? pSlots[slot] : nullView;
-            arrSourceSize[slot] = 1;
+            sources[slot]     = ( pSlots[slot].ptr != 0 ) ? pSlots[slot] : nullView;
+            sourceSizes[slot] = 1;
         }
         const D3D12_CPU_DESCRIPTOR_HANDLE destination     = _pDevice->shaderVisibleCPUAt( base );
         const UINT                        destinationSize = count;
-        _pDevice->_device->CopyDescriptors( 1, &destination, &destinationSize, count, arrSource, arrSourceSize, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
+        _pDevice->_device->CopyDescriptors( 1, &destination, &destinationSize, count, sources, sourceSizes, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
         outTable = _pDevice->shaderVisibleGPUAt( base );
         return true;
     }
@@ -271,7 +271,7 @@ namespace sw
             return false;
         const bool                bCompute    = point == RHIBindPoint::Compute;
         RHIShaderSlots&           slots       = _bindings.getSlots( point );
-        D3D12SlotTableState&      state       = _pState->_arrSlotState[static_cast<uint32>( point )];
+        D3D12SlotTableState&      state       = _pState->_slotStates[static_cast<uint32>( point )];
         const RHIDrawDiagnostics& diagnostics = _pDevice->getDrawDiagnostics();
 
         // 상수버퍼는 디스크립터 테이블이 아니라 루트 CBV(GPU 주소)다. 힙에 쓸 일이 없고 슬롯 b# 이 곧 루트 파라미터다. 뗀 칸은 0 으로 채운 버퍼다(루트 CBV 는 null 을 읽을 수 없다).
@@ -312,10 +312,10 @@ namespace sw
                 if ( slot >= shaderslot::kSRVSlotCount )
                     return;
                 const D3D12_CPU_DESCRIPTOR_HANDLE view = resolveView( "t", slot, index, false );
-                if ( state._arrSRV[slot].ptr == view.ptr )
+                if ( state._srvs[slot].ptr == view.ptr )
                     return;
-                state._arrSRV[slot] = view;
-                state._bSRVDirty    = SW_TRUE;
+                state._srvs[slot] = view;
+                state._bSRVDirty  = SW_TRUE;
             } );
         }
         if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
@@ -326,17 +326,17 @@ namespace sw
                 if ( shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false )
                     return;
                 const D3D12_CPU_DESCRIPTOR_HANDLE view = resolveView( "u", slot, index, true );
-                if ( state._arrUAV[slot].ptr == view.ptr )
+                if ( state._uavs[slot].ptr == view.ptr )
                     return;
-                state._arrUAV[slot] = view;
-                state._bUAVDirty    = SW_TRUE;
+                state._uavs[slot] = view;
+                state._bUAVDirty  = SW_TRUE;
             } );
         }
 
         if ( state._bSRVDirty != SW_FALSE )
         {
             D3D12_GPU_DESCRIPTOR_HANDLE table{};
-            if ( writeSlotTable( state._arrSRV, shaderslot::kSRVSlotCount, _pDevice->offlineDescriptorAt( D3D12RHIDevice::kOfflineNullSRVIndex ), table ) == false )
+            if ( writeSlotTable( state._srvs, shaderslot::kSRVSlotCount, _pDevice->offlineDescriptorAt( D3D12RHIDevice::kOfflineNullSRVIndex ), table ) == false )
                 return false;
             if ( bCompute )
                 commandListForRecord()->SetComputeRootDescriptorTable( D3D12RHIDevice::kSRVTableParam, table );
@@ -348,7 +348,7 @@ namespace sw
         if ( state._bUAVDirty != SW_FALSE )
         {
             D3D12_GPU_DESCRIPTOR_HANDLE table{};
-            if ( writeSlotTable( state._arrUAV, shaderslot::kComputeUAVSlotCount, _pDevice->offlineDescriptorAt( D3D12RHIDevice::kOfflineNullUAVIndex ), table ) == false )
+            if ( writeSlotTable( state._uavs, shaderslot::kComputeUAVSlotCount, _pDevice->offlineDescriptorAt( D3D12RHIDevice::kOfflineNullUAVIndex ), table ) == false )
                 return false;
             if ( bCompute )
                 commandListForRecord()->SetComputeRootDescriptorTable( D3D12RHIDevice::kUAVTableParam, table );
@@ -363,9 +363,9 @@ namespace sw
             const uint32 first = constants._dirtyBegin;
             const uint32 count = constants._dirtyEnd - constants._dirtyBegin;
             if ( bCompute )
-                commandListForRecord()->SetComputeRoot32BitConstants( D3D12RHIDevice::kRootConstantsParam, count, constants._arrDword + first, first );
+                commandListForRecord()->SetComputeRoot32BitConstants( D3D12RHIDevice::kRootConstantsParam, count, constants._dwords + first, first );
             else
-                commandListForRecord()->SetGraphicsRoot32BitConstants( D3D12RHIDevice::kRootConstantsParam, count, constants._arrDword + first, first );
+                commandListForRecord()->SetGraphicsRoot32BitConstants( D3D12RHIDevice::kRootConstantsParam, count, constants._dwords + first, first );
             constants.markFlushed();
         }
         return true;
@@ -464,16 +464,16 @@ namespace sw
         return pRecord->_state.transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
         {
             // kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES
-            _listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, newState, subresource ) );
+            _barrierScratchList.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, newState, subresource ) );
         } );
     }
 
     void D3D12RHICommandContext::flushBarrierScratch()
     {
-        if ( _listBarrierScratch.empty() )
+        if ( _barrierScratchList.empty() )
             return;
-        commandListForRecord()->ResourceBarrier( static_cast<UINT>( _listBarrierScratch.size() ), _listBarrierScratch.data() );
-        _listBarrierScratch.clear();
+        commandListForRecord()->ResourceBarrier( static_cast<UINT>( _barrierScratchList.size() ), _barrierScratchList.data() );
+        _barrierScratchList.clear();
     }
 
     void D3D12RHICommandContext::transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range )
@@ -709,16 +709,16 @@ namespace sw
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
-        D3D12_RENDER_PASS_RENDER_TARGET_DESC arrColorDesc[kMaxColorAttachments]{};
+        D3D12_RENDER_PASS_RENDER_TARGET_DESC colorDescs[kMaxColorAttachments]{};
         uint32                               rtCount{ 0 };
         _pState->_bActiveSwapchainRT = SW_FALSE;
 
-        const bool         bBackBuffer = bBindColor && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
+        const bool         bBackBuffer = bBindColor && beginInfo._colorTargets[0] == kRHIBackBufferTexture;
         D3D12RHISwapChain& swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
         outTargetExtent                = swapChain.getImageExtent();
         for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
         {
-            const RHITextureHandle      colorHandle = beginInfo._arrColorTarget[attachmentIndex];
+            const RHITextureHandle      colorHandle = beginInfo._colorTargets[attachmentIndex];
             D3D12_CPU_DESCRIPTOR_HANDLE rtv{};
             DXGI_FORMAT                 format{ DXGI_FORMAT_UNKNOWN };
             if ( colorHandle == kRHIBackBufferTexture )
@@ -728,15 +728,15 @@ namespace sw
                 if ( swapChain.isBackBufferReady() == false )
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
                 swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_RENDER_TARGET );
-                rtv                                     = swapChain.getCurrentRTV();
-                format                                  = DXGIFormatRow::toNative( swapChain.getFormat() );
-                _pState->_bActiveSwapchainRT            = SW_TRUE;
-                _pState->_arrActiveColorTarget[rtCount] = kRHIBackBufferTexture;
+                rtv                                   = swapChain.getCurrentRTV();
+                format                                = DXGIFormatRow::toNative( swapChain.getFormat() );
+                _pState->_bActiveSwapchainRT          = SW_TRUE;
+                _pState->_activeColorTargets[rtCount] = kRHIBackBufferTexture;
             }
             else
             {
-                const uint32                        slice = beginInfo._arrColorTargetSlice[attachmentIndex];
-                const uint32                        mip   = beginInfo._arrColorTargetMip[attachmentIndex];
+                const uint32                        slice = beginInfo._colorTargetSlices[attachmentIndex];
+                const uint32                        mip   = beginInfo._colorTargetMips[attachmentIndex];
                 D3D12RHIDevice::OffscreenTargetView view{};
                 const bool                          bViewMissing = _pDevice->findOffscreenTargetView( colorHandle, slice, mip, view ) == false || view._bHasRTV == SW_FALSE;
                 if ( bViewMissing )
@@ -756,20 +756,20 @@ namespace sw
                 }
                 if ( attachmentIndex == 0 )
                     outTargetExtent = view._extent;
-                rtv                                     = view._rtvHandle;
-                format                                  = view._format;
-                _pState->_arrActiveColorTarget[rtCount] = colorHandle;
+                rtv                                   = view._rtvHandle;
+                format                                = view._format;
+                _pState->_activeColorTargets[rtCount] = colorHandle;
             }
 
-            D3D12_RENDER_PASS_RENDER_TARGET_DESC& colorDesc = arrColorDesc[rtCount++];
+            D3D12_RENDER_PASS_RENDER_TARGET_DESC& colorDesc = colorDescs[rtCount++];
             colorDesc.cpuDescriptor                         = rtv;
-            colorDesc.BeginningAccess.Type                  = D3D12RHICommandContextInternal::toBeginningAccess( beginInfo._arrLoadOp[attachmentIndex] );
+            colorDesc.BeginningAccess.Type                  = D3D12RHICommandContextInternal::toBeginningAccess( beginInfo._loadOps[attachmentIndex] );
             if ( colorDesc.BeginningAccess.Type == D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR )
             {
                 colorDesc.BeginningAccess.Clear.ClearValue.Format = format;
-                Memory::copy( colorDesc.BeginningAccess.Clear.ClearValue.Color, &beginInfo._arrClearColor[attachmentIndex]._x, sizeof( float32 ) * 4u );
+                Memory::copy( colorDesc.BeginningAccess.Clear.ClearValue.Color, &beginInfo._clearColors[attachmentIndex]._x, sizeof( float32 ) * 4u );
             }
-            colorDesc.EndingAccess.Type = D3D12RHICommandContextInternal::toEndingAccess( beginInfo._arrStoreOp[attachmentIndex] );
+            colorDesc.EndingAccess.Type = D3D12RHICommandContextInternal::toEndingAccess( beginInfo._storeOps[attachmentIndex] );
         }
 
         D3D12_RENDER_PASS_DEPTH_STENCIL_DESC depthDesc{};
@@ -814,7 +814,7 @@ namespace sw
         if ( rtCount == 0 && bDepthBound == false )
             return RHIRenderPassBeginResult::Failed;
 
-        commandListForRecord()->BeginRenderPass( rtCount, rtCount > 0 ? arrColorDesc : nullptr, bDepthBound ? &depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE );
+        commandListForRecord()->BeginRenderPass( rtCount, rtCount > 0 ? colorDescs : nullptr, bDepthBound ? &depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE );
 
         return RHIRenderPassBeginResult::Begun;
     }
@@ -864,13 +864,13 @@ namespace sw
         // 레거시 배리어에는 전역 장벽이 없다. 리소스 없는 UAV 배리어("any UAV access could require the barrier")와 리소스 없는 앨리어싱 배리어("any tiled resource could
         // cause aliasing")를 함께 내 드라이버가 앞선 일을 끝내고 캐시를 비우게 한다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12
-        D3D12_RESOURCE_BARRIER arrBarrier[2]{};
-        arrBarrier[0].Type                     = D3D12_RESOURCE_BARRIER_TYPE_UAV;
-        arrBarrier[0].UAV.pResource            = nullptr;
-        arrBarrier[1].Type                     = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
-        arrBarrier[1].Aliasing.pResourceBefore = nullptr;
-        arrBarrier[1].Aliasing.pResourceAfter  = nullptr;
-        commandListForRecord()->ResourceBarrier( 2, arrBarrier );
+        D3D12_RESOURCE_BARRIER barriers[2]{};
+        barriers[0].Type                     = D3D12_RESOURCE_BARRIER_TYPE_UAV;
+        barriers[0].UAV.pResource            = nullptr;
+        barriers[1].Type                     = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+        barriers[1].Aliasing.pResourceBefore = nullptr;
+        barriers[1].Aliasing.pResourceAfter  = nullptr;
+        commandListForRecord()->ResourceBarrier( 2, barriers );
     }
 
     void D3D12RHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
@@ -885,7 +885,7 @@ namespace sw
             if ( bNoResource || pRecord->_bTrackedState == SW_FALSE )
                 continue;
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();
-            const D3D12_RESOURCE_STATES stateAfter = toQueueState( kArrD3D12BufferState[pTransition[index]._state] );
+            const D3D12_RESOURCE_STATES stateAfter = toQueueState( kD3D12BufferStates[pTransition[index]._state] );
             D3D12_RESOURCE_STATES       stateBefore{};
             if ( pRecord->_state.transitionTo( stateAfter, stateBefore ) == false )
                 continue;
@@ -895,7 +895,7 @@ namespace sw
                 stateBefore = D3D12_RESOURCE_STATE_COMMON;
             if ( stateBefore == stateAfter )
                 continue;
-            _listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, stateAfter ) );
+            _barrierScratchList.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, stateAfter ) );
         }
         flushBarrierScratch();
     }

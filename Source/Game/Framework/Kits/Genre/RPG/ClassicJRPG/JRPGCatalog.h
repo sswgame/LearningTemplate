@@ -133,8 +133,8 @@ namespace sw
         int32 _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
         PROPERTY( Name = "fieldCommand" )
         JRPGFieldCommand       _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
-        vector<JRPGLearnEntry> _listLearn{};
-        vector<JobRequirement> _listRequire{};                 ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
+        vector<JRPGLearnEntry> _learns{};
+        vector<JobRequirement> _requires{};                    ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
         JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
     };
@@ -184,9 +184,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "members" )
-        vector<hashed_string> _listMemberID{}; ///< 참여 멤버의 id(직업이 아니라 캐릭터)
+        vector<hashed_string> _memberIDs{}; ///< 참여 멤버의 id(직업이 아니라 캐릭터)
         PROPERTY( Name = "types" )
-        vector<hashed_string> _listDamageType{}; ///< 한 번에 여러 잠금을 깰 수 있다
+        vector<hashed_string> _damageTypes{}; ///< 한 번에 여러 잠금을 깰 수 있다
         PROPERTY( Min = 0 )
         int32 _points{ 1 };
         PROPERTY( Min = 0 )
@@ -252,7 +252,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                     _name{};
-        vector<JRPGSkillBookLevel> _listStage{};
+        vector<JRPGSkillBookLevel> _stageList{};
     };
 
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
@@ -290,10 +290,10 @@ namespace sw
         PROPERTY( Name = "cast" )
         hashed_string _castSpellID{}; ///< 비어 있지 않으면 시전하는 적이다
         PROPERTY( Name = "element" )
-        vector<hashed_string> _listElement{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
+        vector<hashed_string> _elements{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
         PROPERTY( Name = "locks" )
-        vector<hashed_string> _listLock{};                    ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
-        vector<JRPGEnemyHit>  _listHit{};                     ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
+        vector<hashed_string> _locks{};                       ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
+        vector<JRPGEnemyHit>  _hits{};                        ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
         JRPGStats             _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };
@@ -318,7 +318,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "enemies" )
-        vector<hashed_string> _listEnemyID{};
+        vector<hashed_string> _enemyIDs{};
         PROPERTY( Min = 0 )
         int32 _weight{ 1 };
     };
@@ -331,7 +331,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string              _id{};
-        vector<JRPGEncounterGroup> _listGroup{};
+        vector<JRPGEncounterGroup> _groupList{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률
         PROPERTY( Name = "grace", Min = 0 )
@@ -373,12 +373,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.jrpg.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "jrpg";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<JRPGCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".jrpg.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `JRPGCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.jrpg.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         JRPGCatalog();
 

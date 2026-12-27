@@ -85,9 +85,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( MaxCount = PartyNetLimit::kMaxMember )
-        vector<PartyNetMember> _listMember{};
+        vector<PartyNetMember> _members{};
 
-        bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
+        bool operator==( const PartyNetSeat& other ) const { return _members == other._members; }
     };
 
     /** @brief 편성 상태 본문입니다. */
@@ -99,7 +99,7 @@ namespace sw
         PROPERTY()
         uint32 _ownSeat{ 0 }; ///< 받는 연결이 앉은 자리. 자리 수를 넘으면 받는 쪽이 거절한다
         PROPERTY( MaxCount = CoopGroupComponent::kMaxSeat )
-        vector<PartyNetSeat> _listSeat{};
+        vector<PartyNetSeat> _seats{};
     };
 
     /** @brief 선 위의 표식 하나이고 표식 요청 본문입니다. 핸들은 월드마다 달라 대상은 복제 id(번호가 없으면 0 — 자리만 간다)로 싣습니다. */
@@ -123,7 +123,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( MaxCount = PartyNetLimit::kMaxMark )
-        vector<PartyNetMark> _listMark{};
+        vector<PartyNetMark> _marks{};
     };
 
     /** @brief 편성 복제의 메시지 표입니다. */
@@ -174,10 +174,10 @@ namespace sw
         void apply( CoopGroupComponent& group, const Event& event );
 
     private:
-        vector<Event>        _listEvent;
-        vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
-        vector<int32>        _listJoining;
-        vector<CoopPing>     _listSentMark;
+        vector<Event>        _events;
+        vector<PartyNetSeat> _sentList; ///< 마지막으로 보낸 상태
+        vector<int32>        _joiningList;
+        vector<CoopPing>     _sentMarks;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
     };
@@ -197,10 +197,10 @@ namespace sw
         void            onWorldOpened( uint32 generation ) override;
 
     private:
-        vector<PartyNetSeat> _listSeat;
-        vector<PartyCommand> _listCommand;
-        vector<PartyNetMark> _listMark;
-        vector<CoopPing>     _listOutgoingMark;
+        vector<PartyNetSeat> _seats;
+        vector<PartyCommand> _commands;
+        vector<PartyNetMark> _marks;
+        vector<CoopPing>     _outgoingMarks;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
         uint32               _ownSeat;

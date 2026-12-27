@@ -69,7 +69,7 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         inoutArgs._pActiveCamera    = EditorViewportClientViewModelInternal::findSceneViewCamera();
         inoutArgs._pCameraRegistry  = pManager != nullptr ? &pManager->getCameraRegistry() : nullptr;
-        inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getColliders2D() : nullptr;
+        inoutArgs._pColliders       = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getColliders2D() : nullptr;
         inoutArgs._pDebugDrawQueue  = &editor::getSubsystem<DebugDrawQueueSubsystem>();
         inoutArgs._pObjectManager   = pManager;
     }
@@ -86,9 +86,9 @@ namespace sw::editor
         EditorGizmoViewModel::gather( editor::EditorFocusUtil::getMainSceneSelection(), outState );
     }
 
-    void EditorViewportClientViewModel::applyGizmo( EditorGizmoViewModel& edit, const vector<EditorGizmoCommand>& listCommand )
+    void EditorViewportClientViewModel::applyGizmo( EditorGizmoViewModel& edit, const vector<EditorGizmoCommand>& commands )
     {
-        edit.apply( editor::EditorFocusUtil::getMainSceneSelection(), listCommand );
+        edit.apply( editor::EditorFocusUtil::getMainSceneSelection(), commands );
     }
 
     void EditorViewportClientViewModel::focusMainSelection()

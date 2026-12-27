@@ -46,10 +46,10 @@ namespace sw
 
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
         : _mutex{}
-        , _mapCodec{}
+        , _codecMap{}
     {
-        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
-        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
+        _codecMap[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _codecMap[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
     }
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
@@ -71,7 +71,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             id              = _ownerIDAllocator.allocate();
-            _mapCodec[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
+            _codecMap[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
         }
         return _subscriptions.issue( id );
     }
@@ -79,11 +79,11 @@ namespace sw
     void CompressionCodecRegistrySubsystem::releaseSubscription( uint64 id )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( auto it = _mapCodec.begin(); it != _mapCodec.end(); ++it )
+        for ( auto it = _codecMap.begin(); it != _codecMap.end(); ++it )
         {
             if ( it->second._ownerID != id )
                 continue;
-            _mapCodec.erase( it );
+            _codecMap.erase( it );
             return;
         }
     }
@@ -91,8 +91,8 @@ namespace sw
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind type ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        iter = _mapCodec.find( type );
-        if ( iter != _mapCodec.end() )
+        const auto        iter = _codecMap.find( type );
+        if ( iter != _codecMap.end() )
             return iter->second._pCodec;
 
         return nullptr;

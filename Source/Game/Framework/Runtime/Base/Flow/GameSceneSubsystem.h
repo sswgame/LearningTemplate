@@ -117,7 +117,7 @@ namespace sw
         bool isOnTitleScene() const { return _titleSaveBlock.isActive(); }
 
         /** @brief 맡긴 게임 이동이 아직 끝나지 않았으면 true 입니다 — 활성 씬은 곧 내려간다. */
-        bool hasPendingSceneLoad() const { return _listPendingSceneLoad.empty() == false; }
+        bool hasPendingSceneLoad() const { return _pendingSceneLoads.empty() == false; }
         /** @brief 게임 이동이나 플레이어가 고른 이동(세이브 적용 포함)이 끝나지 않았으면 true 입니다 — 활성 씬에 새 일(다른 이동 · 넷 세션)을 걸지 않는다. */
         bool isTraveling() const { return hasPendingSceneLoad() || hasSessionTravel(); }
         /** @brief 타이틀 씬이 있는 게임이면 true 입니다 — 세션 명령(타이틀로)을 걸지 정한다. */
@@ -165,10 +165,10 @@ namespace sw
         ScreenTransitionSubsystem& _screenTransition;               ///< 같은 게임 범위의 화면 전환(빌림)
         ILoadingScreen*            _pLoadingScreen;                 ///< 같은 게임 범위의 로딩 화면(빌림, 없으면 nullptr — 전용 서버)
         SaveBlockList&             _saveBlockList;                  ///< 게임 인스턴스의 세이브 막기 문(빌림)
-        vector<PendingSceneLoad>   _listPendingSceneLoad;           ///< 맡겼지만 아직 끝을 알리지 않은 씬 로드
+        vector<PendingSceneLoad>   _pendingSceneLoads;              ///< 맡겼지만 아직 끝을 알리지 않은 씬 로드
         Subscription               _titleSaveBlock;                 ///< 활성 씬이 타이틀인 동안 세이브를 막는다(`updateTitleSaveBlock`)
         Subscription               _sceneLoadRequestedSubscription; ///< 씬 로드 받아들임 알림의 구독(초기화가 걸고 종료가 푼다)
-        vector<Subscription>       _listSessionCommandRegistration; ///< UI 전역 명령(StartGame · ReturnToTitle)의 등록 구독(`holdSessionCommand` 가 받는다)
+        vector<Subscription>       _sessionCommandRegistrations;    ///< UI 전역 명령(StartGame · ReturnToTitle)의 등록 구독(`holdSessionCommand` 가 받는다)
         uint32                     _openSessionTravel;              ///< 열려 있는 플레이어의 이동(`kGameplayTravel` 이면 없음)
         uint32                     _lastSessionTravel;              ///< 마지막으로 매긴 번호
         uint8                      _bResumingWorld;                 ///< 초기화 때 이미 활성 씬이 있었다(다시 선 인스턴스) — 첫 씬을 요청하지 않는다

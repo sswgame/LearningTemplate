@@ -100,8 +100,8 @@ namespace sw
     }
 
     SkinLayerSmearState::SkinLayerSmearState()
-        : _listOffset{}
-        , _listDilution{}
+        : _offsets{}
+        , _dilutions{}
         , _revision{ 0 }
         , _resolution{ 0 }
         , _bDirty{ SW_FALSE }
@@ -111,8 +111,8 @@ namespace sw
     void SkinLayerSmearState::initialize( uint16 resolution )
     {
         _resolution = resolution;
-        _listOffset.assign( static_cast<size_t>( resolution ) * resolution, float2{} );
-        _listDilution.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
+        _offsets.assign( static_cast<size_t>( resolution ) * resolution, float2{} );
+        _dilutions.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
         _bDirty = SW_FALSE;
         ++_revision;
     }
@@ -121,8 +121,8 @@ namespace sw
     {
         if ( _bDirty == SW_FALSE )
             return;
-        std::fill( _listOffset.begin(), _listOffset.end(), float2{} );
-        std::fill( _listDilution.begin(), _listDilution.end(), 0.0f );
+        std::fill( _offsets.begin(), _offsets.end(), float2{} );
+        std::fill( _dilutions.begin(), _dilutions.end(), 0.0f );
         _bDirty = SW_FALSE;
         ++_revision;
     }
@@ -133,16 +133,16 @@ namespace sw
         io.flag( _bDirty );
         if ( io.isReading() )
         {
-            std::fill( _listOffset.begin(), _listOffset.end(), float2{} );
-            std::fill( _listDilution.begin(), _listDilution.end(), 0.0f );
+            std::fill( _offsets.begin(), _offsets.end(), float2{} );
+            std::fill( _dilutions.begin(), _dilutions.end(), 0.0f );
             ++_revision;
         }
         if ( _bDirty == SW_FALSE )
             return;
-        for ( size_t cell = 0; cell < _listOffset.size() && io.isOk(); ++cell )
+        for ( size_t cell = 0; cell < _offsets.size() && io.isOk(); ++cell )
         {
-            io.value( _listOffset[cell] );
-            io.value( _listDilution[cell] );
+            io.value( _offsets[cell] );
+            io.value( _dilutions[cell] );
         }
     }
 
@@ -172,8 +172,8 @@ namespace sw
                     continue;
                 const float32 falloff = 1.0f - distance / MathUtil::max( radius, cellSize );
                 const size_t  index   = static_cast<size_t>( y ) * _resolution + static_cast<size_t>( x );
-                _listOffset[index] += displacement * falloff;
-                _listDilution[index] = MathUtil::saturate( _listDilution[index] + dilution * falloff );
+                _offsets[index] += displacement * falloff;
+                _dilutions[index] = MathUtil::saturate( _dilutions[index] + dilution * falloff );
             }
         }
         _bDirty = SW_TRUE;
@@ -198,27 +198,27 @@ namespace sw
 
     float2 SkinLayerSmearState::sampleOffset( const float2& uv ) const
     {
-        return _resolution == 0 ? float2{} : _listOffset[findCell( uv )];
+        return _resolution == 0 ? float2{} : _offsets[findCell( uv )];
     }
 
     float32 SkinLayerSmearState::sampleDilution( const float2& uv ) const
     {
-        return _resolution == 0 ? 0.0f : _listDilution[findCell( uv )];
+        return _resolution == 0 ? 0.0f : _dilutions[findCell( uv )];
     }
 
-    void SkinLayerSmearState::makeTexturePixels( float32 offsetRange, vector<uint8>& outListPixel ) const
+    void SkinLayerSmearState::makeTexturePixels( float32 offsetRange, vector<uint8>& outPixels ) const
     {
         using Internal         = SkinLayerCatalogInternal;
         const size_t cellCount = static_cast<size_t>( _resolution ) * _resolution;
-        outListPixel.assign( cellCount * 4, 0 );
+        outPixels.assign( cellCount * 4, 0 );
         const float32 scale = offsetRange > 0.0f ? Internal::kTexelMidpoint / offsetRange : 0.0f;
         for ( size_t cell = 0; cell < cellCount; ++cell )
         {
-            const float2& offset       = _listOffset[cell];
-            outListPixel[cell * 4]     = unorm8::fromFloat( Internal::kTexelMidpoint + offset._x * scale ).getRaw();
-            outListPixel[cell * 4 + 1] = unorm8::fromFloat( Internal::kTexelMidpoint + offset._y * scale ).getRaw();
-            outListPixel[cell * 4 + 2] = unorm8::fromFloat( _listDilution[cell] ).getRaw();
-            outListPixel[cell * 4 + 3] = unorm8::kMaxRaw;
+            const float2& offset    = _offsets[cell];
+            outPixels[cell * 4]     = unorm8::fromFloat( Internal::kTexelMidpoint + offset._x * scale ).getRaw();
+            outPixels[cell * 4 + 1] = unorm8::fromFloat( Internal::kTexelMidpoint + offset._y * scale ).getRaw();
+            outPixels[cell * 4 + 2] = unorm8::fromFloat( _dilutions[cell] ).getRaw();
+            outPixels[cell * 4 + 3] = unorm8::kMaxRaw;
         }
     }
 
@@ -240,10 +240,10 @@ namespace sw
         return float3::lerp( below, blended, MathUtil::saturate( coverage ) );
     }
 
-    SkinSurfaceSample SkinSurfaceSample::composite( span<const SkinLayerSample> listLayer ) const
+    SkinSurfaceSample SkinSurfaceSample::composite( span<const SkinLayerSample> layers ) const
     {
         SkinSurfaceSample result = *this;
-        for ( const SkinLayerSample& layer : listLayer )
+        for ( const SkinLayerSample& layer : layers )
         {
             const float32 coverage = MathUtil::saturate( layer._coverage );
             result._albedo         = blend( result._albedo, float3{ layer._color._x, layer._color._y, layer._color._z }, coverage, layer._blend );

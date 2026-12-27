@@ -34,7 +34,7 @@ namespace sw
             if ( slot._item.isEmpty() || slot._bSuppressed == SW_TRUE )
                 continue;
             const ArmorLayerFragment* pLayer = equipment.getCatalog().findFragment<ArmorLayerFragment>( slot._item._itemID );
-            if ( pLayer != nullptr && VectorUtil::contains( pLayer->_listPart, part ) )
+            if ( pLayer != nullptr && VectorUtil::contains( pLayer->_parts, part ) )
                 scale *= 1.0f - pLayer->getReduction( kind );
         }
         return scale;

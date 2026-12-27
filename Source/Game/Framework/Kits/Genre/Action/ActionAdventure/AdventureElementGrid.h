@@ -106,15 +106,15 @@ namespace sw
         void step();
         /** @brief 시간을 흘려 고정 스텝을 진행하고, 진행한 스텝 수를 반환합니다. */
         int32 update( GameSeconds frameTime );
-        /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<AdventureElementEvent>& outListEvent );
+        /** @brief 쌓인 알림을 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<AdventureElementEvent>& outEvents );
 
         bool isBurning( const int2& cell ) const;
         bool isCharged( const int2& cell ) const;
         /** @brief 위로 오르는 기류가 있는지(타는 풀이 있는지) 반환합니다. */
         bool hasUpdraft( const int2& cell ) const;
         /** @brief 기류가 있는 칸을 행 우선 순서로 반환합니다. */
-        void  collectUpdraft( vector<int2>& outListCell ) const;
+        void  collectUpdraft( vector<int2>& outCells ) const;
         int32 countBurning() const;
         /** @brief 모든 셀 상태의 해시입니다. 결정성 검증과 리플레이 비교에 씁니다. */
         uint64 computeStateHash() const;
@@ -133,7 +133,7 @@ namespace sw
         /** @brief 이 키트가 부르는 이름을 규칙 테이블에서 찾은 번호입니다. */
         struct RuleIndices
         {
-            EnumArray<AdventureMaterial, int32> _arrMaterial{};
+            EnumArray<AdventureMaterial, int32> _materials{};
             int32                               _burningStatus{ constant::invalid_index::kInt32 };
             int32                               _chargedStatus{ constant::invalid_index::kInt32 };
             int32                               _updraftFlag{ constant::invalid_index::kInt32 };
@@ -160,8 +160,8 @@ namespace sw
         shared_ptr<const ElementRuleCatalog> _pTable; ///< `_grid` 가 가리키는 공유 표(쥔 동안 산다)
         RuleIndices                          _indices;
         PROPERTY( Transient )
-        ElementGrid                               _grid;          ///< 바람 · 스텝 수는 테스트가 이 반사 칸으로 읽는다
-        vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
+        ElementGrid                               _grid;       ///< 바람 · 스텝 수는 테스트가 이 반사 칸으로 읽는다
+        vector<ElementEvent>                      _gridEvents; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
         NotificationBuffer<AdventureElementEvent> _eventBuffer;
         IdentityToken                             _revision;
     };

@@ -26,21 +26,21 @@ namespace sw
             template <typename TVector>
             [[nodiscard]] static bool parseVector( string_view text, TVector& outValue )
             {
-                constexpr uint32 kCount           = static_cast<uint32>( TVector::kComponentCount );
-                float32          arrValue[kCount] = {};
-                if ( StringUtil::parseExactFloats( text, XMLReadUtil::kListSeparators, arrValue, kCount ) == false )
+                constexpr uint32 kCount             = static_cast<uint32>( TVector::kComponentCount );
+                float32          valueArray[kCount] = {};
+                if ( StringUtil::parseExactFloats( text, XMLReadUtil::kSeparators, valueArray, kCount ) == false )
                     return false;
-                outValue = TVector( arrValue );
+                outValue = TVector( valueArray );
                 return true;
             }
 
             static const utf8* getElementName( const XMLNode& node ) { return node.getName() != nullptr ? node.getName() : "?"; }
 
-            /** @brief 이름 목록 글을 @p outListName 뒤에 덧붙입니다. 빈 이름의 철자는 오류로 적고 넣지 않으며, 그런 토큰이 있으면 false 입니다. */
-            static bool appendNames( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
+            /** @brief 이름 목록 글을 @p outNames 뒤에 덧붙입니다. 빈 이름의 철자는 오류로 적고 넣지 않으며, 그런 토큰이 있으면 false 입니다. */
+            static bool appendNames( string_view text, ValidationContext& context, vector<hashed_string>& outNames )
             {
                 bool bValid = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
+                StringUtil::forEachToken( text, XMLReadUtil::kSeparators, [&]( string_view token )
                 {
                     const hashed_string name( token );
                     // 빈 이름의 철자(`none`)가 목록에 조용히 빈 이름으로 들어가지 않게 한다.
@@ -50,7 +50,7 @@ namespace sw
                         bValid = false;
                         return;
                     }
-                    outListName.push_back( name );
+                    outNames.push_back( name );
                 } );
                 return bValid;
             }
@@ -112,10 +112,10 @@ namespace sw
             }
             else
             {
-                vector<hashed_string> listName;
-                if ( Internal::appendNames( text, context, listName ) == false )
+                vector<hashed_string> names;
+                if ( Internal::appendNames( text, context, names ) == false )
                     return false;
-                inoutValue = std::move( listName );
+                inoutValue = std::move( names );
             }
             return true;
         }
@@ -169,7 +169,7 @@ namespace sw
 
     bool XMLReadUtil::readFloatList( string_view text, float32* pOutValue, uint32 count )
     {
-        return StringUtil::parseExactFloats( text, kListSeparators, pOutValue, count );
+        return StringUtil::parseExactFloats( text, kSeparators, pOutValue, count );
     }
 
     string XMLReadUtil::makeFloatListText( const float32* pValue, uint32 count )
@@ -262,21 +262,21 @@ namespace sw
         return context.report() && bRead;
     }
 
-    bool XMLReadUtil::parseFloatList( string_view text, uint32 maxCount, vector<float32>& outListValue )
+    bool XMLReadUtil::parseFloatList( string_view text, uint32 maxCount, vector<float32>& outValues )
     {
-        vector<float32> listValue;
+        vector<float32> valueList;
         bool            bValid = true;
-        StringUtil::forEachToken( text, kListSeparators, [&]( string_view token )
+        StringUtil::forEachToken( text, kSeparators, [&]( string_view token )
         {
             float32 value = 0.0f;
-            if ( listValue.size() >= maxCount || StringUtil::parseFloat( token, value ) == false )
+            if ( valueList.size() >= maxCount || StringUtil::parseFloat( token, value ) == false )
                 bValid = false;
             else
-                listValue.push_back( value );
+                valueList.push_back( value );
         } );
-        if ( bValid == false || listValue.empty() )
+        if ( bValid == false || valueList.empty() )
             return false;
-        outListValue = std::move( listValue );
+        outValues = std::move( valueList );
         return true;
     }
 

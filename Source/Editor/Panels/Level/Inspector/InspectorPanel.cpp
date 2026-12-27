@@ -61,7 +61,7 @@ namespace sw::editor
         , _viewModel{}
         , _state{}
         , _nameEditBuffer{}
-        , _listPreset{}
+        , _presets{}
         , _nameEditObjectID{ 0 }
         , _addComponentSearch{}
         , _presetNameBuffer{}
@@ -200,11 +200,11 @@ namespace sw::editor
 
     void InspectorPanel::drawFavoritesSection()
     {
-        if ( _state._listFavorite.empty() )
+        if ( _state._favoriteList.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "FavoritesSection" ) );
         EditorAutomationTags::record( "inspector.favorites" );
-        for ( const EditorPropertyGridTarget& target : _state._listFavorite )
+        for ( const EditorPropertyGridTarget& target : _state._favoriteList )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
             const ScopedEditorID idScope( target._componentID );
@@ -302,8 +302,8 @@ namespace sw::editor
     void InspectorPanel::drawMaterialRemap()
     {
         InspectorImportEditModel&        importParams = _viewModel.editImportParams();
-        const vector<ModelMaterialSlot>& listSlot     = importParams.getMaterialSlots();
-        if ( listSlot.empty() )
+        const vector<ModelMaterialSlot>& slots        = importParams.getMaterialSlots();
+        if ( slots.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "MaterialRemap" ) );
         EditorAutomationTags::record( "inspector.materials" );
@@ -328,7 +328,7 @@ namespace sw::editor
         },
                                                                         ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            for ( const ModelMaterialSlot& slot : listSlot )
+            for ( const ModelMaterialSlot& slot : slots )
             {
                 const ScopedEditorID idScope( slot._slot.c_str() );
                 ImGui::TableNextRow();
@@ -386,7 +386,7 @@ namespace sw::editor
     void InspectorPanel::drawSceneAssemblySection()
     {
         const bool bInstanceRelated = _state._bInstanceRelated == SW_TRUE;
-        if ( bInstanceRelated == false && _state._listDataLayer.empty() )
+        if ( bInstanceRelated == false && _state._dataLayerList.empty() )
             return;
 
         if ( bInstanceRelated )
@@ -401,10 +401,10 @@ namespace sw::editor
         }
 
         // 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정한다 — gather 가 줄을 비운다.
-        if ( _state._listDataLayer.empty() == false )
+        if ( _state._dataLayerList.empty() == false )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );
-            for ( const InspectorDataLayerRow& layer : _state._listDataLayer )
+            for ( const InspectorDataLayerRow& layer : _state._dataLayerList )
             {
                 const ScopedEditorID idScope( layer._name.c_str() );
                 bool                 bOnLayer = layer._bOn == SW_TRUE;
@@ -458,9 +458,9 @@ namespace sw::editor
         const TypeRegistry& registry      = PropertyGridViewModel::getTypeRegistry();
         const bool          bSingleObject = rules.isSingleObject();
         // 카드는 gather 의 사본이라 아래에서 컴포넌트를 제거해도 순회가 깨지지 않는다. 제거하면 이번 프레임은 거기서 멈춘다.
-        for ( uint32 index = 0; index < static_cast<uint32>( _state._listComponent.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _state._components.size() ); ++index )
         {
-            const InspectorComponentCard& card = _state._listComponent[index];
+            const InspectorComponentCard& card = _state._components[index];
             // 카드 헤더 앞에 컴포넌트 아이콘을 둔다. 유니티 Inspector 와 언리얼 Details 의 컴포넌트 헤더에 해당한다
             fixed_string<constant::buffer::kMax128> cardTitle;
             formatTruncated( cardTitle, "%#  %#", EditorComponentIconRow::findRow( registry.findType( card._typeName ) )._pGlyph, card._title.c_str() );
@@ -563,13 +563,13 @@ namespace sw::editor
             _presetNameBuffer.clear();
         ImGui::Separator();
 
-        _viewModel.gatherPresets( target, _listPreset );
-        for ( const InspectorPresetRow& preset : _listPreset )
+        _viewModel.gatherPresets( target, _presets );
+        for ( const InspectorPresetRow& preset : _presets )
         {
             if ( EditorWidgets::drawMenuItem( { preset._displayName.c_str() } ) )
                 _viewModel.loadComponentPreset( target, preset._file );
         }
-        if ( _listPreset.empty() )
+        if ( _presets.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoSavedPresets" ) );
     }
 
@@ -609,10 +609,10 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "ParentRoot" ) );
         }
 
-        if ( _state._listTag.empty() == false )
+        if ( _state._tagList.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-            EditorWidgets::drawChipsOnLine( _state._listTag, SW_THEME_COLOR( "Signal", "Success" ) );
+            EditorWidgets::drawChipsOnLine( _state._tagList, SW_THEME_COLOR( "Signal", "Success" ) );
         }
     }
 
@@ -641,7 +641,7 @@ namespace sw::editor
         // 확장의 쓰기는 대상 하나에만 가므로 다중 선택 카드에는 걸지 않는다 — 그 프로퍼티는 반사 칸으로 그려 선택 전부에 입힌다.
         static const ComponentInspectorSet s_noInspector{};
         const ComponentInspectorSet&       inspectorSet = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_noInspector;
-        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
+        for ( IComponentInspector* pInspector : inspectorSet._inspectors )
         {
             // 확장 영역도 프로퍼티 위젯과 같은 규칙으로 되돌리기와 dirty 에 남긴다. 영역을 하나로 묶어 위젯 하나처럼 추적하므로
             // 영역이 위젯마다 추적하지 않아도 된다. 확장은 컴포넌트에 바로 쓰므로 처음 활성인 프레임에 그 컴포넌트의 값 글을 찍는다.
@@ -652,7 +652,7 @@ namespace sw::editor
             PropertyGridUndo::trackComponentRegion( _propertyGrid.editModel(), rules._scope, _state._objectID, card._componentID, card._typeDisplayName.c_str() );
         }
 
-        _propertyGrid.drawProperties( componentTarget, "Properties", inspectorSet._listDrawnProperty );
+        _propertyGrid.drawProperties( componentTarget, "Properties", inspectorSet._drawnProperties );
         if ( bSingleObject )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
@@ -664,7 +664,7 @@ namespace sw::editor
             _propertyGrid.drawListedMethods( componentTarget );
         }
 
-        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
+        for ( IComponentInspector* pInspector : inspectorSet._inspectors )
         {
             pInspector->drawFooter( componentTarget );
         }

@@ -24,9 +24,9 @@ namespace sw
                         appendRun( &ch, 1 );
                         continue;
                     }
-                    utf8 arrEscape[kEscapeSize] = { '%' };
-                    CharUtil::writeHexDigits( arrEscape + 1, static_cast<uint8>( ch ), 2, HexCase::Upper );
-                    appendRun( arrEscape, kEscapeSize );
+                    utf8 escapes[kEscapeSize] = { '%' };
+                    CharUtil::writeHexDigits( escapes + 1, static_cast<uint8>( ch ), 2, HexCase::Upper );
+                    appendRun( escapes, kEscapeSize );
                 }
             }
         };

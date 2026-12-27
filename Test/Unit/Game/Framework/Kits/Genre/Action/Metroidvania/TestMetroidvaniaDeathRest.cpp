@@ -34,7 +34,7 @@ SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
 
 namespace
 {
-    constexpr const utf8* kKillListField     = "_listKill"; ///< `MetroidvaniaRespawnState` 의 `PROPERTY( RuntimeState )` 칸
+    constexpr const utf8* kKillListField     = "_kills"; ///< `MetroidvaniaRespawnState` 의 `PROPERTY( RuntimeState )` 칸
     constexpr const utf8* kLostCurrencyField = "_lostCurrency";
 
     size_t countKills( const sw::MetroidvaniaRespawnState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
@@ -100,10 +100,10 @@ namespace
 
         int32 countEvents( sw::MetroidvaniaDeathRestEventKind type )
         {
-            sw::vector<sw::MetroidvaniaDeathRestEvent> listEvent;
-            _state->pollEvents( listEvent );
+            sw::vector<sw::MetroidvaniaDeathRestEvent> events;
+            _state->pollEvents( events );
             int32 count = 0;
-            for ( const sw::MetroidvaniaDeathRestEvent& event : listEvent )
+            for ( const sw::MetroidvaniaDeathRestEvent& event : events )
             {
                 if ( event._type == type )
                     ++count;
@@ -151,11 +151,11 @@ namespace
         }
 
         /** @brief `MetroidvaniaRespawnState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 @p state 의 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다(머리는 형식에만 달려 있다). */
-        static void writeStateBytes( sw::Archive& outArchive, const sw::MetroidvaniaRespawnState& state, const sw::vector<sw::hashed_string>& listSpawn, float32 corpseX, const sw::hashed_string& respawnSite, int32 flaskCharges, int32 flaskMaxCharges )
+        static void writeStateBytes( sw::Archive& outArchive, const sw::MetroidvaniaRespawnState& state, const sw::vector<sw::hashed_string>& spawns, float32 corpseX, const sw::hashed_string& respawnSite, int32 flaskCharges, int32 flaskMaxCharges )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
-            outArchive << static_cast<uint32>( listSpawn.size() );
-            for ( const sw::hashed_string& spawn : listSpawn )
+            outArchive << static_cast<uint32>( spawns.size() );
+            for ( const sw::hashed_string& spawn : spawns )
             {
                 sw::StateIO::writeName( outArchive, spawn );
                 outArchive << static_cast<uint8>( SW_FALSE );
@@ -249,8 +249,8 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorp
 SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
 {
     sw::GameObjectManager         manager;
-    const sw::vector<float32> listScale{ 0.5f, 1.0f, 1.5f };
-    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    const sw::vector<float32> scales{ 0.5f, 1.0f, 1.5f };
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 
     sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();
     SW_REQUIRE_NOT_NULL( pRules );
@@ -258,18 +258,18 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
     rule._id           = sw::hashed_string( "difficulty" );
     rule._maxValue     = 2;
     rule._defaultValue = 2;
-    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
-    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 
     // 고른 값을 되돌리면 다시 선언 기본값이다
     SW_EXPECT_TRUE( pRules->setRule( rule._id, 0 ) );
-    SW_EXPECT_NEAR( 0.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    SW_EXPECT_NEAR( 0.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
     pRules->resetRules();
-    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 
     // 방 설정 초안은 이 세계의 규칙이 아니다
     sw::test::ReflectedFieldRead::write( *pRules, "_bRoomDraft", true );
-    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, scales ), kDuelTolerance );
 }
 
 /**
@@ -580,8 +580,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
     sw::MetroidvaniaCombatant& duelist = bench.get();
     duelist.setGuarding( true );
 
-    const float32 arrDamage[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
-    for ( const float32 damage : arrDamage )
+    const float32 damages[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
+    for ( const float32 damage : damages )
     {
         const sw::MetroidvaniaHitResult result = duelist.receiveAttack( damage, damage );
         SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
@@ -692,9 +692,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::MetroidvaniaCombatant& target         = targetBench.get();
     const auto               expectRejected = [&]( size_t offset, auto value )
     {
-        sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
-        sw::Archive reading( listByte.data(), listByte.size() );
+        sw::vector<uint8> byteList( written.getData(), written.getData() + size );
+        sw::Memory::copy( byteList.data() + offset, &value, sizeof( value ) );
+        sw::Archive reading( byteList.data(), byteList.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_NEAR( 100.0f, target.getStamina().getValue(), kDuelTolerance );
     };

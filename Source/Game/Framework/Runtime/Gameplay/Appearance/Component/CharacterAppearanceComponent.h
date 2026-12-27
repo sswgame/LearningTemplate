@@ -73,7 +73,7 @@ namespace sw
      *            소켓 부품(`SocketPrefab`)은 프리팹을 스폰해서 `SocketAttachmentComponent` 로 소켓에 붙인다. 다시 조립할 때 같은 부품(주인, 이름, 에셋)은 그대로 둔다.
      *            휘지 않는 스킨드 부품(`deforms="false"`)은 메시 하나(`MeshComponent`, 구간 머티리얼 포함)로, 스프라이트 부품은 `SpriteComponent`(클립 · 그리기 순서 `layer`)로 만들어
      *            같은 길로 소켓에 붙인다(풀에는 쉬지 않는다).
-     *          - 구간 머티리얼: 부품 · 변형 · 규칙이 메시 구간 이름마다 머티리얼과 매개변수를 정한다(`ResolvedPart::_listSection`, `ResolvedMaterialValue::_section`). 합쳐도 구간마다 머티리얼이 남는다.
+     *          - 구간 머티리얼: 부품 · 변형 · 규칙이 메시 구간 이름마다 머티리얼과 매개변수를 정한다(`ResolvedPart::_sections`, `ResolvedMaterialValue::_section`). 합쳐도 구간마다 머티리얼이 남는다.
      *          - 소켓: 몸과 부품의 소켓 에셋이 하나의 이름 공간을 이룬다(`AppearanceSocketRig`, 예: `MainHand.Muzzle`). 몸의 포즈가 끝난 프레임마다(단계 작업) 부품의
      *            소켓 위치를 고친다. `tryGetSocketWorldTransform` 은 지난 프레임의 포즈와 월드로 답하며, 틱 안에서는 읽기만 한다.
      *          - 체형 · 피팅: 해석의 모프(체형)와, 몸 부품에 피팅 표(`fitTables`)가 있으면 피팅 데이터(`fit`)를 가진 스킨드 부품의 피팅을 베이크한 메시 사본으로 그린다
@@ -209,13 +209,13 @@ namespace sw
          * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
          * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
          */
-        void setHiddenSlots( const vector<hashed_string>& listSlot );
+        void setHiddenSlots( const vector<hashed_string>& slots );
         /** @brief 칸 하나를 숨기거나 다시 보입니다(`setHiddenSlots` 목록의 한 칸만 바꾼다). */
         FUNCTION( Category = "Appearance", Exec )
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
-        const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
+        const vector<hashed_string>& getHiddenSlots() const { return _hiddenSlots; }
         /**
-         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_listViewModelSlot` 주인(손 무기)은 그림자도 뺍니다.
+         * @brief 1인칭으로 보이는 동안 `_firstPersonHiddenSlots` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_viewModelSlots` 주인(손 무기)은 그림자도 뺍니다.
          * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
          */
         void handleFirstPersonViewChanged( const bool& bFirstPerson );
@@ -324,7 +324,7 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
         /** @brief 지금 스폰해 둔 부품 오브젝트입니다. */
-        void collectPartObjects( vector<GameObjectHandle>& outListObject ) const;
+        void collectPartObjects( vector<GameObjectHandle>& outObjects ) const;
         /**
          * @brief 칸 @p slot 에 소켓으로 붙인 첫 부품 오브젝트입니다(무기 칸의 총). 칸이 비었거나 아직 조립하지 않았으면 빈 손잡이입니다.
          * @details 1인칭 시점 무기처럼 같은 아이템을 몸 밖에서 한 번 더 보이는 쪽이 메시 · 머티리얼을 이 부품에서 읽는다 — 외형 데이터가 하나의 원본이다.
@@ -360,13 +360,13 @@ namespace sw
             uint8                       _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
             uint8                       _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
             uint8                       _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
-            uint8                       _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
+            uint8                       _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_sections` 은 병합한 메시를 건 뒤에 생긴다
             uint8                       _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
             /**
              * @brief 부품의 구간 컴포넌트입니다. 합친 부품은 조각마다 하나(몸 오브젝트에 붙는다 — `<Section>` 이 없으면 하나), 합치지 않은 스킨드 부품은 둘째 `<Section>` 부터 하나씩
              *        (부품 오브젝트에 붙는다 — 구간 머티리얼만 바뀌면 다시 만들지 않고 이것을 고친다).
              */
-            vector<TComponentHandle<MeshSectionComponent>> _listSection{};
+            vector<TComponentHandle<MeshSectionComponent>> _sections{};
         };
 
         /** @brief 물리로 떨어져 놓은 소켓 부품 하나입니다(놓은 차례로 쌓인다). 바디가 살아 있어 상태에 싣고 읽을 때 다시 세운다. */
@@ -400,35 +400,35 @@ namespace sw
         /** @brief 몸 부품을 이 오브젝트의 유닛에 입힙니다. 몸 부품 번호를 반환하고, 없으면 -1 입니다. */
         int32 applyBodyPart( GameObjectManager& manager, SkeletalMeshComponent& body );
         /**
-         * @brief 해석의 체형 축 값(`ResolvedBoneProportion`, 주인이 빈 것)을 몸 부품의 체형 축 데이터(`bodyShapes`)로 풀어 본 비율(`_bodyProportion`)과 모프 가중치(`_listShapeMorph`)를 정합니다.
+         * @brief 해석의 체형 축 값(`ResolvedBoneProportion`, 주인이 빈 것)을 몸 부품의 체형 축 데이터(`bodyShapes`)로 풀어 본 비율(`_bodyProportion`)과 모프 가중치(`_shapeMorphs`)를 정합니다.
          * @details 축 값이 있는데 몸 부품에 `bodyShapes` 가 없거나 읽지 못하면, 또는 모르는 축 이름이 있으면 오류를 남깁니다(슬라이더가 조용히 아무것도 안 하지 않게). 몸의 포즈를 다시 만들게 표시합니다.
          */
         void applyBodyShapes( SkeletalMeshComponent& body );
         /**
          * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고, 새로 생긴 것은 스폰합니다.
-         * @param listDetachEvent 이번 해석에서 떨어져 나간 부품입니다. 없어진 것 가운데 여기 있는 소켓 부품은 지우지 않고 물리로 뗍니다.
+         * @param detachEvents 이번 해석에서 떨어져 나간 부품입니다. 없어진 것 가운데 여기 있는 소켓 부품은 지우지 않고 물리로 뗍니다.
          */
-        void syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart, const vector<AppearanceDetachEvent>& listDetachEvent );
-        /** @brief 스킨드 부품 오브젝트를 만들어 몸에 잇고 돌려줍니다(`syncParts` 의 일부). @p pBodyScene 이 없으면 붙이지 않습니다. 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
+        void syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart, const vector<AppearanceDetachEvent>& detachEvents );
+        /** @brief 스킨드 부품 오브젝트를 만들어 몸에 잇고 돌려줍니다(`syncParts` 의 일부). @p pBodyScene 이 없으면 붙이지 않습니다. 만든 구간 컴포넌트는 @p outSections 에 담습니다. */
         GameObject* spawnSkinnedPart( GameObjectManager& manager, SkeletalMeshComponent& body, SceneComponent* pBodyScene, const ResolvedPart& part,
-                                      vector<TComponentHandle<MeshSectionComponent>>& outListSection );
-        /** @brief 휘지 않는 스킨드 부품(`deforms="false"`)의 단단한 메시 오브젝트를 만들어 돌려줍니다. 소켓 하나를 따른다(`attachSocketParts`). 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
-        GameObject* spawnRigidPart( GameObjectManager& manager, const ResolvedPart& part, vector<TComponentHandle<MeshSectionComponent>>& outListSection );
+                                      vector<TComponentHandle<MeshSectionComponent>>& outSections );
+        /** @brief 휘지 않는 스킨드 부품(`deforms="false"`)의 단단한 메시 오브젝트를 만들어 돌려줍니다. 소켓 하나를 따른다(`attachSocketParts`). 만든 구간 컴포넌트는 @p outSections 에 담습니다. */
+        GameObject* spawnRigidPart( GameObjectManager& manager, const ResolvedPart& part, vector<TComponentHandle<MeshSectionComponent>>& outSections );
         /** @brief 스프라이트 부품의 오브젝트(`SpriteComponent` — 클립 · 그리기 순서 `layer`)를 만들어 돌려줍니다. 소켓에 붙인다(`attachSocketParts`). */
         GameObject* spawnSpritePart( GameObjectManager& manager, const ResolvedPart& part );
         /** @brief 다시 조립해도 그대로 둔 부품 @p inoutKept 에 같은 부품 안에서 바뀔 수 있는 것(구간 머티리얼, 스프라이트 그리기 순서)을 맞춥니다. */
         void refreshKeptPart( GameObjectManager& manager, SpawnedPart& inoutKept );
         /**
-         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고 true 입니다. 떼어 낸 오브젝트는 해석 부품이 아니고 놓은 부품 목록(`_listReleasedPart`)이 쥔다.
+         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고 true 입니다. 떼어 낸 오브젝트는 해석 부품이 아니고 놓은 부품 목록(`_releasedParts`)이 쥔다.
          * @return 떨어져 나간 부품이 아니거나 뗄 수 없으면(물리 바디 없음 — 알린다) false 이고, 부르는 쪽이 지웁니다.
          */
-        [[nodiscard]] bool releaseDetachedPart( GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent ) const;
+        [[nodiscard]] bool releaseDetachedPart( GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& detachEvents ) const;
         /** @brief 상태에서 읽은 놓은 부품 @p released 를 다시 스폰해 그 자리에서 물리로 둡니다. 못 세우면 알리고 nullptr 입니다. */
         GameObject* spawnReleasedPart( GameObjectManager& manager, const ReleasedPart& released ) const;
         /** @brief 놓은 부품을 모두 지웁니다(끝날 때 · 풀 반환 · 상태를 다시 읽을 때). 주인보다 오래 살면 (주인, 차례) 정체가 끊긴다. */
         void destroyReleasedParts();
         /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
-        void collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const;
+        void collectLiveReleasedParts( vector<ReleasedPart>& outReleasedList ) const;
         /**
          * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordSpawnedChild`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
          * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
@@ -522,8 +522,8 @@ namespace sw
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.
          * @return 합치지 않은 부품 가운데 베이크한 사본이 있으면 true 입니다.
          */
-        [[nodiscard]] bool applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& listSource,
-                                            const vector<shared_ptr<Mesh>>& listBaked );
+        [[nodiscard]] bool applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& sources,
+                                            const vector<shared_ptr<Mesh>>& bakedList );
         /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
         bool isMeshAssemblyStale() const;
         /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
@@ -590,10 +590,10 @@ namespace sw
         uint32 _skinBakeResolution{ 512 };
         PROPERTY( Category = "Appearance", DisplayName = "First Person Hidden Slots",
                   Tooltip = "Part owners (slot or customization parameter, e.g. Head, Hair) hidden from the main view in first person; their shadows stay" )
-        vector<hashed_string> _listFirstPersonHiddenSlot{};
+        vector<hashed_string> _firstPersonHiddenSlots{};
         PROPERTY( Category = "Appearance", DisplayName = "View Model Slots",
                   Tooltip = "Part owners (e.g. MainHand) a first person view model draws instead: hidden from the main view and casting no shadow" )
-        vector<hashed_string> _listViewModelSlot{};
+        vector<hashed_string> _viewModelSlots{};
 
         Subscription _socketTaskRegistration;     ///< 소켓 작업의 유닛 등록 구독
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독
@@ -601,14 +601,14 @@ namespace sw
         PROPERTY( Transient )
         BoneProportion _bodyProportion; ///< 체형 축이 정한 본 비율(`applyBodyShapes`)
         PROPERTY( Transient )
-        vector<BodyMorphWeight>      _listShapeMorph; ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
-        SharedAssetRef<BodyShapeSet> _bodyShapeSet;   ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
+        vector<BodyMorphWeight>      _shapeMorphs;  ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
+        SharedAssetRef<BodyShapeSet> _bodyShapeSet; ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
         PROPERTY( Transient )
         float32 _footLift; ///< 발 들림 축 값(m, `applyBodyShapes`)
         PROPERTY( Transient )
         string _dynamicsBodyMesh; ///< 부품 리그가 지난 조립에 붙은 몸 메시(바뀌면 남긴 부품의 시뮬레이션을 다시 시작한다)
         PROPERTY( Transient )
-        vector<BoneProportionEntry> _listDynamicsProportion; ///< 부품 리그가 지난 조립에 붙은 몸의 본 비율
+        vector<BoneProportionEntry> _dynamicsProportions; ///< 부품 리그가 지난 조립에 붙은 몸의 본 비율
         PROPERTY( Transient )
         AssetReloadWatch<BodyShapeSet> _shapeReload; ///< `applyBodyShapes` 가 본 `SharedAssetCache<BodyShapeSet>` 의 다시 읽은 횟수
         PROPERTY( Transient )
@@ -625,19 +625,19 @@ namespace sw
         PROPERTY( Transient )
         CharacterBoneArray _bodyBonesCapture; ///< 이번 평가의 포즈(`captureSocketPose`). 마무리가 `_bodyBones` 와 맞바꾼다
         PROPERTY( Transient )
-        vector<SpawnedPart> _listSpawnedPart;
+        vector<SpawnedPart> _spawnedParts;
         PROPERTY( CustomState )
-        vector<ReleasedPart> _listReleasedPart; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
+        vector<ReleasedPart> _releasedParts; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
         PROPERTY( CustomState )
-        vector<AppearanceSlotItem> _listSlotOverride;
+        vector<AppearanceSlotItem> _slotOverrides;
         PROPERTY( Transient )
-        vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
+        vector<hashed_string> _hiddenSlots; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
         PROPERTY( Transient )
-        vector<BodyShapeValue> _listRuntimeChannel; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
+        vector<BodyShapeValue> _runtimeChannels; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
         PROPERTY( Transient )
-        vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
+        vector<hashed_string> _rigUnits; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         PROPERTY( Transient )
-        vector<hashed_string> _listAppliedMaterialName; ///< 지난 조립이 머티리얼 인스턴스에 건 이름(`applyMaterialValues` 가 지우고 다시 건다)
+        vector<hashed_string> _appliedMaterialNames; ///< 지난 조립이 머티리얼 인스턴스에 건 이름(`applyMaterialValues` 가 지우고 다시 건다)
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _taskUnit; ///< 단계 작업을 등록한 몸 유닛
         PROPERTY( CustomState )
@@ -648,8 +648,8 @@ namespace sw
         Subscription         _reloadSubscription;      ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
         Subscription         _firstPersonSubscription; ///< 오브젝트의 1인칭 전환 사건(등록 중에만)
         PROPERTY( Transient )
-        vector<MeshAssemblyLoad>     _listMeshAssemblyLoad; ///< 베이크한 메시의 부품 로드(몸이 먼저)
-        SharedAssetHandle<FitTables> _fitTablesLoad;        ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
+        vector<MeshAssemblyLoad>     _meshAssemblyLoads; ///< 베이크한 메시의 부품 로드(몸이 먼저)
+        SharedAssetHandle<FitTables> _fitTablesLoad;     ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
         PROPERTY( Transient )
         shared_ptr<CharacterAppearanceMeshBuild> _meshBuild; ///< 워커에서 짓는(또는 다 지어 걸기를 기다리는) 조립. 새 요청이 버린다
         PROPERTY( Transient )
@@ -695,7 +695,7 @@ namespace sw
         uint8                  _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
         [[maybe_unused]] uint8 _reservedFlags      : 3;
         PROPERTY( Transient )
-        vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
+        vector<TComponentHandle<MeshSectionComponent>> _bodySections; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( Transient )
         CharacterSurfaceState _surface; ///< 표면 상태(`_surfaceChannelsPath` 가 있을 때만 채널을 가진다)
         PROPERTY( Transient )

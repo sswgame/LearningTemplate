@@ -53,25 +53,25 @@ namespace sw
 
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
-        return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
+        return _keys.empty() ? 0.0f : MathUtil::lerpKeys( _keys, time );
     }
 
     uint32 AnimationClipCurve::reduceKeys( float32 tolerance )
     {
-        const size_t keyCount = _listKey.size();
+        const size_t keyCount = _keys.size();
         if ( keyCount < 3 )
             return 0;
-        vector<uint8> listKept( keyCount, SW_FALSE );
-        listKept.front() = SW_TRUE;
-        listKept.back()  = SW_TRUE;
-        vector<AnimationClipInternal::KeySpan> listSpan;
-        listSpan.push_back( AnimationClipInternal::KeySpan{ 0, keyCount - 1 } );
-        while ( listSpan.empty() == false )
+        vector<uint8> keptList( keyCount, SW_FALSE );
+        keptList.front() = SW_TRUE;
+        keptList.back()  = SW_TRUE;
+        vector<AnimationClipInternal::KeySpan> spans;
+        spans.push_back( AnimationClipInternal::KeySpan{ 0, keyCount - 1 } );
+        while ( spans.empty() == false )
         {
-            const AnimationClipInternal::KeySpan span = listSpan.back();
-            listSpan.pop_back();
-            const AnimationClipCurveKey& first    = _listKey[span._first];
-            const AnimationClipCurveKey& last     = _listKey[span._last];
+            const AnimationClipInternal::KeySpan span = spans.back();
+            spans.pop_back();
+            const AnimationClipCurveKey& first    = _keys[span._first];
+            const AnimationClipCurveKey& last     = _keys[span._last];
             const float32                duration = last._time - first._time;
             size_t                       farthest = span._first;
             float32                      maxError = tolerance;
@@ -80,10 +80,10 @@ namespace sw
                 // 길이가 0 인 구간(시각이 같은 키들)은 보간할 수 없다 — 안쪽 키를 모두 남긴다.
                 if ( duration <= 0.0f )
                 {
-                    listKept[keyIndex] = SW_TRUE;
+                    keptList[keyIndex] = SW_TRUE;
                     continue;
                 }
-                const AnimationClipCurveKey& key   = _listKey[keyIndex];
+                const AnimationClipCurveKey& key   = _keys[keyIndex];
                 const float32                error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
                 if ( error > maxError )
                 {
@@ -93,30 +93,30 @@ namespace sw
             }
             if ( farthest == span._first )
                 continue; // 안쪽 키가 모두 허용 오차 안이다 — 양 끝만 남는다
-            listKept[farthest] = SW_TRUE;
-            listSpan.push_back( AnimationClipInternal::KeySpan{ span._first, farthest } );
-            listSpan.push_back( AnimationClipInternal::KeySpan{ farthest, span._last } );
+            keptList[farthest] = SW_TRUE;
+            spans.push_back( AnimationClipInternal::KeySpan{ span._first, farthest } );
+            spans.push_back( AnimationClipInternal::KeySpan{ farthest, span._last } );
         }
 
         size_t keptCount = 0;
         for ( size_t keyIndex = 0; keyIndex < keyCount; ++keyIndex )
         {
-            if ( listKept[keyIndex] == SW_FALSE )
+            if ( keptList[keyIndex] == SW_FALSE )
                 continue;
-            _listKey[keptCount] = _listKey[keyIndex];
+            _keys[keptCount] = _keys[keyIndex];
             ++keptCount;
         }
-        _listKey.resize( keptCount );
+        _keys.resize( keptCount );
         return static_cast<uint32>( keyCount - keptCount );
     }
 
     AnimationClip::AnimationClip()
         : _name{}
-        , _listTrackName{}
-        , _listCodecBlock{}
+        , _trackNames{}
+        , _codecBlocks{}
         , _codecByteCount{ 0 }
         , _notifyTrack{}
-        , _listCurve{}
+        , _curves{}
         , _duration{}
         , _rootMotionTrack{ constant::invalid_index::kInt32 }
         , _rootMotionStart{}
@@ -128,7 +128,7 @@ namespace sw
 
     const AnimationClipCurve* AnimationClip::findCurve( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationClipCurve::_name>( _listCurve, name );
+        return VectorUtil::findBy<&AnimationClipCurve::_name>( _curves, name );
     }
 
     bool AnimationClip::compressFrom( const AnimationRawClip& rawClip, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationCodecStats* pOutStats )
@@ -137,9 +137,9 @@ namespace sw
         AnimationCodecStats stats{};
         if ( AnimationCodecRegistry::compressAndMeasure( codec, rawClip, settings, bytes, stats ) == false )
             return false;
-        _listTrackName = rawClip._listTrackName;
-        _duration      = rawClip.getDuration();
-        _codecID       = codec.getID();
+        _trackNames = rawClip._trackNames;
+        _duration   = rawClip.getDuration();
+        _codecID    = codec.getID();
         assignCodecBytes( bytes.data(), bytes.size() );
         refreshRootMotionEnds();
         if ( pOutStats != nullptr )
@@ -155,42 +155,42 @@ namespace sw
         return pCodec->sample( getCodecData(), _codecByteCount, MathUtil::clamp( time, 0.0f, getPlayLength() ), outTrackPose, pTrackMask );
     }
 
-    bool AnimationClip::makeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outListBone ) const
+    bool AnimationClip::makeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const
     {
-        outListBone.resize( _listTrackName.size() );
+        outBones.resize( _trackNames.size() );
         uint32               missingCount  = 0;
         const hashed_string* pFirstMissing = nullptr;
-        for ( size_t trackIndex = 0; trackIndex < _listTrackName.size(); ++trackIndex )
+        for ( size_t trackIndex = 0; trackIndex < _trackNames.size(); ++trackIndex )
         {
             // 비어 있으면 이 스켈레톤에 없는 트랙이다(아래에서 알린다).
-            const optional<uint32> boneIndex = skeleton.findBoneIndex( _listTrackName[trackIndex] );
-            outListBone[trackIndex]          = boneIndex;
+            const optional<uint32> boneIndex = skeleton.findBoneIndex( _trackNames[trackIndex] );
+            outBones[trackIndex]             = boneIndex;
             if ( boneIndex.has_value() )
                 continue;
             ++missingCount;
-            pFirstMissing = pFirstMissing != nullptr ? pFirstMissing : &_listTrackName[trackIndex];
+            pFirstMissing = pFirstMissing != nullptr ? pFirstMissing : &_trackNames[trackIndex];
         }
         if ( missingCount == 0 || skeleton.isPartial() )
             return true;
         SW_LOG_ERROR_ID( "AnimationClip.TracksNotInSkeleton", "Clip '%#': %# of %# tracks name bones the skeleton does not have (first: '%#') - wrong skeleton for this clip, or declare the skeleton a partial one", getName().c_str(), missingCount,
-                         static_cast<uint32>( _listTrackName.size() ), pFirstMissing->c_str() );
+                         static_cast<uint32>( _trackNames.size() ), pFirstMissing->c_str() );
         return false;
     }
 
-    bool AnimationClip::samplePose( const Skeleton& skeleton, float32 time, const vector<optional<uint32>>& listTrackToBone, Pose& inoutPose, Pose& scratchTrackPose, bool bAnchorRootMotion,
+    bool AnimationClip::samplePose( const Skeleton& skeleton, float32 time, const vector<optional<uint32>>& trackToBone, Pose& inoutPose, Pose& scratchTrackPose, bool bAnchorRootMotion,
                                     const uint8* pTrackMask ) const
     {
         if ( sampleTracks( time, scratchTrackPose, pTrackMask ) == false )
             return false;
-        copyTracksToPose( skeleton, scratchTrackPose, listTrackToBone, inoutPose, pTrackMask );
+        copyTracksToPose( skeleton, scratchTrackPose, trackToBone, inoutPose, pTrackMask );
         // 루트 모션을 추출하면 그 본은 클립 시작 위치에 고정한다. 움직임은 오브젝트가 맡는다.
         const int32 rootTrack              = _rootMotionTrack;
-        const bool  bRootMotionNotAnchored = bAnchorRootMotion == false || rootTrack < 0 || static_cast<size_t>( rootTrack ) >= listTrackToBone.size() || listTrackToBone[static_cast<size_t>( rootTrack )].has_value() == false;
+        const bool  bRootMotionNotAnchored = bAnchorRootMotion == false || rootTrack < 0 || static_cast<size_t>( rootTrack ) >= trackToBone.size() || trackToBone[static_cast<size_t>( rootTrack )].has_value() == false;
         if ( bRootMotionNotAnchored )
             return true;
         if ( pTrackMask != nullptr && pTrackMask[rootTrack] == 0 )
             return true;
-        const uint32        rootBone = *listTrackToBone[static_cast<size_t>( rootTrack )];
+        const uint32        rootBone = *trackToBone[static_cast<size_t>( rootTrack )];
         BoneTransform       anchored = inoutPose.getBoneTransform( rootBone );
         const BoneTransform anchor   = skeleton.applyClipRule( rootBone, _rootMotionStart ); // 루트 모션 트랙의 시각 0 변환에 루트를 고정한다
         anchored._translation        = anchor._translation;
@@ -199,12 +199,12 @@ namespace sw
         return true;
     }
 
-    void AnimationClip::copyTracksToPose( const Skeleton& skeleton, const Pose& trackPose, const vector<optional<uint32>>& listTrackToBone, Pose& inoutPose, const uint8* pTrackMask )
+    void AnimationClip::copyTracksToPose( const Skeleton& skeleton, const Pose& trackPose, const vector<optional<uint32>>& trackToBone, Pose& inoutPose, const uint8* pTrackMask )
     {
-        const uint32 trackCount = MathUtil::min( trackPose.getBoneCount(), static_cast<uint32>( listTrackToBone.size() ) );
+        const uint32 trackCount = MathUtil::min( trackPose.getBoneCount(), static_cast<uint32>( trackToBone.size() ) );
         const bool   bClipRules = skeleton.hasClipRules(); // 대부분의 스켈레톤은 규칙이 없다 — 트랙마다 규칙 표를 보지 않는다
         // 트랙마다 `vector` 를 다시 읽지 않는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
-        const optional<uint32>* const pTrackBone        = listTrackToBone.data();
+        const optional<uint32>* const pTrackBone        = trackToBone.data();
         const float3* const           pTrackTranslation = trackPose.getTranslations().data();
         const quaternion* const       pTrackRotation    = trackPose.getRotations().data();
         const float3* const           pTrackScale       = trackPose.getScales().data();
@@ -233,7 +233,7 @@ namespace sw
 
     BoneTransform AnimationClip::sampleRootMotionTrack( float32 time, Pose& scratchTrackPose ) const
     {
-        const bool bTrackInRange = 0 <= _rootMotionTrack && static_cast<size_t>( _rootMotionTrack ) < _listTrackName.size();
+        const bool bTrackInRange = 0 <= _rootMotionTrack && static_cast<size_t>( _rootMotionTrack ) < _trackNames.size();
         if ( bTrackInRange == false || sampleTracks( time, scratchTrackPose ) == false )
             return BoneTransform{};
         return scratchTrackPose.getBoneTransform( static_cast<uint32>( _rootMotionTrack ) );
@@ -286,7 +286,7 @@ namespace sw
 
     void AnimationClip::assignCodecBytes( const uint8* pData, size_t byteCount )
     {
-        AnimationCodecBlock::copyAligned( pData, byteCount, _listCodecBlock );
+        AnimationCodecBlock::copyAligned( pData, byteCount, _codecBlocks );
         _codecByteCount = byteCount;
     }
 
@@ -298,8 +298,8 @@ namespace sw
         writer.writeUint32( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
         writer.writeFloat32( _duration.toSecondsFloat32() ); // 파일은 float 초다
         writer.writeString( _name.c_str() );
-        writer.writeUint32( static_cast<uint32>( _listTrackName.size() ) );
-        for ( const hashed_string& trackName : _listTrackName )
+        writer.writeUint32( static_cast<uint32>( _trackNames.size() ) );
+        for ( const hashed_string& trackName : _trackNames )
         {
             writer.writeString( trackName.c_str() );
         }
@@ -314,12 +314,12 @@ namespace sw
             writer.writeFloat32( event._time );
             writer.writeFloat32( event._duration.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
         }
-        writer.writeUint32( static_cast<uint32>( _listCurve.size() ) );
-        for ( const AnimationClipCurve& curve : _listCurve )
+        writer.writeUint32( static_cast<uint32>( _curves.size() ) );
+        for ( const AnimationClipCurve& curve : _curves )
         {
             writer.writeString( curve._name.c_str() );
-            writer.writeUint32( static_cast<uint32>( curve._listKey.size() ) );
-            for ( const AnimationClipCurveKey& key : curve._listKey )
+            writer.writeUint32( static_cast<uint32>( curve._keys.size() ) );
+            for ( const AnimationClipCurveKey& key : curve._keys )
             {
                 writer.writeFloat32( key._time );
                 writer.writeFloat32( key._value );
@@ -339,7 +339,7 @@ namespace sw
             const float32 durationSeconds = reader.readFloat32();
             staged._name                  = AnimationClipInternal::readName( reader );
             // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
-            (void)reader.readCountedList( staged._listTrackName, sizeof( uint32 ), [&]( hashed_string& trackName )
+            (void)reader.readCountedList( staged._trackNames, sizeof( uint32 ), [&]( hashed_string& trackName )
             {
                 trackName = AnimationClipInternal::readName( reader );
             } );
@@ -366,10 +366,10 @@ namespace sw
                 }
             }
             // 트랙 이름과 같다 — 실패는 아래 끝의 `isFullyRead` 가 본다.
-            (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
+            (void)reader.readCountedList( staged._curves, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
             {
                 curve._name = AnimationClipInternal::readName( reader );
-                return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurveKey& key )
+                return reader.readCountedList( curve._keys, sizeof( float32 ) * 2, [&]( AnimationClipCurveKey& key )
                 {
                     key._time  = reader.readFloat32();
                     key._value = reader.readFloat32();
@@ -381,16 +381,16 @@ namespace sw
             // 본 LOD 마스크는 트랙 이름 수 길이이고 코덱은 블롭의 트랙 수만큼 읽는다. 다른 파일에서 온 블롭(모드 팩)이면 마스크 밖을 읽으므로 여기서 맞춘다.
             uint32     codecTrackCount = 0;
             const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
-                                         codecTrackCount == staged._listTrackName.size();
-            const bool bRootInRange    = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+                                         codecTrackCount == staged._trackNames.size();
+            const bool bRootInRange    = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._trackNames.size() );
             const bool bValidHeader    = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
             // 커브 평가(`AnimationClipCurve::evaluate`)는 키 시각이 오름차순이라고 믿는다. NaN 도 여기서 진다.
             bool bCurveTimesSorted = true;
-            for ( const AnimationClipCurve& curve : staged._listCurve )
+            for ( const AnimationClipCurve& curve : staged._curves )
             {
-                for ( size_t keyIndex = 1; keyIndex < curve._listKey.size(); ++keyIndex )
+                for ( size_t keyIndex = 1; keyIndex < curve._keys.size(); ++keyIndex )
                 {
-                    bCurveTimesSorted = bCurveTimesSorted && curve._listKey[keyIndex - 1]._time <= curve._listKey[keyIndex]._time;
+                    bCurveTimesSorted = bCurveTimesSorted && curve._keys[keyIndex - 1]._time <= curve._keys[keyIndex]._time;
                 }
             }
             const bool bBadHeader     = bTracksMatch == false || bRootInRange == false || bValidHeader == false;

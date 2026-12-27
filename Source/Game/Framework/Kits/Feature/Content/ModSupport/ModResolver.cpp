@@ -16,16 +16,16 @@ namespace sw
         struct ModResolverInternal
         {
             /** @brief 한 모드만 보는 검사(판 범위 · 덮어쓰기 허락 · 의존 · 충돌)입니다. */
-            [[nodiscard]] static bool validateMod( const vector<ModManifest>& listManifest, size_t modIndex, const ModSupportSettings& settings )
+            [[nodiscard]] static bool validateMod( const vector<ModManifest>& manifests, size_t modIndex, const ModSupportSettings& settings )
             {
-                const ModManifest& manifest = listManifest[modIndex];
+                const ModManifest& manifest = manifests[modIndex];
                 if ( settings._contentVersion < manifest._minContentVersion || settings._contentVersion > manifest._maxContentVersion )
                 {
                     SW_LOG_ERROR_ID( "ModResolver.ContentVersion", "Mod '%#' supports content versions %# to %#, but the game is %#", manifest._id, manifest._minContentVersion,
                                      manifest._maxContentVersion, settings._contentVersion );
                     return false;
                 }
-                for ( const string& path : manifest._listOverride )
+                for ( const string& path : manifest._overrides )
                 {
                     if ( settings.isOverridable( path ) == false )
                     {
@@ -35,7 +35,7 @@ namespace sw
                     }
                 }
                 // 층도 기본 에셋을 바꾸므로 같은 허락을 받는다. 여러 모드가 한 에셋에 층을 얹는 것은 충돌이 아니다(차이가 차례로 얹힌다).
-                for ( const string& path : manifest._listLayer )
+                for ( const string& path : manifest._layers )
                 {
                     if ( settings.isOverridable( path ) == false )
                     {
@@ -43,9 +43,9 @@ namespace sw
                         return false;
                     }
                 }
-                for ( const ModDependency& dependency : manifest._listDependency )
+                for ( const ModDependency& dependency : manifest._dependencies )
                 {
-                    const optional<size_t> foundDependency = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
+                    const optional<size_t> foundDependency = VectorUtil::findIndexBy<&ModManifest::_id>( manifests, dependency._id );
                     if ( foundDependency.has_value() == false )
                     {
                         if ( dependency._bOptional )
@@ -55,16 +55,16 @@ namespace sw
                         return false;
                     }
                     const size_t dependencyIndex = *foundDependency;
-                    if ( listManifest[dependencyIndex]._version.isAtLeast( dependency._minVersion ) == false )
+                    if ( manifests[dependencyIndex]._version.isAtLeast( dependency._minVersion ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModResolver.DependencyTooOld", "Mod '%#' needs mod '%#' %# or later, but %# is enabled", manifest._id, dependency._id,
-                                         dependency._minVersion.toString(), listManifest[dependencyIndex]._version.toString() );
+                                         dependency._minVersion.toString(), manifests[dependencyIndex]._version.toString() );
                         return false;
                     }
                 }
-                for ( const string& conflictID : manifest._listConflict )
+                for ( const string& conflictID : manifest._conflicts )
                 {
-                    if ( VectorUtil::containsBy<&ModManifest::_id>( listManifest, conflictID ) )
+                    if ( VectorUtil::containsBy<&ModManifest::_id>( manifests, conflictID ) )
                     {
                         SW_LOG_ERROR_ID( "ModResolver.Conflict", "Mod '%#' cannot be enabled together with mod '%#'", manifest._id, conflictID );
                         return false;
@@ -81,93 +81,93 @@ namespace sw
         };
     } // namespace
 
-    bool ModResolver::resolveOrder( const vector<ModManifest>& listManifest, const ModSupportSettings& settings, vector<size_t>& outListOrder )
+    bool ModResolver::resolveOrder( const vector<ModManifest>& manifests, const ModSupportSettings& settings, vector<size_t>& outOrders )
     {
         using Internal = ModResolverInternal;
-        outListOrder.clear();
-        if ( listManifest.size() > settings._maxModCount )
+        outOrders.clear();
+        if ( manifests.size() > settings._maxModCount )
         {
-            SW_LOG_ERROR_ID( "ModResolver.TooManyMods", "%# mods are enabled, but the game allows at most %#", listManifest.size(), settings._maxModCount );
+            SW_LOG_ERROR_ID( "ModResolver.TooManyMods", "%# mods are enabled, but the game allows at most %#", manifests.size(), settings._maxModCount );
             return false;
         }
-        for ( size_t index = 0; index < listManifest.size(); ++index )
+        for ( size_t index = 0; index < manifests.size(); ++index )
         {
-            if ( VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, listManifest[index]._id ).value() != index ) // 자기 자신은 늘 찾는다 — 앞에 같은 id 가 있으면 그 번호다
+            if ( VectorUtil::findIndexBy<&ModManifest::_id>( manifests, manifests[index]._id ).value() != index ) // 자기 자신은 늘 찾는다 — 앞에 같은 id 가 있으면 그 번호다
             {
-                SW_LOG_ERROR_ID( "ModResolver.DuplicateID", "Mod '%#' is enabled twice", listManifest[index]._id );
+                SW_LOG_ERROR_ID( "ModResolver.DuplicateID", "Mod '%#' is enabled twice", manifests[index]._id );
                 return false;
             }
-            if ( Internal::validateMod( listManifest, index, settings ) == false )
+            if ( Internal::validateMod( manifests, index, settings ) == false )
                 return false;
         }
 
         // Kahn 위상 정렬 — 남은 의존이 없는 모드 가운데 가장 낮은 것(`isOrderedBefore`)을 차례로 세운다. 못 세운 모드가 남으면 순환이다.
         // 의존 id 는 색인으로 한 번만 바꾼다(차례마다 모드 수만큼 훑지 않는다). 켜지 않은 선택 의존은 뺀다 — 필수 의존은 위 검사가 켜져 있음을 보장했다.
-        vector<vector<size_t>> listDependencyIndex( listManifest.size() );
-        for ( size_t index = 0; index < listManifest.size(); ++index )
+        vector<vector<size_t>> dependencyIndices( manifests.size() );
+        for ( size_t index = 0; index < manifests.size(); ++index )
         {
-            for ( const ModDependency& dependency : listManifest[index]._listDependency )
+            for ( const ModDependency& dependency : manifests[index]._dependencies )
             {
-                const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
+                const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( manifests, dependency._id );
                 if ( dependencyIndex.has_value() )
-                    listDependencyIndex[index].push_back( *dependencyIndex );
+                    dependencyIndices[index].push_back( *dependencyIndex );
             }
         }
-        vector<uint8> listPlaced( listManifest.size(), 0 );
-        while ( outListOrder.size() < listManifest.size() )
+        vector<uint8> placedList( manifests.size(), 0 );
+        while ( outOrders.size() < manifests.size() )
         {
             optional<size_t> nextIndex;
-            for ( size_t index = 0; index < listManifest.size(); ++index )
+            for ( size_t index = 0; index < manifests.size(); ++index )
             {
-                if ( listPlaced[index] != 0 )
+                if ( placedList[index] != 0 )
                     continue;
                 bool bReady = true;
-                for ( const size_t dependencyIndex : listDependencyIndex[index] )
+                for ( const size_t dependencyIndex : dependencyIndices[index] )
                 {
-                    if ( listPlaced[dependencyIndex] == 0 )
+                    if ( placedList[dependencyIndex] == 0 )
                         bReady = false;
                 }
                 if ( bReady == false )
                     continue;
-                if ( nextIndex.has_value() == false || Internal::isOrderedBefore( listManifest[index], listManifest[*nextIndex] ) )
+                if ( nextIndex.has_value() == false || Internal::isOrderedBefore( manifests[index], manifests[*nextIndex] ) )
                     nextIndex = index;
             }
             if ( nextIndex.has_value() == false )
             {
-                for ( size_t index = 0; index < listManifest.size(); ++index )
+                for ( size_t index = 0; index < manifests.size(); ++index )
                 {
-                    if ( listPlaced[index] == 0 )
+                    if ( placedList[index] == 0 )
                     {
-                        SW_LOG_ERROR_ID( "ModResolver.DependencyCycle", "Mod '%#' is part of a dependency cycle", listManifest[index]._id );
+                        SW_LOG_ERROR_ID( "ModResolver.DependencyCycle", "Mod '%#' is part of a dependency cycle", manifests[index]._id );
                         break;
                     }
                 }
-                outListOrder.clear();
+                outOrders.clear();
                 return false;
             }
-            listPlaced[*nextIndex] = 1;
-            outListOrder.push_back( *nextIndex );
+            placedList[*nextIndex] = 1;
+            outOrders.push_back( *nextIndex );
         }
 
         // 같은 에셋을 덮어쓰는 두 모드 — 뒤(위) 모드가 앞 모드에 직접 의존할 때만 받는다. 아니면 어느 쪽이 이길지가 우선순위 숫자의 우연이 된다.
-        unordered_map<string, vector<size_t>> mapPathToModIndex; // 에셋 → 그것을 덮어쓰는 모드(세운 순서) — 모드 쌍마다 목록을 맞대지 않는다
-        for ( const size_t upperIndex : outListOrder )
+        unordered_map<string, vector<size_t>> pathToModIndex; // 에셋 → 그것을 덮어쓰는 모드(세운 순서) — 모드 쌍마다 목록을 맞대지 않는다
+        for ( const size_t upperIndex : outOrders )
         {
-            const ModManifest& upperMod = listManifest[upperIndex];
-            for ( const string& path : upperMod._listOverride )
+            const ModManifest& upperMod = manifests[upperIndex];
+            for ( const string& path : upperMod._overrides )
             {
-                vector<size_t>& listModIndex = mapPathToModIndex[path];
-                for ( const size_t lowerIndex : listModIndex )
+                vector<size_t>& modIndices = pathToModIndex[path];
+                for ( const size_t lowerIndex : modIndices )
                 {
-                    const ModManifest& lowerMod = listManifest[lowerIndex];
+                    const ModManifest& lowerMod = manifests[lowerIndex];
                     if ( lowerIndex == upperIndex || upperMod.findDependency( lowerMod._id ) != nullptr )
                         continue; // 한 모드가 같은 경로를 두 번 적은 것은 겹침이 아니다
                     SW_LOG_ERROR_ID( "ModResolver.OverrideCollision", "Mods '%#' and '%#' both override '%#' - one must depend on the other to decide which wins", lowerMod._id, upperMod._id,
                                      path );
-                    outListOrder.clear();
+                    outOrders.clear();
                     return false;
                 }
-                listModIndex.push_back( upperIndex );
+                modIndices.push_back( upperIndex );
             }
         }
         return true;

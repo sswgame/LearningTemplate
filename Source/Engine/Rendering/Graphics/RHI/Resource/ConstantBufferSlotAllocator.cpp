@@ -21,11 +21,11 @@ namespace sw
             return ConstantBufferSlot{};
         // 같은 등급의 열린 페이지에 빈 칸이 있으면 그것을 쓴다(앞 페이지부터 — 뒤 페이지가 먼저 비어 닫히게).
         // 하한 앞은 이 등급의 빈 칸이 없음이 알려져 있어 건너뛴다.
-        uint32&      freeHint  = _arrFreeHint[MathUtil::countTrailingZeros( slotBytes / kMinSlotBytes )];
-        const uint32 pageCount = static_cast<uint32>( _listPage.size() );
+        uint32&      freeHint  = _freeHints[MathUtil::countTrailingZeros( slotBytes / kMinSlotBytes )];
+        const uint32 pageCount = static_cast<uint32>( _pages.size() );
         for ( uint32 pageIndex = freeHint; pageIndex < pageCount; ++pageIndex )
         {
-            Page& page = _listPage[pageIndex];
+            Page& page = _pages[pageIndex];
             if ( page._slotBytes != slotBytes || page._freeSlot.empty() )
                 continue;
             uint32 slotIndex{ 0 };
@@ -37,18 +37,18 @@ namespace sw
         }
         freeHint = pageCount; // 끝까지 훑어 빈 칸이 없었다 — 새 페이지가 열리면 아래에서 그 번호로 내린다
         // 새 페이지 — 닫힌 번호가 있으면 다시 쓴다.
-        uint32 pageIndex = static_cast<uint32>( _listPage.size() );
-        for ( uint32 index = 0; index < static_cast<uint32>( _listPage.size() ); ++index )
+        uint32 pageIndex = static_cast<uint32>( _pages.size() );
+        for ( uint32 index = 0; index < static_cast<uint32>( _pages.size() ); ++index )
         {
-            if ( _listPage[index]._slotBytes == 0 )
+            if ( _pages[index]._slotBytes == 0 )
             {
                 pageIndex = index;
                 break;
             }
         }
-        if ( pageIndex == _listPage.size() )
-            _listPage.emplace_back();
-        Page& page      = _listPage[pageIndex];
+        if ( pageIndex == _pages.size() )
+            _pages.emplace_back();
+        Page& page      = _pages[pageIndex];
         page._slotBytes = slotBytes;
         page._usedCount = 1;
         page._freeSlot.clear();
@@ -66,9 +66,9 @@ namespace sw
 
     bool ConstantBufferSlotAllocator::release( const ConstantBufferSlot& slot )
     {
-        if ( slot.isValid() == false || slot._pageIndex >= _listPage.size() )
+        if ( slot.isValid() == false || slot._pageIndex >= _pages.size() )
             return false;
-        Page& page = _listPage[slot._pageIndex];
+        Page& page = _pages[slot._pageIndex];
         SW_ASSERT( page._slotBytes == slot._sizeBytes && page._usedCount > 0 && "ConstantBufferSlotAllocator::release: the slot does not belong to this page" );
         if ( page._slotBytes != slot._sizeBytes || page._usedCount == 0 )
             return false;
@@ -79,7 +79,7 @@ namespace sw
             return false;
         page.markUsed( slotIndex, false );
         page._freeSlot.push( slotIndex );
-        uint32& freeHint = _arrFreeHint[MathUtil::countTrailingZeros( slot._sizeBytes / kMinSlotBytes )];
+        uint32& freeHint = _freeHints[MathUtil::countTrailingZeros( slot._sizeBytes / kMinSlotBytes )];
         freeHint         = MathUtil::min( freeHint, slot._pageIndex );
         if ( --page._usedCount > 0 )
             return false;
@@ -91,7 +91,7 @@ namespace sw
     uint32 ConstantBufferSlotAllocator::getOpenPageCount() const
     {
         uint32 count = 0;
-        for ( const Page& page : _listPage )
+        for ( const Page& page : _pages )
         {
             count += page._slotBytes != 0 ? 1u : 0u;
         }

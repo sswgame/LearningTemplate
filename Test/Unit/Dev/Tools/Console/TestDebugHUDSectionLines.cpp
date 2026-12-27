@@ -40,10 +40,10 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, TableKeepsFilteredLinesAndWarning )
     writer.addLine( "types", "4" );
 
     const CSVTable table = DebugHUDSectionLines::makeTable( "levels", writer, "compo" );
-    SW_EXPECT_EQUAL( table._listHeader.size(), size_t{ 4 } );
-    SW_EXPECT_EQUAL( table._listRow.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( table._listRow[0][1] == "components" );
-    SW_EXPECT_TRUE( table._listRow[0][3] == "1" );
+    SW_EXPECT_EQUAL( table._headers.size(), size_t{ 4 } );
+    SW_EXPECT_EQUAL( table._rows.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( table._rows[0][1] == "components" );
+    SW_EXPECT_TRUE( table._rows[0][3] == "1" );
 }
 
 SW_TEST_CASE( DebugHUDSectionLinesTest, RowsSortByValueNumberAndKeepObject )
@@ -53,16 +53,16 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, RowsSortByValueNumberAndKeepObject )
     writer.addLine( "note", "none" );
     writer.addObjectLine( "a gate", "100 tris", GameObjectHandle::make( 7, 0 ) );
 
-    const vector<DebugHUDRow> listByValue = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listByValue.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), listByValue[0]._label ); // 글자 순이면 "20" 이 앞이다
-    SW_EXPECT_EQUAL( string( "b mesh" ), listByValue[1]._label );
-    SW_EXPECT_EQUAL( string( "note" ), listByValue[2]._label ); // 수가 아닌 값은 뒤
+    const vector<DebugHUDRow> byValueList = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, byValueList.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), byValueList[0]._label ); // 글자 순이면 "20" 이 앞이다
+    SW_EXPECT_EQUAL( string( "b mesh" ), byValueList[1]._label );
+    SW_EXPECT_EQUAL( string( "note" ), byValueList[2]._label ); // 수가 아닌 값은 뒤
 
-    const vector<DebugHUDRow> listByLabel = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listByLabel.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), listByLabel[0]._label );
-    SW_EXPECT_EQUAL( uint32{ 2 }, listByLabel[0]._sourceIndex );
+    const vector<DebugHUDRow> byLabelList = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, byLabelList.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), byLabelList[0]._label );
+    SW_EXPECT_EQUAL( uint32{ 2 }, byLabelList[0]._sourceIndex );
 
     SW_EXPECT_TRUE( DebugHUDSectionLines::findLineObject( writer, "A GATE" ) == GameObjectHandle::make( 7, 0 ) );
     SW_EXPECT_FALSE( DebugHUDSectionLines::findLineObject( writer, "note" ).isValid() );
@@ -94,7 +94,7 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, CountTableKeepsKeyOrder )
 SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
 {
     const sw::expected<sw::DebugHUDBudgetPolicy> policy =
-        sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
+        sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_budgets": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
     SW_REQUIRE_TRUE( policy.has_value() );
     sw::DebugHUDRegistrySubsystem registry;
     sw::DebugHUDSectionLines::applyBudgets( registry, *policy );
@@ -108,25 +108,25 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
 /** @brief [DebugHUDSectionLinesTest] 지도 범위 · 칸 자리 · 가까운 점 찾기 */
 SW_TEST_CASE( DebugHUDSectionLinesTest, LevelMapProjects )
 {
-    sw::vector<sw::DebugLevelMapPoint> listPoint;
-    listPoint.push_back( { sw::float2{ -10.0f, 0.0f }, {}, 0 } );
-    listPoint.push_back( { sw::float2{ 10.0f, 5.0f }, {}, 1 } );
-    const sw::DebugLevelMapBounds bounds = sw::DebugLevelMapBounds::compute( listPoint, sw::DebugLevelMapBounds::kNoPoint );
+    sw::vector<sw::DebugLevelMapPoint> points;
+    points.push_back( { sw::float2{ -10.0f, 0.0f }, {}, 0 } );
+    points.push_back( { sw::float2{ 10.0f, 5.0f }, {}, 1 } );
+    const sw::DebugLevelMapBounds bounds = sw::DebugLevelMapBounds::compute( points, sw::DebugLevelMapBounds::kNoPoint );
     SW_EXPECT_FALSE( bounds._bEmpty );
     SW_EXPECT_NEAR( -10.0f, bounds._min._x, 0.001f );
     SW_EXPECT_NEAR( 5.0f, bounds._max._y, 0.001f );
-    SW_EXPECT_TRUE( sw::DebugLevelMapBounds::compute( listPoint, 2 )._bEmpty );
+    SW_EXPECT_TRUE( sw::DebugLevelMapBounds::compute( points, 2 )._bEmpty );
 
     // 긴 축(X 20 m)이 칸의 0.9, 큰 Z 는 화면 위(작은 v)다
-    const sw::float2 west = bounds.toMapPosition( listPoint[0]._position );
-    const sw::float2 east = bounds.toMapPosition( listPoint[1]._position );
+    const sw::float2 west = bounds.toMapPosition( points[0]._position );
+    const sw::float2 east = bounds.toMapPosition( points[1]._position );
     SW_EXPECT_NEAR( 0.05f, west._x, 0.001f );
     SW_EXPECT_NEAR( 0.95f, east._x, 0.001f );
     SW_EXPECT_TRUE( east._y < west._y );
 
-    const sw::vector<sw::float2> listPosition{ west, east };
-    SW_EXPECT_EQUAL( 1u, sw::DebugLevelMapData::findNearest( listPosition, sw::float2{ 0.9f, east._y }, 0.1f ) );
-    SW_EXPECT_EQUAL( sw::DebugLevelMapBounds::kNoPoint, sw::DebugLevelMapData::findNearest( listPosition, sw::float2{ 0.5f, 0.5f }, 0.1f ) );
+    const sw::vector<sw::float2> positions{ west, east };
+    SW_EXPECT_EQUAL( 1u, sw::DebugLevelMapData::findNearest( positions, sw::float2{ 0.9f, east._y }, 0.1f ) );
+    SW_EXPECT_EQUAL( sw::DebugLevelMapBounds::kNoPoint, sw::DebugLevelMapData::findNearest( positions, sw::float2{ 0.5f, 0.5f }, 0.1f ) );
 }
 
 SW_TEST_FILE_END()

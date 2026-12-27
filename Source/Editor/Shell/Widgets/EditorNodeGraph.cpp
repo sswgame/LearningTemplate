@@ -61,7 +61,7 @@ namespace sw::editor
 
     struct EditorNodeGraph::MinimapScratch
     {
-        vector<ed::NodeId> _listNode;
+        vector<ed::NodeId> _nodes;
     };
 
     EditorNodeGraph::EditorNodeGraph( ModuleBindFunction bindModuleCopy )
@@ -70,19 +70,19 @@ namespace sw::editor
         , _stateFilePath{}
         , _previousCanvasSize{}
         , _canvasSize{}
-        , _listPinTypeColor{}
-        , _listNodeIssue{}
+        , _pinTypeColors{}
+        , _nodeIssues{}
         , _addNodeFilter{}
-        , _listAddKind{}
-        , _listAddKindIndex{}
+        , _addKinds{}
+        , _addKindIndices{}
         , _addNodePosition{}
         , _canvasOrigin{}
-        , _uniqueFrameNode{}
-        , _listFramePin{}
-        , _listMinimapRect{}
-        , _uniqueSelectedNode{}
+        , _frameNodeSet{}
+        , _framePins{}
+        , _minimapRects{}
+        , _selectedNodeSet{}
         , _pMinimapScratch{}
-        , _uniqueAutoLinkBefore{}
+        , _autoLinkBeforeSet{}
         , _viewMin{}
         , _viewMax{}
         , _viewBarSize{}
@@ -105,7 +105,7 @@ namespace sw::editor
         , _commentSize{}
         , _renameCommentID{ 0 }
         , _renameText{}
-        , _uniqueSeededComment{}
+        , _seededCommentSet{}
     {
         SW_ASSERT( _bindModuleCopy != nullptr );
     }
@@ -169,8 +169,8 @@ namespace sw::editor
         // 패널 일부에서 잘린다. 같은 색의 배경을 먼저 그려 마지막 명령을 채운다 — 노드 편집기가 그 위를 다시 칠하므로 보이는 차이는 없다.
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         _canvasOrigin       = float2{ origin.x, origin.y };
-        _uniqueFrameNode.clear();
-        _listFramePin.clear();
+        _frameNodeSet.clear();
+        _framePins.clear();
         ImGui::GetWindowDrawList()->AddRectFilled( origin, ImVec2{ origin.x + available.x, origin.y + available.y },
                                                    ImGui::ColorConvertFloat4ToU32( ed::GetStyle().Colors[ed::StyleColor_Bg] ) );
 
@@ -183,9 +183,9 @@ namespace sw::editor
         return true;
     }
 
-    EditorGraphEditCommand EditorNodeGraph::queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition )
+    EditorGraphEditCommand EditorNodeGraph::queryEditCommand( vector<uint32>& outNodeIDs, float2& outPastePosition )
     {
-        outListNodeID.clear();
+        outNodeIDs.clear();
         EditorGraphEditCommand command = EditorGraphEditCommand::None;
         if ( ed::BeginShortcut() )
         {
@@ -198,11 +198,11 @@ namespace sw::editor
             else if ( ed::AcceptDuplicate() )
                 command = EditorGraphEditCommand::Duplicate;
             const int32        contextCount = command == EditorGraphEditCommand::None ? 0 : ed::GetActionContextSize();
-            vector<ed::NodeId> listNode( static_cast<size_t>( contextCount > 0 ? contextCount : 0 ) );
-            const int32        nodeCount = listNode.empty() ? 0 : ed::GetActionContextNodes( listNode.data(), contextCount );
+            vector<ed::NodeId> nodes( static_cast<size_t>( contextCount > 0 ? contextCount : 0 ) );
+            const int32        nodeCount = nodes.empty() ? 0 : ed::GetActionContextNodes( nodes.data(), contextCount );
             for ( int32 index = 0; index < nodeCount; ++index )
             {
-                outListNodeID.push_back( static_cast<uint32>( listNode[static_cast<size_t>( index )].Get() ) );
+                outNodeIDs.push_back( static_cast<uint32>( nodes[static_cast<size_t>( index )].Get() ) );
             }
         }
         ed::EndShortcut();
@@ -265,7 +265,7 @@ namespace sw::editor
     void EditorNodeGraph::beginNode( uint32 nodeID )
     {
         _currentNodeID = nodeID;
-        _uniqueFrameNode.insert( nodeID );
+        _frameNodeSet.insert( nodeID );
         ed::BeginNode( EditorNodeGraphID::toNodeID( nodeID ) );
     }
 
@@ -277,20 +277,20 @@ namespace sw::editor
 
     void EditorNodeGraph::beginPin( uint32 pinID, EditorPinKind kind )
     {
-        _listFramePin.push_back( FramePin{ pinID, _currentNodeID } );
+        _framePins.push_back( FramePin{ pinID, _currentNodeID } );
         ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), kind == EditorPinKind::Input ? ed::PinKind::Input : ed::PinKind::Output );
     }
 
     void EditorNodeGraph::endPin()
     {
         ed::EndPin();
-        if ( EditorAutomationTags::isEnabled() == false || _listFramePin.empty() )
+        if ( EditorAutomationTags::isEnabled() == false || _framePins.empty() )
             return;
         // 캔버스 안의 항목 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 핀을 빈 곳으로 끈다).
         const ImVec2                            pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
         const ImVec2                            pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
         StringBuilder<constant::buffer::kMax64> markName;
-        markName.appendFormat( "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
+        markName.appendFormat( "%#.pin.%#", _markScope.c_str(), _framePins.back()._pinID );
         EditorAutomationTags::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
     }
 
@@ -314,10 +314,10 @@ namespace sw::editor
         }
         if ( _pendingAlign == EditorGraphAlign::Count )
             return;
-        vector<EditorGraphNodeRect> listRect;
-        for ( const EditorGraphNodeRect& rect : _listMinimapRect ) // 앞 프레임에 모은 노드 중 고른 것 — 정렬 메뉴도 그 목록으로 켜고 껐다
+        vector<EditorGraphNodeRect> rects;
+        for ( const EditorGraphNodeRect& rect : _minimapRects ) // 앞 프레임에 모은 노드 중 고른 것 — 정렬 메뉴도 그 목록으로 켜고 껐다
         {
-            if ( ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID ) == false )
+            if ( ContainerUtil::contains( _selectedNodeSet, rect._nodeID ) == false )
                 continue;
             const ImVec2        position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( rect._nodeID ) );
             const ImVec2        size     = ed::GetNodeSize( EditorNodeGraphID::toNodeID( rect._nodeID ) );
@@ -325,39 +325,39 @@ namespace sw::editor
             current._nodeID   = rect._nodeID;
             current._position = float2{ position.x, position.y };
             current._size     = float2{ size.x, size.y };
-            listRect.push_back( current );
+            rects.push_back( current );
         }
         uint32 alignedCount = 0;
-        if ( EditorNodeGraphRules::alignNodes( listRect, _pendingAlign ) )
+        if ( EditorNodeGraphRules::alignNodes( rects, _pendingAlign ) )
         {
             // 패널은 다음 프레임에 캔버스 위치를 읽어 자기 데이터에 싣고 편집으로 남긴다(끌어 옮긴 것과 같은 길).
-            for ( const EditorGraphNodeRect& rect : listRect )
+            for ( const EditorGraphNodeRect& rect : rects )
             {
                 ed::SetNodePosition( EditorNodeGraphID::toNodeID( rect._nodeID ), ImVec2{ rect._position._x, rect._position._y } );
             }
-            alignedCount = static_cast<uint32>( listRect.size() );
+            alignedCount = static_cast<uint32>( rects.size() );
         }
         getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._alignedNodeCount = alignedCount;
         _pendingAlign                                                                          = EditorGraphAlign::Count;
     }
 
-    bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& listComment, bool bSeed )
+    bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& comments, bool bSeed )
     {
         if ( bSeed )
-            _uniqueSeededComment.clear();
+            _seededCommentSet.clear();
         else
-            pruneSeededComments( _uniqueSeededComment, listComment );
+            pruneSeededComments( _seededCommentSet, comments );
         const ImVec4 panel = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) );
         ed::PushStyleColor( ed::StyleColor_NodeBg, ImVec4{ panel.x, panel.y, panel.z, EditorNodeGraphInternal::kCommentFillAlpha } );
         ed::PushStyleColor( ed::StyleColor_NodeBorder, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
-        for ( const GraphCommentBox& comment : listComment )
+        for ( const GraphCommentBox& comment : comments )
         {
             const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
-            if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
+            if ( ContainerUtil::contains( _seededCommentSet, comment._id ) == false )
             {
                 ed::SetNodePosition( nodeID, ImVec2{ comment._position._x, comment._position._y } );
                 ed::SetGroupSize( nodeID, ImVec2{ comment._size._x, comment._size._y } );
-                _uniqueSeededComment.insert( comment._id );
+                _seededCommentSet.insert( comment._id );
             }
             ed::BeginNode( nodeID );
             ImGui::TextUnformatted( comment._text.empty() ? SW_LOCKEY( "EdCommon", "GraphCommentUntitled" ) : comment._text.c_str() );
@@ -365,7 +365,7 @@ namespace sw::editor
             ed::EndNode();
         }
         ed::PopStyleColor( 2 );
-        getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._commentCount = static_cast<uint32>( listComment.size() );
+        getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._commentCount = static_cast<uint32>( comments.size() );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
         const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
@@ -373,7 +373,7 @@ namespace sw::editor
         ed::Suspend();
         if ( isCommentNode( doubleClicked ) )
         {
-            const GraphCommentBox* pComment = VectorUtil::findBy<&GraphCommentBox::_id>( listComment, doubleClicked - kCommentNodeIDBase );
+            const GraphCommentBox* pComment = VectorUtil::findBy<&GraphCommentBox::_id>( comments, doubleClicked - kCommentNodeIDBase );
             _renameCommentID                = pComment != nullptr ? pComment->_id : 0;
             _renameText                     = pComment != nullptr ? pComment->_text : string{};
             if ( pComment != nullptr )
@@ -389,7 +389,7 @@ namespace sw::editor
             const bool bSubmitted = EditorWidgets::drawHintField( "##commentTitle", _renameText, SW_LOCKEY( "EdCommon", "GraphCommentHint" ), titleMark.c_str(), true )._bSubmitted;
             if ( bSubmitted || ImGui::IsItemDeactivatedAfterEdit() )
             {
-                for ( GraphCommentBox& comment : listComment )
+                for ( GraphCommentBox& comment : comments )
                 {
                     if ( comment._id != _renameCommentID || comment._text == _renameText )
                         continue;
@@ -403,12 +403,12 @@ namespace sw::editor
         return bRenamed;
     }
 
-    bool EditorNodeGraph::syncCommentLayout( vector<GraphCommentBox>& listComment ) const
+    bool EditorNodeGraph::syncCommentLayout( vector<GraphCommentBox>& comments ) const
     {
         bool bChanged = false;
-        for ( GraphCommentBox& comment : listComment )
+        for ( GraphCommentBox& comment : comments )
         {
-            if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
+            if ( ContainerUtil::contains( _seededCommentSet, comment._id ) == false )
                 continue; // 아직 캔버스에 넣지 않았다 — 데이터가 원본이다
             const ed::NodeId nodeID   = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
             const ImVec2     position = ed::GetNodePosition( nodeID );
@@ -434,58 +434,58 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNodeGraph::addRequestedComment( vector<GraphCommentBox>& listComment )
+    bool EditorNodeGraph::addRequestedComment( vector<GraphCommentBox>& comments )
     {
         GraphCommentBox comment{};
         if ( takeCommentRequest( comment._position, comment._size ) == false )
             return false;
         uint32 maxID{ 0 };
-        for ( const GraphCommentBox& existing : listComment )
+        for ( const GraphCommentBox& existing : comments )
         {
             maxID = MathUtil::max( maxID, existing._id );
         }
         comment._id = maxID + 1;
-        _uniqueSeededComment.erase( comment._id ); // 같은 프레임에 지운 상자의 id 일 수 있다 — 새 상자는 요청한 자리로 넣는다
-        listComment.push_back( std::move( comment ) );
+        _seededCommentSet.erase( comment._id ); // 같은 프레임에 지운 상자의 id 일 수 있다 — 새 상자는 요청한 자리로 넣는다
+        comments.push_back( std::move( comment ) );
         return true;
     }
 
-    void EditorNodeGraph::pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment )
+    void EditorNodeGraph::pruneSeededComments( unordered_set<uint32>& inoutSeededSet, const vector<GraphCommentBox>& comments )
     {
-        if ( inoutUniqueSeeded.size() == listComment.size() )
+        if ( inoutSeededSet.size() == comments.size() )
         {
-            const bool bAllPresent = ContainerUtil::containsIf( listComment, [&inoutUniqueSeeded]( const GraphCommentBox& comment )
-            { return ContainerUtil::contains( inoutUniqueSeeded, comment._id ) == false; } ) == false;
+            const bool bAllPresent = ContainerUtil::containsIf( comments, [&inoutSeededSet]( const GraphCommentBox& comment )
+            { return ContainerUtil::contains( inoutSeededSet, comment._id ) == false; } ) == false;
             if ( bAllPresent )
                 return; // 거의 모든 프레임 — 지운 상자가 없다
         }
-        unordered_set<uint32> uniqueKept;
-        for ( const GraphCommentBox& comment : listComment )
+        unordered_set<uint32> keptSet;
+        for ( const GraphCommentBox& comment : comments )
         {
-            if ( ContainerUtil::contains( inoutUniqueSeeded, comment._id ) )
-                uniqueKept.insert( comment._id );
+            if ( ContainerUtil::contains( inoutSeededSet, comment._id ) )
+                keptSet.insert( comment._id );
         }
-        inoutUniqueSeeded = std::move( uniqueKept );
+        inoutSeededSet = std::move( keptSet );
     }
 
-    bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID )
+    bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& comments, const vector<uint32>& commentIDs )
     {
-        const size_t          countBefore = listComment.size();
-        unordered_set<uint32> uniqueRemoved;
-        for ( const uint32 commentID : listCommentID )
+        const size_t          countBefore = comments.size();
+        unordered_set<uint32> removedSet;
+        for ( const uint32 commentID : commentIDs )
         {
-            uniqueRemoved.insert( commentID );
+            removedSet.insert( commentID );
         }
-        VectorUtil::removeIf( listComment, [&uniqueRemoved]( const GraphCommentBox& comment )
-        { return ContainerUtil::contains( uniqueRemoved, comment._id ); } );
-        return listComment.size() != countBefore;
+        VectorUtil::removeIf( comments, [&removedSet]( const GraphCommentBox& comment )
+        { return ContainerUtil::contains( removedSet, comment._id ); } );
+        return comments.size() != countBefore;
     }
 
     void EditorNodeGraph::collectRemovals( EditorGraphRemoval& outDeletion, const EditorGraphLinkRemoval linkRemoval )
     {
-        outDeletion._listLinkID.clear();
-        outDeletion._listNodeID.clear();
-        outDeletion._listCommentID.clear();
+        outDeletion._linkIDs.clear();
+        outDeletion._nodeIDs.clear();
+        outDeletion._commentIDs.clear();
         outDeletion._rejectedLinkCount = 0;
         if ( ed::BeginDelete() )
         {
@@ -499,7 +499,7 @@ namespace sw::editor
                 }
                 else if ( ed::AcceptDeletedItem() )
                 {
-                    outDeletion._listLinkID.push_back( static_cast<uint32>( linkID.Get() ) );
+                    outDeletion._linkIDs.push_back( static_cast<uint32>( linkID.Get() ) );
                 }
             }
             ed::NodeId nodeID;
@@ -509,9 +509,9 @@ namespace sw::editor
                     continue;
                 const uint32 id = static_cast<uint32>( nodeID.Get() );
                 if ( isCommentNode( id ) )
-                    outDeletion._listCommentID.push_back( id - kCommentNodeIDBase );
+                    outDeletion._commentIDs.push_back( id - kCommentNodeIDBase );
                 else
-                    outDeletion._listNodeID.push_back( id );
+                    outDeletion._nodeIDs.push_back( id );
             }
         }
         ed::EndDelete();
@@ -524,7 +524,7 @@ namespace sw::editor
 
     bool EditorNodeGraph::findDrawnNodePosition( const uint32 nodeID, float2& outPosition ) const
     {
-        if ( ContainerUtil::contains( _uniqueFrameNode, nodeID ) == false )
+        if ( ContainerUtil::contains( _frameNodeSet, nodeID ) == false )
             return false;
         const ImVec2 position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( nodeID ) );
         outPosition           = float2{ position.x, position.y };
@@ -533,10 +533,10 @@ namespace sw::editor
 
     bool EditorNodeGraph::findSelectedNode( uint32& outNodeID ) const
     {
-        ed::NodeId arrSelected[1];
-        if ( ed::GetSelectedNodes( arrSelected, 1 ) <= 0 )
+        ed::NodeId selectedArray[1];
+        if ( ed::GetSelectedNodes( selectedArray, 1 ) <= 0 )
             return false;
-        outNodeID = static_cast<uint32>( arrSelected[0].Get() );
+        outNodeID = static_cast<uint32>( selectedArray[0].Get() );
         return true;
     }
 
@@ -556,9 +556,9 @@ namespace sw::editor
         bool   bAny      = false;
         float2 boundsMin = _viewMin;
         float2 boundsMax = _viewMax;
-        for ( const EditorGraphNodeRect& rect : _listMinimapRect )
+        for ( const EditorGraphNodeRect& rect : _minimapRects )
         {
-            if ( isCommentNode( rect._nodeID ) || ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID ) == false )
+            if ( isCommentNode( rect._nodeID ) || ContainerUtil::contains( _selectedNodeSet, rect._nodeID ) == false )
                 continue;
             boundsMin = bAny ? float2{ MathUtil::min( boundsMin._x, rect._position._x ), MathUtil::min( boundsMin._y, rect._position._y ) } : rect._position;
             boundsMax = bAny ? float2{ MathUtil::max( boundsMax._x, rect._position._x + rect._size._x ), MathUtil::max( boundsMax._y, rect._position._y + rect._size._y ) }
@@ -583,26 +583,26 @@ namespace sw::editor
 
     void EditorNodeGraph::collectMinimap()
     {
-        _listMinimapRect.clear();
-        _uniqueSelectedNode.clear();
+        _minimapRects.clear();
+        _selectedNodeSet.clear();
         if ( _pMinimapScratch == nullptr )
             _pMinimapScratch = make_unique<MinimapScratch>();
-        vector<ed::NodeId>& listNode  = _pMinimapScratch->_listNode;
+        vector<ed::NodeId>& nodes     = _pMinimapScratch->_nodes;
         const int32         nodeCount = ed::GetNodeCount();
-        listNode.resize( static_cast<size_t>( nodeCount > 0 ? nodeCount : 0 ) );
-        const int32 filled = listNode.empty() ? 0 : ed::GetOrderedNodeIds( listNode.data(), nodeCount );
+        nodes.resize( static_cast<size_t>( nodeCount > 0 ? nodeCount : 0 ) );
+        const int32 filled = nodes.empty() ? 0 : ed::GetOrderedNodeIds( nodes.data(), nodeCount );
         for ( int32 index = 0; index < filled; ++index )
         {
-            const ed::NodeId    nodeID   = listNode[static_cast<size_t>( index )];
+            const ed::NodeId    nodeID   = nodes[static_cast<size_t>( index )];
             const ImVec2        position = ed::GetNodePosition( nodeID );
             const ImVec2        size     = ed::GetNodeSize( nodeID );
             EditorGraphNodeRect rect{};
             rect._nodeID   = static_cast<uint32>( nodeID.Get() );
             rect._position = float2{ position.x, position.y };
             rect._size     = float2{ size.x, size.y };
-            _listMinimapRect.push_back( rect );
+            _minimapRects.push_back( rect );
             if ( ed::IsNodeSelected( nodeID ) )
-                _uniqueSelectedNode.insert( static_cast<uint32>( nodeID.Get() ) );
+                _selectedNodeSet.insert( static_cast<uint32>( nodeID.Get() ) );
         }
         const ImVec2 viewMin = ed::ScreenToCanvas( ImVec2{ _canvasOrigin._x, _canvasOrigin._y } );
         const ImVec2 viewMax = ed::ScreenToCanvas( ImVec2{ _canvasOrigin._x + _canvasSize._x, _canvasOrigin._y + _canvasSize._y } );
@@ -664,7 +664,7 @@ namespace sw::editor
             EditorGraphAlign _align;
             uint32           _minCount;
         };
-        const AlignItem arrItem[] = {
+        const AlignItem items[] = {
             {SW_LOCKEY( "EdCommon",    "GraphAlignLeft" ),        ".view.align.left",                 EditorGraphAlign::Left, 2},
             {SW_LOCKEY( "EdCommon",     "GraphAlignTop" ),         ".view.align.top",                  EditorGraphAlign::Top, 2},
             {SW_LOCKEY( "EdCommon", "GraphAlignCenterX" ),     ".view.align.centerX",     EditorGraphAlign::CenterHorizontal, 2},
@@ -672,8 +672,8 @@ namespace sw::editor
             {SW_LOCKEY( "EdCommon",  "GraphDistributeX" ), ".view.align.distributeX", EditorGraphAlign::DistributeHorizontal, 3},
             {SW_LOCKEY( "EdCommon",  "GraphDistributeY" ), ".view.align.distributeY",   EditorGraphAlign::DistributeVertical, 3},
         };
-        const uint32 selectedCount = static_cast<uint32>( _uniqueSelectedNode.size() );
-        for ( const AlignItem& item : arrItem )
+        const uint32 selectedCount = static_cast<uint32>( _selectedNodeSet.size() );
+        for ( const AlignItem& item : items )
         {
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeStableLabel( item._pLabel, item._pMark ), false, ( selectedCount >= item._minCount ) ? nullptr : "" } ) )
                 _pendingAlign = item._align;
@@ -702,25 +702,25 @@ namespace sw::editor
             const float2                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };
             const float2                innerMin{ mapMin.x + inset._x, mapMin.y + inset._y };
             EditorGraphMinimapTransform transform{};
-            if ( EditorNodeGraphRules::fitMinimap( _listMinimapRect, _viewMin, _viewMax, inner, transform ) )
+            if ( EditorNodeGraphRules::fitMinimap( _minimapRects, _viewMin, _viewMax, inner, transform ) )
             {
                 ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
                 const ImVec4          muted     = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
                 const ImU32           nodeColor = ImGui::ColorConvertFloat4ToU32( ImVec4{ muted.x, muted.y, muted.z, 0.55f } );
                 const ImU32           pickColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
                 const ImU32           failColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) );
-                unordered_set<uint32> uniqueIssueNode;
-                for ( const EditorGraphNodeIssue& issue : _listNodeIssue )
+                unordered_set<uint32> issueNodeSet;
+                for ( const EditorGraphNodeIssue& issue : _nodeIssues )
                 {
-                    uniqueIssueNode.insert( issue._nodeID );
+                    issueNodeSet.insert( issue._nodeID );
                 }
-                for ( const EditorGraphNodeRect& rect : _listMinimapRect )
+                for ( const EditorGraphNodeRect& rect : _minimapRects )
                 {
                     const float2 cornerA = EditorNodeGraphRules::canvasToMinimap( transform, rect._position ) + innerMin;
                     const float2 cornerB = EditorNodeGraphRules::canvasToMinimap( transform, rect._position + rect._size ) + innerMin;
-                    const bool   bIssue  = ContainerUtil::contains( uniqueIssueNode, rect._nodeID );
+                    const bool   bIssue  = ContainerUtil::contains( issueNodeSet, rect._nodeID );
                     // 강조색은 고른 노드에만, 검증 오류는 캔버스의 노드 테두리와 같은 빨강이다.
-                    const bool  bSelected = ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID );
+                    const bool  bSelected = ContainerUtil::contains( _selectedNodeSet, rect._nodeID );
                     const ImU32 color     = bIssue ? failColor : ( bSelected ? pickColor : nodeColor );
                     pDrawList->AddRectFilled( ImVec2{ cornerA._x, cornerA._y }, ImVec2{ cornerB._x, cornerB._y }, color );
                 }
@@ -736,7 +736,7 @@ namespace sw::editor
             {
                 const ImVec2 mouse       = ImGui::GetMousePos();
                 const float2 canvasPoint = EditorNodeGraphRules::minimapToCanvas( transform, float2{ mouse.x - innerMin._x, mouse.y - innerMin._y } );
-                _pendingFocusNodeID      = EditorNodeGraphRules::findNearestNode( _listMinimapRect, canvasPoint );
+                _pendingFocusNodeID      = EditorNodeGraphRules::findNearestNode( _minimapRects, canvasPoint );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapAreaTip" ) );
         }
@@ -764,20 +764,20 @@ namespace sw::editor
         bool bPicked = false;
         if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "AddGraphNode" ) )
         {
-            collectKinds( _listAddKind );
-            const vector<EditorGraphNodeKind>& listKind = _listAddKind;
+            collectKinds( _addKinds );
+            const vector<EditorGraphNodeKind>& kinds = _addKinds;
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
             StringBuilder<constant::buffer::kMax256> searchMark;
             searchMark.appendFormat( "%#.addNode.search", _markScope );
-            const bool      bEnter    = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
-            vector<uint32>& listIndex = _listAddKindIndex;
-            EditorNodeGraphRules::filterNodeKinds( listKind, _addNodeFilter.c_str(), listIndex );
+            const bool      bEnter  = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
+            vector<uint32>& indices = _addKindIndices;
+            EditorNodeGraphRules::filterNodeKinds( kinds, _addNodeFilter.c_str(), indices );
             const utf8* pLastCategory = nullptr;
-            for ( const uint32 index : listIndex )
+            for ( const uint32 index : indices )
             {
-                const EditorGraphNodeKind& kind      = listKind[index];
+                const EditorGraphNodeKind& kind      = kinds[index];
                 const utf8*                pCategory = kind._pCategory != nullptr ? kind._pCategory : "General";
                 if ( pLastCategory == nullptr || string_view{ pLastCategory } != string_view{ pCategory } )
                 {
@@ -790,13 +790,13 @@ namespace sw::editor
                     bPicked   = true;
                 }
             }
-            if ( listIndex.empty() )
+            if ( indices.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "NoNodeMatches" ) );
             // Enter 는 맨 위 줄을 고른다(언리얼 · 유니티 검색 팝업과 같다).
-            const bool bPickFirstNode = bEnter && bPicked == false && listIndex.empty() == false;
+            const bool bPickFirstNode = bEnter && bPicked == false && indices.empty() == false;
             if ( bPickFirstNode )
             {
-                outKindID = listKind[listIndex[0]]._kindID;
+                outKindID = kinds[indices[0]]._kindID;
                 bPicked   = true;
             }
             if ( bPicked )
@@ -809,21 +809,21 @@ namespace sw::editor
         if ( bPicked && _pinDragSource != 0 )
         {
             // 패널이 이 프레임에 노드를 넣고 다음 프레임에 그린다 — 그때 새로 나타난 노드의 맞는 핀에 잇는다(takeAutoLink).
-            _autoLinkPin          = _pinDragSource;
-            _uniqueAutoLinkBefore = _uniqueFrameNode;
-            _autoLinkFramesLeft   = EditorNodeGraphInternal::kAutoLinkWaitFrames;
-            _pinDragSource        = 0;
+            _autoLinkPin        = _pinDragSource;
+            _autoLinkBeforeSet  = _frameNodeSet;
+            _autoLinkFramesLeft = EditorNodeGraphInternal::kAutoLinkWaitFrames;
+            _pinDragSource      = 0;
         }
         ed::Resume();
         outCanvasPosition = _addNodePosition;
         return bPicked;
     }
 
-    bool EditorNodeGraph::acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outKindID, string& outAssetPath, float2& outCanvasPosition )
+    bool EditorNodeGraph::acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& rules, uint32& outKindID, string& outAssetPath, float2& outCanvasPosition )
     {
         // 놓기 전에 거른다 — 표에 없는 에셋은 놓을 자리를 열지 않는다(R11).
         string draggedPath;
-        if ( EditorWidgets::peekAssetDrag( draggedPath ) == false || EditorNodeGraphRules::findAssetNodeKind( listRule, draggedPath ).has_value() == false )
+        if ( EditorWidgets::peekAssetDrag( draggedPath ) == false || EditorNodeGraphRules::findAssetNodeKind( rules, draggedPath ).has_value() == false )
             return false;
         // 캔버스 안의 마우스 위치는 캔버스 좌표다 — 화면 좌표로 놓을 자리를 열려고 멈추기(Suspend) 전에 잡는다(`drawAddNodePopup` 과 같다).
         const ImVec2 canvasMouse = ImGui::GetMousePos();
@@ -840,7 +840,7 @@ namespace sw::editor
         if ( bOver == false || drop._bDelivered == false )
             return false;
         outAssetPath                  = drop._name;
-        const optional<uint32> kindID = EditorNodeGraphRules::findAssetNodeKind( listRule, outAssetPath );
+        const optional<uint32> kindID = EditorNodeGraphRules::findAssetNodeKind( rules, outAssetPath );
         if ( kindID.has_value() == false )
             return false;
         outKindID         = *kindID;
@@ -898,9 +898,9 @@ namespace sw::editor
     {
         EditorGraphPinInfo sourceInfo{};
         const bool         bSourceKnown = findPin.isBound() && findPin( _autoLinkPin, sourceInfo );
-        for ( const FramePin& pin : _listFramePin )
+        for ( const FramePin& pin : _framePins )
         {
-            const bool bNewNode = ContainerUtil::contains( _uniqueAutoLinkBefore, pin._nodeID ) == false;
+            const bool bNewNode = ContainerUtil::contains( _autoLinkBeforeSet, pin._nodeID ) == false;
             if ( bSourceKnown == false || bNewNode == false )
                 continue;
             EditorGraphPinInfo candidate{};
@@ -920,8 +920,8 @@ namespace sw::editor
 
     Color EditorNodeGraph::getPinTypeColor( uint32 pinType ) const
     {
-        if ( pinType < _listPinTypeColor.size() )
-            return _listPinTypeColor[pinType];
+        if ( pinType < _pinTypeColors.size() )
+            return _pinTypeColors[pinType];
         return EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_Text ) );
     }
 
@@ -943,7 +943,7 @@ namespace sw::editor
     {
         const ImU32      color   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) );
         const ed::NodeId hovered = ed::GetHoveredNode();
-        for ( const EditorGraphNodeIssue& issue : _listNodeIssue )
+        for ( const EditorGraphNodeIssue& issue : _nodeIssues )
         {
             const ed::NodeId nodeID    = EditorNodeGraphID::toNodeID( issue._nodeID );
             ImDrawList*      pDrawList = ed::GetNodeBackgroundDrawList( nodeID );

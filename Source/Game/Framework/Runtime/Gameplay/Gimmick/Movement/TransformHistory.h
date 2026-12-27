@@ -35,43 +35,43 @@ namespace sw
 
         void record( const float3& position, const float3& rotation, Duration step )
         {
-            const bool bStill = _listSample.empty() == false && ( position - _listSample.back()._position ).getLengthSquared() < kMinMove * kMinMove;
+            const bool bStill = _samples.empty() == false && ( position - _samples.back()._position ).getLengthSquared() < kMinMove * kMinMove;
             if ( bStill || step <= Duration::zero() )
                 return;
-            _listSample.push_back( TransformSample{ position, rotation, step } );
+            _samples.push_back( TransformSample{ position, rotation, step } );
             _recorded += step;
             // 가장 오래된 것부터 버린다. 하나는 남긴다.
             size_t dropped = 0;
-            while ( _recorded > _capacity && dropped + 1 < _listSample.size() )
+            while ( _recorded > _capacity && dropped + 1 < _samples.size() )
             {
-                _recorded -= _listSample[dropped]._step;
+                _recorded -= _samples[dropped]._step;
                 ++dropped;
             }
             if ( dropped > 0 )
-                _listSample.erase( _listSample.begin(), _listSample.begin() + static_cast<ptrdiff_t>( dropped ) );
+                _samples.erase( _samples.begin(), _samples.begin() + static_cast<ptrdiff_t>( dropped ) );
         }
 
         /** @brief @p span 만큼 거슬러 간 자리를 @p outSample 에 냅니다. 남은 길이 없으면 false 이고 @p outSample 은 그대로입니다. */
         [[nodiscard]] bool rewind( Duration span, TransformSample& outSample )
         {
-            if ( _listSample.empty() )
+            if ( _samples.empty() )
                 return false;
             Duration left = span;
             do
             {
-                outSample = _listSample.back();
-                _listSample.pop_back();
+                outSample = _samples.back();
+                _samples.pop_back();
                 _recorded -= outSample._step;
                 left -= outSample._step;
-            } while ( left > Duration::zero() && _listSample.empty() == false );
+            } while ( left > Duration::zero() && _samples.empty() == false );
             return true;
         }
 
         Duration getRecorded() const { return _recorded; }
-        bool     isEmpty() const { return _listSample.empty(); }
+        bool     isEmpty() const { return _samples.empty(); }
 
     private:
-        vector<TransformSample> _listSample{};
+        vector<TransformSample> _samples{};
         Duration                _capacity{ Duration::fromSeconds( 6 ) };
         Duration                _recorded{};
     };

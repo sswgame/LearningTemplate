@@ -27,7 +27,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 카탈로그입니다. `getSiteElements` 가 비었으면(읽지 못한 문서) 보지 않는다. */
         const ConquestCatalog& getCatalog() const { return _catalog; }
         /** @brief 거점의 `<Site>` 원소 번호(카탈로그 순서 = 문서 순서)입니다. */
-        const vector<int32>& getSiteElements() const { return _listSiteElement; }
+        const vector<int32>& getSiteElements() const { return _siteElements; }
         /** @brief 모든 거점과 그 점령 반경을 담는 x 범위(왼쪽, 오른쪽)입니다. 거점이 없으면 (0, 0) 입니다. */
         float2 computeFrontRange() const;
 
@@ -39,7 +39,7 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        ConquestCatalog _catalog;         ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<int32>   _listSiteElement; ///< `<Site>` 원소
+        ConquestCatalog _catalog;      ///< 지금 원문을 런타임 로더로 읽은 사본
+        vector<int32>   _siteElements; ///< `<Site>` 원소
     };
 } // namespace sw::editor

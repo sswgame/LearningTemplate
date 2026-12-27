@@ -69,21 +69,21 @@ namespace
 
         GameObjectManager              _manager;
         ServerTickSourceTestComponent* _pSource{ nullptr };
-        SceneComponent*                _arrMoverRoot[kMoverCount]{};
+        SceneComponent*                _moverRoots[kMoverCount]{};
 
         TickedMoverOrderRig()
         {
             (void)ControlSystem::getOrCreate( _manager );
-            const vector<float3> listWaypoint{
+            const vector<float3> waypoints{
                 float3{ 1000.0f, 0.0f, 0.0f }
             };
             // 바닥을 알리는 쪽보다 먼저 만든다 — 만든 순서가 아니라 선행 조건이 순서를 정하는지 보려고.
             for ( uint32 index = 0; index < kMoverCount; ++index )
             {
                 GameObject* pMover               = _manager.createGameObject( hashed_string( "Mover" ) );
-                _arrMoverRoot[index]             = pMover->addComponent<SceneComponent>();
+                _moverRoots[index]             = pMover->addComponent<SceneComponent>();
                 InterpToMovementComponent* pPath = pMover->addComponent<InterpToMovementComponent>();
-                pPath->setPath( listWaypoint, sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
+                pPath->setPath( waypoints, sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
             }
             _pSource = _manager.createGameObject( hashed_string( "NetPawn" ) )->addComponent<ServerTickSourceTestComponent>();
             _manager.beginPlay();
@@ -92,11 +92,11 @@ namespace
         /** @brief 서버 틱 @p serverTick 의 바닥 x 입니다. */
         static float32 computeExpectedX( uint32 serverTick )
         {
-            const vector<float3> listWaypoint{
+            const vector<float3> waypoints{
                 float3{ 1000.0f, 0.0f, 0.0f }
             };
             const float64 seconds = static_cast<float64>( serverTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
-            return InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1000.0 ), LoopMode::Loop, seconds )._x;
+            return InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 1000.0 ), LoopMode::Loop, seconds )._x;
         }
     };
 } // namespace
@@ -111,7 +111,7 @@ SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
     {
         rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
         const float32 expectedX = TickedMoverOrderRig::computeExpectedX( rig._pSource->_lastServerTick );
-        for ( const SceneComponent* pRoot : rig._arrMoverRoot )
+        for ( const SceneComponent* pRoot : rig._moverRoots )
         {
             SW_EXPECT_NEAR( expectedX, pRoot->getWorldPosition()._x, 1.0e-4f );
         }
@@ -149,38 +149,38 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
 /** @brief [InterpToMovementTest] 왕복은 끝에서 되돌아오고 같은 시각이면 같은 자리다(틱의 순수 함수) */
 SW_TEST_CASE( InterpToMovementTest, PingPongGoesBackFromTheEnd )
 {
-    const vector<float3> listWaypoint{
+    const vector<float3> waypoints{
         float3{ 6.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 0.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 3.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 5.0 )._x, 1.0e-4f ); // 한 바퀴(4 초) 뒤
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 0.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 3.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 5.0 )._x, 1.0e-4f ); // 한 바퀴(4 초) 뒤
 }
 
 /** @brief [InterpToMovementTest] Once 는 마지막 경유점에 머물고, 시각이 음수여도 시작 자리에 선다 */
 SW_TEST_CASE( InterpToMovementTest, OnceStaysAtTheLastWaypoint )
 {
-    const vector<float3> listWaypoint{
+    const vector<float3> waypoints{
         float3{ 6.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 2.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 9.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, -1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Once, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Once, 2.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Once, 9.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Once, -1.0 )._x, 1.0e-4f );
 }
 
 /** @brief [InterpToMovementTest] 고리는 끝에서 시작으로 한 구간 더 가고, 경유점이 없으면 움직이지 않는다 */
 SW_TEST_CASE( InterpToMovementTest, LoopClosesAndEmptyPathStays )
 {
-    const vector<float3> listWaypoint{
+    const vector<float3> waypoints{
         float3{2.0f, 0.0f, 0.0f},
         float3{2.0f, 0.0f, 2.0f}
     };
-    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.0 )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.5 )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 3.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.0 )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.5 )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 3.0 )._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( vector<float3>{}, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
 }
 
@@ -191,14 +191,14 @@ SW_TEST_CASE( InterpToMovementTest, HugePeriodCountsAndNaNSecondsStayAtTheStart 
     SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeTurn( Radians::fromRadians( 1.0e30f ), 1.0e6 ) );
     const float64 nan = std::numeric_limits<float64>::quiet_NaN();
     SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeTurn( Radians::fromRadians( 1.0f ), nan ) );
-    const vector<float3> listWaypoint{
+    const vector<float3> waypoints{
         float3{ 6.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, nan )._x );
-    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Loop, nan )._x );
-    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, nan )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Once, nan )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::Loop, nan )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, nan )._x );
     // 1 ns 구간에 1e12 초면 주기 몫이 2^53 을 넘는다.
-    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromNanoseconds( 1 ), LoopMode::Loop, 1.0e12 )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( waypoints, Duration::fromNanoseconds( 1 ), LoopMode::Loop, 1.0e12 )._x );
 }
 
 /** @brief [InterpToMovementTest] 월드 원점을 옮겨도 바닥은 같은 절대 자리를 지난다 — 시작 자리를 절대로 든다 */

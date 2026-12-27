@@ -34,20 +34,20 @@ SW_TEST_CASE( EditorAssetClassifierTest, OutputsAreListedAndSourcesAreNot )
     EditorAssetIndex::scan( contentRoot, {}, data, nullptr );
     EditorAssetIndex index;
     index.assign( std::move( data ) );
-    vector<string> listDisplayPath;
-    index.collectDisplayPaths( listDisplayPath );
-    vector<string> listListed;
-    for ( const string& displayPath : listDisplayPath )
+    vector<string> displayPaths;
+    index.collectDisplayPaths( displayPaths );
+    vector<string> listedList;
+    for ( const string& displayPath : displayPaths )
     {
         EditorAssetIndexEntry entry{};
         if ( EditorAssetClassifier::classifyAsset( displayPath, entry ) )
-            listListed.push_back( entry._path );
+            listedList.push_back( entry._path );
     }
     SW_EXPECT_TRUE( index.containsFile( "raw/game/x/models/crate.glb" ) ); // 원본도 참조 역색인에는 든다
-    SW_EXPECT_TRUE( VectorUtil::contains( listListed, string( "game/x/models/crate.mesh" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listListed, string( "game/x/textures/brick.dds" ) ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( listListed, string( "raw/game/x/models/crate.glb" ) ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( listListed, string( "raw/game/x/textures/brick.png" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listedList, string( "game/x/models/crate.mesh" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listedList, string( "game/x/textures/brick.dds" ) ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( listedList, string( "raw/game/x/models/crate.glb" ) ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( listedList, string( "raw/game/x/textures/brick.png" ) ) );
 
     writeAsset( "game/x/models/barrel.mesh" );
     index.applyChanges( contentRoot, { "game/x/models/barrel.mesh" } );

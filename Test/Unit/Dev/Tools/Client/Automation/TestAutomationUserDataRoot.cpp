@@ -75,37 +75,37 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
     path.appendFormat( "%#/PersonEditor", sw::PathUtil::getFolderPart( base ) );
     const sw::string             person( path.view() );
-    const sw::vector<sw::string> listPerson{ person };
+    const sw::vector<sw::string> people{ person };
     using sw::gv_editorStateDir;
     using sw::gv_userSettingsFile;
     const sw::string_view editorStateDir   = SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir );
     const sw::string_view userSettingsFile = SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, person, listPerson ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, person, people ).has_value() );
     path.clear();
     path.appendFormat( "%#/usersettings.json", person );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( userSettingsFile, path.view(), listPerson ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( userSettingsFile, path.view(), people ).has_value() );
     path.clear();
     path.appendFormat( "%#2", person );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), people ).has_value() );
     path.clear();
     path.appendFormat( "%#/statedir.layout", base );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), people ).has_value() );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `State/Editor`
 
-    sw::vector<sw::string> listShared{ "-unattended" };
-    sw::StringBuilder<>::emplaceFormatTo( listShared, "-%#=C:/x", editorStateDir );
-    listShared.push_back( "-gv_firstScene=a" );
-    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( listShared );
-    SW_EXPECT_TRUE( shared.has_value() && *shared == listShared[1] );
+    sw::vector<sw::string> sharedList{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( sharedList, "-%#=C:/x", editorStateDir );
+    sharedList.push_back( "-gv_firstScene=a" );
+    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( sharedList );
+    SW_EXPECT_TRUE( shared.has_value() && *shared == sharedList[1] );
 
-    sw::vector<sw::string> listLongerName{ "-unattended" };
-    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#X=C:/x", editorStateDir );
-    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#Name", userSettingsFile );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( listLongerName ).has_value() );
+    sw::vector<sw::string> longerNames{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( longerNames, "-%#X=C:/x", editorStateDir );
+    sw::StringBuilder<>::emplaceFormatTo( longerNames, "-%#Name", userSettingsFile );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( longerNames ).has_value() );
 
-    sw::vector<sw::string> listSettings;
-    sw::StringBuilder<>::emplaceFormatTo( listSettings, "-%#=a.json", userSettingsFile );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( listSettings ).has_value() );
+    sw::vector<sw::string> settingsList;
+    sw::StringBuilder<>::emplaceFormatTo( settingsList, "-%#=a.json", userSettingsFile );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( settingsList ).has_value() );
 }
 
 /**

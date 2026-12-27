@@ -101,9 +101,9 @@ namespace sw::editor
 
     private:
         DestructionPreviewViewModel _model;
-        DestructionPreviewState     _previewState;    ///< 프레임마다 다시 채운다(값만)
-        EditorPropertyGrid          _grid;            ///< 절마다 대상을 바꿔 그린다
-        vector<hashed_string>       _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
+        DestructionPreviewState     _previewState; ///< 프레임마다 다시 채운다(값만)
+        EditorPropertyGrid          _grid;         ///< 절마다 대상을 바꿔 그린다
+        vector<hashed_string>       _noDrawnNames; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
     };
 
     SW_EDITOR_PANEL( DestructionPreviewPanel, DestructionPreviewPanel::kPanelID, EditorPanelCategory::Tool, DestructionPreview );
@@ -124,7 +124,7 @@ namespace sw::editor
         , _model{}
         , _previewState{}
         , _grid{}
-        , _listNoDrawnName{}
+        , _noDrawnNames{}
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
@@ -278,7 +278,7 @@ namespace sw::editor
         target._pInstance = _model.editSection( section );
         target._pType     = _model.getSectionType( section );
         target._onEdited  = std::move( onEdited );
-        _grid.drawProperties( target, pTitle, _listNoDrawnName );
+        _grid.drawProperties( target, pTitle, _noDrawnNames );
     }
 
     void DestructionPreviewPanel::drawProfileEditor()
@@ -300,11 +300,11 @@ namespace sw::editor
     void DestructionPreviewPanel::drawStrainThresholdList()
     {
         EditorWidgets::drawSectionHeader( SW_LOCTEXT( "EditorDestruction", "SectionStrain", "Strain thresholds" ) );
-        const vector<float32>& listThreshold = _model.getStrainThresholdList();
-        for ( uint32 depth = 0; depth < static_cast<uint32>( listThreshold.size() ); ++depth )
+        const vector<float32>& thresholds = _model.getStrainThresholdList();
+        for ( uint32 depth = 0; depth < static_cast<uint32>( thresholds.size() ); ++depth )
         {
             const ScopedEditorID idScope( static_cast<int32>( depth ) );
-            float32              value = listThreshold[depth];
+            float32              value = thresholds[depth];
             ImGui::Text( "%u", depth );
             EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "StrainDepthTip", "Strain at which a cluster of this depth splits (depth 0 is the whole object). Deeper clusters use the last value" ) );
             ImGui::SameLine();
@@ -321,7 +321,7 @@ namespace sw::editor
         {
             EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
                                                                        SW_LOCTEXT( "EditorDestruction", "RemoveDepthTip", "Drop the last threshold; that depth uses the value before it" ) );
-            if ( listThreshold.size() < 2 )
+            if ( thresholds.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorDestruction", "RemoveDepthNeedsTwo", "A profile keeps at least one threshold" );
             if ( EditorWidgets::drawInlineButton( removeButton ) )
                 _model.removeStrainThreshold();

@@ -31,14 +31,14 @@ namespace sw
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */
-            static void collectProfileNames( vector<hashed_string>& outListName )
+            static void collectProfileNames( vector<hashed_string>& outNames )
             {
-                PropertyNameSource::collectDefNames( getSettings()._listProfile, outListName, PhysicsSettings::kMaxLayerCount );
+                PropertyNameSource::collectDefNames( getSettings()._profiles, outNames, PhysicsSettings::kMaxLayerCount );
             }
 
-            static void collectChannelNames( vector<hashed_string>& outListName ) { PropertyNameSource::collectDefNames( getSettings()._listChannel, outListName ); }
+            static void collectChannelNames( vector<hashed_string>& outNames ) { PropertyNameSource::collectDefNames( getSettings()._channelList, outNames ); }
 
-            static void collectMaterialNames( vector<hashed_string>& outListName ) { PropertyNameSource::collectDefNames( getSettings()._listMaterial, outListName ); }
+            static void collectMaterialNames( vector<hashed_string>& outNames ) { PropertyNameSource::collectDefNames( getSettings()._materials, outNames ); }
         };
     } // namespace
 } // namespace sw

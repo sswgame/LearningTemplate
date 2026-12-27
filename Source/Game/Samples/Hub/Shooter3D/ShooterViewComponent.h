@@ -92,7 +92,7 @@ namespace sw
         void setRemoteSource( const GameObject& netPawnObject, uint32 netObjectID );
         /**
          * @brief 1인칭이면 몸은 보이고 머리만 숨깁니다 — 같은 오브젝트의 리그(`PoseModifierComponent`)의 슬롯 `_firstPersonHeadSlot`(머리 `ScaleBone`)을 켜고,
-         *        몸에 1인칭 시점을 알립니다(`MeshComponent::setFirstPersonViewOnObject` — 외형의 `_listFirstPersonHiddenSlot` 부품이 주 화면에서만 빠지고 그림자는 남는다). 3인칭이면 둘 다 되돌립니다.
+         *        몸에 1인칭 시점을 알립니다(`MeshComponent::setFirstPersonViewOnObject` — 외형의 `_firstPersonHiddenSlots` 부품이 주 화면에서만 빠지고 그림자는 남는다). 3인칭이면 둘 다 되돌립니다.
          *        손 IK 도 바꿉니다: 1인칭은 슬롯 `_firstPersonHandsSlot`(보이는 시점 총을 잡는 노드), 3인칭은 슬롯 `_thirdPersonHandsSlot`(몸의 무기를 잡는 노드)입니다.
          * @details 몸 무기는 1인칭에서 숨기고 시점 무기(플레이어의 `ViewWeapon`)가 보인다 — 조준선과 총구가 카메라 기준이어야 하기 때문이다.
          *          리그나 슬롯이 없으면 오류로 알린다(머리를 숨기지 못하면 눈이 머리 안에 있다).
@@ -174,7 +174,7 @@ namespace sw
         PROPERTY( Transient )
         LocomotionDirectionFilter _locomotion;
         PROPERTY( Transient )
-        unordered_map<const AnimationClip*, float32> _mapClipFootSpeed; ///< 클립마다 한 번 측정한 레퍼런스 스켈레톤의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
+        unordered_map<const AnimationClip*, float32> _clipFootSpeedMap; ///< 클립마다 한 번 측정한 레퍼런스 스켈레톤의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
 
         PROPERTY( Transient )
         float32 _aimWeight;

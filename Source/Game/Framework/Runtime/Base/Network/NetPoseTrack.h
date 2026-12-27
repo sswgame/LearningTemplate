@@ -67,7 +67,7 @@ namespace sw
             uint32                            _newestTick{ 0 };
         };
 
-        vector<Slot>   _listSlot;
+        vector<Slot>   _slots;
         NetRenderClock _renderClock;
         uint32         _previousTick; ///< 지금 연 표본 바로 앞 표본의 틱
         float32        _secondsSinceSample;

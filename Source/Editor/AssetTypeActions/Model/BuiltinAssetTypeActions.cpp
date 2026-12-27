@@ -46,9 +46,9 @@ namespace sw::editor
             /** @brief 시트로 열 수 있는 텍스처 원본입니다 — HDR(`.hdr`)은 밝기 원본(하늘 · 조명)이라 스프라이트 색이 아니다. */
             static bool isSheetSource( string_view path ) { return PathUtil::hasExtension( path, TextureImporter::kHDRSourceExtension ) == false; }
             /** @brief 에디터 테마 토큰 파일입니다. 바뀌면 그 자리에서 테마를 다시 적용한다. */
-            static constexpr string_view kArrThemeTokenSuffix[] = { EditorThemeTokens::kExtension };
+            static constexpr string_view kThemeTokenSuffixes[] = { EditorThemeTokens::kExtension };
             /** @brief 모듈이 로드한 데이터 테이블 캐시입니다(GameFramework 의 상호작용 테이블과 원소 규칙 테이블). 에디터는 GameFramework 를 모른다. */
-            static constexpr string_view kArrModuleDataSuffix[] = { ".interactions.xml", ".elements.xml" };
+            static constexpr string_view kModuleDataSuffixes[] = { ".interactions.xml", ".elements.xml" };
             /** @brief 가닥 그룸 종류의 차례입니다(파쇄와 UI 문서 사이). */
             static constexpr int32 kStrandGroomOrder = 1850;
 
@@ -86,31 +86,31 @@ namespace sw::editor
         /** @brief 시트 그림을 쓰는 종류(스프라이트 클립 · 스프라이트 라이브러리 · 타일 세트) — 썸네일은 그 에셋이 적은 텍스처다. 아직 없으면 종류 아이콘으로 넘어간다. */
         const EditorThumbnailActions s_sheetActions{ nullptr, EditorThumbnailImage::ColorTexture };
 
-        const EditorAssetMatchRule kArrAnimationGraphRule[] = { EditorAssetMatchRule::engineType( AnimationGraphAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrDialogueGraphRule[]  = { EditorAssetMatchRule::engineType( DialogueGraphAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrSpriteClipRule[]     = {
+        const EditorAssetMatchRule kAnimationGraphRules[] = { EditorAssetMatchRule::engineType( AnimationGraphAsset::kAssetType ) };
+        const EditorAssetMatchRule kDialogueGraphRules[]  = { EditorAssetMatchRule::engineType( DialogueGraphAsset::kAssetType ) };
+        const EditorAssetMatchRule kSpriteClipRules[]     = {
             EditorAssetMatchRule::engineType( SpriteClipAsset::kAssetType, AssetReloadRoute::sharedCache( SpriteClipAsset::kAssetType ) ),
             BuiltinAssetTypeActionsInternal::makeSheetSourceRule(),
             BuiltinAssetTypeActionsInternal::makeSheetTextureRule(),
         };
-        const EditorAssetMatchRule kArrTileMapRule[]       = { EditorAssetMatchRule::engineType( TileMapData::kAssetType ) };
-        const EditorAssetMatchRule kArrTileSetRule[]       = { EditorAssetMatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
-        const EditorAssetMatchRule kArrSequenceRule[]      = { EditorAssetMatchRule::engineType( SequenceAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrSkeletonRule[]      = { EditorAssetMatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrAnimationClipRule[] = { EditorAssetMatchRule::engineType( AnimationClip::kAssetType, AssetReloadRoute::sharedCache( AnimationClip::kAssetType ) ) };
+        const EditorAssetMatchRule kTileMapRules[]       = { EditorAssetMatchRule::engineType( TileMapData::kAssetType ) };
+        const EditorAssetMatchRule kTileSetRules[]       = { EditorAssetMatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
+        const EditorAssetMatchRule kSequenceRules[]      = { EditorAssetMatchRule::engineType( SequenceAsset::kAssetType ) };
+        const EditorAssetMatchRule kSkeletonRules[]      = { EditorAssetMatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetMatchRule kAnimationClipRules[] = { EditorAssetMatchRule::engineType( AnimationClip::kAssetType, AssetReloadRoute::sharedCache( AnimationClip::kAssetType ) ) };
         // 바탕(`_base`)을 읽을 때 펼치므로 바탕이 바뀌면 자식도 다시 읽는다.
-        const EditorAssetMatchRule kArrAnimationSetRule[]  = { EditorAssetMatchRule::engineType( AnimationSet::kAssetType, AssetReloadRoute::sharedCache( AnimationSet::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrRigRule[]           = { EditorAssetMatchRule::engineType( RigAsset::kAssetType, AssetReloadRoute::sharedCache( RigAsset::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrSpriteLibraryRule[] = { EditorAssetMatchRule::engineType( SpriteLibrary::kAssetType, AssetReloadRoute::sharedCache( SpriteLibrary::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetMatchRule kAnimationSetRules[]  = { EditorAssetMatchRule::engineType( AnimationSet::kAssetType, AssetReloadRoute::sharedCache( AnimationSet::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetMatchRule kRigRules[]           = { EditorAssetMatchRule::engineType( RigAsset::kAssetType, AssetReloadRoute::sharedCache( RigAsset::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetMatchRule kSpriteLibraryRules[] = { EditorAssetMatchRule::engineType( SpriteLibrary::kAssetType, AssetReloadRoute::sharedCache( SpriteLibrary::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
 
-        const EditorAssetMatchRule kArrStrandGroomRule[] = { BuiltinAssetTypeActionsInternal::makeRawGroomRule(),
-                                                             EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
-        const EditorAssetMatchRule kArrHeightfieldRule[] = { BuiltinAssetTypeActionsInternal::makeRawHeightfieldRule(), EditorAssetMatchRule::engineType( HeightfieldAsset::kAssetType ) };
+        const EditorAssetMatchRule kStrandGroomRules[] = { BuiltinAssetTypeActionsInternal::makeRawGroomRule(),
+                                                           EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
+        const EditorAssetMatchRule kHeightfieldRules[] = { BuiltinAssetTypeActionsInternal::makeRawHeightfieldRule(), EditorAssetMatchRule::engineType( HeightfieldAsset::kAssetType ) };
         /** @brief 지형이 읽을 때만 읽는다 — 엔진 캐시가 없어 핫 리로드 대상이 아니다(`TerrainComponent::reloadTerrain`). 지형 브러시가 칠해 저장한다. */
-        const EditorAssetMatchRule kArrLayerWeightsRule[] = { EditorAssetMatchRule::engineType( LayerWeightsAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrFractureRule[]     = { EditorAssetMatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
+        const EditorAssetMatchRule kLayerWeightsRules[] = { EditorAssetMatchRule::engineType( LayerWeightsAsset::kAssetType ) };
+        const EditorAssetMatchRule kFractureRules[]     = { EditorAssetMatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
         /** @brief UI 문서다. 그 문서로 연 화면을 다시 만든다(`UISubsystem`). */
-        const EditorAssetMatchRule kArrUIDocumentRule[] = { EditorAssetMatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
+        const EditorAssetMatchRule kUIDocumentRules[] = { EditorAssetMatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
 
         /**
          * @brief 카탈로그 데이터와 전용 종류가 없는 데이터 문서입니다.
@@ -120,53 +120,53 @@ namespace sw::editor
          *          부모를 펼쳐 넣으므로 부모가 바뀌면 연쇄한다(`AssetReloadCascade`). 부모만 고쳐도 감시가 알려야 하므로 캐시에 없는 파일도 감시 대상이다.
          *          JSON 은 상속이 없고(`DataInheritance.md`) 다시 읽는 캐시도 없어 감시하지 않는다.
          */
-        const EditorAssetMatchRule kArrDataRule[] = {
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix ),
+        const EditorAssetMatchRule kDataRules[] = {
+            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kThemeTokenSuffixes, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kThemeTokenSuffixes ),
                                             EditorAssetMatchPriority::Suffix, { nullptr, &EditorThemeSubsystem::importChangedTokenFile } ),
             EditorAssetMatchRule::engineType( SourceStringTable::kAssetType, { "StringTable" } ),
             EditorAssetMatchRule::engineType( TranslationTable::kAssetType, { "StringTable" } ),
             EditorAssetMatchRule::engineType( LocalizationProject::kAssetType, { "StringTable" } ),
             EditorAssetMatchRule::engineType( UIStyleSheetAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix ),
+            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kModuleDataSuffixes, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kModuleDataSuffixes ),
                                             EditorAssetMatchPriority::Suffix, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
             EditorAssetMatchRule::engineType( AudioMixerDef::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
             EditorAssetMatchRule::engineType( AudioEventLibrary::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ),
+            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kDataXMLExtensions, SW_COUNT_OF( EditorContentScan::kDataXMLExtensions ),
                                             EditorAssetMatchPriority::Catchall, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataJSONExtension, SW_COUNT_OF( EditorContentScan::kArrDataJSONExtension ),
+            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kDataJSONExtensions, SW_COUNT_OF( EditorContentScan::kDataJSONExtensions ),
                                             EditorAssetMatchPriority::Catchall ),
         };
     } // namespace
 
     // 필드는 표시 이름, 브라우저 라벨, 패널 제목, 아이콘 이름, 테마 색 키, Other 제외, 임포트, 규칙, 규칙 수, 새 에셋 틀, 동작 순서다.
     SW_EDITOR_ASSET_TYPE( AnimationGraph, AnimationGraphAsset::kAssetType.getNameText(), 700, "AnimationGraph", "Animation", "Animation Graph", SW_EDITOR_ICON_NAME( "AnimationGraph" ),
-                          SW_THEME_COLOR_KEY( "Asset", "AnimationGraph" ), true, true, kArrAnimationGraphRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( DialogueGraph, DialogueGraphAsset::kAssetType.getNameText(), 800, "Dialogue", "Dialogue", "Dialogue Graph", SW_EDITOR_ICON_NAME( "Dialogue" ), SW_THEME_COLOR_KEY( "Asset", "DialogueGraph" ), true, true, kArrDialogueGraphRule, nullptr, nullptr );
+                          SW_THEME_COLOR_KEY( "Asset", "AnimationGraph" ), true, true, kAnimationGraphRules, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( DialogueGraph, DialogueGraphAsset::kAssetType.getNameText(), 800, "Dialogue", "Dialogue", "Dialogue Graph", SW_EDITOR_ICON_NAME( "Dialogue" ), SW_THEME_COLOR_KEY( "Asset", "DialogueGraph" ), true, true, kDialogueGraphRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( SpriteClip, SpriteClipAsset::kAssetType.getNameText(), 900, "SpriteClip", "Sprite", "Sprite Clip", SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
-                          true, kArrSpriteClipRule, nullptr, &s_sheetActions );
+                          true, kSpriteClipRules, nullptr, &s_sheetActions );
     SW_EDITOR_ASSET_TYPE( TileMap, TileMapData::kAssetType.getNameText(), 1000, "TileMap", "Tile Map", "Tile Map Tool", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
-                          true, kArrTileMapRule, nullptr, nullptr );
+                          true, kTileMapRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( TileSet, TileSetAsset::kAssetType.getNameText(), 1050, "TileSet", "Tile Sets", "Tile Set Editor", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
-                          true, kArrTileSetRule, nullptr, &s_sheetActions );
+                          true, kTileSetRules, nullptr, &s_sheetActions );
     SW_EDITOR_ASSET_TYPE( Sequence, SequenceAsset::kAssetType.getNameText(), 1100, "Sequence", "Seq", "Sequencer", SW_EDITOR_ICON_NAME( "Sequence" ), SW_THEME_COLOR_KEY( "Asset", "Sequence" ), true, true,
-                          kArrSequenceRule, nullptr, nullptr );
+                          kSequenceRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Skeleton, Skeleton::kAssetType.getNameText(), 1300, "Skeleton", "Skeletons", nullptr, SW_EDITOR_ICON_NAME( "Skeleton" ), SW_THEME_COLOR_KEY( "Asset", "Skeleton" ), true, true,
-                          kArrSkeletonRule, nullptr, nullptr );
+                          kSkeletonRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( AnimationClip, AnimationClip::kAssetType.getNameText(), 1400, "AnimationClip", "Clips", nullptr, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
-                          true, true, kArrAnimationClipRule, nullptr, nullptr );
+                          true, true, kAnimationClipRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( AnimationSet, AnimationSet::kAssetType.getNameText(), 1450, "AnimationSet", "Clip Sets", nullptr, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
-                          true, true, kArrAnimationSetRule, nullptr, nullptr );
+                          true, true, kAnimationSetRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( SpriteLibrary, SpriteLibrary::kAssetType.getNameText(), 950, "SpriteLibrary", "Sprite Libraries", nullptr, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
-                          true, kArrSpriteLibraryRule, nullptr, &s_sheetActions );
-    SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kArrRigRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, true, kArrHeightfieldRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
+                          true, kSpriteLibraryRules, nullptr, &s_sheetActions );
+    SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kRigRules, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, true, kHeightfieldRules, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kLayerWeightsRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
-                          kArrFractureRule, nullptr, nullptr );
+                          kFractureRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( StrandGroom, StrandGroomAsset::kAssetType.getNameText(), BuiltinAssetTypeActionsInternal::kStrandGroomOrder, "StrandGroom", "Grooms", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true,
-                          kArrStrandGroomRule, nullptr, nullptr );
+                          kStrandGroomRules, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( UIDocument, UIDocumentAsset::kAssetType.getNameText(), 1900, "UIDocument", "UI Documents", "UI Preview", SW_EDITOR_ICON_NAME( "Widget" ), SW_THEME_COLOR_KEY( "Asset", "UIDocument" ),
-                          true, false, kArrUIDocumentRule, nullptr, nullptr );
+                          true, false, kUIDocumentRules, nullptr, nullptr );
     // Data 는 맨 뒤다 — 플러그인 종류는 그 앞(< 9000)에 둔다.
-    SW_EDITOR_ASSET_TYPE( Data, EditorAssetTypeIDs::kData, 9000, "Data", "Data", nullptr, SW_EDITOR_ICON_NAME( "Table" ), SW_THEME_COLOR_KEY( "Asset", "Data" ), false, false, kArrDataRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Data, EditorAssetTypeIDs::kData, 9000, "Data", "Data", nullptr, SW_EDITOR_ICON_NAME( "Table" ), SW_THEME_COLOR_KEY( "Asset", "Data" ), false, false, kDataRules, nullptr, nullptr );
 } // namespace sw::editor

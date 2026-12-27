@@ -45,9 +45,9 @@ namespace sw
 
     optional<int32> WesternEncounter::defeatOne()
     {
-        vector<uint32> listAlive;
-        _director.collectAliveSpawnIDs( listAlive );
-        if ( listAlive.empty() || _director.notifyDespawned( listAlive.front() ) == false )
+        vector<uint32> aliveList;
+        _director.collectAliveSpawnIDs( aliveList );
+        if ( aliveList.empty() || _director.notifyDespawned( aliveList.front() ) == false )
             return nullopt;
         // 감독은 스폰 id 로 항목을 묻는 길이 없어 방금 낸 물러남 알림에서 종류를 읽는다(낸 알림은 `update` 가 버려 이 하나뿐이다).
         int32 reward = 0;

@@ -1,6 +1,6 @@
 // EXPECT-TYPE: sw::fixture::FixtureCatalogKeyUser
 // EXPECT-GEN: "_single", "CatalogKey"
-// EXPECT-GEN: "_listMany", "vector<CatalogKey>"
+// EXPECT-GEN: "_manyList", "vector<CatalogKey>"
 // EXPECT-GEN: PropertyMetadataTextKind::CatalogKeyTag, "FixtureEntryDef"
 // EXPECT-NOT-GEN: CatalogKey<FixtureEntryDef>"
 #pragma once
@@ -26,6 +26,6 @@ namespace sw::fixture
         PROPERTY()
         CatalogKey<FixtureEntryDef> _single;
         PROPERTY()
-        vector<CatalogKey<FixtureEntryDef>> _listMany;
+        vector<CatalogKey<FixtureEntryDef>> _manyList;
     };
 } // namespace sw::fixture

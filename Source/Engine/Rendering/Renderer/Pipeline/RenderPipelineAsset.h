@@ -68,26 +68,26 @@ namespace sw
 
         /** @brief 그래프가 쓰는 임시 어태치먼트와 논리 어태치먼트입니다. */
         PROPERTY()
-        vector<RenderPassAttachment> _listAttachment;
+        vector<RenderPassAttachment> _attachments;
 
         /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `RenderPassKindInfo::isViewPass` 이다. */
         PROPERTY()
-        vector<RenderGraphPassDesc> _listPass;
+        vector<RenderGraphPassDesc> _passList;
 
         /**
          * @brief 프레임 그래프의 자원(서브시스템의 버퍼 · 히스토리)입니다. 프레임 패스의 입출력은 이 이름이다(첨부가 아니다).
-         * @details `_listRenderFeatureRef` 의 자원이 읽을 때 앞에 합쳐진다. 이름은 첨부와 겹칠 수 없다(검증).
+         * @details `_renderFeatureRefs` 의 자원이 읽을 때 앞에 합쳐진다. 이름은 첨부와 겹칠 수 없다(검증).
          */
         PROPERTY( SkipIfEmpty )
-        vector<RenderGraphResourceDesc> _listResource;
+        vector<RenderGraphResourceDesc> _resources;
 
         /**
          * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassKindInfo::isFramePass`).
-         * @details 순서는 `_listResource` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
-         *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
+         * @details 순서는 `_resources` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
+         *          `_renderFeatureRefs` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
          */
         PROPERTY( SkipIfEmpty )
-        vector<RenderGraphPassDesc> _listFramePass;
+        vector<RenderGraphPassDesc> _framePasses;
 
         /**
          * @brief 첨부 · 프레임 자원 · 프레임 패스를 가져올 RenderFeature XML 경로입니다(선택, 예: engine/render/features/default.renderfeature.xml).
@@ -95,7 +95,7 @@ namespace sw
          *          읽지 못하면 로드 실패이고, 이름이 겹치면 검증 오류다. 열쇠는 원소의 글이다(`_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다).
          */
         PROPERTY( SkipIfEmpty, InheritKey )
-        vector<DataPath> _listRenderFeatureRef;
+        vector<DataPath> _renderFeatureRefs;
 
         /**
          * @brief 모듈 확장이 패스 프로그램(`ExtensionProgramDesc::_shaderPath`)으로 쓸 수 있는 셰이더 경로입니다(ExtensionRenderPass).
@@ -103,7 +103,7 @@ namespace sw
          *          굽고, 런타임은 여기 없는 경로를 요청한 모듈 패스를 오류로 막는다.
          */
         PROPERTY( SkipIfEmpty )
-        vector<AssetRef<ShaderSourceAsset>> _listExtensionShader;
+        vector<AssetRef<ShaderSourceAsset>> _extensionShaders;
 
         /**
          * @brief 이 파이프라인이 일부러 그리지 않는 기능입니다(포워드의 SSR, 모바일의 AO처럼 패스를 두지 않은 것).
@@ -112,11 +112,11 @@ namespace sw
          *          유니티 URP 렌더러 에셋의 Renderer Feature 목록, 언리얼 모바일 렌더러의 기능별 지원 표(r.Mobile.*)를 파일마다 한 칸에 적는 자리다.
          */
         PROPERTY( SkipIfEmpty, InheritKey )
-        vector<RenderPipelineFeature> _listUnsupportedFeature;
+        vector<RenderPipelineFeature> _unsupportedFeatures;
 
         /** @brief 이름이 @p name 인 첨부입니다. 없으면 nullptr 입니다. 첨부 번호가 필요하면 `findAttachmentIndex` 를 쓴다. */
         [[nodiscard]] const RenderPassAttachment* findAttachment( const hashed_string& name ) const;
-        /** @brief 이름이 @p name 인 첨부의 번호(`_listAttachment` 자리)입니다. 선언하지 않은 이름(스왑체인)이면 비어 있습니다. */
+        /** @brief 이름이 @p name 인 첨부의 번호(`_attachments` 자리)입니다. 선언하지 않은 이름(스왑체인)이면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findAttachmentIndex( const hashed_string& name ) const;
     };
 
@@ -186,20 +186,20 @@ namespace sw
         /// @brief `findMissingMaterialPass` 가 "장면 색을 그리는 패스가 없다" 를 알리는 글입니다(define 이름과 겹치지 않는다).
         static constexpr const utf8* kMissingSceneColorPass = "scene color pass";
         /**
-         * @brief 이 파이프라인이 define 목록 @p listMaterialDefine 의 머티리얼에서 그리지 못하는 것입니다. 모두 그리면 nullptr 입니다.
+         * @brief 이 파이프라인이 define 목록 @p materialDefines 의 머티리얼에서 그리지 못하는 것입니다. 모두 그리면 nullptr 입니다.
          * @details 장면 색 패스(뷰 모드를 받는 메시 패스: 불투명 · 반투명 · 포워드 전용) 가운데 이 머티리얼의 블렌드 목록을 그리고 거르기가 받는 것이 없으면 `kMissingSceneColorPass` 다.
          *          디퍼드 G버퍼가 뺀 포워드 전용 머티리얼, 반투명 패스가 없는 파이프라인의 유리가 그렇다. 기능 패스(장면 색 패스가 아니면서 define 을 요구하는 메시 패스 종류: 외곽선 · 왜곡)의
          *          define 이 있는데 그 define 을 요구하는 패스가 없으면 그 define 을 돌려준다. 런타임은 그 기능을 조용히 빼고 그리므로 쿠커가 배포 계열 파이프라인마다 묻는다.
          *          판정은 드로우 루프와 같은 거르기(`RenderGraphPassDesc::_resolvedMaterialFilter`)다. 언리얼은 머티리얼 사용 깃발로 셰이더 맵을 거를 뿐 파이프라인에 그 패스가 있는지는 묻지 않는다.
          */
-        [[nodiscard]] const utf8* findMissingMaterialPass( const vector<string>& listMaterialDefine ) const;
+        [[nodiscard]] const utf8* findMissingMaterialPass( const vector<string>& materialDefines ) const;
         /**
-         * @brief 패스도 없고 `_listUnsupportedFeature` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 `RenderPipelineFeature::Count` 입니다.
+         * @brief 패스도 없고 `_unsupportedFeatures` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 `RenderPipelineFeature::Count` 입니다.
          * @details 셰이더 쿠커가 콘텐츠의 파이프라인 파일마다 묻고 하나라도 있으면 쿠킹을 멈춘다. 로드 검증에 넣지 않은 까닭은 테스트 · 도구가 패스 몇 개짜리 파일을 읽기 때문이다.
          *          셰이딩 방식 Custom 은 패스 구성을 검사하지 않으므로 묻지 않는다(Count).
          */
         [[nodiscard]] RenderPipelineFeature findUndeclaredFeature() const;
-        /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
+        /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_unsupportedFeatures`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
         [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
         /**
          * @brief 이 파이프라인이 보기 모드 @p viewMode 를 그릴 수 있는지입니다. 보기 모드 표의 요구 패스(`RenderViewModeInfo::_requiredPass`)가 화면 버퍼(`_screenBuffer`)의 첨부를 입력으로 거는지로 답한다.
@@ -244,12 +244,12 @@ namespace sw
         [[nodiscard]] size_t findPostProcessStart() const;
         /**
          * @brief 프레임 패스 @p pass 의 접근 목록입니다(`RenderGraph::addPass` 의 접근 판). 규칙: 입력 = 읽기(SRV), 출력 = 버퍼면 UAV · 텍스처(`_viewable`)면 렌더 타깃,
-         *        `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination` = 간접 인자 · 복사 원본 · 복사 대상. 한 이름이 두 번 오지 않음은 로드 검증이 보증한다.
+         *        `_indirectArgsList` · `_copySources` · `_copyDestinations` = 간접 인자 · 복사 원본 · 복사 대상. 한 이름이 두 번 오지 않음은 로드 검증이 보증한다.
          */
         vector<RenderGraphResourceAccess> makeFramePassAccesses( const RenderGraphPassDesc& pass ) const;
 
     private:
-        /** @brief `_listRenderFeatureRef` 의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합칩니다. 렌더 패스 파일을 읽지 못하면 오류를 남기고 false 입니다. */
+        /** @brief `_renderFeatureRefs` 의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합칩니다. 렌더 패스 파일을 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool mergeRenderPassRefs( string_view sourcePath );
         /**
          * @brief 읽기 입구 둘(에셋 id · 디스크 파일)이 같이 쓰는 끝 처리입니다(첨부 합치기 · 검사 · 로그). 문제가 있으면 false 입니다.
@@ -277,19 +277,19 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            vector<PassSlot> _listKindSlot;                                                              ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassKindInfo::getIndex`, `_listPass`). 길이는 표의 줄 수다(`rebuildPassSlots`)
-            vector<PassSlot> _listFrameKindSlot;                                                         ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
-            PassSlot         _arrShadowDepthRoleSlot[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
-            PassSlot         _arrBlendableSlot[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
-            bool             _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
-            PassSlot         _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
-            PassSlot         _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
-            PassSlot         _deferredTileSlot;                                                          ///< 종류가 `RenderPassKindInfo::usesDeferredTiles` 인 뷰 패스
+            vector<PassSlot> _kindSlots;                                                               ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassKindInfo::getIndex`, `_passList`). 길이는 표의 줄 수다(`rebuildPassSlots`)
+            vector<PassSlot> _frameKindSlots;                                                          ///< 프레임 패스 종류마다(`_framePasses`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            PassSlot         _shadowDepthRoleSlots[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
+            PassSlot         _blendableSlots[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
+            bool             _bHasOutputSpaceAttachment{ false };                                      ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
+            PassSlot         _tonemapSlot;                                                             ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
+            PassSlot         _temporalJitterSlot;                                                      ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            PassSlot         _deferredTileSlot;                                                        ///< 종류가 `RenderPassKindInfo::usesDeferredTiles` 인 뷰 패스
 
             /** @brief 종류 @p kind 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
-            static PassSlot getKindSlot( const vector<PassSlot>& listSlot, const RenderPassKindInfo& kind )
+            static PassSlot getKindSlot( const vector<PassSlot>& slots, const RenderPassKindInfo& kind )
             {
-                return kind.getIndex() < listSlot.size() ? listSlot[kind.getIndex()] : PassSlot{};
+                return kind.getIndex() < slots.size() ? slots[kind.getIndex()] : PassSlot{};
             }
         };
         /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
@@ -310,8 +310,8 @@ namespace sw
     // RenderFeatureDesc — 렌더 기능 XML(여러 파이프라인이 함께 쓰는 묶음)의 서술입니다. 읽기는 `RenderPipelineAsset::mergeRenderPassRefs` 한 곳이다.
     // ------------------------------------------------------------------------------
     /**
-     * @brief 여러 파이프라인이 함께 쓰는 묶음 서술입니다(첨부 · 프레임 자원 · 프레임 패스). 파이프라인이 `_listRenderFeatureRef` 로 가져옵니다.
-     * @details 뷰 그래프(`_listPass`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).
+     * @brief 여러 파이프라인이 함께 쓰는 묶음 서술입니다(첨부 · 프레임 자원 · 프레임 패스). 파이프라인이 `_renderFeatureRefs` 로 가져옵니다.
+     * @details 뷰 그래프(`_passList`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).
      */
     REFLECT()
     struct RenderFeatureDesc
@@ -321,12 +321,12 @@ namespace sw
         string _name;
 
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassAttachment> _listAttachment;
+        vector<RenderPassAttachment> _attachments;
 
         PROPERTY( SkipIfEmpty )
-        vector<RenderGraphResourceDesc> _listResource;
+        vector<RenderGraphResourceDesc> _resources;
 
         PROPERTY( SkipIfEmpty )
-        vector<RenderGraphPassDesc> _listFramePass;
+        vector<RenderGraphPassDesc> _framePasses;
     };
 } // namespace sw

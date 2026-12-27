@@ -57,9 +57,9 @@ namespace sw
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( Transient )
-        vector<HubSeaCrewInput> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        vector<HubSeaCrewInput> _crewInputs; ///< 서버: 이번 걸음에 꺼낸 선원 조작
         PROPERTY( Transient )
-        vector<int32> _listConnection; ///< 서버: 이번 상태를 받을 연결
+        vector<int32> _connections; ///< 서버: 이번 상태를 받을 연결
         PROPERTY( Transient )
         SeaCrewInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( Transient )
@@ -71,8 +71,8 @@ namespace sw
     NetSeaVoyageGameModeComponent::NetSeaVoyageGameModeComponent( GameObject& owner )
         : SeaVoyageGameModeComponent{ owner }
         , _session{}
-        , _listCrewInput{}
-        , _listConnection{}
+        , _crewInputs{}
+        , _connections{}
         , _sentInput{}
         , _inputPacer{}
         , _sendTick{ 0 }
@@ -107,8 +107,8 @@ namespace sw
                 return;
             }
         }
-        _session.takeSeaInputs( _listCrewInput );
-        for ( const HubSeaCrewInput& remote : _listCrewInput )
+        _session.takeSeaInputs( _crewInputs );
+        for ( const HubSeaCrewInput& remote : _crewInputs )
         {
             if ( remote._bLeft == SW_TRUE )
                 releaseCrew( remote._connection );
@@ -122,8 +122,8 @@ namespace sw
         snapshot._tick = ++_sendTick;
         getSimulation().makeSnapshot( snapshot );
         snapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
-        _session.collectInWorld( _listConnection );
-        for ( const int32 connectionID : _listConnection )
+        _session.collectInWorld( _connections );
+        for ( const int32 connectionID : _connections )
         {
             writeCrewReply( connectionID, snapshot );
             _session.sendSea( connectionID, snapshot, isMatchEnded() );

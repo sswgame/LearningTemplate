@@ -56,12 +56,12 @@ namespace
 /** @brief [ServerKitDependenciesTest] 의존 키트 이름은 형식 목록의 제공 키트 상수에서만 나온다 */
 SW_TEST_CASE( ServerKitDependenciesTest, ProviderKitNamesComeFromTheTypeList )
 {
-    const span<const utf8* const> listRequired = TestServerKits::getRequiredKits();
-    SW_REQUIRE_EQUAL( listRequired.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( string_view( listRequired[0] ), string_view( "test.base" ) );
-    const span<const utf8* const> listOptional = TestServerKits::getOptionalKits();
-    SW_REQUIRE_EQUAL( listOptional.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( string_view( listOptional[0] ), string_view( "test.matchmaking" ) );
+    const span<const utf8* const> requiredList = TestServerKits::getRequiredKits();
+    SW_REQUIRE_EQUAL( requiredList.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( string_view( requiredList[0] ), string_view( "test.base" ) );
+    const span<const utf8* const> optionalList = TestServerKits::getOptionalKits();
+    SW_REQUIRE_EQUAL( optionalList.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( string_view( optionalList[0] ), string_view( "test.matchmaking" ) );
     SW_EXPECT_EQUAL( ( ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<>>::getRequiredKits().size() ), size_t( 0 ) );
 }
 

@@ -91,13 +91,13 @@ SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheSt
 {
     const GameObjectManager    manager;
     const SubsystemCollection& scope = manager.getSceneScope();
-    const vector<uint32>&      listOrder = scope.getInitializeOrder();
+    const vector<uint32>&      orders = scope.getInitializeOrder();
     size_t                     lastJobAt{ 0 };
-    size_t                     firstPlainAt{ listOrder.size() };
+    size_t                     firstPlainAt{ orders.size() };
     uint32                     jobCount{ 0 };
-    for ( size_t position = 0; position < listOrder.size(); ++position )
+    for ( size_t position = 0; position < orders.size(); ++position )
     {
-        const string_view name{ scope.getSubsystem( listOrder[position] ).getSubsystemName() };
+        const string_view name{ scope.getSubsystem( orders[position] ).getSubsystemName() };
         const bool        bJob   = name == "MeshLODSubsystem" || name == "TextureStreamingSubsystem";
         const bool        bPlain = name == "FractureLeafShapeCacheSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
         if ( bJob )
@@ -109,7 +109,7 @@ SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheSt
             firstPlainAt = position;
     }
     SW_REQUIRE_EQUAL( 2u, jobCount );
-    SW_REQUIRE_TRUE( firstPlainAt < listOrder.size() );
+    SW_REQUIRE_TRUE( firstPlainAt < orders.size() );
     SW_EXPECT_TRUE( lastJobAt < firstPlainAt );
 }
 

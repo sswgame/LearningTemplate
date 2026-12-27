@@ -36,7 +36,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "rules" )
-        vector<ModelImportRule> _listRule{};
+        vector<ModelImportRule> _ruleList{};
     };
 
     namespace
@@ -82,15 +82,15 @@ namespace sw::editor
         text += ";root=";
         appendHashField( text, _rootMotionBone );
         text += ";clips=";
-        for ( const string& clipName : _listClipName )
+        for ( const string& clipName : _clipNames )
         {
             appendHashField( text, clipName );
             text.push_back( ',' );
         }
         text += ";body=";
         appendHashField( text, _bodySurface );
-        const float32 arrValue[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
-        for ( const float32 value : arrValue )
+        const float32 values[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
+        for ( const float32 value : values )
         {
             text += ";";
             StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
@@ -114,21 +114,21 @@ namespace sw::editor
         text += ";volume=";
         text += getEnumName( fracture._volume );
         StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", fracture._pieceCount, fracture._seed, fracture._maxHullPoint );
-        for ( const uint32 count : fracture._listLevelCount )
+        for ( const uint32 count : fracture._levelCounts )
         {
             StringUtil::appendNumber( text, count );
             text.push_back( ',' );
         }
         text += ";slices=";
-        for ( const uint32 count : fracture._arrSliceCount )
+        for ( const uint32 count : fracture._sliceCounts )
         {
             StringUtil::appendNumber( text, count );
             text.push_back( ',' );
         }
-        const float32 arrValue[11] = { fracture._impactPoint._x, fracture._impactPoint._y, fracture._impactPoint._z, fracture._clusterRadius,
-                                       fracture._clusterFraction, fracture._sliceJitter, fracture._interiorUvScale, fracture._interiorColor._r,
-                                       fracture._interiorColor._g, fracture._interiorColor._b, fracture._interiorColor._a };
-        for ( const float32 value : arrValue )
+        const float32 values[11] = { fracture._impactPoint._x, fracture._impactPoint._y, fracture._impactPoint._z, fracture._clusterRadius,
+                                     fracture._clusterFraction, fracture._sliceJitter, fracture._interiorUvScale, fracture._interiorColor._r,
+                                     fracture._interiorColor._g, fracture._interiorColor._b, fracture._interiorColor._a };
+        for ( const float32 value : values )
         {
             text += ";";
             StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
@@ -137,13 +137,13 @@ namespace sw::editor
     }
 
     ModelImportConfig::ModelImportConfig()
-        : _listRule{}
+        : _ruleList{}
     {
     }
 
     bool ModelImportConfig::loadFromFile( const AbsolutePath& configPath )
     {
-        _listRule.clear();
+        _ruleList.clear();
         string text;
         if ( FileUtil::readOptionalTextFile( configPath, text ) != ReadResult::Read || text.empty() )
         {
@@ -155,38 +155,38 @@ namespace sw::editor
 
     bool ModelImportConfig::load( string_view text )
     {
-        _listRule.clear();
+        _ruleList.clear();
         // 규칙이 조용히 기본값이 되면 임포트 결과가 말없이 바뀐다 — 망가진 규칙은 설정 전체를 거부한다. 키 · 값 · 범위는 `PROPERTY` 가 정본이다.
         auto [file, bRead] = JSONFields::readText<ModelImportConfigFile>( text, "ModelImportConfig" );
         if ( bRead == false )
             return false;
-        for ( size_t ruleIndex = 0; ruleIndex < file._listRule.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < file._ruleList.size(); ++ruleIndex )
         {
             StringBuilder<constant::buffer::kMax256> sourceBuilder;
             sourceBuilder.appendFormat( "ModelImportConfig rule %#", ruleIndex );
-            if ( normalizeRule( file._listRule[ruleIndex], sourceBuilder.view() ) == false )
+            if ( normalizeRule( file._ruleList[ruleIndex], sourceBuilder.view() ) == false )
                 return false;
         }
-        _listRule = std::move( file._listRule );
+        _ruleList = std::move( file._ruleList );
 
-        for ( size_t ruleIndex = 0; ruleIndex < _listRule.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < _ruleList.size(); ++ruleIndex )
         {
             // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
-            const ModelImportRule& rule    = _listRule[ruleIndex];
+            const ModelImportRule& rule    = _ruleList[ruleIndex];
             const string_view      pattern = rule._filter.findSingleFilePattern();
             if ( pattern.empty() == false )
             {
-                SW_LOG_ERROR_ID( "AssetImportConfig.SingleFilePattern", "ModelImportConfig: rule %# includes the single file '%#'. Put a one-file exception in that asset's .meta (_listImportOverride), not in the folder rules.",
+                SW_LOG_ERROR_ID( "AssetImportConfig.SingleFilePattern", "ModelImportConfig: rule %# includes the single file '%#'. Put a one-file exception in that asset's .meta (_importOverrides), not in the folder rules.",
                                  describeRuleInternal( rule._name, ruleIndex ).c_str(), pattern );
-                _listRule.clear();
+                _ruleList.clear();
                 return false;
             }
             // 조건 없는 규칙은 나머지를 받는 규칙이라 맨 끝에 하나만 둔다. 중간에 있으면 순서가 뜻을 갖는 설정으로 읽히므로 오류로 멈춘다.
-            if ( rule._filter.isCatchAll() && ruleIndex + 1 < _listRule.size() )
+            if ( rule._filter.isCatchAll() && ruleIndex + 1 < _ruleList.size() )
             {
                 SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleNoCondition", "ModelImportConfig: rule #%# ('%#') has no condition, so it takes every path no other rule matches. Put the unconditional rule at the very end of the list, once.",
                                  static_cast<uint32>( ruleIndex ), rule._name.c_str() );
-                _listRule.clear();
+                _ruleList.clear();
                 return false;
             }
         }
@@ -222,9 +222,9 @@ namespace sw::editor
     bool ModelImportConfig::validateLODOrder( const ModelImportRule& rule )
     {
         float32 previousRatio = 1.0f;
-        for ( size_t lodIndex = 0; lodIndex < rule._listLOD.size(); ++lodIndex )
+        for ( size_t lodIndex = 0; lodIndex < rule._lods.size(); ++lodIndex )
         {
-            const float32 ratio = rule._listLOD[lodIndex]._triangleRatio;
+            const float32 ratio = rule._lods[lodIndex]._triangleRatio;
             if ( ( 0.0f < ratio && ratio < previousRatio ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "ModelImportConfig rule '%#' lods: entry %# needs 0 < triangleRatio < %#.", rule._name.c_str(), lodIndex, previousRatio );
@@ -246,13 +246,13 @@ namespace sw::editor
 
     string ModelImportRule::makeLODHashText() const
     {
-        if ( _listLOD.empty() )
+        if ( _lods.empty() )
             return {};
         string text = "lods=";
-        for ( const ModelImportLODRule& lod : _listLOD )
+        for ( const ModelImportLODRule& lod : _lods )
         {
-            const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
-            for ( const float32 value : arrValue )
+            const float32 values[2] = { lod._triangleRatio, lod._maxError };
+            for ( const float32 value : values )
             {
                 StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
                 text.push_back( ',' );
@@ -266,12 +266,12 @@ namespace sw::editor
     {
         // 조건 없는 규칙(`isCatchAll`)은 겹침 검사에서 빼고, 조건 있는 규칙이 하나도 맞지 않을 때만 받는다. 조건 있는 규칙이 둘 이상 맞으면 순서로 고르지 않고 오류다.
         ModelImportRuleMatch match{};
-        const size_t         ruleCount     = _listRule.size();
+        const size_t         ruleCount     = _ruleList.size();
         size_t               firstIndex    = ruleCount;
         size_t               catchAllIndex = ruleCount;
         for ( size_t ruleIndex = 0; ruleIndex < ruleCount; ++ruleIndex )
         {
-            const ModelImportRule& rule = _listRule[ruleIndex];
+            const ModelImportRule& rule = _ruleList[ruleIndex];
             if ( rule._filter.matchesPath( relativePath ) == false )
                 continue;
             if ( rule._filter.isCatchAll() )
@@ -284,7 +284,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "ModelImportConfig: '%#' matches both rule %# and rule %#. Narrow one of them with exclude_patterns.", relativePath,
-                                           describeRuleInternal( _listRule[firstIndex]._name, firstIndex ), describeRuleInternal( rule._name, ruleIndex ) );
+                                           describeRuleInternal( _ruleList[firstIndex]._name, firstIndex ), describeRuleInternal( rule._name, ruleIndex ) );
                 match._error = errorBuilder.toString();
                 return match;
             }
@@ -293,38 +293,38 @@ namespace sw::editor
         const size_t chosenIndex = firstIndex != ruleCount ? firstIndex : catchAllIndex;
         if ( chosenIndex != ruleCount )
         {
-            match._rule     = _listRule[chosenIndex];
+            match._rule     = _ruleList[chosenIndex];
             match._bMatched = true;
         }
         return match;
     }
 
-    vector<string> ModelImportConfig::findRulesMatchingNothing( const vector<string>& listAssetPath ) const
+    vector<string> ModelImportConfig::findRulesMatchingNothing( const vector<string>& assetPaths ) const
     {
-        vector<string> listDead;
-        for ( size_t ruleIndex = 0; ruleIndex < _listRule.size(); ++ruleIndex )
+        vector<string> deadList;
+        for ( size_t ruleIndex = 0; ruleIndex < _ruleList.size(); ++ruleIndex )
         {
-            const ModelImportRule& rule = _listRule[ruleIndex];
+            const ModelImportRule& rule = _ruleList[ruleIndex];
             if ( rule._filter.isCatchAll() )
                 continue;
-            const bool bMatchesSome = ContainerUtil::containsIf( listAssetPath, [&rule]( const string& assetPath )
+            const bool bMatchesSome = ContainerUtil::containsIf( assetPaths, [&rule]( const string& assetPath )
             { return rule._filter.matchesPath( assetPath ); } );
             if ( bMatchesSome == false )
-                listDead.push_back( describeRuleInternal( rule._name, ruleIndex ) );
+                deadList.push_back( describeRuleInternal( rule._name, ruleIndex ) );
         }
-        return listDead;
+        return deadList;
     }
 
-    ModelImportRuleMatch ModelImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const
+    ModelImportRuleMatch ModelImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const
     {
         ModelImportRuleMatch match = findMatchingRule( relativePath );
-        if ( match.hasError() || listOverride.empty() )
+        if ( match.hasError() || overrides.empty() )
             return match;
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "ModelImportConfig override of '%#'", relativePath );
         const string_view    label = labelBuilder.view();
         JSONDocument         doc;
-        const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, doc );
+        const expected<void> built = AssetImportPathFilter::makeOverrideObject( overrides, doc );
         if ( built.has_value() == false )
         {
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );

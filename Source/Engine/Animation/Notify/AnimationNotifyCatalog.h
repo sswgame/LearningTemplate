@@ -139,7 +139,7 @@ namespace sw
     {
         hashed_string                  _notify{};
         hashed_string                  _handlerName{};
-        vector<AnimationNotifyParam>   _listParam{};
+        vector<AnimationNotifyParam>   _paramList{};
         const IAnimationNotifyHandler* _pHandler{ nullptr };
 
         /** @brief 이름의 인자입니다. 처리기가 선언하지 않은 이름이면 nullptr 입니다. */
@@ -166,11 +166,11 @@ namespace sw
         /** @brief 알림 테이블 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".notifies.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AnimationNotifyCatalog.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<AnimationNotifyCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDesc kAssetType{ "AnimationNotifyCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationNotifyCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다(지금 내용을 비우고). 처리기는 @p registry 에서 이름으로 찾습니다. 오류가 있으면 모두 로그로 내고 false 입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry );
@@ -180,9 +180,9 @@ namespace sw
         /** @brief 알림 이름의 항목을 반환합니다. 없으면 nullptr 입니다(테이블에 없는 알림은 처리하지 않으며, 게임 코드가 목록을 직접 읽을 수 있습니다). */
         const AnimationNotifyDef* findEntry( const hashed_string& notify ) const;
         /** @brief 줄들입니다. */
-        const vector<AnimationNotifyDef>& getEntries() const { return _listEntry; }
+        const vector<AnimationNotifyDef>& getEntries() const { return _entryList; }
         /** @brief 발 닿음 감지 줄들입니다(`<FootContact>`). */
-        const vector<AnimationFootContactDef>& getFootContacts() const { return _listFootContact; }
+        const vector<AnimationFootContactDef>& getFootContacts() const { return _footContacts; }
         /** @brief 그 알림을 발 닿음 감지가 내는지 반환합니다. 그러면 클립의 같은 이름 알림은 처리하지 않습니다. */
         bool isFootContactNotify( const hashed_string& notify ) const;
 
@@ -192,8 +192,8 @@ namespace sw
         void readFootContact( const XMLNode& node, CharacterDataReader& reader );
 
     private:
-        vector<AnimationNotifyDef>      _listEntry;
-        vector<AnimationFootContactDef> _listFootContact;
+        vector<AnimationNotifyDef>      _entryList;
+        vector<AnimationFootContactDef> _footContacts;
     };
 
     /**
@@ -202,8 +202,8 @@ namespace sw
      */
     struct AnimationNotifyStateData
     {
-        vector<float3>           _listPreviousPoint{};
-        vector<GameObjectHandle> _listHitTarget{};
+        vector<float3>           _previousPoints{};
+        vector<GameObjectHandle> _hitTargets{};
         MeleeSweepScratch        _sweepScratch{}; ///< 틱마다 쓰는 스윕 그릇 — 창이 열려 있는 동안 용량을 잇는다
         float32                  _elapsed{ 0.0f };
         float32                  _endTime{ 0.0f };
@@ -256,7 +256,7 @@ namespace sw
 
     /**
      * @class AnimationNotifyHandlerRegistrySubsystem
-     * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kArrParam`)는
+     * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kParams`)는
      *        `AnimationNotifyCatalog.cpp` 의 내장 처리기 클래스가 정본이다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로,
      *        핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
      */

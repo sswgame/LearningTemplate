@@ -17,7 +17,7 @@ namespace sw
     /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct FixedStepTickListTestAccess
     {
-        static constexpr const utf8* kLocationMapField = "_mapLocation";
+        static constexpr const utf8* kLocationMapField = "_locationMap";
 
         /** @brief 구성원 수입니다(꺼진 것 포함). */
         static uint32 getMemberCount( const FixedStepTickList& list )

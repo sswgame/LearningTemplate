@@ -64,20 +64,20 @@ SW_TEST_CASE( TaskNodePoolTest, ReusesReturnedNodeBeforeGrowing )
 {
     unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool  = *pPool;
-    vector<TaskNode*>        listNode;
+    vector<TaskNode*>        nodes;
     for ( uint32 index = 0; index < TaskNodePoolTestUtil::kSlabSize; ++index )
     {
-        listNode.push_back( pool.allocate() );
+        nodes.push_back( pool.allocate() );
     }
-    for ( size_t lhs = 0; lhs < listNode.size(); ++lhs )
+    for ( size_t lhs = 0; lhs < nodes.size(); ++lhs )
     {
-        for ( size_t rhs = lhs + 1; rhs < listNode.size(); ++rhs )
+        for ( size_t rhs = lhs + 1; rhs < nodes.size(); ++rhs )
         {
-            SW_EXPECT_TRUE( listNode[lhs] != listNode[rhs] );
+            SW_EXPECT_TRUE( nodes[lhs] != nodes[rhs] );
         }
     }
 
-    TaskNode* const pReturned = listNode[5];
+    TaskNode* const pReturned = nodes[5];
     pReturned->_bCancelled.store( true );
     pReturned->_priority = Priority::High;
     pReturned->release();
@@ -89,13 +89,13 @@ SW_TEST_CASE( TaskNodePoolTest, ReusesReturnedNodeBeforeGrowing )
     TaskNode* const pGrown = pool.allocate(); // 자유 노드가 없다 - 새 슬랩
     SW_REQUIRE_NOT_NULL( pGrown );
     SW_EXPECT_TRUE( pGrown->_pPool == &pool );
-    for ( TaskNode* pNode : listNode )
+    for ( TaskNode* pNode : nodes )
     {
         SW_EXPECT_TRUE( pNode != pGrown );
     }
 
     pGrown->release();
-    for ( TaskNode* pNode : listNode )
+    for ( TaskNode* pNode : nodes )
     {
         pNode->release();
     }
@@ -126,7 +126,7 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
     SW_EXPECT_EQUAL( 1, pHidden->_refCount.load() );
     SW_EXPECT_TRUE( std::holds_alternative<std::monostate>( pNode->_callable ) );
     SW_EXPECT_NULL( pNode->_pAnyOfSuccessor );
-    SW_EXPECT_TRUE( pNode->_successors._listNode.empty() );
+    SW_EXPECT_TRUE( pNode->_successors._nodes.empty() );
     SW_EXPECT_FALSE( pNode->_successors._bClosed );                                // 다시 열렸다
     SW_EXPECT_EQUAL( sw::string_view(), sw::string_view( pNode->_name.c_str() ) ); // 이름도 비웠다
 
@@ -142,28 +142,28 @@ SW_TEST_CASE( TaskNodePoolTest, SuccessorListKeepsOrderPastInlineCapacity )
     unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool  = *pPool;
     TaskNode*                pNode = pool.allocate();
-    vector<TaskNode*>        listSuccessor;
+    vector<TaskNode*>        successors;
     for ( uint32 index = 0; index < InlineSuccessorList::kInlineCapacity + 2; ++index )
     {
         TaskNode* const pSuccessor = pool.allocate();
         pSuccessor->retain(); // 목록이 쥐는 몫
         SW_REQUIRE_TRUE( pNode->_successors.tryPushBack( pSuccessor ) );
-        listSuccessor.push_back( pSuccessor );
+        successors.push_back( pSuccessor );
     }
-    vector<TaskNode*> listAppended;
-    pNode->_successors.appendTo( listAppended );
-    SW_EXPECT_TRUE( listAppended == listSuccessor );
+    vector<TaskNode*> appendedList;
+    pNode->_successors.appendTo( appendedList );
+    SW_EXPECT_TRUE( appendedList == successors );
 
-    vector<TaskNode*> listVisited;
-    pNode->_successors.closeAndForEach( [&listVisited]( TaskNode* pVisited )
-    { listVisited.push_back( pVisited ); } );
-    SW_EXPECT_TRUE( listVisited == listSuccessor );
-    SW_EXPECT_FALSE( pNode->_successors.tryPushBack( listSuccessor[0] ) ); // 닫혔다
+    vector<TaskNode*> visitedList;
+    pNode->_successors.closeAndForEach( [&visitedList]( TaskNode* pVisited )
+    { visitedList.push_back( pVisited ); } );
+    SW_EXPECT_TRUE( visitedList == successors );
+    SW_EXPECT_FALSE( pNode->_successors.tryPushBack( successors[0] ) ); // 닫혔다
 
     pNode->_successors.clearAndRelease();
-    SW_EXPECT_TRUE( pNode->_successors._listNode.empty() );
+    SW_EXPECT_TRUE( pNode->_successors._nodes.empty() );
     SW_EXPECT_FALSE( pNode->_successors._bClosed );
-    for ( TaskNode* pSuccessor : listSuccessor )
+    for ( TaskNode* pSuccessor : successors )
     {
         SW_EXPECT_EQUAL( 1, pSuccessor->_refCount.load() ); // 목록 몫을 놓았다
         pSuccessor->release();
@@ -313,8 +313,8 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     {
         const uint64             before = pMemory->getStats( MemoryTag::Task )._currentAllocationCount;
         unique_ptr<TaskNodePool> pPool;
-        vector<TaskNode*>        listNode;
-        listNode.reserve( kNodeCount );
+        vector<TaskNode*>        nodes;
+        nodes.reserve( kNodeCount );
         {
             const ScopedMemoryTag tagScope{ MemoryTag::Task };
             pPool = make_unique<TaskNodePool>( nullptr );
@@ -322,19 +322,19 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
             {
                 TaskNode* const pNode = pPool->allocate();
                 missingNodeCount += pNode == nullptr ? 1 : 0;
-                listNode.push_back( pNode );
+                nodes.push_back( pNode );
             }
         }
         if ( missingNodeCount != 0 )
             break; // null 노드를 놓으면 아래 스레드가 죽는다
 
         // 작업 스레드는 목록을 읽기만 한다
-        const vector<TaskNode*>& listShared = listNode;
+        const vector<TaskNode*>& sharedList = nodes;
         atomic<bool>             bGo{ false };
-        vector<thread>           listWorker;
+        vector<thread>           workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listShared, &bGo, threadIndex]()
+            workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&sharedList, &bGo, threadIndex]()
             {
                 while ( bGo.load( std::memory_order_acquire ) == false )
                 {
@@ -342,14 +342,14 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
                 }
                 for ( uint32 index = threadIndex; index < kNodeCount; index += kThreadCount )
                 {
-                    listShared[index]->release();
+                    sharedList[index]->release();
                 }
             } );
         }
         bGo.store( true, std::memory_order_release );
         const bool          bNoneLeft = pPool->detachOwner();
         TaskNodePool* const pDetached = pPool.release();
-        for ( thread& worker : listWorker )
+        for ( thread& worker : workers )
         {
             worker.join();
         }
@@ -368,14 +368,14 @@ SW_TEST_CASE( TaskNodePoolTest, GroupsOverflowToHeapAndReturn )
 {
     unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool  = *pPool;
-    vector<ParallelGroup*>   listGroup;
+    vector<ParallelGroup*>   groups;
     for ( uint32 index = 0; index < kParallelGroupPoolCapacity + 3; ++index )
     {
         ParallelGroup* pGroup = pool.allocateGroup();
         SW_REQUIRE_NOT_NULL( pGroup );
-        listGroup.push_back( pGroup );
+        groups.push_back( pGroup );
     }
-    for ( ParallelGroup* pGroup : listGroup )
+    for ( ParallelGroup* pGroup : groups )
     {
         pool.freeGroup( pGroup );
     }

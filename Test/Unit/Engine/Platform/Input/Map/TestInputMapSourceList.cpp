@@ -24,16 +24,16 @@ namespace
     struct InputMapSourceListTestUtil
     {
         /** @brief 시험 묶음 폴더의 파일 이름들로 읽는 차례를 만듭니다. */
-        static vector<AssetID> makeList( std::initializer_list<const utf8*> listName )
+        static vector<AssetID> makeList( std::initializer_list<const utf8*> names )
         {
-            vector<AssetID> listAsset;
-            for ( const utf8* pName : listName )
+            vector<AssetID> assets;
+            for ( const utf8* pName : names )
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatTruncated( fileName, "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
+                assets.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
             }
-            return listAsset;
+            return assets;
         }
 
         /** @brief 액션 첫 바인딩의 슬롯입니다. */
@@ -41,7 +41,7 @@ namespace
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), 0 );
             SW_EXPECT_TRUE( pBinding != nullptr );
-            return pBinding != nullptr ? pBinding->_arrSlot[0] : InputKey{};
+            return pBinding != nullptr ? pBinding->_slots[0] : InputKey{};
         }
     };
     using Util = InputMapSourceListTestUtil;
@@ -317,10 +317,10 @@ SW_TEST_CASE( InputMapSourceListTest, CommonMapLoadsAloneAndHasItsGeneratedNames
 SW_TEST_CASE( InputMapSourceListTest, EveryGamePackSourceListLoads )
 {
     const AbsolutePath   presetFolder = ProcessRoots::get()._project.join( "Config/Game" );
-    vector<AbsolutePath> listPreset;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", listPreset, ScanDepth::TopOnly ) );
-    SW_REQUIRE_TRUE( listPreset.empty() == false );
-    for ( const AbsolutePath& presetPath : listPreset )
+    vector<AbsolutePath> presets;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", presets, ScanDepth::TopOnly ) );
+    SW_REQUIRE_TRUE( presets.empty() == false );
+    for ( const AbsolutePath& presetPath : presets )
     {
         GameConfig preset;
         SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ReadResult::Read, presetPath.c_str() );

@@ -44,7 +44,7 @@ namespace
         GameStateInitResult openGameState()
         {
             GameStateDesc settings;
-            settings._clock._listSeason    = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
+            settings._clock._seasons    = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
             settings._clock._daysPerSeason = 10;
             return _pGameState->initialize( settings );
         }

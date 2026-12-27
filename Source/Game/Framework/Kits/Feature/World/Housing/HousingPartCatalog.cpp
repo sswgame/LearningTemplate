@@ -22,7 +22,7 @@ namespace sw
     HousingPartCatalog::HousingPartCatalog()
         : _catalog{}
         , _root{}
-        , _listResident{}
+        , _residentList{}
         , _maxPartDiagonal{ 0.0f }
     {
     }
@@ -62,7 +62,7 @@ namespace sw
         // 소켓은 점유 상자(회전 0) 안이다 — 밖의 소켓에 붙은 부품은 자기 칸 밖에 놓여 겹침 검사와 어긋난다.
         const float32 halfX = static_cast<float32>( part._sizeX ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;
         const float32 halfZ = static_cast<float32>( part._sizeZ ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;
-        for ( const HousingSocketDef& socket : part._listSocket )
+        for ( const HousingSocketDef& socket : part._sockets )
         {
             const float3& position = socket._position;
             const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && -MathUtil::kCoarseEpsilon <= position._y &&
@@ -87,7 +87,7 @@ namespace sw
         if ( part._snapKind.empty() == false )
         {
             const bool bKnownKind = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
-            { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._listSocket, part._snapKind ); } );
+            { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._sockets, part._snapKind ); } );
             if ( bKnownKind == false )
             {
                 context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapKind.c_str() );
@@ -102,13 +102,13 @@ namespace sw
         auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
-        _root                                  = rootDef;
-        using Element                          = XMLCatalogElement<HousingPartCatalog>;
-        static constexpr Element kArrElement[] = {
+        _root                                = rootDef;
+        using Element                        = XMLCatalogElement<HousingPartCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),
             Element::of<&HousingPartCatalog::loadResident>( "Resident" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`data_catalog_references.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
         bool bAllValid = true;
         for ( const HousingPartDef& part : getParts() )
@@ -121,7 +121,7 @@ namespace sw
     bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )
     {
         auto [part, bValid] = XMLFields::readProperties<HousingPartDef>( node, context );
-        bValid              = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Socket", context, part._sockets ) && bValid;
         bValid              = part._materials.readLines( node, "Material", context ) && bValid;
         return bValid && addPart( part );
     }
@@ -129,12 +129,12 @@ namespace sw
     bool HousingPartCatalog::loadResident( const XMLNode& node, ValidationContext& context )
     {
         auto [resident, bValid] = XMLFields::readProperties<HousingResidentDef>( node, context );
-        const bool bDuplicate   = VectorUtil::containsBy<&HousingResidentDef::_id>( _listResident, resident._id );
+        const bool bDuplicate   = VectorUtil::containsBy<&HousingResidentDef::_id>( _residentList, resident._id );
         if ( bDuplicate )
             context.addError( "HousingPartCatalog.ResidentDuplicate", "resident '%#' is listed twice", resident._id.c_str() );
         if ( bValid == false || bDuplicate )
             return false;
-        _listResident.push_back( std::move( resident ) );
+        _residentList.push_back( std::move( resident ) );
         return true;
     }
 

@@ -31,7 +31,7 @@ namespace sw
     /** @brief 상호작용 하나의 규칙입니다. */
     struct SW_GAME_API InteractionRules
     {
-        vector<float32> _listParticipantScale{};                           ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
+        vector<float32> _participantScales{};                              ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
         StatBlock       _gradeBonus{};                                     ///< 스킬 체크 등급에 따라 더하는 진행량(0..1). 없는 등급은 `_skillCheckBonus` 를 쓴다
         Duration        _duration{ Duration::fromSeconds( 10 ) };          ///< 혼자서 0 에서 1 까지 채우는 데 걸리는 시간
         float32         _extraParticipantScale{ 0.8f };                    ///< 목록이 없을 때 한 명 늘 때마다 더하는 배율
@@ -110,13 +110,13 @@ namespace sw
         float32                 getTime() const { return _time; }
         bool                    isCompleted() const { return _bCompleted == SW_TRUE; }
         bool                    hasParticipant( uint32 participantID ) const;
-        int32                   getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
+        int32                   getParticipantCount() const { return static_cast<int32>( _participants.size() ); }
         bool                    hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
         float32                 getSkillCheckTargetTime() const { return _skillCheckTarget; }
         uint32                  getSkillCheckParticipant() const { return _skillCheckParticipant; }
         const InteractionRules& getConfig() const { return _config; }
-        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
-        void pollEvents( vector<InteractionEvent>& outListEvent );
+        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 추가하고 비웁니다. */
+        void pollEvents( vector<InteractionEvent>& outEvents );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
         void discardEvents() { _eventBuffer.clear(); }
 
@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( Transient )
         InteractionRules _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState )
-        vector<uint32> _listParticipant{}; ///< 붙은 순서
+        vector<uint32> _participants{}; ///< 붙은 순서
         PROPERTY( Transient )
         NotificationBuffer<InteractionEvent> _eventBuffer;
         const TimingJudge*                   _pJudge;

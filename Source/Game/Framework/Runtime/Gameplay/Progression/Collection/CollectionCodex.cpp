@@ -16,7 +16,7 @@ namespace sw
     uint32 CollectionCodex::countFound( const PlayerStats& stats ) const
     {
         uint32 found = 0;
-        for ( const CodexEntry& entry : _listEntry )
+        for ( const CodexEntry& entry : _entryList )
         {
             found += isFound( stats, entry._statID ) ? 1u : 0u;
         }
@@ -35,8 +35,8 @@ namespace sw
     string CollectionCodex::composePage( const PlayerStats& stats, string_view regionName ) const
     {
         StringBuilder page;
-        page.append( regionName ).append( ' ' ).append( countFound( stats ) ).append( '/' ).append( static_cast<uint32>( _listEntry.size() ) );
-        for ( const CodexEntry& entry : _listEntry )
+        page.append( regionName ).append( ' ' ).append( countFound( stats ) ).append( '/' ).append( static_cast<uint32>( _entryList.size() ) );
+        for ( const CodexEntry& entry : _entryList )
         {
             page.append( "  " );
             if ( isFound( stats, entry._statID ) )

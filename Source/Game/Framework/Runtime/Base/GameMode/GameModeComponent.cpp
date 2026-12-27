@@ -71,9 +71,9 @@ namespace sw
 
     GameModeComponent::GameModeComponent( GameObject& owner )
         : Component{ owner }
-        , _listSpawned{}
-        , _listPool{}
-        , _listFollowedAsset{}
+        , _spawnedList{}
+        , _pools{}
+        , _followedAssets{}
         , _restore{}
         , _soundQueue{}
         , _compactThreshold{ GameModeComponentInternal::kMinCompactThreshold }
@@ -111,14 +111,14 @@ namespace sw
 
     bool GameModeComponent::resetAndStartGame()
     {
-        vector<shared_ptr<BoundAsset>> listPrevious = std::move( _listFollowedAsset ); // 규칙 객체는 `startGame` 이 다시 묶을 때까지 앞 판을 가리킨다
-        _listFollowedAsset.clear();
+        vector<shared_ptr<BoundAsset>> previousList = std::move( _followedAssets ); // 규칙 객체는 `startGame` 이 다시 묶을 때까지 앞 판을 가리킨다
+        _followedAssets.clear();
         resetRuntimeState();
         if ( startGame() )
             return true;
-        for ( shared_ptr<BoundAsset>& previous : listPrevious )
+        for ( shared_ptr<BoundAsset>& previous : previousList )
         {
-            _listFollowedAsset.push_back( std::move( previous ) ); // 다시 묶지 못한 규칙 객체가 남았다 — 쥔 채로 둔다
+            _followedAssets.push_back( std::move( previous ) ); // 다시 묶지 못한 규칙 객체가 남았다 — 쥔 채로 둔다
         }
         _bStarted = SW_FALSE; // 다시 열지 못한 판은 닫는다 — 참조는 새 판, 규칙 객체는 앞 판인 채로 돌지 않는다
         return false;
@@ -126,24 +126,24 @@ namespace sw
 
     void GameModeComponent::applyReloadedAssets()
     {
-        vector<shared_ptr<BoundAsset>> listReloaded;
-        vector<shared_ptr<const void>> listPrevious; // 새 판에 묶지 못하면 되돌릴 판(`listReloaded` 와 같은 순서)
-        for ( const shared_ptr<BoundAsset>& pFollowed : _listFollowedAsset )
+        vector<shared_ptr<BoundAsset>> reloadedList;
+        vector<shared_ptr<const void>> previousList; // 새 판에 묶지 못하면 되돌릴 판(`reloadedList` 와 같은 순서)
+        for ( const shared_ptr<BoundAsset>& pFollowed : _followedAssets )
         {
             shared_ptr<const void> pLatest = pFollowed->_takeLatest();
-            if ( pLatest == nullptr || pLatest == pFollowed->_listHeld.back() )
+            if ( pLatest == nullptr || pLatest == pFollowed->_heldList.back() )
                 continue;
-            pFollowed->_listHeld.push_back( std::move( pLatest ) );
-            listReloaded.push_back( pFollowed );
-            listPrevious.push_back( pFollowed->_pBound );
+            pFollowed->_heldList.push_back( std::move( pLatest ) );
+            reloadedList.push_back( pFollowed );
+            previousList.push_back( pFollowed->_pBound );
         }
-        if ( listReloaded.empty() )
+        if ( reloadedList.empty() )
             return;
         Archive state;
         writeState( state ); // 규칙 객체가 묶인 판으로 적는다 — 참조를 옮기기 전이다
-        for ( const shared_ptr<BoundAsset>& pReloaded : listReloaded )
+        for ( const shared_ptr<BoundAsset>& pReloaded : reloadedList )
         {
-            pReloaded->_pBound = pReloaded->_listHeld.back();
+            pReloaded->_pBound = pReloaded->_heldList.back();
         }
         state.setReadModeAndResetPosition( true );
         const bool bRebound = StateIO::readInPlace( *this, state );
@@ -154,9 +154,9 @@ namespace sw
         else
         {
             SW_LOG_WARNING_ID( "GameMode.ReloadedAssetRefused", "GameMode '%#': the running game does not fit a reloaded asset (see the messages above)", getTypeName().c_str() );
-            for ( size_t index = 0; index < listReloaded.size(); ++index )
+            for ( size_t index = 0; index < reloadedList.size(); ++index )
             {
-                listReloaded[index]->_pBound = listPrevious[index];
+                reloadedList[index]->_pBound = previousList[index];
             }
             // 제자리에서 여는 규칙 객체(지갑 · 격자를 빌린 쪽)는 새 판에 묶인 채로 남는다 — 앞 판으로 다시 읽어 묶는다.
             state.setReadModeAndResetPosition( true );
@@ -316,14 +316,14 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
-            pManager->destroyGameObjects( _listSpawned );
-            for ( PrefabPool& pool : _listPool )
+            pManager->destroyGameObjects( _spawnedList );
+            for ( PrefabPool& pool : _pools )
             {
                 pool.destroyAll( *pManager );
             }
         }
-        _listSpawned.clear();
-        _listPool.clear();
+        _spawnedList.clear();
+        _pools.clear();
         _compactThreshold = GameModeComponentInternal::kMinCompactThreshold;
         _bViewsSpawned    = SW_FALSE;
         onViewsDespawned();
@@ -404,7 +404,7 @@ namespace sw
             return spawnPrefab( manager, prefabPath, key, pName );
         PrefabPool* pPool = findPool( prefabPath );
         if ( pPool == nullptr )
-            pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
+            pPool = &_pools.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
         GameObject* const pObject = pPool->acquire( manager, pName );
         if ( pObject != nullptr )
             recordSpawnedChild( *pObject, key ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
@@ -425,14 +425,14 @@ namespace sw
 
     PrefabPool* GameModeComponent::findPool( string_view prefabPath )
     {
-        return VectorUtil::findIf( _listPool, [prefabPath]( const PrefabPool& pool )
+        return VectorUtil::findIf( _pools, [prefabPath]( const PrefabPool& pool )
         { return string_view( pool.getPrefabPath() ) == prefabPath; } );
     }
 
     uint64 GameModeComponent::getPooledCreatedCount() const
     {
         uint64 createdCount = 0;
-        for ( const PrefabPool& pool : _listPool )
+        for ( const PrefabPool& pool : _pools )
         {
             createdCount += pool.getCreatedCount().get();
         }
@@ -442,7 +442,7 @@ namespace sw
     void GameModeComponent::trackSpawned( GameObject& object, SpawnedChildKey key )
     {
         recordSpawnedChild( object, key );
-        _listSpawned.push_back( object.getHandle() );
+        _spawnedList.push_back( object.getHandle() );
     }
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle )
@@ -487,12 +487,12 @@ namespace sw
 
     void GameModeComponent::compactSpawned( const GameObjectManager& manager )
     {
-        if ( _listSpawned.size() < _compactThreshold )
+        if ( _spawnedList.size() < _compactThreshold )
             return;
         // 지운 것(파괴 대기 포함)은 풀리지 않는다 — 스스로 사라지는 투사체 · 갈아 세운 건물의 핸들이 쌓이지 않게 덜어 낸다.
-        VectorUtil::removeIf( _listSpawned, [&manager]( const GameObjectHandle& handle )
+        VectorUtil::removeIf( _spawnedList, [&manager]( const GameObjectHandle& handle )
         { return manager.resolveGameObject( handle ) == nullptr; } );
-        _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( _listSpawned.size() * 2 ) );
+        _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( _spawnedList.size() * 2 ) );
     }
 
     bool GameModeComponent::tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

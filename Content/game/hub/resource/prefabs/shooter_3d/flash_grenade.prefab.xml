@@ -1,10 +1,10 @@
 <Prefab formatVersion="0" name="FlashGrenade">
 	<!-- 사격장의 섬광탄 — 투척물이 끝난 자리에 세운다. 세운 다음 걸음에 터진다(신관은 날아가는 동안 탔다). -->
 	<GameObject _schemaVersion="0" _name="FlashGrenade" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SceneComponent _localID="3309418276650194418" _componentName="SceneComponent" _bActive="true" />
 			<AIStimulusSourceComponent _localID="7712094563318820653" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
 			<FlashbangComponent _localID="1180563924471366209" _componentName="FlashbangComponent" _bActive="true" _fuseTime="0" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

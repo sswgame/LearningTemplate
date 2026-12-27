@@ -99,11 +99,11 @@ namespace sw
         PROPERTY()
         int64 _elapsedMs{ 0 };
         PROPERTY()
-        vector<LoadBotActionSummary> _listAction{};
+        vector<LoadBotActionSummary> _actions{};
         PROPERTY()
-        map<string, int64> _mapError{};
+        map<string, int64> _errorMap{};
         PROPERTY()
-        map<string, int64> _mapPush{}; ///< 알림 종류 번호(글) → 받은 수
+        map<string, int64> _pushMap{}; ///< 알림 종류 번호(글) → 받은 수
         PROPERTY()
         LoadBotConnectionReport _connection{};
         PROPERTY()
@@ -141,7 +141,7 @@ namespace sw
         void recordDroppedArrival() { ++_droppedArrivalCount; }
         void setServerStats( const LoadBotServerStats& serverStats ) { _serverStats = serverStats; }
 
-        void   summarize( vector<LoadBotActionSummary>& outListSummary ) const;
+        void   summarize( vector<LoadBotActionSummary>& outSummaries ) const;
         string formatTable( Duration elapsed ) const;
         /** @brief 보고서 JSON 글입니다. 시나리오 이름 등에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`). */
         [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const;
@@ -157,11 +157,11 @@ namespace sw
         int64 getBusyCount() const;
 
     private:
-        vector<vector<int64>> _listSampleByAction; ///< 동작 번호 → 지연 표본
-        vector<int64>         _listErrorCountByAction;
-        vector<uint64>        _listMatchID;
-        map<string, int64>    _mapErrorKeyToCount;
-        map<uint16, int64>    _mapPushKindToCount;
+        vector<vector<int64>> _samplesByAction; ///< 동작 번호 → 지연 표본
+        vector<int64>         _errorCountsByAction;
+        vector<uint64>        _matchIDs;
+        map<string, int64>    _errorKeyToCount;
+        map<uint16, int64>    _pushKindToCount;
         int64                 _openedCount;
         int64                 _failedCount;
         int64                 _disconnectCount;

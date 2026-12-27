@@ -17,7 +17,7 @@
 namespace sw
 {
     /** @brief 재컴파일 묶음 하나에서 바이트코드가 바뀐 셰이더 경로들입니다. 컴파일 · 리플렉션 캐시를 비운 뒤에 한 번 불린다. */
-    using ShaderRecompiledDelegate = Delegate<void( const vector<string>& listShaderPath )>;
+    using ShaderRecompiledDelegate = Delegate<void( const vector<string>& shaderPaths )>;
 
     /** @brief 마지막 재컴파일 묶음에서 진 셰이더 파일 하나입니다. 그 파일은 마지막 성공 판으로 그린다(`ShaderCacheSubsystem::replaceCompiled` 를 하지 않았다). */
     struct ShaderReloadFailure
@@ -80,11 +80,11 @@ namespace sw
         [[nodiscard]] vector<ShaderReloadFailure> copyLastFailures() const;
 
     private:
-        mutable shared_mutex                         _mutex;
-        vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
-        vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
-        DelegateSlot<ShaderRecompiledDelegate>       _onAnyRecompiled;
-        atomic<bool>                                 _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
-        atomic<uint32>                               _completedPassCount{ 0 };  ///< 게임 스레드의 `update` 가 올리고 감시 값이 읽는다
+        mutable shared_mutex                      _mutex;
+        vector<ShaderCompileDesc> _pendingReloads SW_GUARDED_BY( _mutex );
+        vector<ShaderReloadFailure> _lastFailures SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
+        DelegateSlot<ShaderRecompiledDelegate>    _onAnyRecompiled;
+        atomic<bool>                              _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
+        atomic<uint32>                            _completedPassCount{ 0 };  ///< 게임 스레드의 `update` 가 올리고 감시 값이 읽는다
     };
 } // namespace sw

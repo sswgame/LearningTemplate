@@ -46,9 +46,9 @@ namespace sw::editor
 
         struct RigSaveParamsInternal
         {
-            static constexpr const utf8* kRootElement          = "RigAsset";
-            static constexpr string_view kTargetPlaceholder    = "{target}";
-            static constexpr string_view kArrBonePlaceholder[] = { "{bone}", "{bone1}", "{bone2}", "{bone3}" };
+            static constexpr const utf8* kRootElement        = "RigAsset";
+            static constexpr string_view kTargetPlaceholder  = "{target}";
+            static constexpr string_view kBonePlaceholders[] = { "{bone}", "{bone1}", "{bone2}", "{bone3}" };
 
             /** @brief 종류 @p type 의 새 노드 틀입니다. 모르는 종류이거나 틀 없이 등록했으면 빈 글입니다. */
             static string_view findNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
@@ -60,9 +60,9 @@ namespace sw::editor
             /** @brief 틀의 값 @p value 가 본 자리 표시면 그 조상 깊이(0 = 고른 본)입니다. 아니면 값이 없습니다. */
             static optional<size_t> findBoneDepth( string_view value )
             {
-                for ( size_t depth = 0; depth < SW_COUNT_OF( kArrBonePlaceholder ); ++depth )
+                for ( size_t depth = 0; depth < SW_COUNT_OF( kBonePlaceholders ); ++depth )
                 {
-                    if ( value == kArrBonePlaceholder[depth] )
+                    if ( value == kBonePlaceholders[depth] )
                         return depth;
                 }
                 return nullopt;
@@ -80,9 +80,9 @@ namespace sw::editor
                 const optional<size_t> depth = findBoneDepth( value );
                 if ( depth.has_value() == false )
                     return string{ value };
-                if ( *depth >= params._listBone.size() )
+                if ( *depth >= params._boneList.size() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
-                return string{ params._listBone[*depth].view() };
+                return string{ params._boneList[*depth].view() };
             }
 
             /** @brief 틀에서 복사한 원소 @p element 와 그 아래 원소의 속성 값 · 잎 원소 글에 든 자리 표시를 풉니다. */
@@ -226,17 +226,17 @@ namespace sw::editor
             /** @brief @p list 에서 이름이 @p name 인 줄을 모두(`_op="Remove"` 줄도) 서브트리째 뺍니다. 그 이름의 줄이 파일에 없으면 false 입니다. */
             static bool removeNamedItems( const XMLNode& list, const string& nameKey, const hashed_string& name )
             {
-                vector<XMLNode> listItem; // 지운 노드에서는 다음 형제로 갈 수 없다 — 먼저 모은다
+                vector<XMLNode> items; // 지운 노드에서는 다음 형제로 갈 수 없다 — 먼저 모은다
                 for ( const XMLNode item : list.children() )
                 {
                     if ( isNamedItem( item, nameKey, name ) )
-                        listItem.push_back( item );
+                        items.push_back( item );
                 }
-                for ( const XMLNode& item : listItem )
+                for ( const XMLNode& item : items )
                 {
                     (void)list.removeChild( item );
                 }
-                return listItem.empty() == false;
+                return items.empty() == false;
             }
         };
     } // namespace
@@ -263,10 +263,10 @@ namespace sw::editor
         // 노드 저작 — 빼기 → 칸 고치기 → 더하기 차례다(뺀 이름으로 새 노드를 더할 수 있다).
         const string nodeNameKey = RigSaveParamsInternal::getKey( &RigNodeCommonParams::_name );
         RigAsset     inherited; // 변형에서 뺄 때만 채운다
-        const bool   bNeedsInherited = bVariant && saveParams._listRemovedNode.empty() == false;
+        const bool   bNeedsInherited = bVariant && saveParams._removedNodes.empty() == false;
         if ( bNeedsInherited && RigSaveParamsInternal::loadInherited( root, sourceLabel, inherited ) == false )
             return false;
-        for ( const hashed_string& name : saveParams._listRemovedNode )
+        for ( const hashed_string& name : saveParams._removedNodes )
         {
             const bool bRemoved = RigSaveParamsInternal::removeNamedItems( nodes, nodeNameKey, name );
             if ( VectorUtil::findBy<&RigNode::getName>( inherited.getNodes(), name ) != nullptr )
@@ -282,7 +282,7 @@ namespace sw::editor
                 return false;
             }
         }
-        for ( const RigNodeAttributeSaveParams& params : saveParams._listNodeAttribute )
+        for ( const RigNodeAttributeSaveParams& params : saveParams._nodeAttributes )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( nodes, bVariant, nodeNameKey, params._name, [&params]( XMLNode& node, bool /*bOverride*/ )
             { node.setAttribute( params._key.c_str(), string_view{ params._value } ); } );
@@ -292,7 +292,7 @@ namespace sw::editor
                 return false;
             }
         }
-        for ( const string& itemXML : saveParams._listAddedNode )
+        for ( const string& itemXML : saveParams._addedNodes )
         {
             XMLDocument itemDocument;
             if ( itemDocument.parse( itemXML, sourceLabel ) == false || itemDocument.getRoot().isNamed( kXMLItemTag ) == false )
@@ -304,10 +304,10 @@ namespace sw::editor
         }
 
         XMLNode    targets            = root.findChild( RigAssetRootParams::kTargetsElement );
-        const bool bVariantHasTargets = bVariant && saveParams._listTarget.empty() == false;
+        const bool bVariantHasTargets = bVariant && saveParams._targets.empty() == false;
         if ( targets.isValid() == false && bVariantHasTargets )
             targets = root.appendChild( RigAssetRootParams::kTargetsElement );
-        for ( const RigTargetSaveParams& params : saveParams._listTarget )
+        for ( const RigTargetSaveParams& params : saveParams._targets )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( targets, bVariant, RigSaveParamsInternal::getKey( &RigTargetDef::_name ), params._name,
                                                                        [&params]( XMLNode& target, bool bOverride )
@@ -331,7 +331,7 @@ namespace sw::editor
                 return false;
             }
         }
-        for ( const RigNodeSaveParams& params : saveParams._listNode )
+        for ( const RigNodeSaveParams& params : saveParams._nodes )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( nodes, bVariant, nodeNameKey, params._name, [&params]( XMLNode& node, bool bOverride )
             {
@@ -390,10 +390,10 @@ namespace sw::editor
         return RigSaveParamsInternal::findNodeTemplate( registry, type ).empty() == false;
     }
 
-    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
+    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outAttributes )
     {
         using Internal = RigSaveParamsInternal;
-        outListAttribute.clear();
+        outAttributes.clear();
         XMLDocument   document;
         const XMLNode root = Internal::parseForEdit( document, xmlText, sourceLabel );
         if ( root.isValid() == false )
@@ -423,7 +423,7 @@ namespace sw::editor
                 const bool bHidden   = bIdentity || bCommon || attribute.getName()[0] == '_';
                 if ( bHidden )
                     continue;
-                RigNodeAttribute& row = outListAttribute.emplace_back();
+                RigNodeAttribute& row = outAttributes.emplace_back();
                 row._key              = attribute.getName();
                 row._value            = attribute.getValue();
                 row._kind             = Internal::findAttributeKind( templateRoot, attribute.getName() );
@@ -432,15 +432,15 @@ namespace sw::editor
         }
     }
 
-    void RigSaveParams::readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
+    void RigSaveParams::readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<RigNodeAttribute>& outAttributes )
     {
-        outListAttribute.clear();
+        outAttributes.clear();
         const string_view        rigPath  = modifier.getRigPath();
         const optional<DiskPath> readPath = EditorPaths::getAssetPaths().findLooseFile( rigPath );
         string                   text;
         if ( readPath.has_value() == false || FileUtil::readTextFile( *readPath, text ).has_value() == false )
             return;
-        collectNodeAttributes( editor::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outListAttribute );
+        collectNodeAttributes( editor::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outAttributes );
     }
 
     bool RigSaveParams::bindEditInstance( RigInstance& outInstance, const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, string_view sourceLabel )
@@ -464,7 +464,7 @@ namespace sw::editor
         for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
         {
             const RigNode& node = instance.getNode( nodeIndex );
-            params._listNode.push_back( RigNodeSaveParams{ node.getName(), node.getWeight(), node.isEnabled() } );
+            params._nodes.push_back( RigNodeSaveParams{ node.getName(), node.getWeight(), node.isEnabled() } );
         }
         return params;
     }
@@ -472,7 +472,7 @@ namespace sw::editor
     string RigSaveParams::writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, string_view undoLabel )
     {
         // 노드 구성이 바뀐 리그를 플레이 중에 다시 읽으면 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐이 사라진다.
-        const bool bEditsNodes = params._listAddedNode.empty() == false || params._listRemovedNode.empty() == false || params._listNodeAttribute.empty() == false;
+        const bool bEditsNodes = params._addedNodes.empty() == false || params._removedNodes.empty() == false || params._nodeAttributes.empty() == false;
         if ( bEditsNodes && EditorPlaySessionSubsystem::validateSceneEdit( "Edit rig nodes" ) == false )
             return string( "The rig was not changed - stop play (or wait for the bake) to add, remove or edit nodes" );
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
@@ -489,7 +489,7 @@ namespace sw::editor
             return string( kSavedStatus ); // 파일이 이미 그 값이다 — 아무것도 바꾸지 않는 되돌리기 단계를 남기지 않는다
         // 더한 노드 · 고친 칸이 이 유닛의 스켈레톤에 묶이는지 쓰기 전에 본다 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그 전체가 선다(노드 표도 비어 창에서 되고칠 수 없다).
         const SkeletalMeshComponent* const pUnit        = modifier.getOwner().getComponent<SkeletalMeshComponent>();
-        const bool                         bNodesEdited = params._listAddedNode.empty() == false || params._listNodeAttribute.empty() == false;
+        const bool                         bNodesEdited = params._addedNodes.empty() == false || params._nodeAttributes.empty() == false;
         const bool                         bProbeBind   = bNodesEdited && pUnit != nullptr;
         if ( bProbeBind && canBindNodes( rewritten, rigPath, pUnit->getSkeleton() ) == false )
             return string( "The rig was not saved - a node does not bind to this skeleton, see the log" );

@@ -147,17 +147,17 @@ namespace sw
         static constexpr Duration kBiteWindow    = Duration::fromSeconds( 1.5 ); ///< 입질을 챌 수 있는 시간
 
         PROPERTY()
-        vector<FarmInteractionPointDay> _listForaged{};
+        vector<FarmInteractionPointDay> _foragedList{};
         PROPERTY()
-        vector<FarmMachineSlot> _listMachine{};
+        vector<FarmMachineSlot> _machines{};
         PROPERTY()
-        vector<FarmAnimalState> _listAnimal{};
+        vector<FarmAnimalState> _animals{};
         PROPERTY()
-        vector<FarmDonation> _listDonation{};
+        vector<FarmDonation> _donations{};
         PROPERTY()
-        vector<FarmOrchardTreeState> _listTree{};
+        vector<FarmOrchardTreeState> _trees{};
         PROPERTY()
-        vector<hashed_string> _listReadLetter{}; ///< 읽은 편지 id
+        vector<hashed_string> _readLetters{}; ///< 읽은 편지 id
         PROPERTY()
         hashed_string _fish{}; ///< 걸릴 물고기
         PROPERTY()

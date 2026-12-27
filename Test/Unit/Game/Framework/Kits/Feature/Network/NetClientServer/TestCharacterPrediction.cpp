@@ -74,8 +74,8 @@ namespace
         server.build();
         client.build();
         ClientPrediction<CharacterMoveState, ControlIntent> prediction;
-        vector<test::PredictionOwnerState>        listInFlight;
-        vector<CharacterMoveState>                          listServerState( 1, server._state );
+        vector<test::PredictionOwnerState>        inFlightList;
+        vector<CharacterMoveState>                          serverStates( 1, server._state );
         for ( uint32 tick = 1; tick <= tickCount; ++tick )
         {
             if ( tick == teleportTick )
@@ -87,15 +87,15 @@ namespace
             {
                 const uint32 inputTick = tick - kDelayTicks;
                 server.step( makeIntent( inputTick ) );
-                listServerState.push_back( server._state );
+                serverStates.push_back( server._state );
                 if ( inputTick % 4u != 0u ) // 소유자 상태는 비신뢰라 넷 중 하나를 잃는다
-                    listInFlight.push_back( test::PredictionOwnerState{ server._state, inputTick, tick + kDelayTicks } );
+                    inFlightList.push_back( test::PredictionOwnerState{ server._state, inputTick, tick + kDelayTicks } );
             }
-            test::PredictionOwnerState::reconcileArrived( listInFlight, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const ControlIntent& intent )
+            test::PredictionOwnerState::reconcileArrived( inFlightList, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const ControlIntent& intent )
             { return client._pMovement->simulate( state, intent, PredictionTestWorld::kTick, CharacterMotionPass::Replay ); } );
         }
         // 같은 입력 틱까지 처리한 서버와 견준다 — 서버가 남은 입력을 마저 돌리면 클라이언트와 같은 자리다.
-        for ( uint32 inputTick = static_cast<uint32>( listServerState.size() ); inputTick <= tickCount; ++inputTick )
+        for ( uint32 inputTick = static_cast<uint32>( serverStates.size() ); inputTick <= tickCount; ++inputTick )
         {
             server.step( makeIntent( inputTick ) );
         }

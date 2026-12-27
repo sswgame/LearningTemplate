@@ -56,7 +56,7 @@ namespace sw
         Hand        ENUMERATOR( DisplayName = "Hand" ),         ///< 거두기.
     };
 
-    /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kArrButtonName` 이고, 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
+    /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kButtonNames` 이고, 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
     enum class FarmButton : uint8
     {
         Tool1 = 0, ///< 괭이
@@ -149,7 +149,7 @@ namespace sw
         int32                        getStamina() const;
         int32                        getDayStarted() const { return _dayStarted; }
         int32                        getSelectedSeedIndex() const { return _selectedSeedIndex; }
-        const vector<hashed_string>& getSeeds() const { return _listSeed; }
+        const vector<hashed_string>& getSeeds() const { return _seeds; }
         const CropCatalog&           getCropCatalog() const { return *_pCropCatalog; }
         /** @brief 정산 · 씨앗 값 · 시작 돈이 쓰는 작물 카탈로그의 통화입니다. 판이 열리기 전이면 비어 있습니다. */
         hashed_string    getCurrency() const;
@@ -165,7 +165,7 @@ namespace sw
         [[nodiscard]] bool tryGetTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
-        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void                    collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
         /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */
         [[nodiscard]] bool tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const;
 
@@ -294,9 +294,9 @@ namespace sw
         PROPERTY( CustomState )
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
         PROPERTY( Transient )
-        vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
+        vector<hashed_string> _seeds; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( Transient )
-        hashed_string _arrButtonName[kButtonCount]; ///< `FarmButton` 순서의 폰 버튼 해시 이름. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        hashed_string _buttonNames[kButtonCount]; ///< `FarmButton` 순서의 폰 버튼 해시 이름. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )

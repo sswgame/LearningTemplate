@@ -87,11 +87,11 @@ namespace
             return toBytes( writer );
         }
 
-        static BitWriter toWriter( const vector<uint8>& listByte )
+        static BitWriter toWriter( const vector<uint8>& byteList )
         {
             BitWriter writer;
-            if ( listByte.empty() == false )
-                writer.writeBytes( listByte.data(), static_cast<int32>( listByte.size() ) );
+            if ( byteList.empty() == false )
+                writer.writeBytes( byteList.data(), static_cast<int32>( byteList.size() ) );
             return writer;
         }
     };
@@ -100,7 +100,7 @@ namespace
     class FakeAccountService final : public IOnlineServerService
     {
     public:
-        vector<uint16> _listMethod{};
+        vector<uint16> _methods{};
         vector<uint8>  _detailBytes{};
         uint16         _errorCode{ OnlineError::kOk };
         uint8          _bHold : 1;
@@ -117,20 +117,20 @@ namespace
             return true;
         }
 
-        void setBody( uint16 method, vector<uint8> bytes ) { _mapMethodToBody[method] = std::move( bytes ); }
+        void setBody( uint16 method, vector<uint8> bytes ) { _methodToBody[method] = std::move( bytes ); }
 
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             (void)body;
-            _listMethod.push_back( context._method );
-            _listHeld.push_back( HeldCall{ context._token, context._method } );
+            _methods.push_back( context._method );
+            _heldList.push_back( HeldCall{ context._token, context._method } );
             if ( _bHold == SW_FALSE )
                 answerHeld( host );
         }
 
         void answerHeld( OnlineServiceHost& host )
         {
-            for ( const HeldCall& held : _listHeld )
+            for ( const HeldCall& held : _heldList )
             {
                 if ( _errorCode != OnlineError::kOk )
                 {
@@ -138,10 +138,10 @@ namespace
                     (void)host.respondError( held._token, _errorCode, _detailBytes.empty() ? nullptr : &detail );
                     continue;
                 }
-                const auto bodyIt = _mapMethodToBody.find( held._method );
-                (void)host.respondOk( held._token, AccountClientTestUtil::toWriter( bodyIt != _mapMethodToBody.end() ? bodyIt->second : vector<uint8>{} ), NetResponseRetention::Keep );
+                const auto bodyIt = _methodToBody.find( held._method );
+                (void)host.respondOk( held._token, AccountClientTestUtil::toWriter( bodyIt != _methodToBody.end() ? bodyIt->second : vector<uint8>{} ), NetResponseRetention::Keep );
             }
-            _listHeld.clear();
+            _heldList.clear();
         }
 
     private:
@@ -151,8 +151,8 @@ namespace
             uint16          _method;
         };
 
-        unordered_map<uint16, vector<uint8>> _mapMethodToBody{};
-        vector<HeldCall>                     _listHeld{};
+        unordered_map<uint16, vector<uint8>> _methodToBody{};
+        vector<HeldCall>                     _heldList{};
     };
 
     /** @brief 가짜 서버 + 연결 하나의 계정 클라이언트입니다. 선언 순서가 수명이다. @p pToken 이 있으면 Hello 뒤의 자동 재접속을 들고 멈춘 채로 선다. */
@@ -185,15 +185,15 @@ namespace
         vector<AccountClientReply> takeAll()
         {
             poll();
-            vector<AccountClientReply> listReply;
-            (void)_account.pollReplies( listReply );
-            return listReply;
+            vector<AccountClientReply> replies;
+            (void)_account.pollReplies( replies );
+            return replies;
         }
 
         AccountClientReply take()
         {
-            vector<AccountClientReply> listReply = takeAll();
-            return test::OnlineCompletionTestUtil::takeOnly( listReply );
+            vector<AccountClientReply> replies = takeAll();
+            return test::OnlineCompletionTestUtil::takeOnly( replies );
         }
 
         /** @brief 서버가 Ok 와 토큰으로 답하는 로그인을 마칩니다. */
@@ -251,13 +251,13 @@ SW_TEST_CASE( AccountClientTest, TruncatedOrJunkOkBodyIsRefused )
     AccountClientFixture rig;
     const vector<uint8>  whole = AccountClientTestUtil::makeGrantBody( LoginResult::Ok );
     SW_REQUIRE_TRUE( whole.size() > 8 );
-    vector<vector<uint8>> listBody;
-    listBody.emplace_back();
-    listBody.push_back( vector<uint8>( whole.begin(), whole.begin() + 1 ) );
-    listBody.push_back( vector<uint8>( whole.begin(), whole.begin() + static_cast<ptrdiff_t>( whole.size() / 2 ) ) );
-    listBody.push_back( vector<uint8>( whole.begin(), whole.end() - 1 ) );
-    listBody.push_back( vector<uint8>( 32, uint8( 0xFF ) ) );
-    for ( const vector<uint8>& body : listBody )
+    vector<vector<uint8>> bodies;
+    bodies.emplace_back();
+    bodies.push_back( vector<uint8>( whole.begin(), whole.begin() + 1 ) );
+    bodies.push_back( vector<uint8>( whole.begin(), whole.begin() + static_cast<ptrdiff_t>( whole.size() / 2 ) ) );
+    bodies.push_back( vector<uint8>( whole.begin(), whole.end() - 1 ) );
+    bodies.push_back( vector<uint8>( 32, uint8( 0xFF ) ) );
+    for ( const vector<uint8>& body : bodies )
     {
         rig._service.setBody( AccountMethod::Login::kID, body );
         (void)rig._account.login( "alice", "password123" );
@@ -306,9 +306,9 @@ SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
 SW_TEST_CASE( AccountClientTest, ErrorCodesStayCommonCategories )
 {
     AccountClientFixture rig;
-    const uint16         arrErrorCode[] = { OnlineError::kRateLimited, OnlineError::kUpdateRequired, OnlineError::kVersionMismatch, OnlineError::kUnauthenticated, OnlineError::kInvalidRequest,
+    const uint16         errorCodes[] = { OnlineError::kRateLimited, OnlineError::kUpdateRequired, OnlineError::kVersionMismatch, OnlineError::kUnauthenticated, OnlineError::kInvalidRequest,
                                             OnlineError::kUnavailable, OnlineError::kForbidden, OnlineError::kNotFound, OnlineError::kInternal, uint16( 999 ) };
-    for ( const uint16 errorCode : arrErrorCode )
+    for ( const uint16 errorCode : errorCodes )
     {
         rig._service._errorCode = errorCode;
         (void)rig._account.login( "alice", "password123" );
@@ -374,7 +374,7 @@ SW_TEST_CASE( AccountClientTest, ResumeWithoutTokenIsNotSent )
     const AccountClientReply reply = rig.take();
     SW_EXPECT_EQUAL( requestID, reply._requestID );
     SW_EXPECT_TRUE( reply._result == LoginResult::InvalidToken );
-    SW_EXPECT_TRUE( rig._service._listMethod.empty() );
+    SW_EXPECT_TRUE( rig._service._methods.empty() );
 }
 
 /** @brief [AccountClientTest] 재접속 결과: 토큰이 죽었다는 답(InvalidToken · Expired · Revoked)만 토큰을 버린다. 저장소 오류 · 깨진 몸은 토큰을 지켜 다시 시도하게 한다 */
@@ -419,26 +419,26 @@ SW_TEST_CASE( AccountClientTest, AutoResumeHoldsSessionRequestsUntilItSucceeds )
 {
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
     AccountClientFixture    rig( &token );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._listMethod.size() );
-    SW_EXPECT_EQUAL( AccountMethod::Resume::kID, rig._service._listMethod[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._methods.size() );
+    SW_EXPECT_EQUAL( AccountMethod::Resume::kID, rig._service._methods[0] );
     SW_EXPECT_TRUE( rig.getClient().isHoldingSessionRequests() );
 
     const uint64 listRequestID = rig._account.listLinks();
     rig._rig._clients.login( rig._clientIndex, kAccountID ); // 다른 영역(테스트 로그인) — 문 앞에서 기다린다
     rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._listMethod.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._methods.size() );
 
     rig._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
     rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
     rig._service._bHold = SW_FALSE;
     rig._service.answerHeld( rig._rig._server._host );
 
-    const vector<AccountClientReply> listReply = rig.takeAll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodID::Resume );
-    SW_EXPECT_TRUE( listReply[0]._bAutomatic == SW_TRUE );
-    SW_EXPECT_EQUAL( listRequestID, listReply[1]._requestID );
-    SW_EXPECT_TRUE( listReply[1]._result == LoginResult::Ok );
+    const vector<AccountClientReply> replies = rig.takeAll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
+    SW_EXPECT_TRUE( replies[0]._bAutomatic == SW_TRUE );
+    SW_EXPECT_EQUAL( listRequestID, replies[1]._requestID );
+    SW_EXPECT_TRUE( replies[1]._result == LoginResult::Ok );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_FALSE( rig.getClient().isHoldingSessionRequests() );
     StreamConnectionHandle connection;
@@ -457,16 +457,16 @@ SW_TEST_CASE( AccountClientTest, DeferredRequestsEndWithTheResumeResult )
     rig._service._bHold     = SW_FALSE;
     rig._service.answerHeld( rig._rig._server._host );
 
-    const vector<AccountClientReply> listReply = rig.takeAll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( listRequestID, listReply[1]._requestID );
-    SW_EXPECT_TRUE( listReply[1]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( ticketID, listReply[2]._requestID );
-    SW_EXPECT_TRUE( listReply[2]._result.hasError( OnlineError::kUnavailable ) );
+    const vector<AccountClientReply> replies = rig.takeAll();
+    SW_REQUIRE_EQUAL( size_t( 3 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( listRequestID, replies[1]._requestID );
+    SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( ticketID, replies[2]._requestID );
+    SW_EXPECT_TRUE( replies[2]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
     SW_EXPECT_FALSE( rig.getClient().isHoldingSessionRequests() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._listMethod.size() ); // 모은 요청은 나가지 않았다
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._methods.size() ); // 모은 요청은 나가지 않았다
 }
 
 /** @brief [AccountClientTest] 자동 재접속이 죽은 토큰으로 지면 토큰을 버리고 모은 요청은 "로그인 안 됨"(kUnauthenticated)으로 끝난다 */
@@ -480,11 +480,11 @@ SW_TEST_CASE( AccountClientTest, DeadTokenEndsDeferredRequests )
     rig._service._bHold = SW_FALSE;
     rig._service.answerHeld( rig._rig._server._host );
 
-    const vector<AccountClientReply> listReply = rig.takeAll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._result == LoginResult::Expired );
-    SW_EXPECT_TRUE( listReply[1]._operation == AccountMethodID::Logout );
-    SW_EXPECT_TRUE( listReply[1]._result.hasError( OnlineError::kUnauthenticated ) );
+    const vector<AccountClientReply> replies = rig.takeAll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._result == LoginResult::Expired );
+    SW_EXPECT_TRUE( replies[1]._operation == AccountMethodID::Logout );
+    SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
     SW_EXPECT_FALSE( rig._account.isLoggedIn() );
 }
@@ -497,12 +497,12 @@ SW_TEST_CASE( AccountClientTest, DisconnectDuringResumeFinishesEverything )
     (void)rig._account.listLinks();
     rig._rig._clients.drop( rig._clientIndex );
 
-    const vector<AccountClientReply> listReply = rig.takeAll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodID::Resume );
-    SW_EXPECT_TRUE( listReply[0]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, listReply[0]._errorCode );
-    SW_EXPECT_TRUE( listReply[1]._result.hasError( OnlineError::kUnavailable ) );
+    const vector<AccountClientReply> replies = rig.takeAll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
+    SW_EXPECT_TRUE( replies[0]._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, replies[0]._errorCode );
+    SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
 }
 
@@ -585,19 +585,19 @@ SW_TEST_CASE( AccountClientTest, RevokedPush )
     SW_REQUIRE_TRUE( AccountProtocol::MessageTypes::write( body, push ) );
     SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kKind + 1 ), body ) );
     rig.poll();
-    vector<AccountRevokedPush> listEvent;
-    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( listEvent ) );
+    vector<AccountRevokedPush> events;
+    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( events ) );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
 
     SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kKind, body ) );
     rig.poll();
-    SW_REQUIRE_EQUAL( 1, rig._account.pollEvents( listEvent ) );
-    SW_EXPECT_EQUAL( string( "ban.spam" ), listEvent[0]._reasonCode );
-    SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Sanctioned );
+    SW_REQUIRE_EQUAL( 1, rig._account.pollEvents( events ) );
+    SW_EXPECT_EQUAL( string( "ban.spam" ), events[0]._reasonCode );
+    SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Sanctioned );
     SW_EXPECT_FALSE( rig._account.isLoggedIn() );
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
-    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( listEvent ) ); // 꺼낸 이벤트는 다시 나오지 않는다
+    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( events ) ); // 꺼낸 이벤트는 다시 나오지 않는다
 }
 
 /** @brief [AccountClientTest] 범위 밖 값(상한을 넘는 이름 · 서버 id)은 보내지 않고 kInvalidRequest 로 끝난다. 재접속 중의 세션 요청도 몸을 먼저 쓰므로 같다 */
@@ -612,11 +612,11 @@ SW_TEST_CASE( AccountClientTest, OutOfRangeRequestIsNotSent )
         SW_EXPECT_EQUAL( requestID, reply._requestID );
         SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kInvalidRequest ) );
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, reply._errorCode );
-        SW_EXPECT_TRUE( rig._service._listMethod.empty() );
+        SW_EXPECT_TRUE( rig._service._methods.empty() );
 
         (void)rig._account.issueGameTicket( string( static_cast<size_t>( LoginConstant::kMaxServerIDSize ) + 1, 's' ) );
         SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-        SW_EXPECT_TRUE( rig._service._listMethod.empty() );
+        SW_EXPECT_TRUE( rig._service._methods.empty() );
     }
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
     AccountClientFixture    resuming( &token );
@@ -628,17 +628,17 @@ SW_TEST_CASE( AccountClientTest, OutOfRangeRequestIsNotSent )
 SW_TEST_CASE( AccountClientTest, ConnectCredentialsCopyTheTicket )
 {
     NetGameTicket ticket;
-    ticket._arrToken[0]                                     = 11;
-    ticket._arrToken[NetGameTicket::kTokenSize - 1]         = 12;
+    ticket._tokens[0]                                     = 11;
+    ticket._tokens[NetGameTicket::kTokenSize - 1]         = 12;
     ticket._secret.reveal()[0]                              = 21;
     ticket._secret.reveal()[NetGameTicket::kSecretSize - 1] = 22;
     NetConnectCredentials credentials;
     AccountClient::makeConnectCredentials( ticket, credentials );
     SW_EXPECT_EQUAL( NetGameTicket::kTokenSize, credentials._tokenSize );
-    SW_EXPECT_EQUAL( uint8( 11 ), credentials._arrToken[0] );
-    SW_EXPECT_EQUAL( uint8( 12 ), credentials._arrToken[NetGameTicket::kTokenSize - 1] );
-    SW_EXPECT_EQUAL( uint8( 21 ), credentials._secret._arrByte[0] );
-    SW_EXPECT_EQUAL( uint8( 22 ), credentials._secret._arrByte[NetGameTicket::kSecretSize - 1] );
+    SW_EXPECT_EQUAL( uint8( 11 ), credentials._tokens[0] );
+    SW_EXPECT_EQUAL( uint8( 12 ), credentials._tokens[NetGameTicket::kTokenSize - 1] );
+    SW_EXPECT_EQUAL( uint8( 21 ), credentials._secret._byteArray[0] );
+    SW_EXPECT_EQUAL( uint8( 22 ), credentials._secret._byteArray[NetGameTicket::kSecretSize - 1] );
 }
 
 SW_TEST_FILE_END()

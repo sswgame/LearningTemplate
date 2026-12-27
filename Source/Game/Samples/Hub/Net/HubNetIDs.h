@@ -25,13 +25,13 @@ namespace sw
         static constexpr NetObjectIDRange kHubPlacementIDs{ 100000, 100000 + 1024 };
         static constexpr NetObjectIDRange kHubMountIDs{ 200000, 200000 + 8 };
         static constexpr NetObjectIDRange kHubGimmickIDs{ 300000, 300000 + kGimmickNetObjectSpan };
-        static constexpr NetObjectIDRange kListHubRange[] = { kHubAvatarIDs, kHubPlacementIDs, kHubMountIDs, kHubGimmickIDs };
+        static constexpr NetObjectIDRange kHubRanges[] = { kHubAvatarIDs, kHubPlacementIDs, kHubMountIDs, kHubGimmickIDs };
 
         // 사격장 복제 서버
         static constexpr NetObjectIDRange kShooterPawnIDs{ 1, 1 + 8 };                           ///< 자리마다 몸 하나
         static constexpr NetObjectIDRange kShooterEnemyIDs{ kShooterPawnIDs._end, 0x40000000u }; ///< 적 id 할당기(`ShooterGameModeComponent`)가 여기서부터 낸다
         static constexpr NetObjectIDRange kShooterGimmickIDs{ 0x40000000u, 0x40000000u + kGimmickNetObjectSpan };
-        static constexpr NetObjectIDRange kListShooterRange[] = { kShooterPawnIDs, kShooterEnemyIDs, kShooterGimmickIDs };
+        static constexpr NetObjectIDRange kShooterRanges[] = { kShooterPawnIDs, kShooterEnemyIDs, kShooterGimmickIDs };
     };
 
     /** @brief Hub 의 복제 타입 · 스키마 번호입니다(한 공간). 열거자를 더하면 `HubNetTypes` 목록에도 넣는다. */
@@ -55,6 +55,6 @@ namespace sw
                                            HubNetObjectKind::HubGimmick, HubNetObjectKind::ShooterPawn, HubNetObjectKind::ShooterEnemy,
                                            HubNetObjectKind::ShooterOwnerSchema, HubNetObjectKind::ShooterGimmick>;
 
-    static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kListHubRange ), "허브 복제 오브젝트 id 범위가 겹친다" );
-    static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kListShooterRange ), "사격장 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kHubRanges ), "허브 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kShooterRanges ), "사격장 복제 오브젝트 id 범위가 겹친다" );
 } // namespace sw

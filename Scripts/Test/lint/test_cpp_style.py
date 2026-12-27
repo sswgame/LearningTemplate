@@ -441,7 +441,7 @@ class ForwardDeclarationTest(unittest.TestCase):
         self.assertEqual(self.loader("    int32 count( const ModuleCatalog& catalog ) const { return catalog.getCount(); }"), [], "인라인 본문이 매개변수를 쓴다")
         self.assertEqual(self.loader("    int32 count() const { return _pCatalog->getCount(); }\n    ModuleCatalog* _pCatalog = nullptr;"), [],
                          "인라인 본문이 포인터 멤버를 쓴다")
-        self.assertEqual(self.loader("    vector<ModuleCatalog> _listCatalog;"), [], "템플릿 인자")
+        self.assertEqual(self.loader("    vector<ModuleCatalog> _catalogs;"), [], "템플릿 인자")
         self.assertEqual(self.loader("    PROPERTY() ModuleCatalog* _pCatalog = nullptr;"), [], "리플렉션은 가리키는 형식을 읽는다")
         self.assertEqual(self.loader("    int32 count() const { return sizeof( ModuleCatalog ); }"), [], "sizeof 는 정의가 필요하다")
         self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog = {} );"), [], "기본 인자 `= {}` 는 값을 만든다")

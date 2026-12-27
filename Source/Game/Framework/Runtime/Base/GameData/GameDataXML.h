@@ -236,7 +236,7 @@ namespace sw
          *          (`XMLFields::readProperties` 와 같은 꼴이라 미리 채운 값 위에 읽을 수 없다). 지금 값 위에 덮어 읽거나 스키마가 아닌 값(`GameActionCall`)을 채우는 원소는
          *          `bool( const XMLNode&, TDef& )` 이고, 이 함수가 만든 새 `TDef` 를 받는다. 오류는 읽기가 남긴다. 실패한 원소는 붙이지 않고 끝까지 읽는다(스키마 버전과 같은 약속).
          * @code
-         *     bValid = GameDataXML::readChildrenInto( node, "Weapon", mode._listWeapon, [&]( const XMLNode& child ) { return readWeapon( child, context ); } ) && bValid;
+         *     bValid = GameDataXML::readChildrenInto( node, "Weapon", mode._weaponList, [&]( const XMLNode& child ) { return readWeapon( child, context ); } ) && bValid;
          * @endcode
          */
         template <typename TDef, typename TReadElement>

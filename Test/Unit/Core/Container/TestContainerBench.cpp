@@ -55,26 +55,26 @@ namespace
         {
             uint64 checksum = 0;
             {
-                unordered_map<TKey, uint64> mapValue;
+                unordered_map<TKey, uint64> valueMap;
                 const Stopwatch             watch;
                 for ( uint32 index = 0; index < kKeyCount; ++index )
                 {
-                    mapValue.emplace( makeKey( index ), index );
+                    valueMap.emplace( makeKey( index ), index );
                 }
                 const int64 insertNanos = watch.getElapsed().toNanoseconds();
 
                 const Stopwatch findWatch;
                 for ( uint32 index = 0; index < kKeyCount; ++index )
                 {
-                    const auto iter = mapValue.find( makeKey( index ) );
-                    checksum += iter != mapValue.end() ? iter->second : 0;
+                    const auto iter = valueMap.find( makeKey( index ) );
+                    checksum += iter != valueMap.end() ? iter->second : 0;
                 }
                 const int64 findNanos = findWatch.getElapsed().toNanoseconds();
 
                 const Stopwatch eraseWatch;
                 for ( uint32 index = 0; index < kKeyCount; ++index )
                 {
-                    checksum += mapValue.erase( makeKey( index ) );
+                    checksum += valueMap.erase( makeKey( index ) );
                 }
                 const int64 eraseNanos = eraseWatch.getElapsed().toNanoseconds();
                 SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> %# keys: insert %# / find %# / erase %# ns per 1000", pKeyName, kKeyCount,
@@ -83,23 +83,23 @@ namespace
             {
                 // 작은 표를 채우고 비우기를 되풀이한다(프레임마다 비우는 임시 맵). 빈 표 clear 도 함께 잰다.
                 static constexpr uint32     kSmallCount = 16;
-                unordered_map<TKey, uint64> mapValue;
+                unordered_map<TKey, uint64> valueMap;
                 const Stopwatch             watch;
                 for ( uint32 round = 0; round < kRepeatCount / 10; ++round )
                 {
                     for ( uint32 index = 0; index < kSmallCount; ++index )
                     {
-                        mapValue.emplace( makeKey( index ), index );
+                        valueMap.emplace( makeKey( index ), index );
                     }
-                    checksum += mapValue.size();
-                    mapValue.clear();
+                    checksum += valueMap.size();
+                    valueMap.clear();
                 }
                 const int64     refillNanos = watch.getElapsed().toNanoseconds();
                 const Stopwatch emptyWatch;
                 for ( uint32 round = 0; round < kRepeatCount; ++round )
                 {
-                    mapValue.clear();
-                    checksum += mapValue.size();
+                    valueMap.clear();
+                    checksum += valueMap.size();
                 }
                 SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> fill %# + clear: %# ns per 1000 rounds, empty clear: %# ns per 1000 (checksum %#)", pKeyName,
                                 kSmallCount, toNanosPer1000( refillNanos, kRepeatCount / 10 ), toNanosPer1000( emptyWatch.getElapsed().toNanoseconds(), kRepeatCount ), checksum );
@@ -185,13 +185,13 @@ SW_TEST_CASE( ContainerBenchTest, DefaultHashCost, ._tags = "bench", ._disabledR
     { return static_cast<int32>( index ); } );
     Internal::measureDefaultHash<uint64>( "uint64", []( uint32 index )
     { return static_cast<uint64>( index ) << 3; } );
-    vector<uint64> listStorage( Internal::kKeyCount );
-    const uint64*  pBase = listStorage.data();
+    vector<uint64> storages( Internal::kKeyCount );
+    const uint64*  pBase = storages.data();
     Internal::measureDefaultHash<const uint64*>( "pointer", [pBase]( uint32 index )
     { return pBase + ( index % Internal::kKeyCount ); } );
     Internal::measureDefaultHash<ContainerBenchKind>( "enum", []( uint32 index )
     { return static_cast<ContainerBenchKind>( index ); } );
-    SW_EXPECT_EQUAL( listStorage.size(), static_cast<size_t>( Internal::kKeyCount ) );
+    SW_EXPECT_EQUAL( storages.size(), static_cast<size_t>( Internal::kKeyCount ) );
 }
 
 /**
@@ -204,11 +204,11 @@ SW_TEST_CASE( ContainerBenchTest, HashTableCost, ._tags = "bench", ._disabledRea
     { return index; } );
     Internal::measureHashTable<uint64>( "uint64", []( uint32 index )
     { return static_cast<uint64>( index ) * 4096u; } );
-    vector<uint64> listStorage( Internal::kKeyCount );
-    const uint64*  pBase = listStorage.data();
+    vector<uint64> storages( Internal::kKeyCount );
+    const uint64*  pBase = storages.data();
     Internal::measureHashTable<const uint64*>( "pointer", [pBase]( uint32 index )
     { return pBase + index; } );
-    SW_EXPECT_EQUAL( listStorage.size(), static_cast<size_t>( Internal::kKeyCount ) );
+    SW_EXPECT_EQUAL( storages.size(), static_cast<size_t>( Internal::kKeyCount ) );
 }
 
 /**
@@ -224,18 +224,18 @@ SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledRe
     // 할당 헤더(48 B)를 더해도 256 KiB 안에 드는 크기다. 위 줄보다 할당 · 해제가 크게 싸면 헤더가 블록을 힙의 큰 크기 등급 너머로 민 것이다.
     SW_EXPECT_TRUE( Internal::measureVectorAllocateAndAssign<vector<uint32>>( "vector<uint32>", 65524, Internal::kRepeatCount / 1000 ) > 0 );
 
-    vector<uint32>  listValue( 1024, 7u );
+    vector<uint32>  values( 1024, 7u );
     uint64          checksum = 0;
     const Stopwatch watch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        listValue.insert( listValue.begin() + 512, round );
-        checksum += listValue[512];
-        listValue.erase( listValue.begin() + 512 );
+        values.insert( values.begin() + 512, round );
+        checksum += values[512];
+        values.erase( values.begin() + 512 );
     }
     SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "vector<uint32> 1024 elements: insert+erase middle %# ns per 1000 (checksum %#)",
                     Internal::toNanosPer1000( watch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
-    SW_EXPECT_EQUAL( listValue.size(), size_t( 1024 ) );
+    SW_EXPECT_EQUAL( values.size(), size_t( 1024 ) );
 }
 
 /**

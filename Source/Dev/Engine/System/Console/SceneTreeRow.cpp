@@ -97,7 +97,7 @@ namespace sw
     optional<SceneTreeRow> SceneTreeRow::tryParseLine( string_view line )
     {
         using Internal = SceneTreeRowInternal;
-        string_view arrField[Internal::kFieldCount]{};
+        string_view fieldArray[Internal::kFieldCount]{};
         size_t      fieldCount = 0;
         size_t      cursor     = 0;
         string_view field;
@@ -105,20 +105,20 @@ namespace sw
         {
             if ( fieldCount == Internal::kFieldCount )
                 return nullopt; // 칸이 남는다
-            arrField[fieldCount++] = field;
+            fieldArray[fieldCount++] = field;
         }
         if ( fieldCount != Internal::kFieldCount )
             return nullopt;
         SceneTreeRow row;
-        if ( StringUtil::parseUint64( arrField[0], row._objectID ) == false )
+        if ( StringUtil::parseUint64( fieldArray[0], row._objectID ) == false )
             return nullopt;
-        const bool bActiveKnown = arrField[3] == "0" || arrField[3] == "1";
+        const bool bActiveKnown = fieldArray[3] == "0" || fieldArray[3] == "1";
         if ( bActiveKnown == false )
             return nullopt;
-        row._bActive                         = arrField[3] == "1";
-        const optional<string> name          = Internal::unescape( arrField[1] );
-        const optional<string> parentName    = Internal::unescape( arrField[2] );
-        const optional<string> components    = Internal::unescape( arrField[4] );
+        row._bActive                         = fieldArray[3] == "1";
+        const optional<string> name          = Internal::unescape( fieldArray[1] );
+        const optional<string> parentName    = Internal::unescape( fieldArray[2] );
+        const optional<string> components    = Internal::unescape( fieldArray[4] );
         const bool             bTextsDecoded = name.has_value() && parentName.has_value() && components.has_value();
         if ( bTextsDecoded == false )
             return nullopt;
@@ -130,7 +130,7 @@ namespace sw
 
     optional<vector<SceneTreeRow>> SceneTreeRow::tryParseReply( string_view replyText )
     {
-        vector<SceneTreeRow> listRow;
+        vector<SceneTreeRow> rows;
         size_t               cursor = 0;
         string_view          line;
         while ( StringUtil::takeLine( replyText, cursor, line ) )
@@ -141,8 +141,8 @@ namespace sw
             optional<SceneTreeRow> row = tryParseLine( line );
             if ( row.has_value() == false )
                 return nullopt;
-            listRow.push_back( std::move( *row ) );
+            rows.push_back( std::move( *row ) );
         }
-        return listRow;
+        return rows;
     }
 } // namespace sw

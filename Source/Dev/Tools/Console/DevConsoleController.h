@@ -31,7 +31,7 @@ namespace sw
         /** @brief 콘솔을 보이거나 숨깁니다. */
         virtual void setVisible( bool bVisible ) = 0;
         /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. `_bError` 인 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색입니다. */
-        virtual void present( const vector<DevConsoleLine>& listLine ) = 0;
+        virtual void present( const vector<DevConsoleLine>& lines ) = 0;
     };
 
     /**
@@ -49,7 +49,7 @@ namespace sw
         static constexpr uint32 kVisibleOutputCount = 12;
         /** @brief 입력 줄의 최대 길이(바이트)입니다. */
         static constexpr uint32 kMaxInputLength = 512;
-        /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션의 자리입니다(`_arrActionName` 과 cpp 의 이름 표가 같은 자리). */
+        /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션의 자리입니다(`_actionNames` 과 cpp 의 이름 표가 같은 자리). */
         ENUM()
         enum class ActionIndex : uint8
         {
@@ -90,7 +90,7 @@ namespace sw
         DevConsole& getConsole() { return _console; }
 
         /** @brief 그릴 줄입니다. 마지막 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
-        void collectVisibleLines( vector<DevConsoleLine>& outListLine ) const;
+        void collectVisibleLines( vector<DevConsoleLine>& outLines ) const;
 
     private:
         /** @brief 포커스가 콘솔일 때 오는 글자입니다. 프레임 안에서 모았다가 `update` 가 붙이거나 버립니다. */
@@ -111,7 +111,7 @@ namespace sw
         Subscription                          _textInputSubscription; ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
         Subscription                          _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         uint64                                _shownOutputRevision;   ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
-        EnumArray<ActionIndex, hashed_string> _arrActionName;         ///< 콘솔 액션 이름(`hasConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        EnumArray<ActionIndex, hashed_string> _actionNames;           ///< 콘솔 액션 이름(`hasConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
         hashed_string                         _layerName;             ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                                 _bOpen             : 1;
         uint8                                 _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */

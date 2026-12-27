@@ -27,8 +27,8 @@ namespace
 {
     struct SpatialBenchInternal
     {
-        static constexpr uint32  kArrHandleCount[]      = { 1000, 10000, 100000 };
-        static constexpr uint32  kArrLargeHandleCount[] = { 0, 100, 1000 };
+        static constexpr uint32  kHandleCounts[]      = { 1000, 10000, 100000 };
+        static constexpr uint32  kLargeHandleCounts[] = { 0, 100, 1000 };
         static constexpr uint32  kMoveRoundCount        = 4;
         static constexpr uint32  kQueryCount            = 2000;
         static constexpr float32 kSpacing               = 8.0f; ///< 핸들 하나 몫의 한 변(m). 수가 늘어도 밀도는 같다
@@ -43,31 +43,31 @@ namespace
         static vector<float2> makePoints( uint32 count, float32 side, uint32 seed )
         {
             DeterministicRandom32 random{ seed };
-            vector<float2>        listPoint;
-            listPoint.reserve( count );
+            vector<float2>        points;
+            points.reserve( count );
             for ( uint32 index = 0; index < count; ++index )
             {
                 const float32 x = random.nextRange( 0.0f, side );
                 const float32 y = random.nextRange( 0.0f, side );
-                listPoint.push_back( float2{ x, y } );
+                points.push_back( float2{ x, y } );
             }
-            return listPoint;
+            return points;
         }
 
         static int64 toNanosPerOp( const Stopwatch& watch, uint64 opCount ) { return opCount != 0 ? watch.getElapsed().toNanoseconds() / static_cast<int64>( opCount ) : 0; }
 
-        /** @brief @p listPoint 의 핸들을 한 셀만큼 오갔다가 돌려놓기를 되풀이하고 옮기기 하나의 ns 를 돌려줍니다. */
-        static int64 measureGridMove( SpatialHashGrid2D& grid, const vector<float2>& listPoint, uint32 firstIndex, float32 boxSize )
+        /** @brief @p points 의 핸들을 한 셀만큼 오갔다가 돌려놓기를 되풀이하고 옮기기 하나의 ns 를 돌려줍니다. */
+        static int64 measureGridMove( SpatialHashGrid2D& grid, const vector<float2>& points, uint32 firstIndex, float32 boxSize )
         {
-            const uint32    count = static_cast<uint32>( listPoint.size() );
+            const uint32    count = static_cast<uint32>( points.size() );
             const Stopwatch watch;
             for ( uint32 round = 0; round < kMoveRoundCount; ++round )
             {
                 const float32 offset = round % 2 == 0 ? kMoveDistance : 0.0f;
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    const float32 x = listPoint[index]._x + offset;
-                    const float32 y = listPoint[index]._y;
+                    const float32 x = points[index]._x + offset;
+                    const float32 y = points[index]._y;
                     grid.update( SlotHandle::make( firstIndex + index, 1 ), x, y, x + boxSize, y + boxSize );
                 }
             }
@@ -91,37 +91,37 @@ namespace
 SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = SpatialBenchInternal;
-    for ( const uint32 handleCount : Internal::kArrHandleCount )
+    for ( const uint32 handleCount : Internal::kHandleCounts )
     {
         const float32        side      = Internal::computeSide( handleCount );
-        const vector<float2> listPoint = Internal::makePoints( handleCount, side, 17u );
-        const vector<float2> listQuery = Internal::makePoints( Internal::kQueryCount, side, 23u );
-        for ( const uint32 largeHandleCount : Internal::kArrLargeHandleCount )
+        const vector<float2> points = Internal::makePoints( handleCount, side, 17u );
+        const vector<float2> queries = Internal::makePoints( Internal::kQueryCount, side, 23u );
+        for ( const uint32 largeHandleCount : Internal::kLargeHandleCounts )
         {
-            const vector<float2> listLargePoint = Internal::makePoints( largeHandleCount, side, 29u );
+            const vector<float2> largePoints = Internal::makePoints( largeHandleCount, side, 29u );
             SpatialHashGrid2D    grid;
             const Stopwatch      insertWatch;
             for ( uint32 index = 0; index < handleCount; ++index )
             {
-                const float2 point = listPoint[index];
+                const float2 point = points[index];
                 grid.insert( SlotHandle::make( index, 1 ), point._x, point._y, point._x + Internal::kBoxSize, point._y + Internal::kBoxSize );
             }
             const int64 insertNanos = Internal::toNanosPerOp( insertWatch, handleCount );
             for ( uint32 index = 0; index < largeHandleCount; ++index )
             {
-                const float2 point = listLargePoint[index];
+                const float2 point = largePoints[index];
                 grid.insert( SlotHandle::make( Internal::kLargeHandleBase + index, 1 ), point._x, point._y, point._x + Internal::kLargeBoxSize, point._y + Internal::kLargeBoxSize );
             }
-            const int64 moveNanos      = Internal::measureGridMove( grid, listPoint, 0, Internal::kBoxSize );
-            const int64 largeMoveNanos = Internal::measureGridMove( grid, listLargePoint, Internal::kLargeHandleBase, Internal::kLargeBoxSize );
+            const int64 moveNanos      = Internal::measureGridMove( grid, points, 0, Internal::kBoxSize );
+            const int64 largeMoveNanos = Internal::measureGridMove( grid, largePoints, Internal::kLargeHandleBase, Internal::kLargeBoxSize );
 
             uint64             hitCount = 0;
-            vector<SlotHandle> listHit;
+            vector<SlotHandle> hits;
             const Stopwatch    queryWatch;
-            for ( const float2& center : listQuery )
+            for ( const float2& center : queries )
             {
-                grid.queryCircle( center._x, center._y, Internal::kQueryRadius, listHit );
-                hitCount += listHit.size();
+                grid.queryCircle( center._x, center._y, Internal::kQueryRadius, hits );
+                hitCount += hits.size();
             }
             SW_LOG_INFO_ID( "SpatialBenchTest.GridCost", "grid %# handles + %# large: insert %# / move %# / move large %# / circle query %# ns (hits %#)", handleCount, largeHandleCount,
                             insertNanos, moveNanos, largeMoveNanos, Internal::toNanosPerOp( queryWatch, Internal::kQueryCount ), hitCount );
@@ -137,16 +137,16 @@ SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._tags = "bench", ._
 SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = SpatialBenchInternal;
-    for ( const uint32 handleCount : Internal::kArrHandleCount )
+    for ( const uint32 handleCount : Internal::kHandleCounts )
     {
         const float32        side      = Internal::computeSide( handleCount );
-        const vector<float2> listPoint = Internal::makePoints( handleCount, side, 17u );
-        const vector<float2> listQuery = Internal::makePoints( Internal::kQueryCount, side, 23u );
+        const vector<float2> points = Internal::makePoints( handleCount, side, 17u );
+        const vector<float2> queries = Internal::makePoints( Internal::kQueryCount, side, 23u );
         BVHTree3D            tree;
         const Stopwatch      insertWatch;
         for ( uint32 index = 0; index < handleCount; ++index )
         {
-            tree.insert( SlotHandle::make( index, 1 ), Internal::makeBox( listPoint[index], 0.0f ) );
+            tree.insert( SlotHandle::make( index, 1 ), Internal::makeBox( points[index], 0.0f ) );
         }
         const int64 insertNanos = Internal::toNanosPerOp( insertWatch, handleCount );
 
@@ -156,30 +156,30 @@ SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._tags = "bench", ._d
             const float32 offset = round % 2 == 0 ? Internal::kMoveDistance : 0.0f;
             for ( uint32 index = 0; index < handleCount; ++index )
             {
-                tree.insert( SlotHandle::make( index, 1 ), Internal::makeBox( listPoint[index], offset ) ); // 있는 핸들의 insert 는 옮기기다
+                tree.insert( SlotHandle::make( index, 1 ), Internal::makeBox( points[index], offset ) ); // 있는 핸들의 insert 는 옮기기다
             }
         }
         const int64 moveNanos = Internal::toNanosPerOp( moveWatch, static_cast<uint64>( handleCount ) * Internal::kMoveRoundCount );
 
         uint64             hitCount = 0;
-        vector<SlotHandle> listHit;
+        vector<SlotHandle> hits;
         const Stopwatch    queryWatch;
-        for ( const float2& center : listQuery )
+        for ( const float2& center : queries )
         {
-            tree.querySphere( float3{ center._x, 1.0f, center._y }, Internal::kQueryRadius, listHit );
-            hitCount += listHit.size();
+            tree.querySphere( float3{ center._x, 1.0f, center._y }, Internal::kQueryRadius, hits );
+            hitCount += hits.size();
         }
         const int64 queryNanos = Internal::toNanosPerOp( queryWatch, Internal::kQueryCount );
 
-        vector<BVHBuildItem> listItem;
-        listItem.reserve( handleCount );
+        vector<BVHBuildItem> items;
+        items.reserve( handleCount );
         for ( uint32 index = 0; index < handleCount; ++index )
         {
-            listItem.push_back( BVHBuildItem{ SlotHandle::make( index, 1 ), Internal::makeBox( listPoint[index], 0.0f ) } );
+            items.push_back( BVHBuildItem{ SlotHandle::make( index, 1 ), Internal::makeBox( points[index], 0.0f ) } );
         }
         BVHTree3D       built;
         const Stopwatch buildWatch;
-        built.build( std::move( listItem ) );
+        built.build( std::move( items ) );
         SW_LOG_INFO_ID( "SpatialBenchTest.BVHCost", "bvh %# handles: insert %# / move %# / sphere query %# / build per handle %# ns (hits %#, height %#)", handleCount, insertNanos, moveNanos,
                         queryNanos, Internal::toNanosPerOp( buildWatch, handleCount ), hitCount, tree.getTreeHeight() );
         SW_EXPECT_TRUE( hitCount > 0 );

@@ -25,8 +25,8 @@ namespace sw
             static constexpr float32 kZipStopDistance = 1.0f;
             static constexpr float32 kZipExitRatio    = 0.5f;
             /** @brief 조준 보조 — 조준선에서 위 · 좌우로 벌려 가며 고정점을 찾습니다(rad). */
-            static constexpr float32 kArrAimPitch[]       = { 0.0f, 0.35f, 0.7f };
-            static constexpr float32 kArrAimYaw[]         = { 0.0f, -0.26f, 0.26f };
+            static constexpr float32 kAimPitches[]        = { 0.0f, 0.35f, 0.7f };
+            static constexpr float32 kAimYaws[]           = { 0.0f, -0.26f, 0.26f };
             static constexpr float32 kMaxAimPitch         = 1.4f;
             static constexpr float32 kStickSpeed          = 0.5f;
             static constexpr float32 kHeadOnDot           = 0.7f;
@@ -167,9 +167,9 @@ namespace sw
                 const CharacterTraversalDef& tuning = context._tuning;
                 const float3                 origin = context._body._position + makeUp( tuning._handHeight );
                 const float32                aimYaw = tuning._bAimAlongFacing ? context._body._facingYaw : context._input._yaw;
-                for ( const float32 pitchOffset : kArrAimPitch )
+                for ( const float32 pitchOffset : kAimPitches )
                 {
-                    for ( const float32 yawOffset : kArrAimYaw )
+                    for ( const float32 yawOffset : kAimYaws )
                     {
                         const float32 pitch = MathUtil::clamp( context._input._pitch + pitchOffset, -kMaxAimPitch, kMaxAimPitch );
                         const float32 yaw   = aimYaw + yawOffset;
@@ -503,7 +503,7 @@ namespace sw
             {
                 if ( normal._y > MathUtil::cos( tuning._slipSlopeAngle ) )
                     return false;
-                for ( const SurfaceGripDef& grip : tuning._listSlipSurface )
+                for ( const SurfaceGripDef& grip : tuning._slipSurfaces )
                 {
                     if ( grip._surface == surface )
                     {
@@ -862,7 +862,7 @@ namespace sw
                     drive( context, flat );
                     return;
                 }
-                if ( tuning._listSlipSurface.empty() == false )
+                if ( tuning._slipSurfaces.empty() == false )
                 {
                     hashed_string surface{};
                     const float3  normal = readGroundNormal( context, surface );
@@ -941,7 +941,7 @@ namespace sw
 
     float32 RideGearDef::computeSurfaceFriction( const hashed_string& surface ) const
     {
-        const SurfaceGripDef* const pGrip = VectorUtil::findBy<&SurfaceGripDef::_surface>( _listSurfaceGrip, surface );
+        const SurfaceGripDef* const pGrip = VectorUtil::findBy<&SurfaceGripDef::_surface>( _surfaceGrips, surface );
         return pGrip != nullptr ? pGrip->_frictionScale : 1.0f;
     }
 
@@ -976,7 +976,7 @@ namespace sw
     const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const
     {
         const bool bListed = 0 < index && index < getRideGearCount();
-        return bListed ? _listRideGear[static_cast<size_t>( index - 1 )] : _rideGear;
+        return bListed ? _rideGears[static_cast<size_t>( index - 1 )] : _rideGear;
     }
 
     TraversalOutput CharacterTraversalDef::step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState,

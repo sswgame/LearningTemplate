@@ -35,34 +35,34 @@ namespace sw
              *          읽지 못하는 형식에 Min · Max 를 적은 칸은 등록이 멈추므로(`PropertyInfo::isDeclaredRangeReadable`) 여기까지 오지 않는다.
              */
             static void appendRangeError( const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value,
-                                          const PropertyAllowedRange& range, vector<string>& outListError )
+                                          const PropertyAllowedRange& range, vector<string>& outErrors )
             {
-                static constexpr const utf8* kArrComponentName[PropertyInfo::kMaxRangeComponentCount] = { "x", "y", "z", "w" };
-                RangeComponents              arrComponent{};
-                const uint8                  count = prop.readRangeComponents( builtinIndex, value.get(), arrComponent );
+                static constexpr const utf8* kComponentNames[PropertyInfo::kMaxRangeComponentCount] = { "x", "y", "z", "w" };
+                RangeComponents              components{};
+                const uint8                  count = prop.readRangeComponents( builtinIndex, value.get(), components );
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    if ( range.contains( arrComponent[index] ) )
+                    if ( range.contains( components[index] ) )
                         continue;
                     const string                             lower = range._bHasMin ? to_string( range._min ) : string( "-" );
                     const string                             upper = range._bHasMax ? to_string( range._max ) : string( "-" );
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     if ( count == 1 )
-                        textBuilder.appendFormat( "%# = %# is outside [%#, %#]", path, arrComponent[index], lower, upper );
+                        textBuilder.appendFormat( "%# = %# is outside [%#, %#]", path, components[index], lower, upper );
                     else
-                        textBuilder.appendFormat( "%#.%# = %# is outside [%#, %#]", path, kArrComponentName[index], arrComponent[index], lower, upper );
-                    outListError.push_back( textBuilder.toString() );
+                        textBuilder.appendFormat( "%#.%# = %# is outside [%#, %#]", path, kComponentNames[index], components[index], lower, upper );
+                    outErrors.push_back( textBuilder.toString() );
                 }
             }
 
             /** @brief @p value 의 성분이 모두 @p range 안인지입니다. 범위로 읽지 않는 형식이면 true 입니다. */
             static bool isValueWithinRange( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range )
             {
-                RangeComponents arrComponent{};
-                const uint8     count = prop.readRangeComponents( builtinIndex, value.get(), arrComponent );
+                RangeComponents components{};
+                const uint8     count = prop.readRangeComponents( builtinIndex, value.get(), components );
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    if ( range.contains( arrComponent[index] ) == false )
+                    if ( range.contains( components[index] ) == false )
                         return false;
                 }
                 return true;
@@ -86,12 +86,12 @@ namespace sw
 
             /**
              * @brief 칸 @p prop 의 길이 상한과 선언한 범위를 봅니다. 범위 검사의 걷기는 이 함수와 `validateTypeRanges` 하나다.
-             * @details @p kCollect 가 false 면 글을 만들지 않고 첫 위반에서 false 를 돌려준다(읽기마다 도는 빠른 길). true 면 경로가 붙은 글을 @p pOutListError 에 모으고 끝까지 본다.
+             * @details @p kCollect 가 false 면 글을 만들지 않고 첫 위반에서 false 를 돌려준다(읽기마다 도는 빠른 길). true 면 경로가 붙은 글을 @p pOutErrors 에 모으고 끝까지 본다.
              *          시퀀스 원소만 본다. 맵과 중첩 컨테이너는 원소 경로를 하나로 정할 수 없어 보지 않는다. 필드 경계는 원소가 아니라 이 프로퍼티를 가진 객체에서 읽는다(인스펙터와 같다).
              *          범위는 저장 목적과 관계없이 모든 칸을 본다 — 중첩 타입 판정(`findNestedObjectType`)에 내장 핸들러 표만 쓰므로 저작 목적의 기본 문맥을 쓴다.
              */
             template <bool kCollect>
-            static bool validatePropertyRange( const PropertyInfo& prop, const void* pInstance, [[maybe_unused]] const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
+            static bool validatePropertyRange( const PropertyInfo& prop, const void* pInstance, [[maybe_unused]] const string& prefix, vector<string>* pOutErrors, const vector<RestoredPropertyValue>* pRestoredList )
             {
                 const bool bSkipProperty = prop._bIsBitField == SW_TRUE || prop.hasValueAccessor();
                 if ( bSkipProperty )
@@ -99,7 +99,7 @@ namespace sw
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 const void* const       pValue  = prop.getRawPointer( pInstance );
                 // 소프트 읽기가 읽기 전 값으로 되돌린 칸은 파일 값이 아니다 — orphan 이 이미 알렸다.
-                if ( pListRestored != nullptr && VectorUtil::contains( *pListRestored, RestoredPropertyValue{ pValue, &prop } ) )
+                if ( pRestoredList != nullptr && VectorUtil::contains( *pRestoredList, RestoredPropertyValue{ pValue, &prop } ) )
                     return true;
                 string path;
                 if constexpr ( kCollect )
@@ -117,7 +117,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );
-                        pOutListError->push_back( textBuilder.toString() );
+                        pOutErrors->push_back( textBuilder.toString() );
                     }
                     else
                     {
@@ -147,8 +147,8 @@ namespace sw
                         }
                         // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                         const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                        const bool        bWithin       = pElement != nullptr ? validateTypeRanges<kCollect>( *pElement, pElementValue, elementPath, pOutListError, pListRestored )
-                                                                              : validateValueRange<kCollect>( elementPath, prop, elementBuiltin, ValueAddress{ pElementValue }, range, pOutListError );
+                        const bool        bWithin       = pElement != nullptr ? validateTypeRanges<kCollect>( *pElement, pElementValue, elementPath, pOutErrors, pRestoredList )
+                                                                              : validateValueRange<kCollect>( elementPath, prop, elementBuiltin, ValueAddress{ pElementValue }, range, pOutErrors );
                         if ( bWithin == false )
                             return false;
                     }
@@ -160,19 +160,19 @@ namespace sw
                 {
                     if ( prop._metadata->hasAllowedRange() == false )
                         return true;
-                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop.computeAllowedRange( pInstance ), pOutListError );
+                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop.computeAllowedRange( pInstance ), pOutErrors );
                 }
                 const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                return pNested == nullptr || validateTypeRanges<kCollect>( *pNested, pValue, path, pOutListError, pListRestored );
+                return pNested == nullptr || validateTypeRanges<kCollect>( *pNested, pValue, path, pOutErrors, pRestoredList );
             }
 
             /** @brief 형식 @p typeInfo 의 칸마다 `validatePropertyRange` 합니다. */
             template <bool kCollect>
-            static bool validateTypeRanges( const TypeInfo& typeInfo, const void* pInstance, const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
+            static bool validateTypeRanges( const TypeInfo& typeInfo, const void* pInstance, const string& prefix, vector<string>* pOutErrors, const vector<RestoredPropertyValue>* pRestoredList )
             {
                 for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
-                    if ( validatePropertyRange<kCollect>( prop, pInstance, prefix, pOutListError, pListRestored ) == false )
+                    if ( validatePropertyRange<kCollect>( prop, pInstance, prefix, pOutErrors, pRestoredList ) == false )
                         return false;
                 }
                 return true;
@@ -181,11 +181,11 @@ namespace sw
             /** @brief 값 하나를 범위와 견줍니다. 모으는 길은 위반 글을 더하고 true, 빠른 길은 위반이면 false 입니다. */
             template <bool kCollect>
             static bool validateValueRange( [[maybe_unused]] const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range,
-                                            [[maybe_unused]] vector<string>* pOutListError )
+                                            [[maybe_unused]] vector<string>* pOutErrors )
             {
                 if constexpr ( kCollect )
                 {
-                    appendRangeError( path, prop, builtinIndex, value, range, *pOutListError );
+                    appendRangeError( path, prop, builtinIndex, value, range, *pOutErrors );
                     return true;
                 }
                 else
@@ -207,15 +207,15 @@ namespace sw
         // 이름 · 경로 형식은 빈 글이 "없음" 이다. `string` 은 넣지 않는다 — 글 칸은 빈 값이 뜻 있는 값일 수 있다(명령 표의 "단축키 없음" 같은 고정 열).
         // 다른 데이터를 가리키는 이름은 hashed_string 으로 둔다(리플렉션 파서가 기본값을(`PROPERTY( Required )` · `DefaultName`), 이 판정이 빈 값을 막는다).
         // 형식 이름은 파서가 정규화해 싣는다(`AssetRef<T>` 는 "AssetRef", `sw::` 없음) — 철자를 다듬지 않고 정규 이름(인턴된 이름)끼리 견준다.
-        static const hashed_string kArrNameType[] = { hashed_string( PredefinedNameType::NameType_hashed_string ), hashed_string( PredefinedNameType::NameType_TagID ),
-                                                      hashed_string( "FlagName" ),
-                                                      hashed_string( "AttributeName" ),
-                                                      hashed_string( AssetTagName::kTypeName ),
-                                                      hashed_string( DataPath::kTypeName ),
-                                                      hashed_string( "AssetID" ),
-                                                      hashed_string( CatalogKeyBase::kTypeName ),
-                                                      hashed_string( AssetRefBase::kTypeName ) };
-        return VectorUtil::contains( kArrNameType, typeName );
+        static const hashed_string kNameTypes[] = { hashed_string( PredefinedNameType::NameType_hashed_string ), hashed_string( PredefinedNameType::NameType_TagID ),
+                                                    hashed_string( "FlagName" ),
+                                                    hashed_string( "AttributeName" ),
+                                                    hashed_string( AssetTagName::kTypeName ),
+                                                    hashed_string( DataPath::kTypeName ),
+                                                    hashed_string( "AssetID" ),
+                                                    hashed_string( CatalogKeyBase::kTypeName ),
+                                                    hashed_string( AssetRefBase::kTypeName ) };
+        return VectorUtil::contains( kNameTypes, typeName );
     }
 
     bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText, const RequiredScope scope )
@@ -250,20 +250,20 @@ namespace sw
         return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다
     }
 
-    void PropertyConstraints::collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath )
+    void PropertyConstraints::collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& writtenKeys, const string& path, vector<string>& outPaths )
     {
         if ( isRequiredEnumTable( prop ) == false )
             return;
         const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._container._keyTypeName );
         if ( pEnum == nullptr )
             return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
-        for ( const EnumeratorInfo& enumerator : pEnum->_listEnumerator )
+        for ( const EnumeratorInfo& enumerator : pEnum->_enumerators )
         {
-            if ( VectorUtil::contains( listWrittenKey, enumerator._name.view() ) )
+            if ( VectorUtil::contains( writtenKeys, enumerator._name.view() ) )
                 continue;
             StringBuilder<constant::buffer::kMax256> pathBuilder;
             pathBuilder.appendFormat( "%#[%#]", path, enumerator._name.c_str() );
-            outListPath.push_back( pathBuilder.toString() );
+            outPaths.push_back( pathBuilder.toString() );
         }
     }
 
@@ -274,30 +274,30 @@ namespace sw
         return type.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( type );
     }
 
-    void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outListError,
-                                                  const vector<RestoredPropertyValue>* pListRestored )
+    void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outErrors,
+                                                  const vector<RestoredPropertyValue>* pRestoredList )
     {
-        (void)PropertyConstraintsInternal::validateTypeRanges<true>( typeInfo, instance.get(), prefix, &outListError, pListRestored );
+        (void)PropertyConstraintsInternal::validateTypeRanges<true>( typeInfo, instance.get(), prefix, &outErrors, pRestoredList );
     }
 
-    void PropertyConstraints::collectPropertyRangeErrors( const PropertyInfo& prop, const ObjectAddress instance, const string& prefix, vector<string>& outListError,
-                                                          const vector<RestoredPropertyValue>* pListRestored )
+    void PropertyConstraints::collectPropertyRangeErrors( const PropertyInfo& prop, const ObjectAddress instance, const string& prefix, vector<string>& outErrors,
+                                                          const vector<RestoredPropertyValue>* pRestoredList )
     {
-        (void)PropertyConstraintsInternal::validatePropertyRange<true>( prop, instance.get(), prefix, &outListError, pListRestored );
+        (void)PropertyConstraintsInternal::validatePropertyRange<true>( prop, instance.get(), prefix, &outErrors, pRestoredList );
     }
 
-    bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
+    bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& restoredList )
     {
         // 글을 만들지 않는 빠른 길. 되돌린 칸이 있으면 그 칸을 빼야 해 처음부터 모은다.
-        if ( listRestored.empty() && isEveryValueWithinDeclaredRange( typeInfo, instance ) )
+        if ( restoredList.empty() && isEveryValueWithinDeclaredRange( typeInfo, instance ) )
             return true;
-        vector<string> listRangeError;
-        collectRangeErrors( typeInfo, instance, string(), listRangeError, &listRestored );
-        for ( const string& rangeError : listRangeError )
+        vector<string> rangeErrors;
+        collectRangeErrors( typeInfo, instance, string(), rangeErrors, &restoredList );
+        for ( const string& rangeError : rangeErrors )
         {
             SW_LOG_ERROR_ID( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
         }
-        return listRangeError.empty();
+        return rangeErrors.empty();
     }
 
     bool PropertyConstraints::isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, const ObjectAddress instance )
@@ -310,9 +310,9 @@ namespace sw
         return isWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
     }
 
-    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
+    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& restoredList )
     {
-        return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
+        return isWithinDeclaredRanges( typeInfo, instance, restoredList ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isEveryReadValueAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )

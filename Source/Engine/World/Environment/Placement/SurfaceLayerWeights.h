@@ -25,18 +25,18 @@ namespace sw
         /** @brief 레이어 @p layer 의 가중치입니다. 범위 밖이면 0 입니다. */
         float32 get( uint32 layer ) const
         {
-            const float32 arrValue[kLayerCount] = { _low._x, _low._y, _low._z, _low._w, _high._x, _high._y, _high._z, _high._w };
-            return layer < kLayerCount ? arrValue[layer] : 0.0f;
+            const float32 values[kLayerCount] = { _low._x, _low._y, _low._z, _low._w, _high._x, _high._y, _high._z, _high._w };
+            return layer < kLayerCount ? values[layer] : 0.0f;
         }
         /** @brief 레이어 @p layer 의 가중치를 바꿉니다. 범위 밖이면 아무것도 하지 않습니다. */
         void set( uint32 layer, float32 value )
         {
             if ( layer >= kLayerCount )
                 return;
-            float32 arrValue[kLayerCount] = { _low._x, _low._y, _low._z, _low._w, _high._x, _high._y, _high._z, _high._w };
-            arrValue[layer]               = value;
-            _low                          = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-            _high                         = float4{ arrValue[4], arrValue[5], arrValue[6], arrValue[7] };
+            float32 values[kLayerCount] = { _low._x, _low._y, _low._z, _low._w, _high._x, _high._y, _high._z, _high._w };
+            values[layer]               = value;
+            _low                        = float4{ values[0], values[1], values[2], values[3] };
+            _high                       = float4{ values[4], values[5], values[6], values[7] };
         }
         /** @brief 여덟 가중치의 합입니다. */
         float32 getSum() const { return _low._x + _low._y + _low._z + _low._w + _high._x + _high._y + _high._z + _high._w; }

@@ -58,11 +58,11 @@ namespace sw
 
     span<const utf8* const> CrashHandlerSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrAfterCommandLine[] = { CommandLineSubsystem::kSubsystemName, LoggerSubsystem::kSubsystemName };
-        static constexpr const utf8* kArrAfterLogger[]      = { LoggerSubsystem::kSubsystemName };
+        static constexpr const utf8* kAfterCommandLines[] = { CommandLineSubsystem::kSubsystemName, LoggerSubsystem::kSubsystemName };
+        static constexpr const utf8* kAfterLoggers[]      = { LoggerSubsystem::kSubsystemName };
         if ( _pCommandLine != nullptr )
-            return kArrAfterCommandLine;
-        return kArrAfterLogger;
+            return kAfterCommandLines;
+        return kAfterLoggers;
     }
 
     // 이 서브시스템이 든 크래시 처리기의 서브시스템 칸(문맥 값 · 빵부스러기 · 행 보고). 게임도 빵부스러기를 남긴다.

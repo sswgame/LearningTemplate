@@ -42,16 +42,16 @@ namespace sw
             return 0;
         const int32  before = getLevel( kind );
         const size_t index  = static_cast<size_t>( kind );
-        if ( _listXP.size() < kSkillCount )
-            _listXP.resize( kSkillCount, 0 );
-        _listXP[index] = MathUtil::addSaturated( _listXP[index], xp );
+        if ( _xpList.size() < kSkillCount )
+            _xpList.resize( kSkillCount, 0 );
+        _xpList[index] = MathUtil::addSaturated( _xpList[index], xp );
         return getLevel( kind ) - before;
     }
 
     int64 LifeSkillComponent::getTotalXP( LifeSkillKind kind ) const
     {
         const size_t index = static_cast<size_t>( kind );
-        return index < _listXP.size() ? _listXP[index] : 0;
+        return index < _xpList.size() ? _xpList[index] : 0;
     }
 
     int32 LifeSkillComponent::getLevel( LifeSkillKind kind ) const

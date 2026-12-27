@@ -31,7 +31,7 @@ namespace
         static EditorPointerState makeDrag( EditorMouseButton button, const float2& delta )
         {
             EditorPointerState pointer{};
-            pointer._arrDown[static_cast<size_t>( button )] = true;
+            pointer._downArray[static_cast<size_t>( button )] = true;
             pointer._delta                                  = delta;
             return pointer;
         }
@@ -158,8 +158,8 @@ SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sky.prefab.xml" ),
-                                          "<Prefab formatVersion=\"0\" name=\"Sky\"><GameObject _schemaVersion=\"0\" _name=\"Sky\" _bActive=\"true\"><_listComponent>"
-                                          "<SkyComponent _localID=\"1\" _intensity=\"3\"/></_listComponent></GameObject></Prefab>" )
+                                          "<Prefab formatVersion=\"0\" name=\"Sky\"><GameObject _schemaVersion=\"0\" _name=\"Sky\" _bActive=\"true\"><_components>"
+                                          "<SkyComponent _localID=\"1\" _intensity=\"3\"/></_components></GameObject></Prefab>" )
                          .has_value() );
 
     EditorPreviewViewport viewport;

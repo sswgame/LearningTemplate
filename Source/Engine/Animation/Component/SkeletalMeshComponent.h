@@ -116,7 +116,7 @@ namespace sw
         }
         const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
-        const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
+        const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _modelSpaces; }
         /**
          * @brief 모델 공간 본 행렬(`getModelSpaceTransforms`)을 다시 구할 때마다 달라지는 번호입니다. 묶음과 나누는 중이면 묶음이 포즈를 만든 횟수를 아래 절반에 싣습니다.
          * @details 본에서 파생 값을 두는 쪽(외형의 소켓 부품 자리)이 지난번에 본 번호와 같으면 다시 구하지 않는다 — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음의 유닛은 본이 그대로다.
@@ -124,7 +124,7 @@ namespace sw
          */
         uint64 getModelSpaceRevision() const { return ( static_cast<uint64>( _modelSpaceRevision ) << 32 ) | ( _pCrowdBucket != nullptr ? _pCrowdBucket->getPoseRevision() : 0u ); }
         /** @brief 스킨 팔레트(메시의 역 바인드 × 모델 공간)입니다. 렌더러가 스냅샷으로 옮깁니다. 묶음과 나누는 중이면 묶음의 것입니다. */
-        const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
+        const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _skinPalettes; }
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
         SkinningMethod getSkinningMethod() const { return _skinningMethod; }
         /** @brief 스키닝 방식을 바꿉니다. 다음 스냅샷부터 적용된다. */
@@ -159,7 +159,7 @@ namespace sw
         /** @brief 의존을 해제합니다. */
         void removeAnimationDependency( SkeletalMeshComponent* pUpstream );
         /** @brief 의존 목록(핸들)입니다. 리더를 포함합니다. */
-        const vector<TComponentHandle<SkeletalMeshComponent>>& getAnimationDependencies() const { return _listDependency; }
+        const vector<TComponentHandle<SkeletalMeshComponent>>& getAnimationDependencies() const { return _dependencies; }
 
         /**
          * @brief 단계에 끼어드는 작업(주인 @p owner + 그 형식의 표 @p table)을 등록하고 그 구독을 돌려줍니다(주인을 소유하지 않습니다). 구독을 놓으면 빠지고 표의 해제 훅을 부릅니다.
@@ -220,7 +220,7 @@ namespace sw
          * @details 사용처(소켓 · 리그 · 래그돌 · 알림 · 시선 · 방향 보정)가 자기 데이터를 묶을 때 부른다 — 사람이 맞추는 목록이 아니라 그 데이터에서 나온다. 다시 묶으면 새 구독으로 바꾼다.
          *          스켈레톤에 없는 이름은 건너뛴다(사용처가 자기 오류를 낸다). 마스크는 다음 평가 앞에 다시 짓는다.
          */
-        [[nodiscard]] Subscription requireBones( vector<hashed_string> listBone );
+        [[nodiscard]] Subscription requireBones( vector<hashed_string> bones );
         /**
          * @brief 소켓 · 본을 읽어 판정하는 사용처(래그돌 히트 존 · `HitWindow` 칼날 알림)가 묶을 때 부릅니다. 이 유닛이 화면 밖에서 본을 갱신하지 않으면
          *        (`AlwaysTickPose`) 데이터 오류를 남기고 false 입니다 — 화면 밖 판정이 마지막으로 보이던 포즈의 소켓으로 맞히지 않게.
@@ -239,7 +239,7 @@ namespace sw
          * @details 렌더 빌더가 팔레트와 함께 스냅샷으로 옮기고, 스키닝 컴퓨트가 레스트와의 차이에 가중치를 곱해 더한 뒤 스키닝한다. 군중 묶음은 가중치를
          *          나누지 않으므로 가중치가 0 이 아닌 유닛은 혼자 평가한다.
          */
-        const vector<float32>& getMorphWeights() const { return _listMorphWeight; }
+        const vector<float32>& getMorphWeights() const { return _morphWeights; }
         /** @brief 그리는 메시의 모프 타깃 수를 반환합니다. */
         uint32 getMorphTargetCount() const;
         /** @brief 이름이 일치하는 모프 타깃 번호를 반환합니다(그리는 메시 기준). 메시나 타깃이 없으면 없음입니다. */
@@ -301,7 +301,7 @@ namespace sw
         /** @brief 모든 단계 뒤에 게임 스레드에서 처리하는 작업입니다. */
         void finishAnimationFrame();
         /** @brief 동기 그룹 후보를 모읍니다(게임 스레드). */
-        void collectSyncPlayers( vector<AnimationPlayer*>& inoutListPlayer, vector<float32>& inoutListWeight, vector<hashed_string>& inoutListGroup );
+        void collectSyncPlayers( vector<AnimationPlayer*>& inoutPlayers, vector<float32>& inoutWeights, vector<hashed_string>& inoutGroups );
 
     protected:
         /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::AssetsReadyFunction`). */
@@ -395,7 +395,7 @@ namespace sw
         struct BoneRequirement
         {
             uint64                _id{ 0 };
-            vector<hashed_string> _listBone{};
+            vector<hashed_string> _boneList{};
         };
 
     private:
@@ -416,21 +416,21 @@ namespace sw
         PROPERTY( Transient )
         Pose _localPose;
         PROPERTY( Transient )
-        vector<float4x4> _listModelSpace;
+        vector<float4x4> _modelSpaces;
         PROPERTY( Transient )
-        vector<float4x4> _listSkinPalette;
+        vector<float4x4> _skinPalettes;
         PROPERTY( Transient )
-        vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
+        vector<TComponentHandle<SkeletalMeshComponent>> _dependencies;
         PROPERTY( Transient )
-        vector<AnimationPhaseTask> _listTask;
+        vector<AnimationPhaseTask> _tasks;
         PROPERTY( Transient )
         IDAllocator<uint64> _phaseTaskIDAllocator;   ///< 단계 작업 등록 번호(구독 열쇠)
-        SubscriptionList<>  _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SubscriptionList<>  _phaseTaskSubscriptions; ///< `_tasks` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( Transient )
-        vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
+        vector<optional<uint32>> _leaderBones; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _leader;
-        IdentityToken                           _leaderMapSkeletonID;   ///< `_listLeaderBone` 을 만든 리더 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
+        IdentityToken                           _leaderMapSkeletonID;   ///< `_leaderBones` 을 만든 리더 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
         IdentityToken                           _skinBindingSkeletonID; ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤의 내용 토큰
         AnimationSubsystem*                     _pAnimationSystem;
@@ -448,7 +448,7 @@ namespace sw
         IdentityToken                            _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
         IdentityToken                            _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
         PROPERTY( Transient )
-        vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
+        vector<BoneRequirement> _boneRequirements; ///< 사용처가 알린 핵심 본(`requireBones`)
         PROPERTY( Transient )
         SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
         SubscriptionList<>    _boneRequirementSubscriptions;
@@ -459,7 +459,7 @@ namespace sw
         PROPERTY( Transient )
         Pose _interpolationTarget; ///< 마지막으로 평가한 포즈
         PROPERTY( Transient )
-        vector<float4x4> _listInterpolationTargetModel; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
+        vector<float4x4> _interpolationTargetModels; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
         PROPERTY( Transient )
         uint32 _updatePhase;
         PROPERTY( Transient )
@@ -467,9 +467,9 @@ namespace sw
         PROPERTY( Transient )
         uint32 _effectiveDivisor; ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
         PROPERTY( Transient )
-        uint32 _modelSpaceRevision; ///< `_listModelSpace` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
+        uint32 _modelSpaceRevision; ///< `_modelSpaces` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
         PROPERTY( Transient )
-        vector<float32>       _listMorphWeight;      ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
+        vector<float32>       _morphWeights;         ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
         const AnimationClip*  _pVertexAnimationClip; ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
         PROPERTY( Transient )

@@ -18,17 +18,17 @@ namespace sw
     namespace
     {
         /** @brief 포즈 이름이 모두 비지 않았고 겹치지 않는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        bool validatePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
+        bool validatePoseNames( const vector<FacialPose>& poses, const utf8* pNames, string_view sourceLabel )
         {
             bool                         bValid = true;
-            unordered_set<hashed_string> uniqueSeen;
-            uniqueSeen.reserve( listPose.size() );
-            for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
+            unordered_set<hashed_string> seenSet;
+            seenSet.reserve( poses.size() );
+            for ( size_t poseIndex = 0; poseIndex < poses.size(); ++poseIndex )
             {
-                const hashed_string& name = listPose[poseIndex]._name;
-                if ( name.empty() == false && uniqueSeen.insert( name ).second )
+                const hashed_string& name = poses[poseIndex]._name;
+                if ( name.empty() == false && seenSet.insert( name ).second )
                     continue;
-                SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pListName, poseIndex );
+                SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pNames, poseIndex );
                 bValid = false;
             }
             return bValid;
@@ -46,8 +46,8 @@ namespace sw
 
     bool FacialRig::validateFile( string_view sourceLabel ) const
     {
-        bool bValid = validatePoseNames( _listExpression, "_listExpression", sourceLabel );
-        if ( validatePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
+        bool bValid = validatePoseNames( _expressions, "_expressions", sourceLabel );
+        if ( validatePoseNames( _visemes, "_visemes", sourceLabel ) == false )
             bValid = false;
         const bool bInvalidBlinkSettings = _blink._minInterval <= Duration::zero() || _blink._maxInterval < _blink._minInterval || _blink._duration <= Duration::zero();
         if ( bInvalidBlinkSettings )
@@ -68,23 +68,23 @@ namespace sw
         return bValid;
     }
 
-    bool FacialRig::validate( const vector<hashed_string>& listMorphTargetName, const Skeleton& skeleton, string_view sourceLabel ) const
+    bool FacialRig::validate( const vector<hashed_string>& morphTargetNames, const Skeleton& skeleton, string_view sourceLabel ) const
     {
         // 모프 타깃 이름은 한 번 집합으로 만든다 — 포즈 · 타깃마다 목록을 훑지 않는다.
-        unordered_set<hashed_string> uniqueMorphTargetName;
-        uniqueMorphTargetName.reserve( listMorphTargetName.size() );
-        for ( const hashed_string& targetName : listMorphTargetName )
+        unordered_set<hashed_string> morphTargetNameSet;
+        morphTargetNameSet.reserve( morphTargetNames.size() );
+        for ( const hashed_string& targetName : morphTargetNames )
         {
-            uniqueMorphTargetName.insert( targetName );
+            morphTargetNameSet.insert( targetName );
         }
-        auto hasTarget = [&uniqueMorphTargetName]( const hashed_string& name )
-        { return uniqueMorphTargetName.find( name ) != uniqueMorphTargetName.end(); };
+        auto hasTarget = [&morphTargetNameSet]( const hashed_string& name )
+        { return morphTargetNameSet.find( name ) != morphTargetNameSet.end(); };
         bool bValid          = true;
-        auto validateTargets = [&]( const vector<FacialPose>& listPose )
+        auto validateTargets = [&]( const vector<FacialPose>& poses )
         {
-            for ( const FacialPose& pose : listPose )
+            for ( const FacialPose& pose : poses )
             {
-                for ( const FacialTargetWeight& target : pose._listTarget )
+                for ( const FacialTargetWeight& target : pose._targets )
                 {
                     if ( hasTarget( target._target ) )
                         continue;
@@ -94,9 +94,9 @@ namespace sw
                 }
             }
         };
-        validateTargets( _listExpression );
+        validateTargets( _expressions );
         // 표정 이름 = 표정 커브 이름이다. 타깃과 이름이 같으면(대소문자 무시) 그 커브가 타깃과 표정을 둘 다 움직인다.
-        for ( const FacialPose& expression : _listExpression )
+        for ( const FacialPose& expression : _expressions )
         {
             if ( hasTarget( expression._name ) == false )
                 continue;
@@ -104,15 +104,15 @@ namespace sw
                              expression._name.c_str() );
             bValid = false;
         }
-        validateTargets( _listViseme );
-        for ( const hashed_string& target : _blink._listTarget )
+        validateTargets( _visemes );
+        for ( const hashed_string& target : _blink._targets )
         {
             if ( hasTarget( target ) )
                 continue;
             SW_LOG_ERROR_ID( "FacialRig.FacialRigBlinkTarget", "Facial rig '%#': blink target '%#' is not a morph target of the mesh", sourceLabel, target.c_str() );
             bValid = false;
         }
-        for ( const hashed_string& bone : _gaze._listEyeBone )
+        for ( const hashed_string& bone : _gaze._eyeBones )
         {
             if ( skeleton.findBoneIndex( bone ).has_value() )
                 continue;
@@ -124,12 +124,12 @@ namespace sw
 
     optional<uint32> FacialRig::findExpressionIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _listExpression, name );
+        return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _expressions, name );
     }
 
     optional<uint32> FacialRig::findVisemeIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _listViseme, name );
+        return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _visemes, name );
     }
 
     /** @brief 얼굴 리그 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */

@@ -18,11 +18,11 @@ SW_TEST_CASE( RHIBufferTransitionBatchTest, MergesSameBufferAndSkipsNull )
     batch.add( RHIBufferHandle{ 9 }, RHIBufferState::UnorderedAccess );
     batch.add( RHIBufferHandle{ 7 }, RHIBufferState::IndirectArgument );
 
-    const vector<RHIBufferTransition>& listPending = batch.getPending();
-    SW_REQUIRE_EQUAL( listPending.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( listPending[0]._buffer, static_cast<RHIBufferHandle>( 7 ) );
-    SW_EXPECT_TRUE( listPending[0]._state == RHIBufferState::IndirectArgument );
-    SW_EXPECT_EQUAL( listPending[1]._buffer, static_cast<RHIBufferHandle>( 9 ) );
+    const vector<RHIBufferTransition>& pendingList = batch.getPending();
+    SW_REQUIRE_EQUAL( pendingList.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( pendingList[0]._buffer, static_cast<RHIBufferHandle>( 7 ) );
+    SW_EXPECT_TRUE( pendingList[0]._state == RHIBufferState::IndirectArgument );
+    SW_EXPECT_EQUAL( pendingList[1]._buffer, static_cast<RHIBufferHandle>( 9 ) );
 }
 
 /** @brief [RHIBufferTransitionBatchTest] 한 단계의 전이는 `transitionBuffers` 한 번으로 나가고, 빈 묶음은 아무것도 내지 않습니다. */

@@ -26,7 +26,7 @@ namespace sw
         static constexpr const utf8* kFragmentName = "ArmorLayer";
 
         PROPERTY( Name = "parts", Required )
-        vector<hashed_string> _listPart{}; ///< 덮는 부위
+        vector<hashed_string> _parts{}; ///< 덮는 부위
         PROPERTY( Min = 0.0, Max = 0.95 )
         float32 _blunt{ 0.0f };
         PROPERTY( Min = 0.0, Max = 0.95 )

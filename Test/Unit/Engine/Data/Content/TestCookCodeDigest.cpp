@@ -16,8 +16,8 @@ using namespace sw;
  */
 SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
 {
-    vector<string_view> listSeenName;
-    vector<uint64> listSeenDigest;
+    vector<string_view> seenNames;
+    vector<uint64> seenDigests;
     for ( uint32 index = 0; index < static_cast<uint32>( CookerID::Count ); ++index )
     {
         const CookerID    cooker = static_cast<CookerID>( index );
@@ -25,19 +25,19 @@ SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
         const uint64      digest = CookCodeDigest::find( cooker );
         SW_EXPECT_TRUE_MSG( string_view( pName ).empty() == false, "an unnamed cooker id" );
         SW_EXPECT_TRUE_MSG( digest != 0, pName );
-        for ( const string_view seen : listSeenName )
+        for ( const string_view seen : seenNames )
         {
             SW_EXPECT_TRUE_MSG( seen != string_view( pName ), pName );
         }
-        listSeenName.push_back( pName );
+        seenNames.push_back( pName );
         const bool bSharedDigest = cooker == CookerID::PackDependency || cooker == CookerID::PackGameRules;
         if ( bSharedDigest )
             continue;
-        for ( const uint64 seen : listSeenDigest )
+        for ( const uint64 seen : seenDigests )
         {
             SW_EXPECT_TRUE_MSG( seen != digest, pName );
         }
-        listSeenDigest.push_back( digest );
+        seenDigests.push_back( digest );
     }
     SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackDependency ) );
     SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackGameRules ) );

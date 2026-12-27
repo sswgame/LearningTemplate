@@ -12,7 +12,7 @@
 namespace sw
 {
     CameraSystem::CameraSystem()
-        : _listHandleScratch{}
+        : _handleScratchList{}
     {
     }
 
@@ -49,9 +49,9 @@ namespace sw
     void CameraSystem::runFramePass( GameObjectManager& manager )
     {
         // 디렉터가 먼저다 — 매니저는 디렉터가 움직인 타깃 카메라를 같은 프레임에 읽는다.
-        manager.forEachActiveRegistered<CameraDirectorComponent>( _listHandleScratch, []( CameraDirectorComponent& director )
+        manager.forEachActiveRegistered<CameraDirectorComponent>( _handleScratchList, []( CameraDirectorComponent& director )
         { director.resolvePendingCamera(); } );
-        manager.forEachActiveRegistered<CameraManagerComponent>( _listHandleScratch, []( CameraManagerComponent& cameraManager )
+        manager.forEachActiveRegistered<CameraManagerComponent>( _handleScratchList, []( CameraManagerComponent& cameraManager )
         { cameraManager.resolvePendingCamera(); } );
     }
 } // namespace sw

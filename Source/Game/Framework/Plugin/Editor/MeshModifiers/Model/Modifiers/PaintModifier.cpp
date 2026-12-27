@@ -39,7 +39,7 @@ namespace sw::editor
 
     public:
         /** @brief Brushes 표의 열 — 위치 xyz · 반경 · 세기 · 감쇠(원소 6 개). */
-        static constexpr MeshModifierListColumn kArrColumn[] = {
+        static constexpr MeshModifierListColumn kColumns[] = {
             {"Position", MeshModifierListColumnKind::Vector3},
             {  "Radius",   MeshModifierListColumnKind::Float},
             {"Strength",   MeshModifierListColumnKind::Float},
@@ -53,7 +53,7 @@ namespace sw::editor
                                 .withLayout( nullptr, "0 = paint vertex color, 1 = paint vertex weight" ) )
         },
             _colorParam{ addParam( MeshModifierParamDef{ "Color", MeshModifierParamKind::Vector3, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Color painted by the brushes (Target 0)" ) ) },
-            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamKind::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kBrushStride, "x y z radius strength falloff" }.withColumns( kArrColumn ) ) }
+            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamKind::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kBrushStride, "x y z radius strength falloff" }.withColumns( kColumns ) ) }
         {
         }
 
@@ -67,36 +67,36 @@ namespace sw::editor
 
         void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& /*context*/ ) const override
         {
-            const vector<float32>& listNumber = getNumberList( _brushesParam );
-            const size_t           brushCount = listNumber.size() / kBrushStride;
+            const vector<float32>& numbers    = getNumberList( _brushesParam );
+            const size_t           brushCount = numbers.size() / kBrushStride;
             if ( brushCount == 0 )
                 return;
             const size_t vertexCount = inoutMesh.getVertexCount();
             const bool   bWeight     = getInt( _targetParam ) == 1;
             if ( bWeight && inoutMesh.hasWeight() == false )
-                inoutMesh._listWeight.assign( vertexCount, 0.0f );
+                inoutMesh._weights.assign( vertexCount, 0.0f );
             if ( bWeight == false && inoutMesh.hasColor() == false )
-                inoutMesh._listColor.assign( vertexCount, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+                inoutMesh._colorList.assign( vertexCount, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
 
             const float3& paintColor = getVector3( _colorParam );
             for ( size_t vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
             {
-                const float3& point = inoutMesh._listPosition[vertexIndex];
+                const float3& point = inoutMesh._positionList[vertexIndex];
                 for ( size_t brushIndex = 0; brushIndex < brushCount; ++brushIndex )
                 {
-                    const float32* pBrush   = listNumber.data() + brushIndex * kBrushStride;
+                    const float32* pBrush   = numbers.data() + brushIndex * kBrushStride;
                     const float32  coverage = computeCoverage( pBrush, point );
                     if ( coverage <= 0.0f )
                         continue;
                     const bool bErase = pBrush[4] < 0.0f;
                     if ( bWeight )
                     {
-                        float32& weight = inoutMesh._listWeight[vertexIndex];
+                        float32& weight = inoutMesh._weights[vertexIndex];
                         weight          = MathUtil::saturate( MathUtil::lerpDelta( weight, bErase ? 0.0f : 1.0f, coverage ) );
                     }
                     else
                     {
-                        float4&      color  = inoutMesh._listColor[vertexIndex];
+                        float4&      color  = inoutMesh._colorList[vertexIndex];
                         const float3 target = bErase ? float3{ 1.0f, 1.0f, 1.0f } : paintColor;
                         color._x            = MathUtil::lerpDelta( color._x, target._x, coverage );
                         color._y            = MathUtil::lerpDelta( color._y, target._y, coverage );
@@ -107,7 +107,7 @@ namespace sw::editor
         }
 
     private:
-        static constexpr uint32 kBrushStride = MeshModifierListColumn::computeStride( kArrColumn );
+        static constexpr uint32 kBrushStride = MeshModifierListColumn::computeStride( kColumns );
 
         uint32 _targetParam;
         uint32 _colorParam;

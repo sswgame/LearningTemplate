@@ -7,8 +7,8 @@
 
 namespace sw
 {
-    ArenaProjectileQuery::ArenaProjectileQuery( const vector<ArenaUnitSnapshot>& listView, float32 unitRadius, float32 boundsHalfSize )
-        : _listView{ listView }
+    ArenaProjectileQuery::ArenaProjectileQuery( const vector<ArenaUnitSnapshot>& views, float32 unitRadius, float32 boundsHalfSize )
+        : _viewList{ views }
         , _unitRadius{ unitRadius }
         , _boundsHalfSize{ boundsHalfSize }
     {
@@ -18,10 +18,10 @@ namespace sw
     {
         const float3             segment  = to - from;
         const float32            reach    = _unitRadius + projectile._radius;
-        const ArenaUnitSnapshot* pView    = _listView.data(); // 같은 그룹의 다른 투사체 모습과 함께 읽으므로 첨자 대신 포인터로
+        const ArenaUnitSnapshot* pView    = _viewList.data(); // 같은 그룹의 다른 투사체 모습과 함께 읽으므로 첨자 대신 포인터로
         const ArenaUnitSnapshot* pHit     = nullptr;
         float32                  hitRatio = 2.0f;
-        for ( size_t viewIndex = 0; viewIndex < _listView.size(); ++viewIndex )
+        for ( size_t viewIndex = 0; viewIndex < _viewList.size(); ++viewIndex )
         {
             const ArenaUnitSnapshot& view         = pView[viewIndex];
             const bool               bLiveHostile = TeamAttitudeInfo::isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
@@ -53,6 +53,6 @@ namespace sw
 
     const ArenaUnitSnapshot* ArenaProjectileQuery::findView( ProjectileTargetID other ) const
     {
-        return other.isValid() ? VectorUtil::findBy<&ArenaUnitSnapshot::_unitID>( _listView, other._value ) : nullptr;
+        return other.isValid() ? VectorUtil::findBy<&ArenaUnitSnapshot::_unitID>( _viewList, other._value ) : nullptr;
     }
 } // namespace sw

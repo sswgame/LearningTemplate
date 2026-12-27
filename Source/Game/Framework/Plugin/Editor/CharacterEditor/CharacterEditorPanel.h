@@ -67,7 +67,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Character Editor"; }
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
 
         /** @brief 창의 모델(상태와 명령)입니다. 피팅 결과도 모델에 올린다(`CharacterEditorViewModel::setFitResult`). */
         CharacterEditorViewModel&       getDocument() { return _document; }
@@ -158,7 +158,7 @@ namespace sw::editor
          * @brief 미리보기 탭의 뷰포트에서 몸 표면 집기를 받습니다 — 구간 고르기(별칭 대응)와 배치 층 옮기기(끄는 동안 한 되돌리기 단계), 강조 구간 · 집은 자리 표시.
          * @details 몸 탭에서 집기를 켜고 미리보기 탭에서 누른다(뷰포트는 한 탭이다). 기즈모가 마우스를 쥐었으면 받지 않는다. Esc 가 끈다.
          *          집기 · 윤곽의 표면 계산은 `CharacterPreviewViewModel` 이 한다.
-         *          윤곽 선은 모은 값(`CharacterPreviewViewState::_listPickLine`)이고, 누른 자리는 광선으로 `CharacterPreviewViewModel::pickBodySurface` 에 넘긴다.
+         *          윤곽 선은 모은 값(`CharacterPreviewViewState::_pickLines`)이고, 누른 자리는 광선으로 `CharacterPreviewViewModel::pickBodySurface` 에 넘긴다.
          */
         void drawBodyPickOverlay();
         void drawAppearanceDataRow();
@@ -181,8 +181,8 @@ namespace sw::editor
     private:
         CharacterEditorViewModel  _document;                 ///< 상태와 명령. 이 패널은 그리기만 한다
         CharacterPreviewViewModel _preview;                  ///< 미리보기 씬의 몸 · 기즈모 대리 · 집기 · 썸네일(`_document` 를 본다 — 뒤에 선언한다)
-        vector<int32>             _listBoneFirstChild;       ///< 본 트리: 본마다 첫 자식(없으면 -1). 그리기마다 `drawSkeletonTab` 이 저장 공간을 다시 쓰며 채운다
-        vector<int32>             _listBoneNextSibling;      ///< 본 트리: 본마다 다음 형제(없으면 -1)
+        vector<int32>             _boneFirstChildren;        ///< 본 트리: 본마다 첫 자식(없으면 -1). 그리기마다 `drawSkeletonTab` 이 저장 공간을 다시 쓰며 채운다
+        vector<int32>             _boneNextSiblings;         ///< 본 트리: 본마다 다음 형제(없으면 -1)
         string                    _newName;                  ///< 새 소켓 · 칸 이름 입력칸
         string                    _renameBuffer;             ///< 고른 소켓의 새 이름 입력칸
         uint8                     _bClipLoop;                ///< 고른 클립을 반복 재생하는지

@@ -233,16 +233,16 @@ namespace sw::editor
         ImGui::Separator();
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##packaging_log", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
-            const vector<string>& listLine = _model.getLines();
+            const vector<string>& lines = _model.getLines();
             drawNextAction();
-            const size_t firstLine = listLine.size() > PackagingViewModel::kVisibleLineCount ? listLine.size() - PackagingViewModel::kVisibleLineCount : 0;
+            const size_t firstLine = lines.size() > PackagingViewModel::kVisibleLineCount ? lines.size() - PackagingViewModel::kVisibleLineCount : 0;
             // 최대 400 줄을 프레임마다 모두 그리고 줄마다 오류 판정(줄 해석 + 문자열 탐색 셋)을 하던 것을 보이는 줄만 한다.
-            EditorVirtualList virtualList( static_cast<int32>( listLine.size() - firstLine ) );
+            EditorVirtualList virtualList( static_cast<int32>( lines.size() - firstLine ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    const string& line = listLine[firstLine + static_cast<size_t>( rowIndex )];
+                    const string& line = lines[firstLine + static_cast<size_t>( rowIndex )];
                     if ( PackagingViewModel::isErrorLine( line ) )
                         EditorThemeUtil::textError( line.c_str() );
                     else

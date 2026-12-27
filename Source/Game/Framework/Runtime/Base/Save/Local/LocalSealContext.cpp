@@ -17,7 +17,7 @@ namespace sw
     {
         struct LocalSealContextInternal
         {
-            static constexpr uint8  kArrMagic[4] = { 'S', 'W', 'L', 'S' };
+            static constexpr uint8  kMagics[4]   = { 'S', 'W', 'L', 'S' };
             static constexpr size_t kCRCSize     = 4;
             static constexpr size_t kKeyIDSize   = 8;
             static constexpr utf8   kSealInfo[]  = "swls-seal-v1";
@@ -35,7 +35,7 @@ namespace sw
 
             static void writeHeader( const Header& header, uint8* pOut )
             {
-                Memory::copy( pOut, kArrMagic, 4 );
+                Memory::copy( pOut, kMagics, 4 );
                 pOut[4] = LocalSealContext::kEnvelopeVersion;
                 pOut[5] = static_cast<uint8>( header._seal );
                 pOut[6] = header._codec;
@@ -51,23 +51,23 @@ namespace sw
             {
                 if ( context._pSecurityProvider == nullptr || context._pKeyProvider == nullptr )
                     return LocalStoreResult::Invalid;
-                uint8 arrDeviceKey[ILocalStoreKeyProvider::kKeySize] = {};
-                if ( context._pKeyProvider->tryGetSealKey( arrDeviceKey ) == false )
+                uint8 deviceKeys[ILocalStoreKeyProvider::kKeySize] = {};
+                if ( context._pKeyProvider->tryGetSealKey( deviceKeys ) == false )
                     return LocalStoreResult::IOError;
-                uint8      arrKeyID[kKeyIDSize] = {};
-                const bool bDerived             = context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                                    reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
-                                                                                                    NetSecurityConstant::kAEADKeySize ) &&
-                                                  context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                                    reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
-                                                                                                    static_cast<int32>( kKeyIDSize ) );
-                Memory::secureZero( arrDeviceKey, sizeof( arrDeviceKey ) );
+                uint8      keyIDs[kKeyIDSize] = {};
+                const bool bDerived           = context._pSecurityProvider->tryComputeHKDFSHA256( deviceKeys, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                  reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
+                                                                                                  NetSecurityConstant::kAEADKeySize ) &&
+                                                context._pSecurityProvider->tryComputeHKDFSHA256( deviceKeys, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                  reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, keyIDs,
+                                                                                                  static_cast<int32>( kKeyIDSize ) );
+                Memory::secureZero( deviceKeys, sizeof( deviceKeys ) );
                 if ( bDerived == false )
                 {
                     Memory::secureZero( outSealKey, sizeof( outSealKey ) ); // 첫 유도만 된 봉인 키를 남기지 않는다
                     return LocalStoreResult::IOError;
                 }
-                outKeyID = ByteReader( arrKeyID, sizeof( arrKeyID ) ).readUint64();
+                outKeyID = ByteReader( keyIDs, sizeof( keyIDs ) ).readUint64();
                 return LocalStoreResult::Ok;
             }
 
@@ -135,13 +135,13 @@ namespace sw
             return LocalStoreResult::Invalid;
 
         Internal::Header header;
-        header._formatVersion                               = params._formatVersion;
-        header._originalSize                                = bodySize;
-        header._seal                                        = params._seal;
-        uint8 arrSealKey[NetSecurityConstant::kAEADKeySize] = {};
+        header._formatVersion                             = params._formatVersion;
+        header._originalSize                              = bodySize;
+        header._seal                                      = params._seal;
+        uint8 sealKeys[NetSecurityConstant::kAEADKeySize] = {};
         if ( params._seal != LocalStoreSeal::None )
         {
-            const LocalStoreResult keyResult = Internal::deriveKeys( context, arrSealKey, header._keyID );
+            const LocalStoreResult keyResult = Internal::deriveKeys( context, sealKeys, header._keyID );
             if ( keyResult != LocalStoreResult::Ok )
                 return keyResult;
         }
@@ -149,7 +149,7 @@ namespace sw
         const LocalStoreResult compressResult = Internal::compressBody( context, pBody, bodySize, params._compressionCodec, storedBody, header._codec );
         if ( compressResult != LocalStoreResult::Ok )
         {
-            Memory::secureZero( arrSealKey, sizeof( arrSealKey ) ); // 위에서 유도한 봉인 키 — 여기서 수명이 끝난다
+            Memory::secureZero( sealKeys, sizeof( sealKeys ) ); // 위에서 유도한 봉인 키 — 여기서 수명이 끝난다
             return compressResult;
         }
         header._bodySize = storedBody.size();
@@ -159,32 +159,32 @@ namespace sw
         if ( params._seal == LocalStoreSeal::None )
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
-            uint8 arrCRC[Internal::kCRCSize] = {};
-            ByteOrderCodec::writeUint32( arrCRC, Hash::compute<HashAlgorithm::CRC32>( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
-            outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrCRC, arrCRC + Internal::kCRCSize );
+            uint8 crcs[Internal::kCRCSize] = {};
+            ByteOrderCodec::writeUint32( crcs, Hash::compute<HashAlgorithm::CRC32>( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
+            outEnvelopeBytes.insert( outEnvelopeBytes.end(), crcs, crcs + Internal::kCRCSize );
             return LocalStoreResult::Ok;
         }
 
-        unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, arrSealKey );
-        Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
-        uint8 arrNonce[NetSecurityConstant::kAEADNonceSize] = {};
-        if ( aead == nullptr || context._pSecurityProvider->fillRandomBytes( arrNonce, NetSecurityConstant::kAEADNonceSize ) == false )
+        unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, sealKeys );
+        Memory::secureZero( sealKeys, sizeof( sealKeys ) );
+        uint8 nonces[NetSecurityConstant::kAEADNonceSize] = {};
+        if ( aead == nullptr || context._pSecurityProvider->fillRandomBytes( nonces, NetSecurityConstant::kAEADNonceSize ) == false )
             return LocalStoreResult::IOError;
         if ( params._seal == LocalStoreSeal::Authenticated )
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
             const size_t authenticatedSize = outEnvelopeBytes.size();
-            outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrNonce, arrNonce + NetSecurityConstant::kAEADNonceSize );
-            uint8 arrTag[NetSecurityConstant::kAEADTagSize] = {};
-            if ( aead->seal( arrNonce, outEnvelopeBytes.data(), static_cast<int32>( authenticatedSize ), nullptr, 0, arrTag ) == false )
+            outEnvelopeBytes.insert( outEnvelopeBytes.end(), nonces, nonces + NetSecurityConstant::kAEADNonceSize );
+            uint8 tags[NetSecurityConstant::kAEADTagSize] = {};
+            if ( aead->seal( nonces, outEnvelopeBytes.data(), static_cast<int32>( authenticatedSize ), nullptr, 0, tags ) == false )
                 return LocalStoreResult::IOError;
-            outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrTag, arrTag + NetSecurityConstant::kAEADTagSize );
+            outEnvelopeBytes.insert( outEnvelopeBytes.end(), tags, tags + NetSecurityConstant::kAEADTagSize );
             return LocalStoreResult::Ok;
         }
-        outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrNonce, arrNonce + NetSecurityConstant::kAEADNonceSize );
+        outEnvelopeBytes.insert( outEnvelopeBytes.end(), nonces, nonces + NetSecurityConstant::kAEADNonceSize );
         const size_t cipherOffset = outEnvelopeBytes.size();
         outEnvelopeBytes.resize( cipherOffset + storedBody.size() + NetSecurityConstant::kAEADTagSize );
-        if ( aead->seal( arrNonce, outEnvelopeBytes.data(), static_cast<int32>( kHeaderSize ), storedBody.data(), static_cast<int32>( storedBody.size() ),
+        if ( aead->seal( nonces, outEnvelopeBytes.data(), static_cast<int32>( kHeaderSize ), storedBody.data(), static_cast<int32>( storedBody.size() ),
                          outEnvelopeBytes.data() + cipherOffset ) == false )
             return LocalStoreResult::IOError;
         return LocalStoreResult::Ok;
@@ -197,7 +197,7 @@ namespace sw
         outBodyBytes.clear();
         if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
             return LocalStoreResult::Invalid;
-        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || Memory::compare( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
+        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || Memory::compare( pEnvelopeBytes, Internal::kMagics, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
             return LocalStoreResult::Corrupt;
         if ( pEnvelopeBytes[5] != static_cast<uint8>( expectedSeal ) )
@@ -236,26 +236,26 @@ namespace sw
                 const size_t expectedSize = kHeaderSize + bodySize + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize;
                 if ( envelopeByteCount != expectedSize )
                     return LocalStoreResult::Corrupt;
-                uint8                  arrSealKey[NetSecurityConstant::kAEADKeySize] = {};
-                uint64                 keyID                                         = 0;
-                const LocalStoreResult keyResult                                     = Internal::deriveKeys( context, arrSealKey, keyID );
+                uint8                  sealKeys[NetSecurityConstant::kAEADKeySize] = {};
+                uint64                 keyID                                       = 0;
+                const LocalStoreResult keyResult                                   = Internal::deriveKeys( context, sealKeys, keyID );
                 if ( keyResult != LocalStoreResult::Ok )
                     return keyResult;
                 if ( keyID != header._keyID )
                 {
-                    Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
+                    Memory::secureZero( sealKeys, sizeof( sealKeys ) );
                     return LocalStoreResult::WrongKey;
                 }
-                unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, arrSealKey );
-                Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
+                unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, sealKeys );
+                Memory::secureZero( sealKeys, sizeof( sealKeys ) );
                 if ( aead == nullptr )
                     return LocalStoreResult::IOError;
                 if ( header._seal == LocalStoreSeal::Authenticated )
                 {
-                    const uint8* pNonce      = pEnvelopeBytes + kHeaderSize + bodySize;
-                    const uint8* pTag        = pNonce + NetSecurityConstant::kAEADNonceSize;
-                    uint8        arrEmpty[1] = {};
-                    if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize + bodySize ), pTag, NetSecurityConstant::kAEADTagSize, arrEmpty ) == false )
+                    const uint8* pNonce        = pEnvelopeBytes + kHeaderSize + bodySize;
+                    const uint8* pTag          = pNonce + NetSecurityConstant::kAEADNonceSize;
+                    uint8        emptyArray[1] = {};
+                    if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize + bodySize ), pTag, NetSecurityConstant::kAEADTagSize, emptyArray ) == false )
                         return LocalStoreResult::Tampered;
                     pBody = pEnvelopeBytes + kHeaderSize;
                     break;

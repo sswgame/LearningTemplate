@@ -9,7 +9,7 @@
 -->
 <PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="20971520" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="16" _characterChunkTempBytes="262144" _defaultMaterial="Default">
 	<!-- 채널 — 오브젝트 채널(바디의 종류)과 트레이스 채널(질의의 종류). 프로필이 적지 않은 채널은 _defaultResponse 다. -->
-	<_listChannel>
+	<_channelList>
 		<CollisionChannelDef _name="WorldStatic" _kind="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="WorldDynamic" _kind="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="Pawn" _kind="Object" _defaultResponse="Ignore" />
@@ -19,11 +19,11 @@
 		<CollisionChannelDef _name="Projectile" _kind="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="Visibility" _kind="Trace" _defaultResponse="Block" />
 		<CollisionChannelDef _name="Camera" _kind="Trace" _defaultResponse="Ignore" />
-	</_listChannel>
+	</_channelList>
 	<!-- 프로필 — 차례가 바디의 레이어 번호(0..31), 바디 · 콜라이더는 이름으로 고른다. 두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽이다. -->
-	<_listProfile>
+	<_profiles>
 		<CollisionProfileDef _name="Default" _objectChannel="WorldDynamic">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Pawn" _response="Block" />
@@ -32,70 +32,70 @@
 				<CollisionResponseDef _channel="Trigger" _response="Overlap" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
 				<CollisionResponseDef _channel="Camera" _response="Block" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Static" _objectChannel="WorldStatic">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Pawn" _response="Block" />
 				<CollisionResponseDef _channel="Ragdoll" _response="Block" />
 				<CollisionResponseDef _channel="Debris" _response="Block" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
 				<CollisionResponseDef _channel="Camera" _response="Block" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Character" _objectChannel="Pawn">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Pawn" _response="Block" />
 				<CollisionResponseDef _channel="Trigger" _response="Overlap" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Ragdoll" _objectChannel="Ragdoll">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Ragdoll" _response="Block" />
 				<CollisionResponseDef _channel="Debris" _response="Block" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<!-- 파편 · 손에 든 무기 — 시선(Visibility)을 가리지 않는다. 사람이 든 도끼가 뒤의 물건 · 든 사람 자신을 가리면 안 된다 -->
 		<CollisionProfileDef _name="Debris" _objectChannel="Debris">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Ragdoll" _response="Block" />
 				<CollisionResponseDef _channel="Debris" _response="Block" />
 				<CollisionResponseDef _channel="Visibility" _response="Ignore" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Trigger" _objectChannel="Trigger">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldDynamic" _response="Overlap" />
 				<CollisionResponseDef _channel="Pawn" _response="Overlap" />
 				<CollisionResponseDef _channel="Visibility" _response="Ignore" />
 				<CollisionResponseDef _channel="Projectile" _response="Overlap" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Projectile" _objectChannel="Projectile">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Ragdoll" _response="Block" />
 				<CollisionResponseDef _channel="Pawn" _response="Block" />
 				<CollisionResponseDef _channel="Trigger" _response="Overlap" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
-	</_listProfile>
+	</_profiles>
 	<!-- 발 · 손 IK 의 땅 광선이 맞는 프로필 — 걸을 수 있는 세계만(캐릭터 · 래그돌 · 파편 · 투사체 위에 발이 올라타지 않는다) -->
-	<_listGroundQueryLayer>
+	<_groundQueryLayers>
 		<item>Default</item>
 		<item>Static</item>
-	</_listGroundQueryLayer>
-	<_listMaterial>
+	</_groundQueryLayers>
+	<_materials>
 		<PhysicsMaterialDef _name="Default" _friction="0.5" _restitution="0" _density="1000" />
 		<PhysicsMaterialDef _name="Stone" _friction="0.7" _restitution="0.05" _density="2400" />
 		<PhysicsMaterialDef _name="Wood" _friction="0.6" _restitution="0.15" _density="700" />
@@ -109,5 +109,5 @@
 		<PhysicsMaterialDef _name="Dirt" _friction="0.6" _restitution="0" _density="1500" />
 		<PhysicsMaterialDef _name="Grass" _friction="0.55" _restitution="0" _density="1300" />
 		<PhysicsMaterialDef _name="Thorns" _friction="0.8" _restitution="0" _density="900" />
-	</_listMaterial>
+	</_materials>
 </PhysicsSettings>

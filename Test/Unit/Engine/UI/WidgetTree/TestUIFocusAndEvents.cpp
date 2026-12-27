@@ -47,26 +47,26 @@ namespace
     /** @brief 받은 이벤트를 차례로 적는 기록입니다. */
     struct UIEventLog
     {
-        vector<string> _listEntry;
+        vector<string> _entryList;
 
         void add( const utf8* pName, const utf8* pWhat )
         {
             StringBuilder<constant::buffer::kMax128> entry;
             entry.appendFormat( "%#:%#", pName, pWhat );
-            _listEntry.push_back( string( entry.view() ) );
+            _entryList.push_back( string( entry.view() ) );
         }
 
         /** @brief 지금까지의 기록을 쉼표로 이어 돌려주고 비웁니다. */
         string take()
         {
             string joined;
-            for ( const string& entry : _listEntry )
+            for ( const string& entry : _entryList )
             {
                 if ( joined.empty() == false )
                     joined += ',';
                 joined += entry;
             }
-            _listEntry.clear();
+            _entryList.clear();
             return joined;
         }
 
@@ -460,8 +460,8 @@ SW_TEST_CASE( UIFocusManagerTest, FocusPathRunsFromTheRoot )
     SW_EXPECT_TRUE( path.isEmpty() );
     SW_REQUIRE_TRUE( manager.setFocus( grid._tree, grid._pC->getID() ) );
     manager.makeFocusPath( grid._tree, path );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, path._listWidget.size() );
-    SW_EXPECT_TRUE( path._listWidget[0] == grid._pCanvas->getID() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, path._widgets.size() );
+    SW_EXPECT_TRUE( path._widgets[0] == grid._pCanvas->getID() );
     SW_EXPECT_TRUE( path.getLeaf() == grid._pC->getID() );
 }
 
@@ -573,9 +573,9 @@ SW_TEST_CASE( UIEventRouterTest, PathToAWidgetGoesRootFirst )
     UIEventScene scene;
     UIWidgetPath path;
     SW_REQUIRE_TRUE( UIWidgetPath::makePathTo( scene._tree, scene._pLeaf->getID(), path ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, path._listWidget.size() );
-    SW_EXPECT_TRUE( path._listWidget[0] == scene._pRoot->getID() );
-    SW_EXPECT_TRUE( path._listWidget[1] == scene._pLeaf->getID() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, path._widgets.size() );
+    SW_EXPECT_TRUE( path._widgets[0] == scene._pRoot->getID() );
+    SW_EXPECT_TRUE( path._widgets[1] == scene._pLeaf->getID() );
     SW_EXPECT_FALSE( UIWidgetPath::makePathTo( scene._tree, kInvalidWidgetID, path ) );
 }
 

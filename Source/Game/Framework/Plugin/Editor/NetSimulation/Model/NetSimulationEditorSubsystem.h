@@ -94,13 +94,13 @@ namespace sw::editor
         int32 getInputFocus() const;
 
         /** @brief 그릴 월드 번호입니다(서버 0 다음 클라이언트 들어온 순서). */
-        void collectWorldIndices( vector<int32>& outListWorldIndex ) const;
+        void collectWorldIndices( vector<int32>& outWorldIndices ) const;
         /** @brief @p worldIndex 월드의 뷰포트입니다. 처음 부를 때 그 월드의 씬을 붙입니다. 월드가 없으면 nullptr 입니다. */
         EditorPreviewViewport* findViewport( int32 worldIndex );
         /** @brief 하니스입니다. 돌고 있지 않으면 nullptr 입니다. */
         NetSimulationHarness* getHarness() const { return _pHarness.get(); }
         /** @brief 이 세션이 만든 뷰포트 수입니다(탭이 보여 `findViewport` 로 월드의 씬을 붙인 월드 수). */
-        int32 getViewportCount() const { return static_cast<int32>( _listView.size() ); }
+        int32 getViewportCount() const { return static_cast<int32>( _viewList.size() ); }
 
     private:
         struct WorldView
@@ -113,7 +113,7 @@ namespace sw::editor
         unique_ptr<INetSimulationGame>              _pGame;
         optional<NetSimulationPreviewFraming>       _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
         unique_ptr<NetSimulationHarness>            _pHarness;
-        vector<WorldView>                           _listView;
+        vector<WorldView>                           _viewList;
         NetSimulationStepPacer                      _stepPacer;
         NetSimulationLinkConditions                 _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
     };

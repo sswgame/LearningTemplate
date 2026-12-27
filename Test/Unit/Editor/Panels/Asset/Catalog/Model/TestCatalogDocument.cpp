@@ -62,23 +62,23 @@ namespace
 
         /** @brief 반사 형식(`VFXEffectDef`)의 효과 파일입니다. `_colorOverLife` 는 `ColorGradient` 형식이라 키 없는 채널도 곡선이다. */
         static constexpr const utf8* kCurves = "<VFXEffectDef>\n"
-                                               "\t<_listEmitter>\n"
+                                               "\t<_emitters>\n"
                                                "\t\t<VFXEmitterDef _name=\"Smoke\">\n"
                                                "\t\t\t<_sizeOverLife>\n"
-                                               "\t\t\t\t<_listKey>\n"
+                                               "\t\t\t\t<_keys>\n"
                                                "\t\t\t\t\t<FloatCurveKey _time=\"0\" _value=\"1\" _interpolation=\"Linear\"/>\n"
                                                "\t\t\t\t\t<FloatCurveKey _time=\"2\" _value=\"3\" _interpolation=\"Linear\"/>\n"
                                                "\t\t\t\t\t<FloatCurveKey _time=\"oops\" _value=\"9\"/>\n"
-                                               "\t\t\t\t</_listKey>\n"
+                                               "\t\t\t\t</_keys>\n"
                                                "\t\t\t</_sizeOverLife>\n"
                                                "\t\t\t<_colorOverLife>\n"
-                                               "\t\t\t\t<_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red>\n"
+                                               "\t\t\t\t<_red><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_red>\n"
                                                "\t\t\t\t<_green/>\n"
                                                "\t\t\t\t<_blue/>\n"
                                                "\t\t\t\t<_alpha/>\n"
                                                "\t\t\t</_colorOverLife>\n"
                                                "\t\t</VFXEmitterDef>\n"
-                                               "\t</_listEmitter>\n"
+                                               "\t</_emitters>\n"
                                                "</VFXEffectDef>\n";
 
         /** @brief 파싱에 실패하는지 봅니다. 실패하면 표가 비어야 합니다("깨진 문서는 테이블이 없다"). */
@@ -127,11 +127,11 @@ SW_TEST_CASE( CatalogXMLTextTest, ParsesElementsAttributesAndNesting )
     SW_EXPECT_EQUAL( size_t{ 3 }, parsed.getRowIndices().size() );
 
     const CatalogXMLElement& second = parsed.getElement( parsed.getRowIndices()[1] );
-    SW_EXPECT_TRUE( second._listAttribute[1]._value == "x & y" ); // 씬 오브젝트를 풀었다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, second._listChild.size() );
-    const CatalogXMLElement& tag = parsed.getElement( second._listChild[0] );
+    SW_EXPECT_TRUE( second._attributes[1]._value == "x & y" ); // 씬 오브젝트를 풀었다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, second._children.size() );
+    const CatalogXMLElement& tag = parsed.getElement( second._children[0] );
     SW_EXPECT_TRUE( tag._bSelfClosing );
-    SW_EXPECT_TRUE( tag._listAttribute[0]._value == "q" ); // 작은따옴표
+    SW_EXPECT_TRUE( tag._attributes[0]._value == "q" ); // 작은따옴표
     SW_EXPECT_FALSE( second.findAttribute( "nope" ).has_value() );
 }
 
@@ -158,7 +158,7 @@ SW_TEST_CASE( CatalogXMLTextTest, MarkupInsideCommentsAndValuesIsNotAnElement )
     CatalogXMLText parsed;
     SW_REQUIRE_TRUE( parsed.parse( "<a v=\"&lt;x&gt; > /\"><!-- <b> --><![CDATA[<c>]]><?pi <d>?></a>" ).has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 }, parsed.getElements().size() );
-    SW_EXPECT_TRUE( parsed.getElement( 0 )._listAttribute[0]._value == "<x> > /" );
+    SW_EXPECT_TRUE( parsed.getElement( 0 )._attributes[0]._value == "<x> > /" );
 }
 
 // ---------------------------------------------------------------------- 원문 편집: 건드린 곳 말고는 한 글자도 바뀌지 않는다
@@ -174,7 +174,7 @@ SW_TEST_CASE( CatalogXMLTextTest, SetAttributeKeepsEverythingElse )
 
     SW_REQUIRE_TRUE( Util::take( CatalogXMLText::setAttributeValue( text, parsed.getElement( 0 ), "z", "<&>" ), edited ) );
     SW_REQUIRE_TRUE( parsed.parse( edited ).has_value() ); // 새 속성은 끝에 붙고 값은 이스케이프한다
-    SW_EXPECT_TRUE( parsed.getElement( 0 )._listAttribute[2]._value == "<&>" );
+    SW_EXPECT_TRUE( parsed.getElement( 0 )._attributes[2]._value == "<&>" );
     SW_EXPECT_TRUE( edited.find( "y='2'" ) != string::npos );
 
     SW_REQUIRE_TRUE( parsed.parse( text ).has_value() );
@@ -263,16 +263,16 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
     SW_REQUIRE_EQUAL( size_t{ 2 }, document.getGroups().size() );
     const CatalogDocument::Group& items = document.getGroups()[0];
     SW_EXPECT_TRUE( items._name == "Item" );
-    SW_EXPECT_EQUAL( size_t{ 2 }, items._listRow.size() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, items._listColumn.size() );
-    SW_EXPECT_TRUE( items._listColumn[0] == "id" );
-    SW_EXPECT_TRUE( items._listColumn[1] == "cost" );
-    SW_EXPECT_TRUE( items._listColumn[2] == "name" );
+    SW_EXPECT_EQUAL( size_t{ 2 }, items._rows.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, items._columns.size() );
+    SW_EXPECT_TRUE( items._columns[0] == "id" );
+    SW_EXPECT_TRUE( items._columns[1] == "cost" );
+    SW_EXPECT_TRUE( items._columns[2] == "name" );
 
-    const string* pCost = document.findCellValue( items._listRow[0], "cost" );
+    const string* pCost = document.findCellValue( items._rows[0], "cost" );
     SW_REQUIRE_NOT_NULL( pCost );
     SW_EXPECT_TRUE( *pCost == "1" );
-    SW_EXPECT_TRUE( document.findCellValue( items._listRow[1], "cost" ) == nullptr );
+    SW_EXPECT_TRUE( document.findCellValue( items._rows[1], "cost" ) == nullptr );
     SW_EXPECT_TRUE( document.findCellValue( 999, "cost" ) == nullptr );
 }
 
@@ -281,7 +281,7 @@ SW_TEST_CASE( CatalogDocumentTest, EditsUndoRedoAndDirtyTrackTheText )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    const int32 row = document.getGroups()[0]._listRow[0];
+    const int32 row = document.getGroups()[0]._rows[0];
     SW_EXPECT_FALSE( documentStack.canUndo() );
 
     SW_REQUIRE_TRUE( document.setCell( row, "cost", "7" ) );
@@ -337,23 +337,23 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFollowsTheLastRowWithUniqueNames )
     SW_REQUIRE_TRUE( document.load( "<ItemCatalog>\n\t<Item id=\"a\" cost=\"1\"/>\n\t<Item id=\"b\" cost=\"5\"/>\n\t<Note id=\"n\" text=\"hi\"/>\n\t<Note id=\"m\"/>\n</ItemCatalog>\n" ) );
     SW_REQUIRE_TRUE( document.addRow( "Item" ) );
     const CatalogDocument::Group* pItems = &document.getGroups()[0];
-    SW_REQUIRE_EQUAL( size_t{ 3 }, pItems->_listRow.size() );
-    SW_EXPECT_TRUE( *document.findCellValue( pItems->_listRow[2], "id" ) == "new" );
-    SW_EXPECT_TRUE( *document.findCellValue( pItems->_listRow[2], "cost" ) == "5" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, pItems->_rows.size() );
+    SW_EXPECT_TRUE( *document.findCellValue( pItems->_rows[2], "id" ) == "new" );
+    SW_EXPECT_TRUE( *document.findCellValue( pItems->_rows[2], "cost" ) == "5" );
 
     SW_REQUIRE_TRUE( document.addRow( "Item" ) );
     pItems = &document.getGroups()[0];
-    SW_EXPECT_TRUE( *document.findCellValue( pItems->_listRow[3], "id" ) == "new_2" );
+    SW_EXPECT_TRUE( *document.findCellValue( pItems->_rows[3], "id" ) == "new_2" );
     SW_EXPECT_TRUE( pItems->_duplicateID.empty() );
 
     SW_REQUIRE_TRUE( document.addRow( "Note" ) ); // 마지막 행에 없는 칸은 빈 값으로 적지 않는다
     const CatalogDocument::Group& notes = document.getGroups()[1];
-    SW_EXPECT_TRUE( document.findCellValue( notes._listRow.back(), "text" ) == nullptr );
-    SW_EXPECT_TRUE( *document.findCellValue( notes._listRow.back(), "id" ) == "m" ); // 열쇠를 선언하지 않은 종류는 `id` 칸도 마지막 행을 따른다
+    SW_EXPECT_TRUE( document.findCellValue( notes._rows.back(), "text" ) == nullptr );
+    SW_EXPECT_TRUE( *document.findCellValue( notes._rows.back(), "id" ) == "m" ); // 열쇠를 선언하지 않은 종류는 `id` 칸도 마지막 행을 따른다
 
     SW_REQUIRE_TRUE( document.addRow( "Brand" ) ); // 열쇠를 선언하지 않은 새 묶음은 칸 없이 시작한다
     SW_REQUIRE_EQUAL( size_t{ 3 }, document.getGroups().size() );
-    SW_EXPECT_TRUE( document.findCellValue( document.getGroups()[2]._listRow[0], "id" ) == nullptr );
+    SW_EXPECT_TRUE( document.findCellValue( document.getGroups()[2]._rows[0], "id" ) == nullptr );
 }
 
 // 열쇠 칸은 규칙 표의 선언에서 온다. 칸 이름이 `id` 가 아니어도(소켓 표의 `name`) 새 행은 겹치지 않는 열쇠를 받는다.
@@ -364,11 +364,11 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFillsTheDeclaredKeyNotAGuessedOne )
     SW_REQUIRE_TRUE( document.load( "<SocketSet>\n\t<Socket name=\"hand\" id=\"1\"/>\n</SocketSet>\n" ) );
     SW_REQUIRE_TRUE( document.addRow( "Socket" ) );
     const CatalogDocument::Group& sockets = document.getGroups()[0];
-    SW_REQUIRE_EQUAL( size_t{ 2 }, sockets._listRow.size() );
-    SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "name" ) == "new" );
-    SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "id" ) == "1" ); // 선언하지 않은 `id` 칸은 열쇠가 아니다
+    SW_REQUIRE_EQUAL( size_t{ 2 }, sockets._rows.size() );
+    SW_EXPECT_TRUE( *document.findCellValue( sockets._rows[1], "name" ) == "new" );
+    SW_EXPECT_TRUE( *document.findCellValue( sockets._rows[1], "id" ) == "1" ); // 선언하지 않은 `id` 칸은 열쇠가 아니다
     SW_REQUIRE_TRUE( document.addRow( "VirtualBone" ) );                           // 선언한 종류의 첫 행은 열쇠 하나로 시작한다
-    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[1]._listRow[0], "name" ) == "new" );
+    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[1]._rows[0], "name" ) == "new" );
 }
 
 SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
@@ -376,18 +376,18 @@ SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    const int32 row = document.getGroups()[0]._listRow[1]; // 자식 Tag 가 있는 b
+    const int32 row = document.getGroups()[0]._rows[1]; // 자식 Tag 가 있는 b
     SW_REQUIRE_TRUE( document.duplicateRow( row ) );
     const CatalogDocument::Group& items = document.getGroups()[0];
-    SW_REQUIRE_EQUAL( size_t{ 3 }, items._listRow.size() );
-    const int32 copy = items._listRow[2];
+    SW_REQUIRE_EQUAL( size_t{ 3 }, items._rows.size() );
+    const int32 copy = items._rows[2];
     SW_EXPECT_TRUE( *document.findCellValue( copy, "id" ) == "b_copy" );
     SW_EXPECT_TRUE( *document.findCellValue( copy, "name" ) == "x & y" ); // 이름은 열쇠가 아니라 겹쳐도 된다
-    SW_EXPECT_EQUAL( size_t{ 1 }, document.getParsed().getElement( copy )._listChild.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, document.getParsed().getElement( copy )._children.size() );
     SW_EXPECT_TRUE( document.getText().find( "<!-- 머리 <주석> -->" ) != string::npos );
 
-    SW_REQUIRE_TRUE( document.duplicateRow( items._listRow[1] ) ); // 또 복사해도 겹치지 않는다
-    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[0]._listRow[2], "id" ) == "b_copy_2" );
+    SW_REQUIRE_TRUE( document.duplicateRow( items._rows[1] ) ); // 또 복사해도 겹치지 않는다
+    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[0]._rows[2], "id" ) == "b_copy_2" );
 
     documentStack.undo();
     documentStack.undo(); // 복사 한 번이 되돌리기 한 번이다
@@ -420,7 +420,7 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsReportASharedID )
     SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID == "x" );
     SW_EXPECT_TRUE( document.getGroups()[1]._duplicateID.empty() ); // `Note` 는 열쇠를 선언하지 않았다 — 칸 이름으로 짐작하지 않는다
     SW_EXPECT_EQUAL( 5u, document.countRows() );
-    SW_REQUIRE_TRUE( document.setCell( document.getGroups()[0]._listRow[2], "id", "z" ) );
+    SW_REQUIRE_TRUE( document.setCell( document.getGroups()[0]._rows[2], "id", "z" ) );
     SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID.empty() );
 }
 
@@ -430,14 +430,14 @@ SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const CatalogDocument::Group& items = document.getGroups()[0];
-    vector<int32>                 listRow;
-    document.collectVisibleRows( items, "", listRow );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
-    document.collectVisibleRows( items, "  X & ", listRow ); // 앞뒤 공백 · 대소문자 무시
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_EQUAL( items._listRow[1], listRow[0] );
-    document.collectVisibleRows( items, "nothing", listRow );
-    SW_EXPECT_TRUE( listRow.empty() );
+    vector<int32>                 rows;
+    document.collectVisibleRows( items, "", rows );
+    SW_EXPECT_EQUAL( size_t{ 2 }, rows.size() );
+    document.collectVisibleRows( items, "  X & ", rows ); // 앞뒤 공백 · 대소문자 무시
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_EQUAL( items._rows[1], rows[0] );
+    document.collectVisibleRows( items, "nothing", rows );
+    SW_EXPECT_TRUE( rows.empty() );
 }
 
 // 창이 프레임마다 모든 표를 거르지 않게 거른 행을 들고, 문서 세대나 거르개 글이 바뀔 때만 다시 거른다.
@@ -477,7 +477,7 @@ SW_TEST_CASE( CatalogDocumentTest, AppliedTextIsUnsavedUnlessItIsTheSavedText )
     SW_EXPECT_FALSE( document.isUnsaved() );
     document.applyText( "<a x=\"1\"/>" );
     SW_EXPECT_TRUE( document.isUnsaved() );
-    SW_EXPECT_TRUE( document.getParsed().getElement( 0 )._listAttribute.size() == 1 );
+    SW_EXPECT_TRUE( document.getParsed().getElement( 0 )._attributes.size() == 1 );
     SW_EXPECT_EQUAL( 2u, appliedCount ); // 표 · 도메인 모델이 새 글로 다시 짓는다
     SW_EXPECT_FALSE( documentStack.canUndo() );
     document.applyText( "<a/>" );
@@ -528,7 +528,7 @@ SW_TEST_CASE( CatalogDocumentTest, RemovedRowAndRefusedRoot )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    SW_REQUIRE_TRUE( document.removeRow( document.getGroups()[1]._listRow[0] ) );
+    SW_REQUIRE_TRUE( document.removeRow( document.getGroups()[1]._rows[0] ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, document.getGroups().size() );
     SW_EXPECT_FALSE( document.removeRow( document.getParsed().getRootIndex() ) );
     SW_EXPECT_FALSE( document.getError().empty() );
@@ -563,75 +563,75 @@ SW_TEST_CASE( CatalogCurveModelTest, FindsCurvesWithLabelsAndKeys )
 {
     CatalogXMLText parsed;
     SW_REQUIRE_TRUE( parsed.parse( Util::kCurves ).has_value() );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listCurve.size() );
-    SW_EXPECT_TRUE( listCurve[0]._label == "_listEmitter/VFXEmitterDef(Smoke)/_sizeOverLife" );
-    SW_EXPECT_FALSE( listCurve[0]._gradientChannel.has_value() ); // 그래디언트 형식의 칸이 아니다
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve[0]._listKey.size() );
-    SW_EXPECT_TRUE( listCurve[0]._listKey[0]._bValid );
-    SW_EXPECT_NEAR( 2.0f, listCurve[0]._listKey[1]._time, 1e-5f );
-    SW_EXPECT_FALSE( listCurve[0]._listKey[2]._bValid ); // 숫자가 아닌 시각
-    SW_EXPECT_TRUE( listCurve[1]._label == "_listEmitter/VFXEmitterDef(Smoke)/_colorOverLife/_red" );
-    SW_EXPECT_TRUE( listCurve[2]._listKey.empty() );                                                     // 키 없는 채널도 곡선이다(형식이 선언한 칸)
-    SW_EXPECT_TRUE( listCurve[4]._gradientChannel.has_value() && *listCurve[4]._gradientChannel == 3u ); // 선언 차례의 넷째 칸이 알파다
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, curves.size() );
+    SW_EXPECT_TRUE( curves[0]._label == "_emitters/VFXEmitterDef(Smoke)/_sizeOverLife" );
+    SW_EXPECT_FALSE( curves[0]._gradientChannel.has_value() ); // 그래디언트 형식의 칸이 아니다
+    SW_REQUIRE_EQUAL( size_t{ 3 }, curves[0]._keys.size() );
+    SW_EXPECT_TRUE( curves[0]._keys[0]._bValid );
+    SW_EXPECT_NEAR( 2.0f, curves[0]._keys[1]._time, 1e-5f );
+    SW_EXPECT_FALSE( curves[0]._keys[2]._bValid ); // 숫자가 아닌 시각
+    SW_EXPECT_TRUE( curves[1]._label == "_emitters/VFXEmitterDef(Smoke)/_colorOverLife/_red" );
+    SW_EXPECT_TRUE( curves[2]._keys.empty() );                                                     // 키 없는 채널도 곡선이다(형식이 선언한 칸)
+    SW_EXPECT_TRUE( curves[4]._gradientChannel.has_value() && *curves[4]._gradientChannel == 3u ); // 선언 차례의 넷째 칸이 알파다
 
-    vector<CatalogCurve> listNone;
-    CatalogCurve::collectCurves( parsed, 999, listNone );
-    SW_EXPECT_TRUE( listNone.empty() );
+    vector<CatalogCurve> noneList;
+    CatalogCurve::collectCurves( parsed, 999, noneList );
+    SW_EXPECT_TRUE( noneList.empty() );
 }
 
 SW_TEST_CASE( CatalogCurveModelTest, GradientNeedsAllFourChannels )
 {
     CatalogXMLText parsed;
     SW_REQUIRE_TRUE( parsed.parse( Util::kCurves ).has_value() );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
-    vector<CatalogGradient> listGradient;
-    CatalogCurve::collectGradients( listCurve, listGradient );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listGradient.size() );
-    SW_EXPECT_TRUE( listGradient[0]._label == "_listEmitter/VFXEmitterDef(Smoke)/_colorOverLife" );
-    SW_EXPECT_EQUAL( 4, listGradient[0]._alpha );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
+    vector<CatalogGradient> gradients;
+    CatalogCurve::collectGradients( curves, gradients );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, gradients.size() );
+    SW_EXPECT_TRUE( gradients[0]._label == "_emitters/VFXEmitterDef(Smoke)/_colorOverLife" );
+    SW_EXPECT_EQUAL( 4, gradients[0]._alpha );
 
-    listCurve.pop_back(); // 알파가 없다
-    CatalogCurve::collectGradients( listCurve, listGradient );
-    SW_EXPECT_TRUE( listGradient.empty() );
+    curves.pop_back(); // 알파가 없다
+    CatalogCurve::collectGradients( curves, gradients );
+    SW_EXPECT_TRUE( gradients.empty() );
 }
 
 // 채널 이름만 같고 그래디언트 형식이 아닌 곳(반사 형식이 없는 파일)은 그래디언트도, 키 없는 빈 곡선도 아니다.
 SW_TEST_CASE( CatalogCurveModelTest, GradientComesFromTheTypeNotTheChannelNames )
 {
     CatalogXMLText parsed;
-    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_tint><_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red><_green/><_blue/><_alpha/></_tint></Unreflected>" ).has_value() );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCurve.size() ); // 키가 있는 `_red` 만 모양으로 곡선이다
-    SW_EXPECT_FALSE( listCurve[0]._gradientChannel.has_value() );
-    vector<CatalogGradient> listGradient;
-    CatalogCurve::collectGradients( listCurve, listGradient );
-    SW_EXPECT_TRUE( listGradient.empty() );
+    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_tint><_red><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_red><_green/><_blue/><_alpha/></_tint></Unreflected>" ).has_value() );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, curves.size() ); // 키가 있는 `_red` 만 모양으로 곡선이다
+    SW_EXPECT_FALSE( curves[0]._gradientChannel.has_value() );
+    vector<CatalogGradient> gradients;
+    CatalogCurve::collectGradients( curves, gradients );
+    SW_EXPECT_TRUE( gradients.empty() );
 }
 
 SW_TEST_CASE( CatalogCurveModelTest, SamplingUsesOnlyValidKeys )
 {
     CatalogXMLText parsed;
     SW_REQUIRE_TRUE( parsed.parse( Util::kCurves ).has_value() );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
-    const CatalogCurve& size = listCurve[0];
-    SW_EXPECT_EQUAL( size_t{ 2 }, CatalogCurve::makeFloatCurve( size )._listKey.size() );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
+    const CatalogCurve& size = curves[0];
+    SW_EXPECT_EQUAL( size_t{ 2 }, CatalogCurve::makeFloatCurve( size )._keys.size() );
     SW_EXPECT_NEAR( 2.0f, CatalogCurve::computeEndTime( size ), 1e-5f );
 
-    vector<float32> listValue;
-    SW_REQUIRE_TRUE( CatalogCurve::trySample( size, 2.0f, 3, listValue ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listValue.size() );
-    SW_EXPECT_NEAR( 1.0f, listValue[0], 1e-4f );
-    SW_EXPECT_NEAR( 2.0f, listValue[1], 1e-4f );
-    SW_EXPECT_NEAR( 3.0f, listValue[2], 1e-4f );
+    vector<float32> values;
+    SW_REQUIRE_TRUE( CatalogCurve::trySample( size, 2.0f, 3, values ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, values.size() );
+    SW_EXPECT_NEAR( 1.0f, values[0], 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, values[1], 1e-4f );
+    SW_EXPECT_NEAR( 3.0f, values[2], 1e-4f );
 
-    SW_EXPECT_FALSE( CatalogCurve::trySample( size, 2.0f, 1, listValue ) );
-    SW_EXPECT_FALSE( CatalogCurve::trySample( listCurve[2], 2.0f, 3, listValue ) ); // 키가 없다
-    SW_EXPECT_NEAR( 1.0f, CatalogCurve::computeEndTime( listCurve[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
+    SW_EXPECT_FALSE( CatalogCurve::trySample( size, 2.0f, 1, values ) );
+    SW_EXPECT_FALSE( CatalogCurve::trySample( curves[2], 2.0f, 3, values ) ); // 키가 없다
+    SW_EXPECT_NEAR( 1.0f, CatalogCurve::computeEndTime( curves[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
 }
 
 // 빈 채널에 처음 더하면 시각 0 값 1, 그다음은 마지막 키 뒤 한 걸음에 같은 값이다.
@@ -645,20 +645,20 @@ SW_TEST_CASE( CatalogCurveModelTest, AddKeyContinuesAfterTheLastKey )
     SW_REQUIRE_TRUE( CatalogCurve::addKey( document, green ) );
     SW_REQUIRE_TRUE( CatalogCurve::addKey( document, green ) );
 
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
     const CatalogCurve* pGreen = nullptr;
-    for ( const CatalogCurve& curve : listCurve )
+    for ( const CatalogCurve& curve : curves )
     {
         if ( curve._channel == "_green" )
             pGreen = &curve;
     }
     SW_REQUIRE_NOT_NULL( pGreen );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pGreen->_listKey.size() );
-    SW_EXPECT_NEAR( 0.0f, pGreen->_listKey[0]._time, 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, pGreen->_listKey[0]._value, 1e-5f );
-    SW_EXPECT_NEAR( 0.1f, pGreen->_listKey[1]._time, 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, pGreen->_listKey[1]._value, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pGreen->_keys.size() );
+    SW_EXPECT_NEAR( 0.0f, pGreen->_keys[0]._time, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, pGreen->_keys[0]._value, 1e-5f );
+    SW_EXPECT_NEAR( 0.1f, pGreen->_keys[1]._time, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, pGreen->_keys[1]._value, 1e-5f );
     SW_EXPECT_FALSE( CatalogCurve::addKey( document, -1 ) );
     SW_EXPECT_FALSE( document.getError().empty() );
 }
@@ -680,9 +680,9 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
 
     const auto findSize = [&document]()
     {
-        vector<CatalogCurve> listCurve;
-        CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-        for ( const CatalogCurve& curve : listCurve )
+        vector<CatalogCurve> curves;
+        CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+        for ( const CatalogCurve& curve : curves )
         {
             if ( curve._channel == "_sizeOverLife" )
                 return curve;
@@ -690,24 +690,24 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
         return CatalogCurve{};
     };
     CatalogCurve written = findSize();
-    SW_REQUIRE_EQUAL( size_t{ 4 }, written._listKey.size() ); // 읽지 못한 키(oops)도 남는다
+    SW_REQUIRE_EQUAL( size_t{ 4 }, written._keys.size() ); // 읽지 못한 키(oops)도 남는다
     const FloatCurve readBack = CatalogCurve::makeFloatCurve( written );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, readBack._listKey.size() );
-    SW_EXPECT_NEAR( 0.5f, readBack._listKey[0]._time, 1e-5f );
-    SW_EXPECT_NEAR( 2.0f, readBack._listKey[0]._value, 1e-5f );
-    SW_EXPECT_NEAR( 4.0f, readBack._listKey[2]._time, 1e-5f );
-    SW_EXPECT_TRUE( readBack._listKey[2]._interpolation == CurveInterpolation::Constant );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, readBack._keys.size() );
+    SW_EXPECT_NEAR( 0.5f, readBack._keys[0]._time, 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, readBack._keys[0]._value, 1e-5f );
+    SW_EXPECT_NEAR( 4.0f, readBack._keys[2]._time, 1e-5f );
+    SW_EXPECT_TRUE( readBack._keys[2]._interpolation == CurveInterpolation::Constant );
     SW_EXPECT_FALSE( CatalogCurve::applyEditedCurve( document, size, readBack ) ); // 같은 곡선 — 바뀌지 않는다
 
     FloatCurve shorter;
     (void)shorter.addKey( 1.0f, 7.0f, CurveInterpolation::Linear );
     SW_REQUIRE_TRUE( CatalogCurve::applyEditedCurve( document, size, shorter ) );
     written = findSize();
-    SW_EXPECT_EQUAL( size_t{ 2 }, written._listKey.size() ); // 읽은 키 하나 + 읽지 못한 키
-    SW_EXPECT_NEAR( 7.0f, CatalogCurve::makeFloatCurve( written )._listKey[0]._value, 1e-5f );
+    SW_EXPECT_EQUAL( size_t{ 2 }, written._keys.size() ); // 읽은 키 하나 + 읽지 못한 키
+    SW_EXPECT_NEAR( 7.0f, CatalogCurve::makeFloatCurve( written )._keys[0]._value, 1e-5f );
 
     documentStack.undo();
-    SW_EXPECT_EQUAL( size_t{ 4 }, findSize()._listKey.size() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, findSize()._keys.size() );
     SW_EXPECT_FALSE( CatalogCurve::applyEditedCurve( document, Util::findElement( document.getParsed(), "VFXEmitterDef" ).value(), shorter ) ); // 곡선이 아니다
     SW_EXPECT_FALSE( document.getError().empty() );
 }
@@ -726,20 +726,20 @@ SW_TEST_CASE( CatalogCurveModelTest, EveryInterpolationRoundTrips )
     (void)edited.addKey( 2.0f, 3.0f, CurveInterpolation::Constant );
     SW_REQUIRE_TRUE( CatalogCurve::applyEditedCurve( document, size, edited ) );
 
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
     const CatalogCurve* pSize = nullptr;
-    for ( const CatalogCurve& curve : listCurve )
+    for ( const CatalogCurve& curve : curves )
     {
         if ( curve._channel == "_sizeOverLife" )
             pSize = &curve;
     }
     SW_REQUIRE_NOT_NULL( pSize );
     const FloatCurve readBack = CatalogCurve::makeFloatCurve( *pSize );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, readBack._listKey.size() );
-    SW_EXPECT_TRUE( readBack._listKey[0]._interpolation == CurveInterpolation::Eased );
-    SW_EXPECT_TRUE( readBack._listKey[1]._interpolation == CurveInterpolation::Linear );
-    SW_EXPECT_TRUE( readBack._listKey[2]._interpolation == CurveInterpolation::Constant );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, readBack._keys.size() );
+    SW_EXPECT_TRUE( readBack._keys[0]._interpolation == CurveInterpolation::Eased );
+    SW_EXPECT_TRUE( readBack._keys[1]._interpolation == CurveInterpolation::Linear );
+    SW_EXPECT_TRUE( readBack._keys[2]._interpolation == CurveInterpolation::Constant );
 }
 
 // 앞 곡선에 키를 더하면 뒤 곡선의 원소 번호가 밀린다. 창이 고른 곡선은 경로로 다시 찾아야 같은 곡선이다(번호로 들면 그래프가 다른 원소를 고쳤다).
@@ -748,46 +748,46 @@ SW_TEST_CASE( CatalogCurveModelTest, PickedCurveIsFoundByLabelAfterKeysShift )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-    SW_REQUIRE_TRUE( listCurve.size() >= 2 );
-    const string label        = listCurve[1]._label;
-    const string channel      = listCurve[1]._channel;
-    const int32  elementIndex = listCurve[1]._elementIndex;
-    const size_t keyCount     = listCurve[1]._listKey.size();
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+    SW_REQUIRE_TRUE( curves.size() >= 2 );
+    const string label        = curves[1]._label;
+    const string channel      = curves[1]._channel;
+    const int32  elementIndex = curves[1]._elementIndex;
+    const size_t keyCount     = curves[1]._keys.size();
 
-    SW_REQUIRE_TRUE( CatalogCurve::addKey( document, listCurve[0]._elementIndex ) ); // 앞 곡선에 키 하나
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-    const CatalogCurve* pPicked = CatalogCurve::findByLabel( listCurve, label );
+    SW_REQUIRE_TRUE( CatalogCurve::addKey( document, curves[0]._elementIndex ) ); // 앞 곡선에 키 하나
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+    const CatalogCurve* pPicked = CatalogCurve::findByLabel( curves, label );
     SW_REQUIRE_NOT_NULL( pPicked );
     SW_EXPECT_TRUE( pPicked->_channel == channel );
-    SW_EXPECT_EQUAL( keyCount, pPicked->_listKey.size() );
+    SW_EXPECT_EQUAL( keyCount, pPicked->_keys.size() );
     SW_EXPECT_TRUE( pPicked->_elementIndex != elementIndex ); // 번호는 밀렸다
-    SW_EXPECT_NULL( CatalogCurve::findByLabel( listCurve, "no/such/curve" ) );
+    SW_EXPECT_NULL( CatalogCurve::findByLabel( curves, "no/such/curve" ) );
 }
 
 // `_name` 없는 같은 이름 형제는 경로에 차례가 붙는다. 경로가 같으면 둘째 곡선을 고르고도 첫째를 다시 찾아 고쳤다.
 SW_TEST_CASE( CatalogCurveModelTest, UnnamedSiblingsGetDistinctLabels )
 {
     CatalogXMLText parsed;
-    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_listPart>"
-                                   "<Part><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_scale></Part>"
-                                   "<Part><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"2\"/></_listKey></_scale></Part>"
-                                   "<Part _name=\"Tip\"><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"3\"/></_listKey></_scale></Part>"
-                                   "</_listPart></Unreflected>" )
+    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_parts>"
+                                   "<Part><_scale><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_scale></Part>"
+                                   "<Part><_scale><_keys><FloatCurveKey _time=\"0\" _value=\"2\"/></_keys></_scale></Part>"
+                                   "<Part _name=\"Tip\"><_scale><_keys><FloatCurveKey _time=\"0\" _value=\"3\"/></_keys></_scale></Part>"
+                                   "</_parts></Unreflected>" )
                          .has_value() );
-    vector<CatalogCurve> listCurve;
-    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve.size() );
-    SW_EXPECT_TRUE( listCurve[0]._label == "_listPart/Part[0]/_scale" );
-    SW_EXPECT_TRUE( listCurve[1]._label == "_listPart/Part[1]/_scale" );
-    SW_EXPECT_TRUE( listCurve[2]._label == "_listPart/Part(Tip)/_scale" ); // 이름이 있으면 겹치지 않아 차례가 없다
-    const CatalogCurve* pSecond = CatalogCurve::findByLabel( listCurve, listCurve[1]._label );
+    vector<CatalogCurve> curves;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, curves.size() );
+    SW_EXPECT_TRUE( curves[0]._label == "_parts/Part[0]/_scale" );
+    SW_EXPECT_TRUE( curves[1]._label == "_parts/Part[1]/_scale" );
+    SW_EXPECT_TRUE( curves[2]._label == "_parts/Part(Tip)/_scale" ); // 이름이 있으면 겹치지 않아 차례가 없다
+    const CatalogCurve* pSecond = CatalogCurve::findByLabel( curves, curves[1]._label );
     SW_REQUIRE_NOT_NULL( pSecond );
-    SW_EXPECT_EQUAL( listCurve[1]._elementIndex, pSecond->_elementIndex );
+    SW_EXPECT_EQUAL( curves[1]._elementIndex, pSecond->_elementIndex );
 }
 
-// 빈 채널에 키를 더하면 `_listKey` 와 키 두 원소가 생기지만 되돌리기는 한 번이다 — 빈 목록이 남지 않는다.
+// 빈 채널에 키를 더하면 `_keys` 와 키 두 원소가 생기지만 되돌리기는 한 번이다 — 빈 목록이 남지 않는다.
 SW_TEST_CASE( CatalogCurveModelTest, AddKeyIsOneUndoStep )
 {
     CommandStack    documentStack{ kTestLimit };
@@ -804,26 +804,26 @@ SW_TEST_CASE( CatalogCurveModelTest, GradientSamplesNeedEveryChannelAndAreClampe
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
-    vector<CatalogCurve>    listCurve;
-    vector<CatalogGradient> listGradient;
-    vector<float4>          listColor;
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-    CatalogCurve::collectGradients( listCurve, listGradient );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listGradient.size() );
-    SW_EXPECT_FALSE( CatalogCurve::sampleGradient( listCurve, listGradient[0], 3, listColor ) ); // 키 없는 채널이 있다
+    vector<CatalogCurve>    curves;
+    vector<CatalogGradient> gradients;
+    vector<float4>          colors;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+    CatalogCurve::collectGradients( curves, gradients );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, gradients.size() );
+    SW_EXPECT_FALSE( CatalogCurve::sampleGradient( curves, gradients[0], 3, colors ) ); // 키 없는 채널이 있다
 
     for ( const utf8* pChannel : { "_green", "_blue", "_alpha" } )
     {
         SW_REQUIRE_TRUE( CatalogCurve::addKey( document, Util::findElement( document.getParsed(), pChannel ).value() ) );
     }
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-    SW_REQUIRE_TRUE( document.setCell( listCurve[static_cast<size_t>( listGradient[0]._red )]._listKey[0]._elementIndex, "_value", "5" ) );
-    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
-    CatalogCurve::collectGradients( listCurve, listGradient );
-    SW_REQUIRE_TRUE( CatalogCurve::sampleGradient( listCurve, listGradient[0], 3, listColor ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listColor.size() );
-    SW_EXPECT_NEAR( 1.0f, listColor[0]._x, 1e-5f ); // 5 는 1 로 자른다
-    SW_EXPECT_NEAR( 1.0f, listColor[2]._w, 1e-5f );
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+    SW_REQUIRE_TRUE( document.setCell( curves[static_cast<size_t>( gradients[0]._red )]._keys[0]._elementIndex, "_value", "5" ) );
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
+    CatalogCurve::collectGradients( curves, gradients );
+    SW_REQUIRE_TRUE( CatalogCurve::sampleGradient( curves, gradients[0], 3, colors ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, colors.size() );
+    SW_EXPECT_NEAR( 1.0f, colors[0]._x, 1e-5f ); // 5 는 1 로 자른다
+    SW_EXPECT_NEAR( 1.0f, colors[2]._w, 1e-5f );
 }
 
 // ---------------------------------------------------------------------- 표에서 고른 편집
@@ -833,7 +833,7 @@ SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    const int32 row = document.getGroups()[0]._listRow[0];
+    const int32 row = document.getGroups()[0]._rows[0];
 
     const expected<string, string> none = CatalogTableEditModel{}.apply( document );
     SW_REQUIRE_FALSE( none.has_value() );
@@ -850,7 +850,7 @@ SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
     expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, row, "", "" }, "Duplicated row in Item" );
     expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, row, "", "" }, "Removed row from Item" );
 
-    const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document );
+    const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._rows[0], "nope", "" }.apply( document );
     SW_REQUIRE_FALSE( refused.has_value() );
     SW_EXPECT_TRUE( refused.error() == "the element has no such attribute: nope" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다(`문장: 대상`)
 }
@@ -869,14 +869,14 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
     SW_EXPECT_TRUE( list.getRows()[0]._assetID == "game/a.items.xml" );
     SW_EXPECT_TRUE( list.getRows()[2]._kindLabel == "VFX" );
 
-    const vector<CatalogFileGroup>& listAll = list.updateGroups( "" );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listAll[0]._listRow.size() );
+    const vector<CatalogFileGroup>& allList = list.updateGroups( "" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, allList.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, allList[0]._rows.size() );
 
-    const vector<CatalogFileGroup>& listItem = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem[0]._listRow.size() );
-    SW_EXPECT_EQUAL( 1u, listItem[0]._listRow[0] );
+    const vector<CatalogFileGroup>& itemList = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itemList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itemList[0]._rows.size() );
+    SW_EXPECT_EQUAL( 1u, itemList[0]._rows[0] );
 
     SW_EXPECT_EQUAL( size_t{ 1 }, list.updateGroups( "vfx" ).size() ); // 종류 이름으로도 찾는다
     SW_EXPECT_TRUE( list.updateGroups( "nothing" ).empty() );          // 빈 머리를 남기지 않는다
@@ -1010,7 +1010,7 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
     SW_REQUIRE_TRUE( document.findInheritedValue( c, "slot" ) != nullptr );
     SW_EXPECT_EQUAL( string( "Head" ), string( document.findInheritedValue( c, "slot" ) ) );
     SW_REQUIRE_EQUAL( document.getGroups().size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( document.getGroups()[0]._listColumn, string( "slot" ) ) ); // 다른 파일의 칸도 열이 된다
+    SW_EXPECT_TRUE( VectorUtil::contains( document.getGroups()[0]._columns, string( "slot" ) ) ); // 다른 파일의 칸도 열이 된다
 
     SW_EXPECT_TRUE( document.findInheritedValue( Util::findRow( document, "a" ).value(), "category" ) == nullptr ); // 부모가 없다
 }
@@ -1095,15 +1095,15 @@ namespace
                                                 "\t<Item id=\"b\" _base=\"a\"/>\n"
                                                 "</ItemCatalog>\n";
 
-        static const CatalogChildSection* findSection( const vector<CatalogChildSection>& listSection, string_view title )
+        static const CatalogChildSection* findSection( const vector<CatalogChildSection>& sections, string_view title )
         {
-            return VectorUtil::findIf( listSection, [title]( const CatalogChildSection& section )
+            return VectorUtil::findIf( sections, [title]( const CatalogChildSection& section )
             { return string_view( section._title ) == title; } );
         }
 
         static const CatalogChildCell* findCell( const CatalogChildNode& node, string_view column )
         {
-            return VectorUtil::findIf( node._listCell, [column]( const CatalogChildCell& cell )
+            return VectorUtil::findIf( node._cellList, [column]( const CatalogChildCell& cell )
             { return string_view( cell._column ) == column; } );
         }
 
@@ -1119,13 +1119,13 @@ namespace
         /** @brief 표 @p title 의 열쇠를 합친 순서로 잇습니다(뺀 원소 제외). */
         static string joinKeys( const CatalogDocument& document, int32 row, string_view title )
         {
-            vector<CatalogChildSection> listSection;
-            document.collectChildSections( row, listSection );
-            const CatalogChildSection*               pSection = findSection( listSection, title );
+            vector<CatalogChildSection> sections;
+            document.collectChildSections( row, sections );
+            const CatalogChildSection*               pSection = findSection( sections, title );
             StringBuilder<constant::buffer::kMax256> keys;
             if ( pSection == nullptr )
                 return string{};
-            for ( const CatalogChildNode& node : pSection->_listNode )
+            for ( const CatalogChildNode& node : pSection->_nodes )
             {
                 if ( node._bRemoved == false )
                     keys.appendFormat( "%#,", node._path.back()._key );
@@ -1147,13 +1147,13 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
 
-    vector<CatalogChildSection> listSection;
-    document.collectChildSections( b, listSection );
-    const CatalogChildSection* pParts = Util::findSection( listSection, "Part" );
+    vector<CatalogChildSection> sections;
+    document.collectChildSections( b, sections );
+    const CatalogChildSection* pParts = Util::findSection( sections, "Part" );
     SW_REQUIRE_TRUE( pParts != nullptr );
     SW_EXPECT_TRUE( pParts->_kind == CatalogChildSectionKind::List );
-    SW_REQUIRE_EQUAL( pParts->_listNode.size(), static_cast<size_t>( 2 ) );
-    const CatalogChildNode& shell = pParts->_listNode[0];
+    SW_REQUIRE_EQUAL( pParts->_nodes.size(), static_cast<size_t>( 2 ) );
+    const CatalogChildNode& shell = pParts->_nodes[0];
     SW_EXPECT_TRUE( shell._bInherited );
     const CatalogChildCell* pMaterial = Util::findCell( shell, "material" );
     SW_REQUIRE_TRUE( pMaterial != nullptr );
@@ -1161,18 +1161,18 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
     SW_EXPECT_TRUE( pMaterial->_bInherited );
     SW_EXPECT_FALSE( pMaterial->_bWritten );
 
-    const CatalogChildSection* pVariants = Util::findSection( listSection, "Part Shell / Variant" );
+    const CatalogChildSection* pVariants = Util::findSection( sections, "Part Shell / Variant" );
     SW_REQUIRE_TRUE( pVariants != nullptr );
-    SW_REQUIRE_EQUAL( pVariants->_listNode.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( string( "v1" ), pVariants->_listNode[0]._path.back()._key );
+    SW_REQUIRE_EQUAL( pVariants->_nodes.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( string( "v1" ), pVariants->_nodes[0]._path.back()._key );
     SW_EXPECT_EQUAL( string( Util::kVisuals ), document.getText() );
 
     // 부모가 없는 행은 모두 적은 칸이다.
-    document.collectChildSections( Util::findRow( document, "a" ).value(), listSection );
-    pParts = Util::findSection( listSection, "Part" );
+    document.collectChildSections( Util::findRow( document, "a" ).value(), sections );
+    pParts = Util::findSection( sections, "Part" );
     SW_REQUIRE_TRUE( pParts != nullptr );
     SW_EXPECT_FALSE( pParts->_bHasParent );
-    SW_EXPECT_TRUE( Util::findCell( pParts->_listNode[0], "material" )->_bWritten );
+    SW_EXPECT_TRUE( Util::findCell( pParts->_nodes[0], "material" )->_bWritten );
 }
 
 /** @brief [CatalogDocumentTest] 자식 칸의 저장 - 다른 값만 그 원소의 열쇠와 함께 적고, 부모와 같은 값을 적으면 칸과 빈 원소를 지워 원문이 처음과 같다. 한 번이 되돌리기 한 단계다 */
@@ -1192,9 +1192,9 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
     SW_EXPECT_FALSE( Util::contains( document, "mesh=\"m\" material=\"y\"" ) ); // 물려받은 칸은 베끼지 않는다
     SW_EXPECT_TRUE( document.getInheritanceError().empty() );
 
-    vector<CatalogChildSection> listSection;
-    document.collectChildSections( b, listSection );
-    const CatalogChildCell* pMaterial = Util::findCell( Util::findSection( listSection, "Part" )->_listNode[0], "material" );
+    vector<CatalogChildSection> sections;
+    document.collectChildSections( b, sections );
+    const CatalogChildCell* pMaterial = Util::findCell( Util::findSection( sections, "Part" )->_nodes[0], "material" );
     SW_EXPECT_EQUAL( string( "y" ), pMaterial->_value );
     SW_EXPECT_TRUE( pMaterial->_bWritten );
 
@@ -1233,11 +1233,11 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesAddAndRemove )
     SW_REQUIRE_TRUE( document.removeChildNode( b, Util::part( "Trim" ) ) );
     SW_EXPECT_TRUE( Util::contains( document, "<Part name=\"Trim\" _op=\"Remove\" />" ) );
     SW_EXPECT_EQUAL( string( "Shell," ), Util::joinKeys( document, b, "Part" ) );
-    vector<CatalogChildSection> listSection;
-    document.collectChildSections( b, listSection );
-    const CatalogChildSection* pParts = Util::findSection( listSection, "Part" );
-    SW_REQUIRE_EQUAL( pParts->_listNode.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_TRUE( pParts->_listNode[1]._bRemoved ); // 되살릴 수 있게 끝에 보인다
+    vector<CatalogChildSection> sections;
+    document.collectChildSections( b, sections );
+    const CatalogChildSection* pParts = Util::findSection( sections, "Part" );
+    SW_REQUIRE_EQUAL( pParts->_nodes.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_TRUE( pParts->_nodes[1]._bRemoved ); // 되살릴 수 있게 끝에 보인다
 
     SW_REQUIRE_TRUE( document.restoreChildNode( b, Util::part( "Trim" ) ) );
     SW_EXPECT_EQUAL( string( Util::kVisuals ), document.getText() );
@@ -1293,13 +1293,13 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 b = Util::findRow( document, "b" ).value();
 
-    vector<CatalogChildSection> listSection;
-    document.collectChildSections( b, listSection );
-    const CatalogChildSection* pRequires = Util::findSection( listSection, "Requires" );
+    vector<CatalogChildSection> sections;
+    document.collectChildSections( b, sections );
+    const CatalogChildSection* pRequires = Util::findSection( sections, "Requires" );
     SW_REQUIRE_TRUE( pRequires != nullptr );
     SW_EXPECT_TRUE( pRequires->_kind == CatalogChildSectionKind::Whole );
     SW_EXPECT_FALSE( pRequires->_bOverridden );
-    SW_REQUIRE_EQUAL( pRequires->_listNode.size(), static_cast<size_t>( 2 ) );
+    SW_REQUIRE_EQUAL( pRequires->_nodes.size(), static_cast<size_t>( 2 ) );
 
     const CatalogChildPath second{
         CatalogChildStep{ "Requires", "", "", 1 }
@@ -1308,19 +1308,19 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
 
     SW_REQUIRE_TRUE( document.overrideChildGroup( b, {}, "Requires" ) );
     SW_REQUIRE_TRUE( document.setChildCell( b, second, "tag", "z" ) );
-    document.collectChildSections( b, listSection );
-    pRequires = Util::findSection( listSection, "Requires" );
+    document.collectChildSections( b, sections );
+    pRequires = Util::findSection( sections, "Requires" );
     SW_EXPECT_TRUE( pRequires->_bOverridden );
-    SW_EXPECT_EQUAL( string( "z" ), Util::findCell( pRequires->_listNode[1], "tag" )->_value );
+    SW_EXPECT_EQUAL( string( "z" ), Util::findCell( pRequires->_nodes[1], "tag" )->_value );
     SW_REQUIRE_TRUE( document.setChildCell( b, second, "tag", "y" ) ); // 부모와 같아졌다
     SW_EXPECT_EQUAL( string( Util::kItems ), document.getText() );
 
     SW_REQUIRE_TRUE( document.clearChildGroup( b, {}, "Requires" ) );
     SW_EXPECT_TRUE( Util::contains( document, "<Requires _op=\"Clear\" />" ) );
-    document.collectChildSections( b, listSection );
-    pRequires = Util::findSection( listSection, "Requires" );
+    document.collectChildSections( b, sections );
+    pRequires = Util::findSection( sections, "Requires" );
     SW_EXPECT_TRUE( pRequires->_bCleared );
-    SW_EXPECT_TRUE( pRequires->_listNode.empty() );
+    SW_EXPECT_TRUE( pRequires->_nodes.empty() );
     SW_REQUIRE_TRUE( document.inheritChildGroup( b, {}, "Requires" ) );
     SW_EXPECT_EQUAL( string( Util::kItems ), document.getText() );
 

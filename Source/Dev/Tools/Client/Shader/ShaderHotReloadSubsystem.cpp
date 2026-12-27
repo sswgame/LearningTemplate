@@ -58,18 +58,18 @@ namespace sw
         _bReady = SW_FALSE;
     }
 
-    void ShaderHotReloadSubsystem::discardShaders( const vector<string>& listSourceFolder )
+    void ShaderHotReloadSubsystem::discardShaders( const vector<string>& sourceFolders )
     {
         engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
-        notifyRenderers( listSourceFolder, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
+        notifyRenderers( sourceFolders, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
     }
 
-    void ShaderHotReloadSubsystem::onShaderRecompiled( const vector<string>& listShaderPath )
+    void ShaderHotReloadSubsystem::onShaderRecompiled( const vector<string>& shaderPaths )
     {
-        notifyRenderers( listShaderPath, true );
+        notifyRenderers( shaderPaths, true );
     }
 
-    void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious )
+    void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& shaderPaths, bool bKeepsPrevious )
     {
         FrameRenderer* const           pFrameRenderer      = &_frameRendererSubsystem.getFrameRenderer();
         OffscreenSceneRenderers* const pOffscreenRenderers = &_frameRendererSubsystem.getOffscreenRenderers();
@@ -79,27 +79,27 @@ namespace sw
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
-            pFrameRenderer->onShaderRecompiled( listShaderPath );
+            pFrameRenderer->onShaderRecompiled( shaderPaths );
             if ( bKeepsPrevious == false )
                 pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( listShaderPath );
+            pOffscreenRenderers->onShaderRecompiled( shaderPaths );
             return;
         }
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pListShaderPath = sw::make_shared<const vector<string>>( listShaderPath ), bKeepsPrevious]( IRHIDevice& )
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pShaderPaths = sw::make_shared<const vector<string>>( shaderPaths ), bKeepsPrevious]( IRHIDevice& )
         {
-            pFrameRenderer->onShaderRecompiled( *pListShaderPath );
+            pFrameRenderer->onShaderRecompiled( *pShaderPaths );
             if ( bKeepsPrevious == false )
                 pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( *pListShaderPath );
+            pOffscreenRenderers->onShaderRecompiled( *pShaderPaths );
         } ) );
     }
 
     span<const utf8* const> ShaderHotReloadSubsystem::getSubsystemDependencies() const
     {
         // 셰이더 캐시 뒤에 서야 캐시보다 먼저 사라져 다시 컴파일 창 등록을 놓는다.
-        static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemHostMask ShaderHotReloadSubsystem::getSubsystemHost() const

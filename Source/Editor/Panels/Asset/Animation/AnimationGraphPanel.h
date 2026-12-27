@@ -35,11 +35,11 @@ namespace sw::editor
         /** @brief 조건이 있는 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphConditionCount` 가 읽습니다. */
         uint32 countConditionLinks() const;
         /** @brief 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphLinkCount` 가 읽습니다. */
-        uint32 getLinkCount() const { return static_cast<uint32>( _graph._listLink.size() ); }
+        uint32 getLinkCount() const { return static_cast<uint32>( _graph._linkList.size() ); }
         /** @brief 레이어 수를 반환합니다. 감시 값 `Editor.AnimationGraphLayerCount` 가 읽습니다. */
-        uint32 getLayerCount() const { return static_cast<uint32>( _graph._listLayer.size() ); }
+        uint32 getLayerCount() const { return static_cast<uint32>( _graph._layers.size() ); }
         /** @brief 본 마스크 수를 반환합니다. 감시 값 `Editor.AnimationGraphBoneMaskCount` 가 읽습니다. */
-        uint32 getBoneMaskCount() const { return static_cast<uint32>( _graph._listBoneMask.size() ); }
+        uint32 getBoneMaskCount() const { return static_cast<uint32>( _graph._boneMasks.size() ); }
         /** @brief 모든 본 마스크의 항목 수입니다. 감시 값 `Editor.AnimationGraphMaskEntryCount` 가 읽습니다(칠하기 · 초기화가 바꾼다). */
         uint32 countBoneMaskEntries() const;
         /** @brief 분기가 있는 몽타주 섹션 수입니다. 감시 값 `Editor.AnimationGraphBranchSectionCount` 가 읽습니다. */
@@ -49,7 +49,7 @@ namespace sw::editor
         /** @brief 레이어 탭 계층 보기의 본 줄 수입니다. 감시 값 `Editor.AnimationGraphMaskBoneRowCount` 가 읽습니다. */
         uint32 getMaskBoneRowCount() const { return _layerEditor.getBoneRowCount(); }
         /** @brief 파라미터 선언 수입니다. 감시 값 `Editor.AnimationGraphParameterCount` 가 읽습니다. */
-        uint32 getParameterCount() const { return static_cast<uint32>( _graph._listParameter.size() ); }
+        uint32 getParameterCount() const { return static_cast<uint32>( _graph._parameterList.size() ); }
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다(0 이 아니면 저장한 글이 로드 오류). 감시 값 `Editor.AnimationGraphUndeclaredParameterUses` 가 읽습니다. */
         uint32 countUndeclaredParameterUses() const;
 
@@ -89,7 +89,7 @@ namespace sw::editor
          */
         uint32 addPoseNode( const hashed_string& typeName );
         /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistrySubsystem::getTypeNames`). */
-        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        void collectAddKinds( vector<EditorGraphNodeKind>& outKinds );
         /** @brief 메뉴 항목 @p kindID 의 노드를 더하고 그 id 를 반환합니다(`collectAddKinds` 의 번호). */
         uint32 addNodeOfKind( uint32 kindID );
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
@@ -133,12 +133,12 @@ namespace sw::editor
         AnimationGraphLayerEditor      _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
         AnimationGraphParameterEditor  _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
         EditorTextFieldDraft           _nameDraft;           ///< 상태 이름 · 포즈 노드 이름 칸의 초안(`EditorWidgets::drawCommittedText`)
-        vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
+        vector<hashed_string>          _poseTypeNames;       ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
-        vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
-        unordered_set<uint32>          _uniqueLinkedIn;      ///< 그린 프레임의 전이가 들어오는 노드(`drawStateNodes` 가 다시 채운다 — 저장 공간을 프레임 사이에 쓴다)
-        unordered_set<uint32>          _uniqueLinkedOut;     ///< 그린 프레임의 전이가 나가는 노드
+        vector<uint32>                 _selectionOrders;     ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
+        unordered_set<uint32>          _linkedInSet;         ///< 그린 프레임의 전이가 들어오는 노드(`drawStateNodes` 가 다시 채운다 — 저장 공간을 프레임 사이에 쓴다)
+        unordered_set<uint32>          _linkedOutSet;        ///< 그린 프레임의 전이가 나가는 노드
         uint64                         _unreachableGraphKey; ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 전환 · 진입의 해시
         uint32                         _selectedNodeID;
         uint32                         _selectedLinkID;

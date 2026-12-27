@@ -61,11 +61,11 @@ namespace sw
          * @param pInputMap 입력 레이어를 거는 입력 맵(이 범위보다 오래 산다). 입력 서비스가 없는 호스트(전용 서버 · 테스트)는 nullptr 이다
          * @param name 로그에 적는 범위 이름(미니게임 이름 · `gameFeatures`)
          * @param catalogRule 카탈로그 선언 규칙
-         * @param listDeclaredCatalog `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
+         * @param declaredCatalogs `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
          * @details 만들 때 해제 검사의 "켜기 전" 사본을 찍는다 — 기능 켜기보다 먼저 만든다.
          */
         ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
-                           vector<hashed_string> listDeclaredCatalog );
+                           vector<hashed_string> declaredCatalogs );
         /** @brief 아직 켜져 있으면 `deactivate` 합니다. */
         ~ScopedGameFeature();
 
@@ -78,10 +78,10 @@ namespace sw
         InputMap* findInputMap() const { return _pInputMap; }
 
         /**
-         * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p listFeature 의 순서로 켭니다.
+         * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p features 의 순서로 켭니다.
          * @return 겹친 이름 · 등록되지 않은 이름 · 켜기 함수가 진 기능이 있으면 알리고 false 입니다 — 그때까지 건 것은 범위에 남아 끌 때 거둔다(부르는 쪽이 범위를 버린다).
          */
-        [[nodiscard]] bool activateFeatures( const vector<hashed_string>& listFeature );
+        [[nodiscard]] bool activateFeatures( const vector<hashed_string>& features );
 
         /**
          * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`game::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
@@ -127,14 +127,14 @@ namespace sw
                 return false;
             // 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다 — 다시 건 판도 같은 칸이다
             const SharedAssetRef<TCatalog>* const pFollowed = pRef.get();
-            _listHeldObject.push_back( pFollowed->snapshot() );
-            _listFollow.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pFollowed]()
+            _heldObjects.push_back( pFollowed->snapshot() );
+            _follows.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pFollowed]()
             {
                 if ( _gameScope.rebindBorrowed( pFollowed->get() ) )
-                    _listHeldObject.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
+                    _heldObjects.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
             } ) );
-            _listHeldObject.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
-            _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );
+            _heldObjects.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
+            _loadedCatalogs.push_back( hashed_string( TCatalog::kDataKind ) );
             return true;
         }
 
@@ -152,7 +152,7 @@ namespace sw
             shared_ptr<T> pService = make_shared<T>();
             if ( registerService( pService.get() ) == false )
                 return false;
-            _listHeldObject.push_back( std::move( pService ) ); // 풀기는 위에 적혔다 — 지우기는 `deactivate` 끝이다
+            _heldObjects.push_back( std::move( pService ) ); // 풀기는 위에 적혔다 — 지우기는 `deactivate` 끝이다
             return true;
         }
 
@@ -224,11 +224,11 @@ namespace sw
         /** @brief 범위 밖 상태의 한 시점 사본입니다 — 게임 범위의 칸 · 입력 레이어 스택 · 켜진 입력 레이어 · 전역 변수 이름 → 값(글). */
         struct StateSnapshot
         {
-            vector<uint64>        _listServiceType{};
-            vector<hashed_string> _listInputLayer{};
-            vector<uint64>        _listInputLayerRequest{}; ///< `_listInputLayer` 와 같은 순서의 push 요청 id
-            vector<hashed_string> _listEnabledInputLayer{}; ///< 스택 밖에서 켠 레이어도 빈 스택에서는 살아난다 — 켬도 따로 견준다
-            map<string, string>   _mapGlobalValue{};        ///< 사이에 모듈이 변수를 더하거나 빼도 이름으로 맞춰 본다
+            vector<uint64>        _serviceTypes{};
+            vector<hashed_string> _inputLayers{};
+            vector<uint64>        _inputLayerRequests{}; ///< `_inputLayers` 와 같은 순서의 push 요청 id
+            vector<hashed_string> _enabledInputLayers{}; ///< 스택 밖에서 켠 레이어도 빈 스택에서는 살아난다 — 켬도 따로 견준다
+            map<string, string>   _globalValueMap{};     ///< 사이에 모듈이 변수를 더하거나 빼도 이름으로 맞춰 본다
         };
         /** @brief 지금 상태를 찍습니다. */
         StateSnapshot captureState() const;
@@ -236,21 +236,21 @@ namespace sw
         uint32 reportLeaks( const StateSnapshot& after ) const;
 
     private:
-        SubsystemCollection&           _gameScope;           ///< 서비스를 거는 게임 범위
-        GlobalVariableManager&         _variables;           ///< 전역 변수 덮어쓰기의 매니저
-        const GamePack&                _gamePack;            ///< 카탈로그 경로의 팩 설정
-        InputMap*                      _pInputMap;           ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
-        hashed_string                  _name;                ///< 로그에 적는 범위 이름
-        vector<hashed_string>          _listDeclaredCatalog; ///< `CatalogRule::Declared` 의 목록
-        vector<Delegate<void()>>       _listCleanup;         ///< 끌 때 역순으로 부를 일
-        vector<Delegate<void()>>       _listFollow;          ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
-        vector<shared_ptr<const void>> _listHeldObject;      ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
-        vector<hashed_string>          _listLoadedCatalog;   ///< 읽은 카탈로그 종류
-        StateSnapshot                  _before;              ///< 켜기 전 사본(만들 때)
-        StateSnapshot                  _activated;           ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
-        CatalogRule                    _catalogRule;         ///< 카탈로그 선언 규칙
-        uint8                          _bActivated   : 1;    ///< `_activated` 를 찍었으면 1
-        uint8                          _bDeactivated : 1;    ///< 끄고 검사했으면 1
+        SubsystemCollection&           _gameScope;        ///< 서비스를 거는 게임 범위
+        GlobalVariableManager&         _variables;        ///< 전역 변수 덮어쓰기의 매니저
+        const GamePack&                _gamePack;         ///< 카탈로그 경로의 팩 설정
+        InputMap*                      _pInputMap;        ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
+        hashed_string                  _name;             ///< 로그에 적는 범위 이름
+        vector<hashed_string>          _declaredCatalogs; ///< `CatalogRule::Declared` 의 목록
+        vector<Delegate<void()>>       _cleanups;         ///< 끌 때 역순으로 부를 일
+        vector<Delegate<void()>>       _follows;          ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
+        vector<shared_ptr<const void>> _heldObjects;      ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
+        vector<hashed_string>          _loadedCatalogs;   ///< 읽은 카탈로그 종류
+        StateSnapshot                  _before;           ///< 켜기 전 사본(만들 때)
+        StateSnapshot                  _activated;        ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
+        CatalogRule                    _catalogRule;      ///< 카탈로그 선언 규칙
+        uint8                          _bActivated   : 1; ///< `_activated` 를 찍었으면 1
+        uint8                          _bDeactivated : 1; ///< 끄고 검사했으면 1
     };
 
 } // namespace sw

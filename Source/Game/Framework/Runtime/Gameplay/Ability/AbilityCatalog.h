@@ -112,7 +112,7 @@ namespace sw
         PROPERTY()
         float32 _perLevel{ AbilityEffectModifier{}._scalableMagnitude._perLevel };
         PROPERTY( Name = "table" )
-        vector<float32> _listTableValue{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
+        vector<float32> _tableValues{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
         PROPERTY()
         float32 _coefficient{ AbilityEffectModifier{}._coefficient };
         PROPERTY()
@@ -256,7 +256,7 @@ namespace sw
     struct AbilitySetAttributeSetEntry
     {
         hashed_string                    _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
-        vector<AbilitySetAttributeEntry> _listAttribute{};
+        vector<AbilitySetAttributeEntry> _attributes{};
     };
 
     /** @brief 세트가 줄 어빌리티 하나입니다. */
@@ -292,9 +292,9 @@ namespace sw
     struct AbilitySetDef
     {
         hashed_string                       _id{};
-        vector<AbilitySetAttributeSetEntry> _listAttributeSet{};
-        vector<AbilitySetAbilityEntry>      _listAbility{};
-        vector<AbilitySetEffectEntry>       _listEffect{};
+        vector<AbilitySetAttributeSetEntry> _attributeSets{};
+        vector<AbilitySetAbilityEntry>      _abilityList{};
+        vector<AbilitySetEffectEntry>       _effectList{};
         TagContainer                        _looseTags{};
     };
 
@@ -451,7 +451,7 @@ namespace sw
         GameCatalog<AbilityDef>                                                _abilities;
         GameCatalog<AbilitySetDef>                                             _abilitySets;
         GameCatalog<AbilityCueDef, GameCatalogNoBase, &AbilityCueDef::_cueTag> _cues; ///< 큐 태그 → 정의
-        unordered_map<hashed_string, ExecutionFactoryFunction>                 _mapExecutionFactory;
+        unordered_map<hashed_string, ExecutionFactoryFunction>                 _executionFactoryMap;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::acquire` 로 한 벌을 받습니다. */

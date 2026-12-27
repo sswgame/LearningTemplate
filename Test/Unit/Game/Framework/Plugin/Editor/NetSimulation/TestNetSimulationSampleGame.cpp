@@ -76,14 +76,14 @@ namespace
 SW_TEST_CASE( NetSimulationSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
-    vector<NetSimulationWorld*> listClient;
-    fixture._harness.collectClients( listClient );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listClient.size() );
+    vector<NetSimulationWorld*> clients;
+    fixture._harness.collectClients( clients );
+    SW_REQUIRE_EQUAL( size_t( 2 ), clients.size() );
 
     float32 x = 0.0f;
     SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kFirstNetObjectID, x ) );
     SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kSecondNetObjectID, x ) );
-    for ( NetSimulationWorld* pClient : listClient )
+    for ( NetSimulationWorld* pClient : clients )
     {
         SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, kFirstNetObjectID, x ) );
         SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, kSecondNetObjectID, x ) );
@@ -126,9 +126,9 @@ SW_TEST_CASE( NetSimulationSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTh
     SW_REQUIRE_TRUE( fixture._harness.setInputFocus( -1 ) );
     fixture._harness.stepTicks( 30 );
     // 클라이언트는 받은 위치로 다가가 붙는다 — 멈춘 뒤 서버와 같은 값이다.
-    vector<NetSimulationWorld*> listClient;
-    fixture._harness.collectClients( listClient );
-    for ( NetSimulationWorld* pClient : listClient )
+    vector<NetSimulationWorld*> clients;
+    fixture._harness.collectClients( clients );
+    for ( NetSimulationWorld* pClient : clients )
     {
         float32 shownX = 0.0f;
         SW_REQUIRE_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, movedNetObjectID, shownX ) );
@@ -142,13 +142,13 @@ SW_TEST_CASE( NetSimulationSampleGameTest, LeavingClientsAvatarIsRemoved, ._time
     SampleHarnessFixture fixture;
     NetSimulationWorld&         server         = fixture._harness.getServer();
     float32              x              = 0.0f;
-    const uint32         arrNetObject[] = { kFirstNetObjectID, kSecondNetObjectID };
+    const uint32         netObjects[] = { kFirstNetObjectID, kSecondNetObjectID };
     fixture._harness.removeClient( fixture._firstClient );
     fixture._harness.stepTicks( 30 );
     SW_EXPECT_EQUAL( 1, fixture._harness.getClientCount() );
 
     int32 serverAvatarCount = 0;
-    for ( const uint32 netObjectID : arrNetObject )
+    for ( const uint32 netObjectID : netObjects )
     {
         serverAvatarCount += NetSimulationSampleGameTestUtil::findAvatarX( server, netObjectID, x ) ? 1 : 0;
     }
@@ -157,7 +157,7 @@ SW_TEST_CASE( NetSimulationSampleGameTest, LeavingClientsAvatarIsRemoved, ._time
     NetSimulationWorld* pRemaining = fixture._harness.findClient( fixture._secondClient );
     SW_REQUIRE_NOT_NULL( pRemaining );
     int32 clientAvatarCount = 0;
-    for ( const uint32 netObjectID : arrNetObject )
+    for ( const uint32 netObjectID : netObjects )
     {
         clientAvatarCount += NetSimulationSampleGameTestUtil::findAvatarX( *pRemaining, netObjectID, x ) ? 1 : 0;
     }

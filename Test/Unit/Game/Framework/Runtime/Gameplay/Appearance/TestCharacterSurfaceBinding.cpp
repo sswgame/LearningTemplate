@@ -50,18 +50,18 @@ SW_TEST_CASE( CharacterSurfaceBindingTest, MaskPixelsPackSlotsOverFloor )
     SW_REQUIRE_TRUE( state.addAllRegionsValue( "Dirt", 0.5f ) );
     SW_REQUIRE_TRUE( state.paintHit( 0, CharacterGeometryConstant::kNoGroup, "Blood", float2{ 0.5f, 0.5f }, 0.2f, 1.0f ) );
 
-    CharacterSurfaceBinding::MaskSlot arrSlot[SurfaceChannelDef::kMaskSlotsPerTexture];
-    arrSlot[0] = { state.findMask( 0, "Dirt" ), 1.0f, state.computeFloorValue( "Dirt" ) };
-    arrSlot[1] = { state.findMask( 0, "Blood" ), 1.0f, state.computeFloorValue( "Blood" ) };
-    vector<uint8> listPixel;
-    CharacterSurfaceBinding::makeMaskPixels( arrSlot, 8, int2{}, int2{ 8, 8 }, listPixel );
+    CharacterSurfaceBinding::MaskSlot slots[SurfaceChannelDef::kMaskSlotsPerTexture];
+    slots[0] = { state.findMask( 0, "Dirt" ), 1.0f, state.computeFloorValue( "Dirt" ) };
+    slots[1] = { state.findMask( 0, "Blood" ), 1.0f, state.computeFloorValue( "Blood" ) };
+    vector<uint8> pixels;
+    CharacterSurfaceBinding::makeMaskPixels( slots, 8, int2{}, int2{ 8, 8 }, pixels );
 
-    SW_REQUIRE_EQUAL( size_t{ 256 }, listPixel.size() );
+    SW_REQUIRE_EQUAL( size_t{ 256 }, pixels.size() );
     const size_t center = ( 4 * 8 + 4 ) * 4;
-    SW_EXPECT_EQUAL( 128, static_cast<int32>( listPixel[0] ) ); // 흙은 몸 전체(바닥)
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( listPixel[1] ) );   // 피는 맞은 자리만
-    SW_EXPECT_EQUAL( 255, static_cast<int32>( listPixel[center + 1] ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( listPixel[center + 2] ) );
+    SW_EXPECT_EQUAL( 128, static_cast<int32>( pixels[0] ) ); // 흙은 몸 전체(바닥)
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( pixels[1] ) );   // 피는 맞은 자리만
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( pixels[center + 1] ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( pixels[center + 2] ) );
 }
 
 SW_TEST_FILE_END()

@@ -68,14 +68,14 @@ namespace sw::editor
 
     vector<DiskPath> EditorPaths::collectGamePackFolders( string_view folder )
     {
-        vector<DiskPath> listFolder;
+        vector<DiskPath> folders;
         for ( const string& packRoot : collectGamePackRoots() )
         {
             DiskPath found = findContentFolder( PathUtil::joinPath( packRoot, folder ) );
             if ( found.empty() == false )
-                listFolder.push_back( std::move( found ) );
+                folders.push_back( std::move( found ) );
         }
-        return listFolder;
+        return folders;
     }
 
     AbsolutePath EditorPaths::getEditorStateFolder()

@@ -50,11 +50,11 @@ namespace sw
     {
         const MemoryProfiler*            _pProfiler{ nullptr };     ///< 태그 · 할당 사이트
         uint32                           _allocationSiteLimit{ 0 }; ///< 할당 사이트 줄 상한(`Config/Dev/DevConfig.json:_memorySnapshot`)
-        vector<const AssetCacheBase*>    _listAssetCache{};         ///< 에셋 캐시
+        vector<const AssetCacheBase*>    _assetCaches{};            ///< 에셋 캐시
         const RHIMemoryTracker*          _pGPUTracker{ nullptr };   ///< GPU 자원
         string                           _gpuBackendName{};         ///< GPU 백엔드 이름(요약 글)
-        vector<const GameObjectManager*> _listObjectManager{};      ///< 형식별 수 — 올라온 씬마다 하나
-        vector<CacheStatsSnapshot>       _listCacheStats{};         ///< 캐시 계수(측정 창은 `CacheStats::markWindowStart` 의 것)
+        vector<const GameObjectManager*> _objectManagers{};         ///< 형식별 수 — 올라온 씬마다 하나
+        vector<CacheStatsSnapshot>       _cacheStatsList{};         ///< 캐시 계수(측정 창은 `CacheStats::markWindowStart` 의 것)
 
         /** @brief 이 원천에서 스냅숏을 짓습니다. @p label · @p source 는 머리 글입니다. */
         MemorySnapshot collect( string_view label, string_view source ) const;

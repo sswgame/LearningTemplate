@@ -83,9 +83,9 @@ namespace sw
         , _pingIndex{}
         , _board{}
         , _sentBoard{}
-        , _listMarker{}
-        , _listOutlined{}
-        , _listTeamMark{}
+        , _markers{}
+        , _outlinedList{}
+        , _teamMarks{}
         , _bSpotting{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -130,7 +130,7 @@ namespace sw
         { component.refreshTeamMarks( manager ); } );
         const bool bFollowsOwn  = VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
         { return mark._target.isValid(); } ) != nullptr;
-        const bool bFollowsTeam = VectorUtil::findIf( _listTeamMark, []( const CoopPing& mark )
+        const bool bFollowsTeam = VectorUtil::findIf( _teamMarks, []( const CoopPing& mark )
         { return mark._target.isValid(); } ) != nullptr;
         if ( bFollowsOwn || bFollowsTeam )
         {
@@ -223,17 +223,17 @@ namespace sw
         // shortcut: 협동 월드의 MarkComponent 는 하나라고 본다, 둘 이상 두는 맵이 생기면 주인별로 넘긴다
         if ( pGroup != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, manager ) )
         {
-            vector<CoopPing> listOwn;
+            vector<CoopPing> ownList;
             for ( const Mark& mark : _board.getMarks() )
             {
-                listOwn.push_back( CoopPing{ mark._position, mark._kind, mark._target } );
+                ownList.push_back( CoopPing{ mark._position, mark._kind, mark._target } );
             }
-            pGroup->setHostMarks( std::move( listOwn ) );
+            pGroup->setHostMarks( std::move( ownList ) );
         }
-        vector<CoopPing> listMark = pGroup != nullptr ? pGroup->collectVisibleMarks() : vector<CoopPing>{};
-        if ( listMark == _listTeamMark )
+        vector<CoopPing> marks = pGroup != nullptr ? pGroup->collectVisibleMarks() : vector<CoopPing>{};
+        if ( marks == _teamMarks )
             return;
-        _listTeamMark = std::move( listMark );
+        _teamMarks = std::move( marks );
         rebuildMarkers( manager );
     }
 
@@ -269,7 +269,7 @@ namespace sw
                 bRemoved = true;
                 continue;
             }
-            GameObject* const     pMarker = index - 1 < _listMarker.size() ? manager.resolveGameObject( _listMarker[index - 1] ) : nullptr;
+            GameObject* const     pMarker = index - 1 < _markers.size() ? manager.resolveGameObject( _markers[index - 1] ) : nullptr;
             SceneComponent* const pScene  = pMarker != nullptr ? pMarker->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr )
                 pScene->setWorldPosition( *position );
@@ -280,13 +280,13 @@ namespace sw
             return;
         }
         // 팀 표식의 마커는 자기 표식 뒤에 있다(`rebuildMarkers`)
-        for ( size_t index = 0; index < _listTeamMark.size(); ++index )
+        for ( size_t index = 0; index < _teamMarks.size(); ++index )
         {
-            const GameObjectHandle      target  = _listTeamMark[index]._target;
+            const GameObjectHandle      target  = _teamMarks[index]._target;
             const GameObject* const     pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
             const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
             const size_t                slot    = _board.getMarks().size() + index;
-            GameObject* const           pMarker = slot < _listMarker.size() ? manager.resolveGameObject( _listMarker[slot] ) : nullptr;
+            GameObject* const           pMarker = slot < _markers.size() ? manager.resolveGameObject( _markers[slot] ) : nullptr;
             SceneComponent* const       pScene  = pMarker != nullptr ? pMarker->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr && pScene != nullptr )
                 pScene->setWorldPosition( pRoot->getWorldPosition() );
@@ -350,15 +350,15 @@ namespace sw
         UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
-        vector<string> listLabel;
+        vector<string> labels;
         for ( int32 index = 0; index < static_cast<int32>( PingKind::Count ); ++index )
         {
-            listLabel.push_back( string( getEnumName( static_cast<PingKind>( index ) ) ) );
+            labels.push_back( string( getEnumName( static_cast<PingKind>( index ) ) ) );
         }
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &MarkComponent::selectKind, this );
 
-        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), listLabel, onSelect ) );
+        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), labels, onSelect ) );
         return _screen.isHeld();
     }
 
@@ -389,7 +389,7 @@ namespace sw
 
     void MarkComponent::destroyMarkers( GameObjectManager& manager )
     {
-        for ( const GameObjectHandle handle : _listOutlined )
+        for ( const GameObjectHandle handle : _outlinedList )
         {
             const GameObject* const pTarget = manager.resolveGameObject( handle );
             if ( pTarget == nullptr )
@@ -400,12 +400,12 @@ namespace sw
             pTarget->forEachComponentOfType<MeshComponent>( [&restored]( MeshComponent* pMesh )
             { pMesh->setSilhouette( restored ); } );
         }
-        _listOutlined.clear();
-        for ( const GameObjectHandle handle : _listMarker )
+        _outlinedList.clear();
+        for ( const GameObjectHandle handle : _markers )
         {
             manager.destroyGameObject( handle );
         }
-        _listMarker.clear();
+        _markers.clear();
     }
 
     void MarkComponent::rebuildMarkers( GameObjectManager& manager )
@@ -417,7 +417,7 @@ namespace sw
             createMarker( manager, mark._kind, mark._position );
             outlineTarget( manager, mark._kind, mark._target );
         }
-        for ( const CoopPing& mark : _listTeamMark )
+        for ( const CoopPing& mark : _teamMarks )
         {
             // 대상이 있으면 보낸 때의 자리가 아니라 대상의 지금 자리에 선다
             const GameObject* const     pTarget = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
@@ -447,14 +447,14 @@ namespace sw
             pLabel->setArrowColor( SRGBColor{ color._x, color._y, color._z, color._w } );
             pLabel->setLabel( getEnumName( kind ) );
         }
-        _listMarker.push_back( pObject->getHandle() );
+        _markers.push_back( pObject->getHandle() );
     }
 
     void MarkComponent::outlineTarget( GameObjectManager& manager, PingKind kind, const GameObjectHandle& target )
     {
         const GameObject* const pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
         // 자기 표식과 팀 표식이 같은 대상을 가리키면 한 번만 건다
-        if ( pTarget == nullptr || VectorUtil::addUnique( _listOutlined, target ) == false )
+        if ( pTarget == nullptr || VectorUtil::addUnique( _outlinedList, target ) == false )
             return;
         // 태그한 대상은 벽 너머에서도 윤곽이 보인다(에이펙스 · 배틀필드의 스팟). shortcut: 태그 뒤에 붙는 메시는 다음 표식 변화 때 받는다
         const float4      color = MarkComponentInternal::getColor( kind );

@@ -182,15 +182,15 @@ namespace sw
             return copy;
         }
         /**
-         * @brief @p arrName 을 내장 에셋 이름으로 가진 사본입니다(헤더의 `kAssetType`).
+         * @brief @p names 을 내장 에셋 이름으로 가진 사본입니다(헤더의 `kAssetType`).
          * @details 내장 이름은 철자 그대로만 맞는다(대소문자를 가리지 않으면 같은 에셋을 여러 철자로 적어 캐시 자리가 갈린다 — `PrimitiveMeshBuilder`). 모르는 이름은 받지 않는다.
          *          언리얼은 내장 도형을 엔진 콘텐츠의 진짜 에셋(`/Engine/BasicShapes/Cube`)으로, Godot 은 `PrimitiveMesh` 리소스로 둔다(기억에 의존) — 여기는 파일이 없으므로 종류가 이름 목록을 가진다.
          */
         template <uint32 Count>
-        [[nodiscard]] constexpr AssetTypeDesc withBuiltinNames( const string_view ( &arrName )[Count] ) const
+        [[nodiscard]] constexpr AssetTypeDesc withBuiltinNames( const string_view ( &names )[Count] ) const
         {
             AssetTypeDesc copy     = *this;
-            copy._pBuiltinName     = arrName;
+            copy._pBuiltinName     = names;
             copy._builtinNameCount = Count;
             return copy;
         }
@@ -206,15 +206,15 @@ namespace sw
         }
         /** @brief @p path 끝에 맞는 이 종류의 접미사입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. 표에 올라오지 않은 정의도 읽는다(도구 · 테스트). */
         [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path ) const;
-        /** @brief @p path 끝에 맞는 이 종류의 접미사 가운데 역할이 @p listRole 에 든 것입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. */
-        [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const;
-        /** @brief @p path 에서 역할이 @p listRole 에 든 이 종류의 접미사를 뗀 줄기입니다(`a/b.scene.xml` → `a/b`). 맞는 접미사가 없으면 빈 글입니다. */
-        [[nodiscard]] SW_API string_view findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const;
+        /** @brief @p path 끝에 맞는 이 종류의 접미사 가운데 역할이 @p roles 에 든 것입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. */
+        [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path, std::initializer_list<AssetSuffixRole> roles ) const;
+        /** @brief @p path 에서 역할이 @p roles 에 든 이 종류의 접미사를 뗀 줄기입니다(`a/b.scene.xml` → `a/b`). 맞는 접미사가 없으면 빈 글입니다. */
+        [[nodiscard]] SW_API string_view findStem( string_view path, std::initializer_list<AssetSuffixRole> roles ) const;
         /**
-         * @brief 곁 파일 경로입니다. @p path 의 접미사(역할이 @p listRole 에 든 것)를 @p companionSuffix 로 바꾼다(`a/b.scene.xml` → `a/b.navmesh`). 맞는 접미사가 없으면 빈 글입니다.
+         * @brief 곁 파일 경로입니다. @p path 의 접미사(역할이 @p roles 에 든 것)를 @p companionSuffix 로 바꾼다(`a/b.scene.xml` → `a/b.navmesh`). 맞는 접미사가 없으면 빈 글입니다.
          * @details 곁 파일 이름 규칙을 쓰는 곳(내비 메시 · 프리로드 목록 · HLOD 메시)이 종류의 접미사를 따로 적지 않게 여기 하나에 둔다. 팩 쿠킹이 따라가는 등록은 `SW_ASSET_COMPANION` 이다.
          */
-        [[nodiscard]] SW_API string makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const;
+        [[nodiscard]] SW_API string makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> roles, string_view companionSuffix ) const;
         /** @brief 정의의 첫 저작 소스 접미사(`.scene.xml`)입니다. 새 파일 이름을 지을 때 쓴다. 쿠킹하지 않는 종류면 빈 글입니다. */
         [[nodiscard]] constexpr string_view findCanonicalSourceSuffix() const
         {
@@ -276,13 +276,13 @@ namespace sw
             def._loader        = loader;
             return def;
         }
-        /** @brief 종류 @p arrMember 의 합인 종류입니다(타입 있는 참조의 대상 — 표에 올리지 않는다). 접미사는 구성 종류의 것을 그대로 쓴다. */
+        /** @brief 종류 @p members 의 합인 종류입니다(타입 있는 참조의 대상 — 표에 올리지 않는다). 접미사는 구성 종류의 것을 그대로 쓴다. */
         template <uint32 Count>
-        [[nodiscard]] static constexpr AssetTypeDesc makeUnion( string_view name, const AssetTypeDesc* const ( &arrMember )[Count] )
+        [[nodiscard]] static constexpr AssetTypeDesc makeUnion( string_view name, const AssetTypeDesc* const ( &members )[Count] )
         {
             AssetTypeDesc def;
             def._name            = name;
-            def._ppMemberType    = arrMember;
+            def._ppMemberType    = members;
             def._memberTypeCount = Count;
             return def;
         }
@@ -319,7 +319,7 @@ namespace sw
          * @brief 경로 규칙이 @p assetID 에 맞거나 팩 매니페스트가 @p assetID 를 선언한 종류를 모두 모읍니다(비우고 채웁니다). 정상이면 0 개(카탈로그가 아닌 파일)나 1 개입니다.
          * @details 팩이 선언하는 종류가 올라와 있으면 `IAssetTypeSource` 칸에 묻는다 — 칸이 없으면 멈춘다(경로로 대신 가르지 않는다).
          */
-        static void collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType );
+        static void collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outTypes );
         /** @brief `collectPathMatches` 가 정확히 하나를 모으면 그 종류, 0 개(카탈로그가 아닌 파일)나 둘 이상(겹침 — 스키마 테스트가 잡는다)이면 nullptr 입니다. 목록을 만들지 않는다. */
         [[nodiscard]] static const AssetTypeDesc* findSingleMatch( string_view assetID );
         /** @brief 팩 매니페스트가 @p assetID 를 종류 @p def 로 선언했으면 true 입니다. 팩이 선언하는 종류가 아니면 false 이고, 칸이 없으면 멈춘다. */
@@ -339,8 +339,8 @@ namespace sw
         /** @brief @p path 가 맞은 종류의 제외 묶음(`_excludeGroup`)입니다. 맞은 종류가 없거나 묶음이 없으면 빈 글입니다. */
         static string_view findExcludeGroup( string_view path );
 
-        /** @brief 올리지 못한 등록(겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사)을 사람이 읽는 글로 @p outListProblem 에 더합니다. */
-        static void collectProblems( vector<string>& outListProblem );
+        /** @brief 올리지 못한 등록(겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사)을 사람이 읽는 글로 @p outProblems 에 더합니다. */
+        static void collectProblems( vector<string>& outProblems );
 
         /** @brief 에셋 접미사의 형식이 허용되는지입니다. `.json` 으로 끝나는 접미사는 쿠킹 입력(`CookSource`)일 때만 true 입니다. */
         [[nodiscard]] static bool isSuffixFormatAllowed( const AssetSuffix& suffix );

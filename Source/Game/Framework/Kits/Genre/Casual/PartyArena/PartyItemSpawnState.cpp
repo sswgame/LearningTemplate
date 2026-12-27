@@ -24,7 +24,7 @@ namespace sw
     PartyItemSpawnState::PartyItemSpawnState( const PartyItemSpawner& catalog, const float3& center, float32 spawnRadius, uint32 seed )
         : _pCatalog{ &catalog }
         , _director{}
-        , _listInstance{}
+        , _instances{}
         , _eventBuffer{}
         , _center{ center }
         , _spawnRadius{ spawnRadius }
@@ -36,7 +36,7 @@ namespace sw
 
     void PartyItemSpawnState::serializeState( StateIO& io )
     {
-        io.list( _listInstance, PartyItemSpawnStateInternal::kInstanceBytes, [&]( PartyItemInstance& instance )
+        io.list( _instances, PartyItemSpawnStateInternal::kInstanceBytes, [&]( PartyItemInstance& instance )
         {
             io.value( instance._position );
             io.value( instance._itemID );
@@ -49,12 +49,12 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 놓인 것은 감독이 살아 있다고 아는 번호와 같은 차례로 하나씩 맞는다. 어긋나면 줍기 · 만료가 감독에 알리지 못해 자리가 영영 찬다.
-        vector<uint32> listAliveID;
-        _director.collectAliveSpawnIDs( listAliveID );
-        io.validate( listAliveID.size() == _listInstance.size() );
-        for ( size_t index = 0; index < _listInstance.size() && io.isOk(); ++index )
+        vector<uint32> aliveIDs;
+        _director.collectAliveSpawnIDs( aliveIDs );
+        io.validate( aliveIDs.size() == _instances.size() );
+        for ( size_t index = 0; index < _instances.size() && io.isOk(); ++index )
         {
-            io.validate( _listInstance[index]._spawnID == listAliveID[index] );
+            io.validate( _instances[index]._spawnID == aliveIDs[index] );
         }
         _eventBuffer.clear();
     }
@@ -67,7 +67,7 @@ namespace sw
         // 1) 수명. 치운 것은 감독에 알려 동시 상한의 자리를 돌려준다.
         const float32 lifetime   = _pCatalog->getSettings()._lifetime.toSecondsFloat32();
         size_t        writeIndex = 0;
-        for ( PartyItemInstance& instance : _listInstance )
+        for ( PartyItemInstance& instance : _instances )
         {
             instance._age += deltaTime;
             const bool bExpired = lifetime > 0.0f && instance._age >= lifetime;
@@ -82,9 +82,9 @@ namespace sw
                 (void)_director.notifyDespawned( instance._spawnID );
                 continue;
             }
-            _listInstance[writeIndex++] = instance;
+            _instances[writeIndex++] = instance;
         }
-        _listInstance.resize( writeIndex );
+        _instances.resize( writeIndex );
 
         // 2) 새로 놓기: 간격 · 종류 · 상한은 감독이 정한다(감독의 Despawned 알림은 진행이 이미 안다).
         (void)_director.update( deltaTime );
@@ -105,7 +105,7 @@ namespace sw
         instance._itemID   = spawned._entryID;
         instance._spawnID  = spawned._spawnID;
         instance._position = float3{ _center._x + MathUtil::sin( angle ) * radius, _center._y + height, _center._z + MathUtil::cos( angle ) * radius };
-        _listInstance.push_back( instance );
+        _instances.push_back( instance );
 
         PartyItemEvent event;
         event._kind     = PartyItemEvent::Kind::Spawned;
@@ -119,9 +119,9 @@ namespace sw
     {
         int32   bestIndex  = constant::invalid_index::kInt32;
         float32 bestDistSq = radius * radius;
-        for ( size_t index = 0; index < _listInstance.size(); ++index )
+        for ( size_t index = 0; index < _instances.size(); ++index )
         {
-            const float32 distSq = float3::getDistanceSquared( position, _listInstance[index]._position );
+            const float32 distSq = float3::getDistanceSquared( position, _instances[index]._position );
             if ( distSq <= bestDistSq )
             {
                 bestDistSq = distSq;
@@ -130,14 +130,14 @@ namespace sw
         }
         if ( bestIndex < 0 )
             return false;
-        outItem = _listInstance[static_cast<size_t>( bestIndex )];
-        VectorUtil::removeAt( _listInstance, static_cast<size_t>( bestIndex ) );
+        outItem = _instances[static_cast<size_t>( bestIndex )];
+        VectorUtil::removeAt( _instances, static_cast<size_t>( bestIndex ) );
         (void)_director.notifyDespawned( outItem._spawnID );
         return true;
     }
 
-    void PartyItemSpawnState::pollEvents( vector<PartyItemEvent>& outListEvent )
+    void PartyItemSpawnState::pollEvents( vector<PartyItemEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 } // namespace sw

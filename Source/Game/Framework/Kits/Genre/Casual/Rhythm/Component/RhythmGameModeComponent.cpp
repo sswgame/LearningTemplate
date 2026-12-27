@@ -23,7 +23,7 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pChart{}
         , _session{}
-        , _listEvent{}
+        , _events{}
     {
     }
 
@@ -87,9 +87,9 @@ namespace sw
 
     void RhythmGameModeComponent::reportEvents()
     {
-        _listEvent.clear();
-        _session.pollEvents( _listEvent );
-        for ( const RhythmEvent& event : _listEvent )
+        _events.clear();
+        _session.pollEvents( _events );
+        for ( const RhythmEvent& event : _events )
         {
             if ( event._kind == RhythmEvent::Kind::Judged )
             {

@@ -148,11 +148,11 @@ namespace sw
         virtual size_t getCachedCount() const = 0;
 
         /**
-         * @brief 지금 쥔 에셋마다 한 줄(`AssetMemoryEntry`)을 @p outListEntry 뒤에 덧붙입니다. 어느 스레드에서 불러도 됩니다(캐시가 자기 잠금을 잠깐 잡는다).
+         * @brief 지금 쥔 에셋마다 한 줄(`AssetMemoryEntry`)을 @p outEntries 뒤에 덧붙입니다. 어느 스레드에서 불러도 됩니다(캐시가 자기 잠금을 잠깐 잡는다).
          * @details 순수 가상이라 새 캐시는 이 질의를 빠뜨리고 지을 수 없다 — 에셋 표에 줄이 없는 캐시가 생기지 않는다(`getCachedCount` 와 같은 진단 계약).
          *          스스로 데이터를 쥐지 않는 어댑터(데이터는 서비스가 쥔다)는 아무것도 덧붙이지 않는다 — 그 몫은 메모리 태그 표에 있다.
          */
-        virtual void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const = 0;
+        virtual void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const = 0;
 
         /**
          * @brief @p relativePath 가 이 캐시가 다루는 종류의 경로면 로드를 걸고(워커), 그 에셋을 붙드는 토큰과 로드를 돌려줍니다. 이 캐시의 종류가 아니면 빈 토큰입니다.

@@ -62,8 +62,8 @@ namespace sw::editor
 {
     span<const utf8* const> PropertyDrawerSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorPanelCollectionSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { EditorPanelCollectionSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     namespace
@@ -82,10 +82,10 @@ namespace sw::editor
         /** @brief 에셋 선택 팝업의 상태입니다. 위젯 하나가 열린 팝업 하나의 상태를 든다(열린 팝업은 한 번에 하나다). */
         struct AssetPickerState
         {
-            vector<EditorAssetIndexEntry>          _listEntry; ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
+            vector<EditorAssetIndexEntry>          _entryList; ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
             fixed_string<constant::buffer::kMax64> _search;
-            vector<uint32>                         _listShownIndex; ///< 검색에 맞는 `_listEntry` 자리. 검색 글이 바뀔 때만 다시 거른다(에셋 수천 개)
-            fixed_string<constant::buffer::kMax64> _shownSearch;    ///< `_listShownIndex` 를 거른 검색 글
+            vector<uint32>                         _shownIndices; ///< 검색에 맞는 `_entryList` 자리. 검색 글이 바뀔 때만 다시 거른다(에셋 수천 개)
+            fixed_string<constant::buffer::kMax64> _shownSearch;  ///< `_shownIndices` 를 거른 검색 글
             bool                                   _bShownStale{ true };
 
             /** @brief 에셋을 다시 모았거나 검색 글이 바뀌었으면 보일 자리를 다시 거릅니다. */
@@ -95,13 +95,13 @@ namespace sw::editor
                     return;
                 _bShownStale = false;
                 _shownSearch = _search;
-                _listShownIndex.clear();
+                _shownIndices.clear();
                 const EditorListFilter filter{ _search.c_str() };
-                for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( _entryList.size() ); ++index )
                 {
-                    const EditorAssetIndexEntry& entry = _listEntry[index];
+                    const EditorAssetIndexEntry& entry = _entryList[index];
                     if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) )
-                        _listShownIndex.push_back( index );
+                        _shownIndices.push_back( index );
                 }
             }
         };
@@ -190,7 +190,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                     {
                         _assetPicker._search.clear();
-                        model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
+                        model.collectAssetEntries( row._rowID, _assetPicker._entryList );
                         _assetPicker._bShownStale = true;
                         EditorInputGUI::openPopup( "AssetPicker" );
                     }
@@ -206,18 +206,18 @@ namespace sw::editor
                         picker.refreshShown();
                         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( 43.0f ), EditorHeight::lines( 14.0f ) } );
                         // Enter 는 맞는 첫 에셋을 고른다 — 그 줄이 스크롤 밖이어도 같다.
-                        if ( bEnter && picker._listShownIndex.empty() == false )
+                        if ( bEnter && picker._shownIndices.empty() == false )
                         {
-                            outDroppedPath = picker._listEntry[picker._listShownIndex.front()]._path;
+                            outDroppedPath = picker._entryList[picker._shownIndices.front()]._path;
                             action         = AssetFieldAction::Dropped;
                             ImGui::CloseCurrentPopup();
                         }
-                        EditorVirtualList virtualList( static_cast<int32>( picker._listShownIndex.size() ) );
+                        EditorVirtualList virtualList( static_cast<int32>( picker._shownIndices.size() ) );
                         while ( virtualList.step() )
                         {
                             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
                             {
-                                const EditorAssetIndexEntry& entry = picker._listEntry[picker._listShownIndex[static_cast<size_t>( shownIndex )]];
+                                const EditorAssetIndexEntry& entry = picker._entryList[picker._shownIndices[static_cast<size_t>( shownIndex )]];
                                 // 줄 앞의 아이콘은 그 에셋의 종류다 — 여러 종류를 받는 칸(DataPath)의 목록에서 종류를 가린다
                                 if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( entry._path ), entry._path.c_str() ), entry._path == currentPath } ) )
                                 {
@@ -227,7 +227,7 @@ namespace sw::editor
                                 }
                             }
                         }
-                        if ( picker._listShownIndex.empty() )
+                        if ( picker._shownIndices.empty() )
                             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
                     }
 
@@ -398,19 +398,19 @@ namespace sw::editor
             }
             else if constexpr ( std::is_same_v<T, ComponentHandle> )
             {
-                uint64 arrID[2] = { value.objectID(), value.getComponentID() };
-                if ( EditorWidgets::inputScalarN( id, ImGuiDataType_U64, arrID, 2 ) == false )
+                uint64 ids[2] = { value.objectID(), value.getComponentID() };
+                if ( EditorWidgets::inputScalarN( id, ImGuiDataType_U64, ids, 2 ) == false )
                     return false;
-                value = ComponentHandle::makeOwned( arrID[0], arrID[1] );
+                value = ComponentHandle::makeOwned( ids[0], ids[1] );
                 return true;
             }
             else
             {
                 static_assert( std::is_same_v<T, SlotHandle>, "Handle widget: unknown handle type" );
-                uint32 arrPart[2] = { value.index(), value.generation() };
-                if ( EditorWidgets::inputScalarN( id, ImGuiDataType_U32, arrPart, 2 ) == false )
+                uint32 parts[2] = { value.index(), value.generation() };
+                if ( EditorWidgets::inputScalarN( id, ImGuiDataType_U32, parts, 2 ) == false )
                     return false;
-                value = SlotHandle::make( arrPart[0], arrPart[1] );
+                value = SlotHandle::make( parts[0], parts[1] );
                 return true;
             }
         }
@@ -424,7 +424,7 @@ namespace sw::editor
         {
             using Traits        = PackedValueTraits<T>;
             PackedFloats floats = Traits::toFloats( value );
-            if ( EditorWidgets::dragScalarN( id, ImGuiDataType_Float, floats._arrValue, static_cast<int32>( Traits::kComponentCount ), Traits::kDragSpeed, &Traits::kRangeMin,
+            if ( EditorWidgets::dragScalarN( id, ImGuiDataType_Float, floats._valueArray, static_cast<int32>( Traits::kComponentCount ), Traits::kDragSpeed, &Traits::kRangeMin,
                                              &Traits::kRangeMax, "%.4f" ) == false )
                 return false;
             value = Traits::fromFloats( floats );
@@ -563,7 +563,7 @@ namespace sw::editor
         using DrawMethodArgumentFunction = bool ( * )( EditorWidgetID id, TaskValue& value );
 
         /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다. 같은 파일을 같은 순서로 include 합니다. */
-        const DrawMethodArgumentFunction kArrDrawMethodArgument[] = {
+        const DrawMethodArgumentFunction kDrawMethodArguments[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) &drawMethodArgument<CppType>,
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -686,7 +686,7 @@ namespace sw::editor
                 }
                 ComponentHandle picked{};
                 // 고른 것은 모델 명령 한 번(통지 · 되돌리기)이다. Selectable 은 위젯의 활성 ~ 해제가 아니라 되돌리기 추적을 부르지 않는다.
-                const bool bPicked = drawPicker( _pLabel, row._valueText, row._handleState, value, model, row._handleTargetTypeName, _listChoice, picked );
+                const bool bPicked = drawPicker( _pLabel, row._valueText, row._handleState, value, model, row._handleTargetTypeName, _choiceList, picked );
                 if ( bPicked || acceptComponentDrop( row, model, value, picked ) )
                 {
                     // `picked` 는 값 자체라 값 주소 쪽 변환(`formatValueText`)으로 쓴다. 객체 주소 쪽(`formatPropertyText`)은 오프셋을 한 번 더 더한다.
@@ -719,11 +719,11 @@ namespace sw::editor
 
             /**
              * @brief 선택기 콤보 하나입니다. 프로퍼티와 CallInEditor 인자(`PropertyDrawerSubsystem::drawMethodArgumentSlot`)가 같은 것을 씁니다.
-             * @details 고를 수 있는 값은 "(none)" 과 @p targetTypeName 의 열거한 컴포넌트 핸들뿐이다. 목록은 콤보가 열리는 프레임에만 @p inoutListChoice 에 모은다.
+             * @details 고를 수 있는 값은 "(none)" 과 @p targetTypeName 의 열거한 컴포넌트 핸들뿐이다. 목록은 콤보가 열리는 프레임에만 @p inoutChoices 에 모은다.
              * @return 지금 값과 다른 것을 골랐으면 true 이고 @p outPicked 에 담습니다.
              */
             static bool drawPicker( const utf8* pLabel, const string& preview, PropertyGridHandleState state, ComponentHandle current, const PropertyGridViewModel& model,
-                                    const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutListChoice, ComponentHandle& outPicked )
+                                    const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutChoices, ComponentHandle& outPicked )
             {
                 const bool             bColored  = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
                 const Color&           warnColor = state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" );
@@ -732,20 +732,20 @@ namespace sw::editor
                     return false;
                 // 콤보가 열리는 프레임에만 모은다(씬의 컴포넌트를 모두 훑는다). 열린 동안 프레임마다 다시 모으지 않는다.
                 if ( ImGui::IsWindowAppearing() )
-                    model.collectComponentChoices( targetTypeName, inoutListChoice );
+                    model.collectComponentChoices( targetTypeName, inoutChoices );
                 ComponentHandle picked{};
                 bool            bPicked = false;
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), current.isValid() == false } ) )
                     bPicked = true;
                 EditorAutomationTags::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
-                if ( inoutListChoice.empty() )
+                if ( inoutChoices.empty() )
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoneInScene", TextArgumentList().addText( "type", targetTypeName.c_str() ) ).c_str() );
-                EditorVirtualList virtualList( static_cast<int32>( inoutListChoice.size() ) );
+                EditorVirtualList virtualList( static_cast<int32>( inoutChoices.size() ) );
                 while ( virtualList.step() )
                 {
                     for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
                     {
-                        const PropertyGridComponentChoice& choice = inoutListChoice[static_cast<size_t>( index )];
+                        const PropertyGridComponentChoice& choice = inoutChoices[static_cast<size_t>( index )];
                         if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._handle == current } ) )
                         {
                             picked  = choice._handle;
@@ -761,7 +761,7 @@ namespace sw::editor
             }
 
         private:
-            vector<PropertyGridComponentChoice> _listChoice; ///< 콤보가 열리는 프레임에만 채운다
+            vector<PropertyGridComponentChoice> _choiceList; ///< 콤보가 열리는 프레임에만 채운다
         };
 
         class StringProperty : public TypedProperty<string>
@@ -809,9 +809,9 @@ namespace sw::editor
                 bOutUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
                 if ( bOutUnknownSource )
                 {
-                    // 모르는 출처 오류를 남긴다(로그 한 번). 위젯 하나가 모든 행을 그리므로 `_listName`(다른 행의 열린 콤보 목록)은 넘기지 않는다
-                    vector<hashed_string> listUnused;
-                    (void)PropertyGridViewModel::collectNameChoices( source, value, listUnused );
+                    // 모르는 출처 오류를 남긴다(로그 한 번). 위젯 하나가 모든 행을 그리므로 `_nameList`(다른 행의 열린 콤보 목록)은 넘기지 않는다
+                    vector<hashed_string> unusedList;
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, unusedList );
                     return false;
                 }
                 // 닫힌 칸은 지금 값만 그린다. 이름 목록은 콤보가 열리는 프레임에만 모은다(`drawPicker` 와 같다).
@@ -819,14 +819,14 @@ namespace sw::editor
                 if ( combo.isOpen() == false )
                     return false;
                 if ( ImGui::IsWindowAppearing() )
-                    (void)PropertyGridViewModel::collectNameChoices( source, value, _listName );
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, _nameList );
                 bool              bPicked = false;
-                EditorVirtualList virtualList( static_cast<int32>( _listName.size() ) );
+                EditorVirtualList virtualList( static_cast<int32>( _nameList.size() ) );
                 while ( virtualList.step() )
                 {
                     for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
                     {
-                        const hashed_string& name = _listName[static_cast<size_t>( index )];
+                        const hashed_string& name = _nameList[static_cast<size_t>( index )];
                         const ScopedEditorID idScope( index ); // 이름이 겹쳐도 항목마다 id 가 갈린다
                         if ( EditorWidgets::drawSelectable( { name.c_str(), name == value } ) && name != value )
                         {
@@ -839,7 +839,7 @@ namespace sw::editor
             }
 
         private:
-            vector<hashed_string> _listName{};    ///< `drawNameChoice` 가 콤보를 여는 프레임에 채우는 이름 목록
+            vector<hashed_string> _nameList{};    ///< `drawNameChoice` 가 콤보를 여는 프레임에 채우는 이름 목록
             string                _textScratch{}; ///< `drawNameInput` 의 글 칸
         };
 
@@ -905,18 +905,18 @@ namespace sw::editor
                         if ( _openRowID != row._rowID )
                         {
                             _openRowID = row._rowID;
-                            _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
+                            _bListed   = model.collectCatalogKeyEntries( row._rowID, _ids );
                         }
                         if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), row._valueText.empty() } ) && row._valueText.empty() == false )
                             model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                         if ( _bListed == false )
                             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", DataCatalogReferenceRules::kTableAssetID ) ).c_str() );
-                        EditorVirtualList virtualList( static_cast<int32>( _listID.size() ) );
+                        EditorVirtualList virtualList( static_cast<int32>( _ids.size() ) );
                         while ( virtualList.step() )
                         {
                             for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
                             {
-                                const string& id = _listID[static_cast<size_t>( index )];
+                                const string& id = _ids[static_cast<size_t>( index )];
                                 if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
                                     model.setPropertyText( row._rowID, id, undoLabel.c_str() );
                                 EditorAutomationTags::recordFormat( "inspector.catalogkey.choice.%#", id );
@@ -929,7 +929,7 @@ namespace sw::editor
             }
 
         private:
-            vector<string> _listID{};                                      ///< 연 콤보의 항목 id(이름순)
+            vector<string> _ids{};                                         ///< 연 콤보의 항목 id(이름순)
             uint32         _openRowID{ constant::invalid_index::kUint32 }; ///< 콤보가 열린 행 — 바뀌면 다시 모은다
             bool           _bListed{ false };                              ///< 표에 그 종류의 줄이 있었다
         };
@@ -1020,14 +1020,14 @@ namespace sw::editor
 
         constexpr const utf8* kRegistryLabel = "Inspector property type"; ///< 등록 거절 로그에 나오는 이름
 
-        static_assert( SW_COUNT_OF( kArrDrawMethodArgument ) == PropertyGridBuiltinValue::kBuiltinCount,
-                       "kArrDrawMethodArgument must have one entry per ReflectBuiltins.xxx type" );
+        static_assert( SW_COUNT_OF( kDrawMethodArguments ) == PropertyGridBuiltinValue::kBuiltinCount,
+                       "kDrawMethodArguments must have one entry per ReflectBuiltins.xxx type" );
 
     } // namespace
 
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _listDrawerSubscription{}
+        , _drawerSubscriptions{}
         , _syncedGeneration{ constant::invalid_index::kUint32 }
     {
     }
@@ -1041,7 +1041,7 @@ namespace sw::editor
 
     void PropertyDrawerSubsystem::registerDefaults()
     {
-        _listDrawerSubscription.clear();
+        _drawerSubscriptions.clear();
         _registry.clear();
         registerBuiltins();
         _syncedGeneration = constant::invalid_index::kUint32;
@@ -1056,11 +1056,11 @@ namespace sw::editor
             return;
         _syncedGeneration = list.getGeneration();
         // 앞 세대의 확장을 거두면 가렸던 내장 위젯이 돌아온다(`RegistrationList::addOverride`). 그다음 지금 항목을 모두 건다.
-        _listDrawerSubscription.clear();
+        _drawerSubscriptions.clear();
         for ( uint32 index = 0; index < DrawerRegistry::getCount(); ++index )
         {
             const EditorPropertyDrawerRegistration& registration = DrawerRegistry::getAt( index );
-            _listDrawerSubscription.push_back( _registry.addOverride( registration._pCreate(), kRegistryLabel, registration._pID ) );
+            _drawerSubscriptions.push_back( _registry.addOverride( registration._pCreate(), kRegistryLabel, registration._pID ) );
         }
     }
 
@@ -1076,9 +1076,9 @@ namespace sw::editor
     }
 
     bool PropertyDrawerSubsystem::drawMethodArgumentSlot( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
-                                                          vector<PropertyGridComponentChoice>& inoutListChoice, DeclaredNameCombo<TagID>& inoutTagCombo )
+                                                          vector<PropertyGridComponentChoice>& inoutChoices, DeclaredNameCombo<TagID>& inoutTagCombo )
     {
-        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArgument ) )
+        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kDrawMethodArguments ) )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UnsupportedInUI", TextArgumentList().addText( "label", pLabel ) ).c_str() );
             return false;
@@ -1096,7 +1096,7 @@ namespace sw::editor
         if ( parameter._handleTargetTypeName.empty() )
         {
             EditorWidgets::drawPropertyRowLabel( pLabel ); // 인자 이름은 칸 앞에 — 칸에 보이는 이름표를 주면 오른쪽에 붙는다
-            return kArrDrawMethodArgument[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
+            return kDrawMethodArguments[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
         }
 
         // 타입 핸들 인자 — 프로퍼티와 같은 선택기다. 칸의 값은 타입 없는 핸들이고(`_typeName` 이 `ComponentHandle`), 호출 썽크가 대상 타입을 다시 확인한다.
@@ -1112,7 +1112,7 @@ namespace sw::editor
             return false;
         }
         ComponentHandle picked{};
-        if ( ComponentHandleProperty::drawPicker( pLabel, *preview, state, *pCurrent, model, parameter._handleTargetTypeName, inoutListChoice, picked ) == false )
+        if ( ComponentHandleProperty::drawPicker( pLabel, *preview, state, *pCurrent, model, parameter._handleTargetTypeName, inoutChoices, picked ) == false )
             return false;
         slot._value = TaskValue{ picked };
         return true;

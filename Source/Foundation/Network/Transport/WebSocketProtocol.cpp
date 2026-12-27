@@ -65,8 +65,8 @@ namespace sw
              */
             static vector<uint8> computeSHA1( const uint8* pData, size_t size )
             {
-                uint32        arrState[kSHA1StateWords] = { kSHA1H0, kSHA1H1, kSHA1H2, kSHA1H3, kSHA1H4 };
-                const uint32  arrStageConstant[]        = { kSHA1K0, kSHA1K1, kSHA1K2, kSHA1K3 };
+                uint32        states[kSHA1StateWords] = { kSHA1H0, kSHA1H1, kSHA1H2, kSHA1H3, kSHA1H4 };
+                const uint32  stageConstants[]        = { kSHA1K0, kSHA1K1, kSHA1K2, kSHA1K3 };
                 vector<uint8> message( pData, pData + size );
                 message.push_back( kFinBit ); // 끝 표시 비트 1 하나(0x80 — 프레임 FIN 비트와 같은 값)
                 while ( message.size() % kSHA1Block != kSHA1Block - kSHA1LengthBytes )
@@ -76,22 +76,22 @@ namespace sw
                 ByteOrderCodec::appendUint64<ByteOrder::Big>( message, static_cast<uint64>( size ) * kByteBits ); // SHA-1 길이 · 다이제스트 · 프레임 확장 길이는 모두 네트워크 바이트 순서다
                 for ( size_t block = 0; block < message.size(); block += kSHA1Block )
                 {
-                    uint32     arrWord[kSHA1Rounds];
+                    uint32     words[kSHA1Rounds];
                     ByteReader blockReader( message.data() + block, kSHA1Block );
                     for ( size_t index = 0; index < kSHA1BlockWords; ++index )
                     {
-                        arrWord[index] = blockReader.readUint32<ByteOrder::Big>();
+                        words[index] = blockReader.readUint32<ByteOrder::Big>();
                     }
                     for ( size_t index = kSHA1BlockWords; index < kSHA1Rounds; ++index )
                     {
-                        const uint32 mixed = arrWord[index - kSHA1TapA] ^ arrWord[index - kSHA1TapB] ^ arrWord[index - kSHA1TapC] ^ arrWord[index - kSHA1TapD];
-                        arrWord[index]     = rotateLeft( mixed, 1 );
+                        const uint32 mixed = words[index - kSHA1TapA] ^ words[index - kSHA1TapB] ^ words[index - kSHA1TapC] ^ words[index - kSHA1TapD];
+                        words[index]       = rotateLeft( mixed, 1 );
                     }
-                    uint32 a = arrState[0];
-                    uint32 b = arrState[1];
-                    uint32 c = arrState[2];
-                    uint32 d = arrState[3];
-                    uint32 e = arrState[4];
+                    uint32 a = states[0];
+                    uint32 b = states[1];
+                    uint32 c = states[2];
+                    uint32 d = states[3];
+                    uint32 e = states[4];
                     for ( size_t index = 0; index < kSHA1Rounds; ++index )
                     {
                         const size_t stage = index / kSHA1RoundsPerStage;
@@ -100,21 +100,21 @@ namespace sw
                             f = ( b & c ) | ( ~b & d );
                         else if ( stage == 2 )
                             f = ( b & c ) | ( b & d ) | ( c & d );
-                        const uint32 temp = rotateLeft( a, kSHA1RotateA ) + f + e + arrStageConstant[stage] + arrWord[index];
+                        const uint32 temp = rotateLeft( a, kSHA1RotateA ) + f + e + stageConstants[stage] + words[index];
                         e                 = d;
                         d                 = c;
                         c                 = rotateLeft( b, kSHA1RotateB );
                         b                 = a;
                         a                 = temp;
                     }
-                    arrState[0] += a;
-                    arrState[1] += b;
-                    arrState[2] += c;
-                    arrState[3] += d;
-                    arrState[4] += e;
+                    states[0] += a;
+                    states[1] += b;
+                    states[2] += c;
+                    states[3] += d;
+                    states[4] += e;
                 }
                 vector<uint8> digest;
-                for ( const uint32 word : arrState )
+                for ( const uint32 word : states )
                 {
                     ByteOrderCodec::appendUint32<ByteOrder::Big>( digest, word );
                 }
@@ -208,27 +208,27 @@ namespace sw
     {
         using Internal = WebSocketProtocolInternal;
         SW_ASSERT( size >= 0 );
-        uint8  arrHeader[Internal::kShortHeader + sizeof( uint64 )]{};
+        uint8  headers[Internal::kShortHeader + sizeof( uint64 )]{};
         size_t headerSize   = Internal::kShortHeader;
-        arrHeader[0]        = static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( kind ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
+        headers[0]          = static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( kind ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
         const uint64 length = static_cast<uint64>( size );
         if ( length < Internal::kLength16 )
         {
-            arrHeader[1] = static_cast<uint8>( length );
+            headers[1] = static_cast<uint8>( length );
         }
         else if ( length <= MathUtil::kMaxUInt16 )
         {
-            arrHeader[1] = Internal::kLength16;
-            ByteOrderCodec::writeUint16<ByteOrder::Big>( arrHeader + headerSize, static_cast<uint16>( length ) );
+            headers[1] = Internal::kLength16;
+            ByteOrderCodec::writeUint16<ByteOrder::Big>( headers + headerSize, static_cast<uint16>( length ) );
             headerSize += sizeof( uint16 );
         }
         else
         {
-            arrHeader[1] = Internal::kLength64;
-            ByteOrderCodec::writeUint64<ByteOrder::Big>( arrHeader + headerSize, length );
+            headers[1] = Internal::kLength64;
+            ByteOrderCodec::writeUint64<ByteOrder::Big>( headers + headerSize, length );
             headerSize += sizeof( uint64 );
         }
-        outBytes.append( arrHeader, headerSize );
+        outBytes.append( headers, headerSize );
         outBytes.append( pData, static_cast<size_t>( size ) );
     }
 

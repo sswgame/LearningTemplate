@@ -32,9 +32,9 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( kind );
     }
 
-    bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
+    bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outRequests )
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outListRequest );
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outRequests );
     }
 
     void EditorMenuBarViewModel::requestFloatPanelByID( string_view panelID )
@@ -57,10 +57,10 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
     }
 
-    void EditorMenuBarViewModel::collectLayoutNames( vector<string>& outListName )
+    void EditorMenuBarViewModel::collectLayoutNames( vector<string>& outNames )
     {
-        outListName.clear();
-        EditorLayoutStore::collectNames( EditorLayoutStore::getDefaultFolder(), outListName );
+        outNames.clear();
+        EditorLayoutStore::collectNames( EditorLayoutStore::getDefaultFolder(), outNames );
     }
 
     bool EditorMenuBarViewModel::removeLayout( string_view name )

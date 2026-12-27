@@ -78,12 +78,12 @@ namespace sw
             const utf8* pViewModeDefine = info._pShaderDefine;
             if ( pViewModeDefine == nullptr )
                 return bChanged;
-            for ( const string& existing : desc._listShaderDefine )
+            for ( const string& existing : desc._shaderDefines )
             {
                 if ( existing == pViewModeDefine )
                     return bChanged;
             }
-            desc._listShaderDefine.push_back( pViewModeDefine );
+            desc._shaderDefines.push_back( pViewModeDefine );
             return true;
         }
 
@@ -120,22 +120,22 @@ namespace sw
     } // namespace
 
     MaterialPSOVariantManager::MaterialPSOVariantManager( IRHIDevice* const& pDevice, RenderPSOCache* const& pCache, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene,
-                                                          const RenderFrameSettings& frameSettings, const vector<hashed_string>& listPassPSOOwner )
-        : _listOpaquePSORequestScratch{}
-        , _listTransparentPSORequestScratch{}
-        , _listOpaqueVariant{}
-        , _listTransparentVariant{}
-        , _mapRequestIndexScratch{}
-        , _listBatchPSORow{}
-        , _listBatchPSO{}
-        , _listPSOWarmEntryScratch{}
+                                                          const RenderFrameSettings& frameSettings, const vector<hashed_string>& passPSOOwners )
+        : _opaquePSORequestScratchList{}
+        , _transparentPSORequestScratchList{}
+        , _opaqueVariants{}
+        , _transparentVariants{}
+        , _requestIndexScratchMap{}
+        , _batchPSORows{}
+        , _batchPSOs{}
+        , _psoWarmEntryScratchList{}
         , _pDelay{ IMaterialPSODelayHook::create() } // 개발 도구가 만들기 함수를 걸지 않았으면(배포 · 전용 서버) nullptr
         , _pDevice{ pDevice }
         , _pCache{ pCache }
         , _pipeline{ pipeline }
         , _gpuScene{ gpuScene }
         , _frameSettings{ frameSettings }
-        , _listPassPSOOwner{ listPassPSOOwner }
+        , _passPSOOwners{ passPSOOwners }
     {
     }
 
@@ -145,10 +145,10 @@ namespace sw
         // 만드는 쪽은 같은 요청에 합류해 남은 것만 기다린다(언리얼도 셰이더 컴파일 작업과 PSO 생성을 나눈다).
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
-        vector<ShaderCompileDesc> listShader;
-        RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), _pDevice->getCapabilities(), desc, listShader );
+        vector<ShaderCompileDesc> shaders;
+        RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), _pDevice->getCapabilities(), desc, shaders );
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
-        for ( const ShaderCompileDesc& shader : listShader )
+        for ( const ShaderCompileDesc& shader : shaders )
         {
             (void)shaderCache.request( shader ); // 결과는 캐시에 남는다 — 실패는 뒤의 PSO 생성이 경로와 함께 알린다
         }
@@ -163,12 +163,12 @@ namespace sw
             if ( passState._pso._handle != nullptr && info.shouldDrawSceneMeshes() )
                 fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
         }
-        const vector<RenderGraphPassDesc>& listPass = _pipeline.getDesc()._listPass;
-        for ( size_t passIndex = 0; passIndex < listPass.size() && passIndex < _listPassPSOOwner.size(); ++passIndex )
+        const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passList;
+        for ( size_t passIndex = 0; passIndex < passes.size() && passIndex < _passPSOOwners.size(); ++passIndex )
         {
-            const RenderGraphPassDesc& pass = listPass[passIndex];
+            const RenderGraphPassDesc& pass = passes[passIndex];
             // 앞 패스와 PSO 를 함께 쓰는 패스는 그 패스 차례에 이미 불렀다(같은 변형을 두 번 만들지 않는다).
-            if ( ( _listPassPSOOwner[passIndex] == pass._name ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
+            if ( ( _passPSOOwners[passIndex] == pass._name ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                 continue;
             RHIPipelineStateHandle pso{ 0 };
             if ( _pCache->findPipelinePassPSO( pass._name, pso ) && pso != nullptr )
@@ -205,7 +205,7 @@ namespace sw
             }
             // 머티리얼 셰이더를 쓰는 패스만 경로를 교체한다. 그림자와 뎁스는 자기 지오메트리 셰이더가 기준이고, 모양을 머티리얼 코드가 정하는
             // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더의 깊이 퍼뮤테이션으로 그린다(usesMaterialShaderForDepth — 쿠커와 같은 판정).
-            const bool bMaterialDepthShader = passInfo.usesMaterialShaderForDepth( &pPermutation->_listDefine );
+            const bool bMaterialDepthShader = passInfo.usesMaterialShaderForDepth( &pPermutation->_defines );
             const bool bReplaceShaderPath   = ( passInfo.usesMaterialShader() || bMaterialDepthShader ) && pPermutation->_shaderPath.empty() == false &&
                                               pPermutation->_shaderPath != desc._vertexShaderPath;
             if ( bReplaceShaderPath )
@@ -213,12 +213,12 @@ namespace sw
                 desc._vertexShaderPath = pPermutation->_shaderPath;
                 desc._pixelShaderPath  = pPermutation->_shaderPath;
                 // 깊이 패스는 컬러 출력이 없다 — 픽셀 스테이지는 알파 컷오프의 버리기에만 둔다.
-                if ( bMaterialDepthShader && passInfo.hasMaterialDepthPixelStage( &pPermutation->_listDefine ) == false )
+                if ( bMaterialDepthShader && passInfo.hasMaterialDepthPixelStage( &pPermutation->_defines ) == false )
                     desc._pixelShaderPath.clear();
                 bChanged = true;
             }
             // 변위 머티리얼은 머티리얼 셰이더의 헐 · 도메인을 붙인다(쿠커와 같은 판정). 테셀레이션이 없는 백엔드에서는 평면으로 대신 그리지 않고 이 조합을 그리지 않는다.
-            if ( passInfo.isMaterialTessellated( &pPermutation->_listDefine ) )
+            if ( passInfo.isMaterialTessellated( &pPermutation->_defines ) )
             {
                 if ( _pDevice->getCapabilities()._bMaterialTessellation == SW_FALSE )
                 {
@@ -234,7 +234,7 @@ namespace sw
             }
             // 깊이 패스의 PSO 에는 픽셀 스테이지가 없다. 픽셀을 버리는 변형(등장 디더 · 컷오프)은 기본 패스와 같은 픽셀을 버리도록 붙인다(쿠커와 같은 판정).
             // 머티리얼의 셰이더가 패스의 셰이더와 같은 파일이면(외곽선 깊이) 위의 경로 교체가 붙여 주지 않는다.
-            const bool bNeedsDepthPixelStage = passInfo.hasMaterialDepthPixelStage( &pPermutation->_listDefine ) || passInfo.needsFadeDitherPixelStage( &pPermutation->_listDefine );
+            const bool bNeedsDepthPixelStage = passInfo.hasMaterialDepthPixelStage( &pPermutation->_defines ) || passInfo.needsFadeDitherPixelStage( &pPermutation->_defines );
             if ( bNeedsDepthPixelStage && desc._pixelShaderPath.empty() )
             {
                 desc._pixelShaderPath = desc._vertexShaderPath;
@@ -244,7 +244,7 @@ namespace sw
             }
             // 머티리얼 셰이더로 그리는 배치만 머티리얼 define 을 모두 받는다(패스의 MATERIAL_TEXTURE_COUNT=0 → 머티리얼 칸 수). 패스 셰이더로 그리는 배치는 깊이 패스의 등장 디더뿐이라
             // 머티리얼마다 같은 셰이더를 다시 요청하지 않고, 렌더 상태도 같으면 아래에서 패스 PSO 를 그대로 쓴다 — 쿠커와 같은 함수다.
-            if ( passInfo.mergeMaterialDefines( pPermutation->_listDefine, desc._listShaderDefine ) )
+            if ( passInfo.mergeMaterialDefines( pPermutation->_defines, desc._shaderDefines ) )
                 bChanged = true;
         }
 
@@ -283,31 +283,31 @@ namespace sw
 
         // 이번 프레임 배치가 실제로 쓰는 (퍼뮤테이션, 컬 반전) 조합만 본다. 불투명 패스와 반투명 패스는 배치 목록이 다르므로
         // 유리 머티리얼의 변형을 그림자 패스까지 만들어 두는 낭비가 없다.
-        vector<MaterialPSORequest>& listOpaqueRequest      = _listOpaquePSORequestScratch;
-        vector<MaterialPSORequest>& listTransparentRequest = _listTransparentPSORequestScratch;
-        collectMaterialPSORequests( _gpuScene.getOpaqueBatches(), listOpaqueRequest, _listOpaqueVariant );
-        collectMaterialPSORequests( _gpuScene.getTransparentBatches(), listTransparentRequest, _listTransparentVariant );
-        if ( listOpaqueRequest.empty() && listTransparentRequest.empty() )
+        vector<MaterialPSORequest>& opaqueRequests      = _opaquePSORequestScratchList;
+        vector<MaterialPSORequest>& transparentRequests = _transparentPSORequestScratchList;
+        collectMaterialPSORequests( _gpuScene.getOpaqueBatches(), opaqueRequests, _opaqueVariants );
+        collectMaterialPSORequests( _gpuScene.getTransparentBatches(), transparentRequests, _transparentVariants );
+        if ( opaqueRequests.empty() && transparentRequests.empty() )
             return;
 
         // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 올림과 같으면 모든 키가 이미 저장소에 있다 — 키마다 잠금 조회(`beginMaterialPSO`)를 되풀이하지 않는다.
         // 키는 올리기 앞에서 접는다 — 올리는 사이 저장소를 바꾼 쪽(이 올림 자신 · 다른 스레드)의 변경 번호는 다음 프레임 키와 어긋나 한 번 더 올리고 끝난다.
         // 끝에서 접으면 렌더 스레드만 저장소를 쓴다는 전제에 기대, 사이에 낀 쓰기를 놓친 채 건너뛴다.
-        collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
-        if ( _listBatchTableKeyScratch == _listEnsureKey )
+        collectBatchTableKey( viewModeMask, _batchTableKeyScratchList );
+        if ( _batchTableKeyScratchList == _ensureKeys )
         {
             SW_PROFILE_COUNT( "RT.PSO.ensureReused", 1 );
             return;
         }
-        _listEnsureKey.swap( _listBatchTableKeyScratch );
+        _ensureKeys.swap( _batchTableKeyScratchList );
 
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
-            const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? listTransparentRequest : listOpaqueRequest;
+            const vector<MaterialPSORequest>& requests         = bTransparentPass ? transparentRequests : opaqueRequests;
             const uint32                      passViewModeMask = getPassViewModeMask( passInfo, viewModeMask ); // 패스마다 한 번 — 요청마다 표를 다시 찾지 않는다
-            for ( const MaterialPSORequest& request : listRequest )
+            for ( const MaterialPSORequest& request : requests )
             {
                 ensureRequestMaterialPSOs( passPSO, passType, filter, request, passViewModeMask );
             }
@@ -321,14 +321,14 @@ namespace sw
         // 줄은 하나라 호스트가 건 렌더러만 부른다(`FrameRendererDependencies::_pPinnedMaterials`) — 화면 밖 렌더러가 꺼내 가면 주 렌더러가 만들지 못한다.
         if ( _pDevice == nullptr )
             return;
-        vector<MaterialPSOWarmEntry>& listEntry = _listPSOWarmEntryScratch;
-        pinnedMaterials.takePSOWarmEntries( listEntry );
-        if ( listEntry.empty() )
+        vector<MaterialPSOWarmEntry>& entries = _psoWarmEntryScratchList;
+        pinnedMaterials.takePSOWarmEntries( entries );
+        if ( entries.empty() )
             return;
         SW_PROFILE_SCOPE( "RT.PSO.warmPinned" );
         // 씬 배치와 같은 키로 만든다(`GPUMaterialRegistry::makeShaderPermutation`) — 그 머티리얼이 씬에 들어오는 프레임에는 이미 캐시에 있다.
         // 비동기로 읽혀 나타나는 메시는 등장 디더 변형으로 먼저 그려지므로 그 변형도 만든다. 거울 배치(컬 반전)는 드물어 그 프레임에 만든다.
-        for ( const MaterialPSOWarmEntry& entry : listEntry )
+        for ( const MaterialPSOWarmEntry& entry : entries )
         {
             for ( const bool bAppearanceDither : { false, true } )
             {
@@ -338,7 +338,7 @@ namespace sw
                 forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
                 {
                     const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
-                    if ( passInfo.shouldDrawBatchListOf( &permutation._listDefine ) == false || filter.shouldDraw( &permutation._listDefine ) == false )
+                    if ( passInfo.shouldDrawBatchListOf( &permutation._defines ) == false || filter.shouldDraw( &permutation._defines ) == false )
                         return;
                     // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
                     const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
@@ -347,25 +347,25 @@ namespace sw
                 } );
             }
         }
-        listEntry.clear();
+        entries.clear();
     }
 
-    void MaterialPSOVariantManager::collectMaterialPSORequests( vector_reference<const GPUMeshBatch> listBatch, vector<MaterialPSORequest>& outListRequest, vector<uint32>& outListVariant )
+    void MaterialPSOVariantManager::collectMaterialPSORequests( vector_reference<const GPUMeshBatch> batches, vector<MaterialPSORequest>& outRequests, vector<uint32>& outVariants )
     {
         // 퍼뮤테이션이 없는 배치(머티리얼을 붙이지 않은 메시)도 모은다. Lit 이 아니거나 거울 배치면 그 배치에도
         // 변형이 필요하다. 그냥 건너뛰면 머티리얼 없는 메시만 뷰 모드와 컬 반전이 적용되지 않아 화면이 섞인다.
-        outListRequest.clear();
-        outListVariant.clear();
-        outListVariant.reserve( listBatch.size() );
-        _mapRequestIndexScratch.clear();
-        for ( const GPUMeshBatch& batch : listBatch )
+        outRequests.clear();
+        outVariants.clear();
+        outVariants.reserve( batches.size() );
+        _requestIndexScratchMap.clear();
+        for ( const GPUMeshBatch& batch : batches )
         {
             const MeshVertexFormat batchFormat = batch._mesh != nullptr ? batch._mesh->getVertexFormat() : MeshVertexFormat::Packed;
             const uint64           packed      = ( static_cast<uint64>( batch._shaderPermutation ) << 16 ) | ( static_cast<uint64>( batchFormat ) << 8 ) | ( batch._bReverseCulling != SW_FALSE ? 1u : 0u );
-            const auto             found       = _mapRequestIndexScratch.try_emplace( packed, static_cast<uint32>( outListRequest.size() ) );
+            const auto             found       = _requestIndexScratchMap.try_emplace( packed, static_cast<uint32>( outRequests.size() ) );
             if ( found.second )
-                outListRequest.push_back( MaterialPSORequest{ batch._shaderPermutation, batch._bReverseCulling, batchFormat } );
-            outListVariant.push_back( found.first->second );
+                outRequests.push_back( MaterialPSORequest{ batch._shaderPermutation, batch._bReverseCulling, batchFormat } );
+            outVariants.push_back( found.first->second );
         }
     }
 
@@ -393,7 +393,7 @@ namespace sw
             return;
         }
         // 이 패스가 그리지 않는 배치(외곽선을 켜지 않은 머티리얼)의 변형은 만들지 않는다. 쿠커도 그것을 쿠킹하지 않는다.
-        if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_listDefine : nullptr ) == false )
+        if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_defines : nullptr ) == false )
             return;
         forEachViewMode( passViewModeMask, [&]( RenderViewMode viewMode )
         {
@@ -416,7 +416,7 @@ namespace sw
         if ( permutation._basePermutation == kInvalidShaderPermutation )
             return;
         const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
-        if ( pBase != nullptr && filter.shouldDraw( &pBase->_listDefine ) )
+        if ( pBase != nullptr && filter.shouldDraw( &pBase->_defines ) )
             ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, Priority::High, true );
     }
 
@@ -482,9 +482,9 @@ namespace sw
     {
         if ( _pDelay == nullptr )
             return;
-        vector<HeldMaterialPSORequest> listDue;
-        _pDelay->takeDue( _pDevice->getFrameNumber(), listDue );
-        for ( HeldMaterialPSORequest& request : listDue )
+        vector<HeldMaterialPSORequest> dueList;
+        _pDelay->takeDue( _pDevice->getFrameNumber(), dueList );
+        for ( HeldMaterialPSORequest& request : dueList )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
             if ( _pCache->findMaterialPSO( request._key )._state == RenderPSOCache::MaterialPSOState::Building )
@@ -543,90 +543,90 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.PSO.batchTable" );
         if ( _pDevice == nullptr )
         {
-            _listBatchPSO.clear();
-            _listBatchPSORow.clear();
-            _listBatchTableKey.clear();
+            _batchPSOs.clear();
+            _batchPSORows.clear();
+            _batchTableKeys.clear();
             return;
         }
         // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 프레임과 같으면 칸마다의 잠금 조회 결과도 같다 — 표를 그대로 쓴다. 정상 상태의 대부분 프레임이 여기서 끝난다.
-        collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
-        if ( _listBatchTableKeyScratch == _listBatchTableKey )
+        collectBatchTableKey( viewModeMask, _batchTableKeyScratchList );
+        if ( _batchTableKeyScratchList == _batchTableKeys )
         {
             SW_PROFILE_COUNT( "RT.PSO.batchTableReused", 1 );
             return;
         }
-        _listBatchTableKey.swap( _listBatchTableKeyScratch );
-        _listBatchPSO.clear();
-        _listBatchPSORow.clear();
+        _batchTableKeys.swap( _batchTableKeyScratchList );
+        _batchPSOs.clear();
+        _batchPSORows.clear();
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
-            const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
+            const vector<MaterialPSORequest>& requests         = bTransparentPass ? _transparentPSORequestScratchList : _opaquePSORequestScratchList;
             forEachViewMode( getPassViewModeMask( passInfo, viewModeMask ), [&]( RenderViewMode viewMode )
             {
                 BatchPSORowRange row{};
                 row._passPSO           = passPSO;
-                row._first             = static_cast<uint32>( _listBatchPSO.size() );
+                row._first             = static_cast<uint32>( _batchPSOs.size() );
                 row._viewMode          = viewMode;
                 row._bAppliesViewMode  = passInfo.shouldApplyViewMode() ? SW_TRUE : SW_FALSE;
                 row._bTransparentBatch = bTransparentPass ? SW_TRUE : SW_FALSE;
-                _listBatchPSORow.push_back( row );
-                for ( const MaterialPSORequest& request : listRequest )
+                _batchPSORows.push_back( row );
+                for ( const MaterialPSORequest& request : requests )
                 {
-                    _listBatchPSO.push_back( resolveBatchPSO( passPSO, request, viewMode ) );
+                    _batchPSOs.push_back( resolveBatchPSO( passPSO, request, viewMode ) );
                 }
             } );
         } );
-        SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _listBatchPSO.size() ); // 칸마다 캐시 공유 잠금 조회가 하나(변형 항목)에 레이아웃 하나 붙는다(`resolveBatchPSO`)
+        SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _batchPSOs.size() ); // 칸마다 캐시 공유 잠금 조회가 하나(변형 항목)에 레이아웃 하나 붙는다(`resolveBatchPSO`)
     }
 
-    void MaterialPSOVariantManager::collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outListKey ) const
+    void MaterialPSOVariantManager::collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outKeys ) const
     {
-        outListKey.clear();
+        outKeys.clear();
         // 저장소가 바뀌면(미리보기 렌더러가 바꿔 끼운다) 변경 번호가 우연히 같아도 다른 표다.
-        outListKey.push_back( viewModeMask );
-        outListKey.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( _pCache ) ) );
-        outListKey.push_back( _pCache->getGeneration() );
+        outKeys.push_back( viewModeMask );
+        outKeys.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( _pCache ) ) );
+        outKeys.push_back( _pCache->getGeneration() );
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& )
         {
-            outListKey.push_back( passPSO.getPacked() );
-            outListKey.push_back( passType.getIndex() ); // 종류 이름의 intern 번호(프로세스 안의 키라 저장하지 않는다)
+            outKeys.push_back( passPSO.getPacked() );
+            outKeys.push_back( passType.getIndex() ); // 종류 이름의 intern 번호(프로세스 안의 키라 저장하지 않는다)
         } );
         // 요청의 퍼뮤테이션 번호는 이번 스냅샷 목록의 번호라 같은 번호가 다른 해시를 가리킬 수 있다 — 표가 읽는 해시 셋을 함께 접는다(`resolveBatchPSO`).
-        const auto appendRequests = [&]( const vector<MaterialPSORequest>& listRequest )
+        const auto appendRequests = [&]( const vector<MaterialPSORequest>& requests )
         {
-            outListKey.push_back( listRequest.size() );
-            for ( const MaterialPSORequest& request : listRequest )
+            outKeys.push_back( requests.size() );
+            for ( const MaterialPSORequest& request : requests )
             {
                 const GPUShaderPermutation* pPermutation = nullptr;
                 const bool                  bFound       = tryGetRequestPermutation( request, pPermutation );
                 const GPUShaderPermutation* pBase =
                     pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
-                outListKey.push_back( ( static_cast<uint64>( request._shaderPermutation ) << 16 ) | ( static_cast<uint64>( request._vertexFormat ) << 8 ) | ( request._bReverseCulling != SW_FALSE ? 2u : 0u ) |
-                                      ( bFound ? 1u : 0u ) );
-                outListKey.push_back( pPermutation != nullptr ? pPermutation->_hash : 0 );
-                outListKey.push_back( pPermutation != nullptr ? pPermutation->_fallbackHash : 0 );
-                outListKey.push_back( pBase != nullptr ? pBase->_hash : 0 );
+                outKeys.push_back( ( static_cast<uint64>( request._shaderPermutation ) << 16 ) | ( static_cast<uint64>( request._vertexFormat ) << 8 ) | ( request._bReverseCulling != SW_FALSE ? 2u : 0u ) |
+                                   ( bFound ? 1u : 0u ) );
+                outKeys.push_back( pPermutation != nullptr ? pPermutation->_hash : 0 );
+                outKeys.push_back( pPermutation != nullptr ? pPermutation->_fallbackHash : 0 );
+                outKeys.push_back( pBase != nullptr ? pBase->_hash : 0 );
             }
         };
-        appendRequests( _listOpaquePSORequestScratch );
-        appendRequests( _listTransparentPSORequestScratch );
+        appendRequests( _opaquePSORequestScratchList );
+        appendRequests( _transparentPSORequestScratchList );
     }
 
     bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
-                                                     span<const uint32>& outListVariant ) const
+                                                     span<const uint32>& outVariants ) const
     {
         const RenderViewMode pipelineMode = RenderViewModeInfo::getPipelineMode( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
-        for ( const BatchPSORowRange& row : _listBatchPSORow )
+        for ( const BatchPSORowRange& row : _batchPSORows )
         {
             if ( row._passPSO != passPSO || ( row._bTransparentBatch != SW_FALSE ) != bTransparentBatch )
                 continue;
             if ( row._bAppliesViewMode != SW_FALSE && row._viewMode != pipelineMode )
                 continue;
-            const vector<uint32>& listVariant = bTransparentBatch ? _listTransparentVariant : _listOpaqueVariant;
-            pOutPSO                           = _listBatchPSO.data() + row._first;
-            outListVariant                    = span<const uint32>( listVariant.data(), listVariant.size() );
+            const vector<uint32>& variants = bTransparentBatch ? _transparentVariants : _opaqueVariants;
+            pOutPSO                        = _batchPSOs.data() + row._first;
+            outVariants                    = span<const uint32>( variants.data(), variants.size() );
             return true;
         }
         return false;

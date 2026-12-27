@@ -35,12 +35,12 @@ namespace sw
          */
         struct CameraDirectorDevCommandsInternal
         {
-            static DevCommandResult runPreset( const vector<string>& listArgument )
+            static DevCommandResult runPreset( const vector<string>& arguments )
             {
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                const hashed_string id( listArgument[0] );
+                const hashed_string id( arguments[0] );
                 uint32              applied = 0;
                 for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
                 {

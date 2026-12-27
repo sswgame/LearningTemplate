@@ -24,13 +24,13 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )
         lastLabel = string{ label };
     } ) };
     AnimationGraphAsset graph;
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.back()._id           = 1;
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.back()._id           = 1;
     graph._entryNode                     = "Idle";
-    SW_EXPECT_TRUE( AnimationGraphEditModel::renameState( graph, graph._listNode[0]._name, recorder, "Run" ) );
+    SW_EXPECT_TRUE( AnimationGraphEditModel::renameState( graph, graph._nodes[0]._name, recorder, "Run" ) );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation State" );
-    SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
+    SW_EXPECT_TRUE( graph._nodes[0]._name == "Run" );
     SW_EXPECT_TRUE( graph._entryNode == "Run" );
 }
 
@@ -44,15 +44,15 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateRejectsATakenName )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&count]( string_view /*label*/ )
     { ++count; } ) };
     AnimationGraphAsset graph;
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.back()._id           = 1;
-    graph._listNode.emplace_back()._name = "Run";
-    graph._listNode.back()._id           = 2;
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.back()._id           = 1;
+    graph._nodes.emplace_back()._name = "Run";
+    graph._nodes.back()._id           = 2;
     graph._entryNode                     = "Run";
-    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._listNode[1]._name, recorder, "Idle" ) );
-    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._listNode[1]._name, recorder, "" ) );
+    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._nodes[1]._name, recorder, "Idle" ) );
+    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._nodes[1]._name, recorder, "" ) );
     SW_EXPECT_EQUAL( count, 0u );
-    SW_EXPECT_TRUE( graph._listNode[1]._name == "Run" );
+    SW_EXPECT_TRUE( graph._nodes[1]._name == "Run" );
     SW_EXPECT_TRUE( graph._entryNode == "Run" );
 }
 
@@ -62,15 +62,15 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateRejectsATakenName )
 SW_TEST_CASE( AnimationGraphEditModelTest, FitStateNamesNumbersRepeatedNames )
 {
     AnimationGraphAsset graph;
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.emplace_back()._name = "Idle2";
-    graph._listNode.emplace_back()._name = "Idle";
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.emplace_back()._name = "Idle2";
+    graph._nodes.emplace_back()._name = "Idle";
     AnimationGraphEditModel::fitStateNames( graph );
-    SW_EXPECT_TRUE( graph._listNode[0]._name == "Idle" );
-    SW_EXPECT_TRUE( graph._listNode[1]._name == "Idle3" );
-    SW_EXPECT_TRUE( graph._listNode[2]._name == "Idle2" );
-    SW_EXPECT_TRUE( graph._listNode[3]._name == "Idle4" );
+    SW_EXPECT_TRUE( graph._nodes[0]._name == "Idle" );
+    SW_EXPECT_TRUE( graph._nodes[1]._name == "Idle3" );
+    SW_EXPECT_TRUE( graph._nodes[2]._name == "Idle2" );
+    SW_EXPECT_TRUE( graph._nodes[3]._name == "Idle4" );
 }
 
 /**
@@ -80,23 +80,23 @@ SW_TEST_CASE( AnimationGraphEditModelTest, FitStateNamesNumbersRepeatedNames )
 SW_TEST_CASE( AnimationGraphEditModelTest, FitEntryNodeKeepsEntryOnAnExistingNode )
 {
     AnimationGraphAsset graph;
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.back()._id           = 1;
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.back()._id           = 1;
     AnimationGraphEditModel::fitEntryNode( graph );
     SW_EXPECT_TRUE( graph._entryNode == "Idle" );
 
-    graph._listNode.emplace_back()._name = "Walk";
-    graph._listNode.back()._id           = 2;
+    graph._nodes.emplace_back()._name = "Walk";
+    graph._nodes.back()._id           = 2;
     AnimationGraphEditModel::fitEntryNode( graph );
     SW_EXPECT_TRUE( graph._entryNode == "Idle" ); // 있는 진입은 그대로
 
-    graph._listNode.erase( graph._listNode.begin() );
+    graph._nodes.erase( graph._nodes.begin() );
     AnimationGraphEditModel::fitEntryNode( graph );
     SW_EXPECT_TRUE( graph._entryNode == "Walk" );
     AnimationGraphAsset reread;
     SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
 
-    graph._listNode.clear();
+    graph._nodes.clear();
     AnimationGraphEditModel::fitEntryNode( graph );
     SW_EXPECT_TRUE( graph._entryNode.empty() );
 }
@@ -115,10 +115,10 @@ SW_TEST_CASE( AnimationGraphEditModelTest, SetEntryNodeAcceptsOnlyAnotherExistin
         lastLabel = string{ label };
     } ) };
     AnimationGraphAsset graph;
-    graph._listNode.emplace_back()._name = "Idle";
-    graph._listNode.back()._id           = 1;
-    graph._listNode.emplace_back()._name = "Walk";
-    graph._listNode.back()._id           = 2;
+    graph._nodes.emplace_back()._name = "Idle";
+    graph._nodes.back()._id           = 1;
+    graph._nodes.emplace_back()._name = "Walk";
+    graph._nodes.back()._id           = 2;
     graph._entryNode                     = "Idle";
 
     SW_EXPECT_TRUE( AnimationGraphEditModel::setEntryNode( graph, recorder, "Walk" ) );
@@ -154,21 +154,21 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     link._condition = AnimationConditionKind::Compare;
     link._compare   = CompareOp::Greater;
     link._parameter = hashed_string( "Speed" );
-    graph._listLink.push_back( link );
+    graph._linkList.push_back( link );
     AnimationGraphLayerDef layer{};
     layer._name            = hashed_string( "Aim" );
     layer._clipName        = hashed_string( "Aim" );
     layer._weightParameter = hashed_string( "Speed" );
-    graph._listLayer.push_back( layer );
+    graph._layers.push_back( layer );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
-    unordered_map<hashed_string, uint32> mapUseCount;
-    AnimationGraphEditModel::collectParameterUseCounts( graph, mapUseCount );
-    SW_EXPECT_EQUAL( mapUseCount[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다
+    unordered_map<hashed_string, uint32> useCountMap;
+    AnimationGraphEditModel::collectParameterUseCounts( graph, useCountMap );
+    SW_EXPECT_EQUAL( useCountMap[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다
 
     AnimationGraphEditModel::renameParameter( graph, recorder, hashed_string( "Speed" ), hashed_string( "Pace" ) );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation Parameter" );
-    SW_EXPECT_TRUE( graph._listLink[0]._parameter == hashed_string( "Pace" ) );
-    SW_EXPECT_TRUE( graph._listLayer[0]._weightParameter == hashed_string( "Pace" ) );
+    SW_EXPECT_TRUE( graph._linkList[0]._parameter == hashed_string( "Pace" ) );
+    SW_EXPECT_TRUE( graph._layers[0]._weightParameter == hashed_string( "Pace" ) );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
 
     // 쓰는 칸이 있으면 지우기 · 받지 않는 종류로 바꾸기는 알림 없이 그대로다.
@@ -179,13 +179,13 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "Pace" ) );
     AnimationGraphEditModel::setParameterKind( graph, recorder, hashed_string( "Pace" ), AnimationParameterKind::Trigger );
     SW_EXPECT_EQUAL( count, countBeforeRefused );
-    SW_EXPECT_EQUAL( graph._listParameter.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( graph._parameterList.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_TRUE( graph.findParameter( hashed_string( "Pace" ) )->_kind == AnimationParameterKind::Float );
 
     // 비교를 트리거로 바꾸면 트리거 선언이 없어 새로 선언하고, 칸이 그 이름을 가리킨다.
-    graph._listLink[0]._condition = AnimationConditionKind::Trigger;
-    AnimationGraphEditModel::fitParameter( graph, graph._listLink[0]._parameter, AnimationParameterKind::Trigger, AnimationParameterKind::Trigger );
-    SW_EXPECT_TRUE( graph._listLink[0]._parameter == hashed_string( "NewTrigger" ) );
+    graph._linkList[0]._condition = AnimationConditionKind::Trigger;
+    AnimationGraphEditModel::fitParameter( graph, graph._linkList[0]._parameter, AnimationParameterKind::Trigger, AnimationParameterKind::Trigger );
+    SW_EXPECT_TRUE( graph._linkList[0]._parameter == hashed_string( "NewTrigger" ) );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
 
     // 더한 이름은 겹치지 않고, 쓰지 않는 파라미터는 지워진다.
@@ -201,13 +201,13 @@ SW_TEST_CASE( AnimationGraphEditModelTest, DefaultStateIsTheEntryOfAnEmptyGraph 
 {
     AnimationGraphAsset graph;
     AnimationGraphEditModel::ensureDefaultState( graph );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph.findEntryNode() == &graph._listNode[0] );
-    graph._listNode[0]._name = "Run";
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._nodes.size() );
+    SW_EXPECT_TRUE( graph.findEntryNode() == &graph._nodes[0] );
+    graph._nodes[0]._name = "Run";
     graph._entryNode         = "Run";
     AnimationGraphEditModel::ensureDefaultState( graph );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._nodes.size() );
+    SW_EXPECT_TRUE( graph._nodes[0]._name == "Run" );
 }
 
 SW_TEST_FILE_END()

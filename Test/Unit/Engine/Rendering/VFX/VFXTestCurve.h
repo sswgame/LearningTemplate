@@ -11,7 +11,7 @@ namespace sw::test
         static FloatCurve make( float32 value )
         {
             FloatCurve curve;
-            curve._listKey.push_back( makeKey( 0.0f, value ) );
+            curve._keys.push_back( makeKey( 0.0f, value ) );
             return curve;
         }
 
@@ -19,8 +19,8 @@ namespace sw::test
         static FloatCurve make( float32 firstValue, float32 lastValue )
         {
             FloatCurve curve;
-            curve._listKey.push_back( makeKey( 0.0f, firstValue ) );
-            curve._listKey.push_back( makeKey( 1.0f, lastValue ) );
+            curve._keys.push_back( makeKey( 0.0f, firstValue ) );
+            curve._keys.push_back( makeKey( 1.0f, lastValue ) );
             return curve;
         }
 

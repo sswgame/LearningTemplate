@@ -19,9 +19,9 @@ namespace
 {
     struct LogContextEntryCapture
     {
-        vector<LogEntry> _listEntry{};
+        vector<LogEntry> _entryList{};
 
-        void onLog( const LogEntry& entry ) { _listEntry.push_back( entry ); }
+        void onLog( const LogEntry& entry ) { _entryList.push_back( entry ); }
     };
 
     void readOtherThread( bool* pOutEmpty )
@@ -31,9 +31,9 @@ namespace
 
     string makeFormatTag( const LogContext& context )
     {
-        utf8        arrTag[LogContext::kMaxTagSize];
-        const int32 length = context.formatTag( arrTag, LogContext::kMaxTagSize );
-        return string( arrTag, static_cast<size_t>( length ) );
+        utf8        tags[LogContext::kMaxTagSize];
+        const int32 length = context.formatTag( tags, LogContext::kMaxTagSize );
+        return string( tags, static_cast<size_t>( length ) );
     }
 } // namespace
 
@@ -83,9 +83,9 @@ SW_TEST_CASE( LogContextTest, TagHasOnlyThePresentProperties )
     SW_EXPECT_EQUAL( static_cast<int32>( both.size() ), LogContext::kMaxTagSize - 1 ); // 가장 긴 꼬리표가 버퍼에 꼭 맞는다
     context._traceID = LogTraceID{};
     SW_EXPECT_TRUE( makeFormatTag( context ) == "[acct=0000000000000042] " );
-    utf8 arrSmall[LogContext::kMaxTagSize - 1];
-    SW_EXPECT_EQUAL( context.formatTag( arrSmall, LogContext::kMaxTagSize - 1 ), 0 ); // 모자란 버퍼는 빈 글
-    SW_EXPECT_EQUAL( arrSmall[0], utf8( '\0' ) );
+    utf8 smallArray[LogContext::kMaxTagSize - 1];
+    SW_EXPECT_EQUAL( context.formatTag( smallArray, LogContext::kMaxTagSize - 1 ), 0 ); // 모자란 버퍼는 빈 글
+    SW_EXPECT_EQUAL( smallArray[0], utf8( '\0' ) );
 }
 
 SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
@@ -108,16 +108,16 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
     }
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
-    const string& plain  = pCapture->_listFormatted[0];
-    const string& tagged = pCapture->_listFormatted[1];
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_formattedList.size() ) );
+    const string& plain  = pCapture->_formattedList[0];
+    const string& tagged = pCapture->_formattedList[1];
     SW_EXPECT_TRUE_MSG( plain.find( "[Test] [Info] - plain line\n" ) != string::npos, plain.c_str() ); // 문맥 없는 줄은 예전 형식 그대로
     SW_EXPECT_TRUE_MSG( tagged.find( "[Test] [Info] [trace=0123456789abcdef0000000000000001 acct=0000000000000042] - context line\n" ) != string::npos,
                         tagged.c_str() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( entryCapture._listEntry.size() ) );
-    SW_EXPECT_TRUE( entryCapture._listEntry[0]._metadata._context.isEmpty() );
-    SW_EXPECT_TRUE( entryCapture._listEntry[1]._metadata._context._traceID == context._traceID );
-    SW_EXPECT_EQUAL( entryCapture._listEntry[1]._metadata._context._principalID, uint64( 0x42 ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( entryCapture._entryList.size() ) );
+    SW_EXPECT_TRUE( entryCapture._entryList[0]._metadata._context.isEmpty() );
+    SW_EXPECT_TRUE( entryCapture._entryList[1]._metadata._context._traceID == context._traceID );
+    SW_EXPECT_EQUAL( entryCapture._entryList[1]._metadata._context._principalID, uint64( 0x42 ) );
 }
 
 /**
@@ -157,11 +157,11 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "cleared", source_location::current() } );
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
-    const string& first   = pCapture->_listFormatted[0];
-    const string& both    = pCapture->_listFormatted[1];
-    const string& frame   = pCapture->_listFormatted[2];
-    const string& cleared = pCapture->_listFormatted[3];
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( pCapture->_formattedList.size() ) );
+    const string& first   = pCapture->_formattedList[0];
+    const string& both    = pCapture->_formattedList[1];
+    const string& frame   = pCapture->_formattedList[2];
+    const string& cleared = pCapture->_formattedList[3];
     SW_EXPECT_TRUE_MSG( first.find( "[Test] [Info] [tick=0] - first tick\n" ) != string::npos, first.c_str() );
     SW_EXPECT_TRUE_MSG( both.find( "[Test] [Info] [tick=1234] [acct=0000000000000042] - tick and context\n" ) != string::npos, both.c_str() );
     SW_EXPECT_TRUE_MSG( frame.find( "[Test] [Info] [frame=77] - listen frame\n" ) != string::npos, frame.c_str() );

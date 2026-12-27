@@ -18,7 +18,7 @@ namespace sw
         : _moonCatalog{}
         , _scrapCatalog{}
         , _threatCatalog{}
-        , _listBuyRate{}
+        , _buyRates{}
         , _quota{}
         , _day{}
         , _carry{}
@@ -33,20 +33,20 @@ namespace sw
 
     float32 ScavengerCatalog::computeBuyRate( int32 daysLeft ) const
     {
-        if ( _listBuyRate.empty() )
+        if ( _buyRates.empty() )
             return 1.0f;
-        if ( daysLeft <= _listBuyRate.front()._daysLeft )
-            return _listBuyRate.front()._rate;
-        for ( size_t index = 1; index < _listBuyRate.size(); ++index )
+        if ( daysLeft <= _buyRates.front()._daysLeft )
+            return _buyRates.front()._rate;
+        for ( size_t index = 1; index < _buyRates.size(); ++index )
         {
-            const ScavengerBuyRatePoint& upper = _listBuyRate[index];
+            const ScavengerBuyRatePoint& upper = _buyRates[index];
             if ( daysLeft > upper._daysLeft )
                 continue;
-            const ScavengerBuyRatePoint& lower = _listBuyRate[index - 1];
+            const ScavengerBuyRatePoint& lower = _buyRates[index - 1];
             const float32                ratio = static_cast<float32>( daysLeft - lower._daysLeft ) / static_cast<float32>( upper._daysLeft - lower._daysLeft );
             return MathUtil::lerp( lower._rate, upper._rate, ratio );
         }
-        return _listBuyRate.back()._rate;
+        return _buyRates.back()._rate;
     }
 
     XMLElementReadResult ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -59,11 +59,11 @@ namespace sw
             _currency       = rootDef._currency;
             _crewHealth     = rootDef._crewHealth;
         }
-        _listBuyRate.clear();
-        using Element                          = XMLCatalogElement<ScavengerCatalog>;
-        static constexpr Element kArrElement[] = {
+        _buyRates.clear();
+        using Element                        = XMLCatalogElement<ScavengerCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&ScavengerCatalog::_quota>( "Quota" ),
-            Element::of<&ScavengerCatalog::_listBuyRate>( "BuyRate" ),
+            Element::of<&ScavengerCatalog::_buyRates>( "BuyRate" ),
             Element::of<&ScavengerCatalog::_day>( "Day" ),
             Element::of<&ScavengerCatalog::_carry>( "Carry" ),
             Element::of<&ScavengerCatalog::_penalty>( "Penalty" ),
@@ -73,15 +73,15 @@ namespace sw
             Element::of<&ScavengerCatalog::_threatCatalog>( "Threat" ),
             Element::of<&ScavengerCatalog::_senses>( "Senses" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류다.
-        VectorUtil::sort<SortStability::Stable>( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
+        VectorUtil::sort<SortStability::Stable>( _buyRates, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
         { return lhs._daysLeft < rhs._daysLeft; } );
-        for ( size_t index = 1; index < _listBuyRate.size(); ++index )
+        for ( size_t index = 1; index < _buyRates.size(); ++index )
         {
-            if ( _listBuyRate[index]._daysLeft == _listBuyRate[index - 1]._daysLeft )
-                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice", _listBuyRate[index]._daysLeft );
+            if ( _buyRates[index]._daysLeft == _buyRates[index - 1]._daysLeft )
+                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice", _buyRates[index]._daysLeft );
         }
 
         if ( _moonCatalog.isEmpty() )
@@ -90,7 +90,7 @@ namespace sw
         if ( _facility.hasUnlockFlagForEveryRoom() == false )
         {
             context.addError( "ScavengerCatalog.FacilityUnlockFlagsMissing", "<Facility lockedChance> is above 0 but unlockFlags lists %# flags for %# lockable rooms (rooms 1..roomsMax-1)",
-                              static_cast<uint64>( _facility._listUnlockFlag.size() ), _facility._maxRooms - 1 );
+                              static_cast<uint64>( _facility._unlockFlags.size() ), _facility._maxRooms - 1 );
         }
         return result;
     }

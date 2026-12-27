@@ -66,15 +66,15 @@ namespace sw
             }
 
             /** @brief CPU 정점의 첫 영 길이 노멀을 로그로 남깁니다 — 정점 셰이더에서 NaN 이 되는 값인데, GPU 사본이 같으면 바이트 대조로는 드러나지 않는다. */
-            static void reportZeroNormal( const string& name, const vector<MeshVertex>& listVertex )
+            static void reportZeroNormal( const string& name, const vector<MeshVertex>& vertices )
             {
-                for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
+                for ( size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex )
                 {
-                    const float32( &arrNormal )[3] = listVertex[vertexIndex]._arrNormal;
-                    const bool bZeroNormal         = arrNormal[0] == 0.0f && arrNormal[1] == 0.0f && arrNormal[2] == 0.0f;
+                    const float32( &normals )[3] = vertices[vertexIndex]._normalArray;
+                    const bool bZeroNormal       = normals[0] == 0.0f && normals[1] == 0.0f && normals[2] == 0.0f;
                     if ( bZeroNormal == false )
                         continue;
-                    SW_LOG_INFO_ID( "MeshVertexCheck.ZeroNormal", "Mesh '%#' (%# vertices): CPU vertex %# has a zero normal", name, static_cast<uint32>( listVertex.size() ), static_cast<uint32>( vertexIndex ) );
+                    SW_LOG_INFO_ID( "MeshVertexCheck.ZeroNormal", "Mesh '%#' (%# vertices): CPU vertex %# has a zero normal", name, static_cast<uint32>( vertices.size() ), static_cast<uint32>( vertexIndex ) );
                     return;
                 }
             }
@@ -107,32 +107,32 @@ namespace sw
     void MeshVertexCheck::collectMeshes( const GPUScene& scene )
     {
         using Internal = MeshVertexCheckInternal;
-        _listMesh.clear();
-        _listExpected.clear();
-        const vector<GPUMeshBatch>&        listBatch   = scene.getAllBatches();
-        const vector<GPUMeshBatchBinding>& listBinding = scene.getBatchBindings();
-        unordered_set<const Mesh*>         uniqueSeen; // 배치마다 찾으므로 선형 목록이면 배치 수 × 메시 수다
+        _meshes.clear();
+        _expectedList.clear();
+        const vector<GPUMeshBatch>&        batches  = scene.getAllBatches();
+        const vector<GPUMeshBatchBinding>& bindings = scene.getBatchBindings();
+        unordered_set<const Mesh*>         seenSet; // 배치마다 찾으므로 선형 목록이면 배치 수 × 메시 수다
         uint32                             skippedCount = 0;
-        for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
+        for ( size_t batchIndex = 0; batchIndex < batches.size(); ++batchIndex )
         {
-            const Mesh* const pMesh = listBatch[batchIndex]._mesh.get();
+            const Mesh* const pMesh = batches[batchIndex]._mesh.get();
             // 동적 메시는 GPU 가 프레임마다의 벌을 담아 `getVertices`(처음 정점)와 견줄 수 없고, 지금 벌은 게임 스레드의 것이다.
             const bool bStatic     = pMesh != nullptr && pMesh->isDynamic() == false;
             const bool bReadable   = bStatic && pMesh->getCPUAccess() == MeshCPUAccess::Keep;
             const bool bUploaded   = bReadable && pMesh->getRenderData().isRHIValid();
-            const bool bComparable = bUploaded && listBinding[batchIndex]._vertexBuffer != nullptr;
-            if ( bComparable == false || uniqueSeen.insert( pMesh ).second == false )
+            const bool bComparable = bUploaded && bindings[batchIndex]._vertexBuffer != nullptr;
+            if ( bComparable == false || seenSet.insert( pMesh ).second == false )
                 continue;
             const MeshCPUView         cpu         = pMesh->getCPUView();
-            const vector<MeshVertex>& listVertex  = cpu.getVertices();
-            const vector<MeshVertex>& listLOD     = cpu.getLODVertices();
-            const uint32              lod0Count   = static_cast<uint32>( listVertex.size() );
+            const vector<MeshVertex>& vertices    = cpu.getVertices();
+            const vector<MeshVertex>& lods        = cpu.getLODVertices();
+            const uint32              lod0Count   = static_cast<uint32>( vertices.size() );
             const uint32              vertexCount = pMesh->getDrawVertexCount();
             CheckedMesh               checked{};
             checked._name           = pMesh->getSourceAsset().str();
             checked._format         = pMesh->getVertexFormat();
             checked._vertexCount    = vertexCount;
-            checked._expectedOffset = static_cast<uint32>( _listExpected.size() );
+            checked._expectedOffset = static_cast<uint32>( _expectedList.size() );
             checked._byteCount      = RHIMeshVertexStreams::computeBufferBytes( checked._format, vertexCount );
             checked._batchIndex     = static_cast<uint32>( batchIndex );
             checked._proxyBuffer    = pMesh->getRenderData().getVertexBuffer();
@@ -141,12 +141,12 @@ namespace sw
                 ++skippedCount;
                 continue;
             }
-            _listExpected.resize( _listExpected.size() + checked._byteCount );
-            uint8* const pExpected = _listExpected.data() + checked._expectedOffset;
-            RHIMeshVertexStreams::write( checked._format, listVertex.data(), lod0Count, 0, vertexCount, pExpected );
-            RHIMeshVertexStreams::write( checked._format, listLOD.data(), vertexCount - lod0Count, lod0Count, vertexCount, pExpected );
-            Internal::reportZeroNormal( checked._name, listVertex );
-            _listMesh.push_back( std::move( checked ) );
+            _expectedList.resize( _expectedList.size() + checked._byteCount );
+            uint8* const pExpected = _expectedList.data() + checked._expectedOffset;
+            RHIMeshVertexStreams::write( checked._format, vertices.data(), lod0Count, 0, vertexCount, pExpected );
+            RHIMeshVertexStreams::write( checked._format, lods.data(), vertexCount - lod0Count, lod0Count, vertexCount, pExpected );
+            Internal::reportZeroNormal( checked._name, vertices );
+            _meshes.push_back( std::move( checked ) );
         }
         if ( skippedCount > 0 )
             SW_LOG_INFO_ID( "MeshVertexCheck.Skipped", "Mesh vertex check: %# meshes did not fit in %# bytes and are not compared", skippedCount, Internal::kMaxExpectedBytes );
@@ -155,13 +155,13 @@ namespace sw
     void MeshVertexCheck::recordCopies( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene )
     {
         using Internal         = MeshVertexCheckInternal;
-        const uint32 wordCount = static_cast<uint32>( _listExpected.size() ) * 2u / Internal::kWordBytes;
+        const uint32 wordCount = static_cast<uint32>( _expectedList.size() ) * 2u / Internal::kWordBytes;
         const bool   bReady    = wordCount > 0 &&
                                  _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, wordCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
                                  _readback.initialize( &device, Internal::kWordBytes, wordCount );
         if ( bReady == false )
             return;
-        for ( const CheckedMesh& checked : _listMesh )
+        for ( const CheckedMesh& checked : _meshes )
         {
             const GPUMeshBatchBinding& binding         = scene.getBatchBindings()[checked._batchIndex];
             const RHIBufferHandle      proxy           = checked._proxyBuffer;
@@ -171,35 +171,35 @@ namespace sw
             const uint64               proxyCopy       = static_cast<uint64>( checked._expectedOffset ) * 2u;
             const uint64               drawnCopy       = proxyCopy + checked._byteCount;
             // 정점 풀의 복사와 같은 전이다 — 원본은 CopySource 로 옮겼다가 그리기가 읽는 상태로 되돌린다. 풀 밖 메시는 두 원본이 같은 버퍼다.
-            const RHIBufferTransition arrBefore[3] = {
+            const RHIBufferTransition beforeArray[3] = {
                 RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination},
                 RHIBufferTransition{                proxy,      RHIBufferState::CopySource},
                 RHIBufferTransition{binding._vertexBuffer,      RHIBufferState::CopySource}
             };
-            cmd.transitionBuffers( arrBefore, 3 );
+            cmd.transitionBuffers( beforeArray, 3 );
             cmd.copyBufferRegion( _probeBuffer._buffer, proxyCopy, proxy, 0, checked._byteCount );
             cmd.copyBufferRegion( _probeBuffer._buffer, drawnCopy, binding._vertexBuffer, static_cast<uint64>( binding._baseVertex ) * constant::render::kMeshPositionStride, positionBytes );
             cmd.copyBufferRegion( _probeBuffer._buffer, drawnCopy + positionBytes, binding._vertexBuffer, binding._attributeOffset + static_cast<uint64>( binding._baseVertex ) * attributeStride,
                                   attributeBytes );
-            const RHIBufferTransition arrAfter[2] = {
+            const RHIBufferTransition afterArray[2] = {
                 RHIBufferTransition{                proxy, RHIBufferState::VertexOrConstant},
                 RHIBufferTransition{binding._vertexBuffer, RHIBufferState::VertexOrConstant}
             };
-            cmd.transitionBuffers( arrAfter, 2 );
+            cmd.transitionBuffers( afterArray, 2 );
         }
         _bPending = _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, ++_tag ) ? SW_TRUE : SW_FALSE;
     }
 
-    void MeshVertexCheck::report( const IRHIDevice& device, const vector<uint8>& listByte ) const
+    void MeshVertexCheck::report( const IRHIDevice& device, const vector<uint8>& byteList ) const
     {
         using Internal            = MeshVertexCheckInternal;
         uint32 differingMeshCount = 0;
-        if ( listByte.size() < _listExpected.size() * 2u )
+        if ( byteList.size() < _expectedList.size() * 2u )
             return;
-        for ( const CheckedMesh& checked : _listMesh )
+        for ( const CheckedMesh& checked : _meshes )
         {
-            const uint8* const pExpected  = _listExpected.data() + checked._expectedOffset;
-            const uint8* const pProxy     = listByte.data() + static_cast<size_t>( checked._expectedOffset ) * 2u;
+            const uint8* const pExpected  = _expectedList.data() + checked._expectedOffset;
+            const uint8* const pProxy     = byteList.data() + static_cast<size_t>( checked._expectedOffset ) * 2u;
             const uint32       proxyBytes = Internal::reportCopy( checked._name, "render proxy", checked._format, checked._vertexCount, pExpected, pProxy );
             const uint32       drawnBytes = Internal::reportCopy( checked._name, "drawn vertex buffer", checked._format, checked._vertexCount, pExpected, pProxy + checked._byteCount );
             differingMeshCount += proxyBytes + drawnBytes > 0 ? 1u : 0u;
@@ -208,18 +208,18 @@ namespace sw
             if ( proxyBytes > 0 )
                 device.reportBufferPlacement( checked._proxyBuffer );
         }
-        SW_LOG_INFO_ID( "MeshVertexCheck.Done", "Mesh vertex check: %# of %# meshes differ from their CPU vertices", differingMeshCount, static_cast<uint32>( _listMesh.size() ) );
+        SW_LOG_INFO_ID( "MeshVertexCheck.Done", "Mesh vertex check: %# of %# meshes differ from their CPU vertices", differingMeshCount, static_cast<uint32>( _meshes.size() ) );
     }
 
     void MeshVertexCheck::update( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry )
     {
         if ( _bPending != SW_FALSE )
         {
-            vector<uint8> listByte;
+            vector<uint8> byteList;
             uint64        tag = 0;
-            if ( _readback.takeLatest( listByte, tag ) == false || tag != _tag )
+            if ( _readback.takeLatest( byteList, tag ) == false || tag != _tag )
                 return; // 한 번에 하나만 되읽는다 — 새 요청은 우편함에 남아 다음 차례를 기다린다
-            report( device, listByte );
+            report( device, byteList );
             release( &device );
         }
         if ( registry.getMeshVertexCheckRequest().take() == false )

@@ -33,8 +33,8 @@ namespace sw
     /** @brief 프리셋의 꾸미기 값 하나입니다. 고정 값이거나 범위, 후보 목록입니다. 종류는 스키마가 정합니다. */
     struct CharacterAppearanceValueDef
     {
-        vector<hashed_string> _listOption{}; ///< 고르기와 부착의 후보(하나면 고정)
-        vector<float4>        _listColor{};  ///< 색 후보(하나면 고정)
+        vector<hashed_string> _optionList{}; ///< 고르기와 부착의 후보(하나면 고정)
+        vector<float4>        _colorList{};  ///< 색 후보(하나면 고정)
         hashed_string         _parameter{};
         float32               _min{ 0.0f }; ///< 슬라이더 값. [min, max] 에서 뽑으며, 같으면 고정이다
         float32               _max{ 0.0f };
@@ -45,7 +45,7 @@ namespace sw
     struct CharacterAppearanceSlotDef
     {
         CustomizationValueSet _customization{}; ///< 그 아이템 인스턴스의 꾸미기 값
-        vector<hashed_string> _listItem{};      ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
+        vector<hashed_string> _itemList{};      ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
         hashed_string         _slot{};
         hashed_string         _visibleVisual{}; ///< 형상 변경
         hashed_string         _state{};
@@ -59,19 +59,19 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<CharacterAppearanceValueDef> _listValue{};
-        vector<CharacterAppearanceSlotDef>  _listSlot{};
-        vector<AppearanceSocketOverride>    _listSocketOverride{};
-        vector<SkinLayerValue>              _listSkinLayer{}; ///< 피부 층(`<SkinLayer>` — NPC 화장 · 문신). 적으면 부모의 층 목록을 통째로 바꾼다(쌓는 순서가 뜻이다)
-        vector<hashed_string>               _listSet{};
+        vector<CharacterAppearanceValueDef> _valueList{};
+        vector<CharacterAppearanceSlotDef>  _slots{};
+        vector<AppearanceSocketOverride>    _socketOverrides{};
+        vector<SkinLayerValue>              _skinLayerList{}; ///< 피부 층(`<SkinLayer>` — NPC 화장 · 문신). 적으면 부모의 층 목록을 통째로 바꾼다(쌓는 순서가 뜻이다)
+        vector<hashed_string>               _setList{};
         PROPERTY( Name = "bodyType" )
-        vector<hashed_string> _listBodyType{}; ///< 후보
+        vector<hashed_string> _bodyTypes{}; ///< 후보
         PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _listBodyShape{}; ///< 후보
+        vector<hashed_string> _bodyShapes{}; ///< 후보
         PROPERTY( Name = "face" )
-        vector<hashed_string> _listFace{}; ///< 후보
+        vector<hashed_string> _faceList{}; ///< 후보
         PROPERTY( Name = "body" )
-        vector<hashed_string> _listBody{}; ///< 몸 외형(ItemVisual id) 후보
+        vector<hashed_string> _bodyList{}; ///< 몸 외형(ItemVisual id) 후보
         PROPERTY()
         TagContainer _tags{};
         PROPERTY( Required )
@@ -87,14 +87,14 @@ namespace sw
 
     /**
      * @brief 펼친 프리셋입니다. 후보를 모두 뽑고 부모와 합친 구체적인 값이며, 해석기(`ResolvedAppearance`)의 입력입니다.
-     * @details `_listSlot` 은 슬롯 테이블의 모든 슬롯을 테이블 순서대로 가진다. 빈 슬롯은 `_itemID` 가 비어 있다.
+     * @details `_slots` 은 슬롯 테이블의 모든 슬롯을 테이블 순서대로 가진다. 빈 슬롯은 `_itemID` 가 비어 있다.
      */
     struct SW_GAME_API ExpandedAppearance
     {
         CustomizationValueSet            _customization{};
-        vector<AppearanceSlotRequest>    _listSlot{};
-        vector<AppearanceSocketOverride> _listSocketOverride{};
-        vector<SkinLayerValue>           _listSkinLayer{}; ///< 피부 층(화장 · 문신) — 선택이 준다. 프리셋 데이터에는 아직 없다
+        vector<AppearanceSlotRequest>    _slots{};
+        vector<AppearanceSocketOverride> _socketOverrides{};
+        vector<SkinLayerValue>           _skinLayerList{}; ///< 피부 층(화장 · 문신) — 선택이 준다. 프리셋 데이터에는 아직 없다
         TagContainer                     _tags{};
         hashed_string                    _presetID{};
         hashed_string                    _schema{};
@@ -141,9 +141,9 @@ namespace sw
 
         /**
          * @brief 부모 체인을 루트부터 합칩니다. 값은 이름별, 슬롯은 슬롯별, 소켓은 이름별로 아래쪽이 덮어씁니다. 세트는 쌓이고 태그는 합쳐집니다.
-         * @details 알 수 없는 부모이거나 순환이면 false 이다. 로드 검사가 이런 데이터를 막는다. @p outListChain 은 합친 체인(루트부터)이다 — 부르는 쪽이 층마다 다시 도는 데 쓴다(체인을 두 번 모으지 않는다).
+         * @details 알 수 없는 부모이거나 순환이면 false 이다. 로드 검사가 이런 데이터를 막는다. @p outChains 은 합친 체인(루트부터)이다 — 부르는 쪽이 층마다 다시 도는 데 쓴다(체인을 두 번 모으지 않는다).
          */
-        [[nodiscard]] bool mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outListChain ) const;
+        [[nodiscard]] bool mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outChains ) const;
 
         /**
          * @brief 프리셋을 펼칩니다. 후보를 @p seed 로 뽑고(키마다 따로 섞으므로 매개변수를 하나 더해도 다른 값이 바뀌지 않음), 세트를 슬롯에 풀고,
@@ -159,7 +159,7 @@ namespace sw
 
     private:
         /** @brief 부모 체인을 루트부터 모읍니다. 알 수 없는 부모이거나 순환이면 false 입니다. */
-        [[nodiscard]] bool collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outListChain ) const;
+        [[nodiscard]] bool collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outChains ) const;
 
     private:
         GameCatalog<CharacterAppearanceDef> _presetCatalog{};

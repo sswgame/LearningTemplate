@@ -49,10 +49,10 @@ namespace sw::editor
             static uint32 countBakedMeshes( GameObjectManager& manager )
             {
                 const SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
-                vector<hashed_string>           listAgentType;
-                navigation.collectBakedAgentTypes( listAgentType );
+                vector<hashed_string>           agentTypes;
+                navigation.collectBakedAgentTypes( agentTypes );
                 uint32 count{ 0 };
-                for ( const hashed_string& agentType : listAgentType )
+                for ( const hashed_string& agentType : agentTypes )
                 {
                     const INavMesh* pNavMesh = navigation.findNavMesh( agentType );
                     if ( pNavMesh != nullptr && pNavMesh->getPolygonCount() > 0 ) // 기하가 없는 씬도 ±1 상자로 초기화돼 빈 메시가 서지만 그것은 베이크가 아니다
@@ -74,7 +74,7 @@ namespace sw::editor
                 navigation.flushTileBakes();
                 const uint32 bakedCount = countBakedMeshes( manager );
                 SW_LOG_INFO_ID( "EditorNavigationCommands.NavigationBakedAgentType", "Navigation baked: %# of %# agent type(s) have a navmesh", bakedCount,
-                                static_cast<uint32>( navigation.getSettings()._listAgentType.size() ) );
+                                static_cast<uint32>( navigation.getSettings()._agentTypes.size() ) );
                 return bakedCount;
             }
 

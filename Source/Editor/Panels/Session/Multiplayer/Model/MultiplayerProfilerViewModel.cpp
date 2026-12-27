@@ -35,10 +35,10 @@ namespace sw::editor
              * @brief `netplay.profile [<초>]` — 그 시간 동안 Profiler 탭처럼 모든 프로세스에 `net.stats` 를 묻고 답을 시계열에 쌓으며 이 프레임을 붙잡습니다.
              * @details 탭은 보일 때만 묻는다. 시나리오는 탭을 띄우지 않으므로 이 명령으로 같은 일을 한다(`netplay.stats` 와 같은 모양). 감시 값 `Editor.NetPlayProfiler*` 가 결과를 읽는다.
              */
-            static DevCommandResult runProfile( const vector<string>& listArgument )
+            static DevCommandResult runProfile( const vector<string>& arguments )
             {
                 int32      seconds                  = kDefaultProfileSeconds;
-                const bool bInvalidProfileArguments = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false;
+                const bool bInvalidProfileArguments = arguments.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, seconds ) == false;
                 if ( bInvalidProfileArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
@@ -67,7 +67,7 @@ namespace sw::editor
                     &MultiplayerProfilerViewModelInternal::runProfile );
 
     MultiplayerProfilerViewModel::MultiplayerProfilerViewModel()
-        : _listKindEntryScratch{}
+        : _kindEntryScratchList{}
     {
     }
 
@@ -88,19 +88,19 @@ namespace sw::editor
         const EditorNetProfilerSample* pLatest = track._series.findLatest();
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
-            MultiplayerProfilerGraph& graph = outState._arrGraph[channel];
-            track._series.copyChannel( channel, graph._listValue );
-            graph._latest = pLatest != nullptr ? pLatest->_arrValue[channel] : 0.0f;
+            MultiplayerProfilerGraph& graph = outState._graphs[channel];
+            track._series.copyChannel( channel, graph._valueList );
+            graph._latest = pLatest != nullptr ? pLatest->_valueArray[channel] : 0.0f;
             graph._peak   = track._series.computePeak( channel );
         }
-        _listKindEntryScratch.clear();
+        _kindEntryScratchList.clear();
         const NetStatsKindDirection direction = bSentKinds ? NetStatsKindDirection::Sent : NetStatsKindDirection::Received;
         if ( bAllProcessKinds )
-            history.collectKindEntries( direction, _listKindEntryScratch );
+            history.collectKindEntries( direction, _kindEntryScratchList );
         else
-            _listKindEntryScratch = track._lastReport.getKindEntries( direction );
-        EditorNetProfilerSample::computeKindShares( _listKindEntryScratch, outState._listKindShare );
-        outState._listReplicaRate = track._listReplicaRate;
+            _kindEntryScratchList = track._lastReport.getKindEntries( direction );
+        EditorNetProfilerSample::computeKindShares( _kindEntryScratchList, outState._kindShares );
+        outState._replicaRates    = track._replicaRates;
         outState._connectionCount = track._lastReport._connectionCount;
         outState._sampleCount     = track._series.getCount();
     }

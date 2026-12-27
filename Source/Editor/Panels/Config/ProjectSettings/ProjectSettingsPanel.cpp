@@ -65,14 +65,14 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Project Settings"; }
 
         /** @brief 목록에 오른 설정 파일 수입니다(감시 값 `Editor.ProjectSettingsPageCount`). */
-        uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
+        uint32 getPageCount() const { return static_cast<uint32>( _pages.size() ); }
         /** @brief 고른 파일의 현재 값에서 기본값과 다른 키 수입니다(감시 값 `Editor.ProjectSettingsKeyCount`). 고른 파일이 없으면 0 입니다. */
         uint32 getSelectedKeyCount() const { return _pSelected != nullptr ? _pSelected->countKeys() : 0u; }
         /** @brief 저장하지 않은 편집이 있는 파일 수입니다(감시 값 `Editor.ProjectSettingsDirtyPageCount`). */
         uint32 countDirtyPages() const;
 
         /** @brief 고친 설정 파일들(`ProjectSettingsEntry::_absolutePath`)입니다 — `saveDocument` 가 고친 페이지만 쓴다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
 
     protected:
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -102,7 +102,7 @@ namespace sw::editor
         void onUndoMoved();
 
     private:
-        vector<unique_ptr<Page>> _listPage;
+        vector<unique_ptr<Page>> _pages;
         EditorPropertyGrid       _grid;
         ProjectSettingsTableView _tableView;
         Page*                    _pSelected;
@@ -112,7 +112,7 @@ namespace sw::editor
 
     ProjectSettingsPanel::ProjectSettingsPanel()
         : EditorStateDocumentPanel( kInitialSize )
-        , _listPage{}
+        , _pages{}
         , _grid{}
         , _tableView{}
         , _pSelected{ nullptr }
@@ -126,7 +126,7 @@ namespace sw::editor
     uint32 ProjectSettingsPanel::countDirtyPages() const
     {
         uint32 dirtyCount{ 0 };
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             dirtyCount += pPage->isUnsaved() ? 1u : 0u;
         }
@@ -139,8 +139,8 @@ namespace sw::editor
         _pSelected                                                         = nullptr;
         const ProjectSettingsDocument::InteractionDelegate readInteraction = SW_DELEGATE_LAMBDA( ProjectSettingsDocument::InteractionDelegate, []()
         { return EditorWidgets::getEditInteraction(); } );
-        ProjectSettingsPage::collectPages( getDocumentCommandStack(), readInteraction, _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        ProjectSettingsPage::collectPages( getDocumentCommandStack(), readInteraction, _pages ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             pPage->_tableDocument.setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
             pPage->_document.setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
@@ -166,7 +166,7 @@ namespace sw::editor
 
     void ProjectSettingsPanel::refreshDirtyState()
     {
-        if ( ProjectSettingsPage::hasUnsaved( _listPage ) )
+        if ( ProjectSettingsPage::hasUnsaved( _pages ) )
             markDocumentDirty();
         else
             clearDocumentDirty();
@@ -175,7 +175,7 @@ namespace sw::editor
     bool ProjectSettingsPanel::saveDocument( AssetWriter& writer )
     {
         bool bAllSaved = true;
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             if ( pPage->isUnsaved() == false )
                 continue;
@@ -185,18 +185,18 @@ namespace sw::editor
         return bAllSaved;
     }
 
-    void ProjectSettingsPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void ProjectSettingsPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             if ( pPage->isUnsaved() )
-                outListPath.push_back( pPage->_entry._absolutePath );
+                outPaths.push_back( pPage->_entry._absolutePath );
         }
     }
 
     ProjectSettingsPage* ProjectSettingsPanel::findPage( const DiskPath& absolutePath ) const
     {
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             if ( pPage->_entry._absolutePath.isSamePath( absolutePath ) )
                 return pPage.get();
@@ -231,7 +231,7 @@ namespace sw::editor
 
     void ProjectSettingsPanel::revertDocument()
     {
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             if ( pPage->isUnsaved() == false )
                 continue;
@@ -242,9 +242,9 @@ namespace sw::editor
     void ProjectSettingsPanel::drawPageList()
     {
         bool bTableHeaderDrawn = false;
-        for ( size_t index = 0; index < _listPage.size(); ++index )
+        for ( size_t index = 0; index < _pages.size(); ++index )
         {
-            Page& page = *_listPage[index];
+            Page& page = *_pages[index];
             // 표 페이지는 형식 페이지 뒤에 모인다(`collectPages`) — 경계에 구획 이름을 한 번 둔다.
             if ( page._entry.isTable() && bTableHeaderDrawn == false )
             {
@@ -395,13 +395,13 @@ namespace sw::editor
     {
         if ( _bCatalogLoaded == false )
             reloadCatalog();
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             pPage->_document.flushEdit();      // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
             pPage->_tableDocument.flushEdit(); // 표 글 칸도 같다 — 칸을 떠난 페이지가 그려지지 않아도 닫힌다
         }
 
-        if ( _listPage.empty() )
+        if ( _pages.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoSettingsFileWasLoadedFromConfigOr" ) );
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
@@ -411,7 +411,7 @@ namespace sw::editor
 
         const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ).x;
         // 처음 열면 쓸 수 있는 첫 페이지를 연다 — 빈 오른쪽 칸에 "왼쪽에서 고르라" 는 글만 있던 첫 화면을 없앤다(언리얼 Project Settings 도 첫 항목을 연다).
-        for ( const unique_ptr<Page>& pPage : _listPage )
+        for ( const unique_ptr<Page>& pPage : _pages )
         {
             if ( _pSelected != nullptr || pPage->_bTypeFound == false )
                 continue;

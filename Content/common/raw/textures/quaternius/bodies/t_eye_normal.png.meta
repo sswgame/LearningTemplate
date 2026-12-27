@@ -1,8 +1,8 @@
 <AssetMeta _guid="5977470daad8b9a2226d888abcb02978" _source="t_eye_normal.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="282ae55c5a090b96536bd36fb9597062" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

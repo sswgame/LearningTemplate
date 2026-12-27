@@ -31,7 +31,7 @@ namespace sw
             }
 
             /** @brief `net.disconnect` — 이 프로세스의 모든 연결을 끊습니다(서버는 모든 클라이언트를, 클라이언트는 서버를). */
-            static DevCommandResult runDisconnect( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runDisconnect( const vector<string>& /*arguments*/ )
             {
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
@@ -41,7 +41,7 @@ namespace sw
             }
 
             /** @brief `net.reconnect` — 끊긴 클라이언트가 다시 붙기 시작합니다. */
-            static DevCommandResult runReconnect( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runReconnect( const vector<string>& /*arguments*/ )
             {
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
@@ -55,11 +55,11 @@ namespace sw
              * @brief `net.traffic <메시지 수> [<바이트>]` — 붙은 상대마다 채움 바이트가 그만큼인 신뢰 메시지를 그 수만큼 보냅니다(재전송 · 손실 수치를 보는 부하).
              * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(`NetTrafficLimit::kMaxPaddingBytes` 까지)로 키운다.
              */
-            static DevCommandResult runTraffic( const vector<string>& listArgument )
+            static DevCommandResult runTraffic( const vector<string>& arguments )
             {
                 int32      messageCount = 0;
                 int32      messageBytes = 1;
-                const bool bValid       = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, messageCount ) && ( listArgument.size() == 1 || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, messageBytes ) );
+                const bool bValid       = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, MathUtil::kMaxInt32, messageCount ) && ( arguments.size() == 1 || DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, MathUtil::kMaxInt32, messageBytes ) );
                 if ( bValid == false )
                     return DevCommandFailure::invalidArguments();
                 NetSessionSubsystem* pSession = findCommandSession();
@@ -71,21 +71,21 @@ namespace sw
                 NetMessageWriter trafficWriter;
                 if ( trafficWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>( body ) == false )
                     return DevCommandFailure::make( "net traffic: the message could not be written" );
-                vector<int32> listConnection;
-                pSession->getPeers().collectConnected( listConnection );
+                vector<int32> connections;
+                pSession->getPeers().collectConnected( connections );
                 int32 sentCount = 0;
-                for ( const int32 connectionID : listConnection )
+                for ( const int32 connectionID : connections )
                 {
                     for ( int32 index = 0; index < messageCount; ++index )
                     {
                         sentCount += trafficWriter.send( pSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() );
                     }
                 }
-                return DevCommandReply::okFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
+                return DevCommandReply::okFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, connections.size() );
             }
 
             /** @brief `net.stats` — 이 프로세스의 연결 · 트래픽 수치 한 줄(`NetStatsReport`)입니다. 에디터 Profiler 탭이 표준 입력으로 주기적으로 묻습니다. */
-            static DevCommandResult runStats( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runStats( const vector<string>& /*arguments*/ )
             {
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
@@ -94,7 +94,7 @@ namespace sw
             }
 
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
-            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
             {
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )

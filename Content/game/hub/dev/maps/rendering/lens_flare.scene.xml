@@ -6,28 +6,28 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,6" _localRotation="0,0,0" _localScale="20,1,20" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="15" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Occluder">
 			<GameObject _schemaVersion="0" _name="Occluder" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="-1.6,1.2,4" _localRotation="0,0,0" _localScale="1.2,2.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="VisibleLight">
 			<GameObject _schemaVersion="0" _name="VisibleLight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="1.6,1.6,8"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -37,12 +37,12 @@
 					                     _intensity="6"
 					                     _radius="10"
 					                     _lensFlarePath="guid:0a81c8c24bd6c559139aa960af2f50f5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="HiddenLight">
 			<GameObject _schemaVersion="0" _name="HiddenLight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="-1.6,1.2,6"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -52,7 +52,7 @@
 					                     _intensity="6"
 					                     _radius="10"
 					                     _lensFlarePath="guid:0a81c8c24bd6c559139aa960af2f50f5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

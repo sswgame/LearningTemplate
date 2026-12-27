@@ -143,7 +143,7 @@ namespace sw
         /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::findFieldOrigin`). 변형이 아니면 빈 글입니다. */
         const string& getVariantOverrides() const { return _variantOverrideXML; }
         /** @brief 변형 사슬이 물려받은 중첩 부품에 덮어쓴 것입니다(`<Part>`, 경로는 이 프리팹 루트에서). 스폰과 펼치기가 노드 위에 얹습니다. */
-        const vector<PrefabPartOverride>& getVariantPartOverrides() const { return _listVariantPart; }
+        const vector<PrefabPartOverride>& getVariantPartOverrides() const { return _variantParts; }
         /** @brief 직렬화된 본문 상태 데이터(XML 또는 JSON)를 반환합니다. */
         const string& getStateData() const { return _stateData; }
         /**
@@ -184,15 +184,15 @@ namespace sw
          * @details 중첩 인스턴스의 원본(펼친 쿠킹본은 원본을 읽지 않으므로 빠진다)과, 상태 · 오버라이드 · 펼친 상태 안에 적힌 `.prefab` 경로(런타임에 스폰하는
          *          프로퍼티)다. 프리로드 수집은 이 목록을 그대로 쓰고, 목록의 프리팹마다 다시 불러 닫힌 집합을 만든다.
          */
-        void collectReferencedPrefabPaths( vector<string>& outListPath ) const;
+        void collectReferencedPrefabPaths( vector<string>& outPaths ) const;
 
         /** @brief 이 프리팹 안에 놓인 다른 프리팹의 인스턴스입니다. 부모 노드가 자식 노드보다 앞에 옵니다. */
-        const vector<PrefabInstanceNode>& getNestedInstances() const { return _listNestedInstance; }
+        const vector<PrefabInstanceNode>& getNestedInstances() const { return _nestedInstances; }
         /**
          * @brief 중첩 인스턴스를 바꿉니다. 부모 인덱스가 자기보다 앞이 아니거나 원본 경로도 펼친 상태도 없는 노드가 있으면 바꾸지 않고 false 입니다.
          * @details 저작 형식(원본 경로 + 오버라이드)과 쿠킹본 형식(펼친 상태)을 섞을 수 있다. 펼친 노드는 원본의 중첩 인스턴스를 뒤 노드로 이미 가지고 있다.
          */
-        [[nodiscard]] bool setNestedInstances( vector<PrefabInstanceNode> listNode );
+        [[nodiscard]] bool setNestedInstances( vector<PrefabInstanceNode> nodes );
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
         /** @brief 원본 경로를 둔(저작본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 로드가 원본을 읽어 순환을 본다. */
@@ -223,22 +223,22 @@ namespace sw
         [[nodiscard]] bool writeCookedBinary( const AbsolutePath& absPath ) const;
 
         /**
-         * @brief 변형을 읽습니다 — 부모를 읽어 @p overrideXML 을 얹은 상태와 부모 노드 + @p listOwnNode 를 이 자산에 채웁니다. 순환 · 없는 부모 · 없는 대상 · 깊이 초과는 오류를 남기고 false 입니다.
+         * @brief 변형을 읽습니다 — 부모를 읽어 @p overrideXML 을 얹은 상태와 부모 노드 + @p ownNodes 를 이 자산에 채웁니다. 순환 · 없는 부모 · 없는 대상 · 깊이 초과는 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, string_view sourceName );
+        [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> ownNodes, string_view sourceName );
         /** @brief 변형을 파일에 쓸 값을 만듭니다 — 부모와 다른 점과 물려받지 않은 노드입니다. 부모를 읽지 못하거나 물려받은 노드를 지웠거나 옮겼으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outListOwnNode ) const;
+        [[nodiscard]] bool makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const;
 
     private:
         string                     _name;
         string                     _stateData;
         string                     _basePath;           ///< 변형의 부모 프리팹 경로(`getBasePath`)
         string                     _variantOverrideXML; ///< 변형 파일이 적은 다른 점(`getVariantOverrides`)
-        vector<PrefabInstanceNode> _listNestedInstance;
-        vector<PrefabPartOverride> _listVariantPart;         ///< 변형 사슬이 물려받은 부품에 덮어쓴 것(`getVariantPartOverrides`)
-        vector<uint8>              _spawnTemplate;           ///< 루트 상태의 스폰 원형(`createSpawnTemplate`). 캐시 밖 자산과 상태가 빈 자산은 비어 있다
-        vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
-        uint64                     _sourceHash;              ///< `getSourceHash`
+        vector<PrefabInstanceNode> _nestedInstances;
+        vector<PrefabPartOverride> _variantParts;         ///< 변형 사슬이 물려받은 부품에 덮어쓴 것(`getVariantPartOverrides`)
+        vector<uint8>              _spawnTemplate;        ///< 루트 상태의 스폰 원형(`createSpawnTemplate`). 캐시 밖 자산과 상태가 빈 자산은 비어 있다
+        vector<vector<uint8>>      _nestedSpawnTemplates; ///< 중첩 노드마다의 스폰 원형(`_nestedInstances` 와 같은 순서). 펼친 노드만 찬다
+        uint64                     _sourceHash;           ///< `getSourceHash`
         SerializeFormat            _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
         // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.

@@ -69,8 +69,8 @@ namespace sw
         };
 
         /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
-        static void makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
-                                    vector<uint8>& outListPixel );
+        static void makeMaskPixels( const MaskSlot ( &slots )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
+                                    vector<uint8>& outPixels );
         /** @brief 쥔 마스크 텍스처를 모두 놓습니다. */
         void releaseTextures();
 
@@ -83,18 +83,18 @@ namespace sw
             uint32        _part{ 0 };
             uint32        _pack{ 0 };
             uint64        _revision{ 0 }; ///< 올린 마스크 번호의 합(번호는 늘기만 해 하나라도 바뀌면 합이 바뀐다)
-            float32       _arrFloor[SurfaceChannelDef::kMaskSlotsPerTexture]{};
+            float32       _floors[SurfaceChannelDef::kMaskSlotsPerTexture]{};
         };
 
-        /** @brief 파라미터 이름 표(`_listChannelName` · `_listRegionName`)를 채널 · 영역 · 덩어리 수에 맞춥니다. 같으면 아무것도 하지 않는다. */
-        void populateParameterNames( const vector<SurfaceChannelDef>& listChannel, uint32 regionCount, uint32 chunkCount );
+        /** @brief 파라미터 이름 표(`_channelNames` · `_regionNames`)를 채널 · 영역 · 덩어리 수에 맞춥니다. 같으면 아무것도 하지 않는다. */
+        void populateParameterNames( const vector<SurfaceChannelDef>& channels, uint32 regionCount, uint32 chunkCount );
 
     private:
-        vector<MaskTexture>   _listMaskTexture;
-        vector<hashed_string> _listChannelSource;     ///< `_listChannelName` 을 지은 채널 이름(표가 낡았는지 본다)
-        vector<hashed_string> _listChannelName;       ///< 채널 스칼라 이름 `_surface<채널>`(채널 순서)
-        vector<hashed_string> _listRegionName;        ///< 영역 벡터 이름(영역 × 덩어리, 자리 = 영역 * 덩어리 수 + 덩어리)
-        uint32                _regionChunkCount{ 0 }; ///< `_listRegionName` 을 지은 덩어리 수
-        vector<float32>       _listValueScratch;      ///< `applyValues` 의 영역 값 재사용 버퍼
+        vector<MaskTexture>   _maskTextures;
+        vector<hashed_string> _channelSources;        ///< `_channelNames` 을 지은 채널 이름(표가 낡았는지 본다)
+        vector<hashed_string> _channelNames;          ///< 채널 스칼라 이름 `_surface<채널>`(채널 순서)
+        vector<hashed_string> _regionNames;           ///< 영역 벡터 이름(영역 × 덩어리, 자리 = 영역 * 덩어리 수 + 덩어리)
+        uint32                _regionChunkCount{ 0 }; ///< `_regionNames` 을 지은 덩어리 수
+        vector<float32>       _valueScratchList;      ///< `applyValues` 의 영역 값 재사용 버퍼
     };
 } // namespace sw

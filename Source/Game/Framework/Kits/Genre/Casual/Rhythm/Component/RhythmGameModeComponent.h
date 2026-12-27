@@ -115,7 +115,7 @@ namespace sw
         PROPERTY( CustomState )
         RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )
-        vector<RhythmEvent> _listEvent;
+        vector<RhythmEvent> _events;
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.MusicTime", Tooltip = "Music time the song is judged at (s)" )
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.HoldBreaks", Tooltip = "Long notes let go before their end" )

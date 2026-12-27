@@ -61,11 +61,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Portals of the light world that lead into the shadow world" )
-        vector<float2> _listPortal{};
+        vector<float2> _portals{};
         PROPERTY( Tooltip = "Lamps of the shadow world; its air does not hurt within Lamp Radius of one" )
-        vector<float2> _listLamp{};
+        vector<float2> _lamps{};
         PROPERTY( Tooltip = "Walls that stand in one layer only" )
-        vector<AdventureLayerWallDef> _listWall{};
+        vector<AdventureLayerWallDef> _walls{};
         PROPERTY( Min = 0.1, Units = m )
         float32 _portalRadius{ 1.5f };
         PROPERTY( Min = 0.0, Units = m )

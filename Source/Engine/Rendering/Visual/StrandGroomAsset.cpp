@@ -19,10 +19,10 @@ namespace sw
             return false;
         const uint32 strandCount   = getStrandCount();
         const bool   bCountInRange = 0 < strandCount && strandCount <= StrandHairShape::kMaxStrandCount;
-        const bool   bWholeStrands = _listPoint.size() == static_cast<size_t>( strandCount ) * _pointCount;
+        const bool   bWholeStrands = _pointList.size() == static_cast<size_t>( strandCount ) * _pointCount;
         if ( bCountInRange == false || bWholeStrands == false )
             return false;
-        for ( const float3& point : _listPoint )
+        for ( const float3& point : _pointList )
         {
             const bool bFiniteXY = MathUtil::isFinite( point._x ) && MathUtil::isFinite( point._y );
             if ( bFiniteXY == false || MathUtil::isFinite( point._z ) == false )
@@ -31,15 +31,15 @@ namespace sw
         return true;
     }
 
-    void StrandGroomAsset::buildRestPoints( vector<float4>& outListPoint ) const
+    void StrandGroomAsset::buildRestPoints( vector<float4>& outPoints ) const
     {
-        outListPoint.clear();
-        outListPoint.reserve( _listPoint.size() );
-        for ( size_t index = 0; index < _listPoint.size(); ++index )
+        outPoints.clear();
+        outPoints.reserve( _pointList.size() );
+        for ( size_t index = 0; index < _pointList.size(); ++index )
         {
-            const float3& point = _listPoint[index];
+            const float3& point = _pointList[index];
             const float32 ratio = static_cast<float32>( index % _pointCount ) / static_cast<float32>( _pointCount - 1 );
-            outListPoint.push_back( float4{ point._x, point._y, point._z, ratio } );
+            outPoints.push_back( float4{ point._x, point._y, point._z, ratio } );
         }
     }
 
@@ -50,7 +50,7 @@ namespace sw
         ByteWriter writer{ outBytes };
         writer.writeUint32( _pointCount );
         writer.writeUint32( getStrandCount() );
-        for ( const float3& point : _listPoint )
+        for ( const float3& point : _pointList )
         {
             writer.writeFloat3( point );
         }
@@ -68,8 +68,8 @@ namespace sw
         const bool bCountInRange = staged._pointCount <= StrandHairShape::kMaxPointCount && strandCount <= StrandHairShape::kMaxStrandCount;
         if ( bCountInRange && reader.hasFailed() == false )
         {
-            staged._listPoint.resize( static_cast<size_t>( strandCount ) * staged._pointCount );
-            for ( float3& point : staged._listPoint )
+            staged._pointList.resize( static_cast<size_t>( strandCount ) * staged._pointCount );
+            for ( float3& point : staged._pointList )
             {
                 point._x = reader.readFloat32();
                 point._y = reader.readFloat32();

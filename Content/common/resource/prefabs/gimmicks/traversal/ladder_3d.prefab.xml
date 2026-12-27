@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Ladder3D">
 	<GameObject _schemaVersion="0" _name="Ladder3D" _bActive="true">
-		<_listComponent>
+		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.5,3,0.25"
 					                    _radius="0.5"
@@ -28,25 +28,25 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
 			                        _bActive="true"
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<ClimbZoneComponent _localID="9868195776723156160" _componentName="ClimbZoneComponent"
 			                    _bActive="true"
 			                    _axis="0,1,0"
 			                    _climbSpeed="3"
 			                    _bSwing="false" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

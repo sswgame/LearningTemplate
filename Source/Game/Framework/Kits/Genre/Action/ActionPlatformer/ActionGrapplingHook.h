@@ -46,7 +46,7 @@ namespace sw
          * @brief @p origin 에서 겨눈 방향(@p aim, 길이 1) @p range 안, 겨눈 줄에서 옆으로 @p width 안의 가장 가까운 자리 번호입니다. 없으면 값이 없습니다.
          *        바로 옆(겨눈 쪽으로 나아간 거리 0)은 `Bolt` 주문만 눈앞으로 치고 갈고리는 치지 않습니다(@p bIncludeBeside).
          */
-        [[nodiscard]] static optional<int32> findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& listPosition );
+        [[nodiscard]] static optional<int32> findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& positions );
         /** @brief @p offset 을 겨눈 방향 @p aim(길이 1)으로 나아간 거리(x)와 겨눈 줄에서 옆으로 벗어난 거리(y, 0 이상)로 나눕니다. */
         [[nodiscard]] static float2 toAimSpace( const float2& offset, const float2& aim );
 
@@ -54,9 +54,9 @@ namespace sw
         [[nodiscard]] static float2 computeDashPosition( const float2& target, int32 facing, const ActionGrapplingHookDef& def );
 
         /**
-         * @brief 던져진 적을 @p step 만큼 옮깁니다. 다른 적(@p listOther, 지름 안)에 닿으면 그 자리에서, 벽이거나 남은 거리 @p leftRange 를 다 쓰면 끝납니다.
+         * @brief 던져진 적을 @p step 만큼 옮깁니다. 다른 적(@p otherList, 지름 안)에 닿으면 그 자리에서, 벽이거나 남은 거리 @p leftRange 를 다 쓰면 끝납니다.
          */
-        [[nodiscard]] static ActionThrowStep stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map );
+        [[nodiscard]] static ActionThrowStep stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& otherList, const PlatformTileMap& map );
 
         /** @brief 적 @p enemyIndex 를 겁니다(그 자리에서 끌어오기 시작). */
         void attachEnemy( int32 enemyIndex, const float2& position );

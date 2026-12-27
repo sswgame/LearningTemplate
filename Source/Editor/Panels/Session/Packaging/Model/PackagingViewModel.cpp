@@ -23,16 +23,16 @@ namespace sw::editor
         /** @brief 진입점 스크립트 명령입니다(`py -3 -m Scripts build-package`). */
         constexpr const utf8* kScriptsCommand = "build-package";
         /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `build_package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
-        constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
+        constexpr const utf8* kPlatforms[] = { "Desktop", "Web", "Android" };
         /** @brief 진입점이 고르게 하는 타깃입니다(`--target`, 철자는 `BuildTargetInfo::getName`). */
-        constexpr BuildTarget kArrTarget[] = { BuildTarget::Client, BuildTarget::Server };
+        constexpr BuildTarget kTargets[] = { BuildTarget::Client, BuildTarget::Server };
         /** @brief 백엔드 고르기의 맨 앞 칸("프리셋 기본값")입니다. 나머지 칸은 백엔드 기술자 표의 이름이다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). */
         constexpr const utf8* kPresetDefaultBackend = "(preset default)";
     } // namespace
 
     PackagingViewModel::PackagingViewModel()
         : _pJob{ make_unique<EditorExternalToolJob>() }
-        , _listLine{}
+        , _lines{}
         , _outputFolder{} // 비면 진입점의 기본 산출 폴더(`build_package.py --output` 의 기본값이 원본이다)
         , _progress{}
         , _platformIndex{ 0 }
@@ -61,32 +61,32 @@ namespace sw::editor
 
     uint32 PackagingViewModel::getPlatformCount()
     {
-        return static_cast<uint32>( SW_COUNT_OF( kArrPlatform ) );
+        return static_cast<uint32>( SW_COUNT_OF( kPlatforms ) );
     }
 
     const utf8* PackagingViewModel::getPlatformName( uint32 index )
     {
-        return kArrPlatform[index];
+        return kPlatforms[index];
     }
 
     uint32 PackagingViewModel::getTargetCount()
     {
-        return static_cast<uint32>( SW_COUNT_OF( kArrTarget ) );
+        return static_cast<uint32>( SW_COUNT_OF( kTargets ) );
     }
 
     const utf8* PackagingViewModel::getTargetName( uint32 index )
     {
-        return BuildTargetInfo::getName( kArrTarget[index] );
+        return BuildTargetInfo::getName( kTargets[index] );
     }
 
     uint32 PackagingViewModel::getBackendCount()
     {
-        return static_cast<uint32>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) + 1 );
+        return static_cast<uint32>( SW_COUNT_OF( RHIBackendInfoTable::kInfos ) + 1 );
     }
 
     const utf8* PackagingViewModel::getBackendName( uint32 index )
     {
-        return index == 0 ? kPresetDefaultBackend : RHIBackendInfoTable::kArrInfo[index - 1]._pName;
+        return index == 0 ? kPresetDefaultBackend : RHIBackendInfoTable::kInfos[index - 1]._pName;
     }
 
     bool PackagingViewModel::isErrorLine( string_view line )
@@ -105,28 +105,28 @@ namespace sw::editor
 
     ProcessCommand PackagingViewModel::makeCommand() const
     {
-        ProcessCommand  command      = EditorExternalToolJob::makeScriptsCommand( kScriptsCommand );
-        vector<string>& listArgument = command._listArgument;
-        listArgument.insert( listArgument.end(), { "--platform", kArrPlatform[_platformIndex] } );
+        ProcessCommand  command   = EditorExternalToolJob::makeScriptsCommand( kScriptsCommand );
+        vector<string>& arguments = command._arguments;
+        arguments.insert( arguments.end(), { "--platform", kPlatforms[_platformIndex] } );
         if ( isDesktopPlatform() )
-            listArgument.insert( listArgument.end(), { "--target", BuildTargetInfo::getName( kArrTarget[_targetIndex] ) } );
+            arguments.insert( arguments.end(), { "--target", BuildTargetInfo::getName( kTargets[_targetIndex] ) } );
         if ( isDesktopPlatform() && _rhiIndex > 0 )
-            listArgument.insert( listArgument.end(), { "--rhi", getBackendName( _rhiIndex ) } );
+            arguments.insert( arguments.end(), { "--rhi", getBackendName( _rhiIndex ) } );
         // 더 큰 실행의 일부(백엔드별 체인)면 실행 뿌리 아래에 둔다 — 동시에 도는 형제가 한 산출 폴더의 팩을 함께 쓰다 WinError 32 로 졌다(버그 리포트와 같은 규칙).
         const ProcessRoots& roots = ProcessRoots::get();
         if ( _outputFolder.empty() == false )
-            listArgument.insert( listArgument.end(), { "--output", _outputFolder } );
+            arguments.insert( arguments.end(), { "--output", _outputFolder } );
         else if ( roots._bRunFromParent )
-            listArgument.insert( listArgument.end(), { "--output", roots._run.join( "Packages" ).str() } );
+            arguments.insert( arguments.end(), { "--output", roots._run.join( "Packages" ).str() } );
         if ( _bSkipBuild == SW_TRUE )
         {
-            listArgument.push_back( "--skip-build" );
+            arguments.push_back( "--skip-build" );
             // 빌드를 건너뛰면 이 에디터의 Bin 을 스테이징한다(그 타깃의 Shipping 빌드가 없어도 흐름을 볼 수 있다). 다른 플랫폼은 그 프리셋의 Bin 이다 — 이 에디터의 산출물이 아니다.
             if ( isDesktopPlatform() )
-                listArgument.insert( listArgument.end(), { "--bin-dir", string( PathUtil::getFolderPart( FileUtil::getExecutablePath().str() ) ) } );
+                arguments.insert( arguments.end(), { "--bin-dir", string( PathUtil::getFolderPart( FileUtil::getExecutablePath().str() ) ) } );
         }
         if ( _bSkipCook == SW_TRUE )
-            listArgument.push_back( "--skip-cook" );
+            arguments.push_back( "--skip-cook" );
         return command;
     }
 
@@ -135,7 +135,7 @@ namespace sw::editor
         const ProcessCommand command = makeCommand();
         if ( _pJob->request( command, ProcessRoots::get()._project.str() ) == false )
             return false;
-        _listLine.clear();
+        _lines.clear();
         _liveLineCount   = 0;
         _progress        = PackagingProgress{};
         _progress._state = PackagingState::Running;
@@ -151,19 +151,19 @@ namespace sw::editor
             // 도는 동안의 줄을 바로 보인다(감사 E-15) — 단계 줄(`[package] step k/n`)이 오면 진행도도 따라간다. 끝난 결과가 모든 줄과 판정으로 바꾼다.
             if ( _progress._state != PackagingState::Running )
                 return;
-            const size_t lineCountBefore = _listLine.size();
-            _pJob->takeLines( _listLine );
-            _liveLineCount += static_cast<uint32>( _listLine.size() - lineCountBefore );
-            for ( size_t lineIndex = lineCountBefore; lineIndex < _listLine.size(); ++lineIndex )
+            const size_t lineCountBefore = _lines.size();
+            _pJob->takeLines( _lines );
+            _liveLineCount += static_cast<uint32>( _lines.size() - lineCountBefore );
+            for ( size_t lineIndex = lineCountBefore; lineIndex < _lines.size(); ++lineIndex )
             {
-                (void)PackagingProgress::parseLine( _listLine[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
+                (void)PackagingProgress::parseLine( _lines[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
             }
             if ( _progress._state != PackagingState::Running )
                 _progress._state = PackagingState::Running; // 판정(성공 · 실패)은 종료 코드와 함께 끝난 결과가 한다
             return;
         }
-        _listLine             = std::move( result._listLine );
-        _progress             = PackagingProgress::parseOutput( _listLine, result._exitCode );
+        _lines                = std::move( result._lines );
+        _progress             = PackagingProgress::parseOutput( _lines, result._exitCode );
         const bool bSucceeded = _progress._state == PackagingState::Succeeded;
         if ( bSucceeded )
             SW_LOG_INFO_ID( "Packaging.Done", "Packaging done: %# (%# bytes)", _progress._outputFolder, _progress._byteCount );
@@ -259,10 +259,10 @@ namespace sw::editor
         return false;
     }
 
-    PackagingProgress PackagingProgress::parseOutput( const vector<string>& listLine, const optional<int32>& exitCode )
+    PackagingProgress PackagingProgress::parseOutput( const vector<string>& lines, const optional<int32>& exitCode )
     {
         PackagingProgress progress{};
-        for ( const string& line : listLine )
+        for ( const string& line : lines )
         {
             (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
         }
@@ -271,7 +271,7 @@ namespace sw::editor
         if ( bFinishedWithoutResult || bSucceededWithError )
         {
             progress._state   = PackagingState::Failed;
-            progress._failure = listLine.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : listLine.back();
+            progress._failure = lines.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : lines.back();
         }
         return progress;
     }

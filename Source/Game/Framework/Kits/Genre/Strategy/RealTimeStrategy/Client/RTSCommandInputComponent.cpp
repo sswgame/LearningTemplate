@@ -87,18 +87,18 @@ namespace sw
         const SkirmishGameModeComponent* const pDirector = findGameMode();
         if ( pDirector == nullptr )
             return nullopt;
-        vector<float3> listTarget;
+        vector<float3> targets;
         for ( const RTSUnitID unitID : _selection.getSelected() )
         {
             const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
             const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
             if ( pOrder != nullptr )
-                listTarget.push_back( pOrder->_target );
+                targets.push_back( pOrder->_target );
         }
         float32 spread = 0.0f;
-        for ( const float3& left : listTarget )
+        for ( const float3& left : targets )
         {
-            for ( const float3& right : listTarget )
+            for ( const float3& right : targets )
             {
                 spread = MathUtil::max( spread, float3::getHorizontalDistance( left, right ) );
             }
@@ -112,7 +112,7 @@ namespace sw
         const RTSUnit* const                   pPrimary  = pDirector != nullptr ? pDirector->getWorld().findUnit( _selection.getPrimary() ) : nullptr;
         if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
             return nullopt;
-        return static_cast<int32>( pPrimary->_listProduction.size() );
+        return static_cast<int32>( pPrimary->_productions.size() );
     }
 
     void RTSCommandInputComponent::serializeState( StateIO& io )
@@ -213,13 +213,13 @@ namespace sw
     {
         static constexpr const utf8* kOwner = "RTSCommandInputComponent";
         bool                         bValid = true;
-        if ( _listBuildAction.size() != _listBuildUnitID.size() )
+        if ( _buildActions.size() != _buildUnitIDs.size() )
         {
-            SW_LOG_ERROR_ID( "RTSCommandInput.BuildActionsButBuild", "%#: %# build actions but %# build units - they pair by index", kOwner, static_cast<uint32>( _listBuildAction.size() ),
-                             static_cast<uint32>( _listBuildUnitID.size() ) );
+            SW_LOG_ERROR_ID( "RTSCommandInput.BuildActionsButBuild", "%#: %# build actions but %# build units - they pair by index", kOwner, static_cast<uint32>( _buildActions.size() ),
+                             static_cast<uint32>( _buildUnitIDs.size() ) );
             bValid = false;
         }
-        for ( const CatalogKey<RTSUnitDef>& unitID : _listBuildUnitID )
+        for ( const CatalogKey<RTSUnitDef>& unitID : _buildUnitIDs )
         {
             if ( director.findCatalog()->find( unitID ) != nullptr ) // 열린 판은 카탈로그를 쥐고 있다
                 continue;
@@ -243,9 +243,9 @@ namespace sw
                                                              &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
                                    bValid;
-        bValid                   = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid                   = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid                   = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _groupActions, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _trainActions, _trainActions.size(), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _buildActions, _buildActions.size(), kOwner ) && bValid;
         return bValid;
     }
 
@@ -289,7 +289,7 @@ namespace sw
                 {
                     RTSCommand command;
                     command._kind      = RTSCommandKind::Stance;
-                    command._listUnit  = _selection.getSelected();
+                    command._unitList  = _selection.getSelected();
                     command._stance    = pPrimary->_stance == RTSStance::Passive ? RTSStance::Aggressive : static_cast<RTSStance>( static_cast<uint8>( pPrimary->_stance ) + 1 );
                     const uint8 stance = static_cast<uint8>( command._stance );
                     (void)director.submitCommand( std::move( command ) );
@@ -306,7 +306,7 @@ namespace sw
             {
                 RTSCommand command;
                 command._kind     = bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate;
-                command._listUnit = _selection.getSelected();
+                command._unitList = _selection.getSelected();
                 const int32 count = director.submitCommand( std::move( command ) );
                 if ( bUnload )
                     SW_LOG_INFO_ID( "RTSCommandInput.Unload", "[Skirmish] unloaded %# units", count );
@@ -317,7 +317,7 @@ namespace sw
             {
                 RTSCommand command;
                 command._kind     = RTSCommandKind::Trade;
-                command._listUnit = _selection.getSelected();
+                command._unitList = _selection.getSelected();
                 if ( director.getWorld().tryGetTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
                 {
                     const hashed_string sold   = command._defID;
@@ -332,28 +332,28 @@ namespace sw
                 _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
                 command._kind     = bHold ? RTSCommandKind::Hold : RTSCommandKind::Stop;
-                command._listUnit = _selection.getSelected();
+                command._unitList = _selection.getSelected();
                 (void)director.submitCommand( std::move( command ) ); // 받은 수는 쓰지 않는다
             }
-            for ( size_t productIndex = 0; productIndex < _listTrainAction.size(); ++productIndex )
+            for ( size_t productIndex = 0; productIndex < _trainActions.size(); ++productIndex )
             {
-                if ( inputMap.wasActionTriggered( _listTrainAction[productIndex] ) )
+                if ( inputMap.wasActionTriggered( _trainActions[productIndex] ) )
                     trainFromPrimary( director, static_cast<int32>( productIndex ) );
             }
             if ( inputMap.wasActionTriggered( _cancelTrainAction ) )
                 cancelTrainFromPrimary( director );
             // 건설 단축키 표는 씬 데이터다(액션 · 지을 유닛 id 가 같은 자리). 길이가 같은지는 판이 열릴 때 봤다.
-            for ( size_t buildIndex = 0; bPointValid && buildIndex < _listBuildAction.size(); ++buildIndex )
+            for ( size_t buildIndex = 0; bPointValid && buildIndex < _buildActions.size(); ++buildIndex )
             {
-                if ( inputMap.wasActionTriggered( _listBuildAction[buildIndex] ) )
-                    orderBuild( director, _listBuildUnitID[buildIndex].key(), point );
+                if ( inputMap.wasActionTriggered( _buildActions[buildIndex] ) )
+                    orderBuild( director, _buildUnitIDs[buildIndex].key(), point );
             }
         }
 
         // 부대 입력: Ctrl + 숫자는 지정, Shift + 숫자는 추가, 숫자는 호출이다. 부대 액션 수는 판이 열릴 때 `RTSSelection::kGroupCount` 와 맞는지 봤다.
-        for ( int32 group = 0; group < static_cast<int32>( _listGroupAction.size() ); ++group )
+        for ( int32 group = 0; group < static_cast<int32>( _groupActions.size() ); ++group )
         {
-            if ( inputMap.wasActionTriggered( _listGroupAction[static_cast<size_t>( group )] ) == false )
+            if ( inputMap.wasActionTriggered( _groupActions[static_cast<size_t>( group )] ) == false )
                 continue;
             _bAttackMovePending = SW_FALSE;
             if ( bControl )
@@ -390,7 +390,7 @@ namespace sw
                 RTSCommand           command;
                 const bool           bPatrol = _bPatrolPending == SW_TRUE;
                 command._kind                = bLaunch ? RTSCommandKind::Launch : ( bPatrol ? RTSCommandKind::Patrol : RTSCommandKind::GroupMove );
-                command._listUnit            = _selection.getSelected();
+                command._unitList            = _selection.getSelected();
                 command._target              = point;
                 command._bAttackMove         = SW_TRUE;
                 command._bFormation          = _bFormation;
@@ -474,15 +474,15 @@ namespace sw
             if ( pUnit == nullptr )
                 continue;
             if ( pUnit->isBuilding() )
-                rally._listUnit.push_back( unitID );
+                rally._unitList.push_back( unitID );
             else if ( targetID.isValid() && targetID != unitID )
-                smart._listUnit.push_back( unitID );
+                smart._unitList.push_back( unitID );
             else
-                groupMove._listUnit.push_back( unitID );
+                groupMove._unitList.push_back( unitID );
         }
         for ( RTSCommand* pCommand : { &rally, &smart, &groupMove } )
         {
-            if ( pCommand->_listUnit.empty() == false )
+            if ( pCommand->_unitList.empty() == false )
                 (void)director.submitCommand( std::move( *pCommand ) ); // 받은 수는 쓰지 않는다
         }
     }
@@ -515,7 +515,7 @@ namespace sw
         }
         RTSCommand command;
         command._kind     = RTSCommandKind::Build;
-        command._listUnit = { workerID };
+        command._unitList = { workerID };
         command._defID    = pDef->_id;
         command._cell     = cell;
         const int32 count = director.submitCommand( std::move( command ) );
@@ -527,14 +527,14 @@ namespace sw
         const RTSUnit* const pPrimary = director.getWorld().findUnit( _selection.getPrimary() );
         if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
             return;
-        vector<const RTSUnitDef*> listProduct;
-        director.findCatalog()->findProducts( pPrimary->_pDef->_id, listProduct );
-        if ( productIndex >= static_cast<int32>( listProduct.size() ) )
+        vector<const RTSUnitDef*> products;
+        director.findCatalog()->findProducts( pPrimary->_pDef->_id, products );
+        if ( productIndex >= static_cast<int32>( products.size() ) )
             return;
-        const RTSUnitDef& product = *listProduct[static_cast<size_t>( productIndex )];
+        const RTSUnitDef& product = *products[static_cast<size_t>( productIndex )];
         RTSCommand        command;
         command._kind     = RTSCommandKind::Train;
-        command._listUnit = { pPrimary->_id };
+        command._unitList = { pPrimary->_id };
         command._defID    = product._id;
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
@@ -547,7 +547,7 @@ namespace sw
             return;
         RTSCommand command;
         command._kind     = RTSCommandKind::CancelTrain;
-        command._listUnit = { pPrimary->_id };
+        command._unitList = { pPrimary->_id };
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.CancelTrain", "[Skirmish] cancel the last training at %#: %#", pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
@@ -672,18 +672,18 @@ namespace sw
             }
 
             /** @brief 유닛 id 목록을 명령과 같은 꼴(`RTSCommand::serializeState`)로 싣고, 읽을 때 겹친 id 를 거절합니다. */
-            static void serializeList( StateIO& io, vector<RTSUnitID>& listUnit )
+            static void serializeList( StateIO& io, vector<RTSUnitID>& units )
             {
-                vector<RTSUnitID> listRead = listUnit; // 읽다 거절하면 원래 목록을 지킨다
-                io.list( listRead, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
+                vector<RTSUnitID> reads = units; // 읽다 거절하면 원래 목록을 지킨다
+                io.list( reads, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
                 { io.value( unitID ); } );
                 if ( io.isWriting() || io.isOk() == false )
                     return;
                 // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
-                vector<RTSUnitID> listSorted = listRead;
-                VectorUtil::sort( listSorted );
-                if ( io.validate( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) )
-                    listUnit = std::move( listRead );
+                vector<RTSUnitID> sortedList = reads;
+                VectorUtil::sort( sortedList );
+                if ( io.validate( std::adjacent_find( sortedList.begin(), sortedList.end() ) == sortedList.end() ) )
+                    units = std::move( reads );
             }
 
             static void sortCorners( const float3& cornerA, const float3& cornerB, float3& outMin, float3& outMax )
@@ -696,17 +696,17 @@ namespace sw
 
     void RTSSelection::serializeState( StateIO& io )
     {
-        RTSSelectionInternal::serializeList( io, _listSelected );
-        io.validate( _maxCount <= 0 || static_cast<int32>( _listSelected.size() ) <= _maxCount );
-        for ( vector<RTSUnitID>& listGroup : _arrGroup )
+        RTSSelectionInternal::serializeList( io, _selectedList );
+        io.validate( _maxCount <= 0 || static_cast<int32>( _selectedList.size() ) <= _maxCount );
+        for ( vector<RTSUnitID>& groups : _groups )
         {
-            RTSSelectionInternal::serializeList( io, listGroup );
+            RTSSelectionInternal::serializeList( io, groups );
         }
     }
 
     RTSSelection::RTSSelection()
-        : _listSelected{}
-        , _arrGroup{}
+        : _selectedList{}
+        , _groups{}
         , _player{ 0 }
         , _maxCount{ 0 }
     {
@@ -714,10 +714,10 @@ namespace sw
 
     void RTSSelection::addUnit( RTSUnitID unitID )
     {
-        const bool bFull = _maxCount > 0 && static_cast<int32>( _listSelected.size() ) >= _maxCount;
+        const bool bFull = _maxCount > 0 && static_cast<int32>( _selectedList.size() ) >= _maxCount;
         if ( isSelected( unitID ) || bFull )
             return;
-        _listSelected.push_back( unitID );
+        _selectedList.push_back( unitID );
     }
 
     void RTSSelection::selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, SelectionMode mode )
@@ -725,7 +725,7 @@ namespace sw
         float3 minCorner{};
         float3 maxCorner{};
         RTSSelectionInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
-        vector<RTSUnitID> listMobile;
+        vector<RTSUnitID> mobileList;
         RTSUnitID         ownBuilding{};
         RTSUnitID         otherUnit{};
         world.forEachUnit( [&]( const RTSUnit& unit )
@@ -734,40 +734,40 @@ namespace sw
                 return;
             const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit );
             if ( unit._owner == _player && unit.isMobile() )
-                listMobile.push_back( unit._id );
+                mobileList.push_back( unit._id );
             else if ( unit._owner == _player && ownBuilding.isValid() == false )
                 ownBuilding = unit._id;
             else if ( bFirstVisibleOtherUnit )
                 otherUnit = unit._id;
         } );
         // 추가 선택은 내 움직이는 유닛끼리만 한다. 건물과 남의 유닛은 혼자만 고른다.
-        const bool bExtendSelection = mode != SelectionMode::Replace && listMobile.empty() == false && isCommandable( world );
+        const bool bExtendSelection = mode != SelectionMode::Replace && mobileList.empty() == false && isCommandable( world );
         if ( bExtendSelection )
         {
             const RTSUnit* pPrimary = world.findUnit( getPrimary() );
             if ( pPrimary == nullptr || pPrimary->isMobile() )
             {
-                for ( const RTSUnitID unitID : listMobile )
+                for ( const RTSUnitID unitID : mobileList )
                 {
                     addUnit( unitID );
                 }
                 return;
             }
         }
-        const bool bEmptyDrag = listMobile.empty() && ownBuilding.isValid() == false && otherUnit.isValid() == false;
+        const bool bEmptyDrag = mobileList.empty() && ownBuilding.isValid() == false && otherUnit.isValid() == false;
         if ( bEmptyDrag )
             return; // 빈 땅을 끌면 선택을 그대로 둔다
-        _listSelected.clear();
-        if ( listMobile.empty() == false )
+        _selectedList.clear();
+        if ( mobileList.empty() == false )
         {
-            for ( const RTSUnitID unitID : listMobile )
+            for ( const RTSUnitID unitID : mobileList )
             {
                 addUnit( unitID );
             }
         }
         else
         {
-            _listSelected.push_back( ownBuilding.isValid() ? ownBuilding : otherUnit );
+            _selectedList.push_back( ownBuilding.isValid() ? ownBuilding : otherUnit );
         }
     }
 
@@ -780,13 +780,13 @@ namespace sw
         if ( bMerge )
         {
             const bool bRemoving = mode == SelectionMode::Remove || mode == SelectionMode::Toggle;
-            const bool bRemoved  = bRemoving && VectorUtil::removeSingle( _listSelected, unitID ) != 0;
+            const bool bRemoved  = bRemoving && VectorUtil::removeSingle( _selectedList, unitID ) != 0;
             if ( bRemoved == false && mode != SelectionMode::Remove )
                 addUnit( unitID );
             return;
         }
-        _listSelected.clear();
-        _listSelected.push_back( unitID );
+        _selectedList.clear();
+        _selectedList.push_back( unitID );
     }
 
     void RTSSelection::selectSameType( const RTSSimulation& world, RTSUnitID unitID, const float3& cornerA, const float3& cornerB )
@@ -803,7 +803,7 @@ namespace sw
         float3 maxCorner{};
         RTSSelectionInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
         const hashed_string defID = pUnit->_pDef->_id;
-        _listSelected.clear();
+        _selectedList.clear();
         addUnit( unitID );
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
@@ -817,17 +817,17 @@ namespace sw
     {
         if ( group < 0 || group >= kGroupCount )
             return;
-        _arrGroup[group] = _listSelected;
+        _groups[group] = _selectedList;
     }
 
     void RTSSelection::addToGroup( int32 group )
     {
         if ( group < 0 || group >= kGroupCount )
             return;
-        vector<RTSUnitID>& listGroup = _arrGroup[group];
-        for ( const RTSUnitID unitID : _listSelected )
+        vector<RTSUnitID>& groups = _groups[group];
+        for ( const RTSUnitID unitID : _selectedList )
         {
-            VectorUtil::addUnique( listGroup, unitID );
+            VectorUtil::addUnique( groups, unitID );
         }
     }
 
@@ -836,9 +836,9 @@ namespace sw
         if ( group < 0 || group >= kGroupCount )
             return false;
         prune( world );
-        if ( _arrGroup[group].empty() )
+        if ( _groups[group].empty() )
             return false;
-        _listSelected = _arrGroup[group];
+        _selectedList = _groups[group];
         return true;
     }
 
@@ -852,32 +852,32 @@ namespace sw
             const RTSUnit* pUnit = world.findUnit( unitID );
             return pUnit == nullptr || pUnit->isContained();
         };
-        VectorUtil::removeIf( _listSelected, isHidden );
-        for ( vector<RTSUnitID>& listGroup : _arrGroup )
+        VectorUtil::removeIf( _selectedList, isHidden );
+        for ( vector<RTSUnitID>& groups : _groups )
         {
-            VectorUtil::removeIf( listGroup, isDead );
+            VectorUtil::removeIf( groups, isDead );
         }
     }
 
     const vector<RTSUnitID>& RTSSelection::getGroup( int32 group ) const
     {
-        static const vector<RTSUnitID> kListEmptyGroup{};
-        return 0 <= group && group < kGroupCount ? _arrGroup[group] : kListEmptyGroup;
+        static const vector<RTSUnitID> kEmptyGroups{};
+        return 0 <= group && group < kGroupCount ? _groups[group] : kEmptyGroups;
     }
 
     bool RTSSelection::isSelected( RTSUnitID unitID ) const
     {
-        return VectorUtil::contains( _listSelected, unitID );
+        return VectorUtil::contains( _selectedList, unitID );
     }
 
     bool RTSSelection::isCommandable( const RTSSimulation& world ) const
     {
-        for ( const RTSUnitID unitID : _listSelected )
+        for ( const RTSUnitID unitID : _selectedList )
         {
             const RTSUnit* pUnit = world.findUnit( unitID );
             if ( pUnit != nullptr && pUnit->_owner != _player )
                 return false;
         }
-        return _listSelected.empty() == false;
+        return _selectedList.empty() == false;
     }
 } // namespace sw

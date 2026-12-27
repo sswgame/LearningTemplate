@@ -41,9 +41,9 @@ namespace sw
         /** @brief `_radius` 를 0..`kMaxRadius`, UV 를 0..1 로 자릅니다. 유한하지 않으면 false 입니다(바깥 입력 검사). */
         [[nodiscard]] static bool tryNormalize( PaintStroke& inoutStroke );
         /** @brief 캔버스를 RGBA8 `kCanvasSize` x `kCanvasSize` 로 굽습니다. u 는 둘레를 돌아 이어집니다. */
-        static void rasterize( const float3& base, const vector<PaintStroke>& listStroke, vector<uint8>& outPixels );
+        static void rasterize( const float3& base, const vector<PaintStroke>& strokes, vector<uint8>& outPixels );
         /** @brief 캔버스 전체의 평균색입니다. */
-        static float3 computeMeanColor( const float3& base, const vector<PaintStroke>& listStroke );
+        static float3 computeMeanColor( const float3& base, const vector<PaintStroke>& strokes );
     };
 
     /**
@@ -62,22 +62,22 @@ namespace sw
         ~PaintColorComponent() override;
 
         /** @brief 지금 몸에 보이는 색입니다. 붓 자국이 있으면 캔버스 평균색입니다. */
-        float3                     getColor() const { return _listStroke.empty() ? _color : _meanColor; }
+        float3                     getColor() const { return _strokes.empty() ? _color : _meanColor; }
         const float3&              getBaseColor() const { return _color; }
-        const vector<PaintStroke>& getStrokes() const { return _listStroke; }
+        const vector<PaintStroke>& getStrokes() const { return _strokes; }
         /** @brief 몸 전체를 한 색으로 칠합니다. 붓 자국은 지워집니다. */
         void setColor( const float3& color );
         /** @brief 붓 자국 하나를 더합니다. 유한하지 않은 값은 버립니다. */
         void addStroke( PaintStroke stroke );
         /** @brief 바탕색과 자국을 통째로 바꿉니다(복제 · 네트워크 받기). */
-        void setPaint( const float3& base, vector<PaintStroke> listStroke );
+        void setPaint( const float3& base, vector<PaintStroke> strokes );
         /** @brief 메시에 색을 겁니다. 머티리얼이 아직 없으면 아무것도 하지 않습니다. */
         void applyColor();
 
         FUNCTION( Watch = "Paint.Red", Tooltip = "Red of the paint color on target" )
         float32 getRed() const { return getColor()._x; }
         FUNCTION( Watch = "Paint.Strokes", Tooltip = "Brush strokes painted on target" )
-        int32 getStrokeCount() const { return static_cast<int32>( _listStroke.size() ); }
+        int32 getStrokeCount() const { return static_cast<int32>( _strokes.size() ); }
 
     private:
         void releaseCanvas();
@@ -88,12 +88,12 @@ namespace sw
         PROPERTY( Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
         hashed_string _colorParameter{ MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::BaseColor ) };
         PROPERTY( RuntimeState )
-        vector<PaintStroke> _listStroke{};
+        vector<PaintStroke> _strokes{};
         PROPERTY( RuntimeState )
         float3 _meanColor{ 1.0f, 1.0f, 1.0f };
         // 텍스처에 구운 것의 사본이다. 상태 복원으로 자국이 바뀌면 달라져 다시 굽는다.
         PROPERTY( Transient )
-        vector<PaintStroke> _listBaked{};
+        vector<PaintStroke> _bakedList{};
         PROPERTY( Transient )
         float3 _bakedBase{};
         PROPERTY( Transient )

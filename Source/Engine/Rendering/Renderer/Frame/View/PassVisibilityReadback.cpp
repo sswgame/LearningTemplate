@@ -51,7 +51,7 @@ namespace sw
             if ( _cullReasonFramesLeft == 0 )
                 publishViewStats( {} ); // 더 세지 않는다 — 옛 수를 지금 값처럼 두지 않는다
         }
-        vector<uint8>&            bytes  = _listScratchReadbackByte;
+        vector<uint8>&            bytes  = _scratchReadbackBytes;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta != nullptr )
@@ -82,7 +82,7 @@ namespace sw
             visibleTriangles += static_cast<uint64>( command._indexCountPerInstance / 3u ) * command._instanceCount;
         }
         uint8 drawnMask = 0;
-        for ( const GPUScene::ScreenEffectBatch& batch : meta._listBatch )
+        for ( const GPUScene::ScreenEffectBatch& batch : meta._batches )
         {
             // 화면 효과 배치 번호는 같은 요청에서 센 배치 목록의 번호다(`requestReadback` 이 함께 적는다).
             SW_ASSERT( batch._batchIndex < meta._batchCount );
@@ -92,7 +92,7 @@ namespace sw
         for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
         {
             if ( ( drawnMask & Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) ) != 0 )
-                _arrLastSeenFrame[kindIndex] = MathUtil::max( _arrLastSeenFrame[kindIndex], meta._frameNumber );
+                _lastSeenFrames[kindIndex] = MathUtil::max( _lastSeenFrames[kindIndex], meta._frameNumber );
         }
         // 그 프레임에 뺀 종류를 GPU 가 그렸으면 장면 사본 · 왜곡 누적 없이 그린 것이다.
         if ( ( drawnMask & meta._hiddenMask ) != 0 )
@@ -105,8 +105,8 @@ namespace sw
         stats._batchCount         = meta._batchCount;
         stats._bValid             = SW_TRUE;
         // 컬링이 시점마다 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림, meshlet_cull.hlsl — `_startIndexLocation` meshlet)
-        vector<RenderViewCullStats> listViewStats;
-        for ( const CullViewSlot& view : meta._listView )
+        vector<RenderViewCullStats> viewStatsList;
+        for ( const CullViewSlot& view : meta._viewList )
         {
             const uint32 argsBase = view._cullSlot * meta._argsPerSlot;
             if ( bytes.size() < ( static_cast<size_t>( argsBase ) + meta._argsPerSlot ) * Internal::kArgsSize )
@@ -121,7 +121,7 @@ namespace sw
             {
                 viewStats._visibleInstances += Internal::readArguments( bytes, argsBase + batchIndex )._instanceCount;
             }
-            listViewStats.push_back( viewStats );
+            viewStatsList.push_back( viewStats );
             if ( view._cullSlot != kMainCullSlot )
                 continue;
             stats._frustumCulled     = command._indexCountPerInstance;
@@ -130,20 +130,20 @@ namespace sw
             stats._bCullReasonsValid = SW_TRUE;
         }
         publishStats( stats );
-        if ( listViewStats.empty() == false && isCountingCullReasons() )
-            publishViewStats( std::move( listViewStats ) );
+        if ( viewStatsList.empty() == false && isCountingCullReasons() )
+            publishViewStats( std::move( viewStatsList ) );
     }
 
-    void PassVisibilityReadback::publishViewStats( vector<RenderViewCullStats> listView )
+    void PassVisibilityReadback::publishViewStats( vector<RenderViewCullStats> views )
     {
         ScopedLock<mutex> lock( _viewStatsMutex );
-        _listViewStats = std::move( listView );
+        _viewStatsList = std::move( views );
     }
 
-    void PassVisibilityReadback::copyViewCullStats( vector<RenderViewCullStats>& outListView ) const
+    void PassVisibilityReadback::copyViewCullStats( vector<RenderViewCullStats>& outViews ) const
     {
         ScopedLock<mutex> lock( _viewStatsMutex );
-        outListView = _listViewStats;
+        outViews = _viewStatsList;
     }
 
     void PassVisibilityReadback::publishStats( const RenderCullStats& stats )
@@ -153,12 +153,12 @@ namespace sw
     }
 
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber,
-                                                  vector<CullViewSlot> listView )
+                                                  vector<CullViewSlot> views )
     {
         using Internal                           = PassVisibilityReadbackInternal;
         const RHIBufferHandle       args         = gpuScene.getCullArgs()._buffer;
-        const vector<GPUMeshBatch>& listBatch    = gpuScene.getAllBatches();
-        const uint32                batchCount   = static_cast<uint32>( listBatch.size() );
+        const vector<GPUMeshBatch>& batches      = gpuScene.getAllBatches();
+        const uint32                batchCount   = static_cast<uint32>( batches.size() );
         const bool                  bNoArguments = args == nullptr || batchCount == 0;
         if ( bGPUCullingActive == false || bNoArguments )
         {
@@ -170,23 +170,23 @@ namespace sw
         // 앞 구간 [0, 배치 수) 가 컬링이 쓴 배치마다의 인자다(압축 구간은 그 뒤 — gpu_cull.hlsl). 나눈 수를 세는 동안은 모든 슬롯의 구간을 통계 원소까지 읽는다.
         // 읽는 원소 수가 바뀌면 고리를 다시 만든다.
         const GPUCullLayout& layout       = gpuScene.getCullLayout();
-        const uint32         elementCount = listView.empty() ? batchCount : layout.getArgsCount();
+        const uint32         elementCount = views.empty() ? batchCount : layout.getArgsCount();
         if ( _readback.isInitialized() && _readback.getElementCount() != elementCount )
             _readback.shutdown();
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kArgsSize, elementCount ) == false )
             return; // 이유는 initialize 가 남겼다 — 판정 없이 둔다
         ReadbackMeta meta{};
-        meta._listBatch   = gpuScene.getScreenEffectBatches();
+        meta._batches     = gpuScene.getScreenEffectBatches();
         meta._frameNumber = frameNumber;
         meta._batchCount  = batchCount;
         uint32 candidates = 0;
-        for ( const GPUMeshBatch& batch : listBatch )
+        for ( const GPUMeshBatch& batch : batches )
         {
             candidates += batch._instanceCount;
         }
         meta._candidateInstances = candidates;
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
-        meta._listView           = std::move( listView );
+        meta._viewList           = std::move( views );
         meta._argsPerSlot        = layout._argsPerSlot;
         meta._statsArgumentIndex = gpuScene.getCullStatsArgumentIndex();
         // false 면 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).
@@ -210,7 +210,7 @@ namespace sw
         {
             for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
             {
-                if ( frameNumber > _arrLastSeenFrame[kindIndex] + holdFrames )
+                if ( frameNumber > _lastSeenFrames[kindIndex] + holdFrames )
                     hiddenMask = static_cast<uint8>( hiddenMask | Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) );
             }
         }

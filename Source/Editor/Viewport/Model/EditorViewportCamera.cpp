@@ -228,14 +228,14 @@ namespace sw::editor
 
     void EditorViewportCamera::frameSelected()
     {
-        vector<GameObject*> listSelected;
-        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
+        vector<GameObject*> selectedList;
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( selectedList );
 
         // 크기는 선택 전체의 월드 상자를 합쳐 측정한다(`GameObject::getWorldBox`). 하나만 보면 여러 개를 골랐을 때 일부가 화면 밖에 남는다.
         // 상자가 없는 오브젝트(빈 오브젝트)는 위치 한 점으로 넣는다.
         AABB bounds = AABB::infinite();
         bool bAny   = false;
-        for ( const GameObject* pObject : listSelected )
+        for ( const GameObject* pObject : selectedList )
         {
             if ( pObject == nullptr )
                 continue;

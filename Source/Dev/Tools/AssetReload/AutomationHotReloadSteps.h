@@ -33,7 +33,7 @@ namespace sw
         string _text; ///< 그 자리에 쓸 글(컴파일 오류 판은 `#error` 줄)
     };
 
-    /** @struct ModuleRebuildVariantTable @brief 판 표입니다 — `{ "_baseline": { "_header": "sw/dev/…h", "_text": "…" }, "_mapVariant": { "<판>": { "_header": …, "_text": … } } }`. */
+    /** @struct ModuleRebuildVariantTable @brief 판 표입니다 — `{ "_baseline": { "_header": "sw/dev/…h", "_text": "…" }, "_variantMap": { "<판>": { "_header": …, "_text": … } } }`. */
     REFLECT()
     struct SW_DEV_TOOLS_API ModuleRebuildVariantTable
     {
@@ -48,7 +48,7 @@ namespace sw
         PROPERTY( Required )
         ModuleRebuildVariant _baseline;
         PROPERTY( Required )
-        map<string, ModuleRebuildVariant> _mapVariant;
+        map<string, ModuleRebuildVariant> _variantMap;
 
         /** @brief 기본 글과 판마다 글이 비지 않았고, 머리가 빌드 트리 `Intermediate/Generated/` 아래 상대 경로이며, 판의 머리가 기본 글의 머리와 같은지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;

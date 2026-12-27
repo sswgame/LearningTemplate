@@ -100,10 +100,10 @@ namespace sw::editor
                 return pMesh != nullptr ? pMesh->getRawMesh() : nullptr;
             }
             /** @brief 집기 오브젝트들의 메시 정점 수 합입니다(감시 값 — 부품이 빠지거나 몸이 다시 구워지면 바뀐다). */
-            static uint32 countPickVertices( const vector<const GameObject*>& listObject )
+            static uint32 countPickVertices( const vector<const GameObject*>& objects )
             {
                 uint32 count = 0;
-                for ( const GameObject* pObject : listObject )
+                for ( const GameObject* pObject : objects )
                 {
                     const Mesh* pMesh = findPickMesh( *pObject );
                     count += pMesh != nullptr ? pMesh->getVertexCount() : 0u;
@@ -112,19 +112,19 @@ namespace sw::editor
             }
 
             /**
-             * @brief 오브젝트의 메시 @p pMesh 를 지금 포즈로 월드에 옮긴 표면을 `inoutListSurface[inoutUsedCount]` 에 둡니다(`BodySurfacePick::refresh`). 스켈레탈 유닛이면 그 스킨 팔레트로 스키닝한다.
-             * @details 앞 프레임의 표면 칸을 다시 쓴다(입력이 같으면 다시 스키닝하지 않는다). @p listVertexMask 가 비지 않았으면 0 이 아닌 정점만 옮긴다.
+             * @brief 오브젝트의 메시 @p pMesh 를 지금 포즈로 월드에 옮긴 표면을 `inoutSurfaces[inoutUsedCount]` 에 둡니다(`BodySurfacePick::refresh`). 스켈레탈 유닛이면 그 스킨 팔레트로 스키닝한다.
+             * @details 앞 프레임의 표면 칸을 다시 쓴다(입력이 같으면 다시 스키닝하지 않는다). @p vertexMasks 가 비지 않았으면 0 이 아닌 정점만 옮긴다.
              * @return CPU 정점을 못 얻었거나 씬 컴포넌트가 없으면 nullptr 이고 그 칸은 쓰지 않은 채로 둔다.
              */
-            static BodySurfacePick* appendPickSurface( const GameObject& object, const Mesh* pMesh, const vector<uint8>& listVertexMask, vector<BodySurfacePick>& inoutListSurface,
+            static BodySurfacePick* appendPickSurface( const GameObject& object, const Mesh* pMesh, const vector<uint8>& vertexMasks, vector<BodySurfacePick>& inoutSurfaces,
                                                        size_t& inoutUsedCount )
             {
                 const SceneComponent* pScene = object.getPrimarySceneComponent();
                 if ( pMesh == nullptr || pScene == nullptr )
                     return nullptr;
-                if ( inoutUsedCount == inoutListSurface.size() )
-                    inoutListSurface.emplace_back();
-                BodySurfacePick& surface = inoutListSurface[inoutUsedCount];
+                if ( inoutUsedCount == inoutSurfaces.size() )
+                    inoutSurfaces.emplace_back();
+                BodySurfacePick& surface = inoutSurfaces[inoutUsedCount];
                 // 스킨 없는 부품(그리기용으로 읽은 파일)은 CPU 정점을 놓는다 — 집으려면 쥐도록 요청한다(놓았으면 파일을 다시 읽는다).
                 // 메시 캐시는 약한 참조라 읽은 메시는 표면이 쥔다(`_pKeptMesh`): 보는 칸이 표면보다 먼저 사라지지 않고, 윤곽을 켠 동안 프레임마다 다시 읽지 않는다.
                 if ( pMesh->getCPUAccess() == MeshCPUAccess::Keep )
@@ -140,25 +140,25 @@ namespace sw::editor
                 }
                 if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
                     return nullptr;
-                const vector<float4x4>       listNoPalette{}; // 단단한 부품 — 스키닝하지 않는다
-                const vector<float32>        listNoWeight{};  // 유닛이 없으면 모프 가중치가 없다
+                const vector<float4x4>       noPalettes{}; // 단단한 부품 — 스키닝하지 않는다
+                const vector<float32>        noWeights{};  // 유닛이 없으면 모프 가중치가 없다
                 const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();
-                surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(),
-                                 listVertexMask );
+                surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : noWeights, pUnit != nullptr ? pUnit->getSkinPalette() : noPalettes, pScene->getWorldMatrix(),
+                                 vertexMasks );
                 ++inoutUsedCount;
                 return &surface;
             }
 
             /** @brief 드라이브가 고른 구간 · 고른 구간의 삼각형 꼭짓점 번호(셋씩)를 모읍니다. 구간 · 인덱스는 CPU 정점을 놓은 메시에도 있다. */
-            static void collectMarkedCorners( const Mesh& mesh, const BodyCustomizationViewState& state, const optional<uint32>& selectedRow, vector<uint32>& outListCorner )
+            static void collectMarkedCorners( const Mesh& mesh, const BodyCustomizationViewState& state, const optional<uint32>& selectedRow, vector<uint32>& outCorners )
             {
-                outListCorner.clear();
-                const vector<uint32>& listIndex = mesh.getIndices();
+                outCorners.clear();
+                const vector<uint32>& indices = mesh.getIndices();
                 for ( const MeshSection& section : mesh.getSections() )
                 {
                     const optional<uint32> row       = BodyCustomizationViewModel::findSectionRow( state, section._name );
-                    const bool             bRowKnown = row.has_value() && *row < state._listSection.size();
-                    const bool             bMarked   = bRowKnown && ( state._listSection[*row]._bHighlighted != SW_FALSE || selectedRow == *row );
+                    const bool             bRowKnown = row.has_value() && *row < state._sections.size();
+                    const bool             bMarked   = bRowKnown && ( state._sections[*row]._bHighlighted != SW_FALSE || selectedRow == *row );
                     if ( bMarked == false )
                         continue;
                     // 큰 메시는 삼각형을 고르게 건너뛴다.
@@ -167,11 +167,11 @@ namespace sw::editor
                     for ( uint32 triangle = 0; triangle < triangleCount; triangle += stride )
                     {
                         const uint32 first = section._firstIndex + triangle * 3u;
-                        if ( first + 2u >= listIndex.size() )
+                        if ( first + 2u >= indices.size() )
                             break;
-                        outListCorner.push_back( listIndex[first] );
-                        outListCorner.push_back( listIndex[first + 1u] );
-                        outListCorner.push_back( listIndex[first + 2u] );
+                        outCorners.push_back( indices[first] );
+                        outCorners.push_back( indices[first + 1u] );
+                        outCorners.push_back( indices[first + 2u] );
                     }
                 }
             }
@@ -197,8 +197,8 @@ namespace sw::editor
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const SkeletonBone& bone        = skeleton.getBone( boneIndex );
-            const bool          bSameName   = bones._listName[boneIndex] == bone._name;
-            const bool          bSameParent = bones._listParent[boneIndex] == bone._parentIndex;
+            const bool          bSameName   = bones._nameList[boneIndex] == bone._name;
+            const bool          bSameParent = bones._parents[boneIndex] == bone._parentIndex;
             if ( bSameName == false || bSameParent == false )
                 return false;
         }
@@ -215,7 +215,7 @@ namespace sw::editor
             _bTableValid = SW_FALSE;
         }
         if ( CharacterPoseUtil::copyUnitPose( unit, _poseBones ) == false )
-            _poseBones._listModel = _bindBones._listModel; // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
+            _poseBones._models = _bindBones._models; // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
     }
 
     bool SocketPreviewPose::resolve( const SocketSet& sockets, uint32 revision )
@@ -249,10 +249,10 @@ namespace sw::editor
         , _bodySelectedSection{}
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
-        , _listPickObjectScratch{}
-        , _listPickPartScratch{}
-        , _listPickSurfaceScratch{}
-        , _listOutlineSurfaceScratch{}
+        , _pickObjectScratchList{}
+        , _pickPartScratchList{}
+        , _pickSurfaceScratchList{}
+        , _outlineSurfaceScratchList{}
         , _socketResolveError{}
         , _socketFrame{ make_unique<SocketPreviewPose>() }
         , _thumbnailCapturePreset{}
@@ -278,8 +278,8 @@ namespace sw::editor
 
     void CharacterPreviewViewModel::releasePickSurfaces()
     {
-        _listPickSurfaceScratch.clear();
-        _listOutlineSurfaceScratch.clear();
+        _pickSurfaceScratchList.clear();
+        _outlineSurfaceScratchList.clear();
     }
 
     void CharacterPreviewViewModel::startSectionPicking()
@@ -358,9 +358,9 @@ namespace sw::editor
     void CharacterPreviewViewModel::gatherPreview( Scene* pScene )
     {
         CharacterPreviewViewState& state = _state;
-        state._listSocketAxisLine.clear();
-        state._listPenetrationLine.clear();
-        state._listPickLine.clear();
+        state._socketAxisLines.clear();
+        state._penetrationLines.clear();
+        state._pickLines.clear();
         state._pickVertexCount = 0;
 
         GameObject*                         pBody       = resolvePreviewBody( pScene );
@@ -536,7 +536,7 @@ namespace sw::editor
             const quaternion     rotation  = world.getRotationLossy();
             EditorVisualizerLine prototype{};
             prototype._color = float4{ 1.0f, 1.0f, 1.0f, bSelected ? 1.0f : Internal::kSocketAxisAlpha };
-            EditorVisualizerGeometryUtil::appendAxes( _state._listSocketAxisLine, origin, rotation, length, prototype );
+            EditorVisualizerGeometryUtil::appendAxes( _state._socketAxisLines, origin, rotation, length, prototype );
         }
     }
 
@@ -552,11 +552,11 @@ namespace sw::editor
         const float4x4       world = pScene->getWorldMatrix();
         EditorVisualizerLine prototype{};
         prototype._color = Internal::kPenetrationColor;
-        for ( const FitPenetrationSummary& penetration : fit._listPenetration )
+        for ( const FitPenetrationSummary& penetration : fit._penetrations )
         {
-            for ( const float3& point : penetration._listPoint )
+            for ( const float3& point : penetration._pointList )
             {
-                EditorVisualizerGeometryUtil::appendCross( _state._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
+                EditorVisualizerGeometryUtil::appendCross( _state._penetrationLines, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
             }
         }
     }
@@ -565,64 +565,64 @@ namespace sw::editor
     {
         using Internal = CharacterPreviewViewModelInternal;
         collectPickObjects( pScene, body );
-        _state._pickVertexCount = Internal::countPickVertices( _listPickObjectScratch );
+        _state._pickVertexCount = Internal::countPickVertices( _pickObjectScratchList );
         EditorVisualizerLine highlight{};
         highlight._colorRole = EditorVisualizerColorRole::SelectionOutline;
         // 드라이브가 고른 구간 · 고른 구간을 윤곽으로 긋는다(지금 포즈 — 집기와 같다). CPU 스키닝은 표시한 구간이 있는 오브젝트의, 긋는 정점만 한다.
         size_t         usedCount = 0;
-        vector<uint32> listCorner;
-        vector<uint8>  listVertexMask;
-        for ( const GameObject* pObject : _listPickObjectScratch )
+        vector<uint32> corners;
+        vector<uint8>  vertexMasks;
+        for ( const GameObject* pObject : _pickObjectScratchList )
         {
             const Mesh* pMesh = Internal::findPickMesh( *pObject );
             if ( pMesh == nullptr )
                 continue;
-            Internal::collectMarkedCorners( *pMesh, _bodyState, _bodySelectedSection, listCorner );
-            if ( listCorner.empty() )
+            Internal::collectMarkedCorners( *pMesh, _bodyState, _bodySelectedSection, corners );
+            if ( corners.empty() )
                 continue;
-            listVertexMask.assign( pMesh->getVertexCount(), 0 );
-            for ( const uint32 vertex : listCorner )
+            vertexMasks.assign( pMesh->getVertexCount(), 0 );
+            for ( const uint32 vertex : corners )
             {
-                if ( vertex < listVertexMask.size() )
-                    listVertexMask[vertex] = 1;
+                if ( vertex < vertexMasks.size() )
+                    vertexMasks[vertex] = 1;
             }
-            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _listOutlineSurfaceScratch, usedCount );
+            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, vertexMasks, _outlineSurfaceScratchList, usedCount );
             if ( pSurface == nullptr )
                 continue;
-            for ( size_t first = 0; first + 2u < listCorner.size(); first += 3u )
+            for ( size_t first = 0; first + 2u < corners.size(); first += 3u )
             {
                 for ( size_t edge = 0; edge < 3; ++edge )
                 {
-                    const uint32 from = listCorner[first + edge];
-                    const uint32 to   = listCorner[first + ( edge + 1u ) % 3u];
-                    if ( from >= pSurface->_listPosition.size() || to >= pSurface->_listPosition.size() )
+                    const uint32 from = corners[first + edge];
+                    const uint32 to   = corners[first + ( edge + 1u ) % 3u];
+                    if ( from >= pSurface->_positionList.size() || to >= pSurface->_positionList.size() )
                         continue;
                     EditorVisualizerLine line = highlight;
-                    line._from                = pSurface->_listPosition[from];
-                    line._to                  = pSurface->_listPosition[to];
-                    _state._listPickLine.push_back( line );
+                    line._from                = pSurface->_positionList[from];
+                    line._to                  = pSurface->_positionList[to];
+                    _state._pickLines.push_back( line );
                 }
             }
         }
-        _listOutlineSurfaceScratch.resize( usedCount );
+        _outlineSurfaceScratchList.resize( usedCount );
         if ( _bBodyPickShown == SW_TRUE )
-            EditorVisualizerGeometryUtil::appendCross( _state._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
+            EditorVisualizerGeometryUtil::appendCross( _state._pickLines, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }
 
     void CharacterPreviewViewModel::collectPickObjects( Scene* pScene, const GameObject& body )
     {
-        _listPickObjectScratch.clear();
-        _listPickObjectScratch.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
+        _pickObjectScratchList.clear();
+        _pickObjectScratchList.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
         const CharacterAppearanceComponent* pAppearance = body.getComponent<CharacterAppearanceComponent>();
         const GameObjectManager*            pManager    = Scene::findObjectManager( pScene );
         if ( pAppearance == nullptr || pManager == nullptr )
             return;
-        pAppearance->collectPartObjects( _listPickPartScratch );
-        for ( const GameObjectHandle& handle : _listPickPartScratch )
+        pAppearance->collectPartObjects( _pickPartScratchList );
+        for ( const GameObjectHandle& handle : _pickPartScratchList )
         {
             const GameObject* pPart = pManager->resolveGameObject( handle );
             if ( pPart != nullptr )
-                _listPickObjectScratch.push_back( pPart );
+                _pickObjectScratchList.push_back( pPart );
         }
     }
 
@@ -657,15 +657,15 @@ namespace sw::editor
     {
         using State = BodyCustomizationViewState;
         // 고른 구간 · 강조 드라이브는 줄 번호다. 옷을 바꾸거나 외형 데이터를 다시 읽으면 줄이 바뀌므로, 지난 상태에서 열쇠를 잡아 새 상태에서 다시 찾는다.
-        const bool              bHadSection = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._listSection.size();
-        const State::SectionRow sectionKey  = bHadSection ? _bodyState._listSection[*_bodySelectedSection] : State::SectionRow{};
-        const bool              bHadDrive   = _bodyHighlightDrive < _bodyState._listDrive.size();
-        const State::DriveRow   driveKey    = bHadDrive ? _bodyState._listDrive[_bodyHighlightDrive] : State::DriveRow{};
+        const bool              bHadSection = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._sections.size();
+        const State::SectionRow sectionKey  = bHadSection ? _bodyState._sections[*_bodySelectedSection] : State::SectionRow{};
+        const bool              bHadDrive   = _bodyHighlightDrive < _bodyState._drives.size();
+        const State::DriveRow   driveKey    = bHadDrive ? _bodyState._drives[_bodyHighlightDrive] : State::DriveRow{};
         BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody( pScene ), _bodyHighlightDrive, _bodyState );
         _bodySelectedSection.reset();
-        for ( uint32 row = 0; bHadSection && row < static_cast<uint32>( _bodyState._listSection.size() ); ++row )
+        for ( uint32 row = 0; bHadSection && row < static_cast<uint32>( _bodyState._sections.size() ); ++row )
         {
-            const State::SectionRow& candidate   = _bodyState._listSection[row];
+            const State::SectionRow& candidate   = _bodyState._sections[row];
             const bool               bSameVisual = candidate._owner == sectionKey._owner && candidate._visual == sectionKey._visual;
             const bool               bSamePart   = candidate._part == sectionKey._part && candidate._section == sectionKey._section;
             if ( bSameVisual && bSamePart )
@@ -675,9 +675,9 @@ namespace sw::editor
             }
         }
         uint32 drive = constant::invalid_index::kUint32;
-        for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._listDrive.size() ); ++row )
+        for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._drives.size() ); ++row )
         {
-            if ( _bodyState._listDrive[row]._parameter == driveKey._parameter && _bodyState._listDrive[row]._drive == driveKey._drive )
+            if ( _bodyState._drives[row]._parameter == driveKey._parameter && _bodyState._drives[row]._drive == driveKey._drive )
             {
                 drive = row;
                 break;
@@ -694,8 +694,8 @@ namespace sw::editor
     {
         if ( isPlacingLayer() == false )
             return;
-        const vector<SkinLayerValue>& listLayer = _document.getAppearanceModel().getSelection()._listSkinLayer;
-        if ( _bodyPickLayer < listLayer.size() && listLayer[_bodyPickLayer]._layer == _bodyPickLayerID )
+        const vector<SkinLayerValue>& layers = _document.getAppearanceModel().getSelection()._skinLayerList;
+        if ( _bodyPickLayer < layers.size() && layers[_bodyPickLayer]._layer == _bodyPickLayerID )
             return;
         stopPicking();
     }
@@ -707,22 +707,22 @@ namespace sw::editor
         if ( pBody == nullptr )
             return;
         collectPickObjects( pScene, *pBody );
-        vector<BodySurfacePick>& listSurface = _listPickSurfaceScratch;
-        size_t                   usedCount   = 0;
-        for ( const GameObject* pObject : _listPickObjectScratch )
+        vector<BodySurfacePick>& surfaces  = _pickSurfaceScratchList;
+        size_t                   usedCount = 0;
+        for ( const GameObject* pObject : _pickObjectScratchList )
         {
-            BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, Internal::findPickMesh( *pObject ), {}, listSurface, usedCount );
+            BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, Internal::findPickMesh( *pObject ), {}, surfaces, usedCount );
             if ( pSurface != nullptr )
                 pSurface->_bSkin = pObject == pBody ? SW_TRUE : SW_FALSE; // 몸 메시가 없으면(조립 전) 첫 표면이 몸이 아니다
         }
-        listSurface.resize( usedCount );
-        if ( listSurface.empty() || listSurface[0]._bSkin == SW_FALSE )
+        surfaces.resize( usedCount );
+        if ( surfaces.empty() || surfaces[0]._bSkin == SW_FALSE )
             return; // 몸 메시가 아직 없다(조립 전)
         // 층 배치는 피부(몸 표면)만 본다 — 옷 아래 피부에도 놓는다(층 UV 는 몸 UV 다). 구간 고르기는 부품까지 가장 가까운 것.
         const bool                                    bPlacingLayer = isPlacingLayer();
-        const vector_reference<const BodySurfacePick> listCandidate = bPlacingLayer ? vector_reference<const BodySurfacePick>{ listSurface.data(), 1 } : vector_reference<const BodySurfacePick>{ listSurface };
+        const vector_reference<const BodySurfacePick> candidates    = bPlacingLayer ? vector_reference<const BodySurfacePick>{ surfaces.data(), 1 } : vector_reference<const BodySurfacePick>{ surfaces };
         BodySurfaceHit                                hit{};
-        if ( BodySurfaceHit::pick( listCandidate, ray._origin, ray._direction, hit ) == false )
+        if ( BodySurfaceHit::pick( candidates, ray._origin, ray._direction, hit ) == false )
             return;
         _bodyPickMarker = hit._position;
         _bBodyPickShown = SW_TRUE;
@@ -734,9 +734,9 @@ namespace sw::editor
             _bBodyPickDrag = SW_TRUE;
             return;
         }
-        const BodySurfacePick& surface = listSurface[hit._surface];
-        if ( hit._section.has_value() && *hit._section < surface._listSection.size() )
-            _bodySelectedSection = BodyCustomizationViewModel::findSectionRow( _bodyState, surface._listSection[*hit._section]._name );
+        const BodySurfacePick& surface = surfaces[hit._surface];
+        if ( hit._section.has_value() && *hit._section < surface._sections.size() )
+            _bodySelectedSection = BodyCustomizationViewModel::findSectionRow( _bodyState, surface._sections[*hit._section]._name );
     }
 
     void CharacterPreviewViewModel::saveThumbnail( const EditorPreviewViewport& viewport )

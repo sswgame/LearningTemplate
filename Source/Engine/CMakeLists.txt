@@ -271,7 +271,7 @@ endif()
 # ------------------------------------------------------------------------------
 # 5) RHI 링크 — Shipping 은 백엔드 하나를 Engine 에 정적 링크, Dev 는 RHI_* MODULE 을 런타임에 로드
 # 전용 서버 배포본은 RHI 백엔드를 하나도 링크하지 않는다(기동 표의 RHI 단계가 서버에서 돌지 않는다) — 백엔드 소스는 모두 "이 구성이 짓지 않는다".
-# Dev 서버는 RHI_* 모듈을 매니페스트(`_listTarget: ["Client"]`)가 끈다.
+# Dev 서버는 RHI_* 모듈을 매니페스트(`_targets: ["Client"]`)가 끈다.
 # ------------------------------------------------------------------------------
 if(SW_STATIC_MODULES AND SW_TARGET_TYPE STREQUAL "Server")
 	sw_log(Module STATUS "Engine: Dedicated server: no RHI backend linked")

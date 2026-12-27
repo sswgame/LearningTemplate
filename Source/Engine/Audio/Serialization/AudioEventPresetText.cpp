@@ -18,7 +18,7 @@ namespace sw
         struct AudioEventPresetTextInternal
         {
             static constexpr const utf8* kParentEventAttribute = "_parentEvent";
-            static constexpr const utf8* kEventListElement     = "_listEvent";
+            static constexpr const utf8* kEventListElement     = "_events";
             static constexpr const utf8* kEventNameAttribute   = "_name";
 
             /**

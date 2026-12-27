@@ -46,7 +46,7 @@ namespace sw::editor
         DataPath _editorInputMap; ///< 에디터 단축키 · 몸짓의 입력 맵(에셋 경로, `EditorInputActionSubsystem` — 패널마다 레이어)
 
         PROPERTY( Required )
-        vector<DataPath> _listPreviewSky{}; ///< 미리보기 창의 하늘 고르기에 뜨는 하늘 프리팹(뿌리에 `SkyComponent`). 기본 그러데이션 하늘은 늘 첫 칸이라 적지 않는다
+        vector<DataPath> _previewSkies{}; ///< 미리보기 창의 하늘 고르기에 뜨는 하늘 프리팹(뿌리에 `SkyComponent`). 기본 그러데이션 하늘은 늘 첫 칸이라 적지 않는다
 
         PROPERTY( Required )
         float4 _clearColor{}; ///< 씬 뷰 · 게임 뷰 렌더 타깃 클리어 색
@@ -69,7 +69,7 @@ namespace sw::editor
          *          변경이 쏟아지는 폴더를 잠시 빼고 싶을 때 이 목록을 좁히면 됩니다.
          */
         PROPERTY()
-        vector<string> _listHotReloadExtension{};
+        vector<string> _hotReloadExtensions{};
 
         /**
          * @brief 에디터 시드 파일의 절대 경로입니다 — 프로젝트 루트(`ProcessRoots::_project`) 아래 `config::kFileRuntimeEditorToolDefaults`(Config/Editor/EditorToolDefaults.json).

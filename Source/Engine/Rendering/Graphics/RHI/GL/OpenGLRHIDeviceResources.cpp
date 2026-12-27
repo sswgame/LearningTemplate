@@ -56,15 +56,15 @@ namespace sw
         // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
 #define SW_RHI_FORMAT_GL_CELLS( internalFormat, pixelFormat, pixelType ) { internalFormat, pixelFormat, pixelType }
 #define SW_RHI_FORMAT_GL_ROW( id, info, dxgi, gl, vulkan, wgpu )         { RHIFormat::id, SW_RHI_FORMAT_GL_CELLS gl },
-        constexpr auto kArrFormatRow = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_GL_ROW ) } );
+        constexpr auto kFormatRows = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_GL_ROW ) } );
 #undef SW_RHI_FORMAT_GL_ROW
 #undef SW_RHI_FORMAT_GL_CELLS
-        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrFormatRow, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kArrFormatRow: an sRGB row reuses its linear GL internal format" );
+        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kFormatRows, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kFormatRows: an sRGB row reuses its linear GL internal format" );
 
         /** @brief 표에 없는 포맷(범위 밖)은 셋 다 0 인 `Unknown` 행입니다. */
         const OpenGLFormatRow& getFormatRow( RHIFormat format )
         {
-            return format < RHIFormat::Count ? kArrFormatRow[format] : kArrFormatRow[RHIFormat::Unknown];
+            return format < RHIFormat::Count ? kFormatRows[format] : kFormatRows[RHIFormat::Unknown];
         }
 
         /// @brief `GL_UNPACK_ALIGNMENT` · `GL_PACK_ALIGNMENT` 의 GL 기본값입니다. 가드 밖에서는 늘 이 값이다.
@@ -113,9 +113,9 @@ namespace sw
             glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
             if ( compiled == GL_TRUE )
                 return shader;
-            GLchar arrInfoLog[constant::buffer::kMax1024];
-            glGetShaderInfoLog( shader, sizeof( arrInfoLog ), nullptr, arrInfoLog );
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, arrInfoLog );
+            GLchar infoLogs[constant::buffer::kMax1024];
+            glGetShaderInfoLog( shader, sizeof( infoLogs ), nullptr, infoLogs );
+            SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, infoLogs );
             glDeleteShader( shader );
             return 0;
         }
@@ -168,7 +168,7 @@ namespace sw
     {
         // 머티리얼 상수 버퍼는 게임 스레드(Material::initialize)에서 만든다. 컨텍스트가 없으면 핸들만 받고 생성은 렌더 스레드로 미룬다(`createGlBuffer`).
         OpenGLRHIDevice::OpenGLBufferCreateDesc createDesc{};
-        vector<uint8>                           listZero; // GPUVertex 의 0 내용(생성이 끝날 때까지 산다)
+        vector<uint8>                           zeros; // GPUVertex 의 0 내용(생성이 끝날 때까지 산다)
         switch ( desc._kind )
         {
             case RHIBufferKind::Constant:
@@ -191,10 +191,10 @@ namespace sw
             case RHIBufferKind::GPUVertex:
             {
                 // GL 버퍼는 어느 것이든 glCopyBufferSubData 의 도착이 된다. 0 으로 채운 정점 버퍼와 같다.
-                listZero.assign( desc._sizeBytes, uint8{ 0 } );
+                zeros.assign( desc._sizeBytes, uint8{ 0 } );
                 createDesc._sizeBytes = desc._sizeBytes;
                 createDesc._usage     = GL_STATIC_DRAW;
-                createDesc._pData     = listZero.data();
+                createDesc._pData     = zeros.data();
                 createDesc._dataBytes = desc._sizeBytes;
                 break;
             }
@@ -644,12 +644,12 @@ namespace sw
         if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
-        for ( auto compIt = _mapCompositeFbo.begin(); compIt != _mapCompositeFbo.end(); )
+        for ( auto compIt = _compositeFboMap.begin(); compIt != _compositeFboMap.end(); )
         {
             bool bUsesTexture = ( compIt->first._depth == texture );
             for ( uint32 colorIndex = 0; colorIndex < compIt->first._colorCount && bUsesTexture == false; ++colorIndex )
             {
-                bUsesTexture = ( compIt->first._arrColor[colorIndex] == texture );
+                bUsesTexture = ( compIt->first._colorArray[colorIndex] == texture );
             }
 
             if ( bUsesTexture )
@@ -657,7 +657,7 @@ namespace sw
                 GLuint fbo = compIt->second;
                 if ( fbo != 0 )
                     glDeleteFramebuffers( 1, &fbo );
-                compIt = _mapCompositeFbo.erase( compIt );
+                compIt = _compositeFboMap.erase( compIt );
             }
             else
             {
@@ -779,14 +779,14 @@ namespace sw
             {
                 // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
                 const MonotonicNanoseconds buildStart = MonotonicClock::now();
-                GLuint                     arrShader[5]{};
+                GLuint                     shaders[5]{};
                 uint32                     shaderCount{ 0 };
                 const auto                 addStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view path )
                 {
                     const GLuint shader = compileSPIRVShader( stage, stageDesc, pStageName, path );
                     if ( shader == 0 )
                         return false;
-                    arrShader[shaderCount++] = shader;
+                    shaders[shaderCount++] = shader;
                     return true;
                 };
                 bool bStagesReady = addStage( GL_VERTEX_SHADER, vsStage, "vertex", desc._vertexShaderPath );
@@ -804,7 +804,7 @@ namespace sw
                     GLuint program = glCreateProgram();
                     for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
                     {
-                        glAttachShader( program, arrShader[shaderIndex] );
+                        glAttachShader( program, shaders[shaderIndex] );
                     }
                     StringBuilder<constant::buffer::kMax512> linkLabel;
                     linkLabel.appendFormat( "Graphics (%# / %#)", desc._vertexShaderPath, desc._pixelShaderPath );
@@ -818,7 +818,7 @@ namespace sw
                 }
                 for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
                 {
-                    glDeleteShader( arrShader[shaderIndex] );
+                    glDeleteShader( shaders[shaderIndex] );
                 }
             }
         }
@@ -873,14 +873,14 @@ namespace sw
     {
         uint32        binaryFormat{ 0 };
         vector<uint8> binary;
-        if ( _listProgramBinaryFormat.empty() || _programBinaries.tryGet( key, binaryFormat, binary ) == false )
+        if ( _programBinaryFormats.empty() || _programBinaries.tryGet( key, binaryFormat, binary ) == false )
             return 0;
         // 모르는 형식을 올리면 GL_INVALID_ENUM(디버그 출력 오류)이라 먼저 거른다. 아는 형식인데 드라이버가 거절하면 오류 없이 LINK_STATUS 만 false 다.
         // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
         const MonotonicNanoseconds loadStart = MonotonicClock::now();
         GLuint                     program{ 0 };
         GLint                      isLinked{ GL_FALSE };
-        if ( VectorUtil::contains( _listProgramBinaryFormat, binaryFormat ) )
+        if ( VectorUtil::contains( _programBinaryFormats, binaryFormat ) )
         {
             program = glCreateProgram();
             glProgramParameteri( program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE );
@@ -902,7 +902,7 @@ namespace sw
 
     void OpenGLRHIDevice::storeProgramBinary( uint64 key, uint32 program )
     {
-        if ( _listProgramBinaryFormat.empty() )
+        if ( _programBinaryFormats.empty() )
             return;
         GLint length{ 0 };
         glGetProgramiv( program, GL_PROGRAM_BINARY_LENGTH, &length );
@@ -965,9 +965,9 @@ namespace sw
         if ( isLinked == GL_TRUE )
             return true;
 
-        GLchar arrInfoLog[constant::buffer::kMax1024];
-        glGetProgramInfoLog( program, sizeof( arrInfoLog ), nullptr, arrInfoLog );
-        SW_LOG_ERROR_ID( "OpenGLRHIDevice.ProgramLinkFailed", "%# program link failed: %#", pLabel, arrInfoLog );
+        GLchar infoLogs[constant::buffer::kMax1024];
+        glGetProgramInfoLog( program, sizeof( infoLogs ), nullptr, infoLogs );
+        SW_LOG_ERROR_ID( "OpenGLRHIDevice.ProgramLinkFailed", "%# program link failed: %#", pLabel, infoLogs );
         glDeleteProgram( program );
         return false;
     }

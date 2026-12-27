@@ -1,7 +1,7 @@
 <!-- 마을 오브젝트 tree(과수원) — Quaternius Stylized Nature CommonTree_1(CC0, 7 m)을 마을 칸(1 m)에 맞춰 0.25 배(1.75 m). 줄기 · 잎 구간마다 자기 머티리얼. -->
 <Prefab formatVersion="0" name="MeadowTree">
 	<GameObject _schemaVersion="0" _name="MeadowTree" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -21,6 +21,6 @@
 			                      _attachComponent="#0244d8c8807cd288"
 			                      _materialPath="guid:a264702a01d2c2818f2d87debc3aee04"
 			                      _sectionName="leaves_normaltree" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

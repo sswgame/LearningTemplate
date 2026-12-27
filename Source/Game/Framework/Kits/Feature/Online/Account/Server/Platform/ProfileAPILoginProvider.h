@@ -50,7 +50,7 @@ namespace sw
 
         const utf8* getName() const override { return _settings._name.c_str(); }
         uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
-        int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
+        int32       pollVerifications( vector<PlatformLoginVerification>& outVerifications ) override;
         void        update( UnixMilliseconds now ) override;
 
         /** @brief 쿼리에 그대로 실을 수 있는 글(영숫자 · `-` · `_` · `.`)이면 true 입니다. `TicketQuery` 의 키 · 티켓 · 서비스 이름을 검사합니다. */
@@ -67,7 +67,7 @@ namespace sw
     private:
         PlatformLoginProviderConfig            _settings;
         SecretText                             _key; ///< `TicketQuery` 의 서버 비밀 키(사라질 때 지운다)
-        unordered_map<uint64, uint64>          _mapRequestToVerification;
+        unordered_map<uint64, uint64>          _requestToVerification;
         EventBuffer<PlatformLoginVerification> _verificationBuffer;
         HTTPClient*                            _pHTTPClient;
         IDAllocator<uint64>                    _verificationIDAllocator;

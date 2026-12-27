@@ -24,8 +24,8 @@ namespace
     };
     using Util = LightKindTableTestUtil;
 
-    static_assert( LightKindTable::kArrFeatureBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
-    static_assert( LightKindTable::kArrMaskMacroName.size() == kEnumCount<LightFeatureFlags>, "처리마다 마스크 매크로 이름이 하나다" );
+    static_assert( LightKindTable::kFeatureBitsArray.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
+    static_assert( LightKindTable::kMaskMacroNames.size() == kEnumCount<LightFeatureFlags>, "처리마다 마스크 매크로 이름이 하나다" );
     static_assert( LightKindTable::computeTypeMask( LightFeatureFlags::Lit ) == ( LightKindTableTestUtil::kDirectional | LightKindTableTestUtil::kPoint | LightKindTableTestUtil::kSpot | LightKindTableTestUtil::kRect ),
                    "표는 상수식으로 읽힌다 — 셰이더 마스크와 같은 값을 컴파일 때 맞춘다" );
 } // namespace
@@ -33,10 +33,10 @@ namespace
 /** @brief [LightKindTableTest] 표의 줄은 종류마다 하나이고, 2D 빛은 3D 처리를 하나도 받지 않는다 */
 SW_TEST_CASE( LightKindTableTest, RowsMatchTheKindsAnd2DLightsHaveNoAbility )
 {
-    SW_EXPECT_EQUAL( kEnumCount<LightKind>, LightKindTable::kArrFeatureBits.size() );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Point2D] );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Global2D] );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Freeform2D] );
+    SW_EXPECT_EQUAL( kEnumCount<LightKind>, LightKindTable::kFeatureBitsArray.size() );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kFeatureBitsArray[LightKind::Point2D] );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kFeatureBitsArray[LightKind::Global2D] );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kFeatureBitsArray[LightKind::Freeform2D] );
 }
 
 /**
@@ -99,7 +99,7 @@ SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
  */
 SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
 {
-    SW_EXPECT_EQUAL( LightKindTable::makeFeatureBit( LightFeatureFlags::Lit ) | LightKindTable::makeFeatureBit( LightFeatureFlags::AreaLTC ) | LightKindTable::makeFeatureBit( LightFeatureFlags::Extension ), LightKindTable::kArrFeatureBits[LightKind::Rect] );
+    SW_EXPECT_EQUAL( LightKindTable::makeFeatureBit( LightFeatureFlags::Lit ) | LightKindTable::makeFeatureBit( LightFeatureFlags::AreaLTC ) | LightKindTable::makeFeatureBit( LightFeatureFlags::Extension ), LightKindTable::kFeatureBitsArray[LightKind::Rect] );
     SW_EXPECT_FALSE( LightKindTable::hasFeature( shaderslot::kLightTypePoint, LightFeatureFlags::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasFeature( shaderslot::kLightTypeSpot, LightFeatureFlags::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasFeature( LightKind::Rect, LightFeatureFlags::Punctual ) );

@@ -30,7 +30,7 @@ namespace sw
         Component::onBeginPlay();
         for ( int32 index = 0; index < kButtonCount; ++index )
         {
-            _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, hashed_string( kArrButtonAction[index] ) );
+            _buttonIndices[index] = PawnComponent::findOwnerButton( *this, hashed_string( kButtonActions[index] ) );
         }
     }
 
@@ -43,18 +43,18 @@ namespace sw
 
     int32 BattleCommandComponent::getSelectedSquad() const
     {
-        return _squadIndex < static_cast<int32>( _listSquad.size() ) ? _listSquad[static_cast<size_t>( _squadIndex )] : 0;
+        return _squadIndex < static_cast<int32>( _squads.size() ) ? _squads[static_cast<size_t>( _squadIndex )] : 0;
     }
 
     string BattleCommandComponent::getSelectedTarget() const
     {
-        return _targetIndex < static_cast<int32>( _listTarget.size() ) ? _listTarget[static_cast<size_t>( _targetIndex )] : string{};
+        return _targetIndex < static_cast<int32>( _targets.size() ) ? _targets[static_cast<size_t>( _targetIndex )] : string{};
     }
 
     bool BattleCommandComponent::wasPressed( Button button ) const
     {
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        return pPawn != nullptr && pPawn->wasButtonTriggered( _arrButtonIndex[static_cast<int32>( button )] );
+        return pPawn != nullptr && pPawn->wasButtonTriggered( _buttonIndices[static_cast<int32>( button )] );
     }
 
     void BattleCommandComponent::apply( GameObjectManager& manager )
@@ -63,10 +63,10 @@ namespace sw
         CommanderComponent* const pCommander = getOwner().getComponent<CommanderComponent>();
         if ( pCommander == nullptr )
             return;
-        if ( wasPressed( Button::NextSquad ) && _listSquad.empty() == false )
-            _squadIndex = ( _squadIndex + 1 ) % static_cast<int32>( _listSquad.size() );
-        if ( wasPressed( Button::NextTarget ) && _listTarget.empty() == false )
-            _targetIndex = ( _targetIndex + 1 ) % static_cast<int32>( _listTarget.size() );
+        if ( wasPressed( Button::NextSquad ) && _squads.empty() == false )
+            _squadIndex = ( _squadIndex + 1 ) % static_cast<int32>( _squads.size() );
+        if ( wasPressed( Button::NextTarget ) && _targets.empty() == false )
+            _targetIndex = ( _targetIndex + 1 ) % static_cast<int32>( _targets.size() );
         if ( wasPressed( Button::Order ) && pCommander->orderSquad( getSelectedSquad(), getSelectedTarget() ) )
             ++_orderCount;
         if ( wasPressed( Button::Support ) )
@@ -83,7 +83,7 @@ namespace sw
         const CommanderComponent* const pCommander = getOwner().getComponent<CommanderComponent>();
         const int32                     team       = pCommander != nullptr ? pCommander->getTeam() : 0;
         int32                           count      = 0;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [team, &count]( BattleSoldierComponent& soldier )
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _soldierScratchList, [team, &count]( BattleSoldierComponent& soldier )
         {
             if ( soldier.getTeam() == team && soldier.isDowned() )
                 ++count;
@@ -95,7 +95,7 @@ namespace sw
     {
         CommanderComponent* const pCommander = getOwner().getComponent<CommanderComponent>();
         string                    downedName;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [pCommander, &downedName]( BattleSoldierComponent& soldier )
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _soldierScratchList, [pCommander, &downedName]( BattleSoldierComponent& soldier )
         {
             const bool bAlly = soldier.getTeam() == pCommander->getTeam();
             const bool bHurt = bAlly && soldier.isDowned();
@@ -110,28 +110,28 @@ namespace sw
     {
         const CommanderComponent* const pCommander = getOwner().getComponent<CommanderComponent>();
         const int32                     team       = pCommander->getTeam();
-        vector<float3>                  listEye;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [team, &listEye]( BattleSoldierComponent& soldier )
+        vector<float3>                  eyes;
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _soldierScratchList, [team, &eyes]( BattleSoldierComponent& soldier )
         {
             const SceneComponent* const pScene = soldier.getOwner().getPrimarySceneComponent();
             const bool                  bEye   = soldier.getTeam() == team && soldier.isAlive();
             if ( bEye && pScene != nullptr )
-                listEye.push_back( pScene->getWorldPosition() );
+                eyes.push_back( pScene->getWorldPosition() );
         } );
-        _listFoundEnemy.clear();
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, team, &listEye]( BattleSoldierComponent& soldier )
+        _foundEnemies.clear();
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _soldierScratchList, [this, team, &eyes]( BattleSoldierComponent& soldier )
         {
             const SceneComponent* const pScene = soldier.getOwner().getPrimarySceneComponent();
             const bool                  bEnemy = soldier.getTeam() != team && soldier.isAlive();
             if ( bEnemy == false || pScene == nullptr )
                 return;
             const float3 position = pScene->getWorldPosition();
-            const bool   bSeen    = ContainerUtil::containsIf( listEye, [this, &position]( const float3& eye )
+            const bool   bSeen    = ContainerUtil::containsIf( eyes, [this, &position]( const float3& eye )
             { return ( position - eye ).getLength() <= _spotRadius; } );
             if ( bSeen )
-                _listFoundEnemy.push_back( soldier.getOwner().getHandle() );
+                _foundEnemies.push_back( soldier.getOwner().getHandle() );
         } );
-        _foundCount = static_cast<int32>( _listFoundEnemy.size() );
+        _foundCount = static_cast<int32>( _foundEnemies.size() );
         ++_spotCommandCount;
     }
 
@@ -144,7 +144,7 @@ namespace sw
         if ( pBlade != nullptr )
         {
             const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-            const bool                 bHeld = pPawn != nullptr && pPawn->isButtonDown( _arrButtonIndex[static_cast<int32>( Button::BladeGuard )] );
+            const bool                 bHeld = pPawn != nullptr && pPawn->isButtonDown( _buttonIndices[static_cast<int32>( Button::BladeGuard )] );
             if ( bHeld != _bGuardHeld )
             {
                 _bGuardHeld = bHeld;

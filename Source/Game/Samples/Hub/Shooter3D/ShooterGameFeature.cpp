@@ -37,13 +37,13 @@ namespace sw
                 const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
                 if ( pTable == nullptr )
                     return false;
-                const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
-                bool                bComplete    = true;
+                const hashed_string surfaces[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
+                bool                bComplete  = true;
                 for ( const ProjectileDef& projectile : projectiles.getAll() )
                 {
                     const bool bLoaded = ContainerUtil::containsIf( weapons.getAll(), [&projectile]( const WeaponDef& weapon )
                     { return weapon.canAccept( projectile ); } ); // 무기가 받지 않는 탄(다른 미니게임의 것)은 이 표면을 맞지 않는다
-                    for ( const hashed_string& surface : arrSurface )
+                    for ( const hashed_string& surface : surfaces )
                     {
                         const SurfaceKindDef* const pKind        = pTable->findKind( surface );
                         const bool                  bHasReaction = bLoaded && pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags, SurfaceContact{} ) != nullptr;
@@ -66,10 +66,10 @@ namespace sw
                     SW_LOG_ERROR_ID( "Shooter.ItemCatalogMissing", "[Shooter] no item catalog - gamesettings must declare <RequiredData kind=\"items\">" );
                     return false;
                 }
-                vector<WeaponItemReference> listUnknownItem;
-                if ( weapons.tryGetUnknownItems( *pItemCatalog, listUnknownItem ) )
+                vector<WeaponItemReference> unknownItems;
+                if ( weapons.tryGetUnknownItems( *pItemCatalog, unknownItems ) )
                     return true;
-                for ( const WeaponItemReference& reference : listUnknownItem )
+                for ( const WeaponItemReference& reference : unknownItems )
                 {
                     SW_LOG_ERROR_ID( "Shooter.WeaponNamesUnknownItem", "[Shooter] weapon '%#' %# names '%#', which is not in the item catalog", reference._weaponID.c_str(), reference._pField,
                                      reference._itemID.c_str() );

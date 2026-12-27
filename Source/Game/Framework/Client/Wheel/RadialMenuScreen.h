@@ -39,8 +39,8 @@ namespace sw
         RadialMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~RadialMenuScreen() override;
 
-        /** @brief 문서 @p documentPath 로 휠을 열고 @p listLabel 만큼 단추를 짓습니다. 열지 못하면 무효 핸들입니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& listLabel, const SelectDelegate& onSelect );
+        /** @brief 문서 @p documentPath 로 휠을 열고 @p labels 만큼 단추를 짓습니다. 열지 못하면 무효 핸들입니다. */
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& labels, const SelectDelegate& onSelect );
         /** @brief 칸 @p index(전체 @p count 칸)의 원 위 자리입니다(중심 기준, 반지름 @p radius, 위쪽에서 시계 방향). */
         static float2 computeSlotOffset( int32 index, int32 count, float32 radius );
         /** @brief 스틱 @p stick(위가 +)이 가리키는 칸입니다. 기울기가 @p deadZone 이하이거나 칸이 없으면 빈 값입니다. */
@@ -52,10 +52,10 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
 
     private:
-        [[nodiscard]] bool populateWidgets( const vector<string>& listLabel );
+        [[nodiscard]] bool populateWidgets( const vector<string>& labels );
 
     private:
         SelectDelegate        _onSelect;
-        vector<const Widget*> _listButton; ///< 번호 순서. 위젯 트리가 소유한다
+        vector<const Widget*> _buttons; ///< 번호 순서. 위젯 트리가 소유한다
     };
 } // namespace sw

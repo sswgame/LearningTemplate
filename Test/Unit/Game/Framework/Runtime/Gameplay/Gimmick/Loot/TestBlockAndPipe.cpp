@@ -31,28 +31,28 @@ SW_TEST_CASE( BumpBlockTest, OnlyRisingBodiesBump )
 SW_TEST_CASE( PipeTest, ButtonPipeWaitsAndRoundTrips )
 {
     GameObjectManager         manager;
-    TeleportTriggerComponent* arrPipe[2]{};
+    TeleportTriggerComponent* pipes[2]{};
     for ( int32 index = 0; index < 2; ++index )
     {
         GameObject* const     pObject = manager.createGameObject( hashed_string( index == 0 ? "PipeA" : "PipeB" ) );
         SceneComponent* const pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ static_cast<float32>( index ) * 10.0f, 0.0f, 0.0f } );
-        arrPipe[index]                    = pObject->addComponent<TeleportTriggerComponent>();
-        test::ReflectedFieldRead::write( *arrPipe[index], "_enterButton", hashed_string( "Duck" ) );
+        pipes[index]                    = pObject->addComponent<TeleportTriggerComponent>();
+        test::ReflectedFieldRead::write( *pipes[index], "_enterButton", hashed_string( "Duck" ) );
     }
-    arrPipe[0]->setDestination( arrPipe[1]->getOwner().getHandle() );
-    arrPipe[1]->setDestination( arrPipe[0]->getOwner().getHandle() );
+    pipes[0]->setDestination( pipes[1]->getOwner().getHandle() );
+    pipes[1]->setDestination( pipes[0]->getOwner().getHandle() );
     GameObject* const     pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SceneComponent* const pRoot  = pRider->addComponent<SceneComponent>();
     manager.beginPlay();
 
     OverlapInfo entered;
     entered._pOther = pRider;
-    GameObjectEvents::broadcastOverlap( arrPipe[0]->getOwner(), true, entered );
+    GameObjectEvents::broadcastOverlap( pipes[0]->getOwner(), true, entered );
     SW_EXPECT_NEAR( 0.0f, pRoot->getWorldPosition()._x, 1.0e-4f );
-    SW_EXPECT_TRUE( arrPipe[0]->activate( pRider ) );
+    SW_EXPECT_TRUE( pipes[0]->activate( pRider ) );
     SW_EXPECT_NEAR( 10.0f, pRoot->getWorldPosition()._x, 1.0e-4f );
-    SW_EXPECT_TRUE( arrPipe[1]->activate( pRider ) );
+    SW_EXPECT_TRUE( pipes[1]->activate( pRider ) );
     SW_EXPECT_NEAR( 0.0f, pRoot->getWorldPosition()._x, 1.0e-4f );
 }
 

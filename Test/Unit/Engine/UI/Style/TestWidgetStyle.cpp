@@ -18,7 +18,7 @@ namespace
         static constexpr uint32 kFieldCount = static_cast<uint32>( UIStyleField::Count );
 
         /** @brief 필드 순서의 PROPERTY 철자입니다(`_` + 열거자 이름, 첫 글자 소문자). */
-        static constexpr const utf8* kArrFieldName[kFieldCount] = {
+        static constexpr const utf8* kFieldNames[kFieldCount] = {
             "_backgroundColor",
             "_cornerRadius",
             "_borderWidth",
@@ -39,7 +39,7 @@ namespace
         };
 
         /** @brief 필드 순서의 float32 성분 수입니다. */
-        static constexpr uint32 kArrComponentCount[kFieldCount] = { 4, 4, 1, 4, 4, 2, 1, 4, 0, 1, 4, 4, 1, 4, 1, 0, 2 };
+        static constexpr uint32 kComponentCounts[kFieldCount] = { 4, 4, 1, 4, 4, 2, 1, 4, 0, 1, 4, 4, 1, 4, 1, 0, 2 };
 
         static UIStyleField toField( uint32 index ) { return static_cast<UIStyleField>( index ); }
 
@@ -57,13 +57,13 @@ namespace
 /** @brief [UIStyleTest] 필드 번호 · 표 · 리플렉션이 같은 순서다 — PROPERTY 이름으로 찾으면 그 번호가 나온다 */
 SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
 {
-    const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
-    SW_REQUIRE_EQUAL( Util::kFieldCount, static_cast<uint32>( listProperty.size() ) );
+    const PropertyListView properties = WidgetStyle::StaticType()->getProperties();
+    SW_REQUIRE_EQUAL( Util::kFieldCount, static_cast<uint32>( properties.size() ) );
     for ( uint32 index = 0; index < Util::kFieldCount; ++index )
     {
-        SW_EXPECT_TRUE( listProperty[index]._name.view() == string_view( Util::kArrFieldName[index] ) );
+        SW_EXPECT_TRUE( properties[index]._name.view() == string_view( Util::kFieldNames[index] ) );
         UIStyleField field{ UIStyleField::Count };
-        SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( Util::kArrFieldName[index], field ) );
+        SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( Util::kFieldNames[index], field ) );
         SW_EXPECT_EQUAL( index, static_cast<uint32>( field ) );
     }
 }
@@ -104,7 +104,7 @@ SW_TEST_CASE( UIStyleTest, ComponentCountsFollowTheMemberTypes )
 {
     for ( uint32 index = 0; index < Util::kFieldCount; ++index )
     {
-        SW_EXPECT_EQUAL( Util::kArrComponentCount[index], UIStyleFieldTable::getComponentCount( Util::toField( index ) ) );
+        SW_EXPECT_EQUAL( Util::kComponentCounts[index], UIStyleFieldTable::getComponentCount( Util::toField( index ) ) );
     }
 }
 
@@ -118,14 +118,14 @@ SW_TEST_CASE( UIStyleTest, ComponentsReadAndWriteTheirOwnMember )
         if ( componentCount == 0 )
             continue;
         WidgetStyle   style;
-        const float32 arrWrite[4] = { 11.0f, 22.0f, 33.0f, 44.0f };
-        style.writeComponents( field, arrWrite );
-        float32 arrRead[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
-        style.readComponents( field, arrRead );
+        const float32 writes[4] = { 11.0f, 22.0f, 33.0f, 44.0f };
+        style.writeComponents( field, writes );
+        float32 reads[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
+        style.readComponents( field, reads );
         for ( uint32 component = 0; component < 4; ++component )
         {
             // 성분 수 뒤의 칸은 건드리지 않는다.
-            SW_EXPECT_NEAR( component < componentCount ? arrWrite[component] : -1.0f, arrRead[component], 0.0f );
+            SW_EXPECT_NEAR( component < componentCount ? writes[component] : -1.0f, reads[component], 0.0f );
         }
         // 다른 필드는 기본값 그대로다 — 오프셋이 어긋나면 옆 필드가 바뀐다.
         const WidgetStyle defaults;
@@ -134,13 +134,13 @@ SW_TEST_CASE( UIStyleTest, ComponentsReadAndWriteTheirOwnMember )
             const uint32 otherCount = UIStyleFieldTable::getComponentCount( Util::toField( other ) );
             if ( other == index || otherCount == 0 )
                 continue;
-            float32 arrActual[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-            float32 arrDefault[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-            style.readComponents( Util::toField( other ), arrActual );
-            defaults.readComponents( Util::toField( other ), arrDefault );
+            float32 actualArray[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32 defaultArray[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            style.readComponents( Util::toField( other ), actualArray );
+            defaults.readComponents( Util::toField( other ), defaultArray );
             for ( uint32 component = 0; component < otherCount; ++component )
             {
-                SW_EXPECT_NEAR( arrDefault[component], arrActual[component], 0.0f );
+                SW_EXPECT_NEAR( defaultArray[component], actualArray[component], 0.0f );
             }
         }
     }
@@ -150,13 +150,13 @@ SW_TEST_CASE( UIStyleTest, ComponentsReadAndWriteTheirOwnMember )
 SW_TEST_CASE( UIStyleTest, ComponentsMapToNamedMembers )
 {
     WidgetStyle   style;
-    const float32 arrWrite[4] = { 0.25f, 0.5f, 0.75f, 1.5f };
-    style.writeComponents( UIStyleField::ShadowOffset, arrWrite );
+    const float32 writes[4] = { 0.25f, 0.5f, 0.75f, 1.5f };
+    style.writeComponents( UIStyleField::ShadowOffset, writes );
     SW_EXPECT_NEAR( 0.25f, style._shadowOffset._x, 0.0f );
     SW_EXPECT_NEAR( 0.5f, style._shadowOffset._y, 0.0f );
-    style.writeComponents( UIStyleField::Opacity, arrWrite );
+    style.writeComponents( UIStyleField::Opacity, writes );
     SW_EXPECT_NEAR( 0.25f, style._opacity, 0.0f );
-    style.writeComponents( UIStyleField::FocusRingColor, arrWrite );
+    style.writeComponents( UIStyleField::FocusRingColor, writes );
     SW_EXPECT_NEAR( 0.25f, style._focusRingColor._x, 0.0f );
     SW_EXPECT_NEAR( 1.5f, style._focusRingColor._w, 0.0f );
 }
@@ -167,16 +167,16 @@ SW_TEST_CASE( UIStyleTest, NonNumericPropertiesIgnoreComponents )
     WidgetStyle style;
     style._transition         = "Opacity 1 Linear";
     style._font._family       = "Roboto";
-    const float32 arrWrite[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
-    style.writeComponents( UIStyleField::Transition, arrWrite );
-    style.writeComponents( UIStyleField::Font, arrWrite );
+    const float32 writes[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
+    style.writeComponents( UIStyleField::Transition, writes );
+    style.writeComponents( UIStyleField::Font, writes );
     SW_EXPECT_TRUE( style._transition == "Opacity 1 Linear" );
     SW_EXPECT_TRUE( style._font._family == "Roboto" );
 
-    float32 arrRead[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
-    style.readComponents( UIStyleField::Transition, arrRead );
-    style.readComponents( UIStyleField::Font, arrRead );
-    SW_EXPECT_NEAR( -1.0f, arrRead[0], 0.0f );
+    float32 reads[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
+    style.readComponents( UIStyleField::Transition, reads );
+    style.readComponents( UIStyleField::Font, reads );
+    SW_EXPECT_NEAR( -1.0f, reads[0], 0.0f );
 }
 
 /** @brief [UIStyleTest] 필드 복사는 그 필드만 옮긴다 — 수치 · 폰트 · 전환 모두 */
@@ -249,10 +249,10 @@ SW_TEST_CASE( UIStyleTest, ChangedPropertiesCompareEachFieldByValue )
         for ( uint32 component = 0; component < componentCount; ++component )
         {
             UIComputedStyle changed = Util::makeAllSet();
-            float32         arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-            changed._value.readComponents( field, arrValue );
-            arrValue[component] += 1.0f;
-            changed._value.writeComponents( field, arrValue );
+            float32         values[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            changed._value.readComponents( field, values );
+            values[component] += 1.0f;
+            changed._value.writeComponents( field, values );
             SW_EXPECT_EQUAL( UIStyleFieldTable::makeBit( field ), UIComputedStyle::computeChangedProperties( &base, &changed ) );
         }
     }

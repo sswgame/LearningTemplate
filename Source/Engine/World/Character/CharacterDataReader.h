@@ -173,7 +173,7 @@ namespace sw
         /** @brief 회전을 도 단위 "피치 요 롤" 로 씁니다. */
         static string formatRotation( const quaternion& rotation );
         /** @brief 이름 목록을 공백으로 이어서 씁니다. */
-        static string formatNameList( const vector<hashed_string>& listName );
+        static string formatNameList( const vector<hashed_string>& names );
 
     private:
         /** @brief `loadStaged` 의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`XMLDocument` 는 .cpp 에서만 본다). */

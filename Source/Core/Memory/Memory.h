@@ -652,7 +652,7 @@ namespace sw
         };
 
         /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
-        // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): `_arrStorage` 는 값이 놓일 날 저장소다 — 생성자가 그 자리에 `T` 를 짓는다
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): `_storages` 는 값이 놓일 날 저장소다 — 생성자가 그 자리에 `T` 를 짓는다
         template <typename T>
         class SharedCountInPlace final : public SharedCount
         {
@@ -663,7 +663,7 @@ namespace sw
                 sw_placement_new( getValue() ) T( std::forward<Args>( args )... );
             }
 
-            T* getValue() noexcept { return reinterpret_cast<T*>( _arrStorage ); }
+            T* getValue() noexcept { return reinterpret_cast<T*>( _storages ); }
 
         private:
             void destroyValue() noexcept override { getValue()->~T(); }
@@ -674,7 +674,7 @@ namespace sw
             }
 
         private:
-            alignas( T ) uint8 _arrStorage[sizeof( T )];
+            alignas( T ) uint8 _storages[sizeof( T )];
         };
         // NOLINTEND(cppcoreguidelines-pro-type-member-init)
 

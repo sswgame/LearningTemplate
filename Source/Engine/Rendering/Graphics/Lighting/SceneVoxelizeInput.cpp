@@ -17,34 +17,34 @@ namespace sw
 
     uint32 SceneVoxelizeInput::findEmissionRank( uint32 packedEmission ) const
     {
-        const optional<uint32> index = VectorUtil::findIndex<uint32>( _listEmissionPalette, packedEmission );
+        const optional<uint32> index = VectorUtil::findIndex<uint32>( _emissionPalettes, packedEmission );
         return index.has_value() ? *index + 1u : 0u;
     }
 
     const vector<SceneVoxelSource>& SceneVoxelizeInput::getStaticSources() const
     {
-        static const vector<SceneVoxelSource> s_listEmpty;
-        return _pListStaticSource != nullptr ? *_pListStaticSource : s_listEmpty;
+        static const vector<SceneVoxelSource> s_emptyList;
+        return _pStaticSources != nullptr ? *_pStaticSources : s_emptyList;
     }
 
-    void SceneVoxelizeInput::setStaticSources( vector<SceneVoxelSource>&& listSource )
+    void SceneVoxelizeInput::setStaticSources( vector<SceneVoxelSource>&& sources )
     {
-        _pListStaticSource = make_shared<const vector<SceneVoxelSource>>( std::move( listSource ) );
+        _pStaticSources = make_shared<const vector<SceneVoxelSource>>( std::move( sources ) );
     }
 
     void SceneVoxelizeInput::rebuildEmissionPalette()
     {
-        _listEmissionPalette.clear();
+        _emissionPalettes.clear();
         const auto addEmission = [this]( const SceneVoxelSource& source )
         {
             if ( source.hasMesh() && source._packedEmission != 0 )
-                _listEmissionPalette.push_back( source._packedEmission );
+                _emissionPalettes.push_back( source._packedEmission );
         };
         for ( const SceneVoxelSource& source : getStaticSources() )
         {
             addEmission( source );
         }
-        for ( const SceneVoxelMovingSource& moving : _listMovingSource )
+        for ( const SceneVoxelMovingSource& moving : _movingSources )
         {
             addEmission( moving._source );
         }
@@ -54,7 +54,7 @@ namespace sw
             const float3 color = PackUtil::unpackRGB9E5( packed );
             return color._x + color._y + color._z;
         };
-        VectorUtil::sortUnique( _listEmissionPalette, [&computeBrightness]( uint32 lhs, uint32 rhs )
+        VectorUtil::sortUnique( _emissionPalettes, [&computeBrightness]( uint32 lhs, uint32 rhs )
         {
             const float32 lhsBrightness = computeBrightness( lhs );
             const float32 rhsBrightness = computeBrightness( rhs );

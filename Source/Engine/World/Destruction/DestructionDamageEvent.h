@@ -52,12 +52,12 @@ namespace sw
 
         // 피해 계산 도우미입니다. 전부 static 입니다.
         /**
-         * @brief 사건이 잎마다 주는 변형을 @p outListStrain 에 채웁니다(잎 번호 순이고 0 은 뺍니다). 반경 안은 선형 감쇠 `1 - 거리 / 반경` 을 쓰고, 반경이 0 이면
+         * @brief 사건이 잎마다 주는 변형을 @p outStrains 에 채웁니다(잎 번호 순이고 0 은 뺍니다). 반경 안은 선형 감쇠 `1 - 거리 / 반경` 을 쓰고, 반경이 0 이면
          *        `_leafHint` 또는 무게 중심이 가장 가까운 잎 하나가 맞습니다.
-         * @param listLeafGroup 잎마다 그룹 번호입니다. 사건에 `_groupID` 가 있으면 그 그룹의 잎만 봅니다(비어 있으면 거르지 않습니다).
+         * @param leafGroups 잎마다 그룹 번호입니다. 사건에 `_groupID` 가 있으면 그 그룹의 잎만 봅니다(비어 있으면 거르지 않습니다).
          */
-        static void computeLeafStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup,
-                                       vector<DestructionLeafStrain>& outListStrain );
+        static void computeLeafStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> leafGroups,
+                                       vector<DestructionLeafStrain>& outStrains );
         /**
          * @brief 충돌 충격량(뉴턴초)으로 사건을 만듭니다. `minImpulse` 이하이거나 유한하지 않으면 변형이 0 입니다.
          * @param position 메시 공간 위치입니다. normal 도 메시 공간입니다.
@@ -75,7 +75,7 @@ namespace sw
     /** @brief 적용한 파괴 기록입니다. 시드와 사건열로 이루어지며, 받는 쪽은 같은 순서로 `applyDamage` 합니다. */
     struct DestructionEventLog
     {
-        vector<DestructionDamageEvent> _listEvent;
+        vector<DestructionDamageEvent> _events;
         uint64                         _seed{ 0 };
         uint32                         _firstEvent{ 0 }; ///< 기록 첫 사건의 상태 번호다 — 떠 둔 상태에서 이어 가면 그 앞 사건은 기록에 없다(상태 스냅샷이 대신한다)
     };

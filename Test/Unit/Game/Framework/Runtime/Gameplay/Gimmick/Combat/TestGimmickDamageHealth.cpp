@@ -157,9 +157,9 @@ SW_TEST_CASE( GimmickDamageHealthTest, DestructibleStageMustNotBeNegative )
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ pComponent } ) );
 
     *pStage->getValuePointer<int32>( pComponent ) = -1;
-    vector<string> listError;
-    PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ pComponent }, "", listError );
-    SW_EXPECT_EQUAL( size_t( 1 ), listError.size() );
+    vector<string> errors;
+    PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ pComponent }, "", errors );
+    SW_EXPECT_EQUAL( size_t( 1 ), errors.size() );
 }
 
 SW_TEST_FILE_END()

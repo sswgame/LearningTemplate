@@ -73,7 +73,7 @@ namespace sw
         [[nodiscard]] static InventoryCommandResult reroll( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 lockedCount, DeterministicRandom32& random );
 
         /** @brief 대상이 지금 진화할 수 있는 아이템 id 입니다(적힌 순서, 화면의 분기 선택). 조건 · 재료 · 새 형태를 받을 수 있는지까지 봅니다. */
-        static void collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget );
+        static void collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outTargets );
         /**
          * @brief 대상을 @p targetID 아이템으로 바꿀 수 있는지입니다. 조건(강화 단계 · 아이템 · 재료)이 안 맞으면 `NotUsable`,
          *        새 아이템이 지금 상태(칸 종류 · 끼운 것 · 강화 단계 · 장착 조건)를 받지 못하면 `Refused` 입니다.
@@ -94,7 +94,7 @@ namespace sw
          * @details 가방의 강화와 온라인 서버의 강화(장비 개체)가 이 판정 하나를 쓴다. 파괴면 장비를 없애는 일도 부르는 쪽이 한다.
          */
         [[nodiscard]] static EnhanceResult rollEnhance( const EnhanceLevelDef& level, DeterministicRandom32& random, int32& inoutEnhanceLevel, int32& inoutFailCount );
-        /** @brief 아이템 @p oldDef 의 개체가 @p newDef 로 바뀌어도 지금 상태(칸 종류 · 끼운 것의 id @p listSocketed · 강화 단계)를 그대로 받을 수 있는지입니다. 가방의 진화와 온라인 서버의 진화가 함께 씁니다. */
-        [[nodiscard]] static bool canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& listSocketed, int32 enhanceLevel );
+        /** @brief 아이템 @p oldDef 의 개체가 @p newDef 로 바뀌어도 지금 상태(칸 종류 · 끼운 것의 id @p socketedList · 강화 단계)를 그대로 받을 수 있는지입니다. 가방의 진화와 온라인 서버의 진화가 함께 씁니다. */
+        [[nodiscard]] static bool canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& socketedList, int32 enhanceLevel );
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="TownsfolkMerged">
 	<GameObject _schemaVersion="0" _name="TownsfolkMerged" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -34,6 +34,6 @@
 			                              _presetID="TownsfolkMale"
 			                              _seed="0"
 			                              _bMergeParts="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

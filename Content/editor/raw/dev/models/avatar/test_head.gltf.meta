@@ -1,9 +1,9 @@
 <AssetMeta _guid="270c07f577591471294520bc1c6292c8" _source="test_head.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="a8bed4f48f809671826186595f09b437" />
 		<AssetImportOutput _name="/animation/idle.animclip" _guid="b09c0a591fa467fffd0e9edff5c8cf0f" />
 		<AssetImportOutput _name="/animation/talk.animclip" _guid="5d02d06341e1b52244c5f763207c7f2d" />
 		<AssetImportOutput _name="/rigs/test_head.skeleton.xml" _guid="5a218b04c1623225764b811a57430d35" />
 		<AssetImportOutput _name="/test_head.animset.xml" _guid="d4ddca312858dace9209badaee5f303d" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

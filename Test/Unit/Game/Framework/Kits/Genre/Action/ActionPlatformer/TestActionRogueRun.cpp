@@ -115,13 +115,13 @@ SW_TEST_CASE( ActionRogueRunTest, DeathKeepsGoldAndPermanentUpgrades )
     run.fail( def, upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Prepare );
     SW_EXPECT_EQUAL( 10, run.getGold() );
-    SW_EXPECT_TRUE( run.getBuild()._listRank.empty() );
+    SW_EXPECT_TRUE( run.getBuild()._ranks.empty() );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 1 ) );
     SW_EXPECT_EQUAL( 0, run.getGold() );
 
     sw::ActionRogueRun restored;
     SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( run, restored ) );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( restored.getPermanent()._listRank.size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( restored.getPermanent()._ranks.size() ) );
     SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 12, restored.getHealth() );
     SW_EXPECT_EQUAL( 2, restored.getRunCount() );
@@ -140,10 +140,10 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     SW_REQUIRE_TRUE( def.validateFacilityUpgrades( upgrades ) );
 
     sw::ActionRogueRun     run;
-    sw::vector<sw::string> listChoice;
+    sw::vector<sw::string> choices;
     run.initialize( def, upgrades, 1 );
-    run.describeChoices( def, upgrades, listChoice );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listChoice.size() ); // 시작뿐이다
+    run.describeChoices( def, upgrades, choices );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), choices.size() ); // 시작뿐이다
 
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
@@ -154,9 +154,9 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     // 하나만 구하고 쓰러지면 그 NPC 의 시설만 열린다
     sw::ActionRogueRun fallen = run;
     fallen.fail( def, upgrades );
-    fallen.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 2 );
-    SW_EXPECT_TRUE( listChoice[1].find( "Vitality" ) != sw::string::npos );
+    fallen.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 2 );
+    SW_EXPECT_TRUE( choices[1].find( "Vitality" ) != sw::string::npos );
 
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
@@ -171,20 +171,20 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     sw::ActionRogueRun reopened;
     reopened.initialize( def, upgrades, 1 );
     SW_REQUIRE_TRUE( reopened.applyProgress( def, upgrades, read ) );
-    reopened.describeChoices( def, upgrades, listChoice );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listChoice.size() );
+    reopened.describeChoices( def, upgrades, choices );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), choices.size() );
     SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 1 ) );
     SW_EXPECT_EQUAL( 10, reopened.getGold() );
     SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 0 ) );
     reopened.fail( def, upgrades );
-    reopened.describeChoices( def, upgrades, listChoice );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listChoice.size() );
+    reopened.describeChoices( def, upgrades, choices );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), choices.size() );
 
     // 시설이 없는 NPC 를 적은 진행은 얹지 않는다. 겹친 NPC 는 바이트에서 거절한다
-    saved._listRescued.push_back( sw::hashed_string( "ghost" ) );
+    saved._rescuedList.push_back( sw::hashed_string( "ghost" ) );
     SW_EXPECT_FALSE( reopened.applyProgress( def, upgrades, saved ) );
     SW_EXPECT_EQUAL( 10, reopened.getGold() );
-    saved._listRescued.back() = saved._listRescued.front();
+    saved._rescuedList.back() = saved._rescuedList.front();
     sw::Archive written;
     saved.writeState( written );
     sw::Archive reading( written.getData(), written.getSize() );
@@ -322,21 +322,21 @@ SW_TEST_CASE( ActionRogueRunTest, SpellsPickTheirTargets )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
-    const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 6.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f } };
-    sw::vector<int32>            listTarget;
+    const sw::vector<sw::float2> positions{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 6.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f } };
+    sw::vector<int32>            targets;
 
-    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, listPosition, listTarget );
-    SW_REQUIRE_TRUE( listTarget.size() == 1 );
-    SW_EXPECT_EQUAL( 2, listTarget[0] );
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, positions, targets );
+    SW_REQUIRE_TRUE( targets.size() == 1 );
+    SW_EXPECT_EQUAL( 2, targets[0] );
 
     // 비스듬히 위로 겨누면 그 줄 위의 것을 맞힌다
     const sw::float2 aim = sw::float2{ 2.0f, 4.0f }.normalized();
-    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, aim, 1.0f, listPosition, listTarget );
-    SW_REQUIRE_TRUE( listTarget.size() == 1 );
-    SW_EXPECT_EQUAL( 3, listTarget[0] );
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, aim, 1.0f, positions, targets );
+    SW_REQUIRE_TRUE( targets.size() == 1 );
+    SW_EXPECT_EQUAL( 3, targets[0] );
 
-    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "nova" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, listPosition, listTarget );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( listTarget.size() ) );
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "nova" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, positions, targets );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( targets.size() ) );
 }
 
 /** @brief [ActionRogueRunTest] 음식은 배부름 한도 안에서만 먹고, 먹으면 회복하고 강화를 얻는다. 방을 지나면 배가 꺼지고, 쓰러지면 가방 · 배부름 · 강화를 잃는다. 상태 바이트로 왕복한다 */
@@ -428,15 +428,15 @@ SW_TEST_CASE( ActionRogueRunTest, RoomsAreAssembledFromPieces )
         const sw::optional<sw::ActionRoomDef> room = catalog.makeRoom( kind, 0, seed );
         const sw::optional<sw::ActionRoomDef> same = catalog.makeRoom( kind, 0, seed );
         SW_REQUIRE_TRUE( room.has_value() && same.has_value() );
-        SW_REQUIRE_TRUE( room->_listRow.size() == 2 && room->_listEnemy.size() == 2 && room->_listFood.size() == 1 );
-        SW_EXPECT_TRUE( room->_listRow[0]._tiles == same->_listRow[0]._tiles );
-        SW_EXPECT_TRUE( room->_listRow[1]._tiles == "###########" );
-        const bool bLedgeFirst = room->_listRow[0]._tiles == "#...-..#..#";
-        SW_EXPECT_TRUE( bLedgeFirst || room->_listRow[0]._tiles == "#...#...-.#" );
-        SW_EXPECT_EQUAL( bLedgeFirst ? 4.0f : 6.0f, room->_listEnemy[0]._x );
-        SW_EXPECT_EQUAL( bLedgeFirst ? 9.0f : 8.0f, room->_listEnemy[1]._x );
+        SW_REQUIRE_TRUE( room->_rows.size() == 2 && room->_enemies.size() == 2 && room->_foods.size() == 1 );
+        SW_EXPECT_TRUE( room->_rows[0]._tiles == same->_rows[0]._tiles );
+        SW_EXPECT_TRUE( room->_rows[1]._tiles == "###########" );
+        const bool bLedgeFirst = room->_rows[0]._tiles == "#...-..#..#";
+        SW_EXPECT_TRUE( bLedgeFirst || room->_rows[0]._tiles == "#...#...-.#" );
+        SW_EXPECT_EQUAL( bLedgeFirst ? 4.0f : 6.0f, room->_enemies[0]._x );
+        SW_EXPECT_EQUAL( bLedgeFirst ? 9.0f : 8.0f, room->_enemies[1]._x );
         ledgeFirstCount += bLedgeFirst ? 1 : 0;
-        foodACount += room->_listFood[0] == sw::hashed_string( "a" ) ? 1 : 0;
+        foodACount += room->_foods[0] == sw::hashed_string( "a" ) ? 1 : 0;
     }
     SW_EXPECT_TRUE( 0 < ledgeFirstCount && ledgeFirstCount < 16 );
     SW_EXPECT_TRUE( 0 < foodACount && foodACount < 16 );
@@ -521,10 +521,10 @@ SW_TEST_CASE( ActionRogueRunTest, MasksSwapOnCooldownAndTheThirdDiscardsOne )
     SW_EXPECT_EQUAL( sw::hashed_string( "Vestry" ), run.getRoomKind() );
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
-    sw::vector<sw::string> listChoice;
-    run.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 2 ); // 든 가면은 나오지 않는다
-    SW_REQUIRE_TRUE( run.choose( def, upgrades, listChoice[0] == "Heavy" ? 0 : 1 ) );
+    sw::vector<sw::string> choices;
+    run.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 2 ); // 든 가면은 나오지 않는다
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, choices[0] == "Heavy" ? 0 : 1 ) );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Path ); // 축복이 바닥나 바로 갈림길이다
     SW_REQUIRE_TRUE( run.getMasks().size() == 2 );
     SW_EXPECT_EQUAL( plain, run.getMasks().front()._id );
@@ -561,18 +561,18 @@ SW_TEST_CASE( ActionRogueRunTest, MasksSwapOnCooldownAndTheThirdDiscardsOne )
     // 둘째 가면 방: 남은 가면은 하나이고, 두 칸이 차 있어 쓴 가면 · 남는 가면 · 새 가면 가운데 하나를 버린다
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
-    run.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 1 );
-    SW_EXPECT_TRUE( listChoice[0] == "Quick" );
+    run.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 1 );
+    SW_EXPECT_TRUE( choices[0] == "Quick" );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Discard );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), run.getMasks().size() );
-    run.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 3 );
+    run.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 3 );
     // 버리기 문구는 풀지 않은 현지화 메시지다(가면 이름이 키 인자).
-    SW_EXPECT_TRUE( listChoice[0] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Plain" ).str() );
-    SW_EXPECT_TRUE( listChoice[1] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Heavy" ).str() );
-    SW_EXPECT_TRUE( listChoice[2] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Quick" ).str() );
+    SW_EXPECT_TRUE( choices[0] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Plain" ).str() );
+    SW_EXPECT_TRUE( choices[1] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Heavy" ).str() );
+    SW_EXPECT_TRUE( choices[2] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Quick" ).str() );
     SW_EXPECT_FALSE( run.choose( def, upgrades, 3 ) );
 
     sw::ActionRogueRun restored;
@@ -643,10 +643,10 @@ SW_TEST_CASE( ActionRogueRunTest, DiscardedMaskRanksUpTheKeptMasks )
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
-    sw::vector<sw::string> listChoice;
-    run.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 2 );
-    SW_REQUIRE_TRUE( run.choose( def, upgrades, listChoice[0] == "Heavy" ? 0 : 1 ) );
+    sw::vector<sw::string> choices;
+    run.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 2 );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, choices[0] == "Heavy" ? 0 : 1 ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) ); // 남은 가면 하나(Quick)
@@ -725,22 +725,22 @@ SW_TEST_CASE( ActionRogueRunTest, PermanentUpgradeUnlocksABoon )
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
 
     sw::ActionRogueRun     run;
-    sw::vector<sw::string> listChoice;
+    sw::vector<sw::string> choices;
     run.initialize( def, upgrades, 1 );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.clearRoom( def, upgrades );
-    run.describeChoices( def, upgrades, listChoice );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listChoice.size() ); // 저주 축복 하나뿐이다
+    run.describeChoices( def, upgrades, choices );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), choices.size() ); // 저주 축복 하나뿐이다
 
     run.fail( def, upgrades );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 1 ) ); // 금화 10 으로 Vitality 를 산다
     SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.clearRoom( def, upgrades );
-    run.describeChoices( def, upgrades, listChoice );
-    SW_REQUIRE_TRUE( listChoice.size() == 2 );
-    SW_REQUIRE_TRUE( run.choose( def, upgrades, listChoice[0] == "Keen" ? 0 : 1 ) );
+    run.describeChoices( def, upgrades, choices );
+    SW_REQUIRE_TRUE( choices.size() == 2 );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, choices[0] == "Keen" ? 0 : 1 ) );
     SW_EXPECT_EQUAL( 1, run.getBuild().getRank( sw::hashed_string( "keen" ) ) );
     SW_EXPECT_EQUAL( 1, run.getBonus( def, upgrades, sw::hashed_string( "melee" ) ) );
 }

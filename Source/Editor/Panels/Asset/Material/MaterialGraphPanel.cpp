@@ -90,8 +90,8 @@ namespace sw::editor
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 등록표에서 노드 종류 목록 · 에셋 놓기 표를 다시 짓습니다. */
         void rebuildKindMenu();
-        /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 `_listKind` 의 자리다. */
-        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 `_kinds` 의 자리다. */
+        void collectAddKinds( vector<EditorGraphNodeKind>& outKinds );
 
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
@@ -99,11 +99,11 @@ namespace sw::editor
     private:
         MaterialGraphViewModel               _model;
         EditorNodeGraph                      _nodeGraph;
-        vector<const MaterialGraphNodeKind*> _listKind;          ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_kindID` 다
-        vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
-        EditorGraphRemoval                   _removal;           ///< 이번 프레임에 캔버스가 지운 것
-        uint32                               _kindGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
-        uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
+        vector<const MaterialGraphNodeKind*> _kinds;           ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_kindID` 다
+        vector<EditorGraphAssetNodeRule>     _assetNodeRules;  ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
+        EditorGraphRemoval                   _removal;         ///< 이번 프레임에 캔버스가 지운 것
+        uint32                               _kindGeneration;  ///< 메뉴를 지을 때의 등록표 빼기 세대
+        uint64                               _issueGeneration; ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
 
     namespace ed = ax::NodeEditor;
@@ -112,8 +112,8 @@ namespace sw::editor
         : EditorPreviewPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _nodeGraph{ &ed::SetCurrentEditor }
-        , _listKind{}
-        , _listAssetNodeRule{}
+        , _kinds{}
+        , _assetNodeRules{}
         , _removal{}
         , _kindGeneration{ 0 }
         , _issueGeneration{ 0 }
@@ -134,29 +134,29 @@ namespace sw::editor
     void MaterialGraphPanel::rebuildKindMenu()
     {
         _kindGeneration = MaterialGraphNodeRegistry::getRemovalGeneration();
-        _listAssetNodeRule.clear();
-        MaterialGraphNodeRegistry::collectKinds( _listKind );
-        for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( _listKind.size() ); ++kindIndex )
+        _assetNodeRules.clear();
+        MaterialGraphNodeRegistry::collectKinds( _kinds );
+        for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( _kinds.size() ); ++kindIndex )
         {
             // 에셋 → 노드 종류 표(EditorGraphAssetNodeRule) — 텍스처는 샘플 노드로 놓인다.
-            if ( string_view{ _listKind[kindIndex]->getName() } == kTextureSampleKindName )
+            if ( string_view{ _kinds[kindIndex]->getName() } == kTextureSampleKindName )
             {
-                for ( const utf8* const pExtension : MaterialViewModel::kArrTextureSlotExtension )
+                for ( const utf8* const pExtension : MaterialViewModel::kTextureSlotExtensions )
                 {
-                    _listAssetNodeRule.push_back( EditorGraphAssetNodeRule{ pExtension, kindIndex } );
+                    _assetNodeRules.push_back( EditorGraphAssetNodeRule{ pExtension, kindIndex } );
                 }
             }
         }
         // 등록표에 샘플 노드가 없으면 텍스처 놓기가 조용히 꺼진다 — 이름이 바뀐 것이니 멈춘다.
-        SW_ASSERT( _listKind.empty() || _listAssetNodeRule.empty() == false );
+        SW_ASSERT( _kinds.empty() || _assetNodeRules.empty() == false );
     }
 
-    void MaterialGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void MaterialGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outKinds )
     {
-        outListKind.clear();
-        for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( _listKind.size() ); ++kindIndex )
+        outKinds.clear();
+        for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( _kinds.size() ); ++kindIndex )
         {
-            outListKind.push_back( EditorGraphNodeKind{ _listKind[kindIndex]->getName(), _listKind[kindIndex]->getCategory(), kindIndex } );
+            outKinds.push_back( EditorGraphNodeKind{ _kinds[kindIndex]->getName(), _kinds[kindIndex]->getCategory(), kindIndex } );
         }
     }
 
@@ -220,33 +220,33 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
-        const MaterialGraphNodeDef& node   = _model.getGraph()._listNode[nodeIndex];
+        const MaterialGraphNodeDef& node   = _model.getGraph()._nodes[nodeIndex];
         const uint32                nodeID = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._kind.c_str() );
         {
             const ScopedEditorChrome            groupScope = EditorChrome::beginGroup();
-            const vector<MaterialGraphPinInfo>& listInput  = _model.getInputPins( nodeIndex );
-            for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
+            const vector<MaterialGraphPinInfo>& inputs     = _model.getInputPins( nodeIndex );
+            for ( uint32 slot = 0; slot < static_cast<uint32>( inputs.size() ); ++slot )
             {
                 _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
-                _nodeGraph.drawPinIcon( toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
+                _nodeGraph.drawPinIcon( toPinColorIndex( inputs[slot]._type ), node.findLink( inputs[slot]._name ) != nullptr );
                 ImGui::SameLine();
-                ImGui::TextUnformatted( listInput[slot]._name.c_str() );
+                ImGui::TextUnformatted( inputs[slot]._name.c_str() );
                 _nodeGraph.endPin();
             }
         }
         ImGui::SameLine();
         {
             const ScopedEditorChrome            groupScope = EditorChrome::beginGroup();
-            const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
-            for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
+            const vector<MaterialGraphPinInfo>& outputs    = _model.getOutputPins( nodeIndex );
+            for ( uint32 slot = 0; slot < static_cast<uint32>( outputs.size() ); ++slot )
             {
                 _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
-                ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
+                ImGui::TextUnformatted( outputs[slot]._name.c_str() );
                 ImGui::SameLine();
-                _nodeGraph.drawPinIcon( toPinColorIndex( listOutput[slot]._type ), true );
+                _nodeGraph.drawPinIcon( toPinColorIndex( outputs[slot]._type ), true );
                 _nodeGraph.endPin();
             }
         }
@@ -259,13 +259,13 @@ namespace sw::editor
     void MaterialGraphPanel::applyCanvasDeletions()
     {
         _nodeGraph.collectRemovals( _removal );
-        if ( EditorNodeGraph::removeComments( _model.editGraph()._listComment, _removal._listCommentID ) )
+        if ( EditorNodeGraph::removeComments( _model.editGraph()._comments, _removal._commentIDs ) )
             _model.markCommentsEdited( EditorGraphCommentEdit::Delete );
-        for ( const uint32 linkID : _removal._listLinkID )
+        for ( const uint32 linkID : _removal._linkIDs )
         {
             (void)_model.disconnectInputPin( linkID ); // 같은 프레임에 지운 노드의 링크면 이미 없다
         }
-        _model.removeNodes( _removal._listNodeID );
+        _model.removeNodes( _removal._nodeIDs );
     }
 
     void MaterialGraphPanel::drawCanvas( float32 canvasWidth )
@@ -283,7 +283,7 @@ namespace sw::editor
         _nodeGraph.drawModelComments( _model );
 
         const MaterialGraphDef& graph     = _model.getGraph();
-        const uint32            nodeCount = static_cast<uint32>( graph._listNode.size() );
+        const uint32            nodeCount = static_cast<uint32>( graph._nodes.size() );
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             drawCanvasNode( nodeIndex );
@@ -310,14 +310,14 @@ namespace sw::editor
         uint32 kindID{ 0 };
         float2 canvasPosition{};
         if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &MaterialGraphPanel::collectAddKinds, this ), kindID, canvasPosition ) )
-            (void)_model.addNode( _listKind[kindID]->getName(), canvasPosition );
+            (void)_model.addNode( _kinds[kindID]->getName(), canvasPosition );
         string droppedAssetPath;
-        if ( _nodeGraph.acceptAssetNodeDrop( _listAssetNodeRule, kindID, droppedAssetPath, canvasPosition ) )
-            (void)_model.addAssetNode( _listKind[kindID]->getName(), canvasPosition, droppedAssetPath );
+        if ( _nodeGraph.acceptAssetNodeDrop( _assetNodeRules, kindID, droppedAssetPath, canvasPosition ) )
+            (void)_model.addAssetNode( _kinds[kindID]->getName(), canvasPosition, droppedAssetPath );
 
         applyCanvasDeletions();
         _nodeGraph.syncModelLayout( _model );
-        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
+        _nodeGraph.finishCanvas( static_cast<uint32>( graph._nodes.size() ) );
     }
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )
@@ -345,13 +345,13 @@ namespace sw::editor
             case MaterialGraphValueKind::Invalid:
                 break;
         }
-        float32    arrValue[4]{};
-        const bool bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, arrValue );
+        float32    values[4]{};
+        const bool bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, values );
         const bool bColorEdit = bColor && count == 4;
-        if ( bRead && EditorWidgets::drawFloatsRow( pName, SW_WIDGET_ID( "##value" ), arrValue, count, bColorEdit ) )
+        if ( bRead && EditorWidgets::drawFloatsRow( pName, SW_WIDGET_ID( "##value" ), values, count, bColorEdit ) )
         {
             string written;
-            MaterialViewModel::writeFloats( written, arrValue, count );
+            MaterialViewModel::writeFloats( written, values, count );
             _model.setValue( nodeIndex, pName, written );
         }
         if ( bRead == false )
@@ -374,7 +374,7 @@ namespace sw::editor
             return;
         }
         const uint32                 nodeIndex = static_cast<uint32>( selected );
-        const MaterialGraphNodeDef&  node      = _model.getGraph()._listNode[nodeIndex];
+        const MaterialGraphNodeDef&  node      = _model.getGraph()._nodes[nodeIndex];
         const MaterialGraphNodeKind* pKind     = MaterialGraphNodeRegistry::find( node._kind );
         ImGui::SeparatorText( node._name.c_str() );
         if ( pKind == nullptr )
@@ -398,8 +398,8 @@ namespace sw::editor
         // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다. 핀은 노드의 것을 쓴다: Custom · CustomFunction 의 핀은 등록이 아니라 `Inputs` 값이 정한다.
         if ( pKind->getRole() == MaterialGraphNodeRole::Subgraph )
             return;
-        const vector<MaterialGraphPinInfo> listPin = _model.getInputPins( nodeIndex ); // 사본 — 값을 고치면 모델이 핀 목록을 다시 짓는다
-        for ( const MaterialGraphPinInfo& pin : listPin )
+        const vector<MaterialGraphPinInfo> pins = _model.getInputPins( nodeIndex ); // 사본 — 값을 고치면 모델이 핀 목록을 다시 짓는다
+        for ( const MaterialGraphPinInfo& pin : pins )
         {
             if ( node.findLink( pin._name ) != nullptr )
                 continue;
@@ -416,8 +416,8 @@ namespace sw::editor
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMaterialGraph", "SubgraphStatus" ) );
             return;
         }
-        const vector<MaterialGraphIssue>& listIssue = _model.getIssues();
-        if ( listIssue.empty() )
+        const vector<MaterialGraphIssue>& issues = _model.getIssues();
+        if ( issues.empty() )
         {
             const optional<string> failure = _model.findPreviewCompileFailure();
             if ( failure.has_value() )
@@ -431,7 +431,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMaterialGraph", "CompiledStatus" ) );
             return;
         }
-        for ( const MaterialGraphIssue& issue : listIssue )
+        for ( const MaterialGraphIssue& issue : issues )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._nodeName.c_str() );
             ImGui::TextWrapped( "%s", issue._message.c_str() );

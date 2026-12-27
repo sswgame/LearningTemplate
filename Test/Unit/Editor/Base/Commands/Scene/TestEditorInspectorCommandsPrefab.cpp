@@ -72,9 +72,9 @@ namespace
         };
 
         static constexpr const utf8* kFirstText =
-            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_listComponent></_listComponent></GameObject></Prefab>";
+            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_components></_components></GameObject></Prefab>";
         static constexpr const utf8* kOutsideText =
-            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"false\"><_listComponent></_listComponent></GameObject></Prefab>";
+            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"false\"><_components></_components></GameObject></Prefab>";
     };
     using Util = EditorInspectorCommandsPrefabTestInternal;
 } // namespace
@@ -270,10 +270,10 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
         entry._prefabPath       = prefab._id;
         entry._prefabSourceHash = outsideHash;
         entry._bRoot            = true;
-        sw::vector<sw::ObjectClipboardEntry> listCopied;
-        listCopied.push_back( entry );
+        sw::vector<sw::ObjectClipboardEntry> copiedList;
+        copiedList.push_back( entry );
         sw::editor::ObjectClipboardSubsystem before;
-        before.setEntries( std::move( listCopied ) );
+        before.setEntries( std::move( copiedList ) );
         before.shutdownSubsystem();
         sw::editor::ObjectClipboardSubsystem after;
         SW_REQUIRE_TRUE( after.initializeSubsystem() == sw::SubsystemInitResult::Succeeded );

@@ -48,7 +48,7 @@ namespace sw::editor
                         continue;
                     }
                     OutfitAtlasSourceDef source = reader.readProperties<OutfitAtlasSourceDef>( child )._value;
-                    outMap._listSource.push_back( std::move( source ) );
+                    outMap._sources.push_back( std::move( source ) );
                 }
                 return outMap;
             }
@@ -61,11 +61,11 @@ namespace sw::editor
                     if ( child.isNamed( "Part" ) )
                     {
                         OutfitAtlasPartDef part = reader.readProperties<OutfitAtlasPartDef>( child )._value;
-                        outDef._listPart.push_back( std::move( part ) );
+                        outDef._parts.push_back( std::move( part ) );
                     }
                     else if ( child.isNamed( "Map" ) )
                     {
-                        outDef._listMap.push_back( readMap( child, reader ) );
+                        outDef._maps.push_back( readMap( child, reader ) );
                     }
                     else
                     {
@@ -95,36 +95,36 @@ namespace sw::editor
              */
             static void validateDef( const OutfitAtlasDef& def, CharacterDataReader& reader )
             {
-                if ( def._listPart.empty() )
+                if ( def._parts.empty() )
                     reader.addError( "Outfit.NoPart", "OutfitAtlas needs at least one Part" );
-                if ( def._listMap.empty() )
+                if ( def._maps.empty() )
                     reader.addError( "Outfit.NoMap", "OutfitAtlas needs at least one Map" );
                 if ( def._size <= 0 || def._padding < 0 )
                     reader.addError( "Outfit.SizeInvalid", "OutfitAtlas size must be positive and padding 0 or more" );
-                for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
+                for ( size_t partIndex = 0; partIndex < def._parts.size(); ++partIndex )
                 {
                     for ( size_t otherIndex = 0; otherIndex < partIndex; ++otherIndex )
                     {
-                        if ( def._listPart[otherIndex]._name != def._listPart[partIndex]._name )
+                        if ( def._parts[otherIndex]._name != def._parts[partIndex]._name )
                             continue;
-                        reader.addError( "Outfit.PartDuplicate", "부품 '%#' 이 두 번 적혀 있습니다", def._listPart[partIndex]._name.c_str() );
+                        reader.addError( "Outfit.PartDuplicate", "부품 '%#' 이 두 번 적혀 있습니다", def._parts[partIndex]._name.c_str() );
                     }
                 }
-                for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
+                for ( size_t mapIndex = 0; mapIndex < def._maps.size(); ++mapIndex )
                 {
-                    const OutfitAtlasMapDef& map = def._listMap[mapIndex];
+                    const OutfitAtlasMapDef& map = def._maps[mapIndex];
                     if ( isValidMapName( map._name.c_str() ) == false )
                         reader.addError( "Outfit.MapNameInvalid", "맵 이름 '%#' 은 영숫자 · '_' · '-' 로만 적습니다(옆 폴더의 파일 이름이 된다)", map._name.c_str() );
                     for ( size_t otherIndex = 0; otherIndex < mapIndex; ++otherIndex )
                     {
-                        if ( StringUtil::equals( def._listMap[otherIndex]._name.c_str(), map._name.c_str(), TextCase::IgnoreCase ) == false )
+                        if ( StringUtil::equals( def._maps[otherIndex]._name.c_str(), map._name.c_str(), TextCase::IgnoreCase ) == false )
                             continue;
-                        reader.addError( "Outfit.MapNameDuplicate", "맵 '%#' 과 '%#' 은 소문자로 같은 파일 이름이 됩니다", def._listMap[otherIndex]._name.c_str(), map._name.c_str() );
+                        reader.addError( "Outfit.MapNameDuplicate", "맵 '%#' 과 '%#' 은 소문자로 같은 파일 이름이 됩니다", def._maps[otherIndex]._name.c_str(), map._name.c_str() );
                     }
-                    for ( const OutfitAtlasPartDef& part : def._listPart )
+                    for ( const OutfitAtlasPartDef& part : def._parts )
                     {
                         size_t sourceCount = 0;
-                        for ( const OutfitAtlasSourceDef& source : map._listSource )
+                        for ( const OutfitAtlasSourceDef& source : map._sources )
                         {
                             sourceCount += source._part == part._name ? 1u : 0u;
                         }
@@ -132,10 +132,10 @@ namespace sw::editor
                             continue;
                         reader.addError( "Outfit.MapSourceCount", "Map '%#' needs one Source for part '%#' (has %#)", map._name.c_str(), part._name.c_str(), static_cast<uint64>( sourceCount ) );
                     }
-                    for ( const OutfitAtlasSourceDef& source : map._listSource )
+                    for ( const OutfitAtlasSourceDef& source : map._sources )
                     {
                         bool bKnown = false;
-                        for ( const OutfitAtlasPartDef& part : def._listPart )
+                        for ( const OutfitAtlasPartDef& part : def._parts )
                         {
                             bKnown = bKnown || part._name == source._part;
                         }
@@ -149,7 +149,7 @@ namespace sw::editor
             static const string& findTexture( const OutfitAtlasMapDef& map, const hashed_string& part )
             {
                 static const string s_empty;
-                for ( const OutfitAtlasSourceDef& source : map._listSource )
+                for ( const OutfitAtlasSourceDef& source : map._sources )
                 {
                     if ( source._part == part && source._texture.isSet() )
                         return source._texture.get();
@@ -161,20 +161,20 @@ namespace sw::editor
             static MeshAssetData makeAssetData( const Mesh& mesh )
             {
                 MeshAssetData data;
-                data._listVertex      = mesh.getCPUView().getVertices();
-                data._listIndex       = mesh.getIndices();
-                data._listSkinVertex  = mesh.getSkinVertices();
-                data._listMorphTarget = mesh.getMorphTargets();
-                data._listSection     = mesh.getSections();
-                data._skinBinding     = mesh.getSkinBinding();
+                data._vertexList   = mesh.getCPUView().getVertices();
+                data._indexList    = mesh.getIndices();
+                data._skinVertices = mesh.getSkinVertices();
+                data._morphTargets = mesh.getMorphTargets();
+                data._sections     = mesh.getSections();
+                data._skinBinding  = mesh.getSkinBinding();
                 return data;
             }
 
             /** @brief 맵 하나의 이미지를 모두 읽습니다(부품 순서). 읽지 못하면 까닭을 남기고 false 입니다. */
-            [[nodiscard]] static bool loadImages( const AssetPaths& assetPaths, const OutfitAtlasDef& def, const OutfitAtlasMapDef& map, vector<RawImageData>& outListImage )
+            [[nodiscard]] static bool loadImages( const AssetPaths& assetPaths, const OutfitAtlasDef& def, const OutfitAtlasMapDef& map, vector<RawImageData>& outImages )
             {
-                outListImage.clear();
-                for ( const OutfitAtlasPartDef& part : def._listPart )
+                outImages.clear();
+                for ( const OutfitAtlasPartDef& part : def._parts )
                 {
                     const string&            texture = findTexture( map, part._name );
                     RawImageData             image;
@@ -185,7 +185,7 @@ namespace sw::editor
                         SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMapTexture", "Outfit atlas map '%#': texture '%#' of part '%#' could not be read", map._name.c_str(), texture.c_str(), part._name.c_str() );
                         return false;
                     }
-                    outListImage.push_back( std::move( image ) );
+                    outImages.push_back( std::move( image ) );
                 }
                 return true;
             }
@@ -195,10 +195,10 @@ namespace sw::editor
              * @details 메시 캐시(`MeshCache::acquire`)를 거치지 않는다 — 임포트 워커에서 돌고, 캐시의 살아 있는 메시는 같은 묶음에서 방금 다시 임포트한 부품보다 낡을 수 있어
              *          원본 해시(디스크 바이트)와 다른 기하로 구울 수 있다. 언리얼 DDC 빌드 · 유니티 ScriptedImporter 도 의존 에셋을 임포트 문맥에서 따로 읽는다.
              */
-            [[nodiscard]] static bool loadPartMeshes( const OutfitAtlasDef& def, vector<shared_ptr<Mesh>>& outListMesh )
+            [[nodiscard]] static bool loadPartMeshes( const OutfitAtlasDef& def, vector<shared_ptr<Mesh>>& outMeshes )
             {
-                outListMesh.clear();
-                for ( const OutfitAtlasPartDef& part : def._listPart )
+                outMeshes.clear();
+                for ( const OutfitAtlasPartDef& part : def._parts )
                 {
                     const AssetID    meshID{ part._mesh.path() };
                     MeshAssetData    data;
@@ -208,45 +208,45 @@ namespace sw::editor
                         SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasPartMesh", "Outfit atlas part '%#': mesh '%#' could not be read", part._name.c_str(), part._mesh.c_str() );
                         return false;
                     }
-                    outListMesh.push_back( std::move( mesh ) );
+                    outMeshes.push_back( std::move( mesh ) );
                 }
                 return true;
             }
 
             /** @brief 맵마다 이미지를 읽고, 첫 맵의 크기로 배치합니다. 다른 맵은 부품마다 같은 크기여야 합니다. */
             [[nodiscard]] static bool loadMapImagesAndPack( const AssetPaths& assetPaths, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
-                                                            vector<vector<RawImageData>>& outListMapImage, vector<OutfitAtlasRect>& outListRect )
+                                                            vector<vector<RawImageData>>& outMapImages, vector<OutfitAtlasRect>& outRects )
             {
-                outListMapImage.clear();
-                outListMapImage.resize( def._listMap.size() );
-                vector<OutfitAtlasSource> listSource;
-                for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
+                outMapImages.clear();
+                outMapImages.resize( def._maps.size() );
+                vector<OutfitAtlasSource> sources;
+                for ( size_t mapIndex = 0; mapIndex < def._maps.size(); ++mapIndex )
                 {
-                    if ( loadImages( assetPaths, def, def._listMap[mapIndex], outListMapImage[mapIndex] ) == false )
+                    if ( loadImages( assetPaths, def, def._maps[mapIndex], outMapImages[mapIndex] ) == false )
                         return false;
-                    for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
+                    for ( size_t partIndex = 0; partIndex < def._parts.size(); ++partIndex )
                     {
-                        const RawImageData& image = outListMapImage[mapIndex][partIndex];
+                        const RawImageData& image = outMapImages[mapIndex][partIndex];
                         if ( mapIndex == 0 )
                         {
                             OutfitAtlasSource source;
-                            source._part   = def._listPart[partIndex]._name;
+                            source._part   = def._parts[partIndex]._name;
                             source._width  = static_cast<uint32>( image._width );
                             source._height = static_cast<uint32>( image._height );
-                            listSource.push_back( source );
+                            sources.push_back( source );
                             continue;
                         }
-                        const bool bSameSize = listSource[partIndex]._width == static_cast<uint32>( image._width ) && listSource[partIndex]._height == static_cast<uint32>( image._height );
+                        const bool bSameSize = sources[partIndex]._width == static_cast<uint32>( image._width ) && sources[partIndex]._height == static_cast<uint32>( image._height );
                         if ( bSameSize == false )
                         {
                             SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMapTexture2", "Outfit atlas map '%#': texture of part '%#' is %#x%# but the first map made it %#x%# - every map must share one layout",
-                                             def._listMap[mapIndex]._name.c_str(), def._listPart[partIndex]._name.c_str(), image._width, image._height, listSource[partIndex]._width,
-                                             listSource[partIndex]._height );
+                                             def._maps[mapIndex]._name.c_str(), def._parts[partIndex]._name.c_str(), image._width, image._height, sources[partIndex]._width,
+                                             sources[partIndex]._height );
                             return false;
                         }
                     }
                 }
-                const expected<void> packed = OutfitAtlasLayout::pack( listSource, atlasSize, padding, outListRect );
+                const expected<void> packed = OutfitAtlasLayout::pack( sources, atlasSize, padding, outRects );
                 if ( packed.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasLayout", "Outfit atlas layout: %#", packed.error() );
@@ -256,16 +256,16 @@ namespace sw::editor
             }
 
             /** @brief 부품 메시를 하나로 병합합니다 — 훅이 부품을 한 그룹(구간)으로 모으고 UV 를 배치대로 옮깁니다. 타일링 UV 가 있으면 false 입니다. */
-            [[nodiscard]] static bool mergeParts( const OutfitAtlasDef& def, const vector<shared_ptr<Mesh>>& listMesh, uint32 atlasSize, const vector<OutfitAtlasRect>& listRect,
+            [[nodiscard]] static bool mergeParts( const OutfitAtlasDef& def, const vector<shared_ptr<Mesh>>& meshes, uint32 atlasSize, const vector<OutfitAtlasRect>& rects,
                                                   MeshMergeResult& outMerged )
             {
-                const OutfitAtlasMergeHook hooks( def._group, atlasSize, listRect );
-                vector<MeshMergePart>      listMergePart;
-                for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
+                const OutfitAtlasMergeHook hooks( def._group, atlasSize, rects );
+                vector<MeshMergePart>      mergePartList;
+                for ( size_t partIndex = 0; partIndex < def._parts.size(); ++partIndex )
                 {
-                    listMergePart.push_back( MeshMergePart{ def._listPart[partIndex]._name, hashed_string{}, listMesh[partIndex].get() } );
+                    mergePartList.push_back( MeshMergePart{ def._parts[partIndex]._name, hashed_string{}, meshes[partIndex].get() } );
                 }
-                expected<MeshMergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &hooks );
+                expected<MeshMergeResult> merged = CharacterMeshUtil::mergeMeshes( mergePartList, &hooks );
                 if ( merged.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMerge", "Outfit atlas merge: %#", merged.error() );
@@ -284,14 +284,14 @@ namespace sw::editor
              * @brief 맵 하나의 아틀라스 이미지를 합성합니다. 쓰기 직전에 맵마다 하나씩 만든다 — 모든 맵을 먼저 합성하면 맵 수만큼 아틀라스(한 변² × 4 바이트)를 함께 든다.
              * @details 도중에 실패해도 반쪽 결과가 남지 않는 것은 쓰기 트랜잭션(`writeOutputs`)이 맡는다.
              */
-            [[nodiscard]] static bool composeAtlas( const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding, const vector<RawImageData>& listImage, const vector<OutfitAtlasRect>& listRect,
+            [[nodiscard]] static bool composeAtlas( const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding, const vector<RawImageData>& images, const vector<OutfitAtlasRect>& rects,
                                                     vector<uint8>& outAtlas )
             {
                 OutfitAtlasComposer::initialize( atlasSize, outAtlas );
-                for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
+                for ( size_t partIndex = 0; partIndex < def._parts.size(); ++partIndex )
                 {
-                    const RawImageData&  image   = listImage[partIndex];
-                    const expected<void> blitted = OutfitAtlasComposer::blit( atlasSize, listRect[partIndex], padding, image._bytes, static_cast<uint32>( image._width ),
+                    const RawImageData&  image   = images[partIndex];
+                    const expected<void> blitted = OutfitAtlasComposer::blit( atlasSize, rects[partIndex], padding, image._bytes, static_cast<uint32>( image._width ),
                                                                               static_cast<uint32>( image._height ), outAtlas );
                     if ( blitted.has_value() == false )
                     {
@@ -303,11 +303,11 @@ namespace sw::editor
             }
 
             /** @brief 병합 메시의 옆 폴더 파일(맵 아틀라스)을 이름 순서로 모읍니다. 폴더를 끝까지 훑지 못하면 false 입니다(훑기가 까닭을 남긴다). 폴더가 없으면 빈 목록으로 true 입니다. */
-            [[nodiscard]] static bool collectSideFiles( const AbsolutePath& meshFile, vector<AbsolutePath>& outListPath )
+            [[nodiscard]] static bool collectSideFiles( const AbsolutePath& meshFile, vector<AbsolutePath>& outPaths )
             {
                 const AbsolutePath sideFolder = meshFile.removeExtension();
-                const bool         bListed    = FileUtil::isFolder( sideFolder ) == false || EditorContentScan::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive );
-                VectorUtil::sort( outListPath );
+                const bool         bListed    = FileUtil::isFolder( sideFolder ) == false || EditorContentScan::collectFiles( sideFolder, "", outPaths, ScanDepth::Recursive );
+                VectorUtil::sort( outPaths );
                 return bListed;
             }
 
@@ -316,17 +316,17 @@ namespace sw::editor
              * @details 맵마다 BC 본(`a.dds`)과 묶음마다 쿠킹 변형(`a.astc.dds` …)을 같은 이미지에서 굽는다. 아틀라스는 파일 원본이 없어 `--cook-texture-variants` 가 다시 만들 수 없고,
              *          옆 폴더 주인을 이 임포트 하나로 두어야 DDC · 결과 해시 · 고아 거두기가 변형까지 덮는다(유니티 플랫폼별 텍스처 설정도 그 에셋의 임포트가 굽는다).
              */
-            [[nodiscard]] static bool writeFiles( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
-                                                  const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
+            [[nodiscard]] static bool writeFiles( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
+                                                  const vector<vector<RawImageData>>& mapImages, const vector<OutfitAtlasRect>& rects, const MeshMergeResult& merged, const AbsolutePath& meshFile,
                                                   OutfitAtlasBakeResult& outResult )
             {
                 AssetWriter writer{ AssetWriteBaseline::None };
-                for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
+                for ( size_t mapIndex = 0; mapIndex < def._maps.size(); ++mapIndex )
                 {
-                    const OutfitAtlasMapDef& map  = def._listMap[mapIndex];
+                    const OutfitAtlasMapDef& map  = def._maps[mapIndex];
                     const TextureImportRule& rule = textureConfig.getKindRule( map._kind ); // 쓰임 값에는 곁 파일 칸이 없다(설정 로드가 거절한다) — 아틀라스에는 곁 파일이 없다
                     RawImageData             image;
-                    if ( composeAtlas( def, atlasSize, padding, listMapImage[mapIndex], listRect, image._bytes ) == false )
+                    if ( composeAtlas( def, atlasSize, padding, mapImages[mapIndex], rects, image._bytes ) == false )
                         return false;
                     image._width              = static_cast<int32>( atlasSize );
                     image._height             = static_cast<int32>( atlasSize );
@@ -334,7 +334,7 @@ namespace sw::editor
                     if ( rule._bDilateColor == SW_TRUE )
                         image.dilateTransparentColor(); // 파일 원본이면 읽기 단계(`importTexture`)가 하는 일이다
                     const AbsolutePath textureFile = OutfitAtlasDef::makeMapTexturePath( meshFile, map._name );
-                    for ( const TextureFormatFamily& family : listCookFamily )
+                    for ( const TextureFormatFamily& family : cookFamilies )
                     {
                         // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
                         const AbsolutePath variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
@@ -347,7 +347,7 @@ namespace sw::editor
                     { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
                     if ( bTexture == false )
                         return false;
-                    outResult._listTexturePath.push_back( string( textureFile.str() ) );
+                    outResult._texturePaths.push_back( string( textureFile.str() ) );
                 }
                 return saveFile( writer, meshFile, "mesh", [&]( const AbsolutePath& writable )
                 { return MeshAssetFormat::saveToFile( writable, makeAssetData( *merged._mesh ) ); } );
@@ -367,23 +367,23 @@ namespace sw::editor
              * @brief 결과를 트랜잭션 하나로 씁니다. 옆 폴더의 앞 판은 저널 백업으로 옮겨 두고(정의에서 빠진 맵이 남지 않게) 새 판을 쓴다.
              * @details 도중에 지면 새로 쓴 것을 지우고 앞 판을 되돌린다(모델 임포트 `importModel` 과 같은 길). 앞 판을 먼저 지우고 쓰면 실패한 임포트가 결과를 비운 채 남는다.
              */
-            [[nodiscard]] static bool writeOutputs( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
-                                                    const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
+            [[nodiscard]] static bool writeOutputs( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies, const OutfitAtlasDef& def, uint32 atlasSize, uint32 padding,
+                                                    const vector<vector<RawImageData>>& mapImages, const vector<OutfitAtlasRect>& rects, const MeshMergeResult& merged, const AbsolutePath& meshFile,
                                                     OutfitAtlasBakeResult& outResult )
             {
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import outfit atlas" };
                 if ( transaction.begin() == false )
                     return false;
-                vector<AbsolutePath> listOldSide;
+                vector<AbsolutePath> oldSides;
                 // 옆 파일 목록이 모자라면 남은 앞 판 파일이 새 판에 섞인다 — 쓰지 않는다.
-                bool bReady = collectSideFiles( meshFile, listOldSide ) && transaction.prepareOverwrite( meshFile );
-                for ( size_t index = 0; bReady && index < listOldSide.size(); ++index )
+                bool bReady = collectSideFiles( meshFile, oldSides ) && transaction.prepareOverwrite( meshFile );
+                for ( size_t index = 0; bReady && index < oldSides.size(); ++index )
                 {
-                    bReady = transaction.setAside( listOldSide[index] );
+                    bReady = transaction.setAside( oldSides[index] );
                 }
                 // 이제 옆 폴더의 것은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
                 bReady            = bReady && transaction.recordFill( meshFile.removeExtension(), {} );
-                const bool bWrote = bReady && writeFiles( textureConfig, listCookFamily, def, atlasSize, padding, listMapImage, listRect, merged, meshFile, outResult );
+                const bool bWrote = bReady && writeFiles( textureConfig, cookFamilies, def, atlasSize, padding, mapImages, rects, merged, meshFile, outResult );
                 return transaction.finish( bWrote ) == EditorFileTransaction::FinishResult::Committed; // 되돌리지 못한 것은 finish 가 알린다
             }
 
@@ -405,10 +405,10 @@ namespace sw::editor
             class OutfitAtlasSourceImporter final : public IAssetSourceImporter
             {
             public:
-                OutfitAtlasSourceImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily )
+                OutfitAtlasSourceImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies )
                     : _assetPaths{ assetPaths }
                     , _textureConfig{ textureConfig }
-                    , _listCookFamily{ listCookFamily }
+                    , _cookFamilies{ cookFamilies }
                 {
                 }
 
@@ -426,7 +426,7 @@ namespace sw::editor
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return 0;
                     Hasher hasher; // 메시 바이트 · 규칙 글은 길이를 앞에 두어 이웃 칸과 경계가 섞이지 않게 한다
-                    for ( const OutfitAtlasPartDef& part : def._listPart )
+                    for ( const OutfitAtlasPartDef& part : def._parts )
                     {
                         vector<uint8> bytes;
                         if ( AssetIO::readBinaryAsset( AssetID{ part._mesh.path() }, ByteRange::whole(), bytes ) == false )
@@ -438,11 +438,11 @@ namespace sw::editor
                         hasher.add( bytes.data(), bytes.size() );
                         outInput.addAsset( part._mesh.path() ); // 에셋 입력 — 부품 메시를 다시 임포트하면 감시 임포트가 이 정의를 다시 대조한다
                     }
-                    for ( const OutfitAtlasMapDef& map : def._listMap )
+                    for ( const OutfitAtlasMapDef& map : def._maps )
                     {
                         // 규칙은 쓰임 이름이 아니라 내용으로 섞는다 — 설정에서 그 쓰임의 형식만 바꿔도 다시 굽는다.
                         hasher.add( TextureImporter::makeRuleText( _textureConfig.getKindRule( map._kind ) ), TextCase::Exact );
-                        for ( const OutfitAtlasSourceDef& source : map._listSource )
+                        for ( const OutfitAtlasSourceDef& source : map._sources )
                         {
                             const optional<DiskPath>     textureFile = source._texture.isSet() ? _assetPaths.toDiskPath( source._texture.get() ) : nullopt;
                             const optional<AbsolutePath> inputFile   = textureFile.has_value() ? AbsolutePath::tryMake( textureFile->str() ) : nullopt;
@@ -456,20 +456,20 @@ namespace sw::editor
                                 return 0;
                             }
                             hasher.add( *inputHash );
-                            outInput._listFile.push_back( *inputFile );
+                            outInput._fileList.push_back( *inputFile );
                         }
                     }
-                    return hashCombineBakeStep( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _listCookFamily ) ).getHash();
+                    return hashCombineBakeStep( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _cookFamilies ) ).getHash();
                 }
 
-                void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
+                void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outPaths ) const override
                 {
                     // 메시가 없어도(손으로 지웠다) 남은 옆 폴더 파일은 이 원본의 결과다.
                     if ( FileUtil::isRegularFile( importedPath ) )
-                        outListPath.push_back( importedPath );
-                    vector<AbsolutePath> listSide;
-                    (void)collectSideFiles( importedPath, listSide ); // 덜 훑은 목록은 훑기가 알리고 결과 해시가 달라져 다음 대조가 다시 굽는다
-                    outListPath.insert( outListPath.end(), listSide.begin(), listSide.end() );
+                        outPaths.push_back( importedPath );
+                    vector<AbsolutePath> sides;
+                    (void)collectSideFiles( importedPath, sides ); // 덜 훑은 목록은 훑기가 알리고 결과 해시가 달라져 다음 대조가 다시 굽는다
+                    outPaths.insert( outPaths.end(), sides.begin(), sides.end() );
                 }
 
                 bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
@@ -479,13 +479,13 @@ namespace sw::editor
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return false;
                     OutfitAtlasBakeResult result;
-                    return OutfitAtlasDef::bake( hashCombineBakeStep( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
+                    return OutfitAtlasDef::bake( hashCombineBakeStep( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _cookFamilies, def, importedPath, result );
                 }
 
             private:
                 const AssetPaths&                  _assetPaths;
                 const TextureImportConfig&         _textureConfig;
-                const vector<TextureFormatFamily>& _listCookFamily;
+                const vector<TextureFormatFamily>& _cookFamilies;
             };
 
             /** @brief 텍스처 임포트 규칙을 읽습니다. 없거나 깨졌으면 로드가 오류를 남기고 false 다 — 기본 규칙으로 굽지 않는다(결과가 말없이 바뀐다). */
@@ -531,32 +531,32 @@ namespace sw::editor
     AssetImportSummary OutfitAtlasDef::importAllAtlases( const AssetPaths& assetPaths, const WriteMode mode )
     {
         TextureImportConfig         textureConfig{};
-        vector<TextureFormatFamily> listCookFamily;
-        if ( OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+        vector<TextureFormatFamily> cookFamilies;
+        if ( OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( cookFamilies ) == false )
             return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules or the texture format table could not be read (see the log)" );
-        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ assetPaths, textureConfig, listCookFamily };
+        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ assetPaths, textureConfig, cookFamilies };
         return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr );
     }
 
     void OutfitAtlasDef::importChangedSources( AssetSourceBatch& batch )
     {
-        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawDefPath );
+        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( &isRawDefPath );
         TextureImportConfig                 textureConfig{};
-        vector<TextureFormatFamily>         listCookFamily;
+        vector<TextureFormatFamily>         cookFamilies;
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
-        const bool bConfigRead = listEntry.empty() == false && OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( listCookFamily );
+        const bool bConfigRead = entries.empty() == false && OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( cookFamilies );
         if ( bConfigRead == false )
             return;
-        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
-        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
+        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, cookFamilies };
+        AssetImportPipeline::importChangedSources( batch, entries, importer );
     }
 
-    bool OutfitAtlasDef::bake( const BakeStepKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+    bool OutfitAtlasDef::bake( const BakeStepKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies,
                                const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
     {
         using Internal       = OutfitAtlasDefInternal;
         outResult            = OutfitAtlasBakeResult{};
-        const bool bEmptyDef = def._listPart.empty() || def._listMap.empty();
+        const bool bEmptyDef = def._parts.empty() || def._maps.empty();
         const bool bBadSize  = def._size <= 0 || def._padding < 0;
         if ( bEmptyDef || bBadSize )
         {
@@ -564,28 +564,28 @@ namespace sw::editor
             return false;
         }
 
-        vector<shared_ptr<Mesh>> listMesh;
-        if ( Internal::loadPartMeshes( def, listMesh ) == false )
+        vector<shared_ptr<Mesh>> meshes;
+        if ( Internal::loadPartMeshes( def, meshes ) == false )
             return false;
 
         const uint32                 atlasSize = static_cast<uint32>( def._size );
         const uint32                 padding   = static_cast<uint32>( def._padding );
-        vector<vector<RawImageData>> listMapImage;
-        vector<OutfitAtlasRect>      listRect;
-        if ( Internal::loadMapImagesAndPack( assetPaths, def, atlasSize, padding, listMapImage, listRect ) == false )
+        vector<vector<RawImageData>> mapImages;
+        vector<OutfitAtlasRect>      rects;
+        if ( Internal::loadMapImagesAndPack( assetPaths, def, atlasSize, padding, mapImages, rects ) == false )
             return false;
 
         MeshMergeResult merged;
-        if ( Internal::mergeParts( def, listMesh, atlasSize, listRect, merged ) == false )
+        if ( Internal::mergeParts( def, meshes, atlasSize, rects, merged ) == false )
             return false;
 
-        if ( Internal::writeOutputs( textureConfig, listCookFamily, def, atlasSize, padding, listMapImage, listRect, merged, meshFile, outResult ) == false )
+        if ( Internal::writeOutputs( textureConfig, cookFamilies, def, atlasSize, padding, mapImages, rects, merged, meshFile, outResult ) == false )
             return false;
-        outResult._partCount   = static_cast<uint32>( def._listPart.size() );
+        outResult._partCount   = static_cast<uint32>( def._parts.size() );
         outResult._vertexCount = merged._mesh->getVertexCount();
         outResult._meshPath    = meshFile.str();
         SW_LOG_INFO_ID( "OutfitAtlasBaker.OutfitAtlasBakedParts", "Outfit atlas baked: %# parts, %# vertices, %# image(s) at %#x%# -> %#", outResult._partCount, outResult._vertexCount,
-                        static_cast<uint32>( outResult._listTexturePath.size() ), atlasSize, atlasSize, meshFile.c_str() );
+                        static_cast<uint32>( outResult._texturePaths.size() ), atlasSize, atlasSize, meshFile.c_str() );
         return true;
     }
 } // namespace sw::editor

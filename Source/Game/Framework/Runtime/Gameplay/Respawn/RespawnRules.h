@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<RespawnPolicyEntry> _listPolicy{}; ///< 차례로 시도한다(자식 원소 `<Policy>`). 비면 시작을 거절한다
+        vector<RespawnPolicyEntry> _policies{}; ///< 차례로 시도한다(자식 원소 `<Policy>`). 비면 시작을 거절한다
         PROPERTY( Min = 0.0, Units = s )
         Duration _delay{ Duration::zero() }; ///< 죽은 뒤 자리를 고르기 시작할 때까지
         PROPERTY( Min = 0.0, Units = s )

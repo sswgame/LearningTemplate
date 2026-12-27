@@ -24,7 +24,7 @@ namespace
     struct SurfaceReactionTestUtil
     {
         static constexpr const utf8* kTableXML =
-            R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/nature/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)";
+            R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/nature/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_kinds><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_reactions><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_reactions></SurfaceKindDef></_kinds></SurfaceKindCatalog>)";
 
         static RigidBodyReactionSettings makeConfig( uint32 maxLoopVoices )
         {
@@ -61,9 +61,9 @@ namespace
         static vector<SurfaceReactionRequest> resolve( RigidBodyReactionResolver& resolver, const SurfaceKindCatalog& table, const PhysicsContactEvent3D& event, float64 now,
                                                        const hashed_string& unnamedSurface = hashed_string{} )
         {
-            vector<SurfaceReactionRequest> listRequest;
-            resolver.resolve( span<const PhysicsContactEvent3D>{ &event, 1 }, table, unnamedSurface, now, listRequest );
-            return listRequest;
+            vector<SurfaceReactionRequest> requests;
+            resolver.resolve( span<const PhysicsContactEvent3D>{ &event, 1 }, table, unnamedSurface, now, requests );
+            return requests;
         }
 
         static bool loadTable( SurfaceKindCatalog& outTable )
@@ -106,13 +106,13 @@ namespace
         /** @brief @p manager 를 @p frameCount 프레임 돌리며 @p tracker 가 낸 입수 사건을 모읍니다. */
         static vector<PhysicsContactEvent3D> runWaterEntry( GameObjectManager& manager, WaterEntryTracker& tracker, float32 minSpeed, uint32 frameCount )
         {
-            vector<PhysicsContactEvent3D> listEvent;
+            vector<PhysicsContactEvent3D> events;
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
                 manager.update( GameSeconds{ 1.0f / 60.0f } );
-                tracker.collect( manager, minSpeed, listEvent );
+                tracker.collect( manager, minSpeed, events );
             }
-            return listEvent;
+            return events;
         }
     };
 } // namespace
@@ -129,11 +129,11 @@ SW_TEST_CASE( SurfaceReactionTest, ImpactNeedsTheThresholdAndRepeatInterval )
     RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
 
     SW_EXPECT_TRUE( Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 1.0f, {}, {} ), 0.0 ).empty() ); // 문턱 아래는 소리 없음
-    const vector<SurfaceReactionRequest> listHit = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 5.0f, {}, {} ), 0.0 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listHit.size() );
-    SW_EXPECT_TRUE( listHit[0]._action == SurfaceReactionAction::Play );
-    SW_EXPECT_TRUE( listHit[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
-    SW_EXPECT_NEAR( 1.0f, listHit[0]._normal._y, 1.0e-5f ); // 나무(A)의 밖 법선
+    const vector<SurfaceReactionRequest> hits = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 5.0f, {}, {} ), 0.0 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hits.size() );
+    SW_EXPECT_TRUE( hits[0]._action == SurfaceReactionAction::Play );
+    SW_EXPECT_TRUE( hits[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
+    SW_EXPECT_NEAR( 1.0f, hits[0]._normal._y, 1.0e-5f ); // 나무(A)의 밖 법선
 
     (void)Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.02 );
     SW_EXPECT_TRUE( Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 5.0f, {}, {} ), 0.05 ).empty() );              // 억제 시간 안
@@ -176,27 +176,27 @@ SW_TEST_CASE( SurfaceReactionTest, StayTellsSlideFromRoll )
 
     SW_EXPECT_TRUE( Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along * 0.1f, along * 0.1f ), 0.0 ).empty() ); // 느리면 소리 없음
 
-    const vector<SurfaceReactionRequest> listSlide = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along, along ), 0.1 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSlide.size() );
-    SW_EXPECT_TRUE( listSlide[0]._action == SurfaceReactionAction::LoopStart );
-    SW_EXPECT_TRUE( listSlide[0]._pReaction->_event == SurfaceEvent::Slide );
-    SW_EXPECT_NEAR( 1.0f, listSlide[0]._speed, 1.0e-5f );
+    const vector<SurfaceReactionRequest> slides = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along, along ), 0.1 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, slides.size() );
+    SW_EXPECT_TRUE( slides[0]._action == SurfaceReactionAction::LoopStart );
+    SW_EXPECT_TRUE( slides[0]._pReaction->_event == SurfaceEvent::Slide );
+    SW_EXPECT_NEAR( 1.0f, slides[0]._speed, 1.0e-5f );
 
-    const vector<SurfaceReactionRequest> listRoll = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along * 0.05f, along * 2.0f ), 0.2 );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRoll.size() );
-    SW_EXPECT_TRUE( listRoll[0]._action == SurfaceReactionAction::LoopStop );
-    SW_EXPECT_TRUE( listRoll[1]._action == SurfaceReactionAction::LoopStart );
-    SW_EXPECT_TRUE( listRoll[1]._pReaction->_event == SurfaceEvent::Roll );
-    SW_EXPECT_NEAR( 2.0f, listRoll[1]._speed, 1.0e-5f );
+    const vector<SurfaceReactionRequest> rolls = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along * 0.05f, along * 2.0f ), 0.2 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rolls.size() );
+    SW_EXPECT_TRUE( rolls[0]._action == SurfaceReactionAction::LoopStop );
+    SW_EXPECT_TRUE( rolls[1]._action == SurfaceReactionAction::LoopStart );
+    SW_EXPECT_TRUE( rolls[1]._pReaction->_event == SurfaceEvent::Roll );
+    SW_EXPECT_NEAR( 2.0f, rolls[1]._speed, 1.0e-5f );
 
-    const vector<SurfaceReactionRequest> listKeep = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along * 0.05f, along * 3.0f ), 0.3 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listKeep.size() );
-    SW_EXPECT_TRUE( listKeep[0]._action == SurfaceReactionAction::LoopUpdate );
-    SW_EXPECT_NEAR( 3.0f, listKeep[0]._speed, 1.0e-5f );
+    const vector<SurfaceReactionRequest> keeps = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, along * 0.05f, along * 3.0f ), 0.3 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, keeps.size() );
+    SW_EXPECT_TRUE( keeps[0]._action == SurfaceReactionAction::LoopUpdate );
+    SW_EXPECT_NEAR( 3.0f, keeps[0]._speed, 1.0e-5f );
 
-    const vector<SurfaceReactionRequest> listEnd = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.4 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEnd.size() );
-    SW_EXPECT_TRUE( listEnd[0]._action == SurfaceReactionAction::LoopStop );
+    const vector<SurfaceReactionRequest> ends = Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.4 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, ends.size() );
+    SW_EXPECT_TRUE( ends[0]._action == SurfaceReactionAction::LoopStop );
     SW_EXPECT_EQUAL( 0u, resolver.getLoopCount() );
 }
 
@@ -218,9 +218,9 @@ SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
     SW_EXPECT_EQUAL( 2u, resolver.getLoopCount() );
 
     (void)Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.1 );
-    const vector<SurfaceReactionRequest> listLate = Util::resolve( resolver, table, Util::makeEvent( 5, 6, PhysicsContactPhase::Stay, 0.0f, slide, slide ), 0.1 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLate.size() );
-    SW_EXPECT_TRUE( listLate[0]._action == SurfaceReactionAction::LoopStart );
+    const vector<SurfaceReactionRequest> lateList = Util::resolve( resolver, table, Util::makeEvent( 5, 6, PhysicsContactPhase::Stay, 0.0f, slide, slide ), 0.1 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, lateList.size() );
+    SW_EXPECT_TRUE( lateList[0]._action == SurfaceReactionAction::LoopStart );
 }
 
 /**
@@ -236,9 +236,9 @@ SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
     PhysicsContactEvent3D     event                  = Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 10.0f, {}, {} );
     event._surfaceA                                  = hashed_string{};
     event._surfaceB                                  = hashed_string{};
-    const vector<SurfaceReactionRequest> listRequest = Util::resolve( resolver, table, event, 0.0, hashed_string( "Wood" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
-    SW_EXPECT_TRUE( listRequest[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
+    const vector<SurfaceReactionRequest> requests = Util::resolve( resolver, table, event, 0.0, hashed_string( "Wood" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, requests.size() );
+    SW_EXPECT_TRUE( requests[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
 }
 
 /**
@@ -249,33 +249,33 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
 {
     constexpr uint32         kCap = 2;
     GameObjectManager        manager;
-    vector<GameObjectHandle> listHandle;
+    vector<GameObjectHandle> handles;
     for ( const utf8* pName : { "Decal0", "Decal1", "Decal2", "Decal3" } )
     {
         GameObject* const pDecal = manager.createGameObject( hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pDecal );
-        listHandle.push_back( pDecal->getHandle() );
+        handles.push_back( pDecal->getHandle() );
     }
     manager.beginPlay();
 
-    vector<GameObjectHandle> listDecal;
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[0], kCap );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[1], kCap );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
+    vector<GameObjectHandle> decals;
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, decals, handles[0], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, decals, handles[1], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, decals, handles[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[0] ) == nullptr );
-    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
+    SW_EXPECT_TRUE( manager.resolveGameObject( handles[0] ) == nullptr );
+    SW_EXPECT_TRUE( manager.resolveGameObject( handles[1] ) != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decals.size() );
 
     // 2 가 스스로 사라졌다 — 3 을 넣으면 빈자리가 생겨 1 은 남는다.
-    manager.destroyGameObject( manager.resolveGameObject( listHandle[2] ) );
+    manager.destroyGameObject( manager.resolveGameObject( handles[2] ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[3], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, decals, handles[3], kCap );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
-    SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );
-    SW_EXPECT_TRUE( listDecal.back() == listHandle[3] );
+    SW_EXPECT_TRUE( manager.resolveGameObject( handles[1] ) != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decals.size() );
+    SW_EXPECT_TRUE( decals.front() == handles[1] );
+    SW_EXPECT_TRUE( decals.back() == handles[3] );
 }
 
 /**
@@ -292,20 +292,20 @@ SW_TEST_CASE( SurfaceReactionTest, BodyFallingIntoWaterRaisesOneWaterImpact )
     SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ 60.0f, 1.0f, 0.0f } ) );  // 물 밖
     manager.beginPlay();
     WaterEntryTracker                   tracker;
-    const vector<PhysicsContactEvent3D> listEvent = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
-    SW_EXPECT_NEAR( 3.0f, listEvent[0]._point._x, 0.1f );
-    SW_EXPECT_NEAR( 0.0f, listEvent[0]._point._y, 1.0e-4f );
-    SW_EXPECT_TRUE( listEvent[0]._impulse > 40.0f * 3.0f );
+    const vector<PhysicsContactEvent3D> events = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, events.size() );
+    SW_EXPECT_NEAR( 3.0f, events[0]._point._x, 0.1f );
+    SW_EXPECT_NEAR( 0.0f, events[0]._point._y, 1.0e-4f );
+    SW_EXPECT_TRUE( events[0]._impulse > 40.0f * 3.0f );
 
     const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     RigidBodyReactionResolver            resolver{ Util::makeConfig( 4 ) };
-    const vector<SurfaceReactionRequest> listRequest = Util::resolve( resolver, *pTable, listEvent[0], 0.0, pTable->_waterKind );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
-    SW_EXPECT_TRUE( listRequest[0]._action == SurfaceReactionAction::Play );
-    SW_EXPECT_TRUE( listRequest[0]._pReaction->_ripple.isSet() );
-    SW_EXPECT_NEAR( 1.0f, listRequest[0]._normal._y, 1.0e-5f );
+    const vector<SurfaceReactionRequest> requests = Util::resolve( resolver, *pTable, events[0], 0.0, pTable->_waterKind );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, requests.size() );
+    SW_EXPECT_TRUE( requests[0]._action == SurfaceReactionAction::Play );
+    SW_EXPECT_TRUE( requests[0]._pReaction->_ripple.isSet() );
+    SW_EXPECT_NEAR( 1.0f, requests[0]._normal._y, 1.0e-5f );
 
     GameObjectManager slowManager;
     SW_REQUIRE_TRUE( Util::spawnLake( slowManager, hashed_string{} ) );
@@ -326,12 +326,12 @@ SW_TEST_CASE( SurfaceReactionTest, LiquidWithoutAnImpactRowStaysSilent )
     SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ 0.0f, 1.0f, 0.0f } ) );
     manager.beginPlay();
     WaterEntryTracker                   tracker;
-    const vector<PhysicsContactEvent3D> listEvent = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+    const vector<PhysicsContactEvent3D> events = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, events.size() );
     const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
-    SW_EXPECT_TRUE( Util::resolve( resolver, *pTable, listEvent[0], 0.0, pTable->_waterKind ).empty() );
+    SW_EXPECT_TRUE( Util::resolve( resolver, *pTable, events[0], 0.0, pTable->_waterKind ).empty() );
 }
 
 /**

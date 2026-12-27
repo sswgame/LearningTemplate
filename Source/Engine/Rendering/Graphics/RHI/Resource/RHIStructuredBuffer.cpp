@@ -118,22 +118,22 @@ namespace sw
         return phase.getDevice().fillBuffer( _buffer, byteSize, fillBytes );
     }
 
-    RHISubmitResult RHIStructuredBuffer::uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutListRegion ) const
+    RHISubmitResult RHIStructuredBuffer::uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutRegions ) const
     {
-        const bool bNothingToUpload = _buffer == nullptr || pMirror == nullptr || inoutListRegion.empty();
+        const bool bNothingToUpload = _buffer == nullptr || pMirror == nullptr || inoutRegions.empty();
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        coalesceDirtyRegions( inoutListRegion, byteSize );
-        return phase.getDevice().updateBufferRegions( _buffer, pMirror, byteSize, inoutListRegion.data(), static_cast<uint32>( inoutListRegion.size() ) );
+        coalesceDirtyRegions( inoutRegions, byteSize );
+        return phase.getDevice().updateBufferRegions( _buffer, pMirror, byteSize, inoutRegions.data(), static_cast<uint32>( inoutRegions.size() ) );
     }
 
-    void RHIStructuredBuffer::coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize )
+    void RHIStructuredBuffer::coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutRegions, uint32 byteSize )
     {
-        if ( inoutListRegion.empty() )
+        if ( inoutRegions.empty() )
             return;
         bool   bAllMirrored = true;
         uint64 dirtyBytes   = 0;
-        for ( const RHIBufferCopyRegion& region : inoutListRegion )
+        for ( const RHIBufferCopyRegion& region : inoutRegions )
         {
             bAllMirrored = bAllMirrored && region._sourceOffset == region._destinationOffset;
             dirtyBytes += region._sizeBytes;
@@ -142,31 +142,31 @@ namespace sw
         const RHIBufferCopyRegion wholeBuffer{ 0, 0, byteSize };
         if ( bAllMirrored && shouldUploadWhole( dirtyBytes, byteSize ) )
         {
-            inoutListRegion.clear();
-            inoutListRegion.push_back( wholeBuffer );
+            inoutRegions.clear();
+            inoutRegions.push_back( wholeBuffer );
             return;
         }
-        VectorUtil::sort( inoutListRegion, []( const RHIBufferCopyRegion& lhs, const RHIBufferCopyRegion& rhs )
+        VectorUtil::sort( inoutRegions, []( const RHIBufferCopyRegion& lhs, const RHIBufferCopyRegion& rhs )
         { return lhs._destinationOffset < rhs._destinationOffset; } );
         // 조각이 상한을 넘으면 간격을 넓혀 다시 붙인다. 간격이 버퍼 크기에 닿으면 더 붙일 것이 없다.
         for ( uint64 gapBytes = kDirtyMergeGapBytes;; gapBytes *= 2 )
         {
             size_t writeCount = 0;
-            for ( size_t readIndex = 0; readIndex < inoutListRegion.size(); ++readIndex )
+            for ( size_t readIndex = 0; readIndex < inoutRegions.size(); ++readIndex )
             {
-                const RHIBufferCopyRegion region = inoutListRegion[readIndex];
-                if ( writeCount > 0 && mergeDirtyRegion( inoutListRegion[writeCount - 1], region, gapBytes ) )
+                const RHIBufferCopyRegion region = inoutRegions[readIndex];
+                if ( writeCount > 0 && mergeDirtyRegion( inoutRegions[writeCount - 1], region, gapBytes ) )
                     continue;
-                inoutListRegion[writeCount++] = region;
+                inoutRegions[writeCount++] = region;
             }
-            inoutListRegion.resize( writeCount );
+            inoutRegions.resize( writeCount );
             if ( writeCount <= kMaxUploadRegionCount || gapBytes >= byteSize )
                 break;
         }
-        if ( bAllMirrored && shouldUploadWhole( RHIBufferCopyRegion::sumBytes( inoutListRegion ), byteSize ) )
+        if ( bAllMirrored && shouldUploadWhole( RHIBufferCopyRegion::sumBytes( inoutRegions ), byteSize ) )
         {
-            inoutListRegion.clear();
-            inoutListRegion.push_back( wholeBuffer );
+            inoutRegions.clear();
+            inoutRegions.push_back( wholeBuffer );
         }
     }
 
@@ -181,27 +181,27 @@ namespace sw
         return true;
     }
 
-    void RHIStructuredBuffer::appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
+    void RHIStructuredBuffer::appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutRegions, const RHIBufferCopyRegion& region )
     {
-        if ( inoutListRegion.empty() || mergeDirtyRegion( inoutListRegion.back(), region, kDirtyMergeGapBytes ) == false )
-            inoutListRegion.push_back( region );
+        if ( inoutRegions.empty() || mergeDirtyRegion( inoutRegions.back(), region, kDirtyMergeGapBytes ) == false )
+            inoutRegions.push_back( region );
     }
 
     RHISubmitResult RHIStructuredBuffer::uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
-                                                               const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& listScratchListRegion, uint32& outUploadedBytes ) const
+                                                               const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegions, uint32& outUploadedBytes ) const
     {
-        collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, listScratchListRegion );
+        collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, scratchListRegions );
         if ( pAlwaysRegion != nullptr && pAlwaysRegion->_sizeBytes > 0 )
-            listScratchListRegion.push_back( *pAlwaysRegion );
-        const RHISubmitResult result = uploadDirtyRegions( phase, pCurrent, currentCount * _elementSize, listScratchListRegion );
-        outUploadedBytes             = RHIBufferCopyRegion::sumBytes( listScratchListRegion );
+            scratchListRegions.push_back( *pAlwaysRegion );
+        const RHISubmitResult result = uploadDirtyRegions( phase, pCurrent, currentCount * _elementSize, scratchListRegions );
+        outUploadedBytes             = RHIBufferCopyRegion::sumBytes( scratchListRegions );
         return result;
     }
 
     void RHIStructuredBuffer::collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride,
-                                                     vector<RHIBufferCopyRegion>& outListRegion )
+                                                     vector<RHIBufferCopyRegion>& outRegions )
     {
-        outListRegion.clear();
+        outRegions.clear();
         const bool bNoElements = currentCount == 0 || stride == 0;
         if ( pCurrent == nullptr || bNoElements )
             return;
@@ -210,7 +210,7 @@ namespace sw
         const uint32       comparedCount = pPrevious != nullptr ? MathUtil::min( previousCount, currentCount ) : 0u;
         // 바뀐 구간 하나를 더한다. 가까운 구간은 모을 때 붙인다.
         auto addRun = [&]( uint32 firstElement, uint32 endElement )
-        { appendDirtyRegion( outListRegion, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride } ); };
+        { appendDirtyRegion( outRegions, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride } ); };
         // 4 바이트 원소(차례 → 칸 목록)는 수십만 개라, 원소마다 모듈 경계의 Memory::compare 를 부르지 않고 제자리에서 비교한다.
         const bool bWordElement = stride == sizeof( uint32 );
         const auto isSame       = [=]( uint32 index )

@@ -104,8 +104,8 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
     uint32 ackInFlight = 0; // 확인은 한 틱 늦게 닿는다
     for ( uint32 tick = 0; tick < 100; ++tick )
     {
-        const uint8 arrValue[2] = { static_cast<uint8>( tick ), static_cast<uint8>( tick >> 8 ) };
-        SW_REQUIRE_TRUE( window.tryAppend( tick, arrValue, 2 ) );
+        const uint8 values[2] = { static_cast<uint8>( tick ), static_cast<uint8>( tick >> 8 ) };
+        SW_REQUIRE_TRUE( window.tryAppend( tick, values, 2 ) );
         window.acknowledge( ackInFlight );
         const bool bLost = 20u <= tick && tick < 45u;
         if ( bLost == false )

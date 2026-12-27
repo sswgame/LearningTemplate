@@ -118,25 +118,25 @@ namespace sw
              */
             struct KeyedEntryList
             {
-                vector<ListEntry>             _listEntry{};
-                unordered_map<string, uint32> _mapKeyToIndex{};
+                vector<ListEntry>             _entryList{};
+                unordered_map<string, uint32> _keyToIndex{};
 
                 ListEntry* find( string_view key )
                 {
-                    const auto found = ContainerUtil::find( _mapKeyToIndex, key );
-                    return found != _mapKeyToIndex.end() ? &_listEntry[found->second] : nullptr;
+                    const auto found = ContainerUtil::find( _keyToIndex, key );
+                    return found != _keyToIndex.end() ? &_entryList[found->second] : nullptr;
                 }
 
                 void append( ListEntry&& entry )
                 {
-                    (void)_mapKeyToIndex.try_emplace( entry._key, static_cast<uint32>( _listEntry.size() ) );
-                    _listEntry.push_back( std::move( entry ) );
+                    (void)_keyToIndex.try_emplace( entry._key, static_cast<uint32>( _entryList.size() ) );
+                    _entryList.push_back( std::move( entry ) );
                 }
 
                 /** @brief 있는 열쇠의 원소를 뺍니다. */
                 void erase( string_view key )
                 {
-                    VectorUtil::removeAt( _listEntry, static_cast<size_t>( find( key ) - _listEntry.data() ) );
+                    VectorUtil::removeAt( _entryList, static_cast<size_t>( find( key ) - _entryList.data() ) );
                     rebuildIndex();
                 }
 
@@ -144,21 +144,21 @@ namespace sw
                 void moveNextTo( string_view key, string_view anchor, bool bAfter )
                 {
                     ListEntry*      pEntry      = find( key );
-                    const ptrdiff_t entryIndex  = pEntry - _listEntry.data();
-                    const ptrdiff_t anchorIndex = find( anchor ) - _listEntry.data();
+                    const ptrdiff_t entryIndex  = pEntry - _entryList.data();
+                    const ptrdiff_t anchorIndex = find( anchor ) - _entryList.data();
                     ListEntry       moved       = *pEntry;
-                    VectorUtil::removeAt( _listEntry, static_cast<size_t>( entryIndex ) );
+                    VectorUtil::removeAt( _entryList, static_cast<size_t>( entryIndex ) );
                     const ptrdiff_t shiftedAnchor = anchorIndex > entryIndex ? anchorIndex - 1 : anchorIndex;
-                    _listEntry.insert( _listEntry.begin() + shiftedAnchor + ( bAfter ? 1 : 0 ), std::move( moved ) );
+                    _entryList.insert( _entryList.begin() + shiftedAnchor + ( bAfter ? 1 : 0 ), std::move( moved ) );
                     rebuildIndex();
                 }
 
                 void rebuildIndex()
                 {
-                    _mapKeyToIndex.clear();
-                    for ( size_t index = 0; index < _listEntry.size(); ++index )
+                    _keyToIndex.clear();
+                    for ( size_t index = 0; index < _entryList.size(); ++index )
                     {
-                        (void)_mapKeyToIndex.try_emplace( _listEntry[index]._key, static_cast<uint32>( index ) );
+                        (void)_keyToIndex.try_emplace( _entryList[index]._key, static_cast<uint32>( index ) );
                     }
                 }
             };
@@ -215,7 +215,7 @@ namespace sw
             {
                 if ( parent.isValid() )
                 {
-                    vector<string> listReplacedName;
+                    vector<string> replacedNames;
                     for ( const XMLNode element : parent.children() )
                     {
                         if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
@@ -229,7 +229,7 @@ namespace sw
                         else if ( pField == nullptr )
                         {
                             const string name{ element.getName() };
-                            if ( VectorUtil::addUnique( listReplacedName, name ) == false )
+                            if ( VectorUtil::addUnique( replacedNames, name ) == false )
                                 continue;
                             appendAllNamed( child, element.getName(), outValue );
                         }
@@ -260,7 +260,7 @@ namespace sw
             }
 
             /** @brief 목록 원소를 차례로 모읍니다. 열쇠가 없거나 겹치는 원소는 오류입니다 — 겹치면 합치기는 첫 원소만 고치고, 차이 적기는 목록 밖 자리를 읽는다. */
-            [[nodiscard]] static bool collectParentEntries( const XMLNode& parent, const DataInheritanceSchema& schema, KeyedEntryList& outListEntry, string_view sourceName )
+            [[nodiscard]] static bool collectParentEntries( const XMLNode& parent, const DataInheritanceSchema& schema, KeyedEntryList& outEntries, string_view sourceName )
             {
                 if ( parent.isValid() == false )
                     return true;
@@ -274,18 +274,18 @@ namespace sw
                         SW_LOG_ERROR_ID( "DataInheritance.ListKeyMissing", "'%#': an element of list '%#' in its base has no key '%#'", sourceName, schema._name, schema._keyAttribute );
                         return false;
                     }
-                    if ( outListEntry.find( *key ) != nullptr )
+                    if ( outEntries.find( *key ) != nullptr )
                     {
                         SW_LOG_ERROR_ID( "DataInheritance.DuplicateKey", "'%#': element '%#' is written twice in list '%#'", sourceName, *key, schema._name );
                         return false;
                     }
-                    outListEntry.append( ListEntry{ std::move( *key ), element, XMLNode{} } );
+                    outEntries.append( ListEntry{ std::move( *key ), element, XMLNode{} } );
                 }
                 return true;
             }
 
             /** @brief 자식이 적은 자리(`_before` · `_after`)로 원소를 옮깁니다. 둘 다 적었거나 없는 열쇠를 가리키면 오류입니다. */
-            [[nodiscard]] static bool moveEntry( KeyedEntryList& inoutListEntry, string_view key, const XMLNode& element, string_view sourceName )
+            [[nodiscard]] static bool moveEntry( KeyedEntryList& inoutEntries, string_view key, const XMLNode& element, string_view sourceName )
             {
                 const utf8* pBefore = element.findAttribute( DataInheritance::kBeforeAttribute );
                 const utf8* pAfter  = element.findAttribute( DataInheritance::kAfterAttribute );
@@ -297,19 +297,19 @@ namespace sw
                     return false;
                 }
                 const string_view anchor = pBefore != nullptr ? pBefore : pAfter;
-                if ( anchor == key || inoutListEntry.find( anchor ) == nullptr )
+                if ( anchor == key || inoutEntries.find( anchor ) == nullptr )
                 {
                     SW_LOG_ERROR_ID( "DataInheritance.AnchorMissing", "'%#': element '%#' is placed next to '%#', which the list does not have", sourceName, key, anchor );
                     return false;
                 }
-                inoutListEntry.moveNextTo( key, anchor, pAfter != nullptr );
+                inoutEntries.moveNextTo( key, anchor, pAfter != nullptr );
                 return true;
             }
 
-            /** @brief @p child 가 적은 정체 속성(`DataInheritanceSchema::_listIdentityAttribute`) 가운데 @p parent 와 값이 다른 첫 이름입니다. 없으면 nullptr 입니다. */
+            /** @brief @p child 가 적은 정체 속성(`DataInheritanceSchema::_identityAttributes`) 가운데 @p parent 와 값이 다른 첫 이름입니다. 없으면 nullptr 입니다. */
             [[nodiscard]] static const string* findIdentityChange( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema )
             {
-                for ( const string& attribute : schema._listIdentityAttribute )
+                for ( const string& attribute : schema._identityAttributes )
                 {
                     const utf8* pChildValue = child.findAttribute( attribute.c_str() );
                     if ( pChildValue != nullptr && string_view{ pChildValue } != parent.getAttributeText( attribute.c_str() ) )
@@ -319,7 +319,7 @@ namespace sw
             }
 
             /** @brief 자식의 목록 원소 하나를 얹습니다. */
-            [[nodiscard]] static bool applyChildEntry( const XMLNode& element, const DataInheritanceSchema& schema, KeyedEntryList& inoutListEntry, string_view sourceName )
+            [[nodiscard]] static bool applyChildEntry( const XMLNode& element, const DataInheritanceSchema& schema, KeyedEntryList& inoutEntries, string_view sourceName )
             {
                 const optional<string> elementKey = schema.findElementKey( element );
                 if ( elementKey.has_value() == false )
@@ -329,7 +329,7 @@ namespace sw
                 }
                 const string_view key             = *elementKey;
                 const string_view op              = element.getAttributeText( DataInheritance::kOpAttribute );
-                ListEntry*        pEntry          = inoutListEntry.find( key );
+                ListEntry*        pEntry          = inoutEntries.find( key );
                 const bool        bRemove         = op == DataInheritance::kOpRemove;
                 const bool        bReplace        = op == DataInheritance::kOpReplace;
                 const bool        bEditsBaseEntry = bRemove || bReplace;
@@ -350,7 +350,7 @@ namespace sw
                 }
                 if ( bRemove )
                 {
-                    inoutListEntry.erase( key );
+                    inoutEntries.erase( key );
                     return true;
                 }
                 const string* pChangedIdentity = pEntry != nullptr && bReplace == false ? findIdentityChange( pEntry->_parentNode, element, schema ) : nullptr;
@@ -362,7 +362,7 @@ namespace sw
                 }
                 if ( pEntry == nullptr )
                 {
-                    inoutListEntry.append( ListEntry{ string{ key }, XMLNode{}, element } );
+                    inoutEntries.append( ListEntry{ string{ key }, XMLNode{}, element } );
                 }
                 else
                 {
@@ -370,26 +370,26 @@ namespace sw
                     if ( bReplace )
                         pEntry->_parentNode = XMLNode{};
                 }
-                return moveEntry( inoutListEntry, key, element, sourceName );
+                return moveEntry( inoutEntries, key, element, sourceName );
             }
 
             /** @brief 열쇠로 목록을 합칩니다. @p outValue 에 결과 원소를 씁니다. */
             [[nodiscard]] static bool mergeKeyedList( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& outValue, string_view sourceName )
             {
-                KeyedEntryList listEntry;
-                if ( collectParentEntries( parent, schema, listEntry, sourceName ) == false )
+                KeyedEntryList entries;
+                if ( collectParentEntries( parent, schema, entries, sourceName ) == false )
                     return false;
                 if ( child.isValid() )
                 {
                     for ( const XMLNode element : child.children() )
                     {
                         const bool bEntry = element.isElement() && DataInheritance::isWhenElement( element ) == false;
-                        if ( bEntry && applyChildEntry( element, schema, listEntry, sourceName ) == false )
+                        if ( bEntry && applyChildEntry( element, schema, entries, sourceName ) == false )
                             return false;
                     }
                 }
                 appendWhenElements( parent, child, outValue );
-                for ( const ListEntry& entry : listEntry._listEntry )
+                for ( const ListEntry& entry : entries._entryList )
                 {
                     if ( entry._childNode.isValid() == false )
                     {
@@ -430,7 +430,7 @@ namespace sw
             /** @brief 저장이 @p attributeName 을 지우지 않는 칸이면 true 입니다. */
             static bool isKeptAttribute( const DataInheritanceSchema& schema, string_view attributeName )
             {
-                return ContainerUtil::containsIf( schema._listKeptAttribute, [attributeName]( const string& kept )
+                return ContainerUtil::containsIf( schema._keptAttributes, [attributeName]( const string& kept )
                 { return kept == attributeName; } );
             }
 
@@ -456,7 +456,7 @@ namespace sw
             /** @brief 다른 칸 원소만 적습니다. */
             [[nodiscard]] static bool writeFieldDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
-                vector<string> listComparedName;
+                vector<string> comparedNames;
                 for ( const XMLNode element : full.children() )
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
@@ -472,7 +472,7 @@ namespace sw
                     {
                         // 합치기가 같은 이름의 형제를 묶음으로 바꾸므로 묶음으로 맞대고 묶음으로 적는다.
                         const string name{ element.getName() };
-                        if ( VectorUtil::addUnique( listComparedName, name ) == false )
+                        if ( VectorUtil::addUnique( comparedNames, name ) == false )
                             continue;
                         if ( joinAllNamed( parent, element.getName() ) != joinAllNamed( full, element.getName() ) )
                             appendAllNamed( full, element.getName(), outValue );
@@ -530,12 +530,12 @@ namespace sw
                 KeyedEntryList fullEntries;
                 if ( collectParentEntries( full, schema, fullEntries, "delta" ) == false )
                     return false;
-                const vector<ListEntry>& listFull = fullEntries._listEntry;
+                const vector<ListEntry>& fullList = fullEntries._entryList;
                 if ( writeWhenDelta( full, parent, outValue ) == false )
                     return false;
-                for ( size_t index = parentEntries._listEntry.size(); index > 0; --index )
+                for ( size_t index = parentEntries._entryList.size(); index > 0; --index )
                 {
-                    const ListEntry& entry = parentEntries._listEntry[index - 1];
+                    const ListEntry& entry = parentEntries._entryList[index - 1];
                     if ( fullEntries.find( entry._key ) != nullptr )
                         continue;
                     const XMLNode removed = outValue.appendChild( entry._parentNode.getName() );
@@ -543,25 +543,25 @@ namespace sw
                     removed.setAttribute( DataInheritance::kOpAttribute, DataInheritance::kOpRemove );
                 }
                 // 작업 목록은 열쇠의 차례만 든다 — 원소는 부모 쪽 색인에서 찾는다(자리를 옮겨도 색인을 다시 짓지 않는다).
-                vector<string> listWorking;
-                listWorking.reserve( listFull.size() );
-                for ( const ListEntry& entry : parentEntries._listEntry )
+                vector<string> workingList;
+                workingList.reserve( fullList.size() );
+                for ( const ListEntry& entry : parentEntries._entryList )
                 {
                     if ( fullEntries.find( entry._key ) != nullptr )
-                        listWorking.push_back( entry._key );
+                        workingList.push_back( entry._key );
                 }
-                for ( size_t index = 0; index < listFull.size(); ++index )
+                for ( size_t index = 0; index < fullList.size(); ++index )
                 {
-                    const ListEntry& fullEntry = listFull[index];
+                    const ListEntry& fullEntry = fullList[index];
                     const ListEntry* pEntry    = parentEntries.find( fullEntry._key );
                     const bool       bNew      = pEntry == nullptr;
                     if ( bNew )
-                        listWorking.push_back( fullEntry._key );
-                    const bool bInPlace = listWorking[index] == fullEntry._key;
+                        workingList.push_back( fullEntry._key );
+                    const bool bInPlace = workingList[index] == fullEntry._key;
 
                     XMLDocument   scratch;
                     const XMLNode item = scratch.appendRoot( fullEntry._parentNode.getName() );
-                    // 정체가 바뀐 원소는 고침이 아니라 바꿈이다 — 차이로 적으면 읽기가 열쇠 겹침으로 거절한다(`_listIdentityAttribute`).
+                    // 정체가 바뀐 원소는 고침이 아니라 바꿈이다 — 차이로 적으면 읽기가 열쇠 겹침으로 거절한다(`_identityAttributes`).
                     const bool bReplaced = bNew == false && findIdentityChange( pEntry->_parentNode, fullEntry._parentNode, schema ) != nullptr;
                     if ( bReplaced )
                         item.setAttribute( DataInheritance::kOpAttribute, DataInheritance::kOpReplace );
@@ -584,12 +584,12 @@ namespace sw
                     {
                         // 앞 칸이 있으면 그 뒤로, 맨 앞이면 지금 맨 앞 앞으로 옮긴다.
                         if ( index > 0 )
-                            item.setAttribute( DataInheritance::kAfterAttribute, string_view( listFull[index - 1]._key ) );
+                            item.setAttribute( DataInheritance::kAfterAttribute, string_view( fullList[index - 1]._key ) );
                         else
-                            item.setAttribute( DataInheritance::kBeforeAttribute, string_view( listWorking[0] ) );
+                            item.setAttribute( DataInheritance::kBeforeAttribute, string_view( workingList[0] ) );
                         // 앞 칸들은 이미 맞았다 — 남은 칸에서 찾아 이 자리로 돌려 놓는다(새 원소는 맨 끝에 있다).
-                        const auto itCurrent = bNew ? listWorking.end() - 1 : std::find( listWorking.begin() + static_cast<ptrdiff_t>( index ), listWorking.end(), fullEntry._key );
-                        std::rotate( listWorking.begin() + static_cast<ptrdiff_t>( index ), itCurrent, itCurrent + 1 );
+                        const auto itCurrent = bNew ? workingList.end() - 1 : std::find( workingList.begin() + static_cast<ptrdiff_t>( index ), workingList.end(), fullEntry._key );
+                        std::rotate( workingList.begin() + static_cast<ptrdiff_t>( index ), itCurrent, itCurrent + 1 );
                     }
                     if ( hasContent( item ) == false && bNew == false )
                         continue; // 새 원소는 열쇠(글)만으로도 차이다
@@ -614,15 +614,15 @@ namespace sw
                 return nullptr;
             }
 
-            static void fill( const TypeInfo& typeInfo, DataInheritanceSchema& outValue, vector<const TypeInfo*>& inoutListStack )
+            static void fill( const TypeInfo& typeInfo, DataInheritanceSchema& outValue, vector<const TypeInfo*>& inoutStacks )
             {
-                inoutListStack.push_back( &typeInfo );
+                inoutStacks.push_back( &typeInfo );
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 열쇠 칸은 목록 원소를 쓸 때 따로 적는다 — 남기는 칸에 넣으면 바뀌지 않은 원소도 "내용이 있다" 로 보여 자식 파일에 모두 적힌다
                     if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) == false )
-                        outValue._listKeptAttribute.emplace_back( prop._name.c_str() );
+                        outValue._keptAttributes.emplace_back( prop._name.c_str() );
                     const bool      bContainer = prop._bIsContainer == SW_TRUE;
                     const bool      bSequence  = prop.findFlatSequence() != nullptr;
                     const TypeInfo* pFieldType = nullptr;
@@ -634,10 +634,10 @@ namespace sw
                     const bool bTextList = bSequence && pFieldType == nullptr;
                     if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )
                     {
-                        outValue._listField.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
+                        outValue._fieldList.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;
                     }
-                    if ( pFieldType == nullptr || VectorUtil::contains( inoutListStack, pFieldType ) )
+                    if ( pFieldType == nullptr || VectorUtil::contains( inoutStacks, pFieldType ) )
                         continue;
                     const PropertyInfo* pKey = bContainer ? findKeyProperty( *pFieldType ) : nullptr;
                     if ( bContainer && pKey == nullptr )
@@ -645,10 +645,10 @@ namespace sw
                     DataInheritanceSchema field{ prop._name.c_str() };
                     if ( pKey != nullptr )
                         field._keyAttribute = pKey->_name.c_str();
-                    fill( *pFieldType, field, inoutListStack );
-                    outValue._listField.push_back( std::move( field ) );
+                    fill( *pFieldType, field, inoutStacks );
+                    outValue._fieldList.push_back( std::move( field ) );
                 }
-                inoutListStack.pop_back();
+                inoutStacks.pop_back();
             }
         };
     } // namespace
@@ -679,9 +679,9 @@ namespace sw
     DataInheritanceSchema::DataInheritanceSchema( string_view name )
         : _name{ name }
         , _keyAttribute{}
-        , _listKeptAttribute{}
-        , _listIdentityAttribute{}
-        , _listField{}
+        , _keptAttributes{}
+        , _identityAttributes{}
+        , _fieldList{}
         , _bEmptyClears{ SW_TRUE }
         , _bSelfNested{ SW_FALSE }
         , _reserved{ 0 }
@@ -725,7 +725,7 @@ namespace sw
 
     const DataInheritanceSchema* DataInheritanceSchema::findField( string_view name ) const
     {
-        for ( const DataInheritanceSchema& field : _listField )
+        for ( const DataInheritanceSchema& field : _fieldList )
         {
             if ( hashed_string::matchesWrittenName( name, field._name ) )
                 return &field;
@@ -736,8 +736,8 @@ namespace sw
     DataInheritanceSchema DataInheritanceSchema::makeFromType( const TypeInfo& typeInfo )
     {
         DataInheritanceSchema   schema{ typeInfo._name.c_str() };
-        vector<const TypeInfo*> listStack;
-        DataInheritanceSchemaBuilder::fill( typeInfo, schema, listStack );
+        vector<const TypeInfo*> stacks;
+        DataInheritanceSchemaBuilder::fill( typeInfo, schema, stacks );
         return schema;
     }
 
@@ -811,13 +811,13 @@ namespace sw
 
     bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
-        vector<DataInheritanceLayer> listLayer;
-        if ( collectChain( text, sourceName, source, listLayer ) == false )
+        vector<DataInheritanceLayer> layers;
+        if ( collectChain( text, sourceName, source, layers ) == false )
             return false;
         // 사슬 검사(순환 · 깊이 · 없는 부모)는 `collectChain` 한 곳이다. 여기서는 맨 위 층부터 아래 층을 하나씩 얹는다.
         string      flatText;
         string_view flatID;
-        for ( const DataInheritanceLayer& layer : listLayer )
+        for ( const DataInheritanceLayer& layer : layers )
         {
             XMLDocument layerDoc;
             if ( layerDoc.parse( layer._text, layer._id ) == false )
@@ -826,7 +826,7 @@ namespace sw
                 return false;
             }
             const XMLNode layerRoot = layerDoc.getRoot();
-            if ( &layer == &listLayer.front() )
+            if ( &layer == &layers.front() )
             {
                 flatText = layer._text;
                 flatID   = layer._id;
@@ -852,15 +852,15 @@ namespace sw
         return true;
     }
 
-    bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer )
+    bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outLayers )
     {
-        outListLayer.clear();
-        outListLayer.push_back( DataInheritanceLayer{ string{ sourceName }, string{ text } } );
-        vector<string> listChain;
+        outLayers.clear();
+        outLayers.push_back( DataInheritanceLayer{ string{ sourceName }, string{ text } } );
+        vector<string> chains;
         while ( true )
         {
-            const string baseID  = findBasePath( outListLayer.back()._text );
-            const string childID = outListLayer.back()._id;
+            const string baseID  = findBasePath( outLayers.back()._text );
+            const string childID = outLayers.back()._id;
             if ( baseID.empty() )
                 break;
             // 깊이 상한은 부모가 있을 때만 쓴다 — 부모 없는 문서(거의 전부)는 상한 없이도 읽힌다.
@@ -870,26 +870,26 @@ namespace sw
                 reportNoDepthLimit( sourceName );
                 return false;
             }
-            if ( VectorUtil::contains( listChain, baseID ) )
+            if ( VectorUtil::contains( chains, baseID ) )
             {
                 reportCycle( baseID, childID );
                 return false;
             }
-            if ( listChain.size() >= *maxDepth )
+            if ( chains.size() >= *maxDepth )
             {
                 reportTooDeep( baseID, childID, *maxDepth );
                 return false;
             }
-            listChain.push_back( baseID );
+            chains.push_back( baseID );
             string baseText;
             if ( source.readText( baseID, baseText ) == false )
             {
                 reportBaseNotFound( baseID, childID );
                 return false;
             }
-            outListLayer.push_back( DataInheritanceLayer{ baseID, std::move( baseText ) } );
+            outLayers.push_back( DataInheritanceLayer{ baseID, std::move( baseText ) } );
         }
-        VectorUtil::reverse( outListLayer );
+        VectorUtil::reverse( outLayers );
         return true;
     }
 

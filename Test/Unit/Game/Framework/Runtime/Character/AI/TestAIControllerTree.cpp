@@ -61,9 +61,9 @@ namespace
 
         /** @brief 장면의 조종자 칸처럼 데이터 키 `InHazard`(참거짓)를 적은 글입니다. */
         static constexpr const utf8* kHazardKeyXML = R"XML(<AIControllerComponent>
-  <_listBlackboardKey>
+  <_blackboardKeys>
     <BlackboardKeyDeclaration _name="InHazard" _kind="Bool"/>
-  </_listBlackboardKey>
+  </_blackboardKeys>
 </AIControllerComponent>)XML";
 
         /** @brief 조종자를 칸으로 넘겨 트리를 한 번 돌립니다(조종자의 `think` 와 같은 문맥). */

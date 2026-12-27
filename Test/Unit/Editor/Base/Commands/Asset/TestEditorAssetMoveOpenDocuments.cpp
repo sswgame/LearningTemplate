@@ -15,16 +15,16 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )
 {
     EditorAssetMovePlan plan;
-    plan._listMove.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
-    plan._listReferrerID.push_back( "game/a/materials/rock.material" );
+    plan._moveList.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
+    plan._referrerIDs.push_back( "game/a/materials/rock.material" );
 
-    vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } ); // 깨끗하다 — 디스크 글을 고쳐도 덮을 편집이 없다
-    listOpen.push_back( EditorOpenDocument{ "game/a/maps/level.scene.xml", true } );     // 미저장이지만 옮기는 에셋을 적지 않았다
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen ).has_value() );
+    vector<EditorOpenDocument> openList;
+    openList.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } ); // 깨끗하다 — 디스크 글을 고쳐도 덮을 편집이 없다
+    openList.push_back( EditorOpenDocument{ "game/a/maps/level.scene.xml", true } );     // 미저장이지만 옮기는 에셋을 적지 않았다
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList ).has_value() );
 
-    listOpen[0]._bDirty               = true;
-    const optional<string> blockingID = EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen );
+    openList[0]._bDirty               = true;
+    const optional<string> blockingID = EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList );
     SW_REQUIRE_TRUE( blockingID.has_value() );
     SW_EXPECT_TRUE( *blockingID == "game/a/materials/rock.material" );
 }
@@ -33,14 +33,14 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, UnsavedNewReferenceBlocksTheMove )
 {
     EditorAssetMovePlan plan;
-    plan._listMove.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
+    plan._moveList.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
 
-    vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/wall.material", true, "<Material><Texture path=\"game/a/textures/rock.png.bak\"/></Material>" } );
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen ).has_value() );
+    vector<EditorOpenDocument> openList;
+    openList.push_back( EditorOpenDocument{ "game/a/materials/wall.material", true, "<Material><Texture path=\"game/a/textures/rock.png.bak\"/></Material>" } );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList ).has_value() );
 
-    listOpen[0]._unsavedText          = "<Material><Texture path=\"game/a/textures/rock.png\"/></Material>";
-    const optional<string> blockingID = EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen );
+    openList[0]._unsavedText          = "<Material><Texture path=\"game/a/textures/rock.png\"/></Material>";
+    const optional<string> blockingID = EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList );
     SW_REQUIRE_TRUE( blockingID.has_value() );
     SW_EXPECT_TRUE( *blockingID == "game/a/materials/wall.material" );
 }
@@ -49,29 +49,29 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, UnsavedNewReferenceBlocksTheMove
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyMovedDocumentFollows )
 {
     EditorAssetMovePlan plan;
-    plan._listMove.push_back( EditorAssetMove{ {}, {}, "scratch/assetmove/target/keep.material", "scratch/assetmove/target/kept.material" } );
+    plan._moveList.push_back( EditorAssetMove{ {}, {}, "scratch/assetmove/target/keep.material", "scratch/assetmove/target/kept.material" } );
 
-    vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "scratch/assetmove/target/keep.material", true } );
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen ).has_value() );
+    vector<EditorOpenDocument> openList;
+    openList.push_back( EditorOpenDocument{ "scratch/assetmove/target/keep.material", true } );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList ).has_value() );
 
-    listOpen[0]._bFollowsMove = false; // 글이 없는 문서(프리팹 · UI 미리보기)는 새 자리에서 다시 읽으면 편집을 잃는다 — 먼저 저장한다
-    SW_EXPECT_TRUE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen ).has_value() );
+    openList[0]._bFollowsMove = false; // 글이 없는 문서(프리팹 · UI 미리보기)는 새 자리에서 다시 읽으면 편집을 잃는다 — 먼저 저장한다
+    SW_EXPECT_TRUE( EditorAssetFileCommands::findDirtyReferrerDocument( plan, openList ).has_value() );
 }
 
 /** @brief [EditorAssetMoveOpenDocumentsTest] 지우는 파일 · 폴더 아래에 연 문서가 있으면 그 id 다. 이름 앞부분만 같은 형제(`a/b` 와 `a/bc`)는 아래가 아니다 */
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, OpenDocumentBlocksTheDelete )
 {
-    vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } );
+    vector<EditorOpenDocument> openList;
+    openList.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } );
 
-    const optional<string> sameFile = EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material", listOpen );
+    const optional<string> sameFile = EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material", openList );
     SW_REQUIRE_TRUE( sameFile.has_value() );
     SW_EXPECT_TRUE( *sameFile == "game/a/materials/rock.material" );
-    SW_EXPECT_TRUE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials", listOpen ).has_value() );
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/mat", listOpen ).has_value() );
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material.bak", listOpen ).has_value() );
-    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/b", listOpen ).has_value() );
+    SW_EXPECT_TRUE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials", openList ).has_value() );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/mat", openList ).has_value() );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material.bak", openList ).has_value() );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/b", openList ).has_value() );
 }
 
 SW_TEST_FILE_END()

@@ -85,7 +85,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _snowHeight{ 0 }; ///< 풀 꼭대기가 이 높이(y) 이상이면 눈으로 덮는다
         PROPERTY( Required, Tooltip = "Ore layers placed underground, the first one wins" )
-        vector<VoxelOreLayer> _listOreLayer{}; ///< 돌 속 광석. 지면 3 블록 아래부터 y = 1 까지
+        vector<VoxelOreLayer> _oreLayers{}; ///< 돌 속 광석. 지면 3 블록 아래부터 y = 1 까지
         // ---- 바이옴 · 동굴 · 구조물: 0 이면 끈다 ----
         PROPERTY( Min = 0.0, Tooltip = "Biome noise scale; 0 keeps the whole world plains" )
         float32 _biomeScale{ 0.0f };
@@ -119,8 +119,8 @@ namespace sw
         /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
         static bool            isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
         static constexpr int32 kCaveDepth = 10; ///< 동굴 천장과 지면 사이의 최소 두께. 시작 자리 아래를 파는 시나리오가 굴에 빠지지 않는다
-        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outListBlock(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
-        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
+        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
+        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
         static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
     };
@@ -133,7 +133,7 @@ namespace sw
         uint32 _treeCount{ 0 }; ///< 줄기가 이 청크에 선 나무 수
     };
 
-    /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_listOreLayer` 와 같은 차례다. */
+    /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_oreLayers` 와 같은 차례다. */
     struct VoxelTerrainPalette
     {
         VoxelBlockIndex         _grass{ kVoxelAirBlock };
@@ -147,6 +147,6 @@ namespace sw
         VoxelBlockIndex         _snow{ kVoxelAirBlock };
         VoxelBlockIndex         _ruinWall{ kVoxelAirBlock };  ///< 구조물 확률이 0 이면 공기
         VoxelBlockIndex         _ruinFloor{ kVoxelAirBlock }; ///< 구조물 확률이 0 이면 공기
-        vector<VoxelBlockIndex> _listOre{};
+        vector<VoxelBlockIndex> _ores{};
     };
 } // namespace sw

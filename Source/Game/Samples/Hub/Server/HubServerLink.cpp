@@ -50,12 +50,12 @@ namespace sw
         , _remoteCalls{}
         , _grid{}
         , _replicator{}
-        , _mapAgent{}
-        , _mapPendingAccount{}
-        , _listLoadScratch{}
-        , _listStateScratch{}
-        , _mapPublished{}
-        , _listSubscription{}
+        , _agentMap{}
+        , _pendingAccountMap{}
+        , _loadScratchList{}
+        , _stateScratchBytes{}
+        , _publishedMap{}
+        , _subscriptions{}
         , _stats{}
         , _beforeWithdraw{}
         , _sessionKick{}
@@ -83,18 +83,18 @@ namespace sw
         }
         if ( _replicator.initialize( &peers, MMOReplicatorDesc{}, _grid ) == false )
             return false;
-        _mapPublished.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
+        _publishedMap.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
         if ( _remoteCalls.initialize( &peers, router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefill } ) == false )
             return false;
-        _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
-        _listSubscription.push_back( router.registerHandler( &_replicator ) );
-        _listSubscription.push_back( router.registerHandler( &_netEvents ) );
-        for ( const Subscription& subscription : _listSubscription )
+        _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
+        _subscriptions.push_back( router.registerHandler( &_replicator ) );
+        _subscriptions.push_back( router.registerHandler( &_netEvents ) );
+        for ( const Subscription& subscription : _subscriptions )
         {
             if ( subscription.isActive() )
                 continue;
             SW_LOG_ERROR_ID( "Hub.ServerRouterTaken", "[Hub] a message range of the hub server is already handled - the server link does not start" );
-            _listSubscription.clear();
+            _subscriptions.clear();
             return false;
         }
         if ( _sessionKick.open( peers, router, _minSessionKickVote, _maxSessionKickBan ) == false )
@@ -104,9 +104,9 @@ namespace sw
         _pRouter = &router;
         _autosaveTimer.start( rules._autosave );
         // 핫 리로드로 다시 선 링크는 이미 붙은 연결의 열림 사건을 받지 못한다(`NetSessionSubsystem` 경고) — 붙어 있는 연결을 들인다.
-        vector<int32> listConnection;
-        peers.collectConnected( listConnection );
-        for ( const int32 connectionID : listConnection )
+        vector<int32> connections;
+        peers.collectConnected( connections );
+        for ( const int32 connectionID : connections )
         {
             onConnectionOpened( connectionID );
         }
@@ -121,13 +121,13 @@ namespace sw
         _beforeWithdraw.reset();
         // 모듈 리로드는 저장소보다 링크를 먼저 내린다. 합쳐 둔 쓰기까지 저장소에 닿게 기다린다. 저장소가 먼저 내려갔으면(서버 종료) 이미 맡겨 바뀐 것이 없다.
         flushProfiles();
-        for ( const auto& entry : _mapAgent )
+        for ( const auto& entry : _agentMap )
         {
             _world.removeAvatar( entry.second._pAgent->_avatarID );
         }
-        _mapAgent.clear();
-        _mapPendingAccount.clear();
-        _listSubscription.clear();
+        _agentMap.clear();
+        _pendingAccountMap.clear();
+        _subscriptions.clear();
         _sessionKick.close();
         // 맡긴 쓰기는 저장소가 끝내고 그 일이 결과를 로그로 남긴다 — 저장소는 온라인 조립의 것이라 여기서 닫지 않는다.
         _profiles.linkStoreSource( HubServiceStoreSource{} );
@@ -137,9 +137,9 @@ namespace sw
 
     void HubServerLink::pollProfiles()
     {
-        _listLoadScratch.clear();
-        _profiles.poll( _listLoadScratch );
-        for ( const HubProfileLoad& load : _listLoadScratch )
+        _loadScratchList.clear();
+        _profiles.poll( _loadScratchList );
+        for ( const HubProfileLoad& load : _loadScratchList )
         {
             completeAdmission( load );
         }
@@ -167,7 +167,7 @@ namespace sw
             return;
         _world.update( deltaSeconds );
         pollProfiles();
-        for ( const auto& entry : _mapAgent )
+        for ( const auto& entry : _agentMap )
         {
             if ( _world.consumeDirtyFlag( entry.second._pAgent->_avatarID ) )
                 sendProgress( *entry.second._pAgent );
@@ -178,22 +178,22 @@ namespace sw
         _replicator.update( deltaSeconds );
     }
 
-    void HubServerLink::collectAvatars( vector<HubAvatarSession>& outListSession ) const
+    void HubServerLink::collectAvatars( vector<HubAvatarSession>& outSessions ) const
     {
-        outListSession.clear();
-        for ( const auto& entry : _mapAgent )
+        outSessions.clear();
+        for ( const auto& entry : _agentMap )
         {
             const HubAvatar* pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
             if ( pAvatar != nullptr )
-                outListSession.push_back( HubAvatarSession{ AbsolutePosition{ pAvatar->_profile._position }, pAvatar->_avatarID, entry.first } );
+                outSessions.push_back( HubAvatarSession{ AbsolutePosition{ pAvatar->_profile._position }, pAvatar->_avatarID, entry.first } );
         }
-        VectorUtil::sort( outListSession, Ascending<&HubAvatarSession::_avatarID>{} );
+        VectorUtil::sort( outSessions, Ascending<&HubAvatarSession::_avatarID>{} );
     }
 
     void HubServerLink::acceptConnection( int32 connectionID, uint64 accountID )
     {
         // 이미 들였거나 읽는 중인 연결은 다시 들이지 않는다(열림 사건과 핫 리로드의 `collectConnected` 가 겹칠 수 있다).
-        const bool bKnownConnection = _mapAgent.find( connectionID ) != _mapAgent.end() || _mapPendingAccount.find( connectionID ) != _mapPendingAccount.end();
+        const bool bKnownConnection = _agentMap.find( connectionID ) != _agentMap.end() || _pendingAccountMap.find( connectionID ) != _pendingAccountMap.end();
         if ( _pPeers == nullptr || bKnownConnection )
             return;
         // 앞서 거절해 끊는 중인 연결의 늦은 열림 사건도 들이지 않는다 — 다시 들이면 같은 연결을 두 번 거절한다.
@@ -215,7 +215,7 @@ namespace sw
         }
         // 같은 계정이 이미 들어와 있거나 읽는 중이면 앞 연결을 저장하고 끊는다 — 저장이 읽기보다 먼저 맡겨지므로 새 연결은 그 진행을 읽는다.
         int32 previousConnectionID = findPendingConnection( accountID );
-        for ( const auto& entry : _mapAgent )
+        for ( const auto& entry : _agentMap )
         {
             const HubAvatar* pAvatar      = _world.findAvatar( entry.second._pAgent->_avatarID );
             const bool       bSameAccount = pAvatar != nullptr && pAvatar->_accountID == accountID;
@@ -228,10 +228,10 @@ namespace sw
             SW_LOG_INFO_ID( "Hub.SessionReplaced", "[Hub] account %# connected again on %# - the session on %# is saved and closed", accountID, connectionID, previousConnectionID );
             releaseAgent( previousConnectionID );
             _sessionKick.leave( previousConnectionID );
-            _mapPendingAccount.erase( previousConnectionID );
+            _pendingAccountMap.erase( previousConnectionID );
             _pPeers->disconnect( previousConnectionID, NetLinger::waitUpTo( kReplacedFlush ) );
         }
-        _mapPendingAccount[connectionID] = accountID;
+        _pendingAccountMap[connectionID] = accountID;
         _profiles.requestLoad( accountID );
     }
 
@@ -265,11 +265,11 @@ namespace sw
 
     void HubServerLink::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        const auto pendingIt = _mapPendingAccount.find( connectionID );
-        if ( pendingIt != _mapPendingAccount.end() )
+        const auto pendingIt = _pendingAccountMap.find( connectionID );
+        if ( pendingIt != _pendingAccountMap.end() )
         {
             _profiles.releaseAccount( pendingIt->second ); // 읽는 중에 떠났다. 놓지 않으면 저장소가 그 계정을 끝없이 기억한다
-            _mapPendingAccount.erase( pendingIt );
+            _pendingAccountMap.erase( pendingIt );
         }
         releaseAgent( connectionID );
         _sessionKick.leave( connectionID );
@@ -280,7 +280,7 @@ namespace sw
         const int32 connectionID = findPendingConnection( load._accountID );
         if ( connectionID < 0 )
             return; // 읽는 사이 연결이 닫혔다
-        _mapPendingAccount.erase( connectionID );
+        _pendingAccountMap.erase( connectionID );
         if ( load._bOk == SW_FALSE )
         {
             rejectAdmission( connectionID, load._accountID );
@@ -307,12 +307,12 @@ namespace sw
                         profile._level, load._bFound != SW_FALSE ? "stored progress" : "new account" );
         sendProgress( *pAgent );
         (void)_world.consumeDirtyFlag( pAgent->_avatarID );
-        _mapAgent[connectionID] = AdmittedPlayer{ std::move( pAgent ), std::move( sessionTarget ) };
+        _agentMap[connectionID] = AdmittedPlayer{ std::move( pAgent ), std::move( sessionTarget ) };
     }
 
     int32 HubServerLink::findPendingConnection( uint64 accountID ) const
     {
-        for ( const auto& entry : _mapPendingAccount )
+        for ( const auto& entry : _pendingAccountMap )
         {
             if ( entry.second == accountID )
                 return entry.first;
@@ -329,8 +329,8 @@ namespace sw
 
     void HubServerLink::releaseAgent( int32 connectionID )
     {
-        const auto iter = _mapAgent.find( connectionID );
-        if ( iter == _mapAgent.end() )
+        const auto iter = _agentMap.find( connectionID );
+        if ( iter == _agentMap.end() )
             return;
         iter->second._sessionTarget.reset();
         _replicator.removeObserver( connectionID );
@@ -343,7 +343,7 @@ namespace sw
         }
         removePublishedNetObject( avatarID );
         _world.removeAvatar( avatarID );
-        _mapAgent.erase( iter );
+        _agentMap.erase( iter );
     }
 
     void HubServerLink::sendProgress( const HubPlayerController& agent )
@@ -387,30 +387,30 @@ namespace sw
 
     void HubServerLink::publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance )
     {
-        const auto iter = _mapPublished.find( netObjectID );
-        if ( iter != _mapPublished.end() && iter->second == value )
+        const auto iter = _publishedMap.find( netObjectID );
+        if ( iter != _publishedMap.end() && iter->second == value )
             return;
         // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치 · 종류는 복제 객체 칸이 싣는다.
         HubNetObjectState state;
         state._stateValue = value._stateValue;
-        if ( ReplicatedLayout::writeFullBytes( state, _listStateScratch ) == false )
+        if ( ReplicatedLayout::writeFullBytes( state, _stateScratchBytes ) == false )
         {
             SW_LOG_ERROR_ID( "HubServerLink.NetObjectStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range - not published", netObjectID );
             return;
         }
         MMONetObject netObject{ value._typeID };
-        netObject._listState   = _listStateScratch;
+        netObject._states      = _stateScratchBytes;
         netObject._position    = value._position;
         netObject._netObjectID = netObjectID;
         netObject._importance  = importance;
         _replicator.setNetObject( netObject );
-        _mapPublished.insert_or_assign( netObjectID, value );
+        _publishedMap.insert_or_assign( netObjectID, value );
         ++_stats._publishCount;
     }
 
     void HubServerLink::removePublishedNetObject( uint32 netObjectID )
     {
-        if ( _mapPublished.erase( netObjectID ) != 0 )
+        if ( _publishedMap.erase( netObjectID ) != 0 )
             _replicator.removeNetObject( netObjectID );
     }
 

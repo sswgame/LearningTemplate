@@ -47,7 +47,7 @@ namespace sw
         /** @brief 전용 서버가 모드 설치 폴더에서 읽는 목록 파일 이름입니다(`ModSession::applyForGame`). 설치 폴더 쓰기 권한이 곧 운영자다. */
         static constexpr const utf8* kFileName = "allowlist.xml";
 
-        vector<ModDigestEntry> _listEntry;
+        vector<ModDigestEntry> _entryList;
 
         /** @brief 목록 글을 읽습니다. 모르는 원소 · 빠진 칸 · 틀린 id · 판 · 해시(16 진수 64 자리) · 같은 id 두 번이면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );

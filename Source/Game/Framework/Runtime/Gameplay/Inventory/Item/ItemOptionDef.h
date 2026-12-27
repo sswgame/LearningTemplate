@@ -45,10 +45,10 @@ namespace sw
         int32 _max{ 1 };
 
         /** @brief 첫 줄에 @p id 가 붙을 확률(0..1)입니다. 게임이 재설정 창에 보여 줍니다. */
-        static float32 computeChance( const vector<ItemOptionDef>& listDef, const hashed_string& id );
+        static float32 computeChance( const vector<ItemOptionDef>& defs, const hashed_string& id );
         /**
          * @brief 앞의 @p lockedCount 줄은 두고 나머지를 다시 굴려 @p count 줄로 만듭니다. 한 장비에 같은 옵션은 두 번 붙지 않습니다.
          */
-        static void reroll( const vector<ItemOptionDef>& listDef, int32 count, int32 lockedCount, DeterministicRandom32& random, vector<RolledOption>& inoutList );
+        static void reroll( const vector<ItemOptionDef>& defs, int32 count, int32 lockedCount, DeterministicRandom32& random, vector<RolledOption>& inoutList );
     };
 } // namespace sw

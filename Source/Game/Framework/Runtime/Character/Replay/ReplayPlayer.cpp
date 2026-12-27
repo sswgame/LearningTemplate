@@ -36,9 +36,9 @@ namespace sw
             }
 
             /** @brief @p file 의 상태 해시를 틱 오름차순으로 모으고 같은 틱은 처음 것만 남깁니다. 깨진 덩이가 있으면 그 틱을 @p outBadTick 에 두고 false 입니다. */
-            static bool collectHashes( const ReplayFile& file, vector<ReplayPlayer::HashEntry>& outListHash, uint32& outBadTick )
+            static bool collectHashes( const ReplayFile& file, vector<ReplayPlayer::HashEntry>& outHashes, uint32& outBadTick )
             {
-                outListHash.clear();
+                outHashes.clear();
                 for ( const ReplayChunk& chunk : file.getChunks() )
                 {
                     if ( chunk._track != ReplayTrack::StateHash )
@@ -49,12 +49,12 @@ namespace sw
                         outBadTick = chunk._tick;
                         return false;
                     }
-                    outListHash.push_back( ReplayPlayer::HashEntry{ chunk._tick, hash } );
+                    outHashes.push_back( ReplayPlayer::HashEntry{ chunk._tick, hash } );
                 }
-                VectorUtil::sort<SortStability::Stable>( outListHash, Ascending<&ReplayPlayer::HashEntry::_tick>{} );
-                outListHash.erase( std::unique( outListHash.begin(), outListHash.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
+                VectorUtil::sort<SortStability::Stable>( outHashes, Ascending<&ReplayPlayer::HashEntry::_tick>{} );
+                outHashes.erase( std::unique( outHashes.begin(), outHashes.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
                 { return lhs._tick == rhs._tick; } ),
-                                   outListHash.end() );
+                                 outHashes.end() );
                 return true;
             }
         };
@@ -63,11 +63,11 @@ namespace sw
     ReplayPlayer::ReplayPlayer()
         : _pFile{ nullptr }
         , _pWorld{ nullptr }
-        , _listKey{}
-        , _listRestore{}
-        , _listHash{}
-        , _listDelta{}
-        , _listTickStart{}
+        , _keys{}
+        , _restores{}
+        , _hashes{}
+        , _deltas{}
+        , _tickStarts{}
         , _firstTick{ 0 }
         , _endTick{ 0 }
         , _ticksPerFrame{ 1 }
@@ -93,14 +93,14 @@ namespace sw
             uint32  _tick{ 0 };
             float32 _seconds{ 0.0f };
         };
-        vector<KeyEntry>           listKey;
-        vector<KeyEntry>           listRestore; ///< 복원 표시의 틱과 그 틱에 돌아갈 키 덩이
-        vector<HashEntry>          listHash;
-        vector<DeltaEntry>         listDeltaEntry;
-        const vector<ReplayChunk>& listChunk = file.getChunks();
-        for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
+        vector<KeyEntry>           keys;
+        vector<KeyEntry>           restores; ///< 복원 표시의 틱과 그 틱에 돌아갈 키 덩이
+        vector<HashEntry>          hashes;
+        vector<DeltaEntry>         deltaEntries;
+        const vector<ReplayChunk>& chunks = file.getChunks();
+        for ( size_t chunkIndex = 0; chunkIndex < chunks.size(); ++chunkIndex )
         {
-            const ReplayChunk& chunk = listChunk[chunkIndex];
+            const ReplayChunk& chunk = chunks[chunkIndex];
             if ( chunk._track == ReplayTrack::FrameDelta )
             {
                 ByteReader    reader( chunk._bytes.data(), chunk._bytes.size() );
@@ -111,61 +111,61 @@ namespace sw
                     SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMalformed", "Replay player: refused to open - the frame delta chunk of tick %# is not one positive finite f32 (%# byte(s))", chunk._tick, chunk._bytes.size() );
                     return false;
                 }
-                listDeltaEntry.push_back( DeltaEntry{ chunk._tick, seconds } );
+                deltaEntries.push_back( DeltaEntry{ chunk._tick, seconds } );
             }
             else if ( chunk._track == ReplayTrack::KeySnapshot )
             {
-                listKey.push_back( KeyEntry{ chunk._tick, chunkIndex } );
+                keys.push_back( KeyEntry{ chunk._tick, chunkIndex } );
             }
             else if ( chunk._track == ReplayTrack::Restore )
             {
                 // 복원 표시는 그 틱에 찍은 키(`ReplayRecorder::captureRestorePoint`, 표시 바로 앞 덩이)로 돌아간다. 아직 덩이 차례 그대로인 키 목록의 뒤에서 찾는다.
                 ByteReader   reader( chunk._bytes.data(), chunk._bytes.size() );
                 const uint32 keyTick     = reader.readUint32();
-                const auto   found       = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
+                const auto   found       = std::find_if( keys.rbegin(), keys.rend(), [&chunk]( const KeyEntry& key )
                 { return key._tick == chunk._tick; } );
                 const bool   bWholeChunk = reader.hasFailed() == false && reader.getRemainingByteCount() == 0;
-                const bool   bKeyFound   = keyTick == chunk._tick && found != listKey.rend();
+                const bool   bKeyFound   = keyTick == chunk._tick && found != keys.rend();
                 if ( bWholeChunk == false || bKeyFound == false )
                 {
                     // shortcut: 앞 틱의 키로 되감는 표시(기록 중 되감기)는 같은 틱의 dt 를 두 번 적어 아래 dt 검사에서도 거절된다. 그런 기록을 만드는 기능이 생기면 Restore 뒤 구간을 따로 읽는다.
                     SW_LOG_ERROR_ID( "ReplayPlayer.RestoreUnsupported", "Replay player: refused to open - the restore chunk of tick %# does not return to a key captured at that tick", chunk._tick );
                     return false;
                 }
-                listRestore.push_back( KeyEntry{ chunk._tick, found->_chunkIndex } );
+                restores.push_back( KeyEntry{ chunk._tick, found->_chunkIndex } );
             }
         }
         // 상태 해시는 `findFirstHashMismatch` 와 같은 모으기(정렬 · 같은 틱은 처음 것)를 쓴다.
         uint32 badHashTick = 0;
-        if ( ReplayPlayerInternal::collectHashes( file, listHash, badHashTick ) == false )
+        if ( ReplayPlayerInternal::collectHashes( file, hashes, badHashTick ) == false )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.HashChunkMalformed", "Replay player: refused to open - the state hash chunk of tick %# is not 8 bytes", badHashTick );
             return false;
         }
         // 기록기는 틱 순서로 덩이를 더하지만 키는 나중에 끼워 넣을 수 있다(킬캠 · 되감기). 찾기는 틱 순서를 믿는다.
-        VectorUtil::sort<SortStability::Stable>( listKey, Ascending<&KeyEntry::_tick>{} );
-        VectorUtil::sort<SortStability::Stable>( listRestore, Ascending<&KeyEntry::_tick>{} );
-        VectorUtil::sort<SortStability::Stable>( listDeltaEntry, Ascending<&DeltaEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( keys, Ascending<&KeyEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( restores, Ascending<&KeyEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( deltaEntries, Ascending<&DeltaEntry::_tick>{} );
         // 기록기는 dt 가 있는 틱(시뮬레이션이 돈 틱)마다 dt 를 하나 적는다. 빠지거나 겹친 틱은 돌 시간을 모르는 틱이다.
         // 로컬 킬캠은 기록기를 떼고 지난 틱을 돌므로 같은 틱을 두 번 적지 않는다.
-        if ( listDeltaEntry.empty() )
+        if ( deltaEntries.empty() )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMissing", "Replay player: refused to open - the file has no frame delta chunk (an intent-only file plays through intent.play)" );
             return false;
         }
-        vector<float32>  listDelta;
-        vector<Duration> listTickStart;
-        listDelta.reserve( listDeltaEntry.size() );
-        listTickStart.reserve( listDeltaEntry.size() + 1 );
-        listTickStart.push_back( Duration::zero() );
-        const uint32 firstTick = listDeltaEntry.front()._tick;
+        vector<float32>  deltas;
+        vector<Duration> tickStarts;
+        deltas.reserve( deltaEntries.size() );
+        tickStarts.reserve( deltaEntries.size() + 1 );
+        tickStarts.push_back( Duration::zero() );
+        const uint32 firstTick = deltaEntries.front()._tick;
         Duration     recorded  = Duration::zero();
-        for ( const DeltaEntry& entry : listDeltaEntry )
+        for ( const DeltaEntry& entry : deltaEntries )
         {
-            if ( entry._tick != firstTick + static_cast<uint32>( listDelta.size() ) )
+            if ( entry._tick != firstTick + static_cast<uint32>( deltas.size() ) )
             {
                 SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaGap", "Replay player: refused to open - the frame delta of tick %# follows tick %# (each recorded tick needs exactly one)", entry._tick,
-                                 firstTick + static_cast<uint32>( listDelta.size() ) - 1 );
+                                 firstTick + static_cast<uint32>( deltas.size() ) - 1 );
                 return false;
             }
             // 시간 찾기(`findTimeAtTick`)가 dt 를 int64 나노초로 더한다. 무한 · 큰 dt 를 받으면 그 변환과 합이 넘친다(정의되지 않은 동작)
@@ -178,16 +178,16 @@ namespace sw
                 return false;
             }
             recorded += delta;
-            listDelta.push_back( entry._seconds );
+            deltas.push_back( entry._seconds );
             // 시간 찾기 둘(`findTimeAtTick` · `findTickAtTime`)이 읽는 합이다. 예전에 두 함수가 부를 때마다 더하던 차례 그대로 더해 짝이 어긋나지 않는다.
-            listTickStart.push_back( listTickStart.back() + Duration::fromSeconds( entry._seconds ) );
+            tickStarts.push_back( tickStarts.back() + Duration::fromSeconds( entry._seconds ) );
         }
         // 키 · 복원 틱은 파일 값이다. 첫 dt 틱 앞의 키로 되돌리면 dt 목록 앞을, 끝 틱 뒤면 뒤를 읽는다 — 기록한 틱 [첫 틱, 끝 틱] 밖은 거절한다.
-        const uint64 endTick       = uint64{ firstTick } + listDelta.size();
+        const uint64 endTick       = uint64{ firstTick } + deltas.size();
         const auto   isOutsideKeys = [firstTick, endTick]( const vector<KeyEntry>& list )
         { return ContainerUtil::containsIf( list, [firstTick, endTick]( const KeyEntry& key )
           { return key._tick < firstTick || key._tick > endTick; } ); };
-        const bool bKeysOutside = isOutsideKeys( listKey ) || isOutsideKeys( listRestore );
+        const bool bKeysOutside = isOutsideKeys( keys ) || isOutsideKeys( restores );
         if ( endTick > std::numeric_limits<uint32>::max() || bKeysOutside )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyOutsideRecording", "Replay player: refused to open - a key or restore chunk lies outside the recorded ticks %#..%#", firstTick, endTick );
@@ -195,7 +195,7 @@ namespace sw
         }
         // 재생은 기록을 시작한 틱의 키(`ReplayRecorder::start` 가 찍는다)로 되돌린 자리에서 시작한다. 같은 틱의 키가 여럿이면 마지막 것이 그 틱이 돌기 직전의 상태다.
         const KeyEntry* pFirstKey = nullptr;
-        for ( const KeyEntry& key : listKey )
+        for ( const KeyEntry& key : keys )
         {
             if ( key._tick == firstTick )
                 pFirstKey = &key;
@@ -210,7 +210,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplayPlayer.RecordingNotLoaded", "Replay player: refused to open - the world could not load the recorded tracks" );
             return false;
         }
-        if ( pWorld->restoreKey( firstTick, listChunk[pFirstKey->_chunkIndex]._bytes ) == false )
+        if ( pWorld->restoreKey( firstTick, chunks[pFirstKey->_chunkIndex]._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %#", firstTick );
             return false;
@@ -218,11 +218,11 @@ namespace sw
 
         _pFile                = &file;
         _pWorld               = pWorld;
-        _listKey              = std::move( listKey );
-        _listRestore          = std::move( listRestore );
-        _listHash             = std::move( listHash );
-        _listDelta            = std::move( listDelta );
-        _listTickStart        = std::move( listTickStart );
+        _keys                 = std::move( keys );
+        _restores             = std::move( restores );
+        _hashes               = std::move( hashes );
+        _deltas               = std::move( deltas );
+        _tickStarts           = std::move( tickStarts );
         _firstTick            = firstTick;
         _endTick              = static_cast<uint32>( endTick );
         _maxSeekTicksPerFrame = maxSeekTicksPerFrame;
@@ -245,7 +245,7 @@ namespace sw
         const uint32 current = _pWorld->getTick();
         // 목표 이하의 가장 가까운 키
         const KeyEntry* pKey = nullptr;
-        for ( const KeyEntry& key : _listKey )
+        for ( const KeyEntry& key : _keys )
         {
             if ( key._tick > target )
                 break;
@@ -307,10 +307,10 @@ namespace sw
     Duration ReplayPlayer::findTimeAtTick( uint32 tick ) const
     {
         // 재생 막대가 프레임마다 묻는다 — `open` 이 쌓아 둔 합을 읽는다(dt 전부를 프레임마다 더하지 않는다).
-        if ( _listTickStart.empty() || tick <= _firstTick )
+        if ( _tickStarts.empty() || tick <= _firstTick )
             return Duration::zero();
-        const size_t index = MathUtil::min( static_cast<size_t>( tick - _firstTick ), _listDelta.size() );
-        return _listTickStart[index];
+        const size_t index = MathUtil::min( static_cast<size_t>( tick - _firstTick ), _deltas.size() );
+        return _tickStarts[index];
     }
 
     uint32 ReplayPlayer::findTickBeforeEnd( Duration length ) const
@@ -322,45 +322,45 @@ namespace sw
 
     uint32 ReplayPlayer::findTickAtTime( Duration elapsed ) const
     {
-        // 틱 자리의 끝 시간(`_listTickStart[자리 + 1]`)이 @p elapsed 보다 큰 첫 틱이다. dt 가 양수라 합은 오름차순이다(`open` 이 거른다).
-        if ( _listTickStart.size() < 2 )
+        // 틱 자리의 끝 시간(`_tickStarts[자리 + 1]`)이 @p elapsed 보다 큰 첫 틱이다. dt 가 양수라 합은 오름차순이다(`open` 이 거른다).
+        if ( _tickStarts.size() < 2 )
             return _endTick;
-        const auto found = std::upper_bound( _listTickStart.begin() + 1, _listTickStart.end(), elapsed );
-        if ( found == _listTickStart.end() )
+        const auto found = std::upper_bound( _tickStarts.begin() + 1, _tickStarts.end(), elapsed );
+        if ( found == _tickStarts.end() )
             return _endTick;
-        return _firstTick + static_cast<uint32>( found - ( _listTickStart.begin() + 1 ) );
+        return _firstTick + static_cast<uint32>( found - ( _tickStarts.begin() + 1 ) );
     }
 
     expected<optional<uint32>> ReplayPlayer::findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right )
     {
-        vector<HashEntry> listLeft;
-        vector<HashEntry> listRight;
+        vector<HashEntry> leftList;
+        vector<HashEntry> rightList;
         uint32            badTick = 0;
-        if ( ReplayPlayerInternal::collectHashes( left, listLeft, badTick ) == false || ReplayPlayerInternal::collectHashes( right, listRight, badTick ) == false )
+        if ( ReplayPlayerInternal::collectHashes( left, leftList, badTick ) == false || ReplayPlayerInternal::collectHashes( right, rightList, badTick ) == false )
         {
             StringBuilder<constant::buffer::kMax64> detail;
             detail.appendFormat( "tick %#", badTick );
             return unexpected( Error{ ErrorKind::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
         }
-        if ( listLeft.empty() || listRight.empty() )
+        if ( leftList.empty() || rightList.empty() )
             return optional<uint32>{};
-        const uint32 firstTick  = MathUtil::max( listLeft.front()._tick, listRight.front()._tick );
-        const uint32 lastTick   = MathUtil::min( listLeft.back()._tick, listRight.back()._tick );
+        const uint32 firstTick  = MathUtil::max( leftList.front()._tick, rightList.front()._tick );
+        const uint32 lastTick   = MathUtil::min( leftList.back()._tick, rightList.back()._tick );
         size_t       leftIndex  = 0;
         size_t       rightIndex = 0;
         // 두 목록을 틱 순으로 함께 걷는다. 함께 덮는 구간 앞의 해시는 건너뛴다.
-        while ( leftIndex < listLeft.size() && listLeft[leftIndex]._tick < firstTick )
+        while ( leftIndex < leftList.size() && leftList[leftIndex]._tick < firstTick )
         {
             ++leftIndex;
         }
-        while ( rightIndex < listRight.size() && listRight[rightIndex]._tick < firstTick )
+        while ( rightIndex < rightList.size() && rightList[rightIndex]._tick < firstTick )
         {
             ++rightIndex;
         }
-        while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
+        while ( leftIndex < leftList.size() && rightIndex < rightList.size() )
         {
-            const HashEntry& leftHash  = listLeft[leftIndex];
-            const HashEntry& rightHash = listRight[rightIndex];
+            const HashEntry& leftHash  = leftList[leftIndex];
+            const HashEntry& rightHash = rightList[rightIndex];
             const uint32     tick      = MathUtil::min( leftHash._tick, rightHash._tick );
             if ( tick > lastTick )
                 break;
@@ -376,7 +376,7 @@ namespace sw
     {
         const uint32 tick = _pWorld->getTick();
         // 기록이 이 틱에 키로 돌아갔으면(로컬 킬캠 복귀) 재생도 같은 키로 돌아간다. 기록 밖에서 바뀐 상태와 복원이 남긴 차이가 그 키에 들어 있다.
-        const KeyEntry* const pRestore = VectorUtil::findSortedBy<&KeyEntry::_tick>( _listRestore, tick );
+        const KeyEntry* const pRestore = VectorUtil::findSortedBy<&KeyEntry::_tick>( _restores, tick );
         if ( pRestore != nullptr && _pWorld->restoreKey( tick, _pFile->getChunks()[pRestore->_chunkIndex]._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %# where the recording returned to it - playback stops here", tick );
@@ -386,9 +386,9 @@ namespace sw
             return false;
         }
         // `open` 이 키를 기록한 틱 안으로 묶었으므로 `_firstTick <= tick` 이고, 부르는 쪽이 `tick < _endTick` 을 지킨다.
-        SW_ASSERT( tick >= _firstTick && tick - _firstTick < _listDelta.size() );
-        const uint64           replayed  = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
-        const HashEntry* const pRecorded = VectorUtil::findSortedBy<&HashEntry::_tick>( _listHash, tick );
+        SW_ASSERT( tick >= _firstTick && tick - _firstTick < _deltas.size() );
+        const uint64           replayed  = _pWorld->stepReplayTick( _deltas[tick - _firstTick] );
+        const HashEntry* const pRecorded = VectorUtil::findSortedBy<&HashEntry::_tick>( _hashes, tick );
         if ( pRecorded != nullptr && replayed != pRecorded->_hash )
         {
             describeDivergedObjects( tick );
@@ -405,19 +405,19 @@ namespace sw
     void ReplayPlayer::describeDivergedObjects( uint32 tick )
     {
         _divergedObjects.clear();
-        const vector<GameObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
+        const vector<GameObjectHash>* const pReplayedList = _pWorld->findTickObjectHashes();
         // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
-        const vector<ReplayChunk>& listChunk = _pFile->getChunks();
-        const ReplayChunk* const   pRecorded = VectorUtil::findIf( listChunk, [tick]( const ReplayChunk& chunk )
+        const vector<ReplayChunk>& chunks    = _pFile->getChunks();
+        const ReplayChunk* const   pRecorded = VectorUtil::findIf( chunks, [tick]( const ReplayChunk& chunk )
         { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
-        vector<string>             listName;
-        if ( pListReplayed == nullptr || pRecorded == nullptr )
+        vector<string>             names;
+        if ( pReplayedList == nullptr || pRecorded == nullptr )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
-        else if ( GameObjectHash::findDifferingFromDigest( pRecorded->_bytes, *pListReplayed, listName ) == false )
+        else if ( GameObjectHash::findDifferingFromDigest( pRecorded->_bytes, *pReplayedList, names ) == false )
             _divergedObjects = "unknown (the object hash chunk is malformed)";
-        else if ( listName.empty() )
+        else if ( names.empty() )
             _divergedObjects = "none (the objects match in their low 32 hash bits)";
         else
-            _divergedObjects = StringUtil::join( listName, ", " );
+            _divergedObjects = StringUtil::join( names, ", " );
     }
 } // namespace sw

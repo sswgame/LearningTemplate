@@ -57,7 +57,7 @@ namespace sw
         const FarmField& getField() const { return requireField(); }
         /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
         uint32 getFieldRevision() const { return _fieldRevision; }
-        void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void   collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;

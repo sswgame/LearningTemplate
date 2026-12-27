@@ -34,7 +34,7 @@ namespace sw
         /** @brief 쥔 것을 건 역순으로 모두 풉니다. 두 번 불러도 된다. */
         void release();
         /** @brief 쥔 토큰 수입니다(구독 + 되돌릴 일). */
-        size_t getCleanupCount() const { return _listHeld.size(); }
+        size_t getCleanupCount() const { return _heldList.size(); }
 
     private:
         /** @brief 쥔 것 하나입니다. 둘 중 하나만 찬다. */
@@ -43,6 +43,6 @@ namespace sw
             Subscription     _subscription;
             Delegate<void()> _cleanup;
         };
-        vector<CleanupEntry> _listHeld{}; ///< 건 차례
+        vector<CleanupEntry> _heldList{}; ///< 건 차례
     };
 } // namespace sw

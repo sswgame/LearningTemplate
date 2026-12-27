@@ -61,7 +61,7 @@ namespace sw
         if ( isFinishNeeded( skeletalMesh ) == false )
             return;
         // 게임 스레드에서 다시 비추는 것은 바깥 코드를 부른 유닛뿐이다. 받는 쪽이 부르다가 구독을 풀 수 있어 부르기 전에 본다.
-        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
+        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _rootMotionModifiers.empty() == false;
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
         dispatchNotifies();
         applyRootMotion( skeletalMesh );
@@ -73,7 +73,7 @@ namespace sw
     {
         // `finishAnimationFrame` 이 하는 일은 알림 보내기(받는 쪽이 있을 때) · 루트 모션 적용(뽑을 때) · 바깥 코드를 부른 뒤의 다시 비추기(받는 쪽 · 수정자가 있을 때)뿐이다.
         // `finishAnimationFrame` 도 첫 줄에서 이것을 물어, 조건에 없는 일은 평가 밖에서도 돌지 않는다.
-        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
+        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _rootMotionModifiers.empty() == false;
         return bCallsOut || _bExtractRootMotion == SW_TRUE;
     }
 
@@ -84,7 +84,7 @@ namespace sw
 
     shared_ptr<const AnimationClip> SkeletalAnimatorComponent::findSharedPoseClip( const AnimationClip* pClip ) const
     {
-        for ( const auto& [name, clip] : _mapClip )
+        for ( const auto& [name, clip] : _clipMap )
         {
             if ( clip.get() == pClip )
                 return clip.snapshot();
@@ -98,18 +98,18 @@ namespace sw
         inoutState._stateTime = getStateTime();
         for ( const AnimationFiredNotify& notify : _notifyDispatch.getFired() )
         {
-            inoutState._listNotify.push_back( notify._name );
+            inoutState._notifies.push_back( notify._name );
         }
-        inoutState._listCurveName.insert( inoutState._listCurveName.end(), _curves.getNames().begin(), _curves.getNames().end() );
-        inoutState._listCurveValue.insert( inoutState._listCurveValue.end(), _curves.getValues().begin(), _curves.getValues().end() );
+        inoutState._curveNames.insert( inoutState._curveNames.end(), _curves.getNames().begin(), _curves.getNames().end() );
+        inoutState._curveValues.insert( inoutState._curveValues.end(), _curves.getValues().begin(), _curves.getValues().end() );
         inoutState._rootMotionTranslation = _rootMotionDelta._translation;
         inoutState._rootMotionRotation    = _rootMotionDelta._rotation;
     }
 
-    SkeletalAnimatorClipSource::SkeletalAnimatorClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<SkeletalBlendSpaceState>>* pListBlendSpace,
+    SkeletalAnimatorClipSource::SkeletalAnimatorClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<SkeletalBlendSpaceState>>* pBlendSpaces,
                                                             const AnimationPoseNodeSet* pPoseNodes )
         : _owner{ owner }
-        , _pListBlendSpace{ pListBlendSpace }
+        , _pBlendSpaces{ pBlendSpaces }
         , _pPoseNodes{ pPoseNodes }
     {
     }
@@ -117,7 +117,7 @@ namespace sw
     const IAnimationPlayable* SkeletalAnimatorClipSource::findPlayable( const hashed_string& name ) const
     {
         // 블렌드 스페이스 노드는 그 상태를, 포즈 노드는 그 노드를, 보통 노드(또는 그래프 밖 이름)는 같은 이름의 클립을 낸다.
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _pListBlendSpace != nullptr ? *_pListBlendSpace : _owner._listBlendSpace )
+        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _pBlendSpaces != nullptr ? *_pBlendSpaces : _owner._blendSpaces )
         {
             if ( state->getStateName() == name )
                 return state.get();
@@ -133,9 +133,9 @@ namespace sw
         , _graphPath{}
         , _graph{}
         , _player{}
-        , _listBlendSpace{}
+        , _blendSpaces{}
         , _poseNodes{}
-        , _source{ owner, &_listBlendSpace, &_poseNodes }
+        , _source{ owner, &_blendSpaces, &_poseNodes }
     {
         _player.setPlayableSource( &_source );
     }
@@ -172,30 +172,30 @@ namespace sw
         _pOwner->accumulatePlayableCurves( playable, time, weight );
     }
 
-    SkeletalBlendSpaceState::SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade )
+    SkeletalBlendSpaceState::SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& clips, optional<int32> maxLODGrade )
         : _stateName{ stateName }
         , _pDef{ &def }
-        , _listClip{ std::move( listClip ) }
-        , _listLength{}
-        , _listWeight{}
+        , _clips{ std::move( clips ) }
+        , _lengths{}
+        , _weights{}
         , _playLength{ 0.0f }
         , _maxLODGrade{ std::move( maxLODGrade ) }
         , _lodFade{}
     {
-        _listLength.reserve( _listClip.size() );
-        for ( const AnimationClip* pClip : _listClip )
+        _lengths.reserve( _clips.size() );
+        for ( const AnimationClip* pClip : _clips )
         {
-            _listLength.push_back( pClip->getPlayLength() );
+            _lengths.push_back( pClip->getPlayLength() );
         }
-        _listWeight.assign( _listClip.size(), 0.0f );
+        _weights.assign( _clips.size(), 0.0f );
     }
 
     void SkeletalBlendSpaceState::updateWeights( const AnimationParameterSet& parameters )
     {
         const float2 parameter{ parameters.getValueByName( _pDef->_parameterX ), _pDef->_parameterY.empty() ? 0.0f : parameters.getValueByName( _pDef->_parameterY ) };
-        _pDef->_space.computeSampleWeights( parameter, _listWeight );
-        BlendSpace::foldToHeaviest( _listWeight, _lodFade._weight ); // 접는 가지가 길이에도 들어가야 위상이 맞는다
-        _playLength = BlendSpace::computeBlendedLength( _listLength, _listWeight );
+        _pDef->_space.computeSampleWeights( parameter, _weights );
+        BlendSpace::foldToHeaviest( _weights, _lodFade._weight ); // 접는 가지가 길이에도 들어가야 위상이 맞는다
+        _playLength = BlendSpace::computeBlendedLength( _lengths, _weights );
     }
 
     uint32 SkeletalBlendSpaceState::countActiveSamples() const
@@ -222,7 +222,7 @@ namespace sw
     {
         if ( _playLength <= 0.0f )
             return 0.0f;
-        return time / _playLength * _listLength[sampleIndex];
+        return time / _playLength * _lengths[sampleIndex];
     }
 
     AnimationTimeStep SkeletalBlendSpaceState::computeSampleStep( uint32 sampleIndex, const AnimationTimeStep& step ) const
@@ -237,34 +237,34 @@ namespace sw
     bool SkeletalBlendSpaceState::isNotifySample( uint32 sampleIndex ) const
     {
         // 가중치 0 인 표본은 포즈에 없으므로 알림도 내지 않는다(언리얼의 알림 가중치 임계값과 같다).
-        const float32 weight = _listWeight[sampleIndex];
+        const float32 weight = _weights[sampleIndex];
         switch ( _pDef->_notifyMode )
         {
             case AnimationBlendSpaceNotifyMode::All:
                 return weight > 0.0f;
             case AnimationBlendSpaceNotifyMode::HighestWeight:
-                return weight > 0.0f && std::max_element( _listWeight.begin(), _listWeight.end() ) - _listWeight.begin() == static_cast<ptrdiff_t>( sampleIndex );
+                return weight > 0.0f && std::max_element( _weights.begin(), _weights.end() ) - _weights.begin() == static_cast<ptrdiff_t>( sampleIndex );
             case AnimationBlendSpaceNotifyMode::None:
                 return false;
         }
         return false;
     }
 
-    void SkeletalBlendSpaceState::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
+    void SkeletalBlendSpaceState::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outFiredList ) const
     {
         for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
         {
             if ( isNotifySample( sampleIndex ) )
-                _listClip[sampleIndex]->collectFiredNotifies( computeSampleStep( sampleIndex, step ), weight * _listWeight[sampleIndex], outListFired );
+                _clips[sampleIndex]->collectFiredNotifies( computeSampleStep( sampleIndex, step ), weight * _weights[sampleIndex], outFiredList );
         }
     }
 
-    void SkeletalBlendSpaceState::appendNotifySources( vector<const IAnimationPlayable*>& inoutListPlayable ) const
+    void SkeletalBlendSpaceState::appendNotifySources( vector<const IAnimationPlayable*>& inoutPlayableList ) const
     {
         for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
         {
             if ( isNotifySample( sampleIndex ) )
-                inoutListPlayable.push_back( _listClip[sampleIndex] );
+                inoutPlayableList.push_back( _clips[sampleIndex] );
         }
     }
 
@@ -275,40 +275,40 @@ namespace sw
         , _graphPlayer{}
         , _animationSet{}
         , _restore{}
-        , _mapClip{}
-        , _mapRuntimeClip{}
-        , _listClipLoad{}
+        , _clipMap{}
+        , _runtimeClipMap{}
+        , _clipLoads{}
         , _deferredPlayState{}
         , _deferredPlayBlend{}
         , _deferredPlayLoopMode{ LoopMode::Loop }
-        , _mapTrackToBone{}
+        , _trackToBone{}
         , _clipReload{}
         , _trackMapSkeletonID{}
-        , _listLayer{}
-        , _listGraphLayer{}
-        , _listBlendSpace{}
+        , _layers{}
+        , _graphLayers{}
+        , _blendSpaces{}
         , _poseNodes{}
         , _pMirroredBone{ nullptr }
-        , _listLinkedGraph{}
-        , _listScratchSamplePose{}
-        , _listScratchSamplePosePointer{}
-        , _listScratchSampleWeight{}
+        , _linkedGraphs{}
+        , _scratchSamplePoses{}
+        , _scratchSamplePosePointers{}
+        , _scratchSampleWeights{}
         , _notifyDispatch{}
-        , _listActivePlayable{}
-        , _listRootMotionModifier{}
+        , _activePlayableList{}
+        , _rootMotionModifiers{}
         , _rootMotionModifierSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRootMotionModifier*>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
         , _curves{}
         , _scratchPose{}
         , _scratchTrackPose{}
         , _scratchLayerPose{}
-        , _listBaseModelScratch{}
-        , _listLayerModelScratch{}
+        , _baseModelScratchList{}
+        , _layerModelScratchList{}
         , _scratchLinkedPose{}
-        , _listScratchTrackMask{}
+        , _scratchTrackMasks{}
         , _baseHistory{}
         , _carryOverPose{}
         , _inertializer{}
-        , _listSequencerOverride{}
+        , _sequencerOverrides{}
         , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _sequencerOverrideIDAllocator{}
         , _rootMotionDelta{}
@@ -401,7 +401,7 @@ namespace sw
             return false;
         const auto isMissing = [this]( const hashed_string& name )
         {
-            return name.empty() == false && _mapClip.find( name ) == _mapClip.end() && _mapRuntimeClip.find( name ) == _mapRuntimeClip.end();
+            return name.empty() == false && _clipMap.find( name ) == _clipMap.end() && _runtimeClipMap.find( name ) == _runtimeClipMap.end();
         };
         return isMissing( _playback._player._current._name ) || isMissing( _playback._player._next._name );
     }
@@ -425,13 +425,13 @@ namespace sw
         startBeginPlayback();
     }
 
-    void SkeletalAnimatorComponent::captureLayerPlayback( const vector<LayerState>& listLayer, vector<AnimationLayerPlayback>& outListPlayback ) const
+    void SkeletalAnimatorComponent::captureLayerPlayback( const vector<LayerState>& layers, vector<AnimationLayerPlayback>& outPlaybacks ) const
     {
-        outListPlayback.resize( listLayer.size() );
-        for ( size_t layerIndex = 0; layerIndex < listLayer.size(); ++layerIndex )
+        outPlaybacks.resize( layers.size() );
+        for ( size_t layerIndex = 0; layerIndex < layers.size(); ++layerIndex )
         {
-            const LayerState&       layer    = listLayer[layerIndex];
-            AnimationLayerPlayback& playback = outListPlayback[layerIndex];
+            const LayerState&       layer    = layers[layerIndex];
+            AnimationLayerPlayback& playback = outPlaybacks[layerIndex];
             playback._desc                   = layer._desc;
             if ( layer._pLinkedGraph != nullptr )
             {
@@ -449,8 +449,8 @@ namespace sw
         if ( _bPlaybackRestorePending == SW_TRUE )
             return;
         _playback = _graphPlayer.captureState();
-        captureLayerPlayback( _listGraphLayer, _listGraphLayerPlayback );
-        captureLayerPlayback( _listLayer, _listCodeLayerPlayback );
+        captureLayerPlayback( _graphLayers, _graphLayerPlaybacks );
+        captureLayerPlayback( _layers, _codeLayerPlaybacks );
     }
 
     bool SkeletalAnimatorComponent::restorePlayback()
@@ -459,12 +459,12 @@ namespace sw
         (void)preloadClip( _playback._player._current._name );
         (void)preloadClip( _playback._player._next._name );
         bool bRestored = _graphPlayer.restoreState( _playback );
-        if ( _listGraphLayerPlayback.size() == _listGraphLayer.size() )
+        if ( _graphLayerPlaybacks.size() == _graphLayers.size() )
         {
-            for ( size_t layerIndex = 0; layerIndex < _listGraphLayer.size(); ++layerIndex )
+            for ( size_t layerIndex = 0; layerIndex < _graphLayers.size(); ++layerIndex )
             {
-                LayerState&                   layer = _listGraphLayer[layerIndex];
-                const AnimationLayerPlayback& saved = _listGraphLayerPlayback[layerIndex];
+                LayerState&                   layer = _graphLayers[layerIndex];
+                const AnimationLayerPlayback& saved = _graphLayerPlaybacks[layerIndex];
                 layer._desc._weight                 = saved._desc._weight;
                 const bool bLayerRestored           = layer._pLinkedGraph != nullptr ? layer._pLinkedGraph->_player.restoreState( saved._playback )
                                                                                      : layer._player.restoreState( saved._playback._player, _clipSource );
@@ -476,12 +476,12 @@ namespace sw
             bRestored = false; // 그래프 데이터가 저장한 뒤 바뀌었다 — 다른 레이어 차례로 읽지 않는다
         }
         // 코드 레이어는 같은 차례로 다시 단다 — 번호를 쥔 쪽(래그돌 움찔)이 그 번호로 잇는다.
-        const vector<AnimationLayerPlayback> listCodeLayer = _listCodeLayerPlayback;
+        const vector<AnimationLayerPlayback> codeLayers = _codeLayerPlaybacks;
         clearLayers();
-        for ( const AnimationLayerPlayback& saved : listCodeLayer )
+        for ( const AnimationLayerPlayback& saved : codeLayers )
         {
             const expected<uint32> layerIndex = addLayer( saved._desc ); // 못 찾은 클립은 addLayer 가 오류를 남겼다
-            bRestored                         = layerIndex.has_value() && _listLayer[*layerIndex]._player.restoreState( saved._playback._player, _clipSource ) && bRestored;
+            bRestored                         = layerIndex.has_value() && _layers[*layerIndex]._player.restoreState( saved._playback._player, _clipSource ) && bRestored;
         }
         // 이어 섞기 · inertialization 은 포즈 버퍼에서 나와 싣지 않는다. 되돌린 슬롯에서 새로 시작하고, 플레이어의 세기는 본 것으로 맞춰 끊김으로 읽지 않는다.
         const AnimationPlayer& player = _graphPlayer.getPlayer();
@@ -561,7 +561,7 @@ namespace sw
     {
         loadGraphAssets();
         requestClipLoads();
-        if ( _listClipLoad.empty() )
+        if ( _clipLoads.empty() )
         {
             applyGraphPlayables();
             return;
@@ -572,9 +572,9 @@ namespace sw
 
     void SkeletalAnimatorComponent::requestClipLoad( const hashed_string& clipName )
     {
-        if ( clipName.empty() || _mapClip.find( clipName ) != _mapClip.end() )
+        if ( clipName.empty() || _clipMap.find( clipName ) != _clipMap.end() )
             return;
-        for ( const ClipLoad& existing : _listClipLoad )
+        for ( const ClipLoad& existing : _clipLoads )
         {
             if ( existing._clipName == clipName )
                 return;
@@ -582,19 +582,19 @@ namespace sw
         const string clipPath = makeClipPath( clipName );
         if ( clipPath.empty() )
             return; // 셋에 없는 이름 — 노드 이름이 클립이 아닌 상태가 있다. 재생할 때 못 찾으면 play 가 오류를 남긴다
-        ClipLoad& added = _listClipLoad.emplace_back();
+        ClipLoad& added = _clipLoads.emplace_back();
         added._clipName = clipName;
         added._load     = SharedAssetCache<AnimationClip>::request( clipPath );
     }
 
     void SkeletalAnimatorComponent::requestNodeClipLoads( const AnimationGraphAsset& graph )
     {
-        for ( const AnimationGraphNode& node : graph._listNode )
+        for ( const AnimationGraphNode& node : graph._nodes )
         {
             if ( node.hasPoseNode() )
             {
                 // 입력 이름은 클립이거나 같은 그래프의 다른 상태다 — 셋에 없는 이름은 `requestClipLoad` 가 건너뛴다.
-                for ( const hashed_string& inputName : node._poseNode._listInput )
+                for ( const hashed_string& inputName : node._poseNode._inputs )
                 {
                     requestClipLoad( inputName );
                 }
@@ -614,18 +614,18 @@ namespace sw
 
     void SkeletalAnimatorComponent::requestClipLoads()
     {
-        _listClipLoad.clear();
+        _clipLoads.clear();
         // 그래프를 짓는 것(`rebuildGraphPlayables`)과 같은 이름을 모은다 — 노드(블렌드 스페이스면 표본), 레이어, 연결 레이어 그래프의 노드. 그래프가 없으면 시작 상태가 곧 클립이다.
         requestNodeClipLoads( _graph );
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
             requestNodeClipLoads( linked->_graph );
         }
-        for ( const AnimationGraphLayerDef& def : _graph._listLayer )
+        for ( const AnimationGraphLayerDef& def : _graph._layers )
         {
             requestClipLoad( def._clipName );
         }
-        if ( _graph._listNode.empty() )
+        if ( _graph._nodes.empty() )
         {
             requestClipLoad( _playback._player._current._name ); // 되살린 인스턴스가 이어 갈 클립
             requestClipLoad( _playback._player._next._name );
@@ -635,9 +635,9 @@ namespace sw
 
     void SkeletalAnimatorComponent::loadLinkedGraphs()
     {
-        _listGraphLayer.clear(); // 슬롯 레이어가 그래프를 빌렸다
-        _listLinkedGraph.clear();
-        for ( const AnimationLinkedLayerBinding& binding : _listLinkedLayer )
+        _graphLayers.clear(); // 슬롯 레이어가 그래프를 빌렸다
+        _linkedGraphs.clear();
+        for ( const AnimationLinkedLayerBinding& binding : _linkedLayers )
         {
             if ( binding._graphPath.empty() )
                 continue; // 비워 둔 슬롯이다
@@ -647,22 +647,22 @@ namespace sw
             // 못 읽으면 빈 그래프로 남고 `rebuildLinkedGraphs` 가 그래프를 쓰지 않게 한다.
             if ( linked->_graph.loadFromAsset( binding._graphPath.getAssetID() ) == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphCouldNot", "Linked layer graph '%#' for slot '%#' could not be loaded", binding._graphPath.c_str(), binding._slot.c_str() );
-            _listLinkedGraph.push_back( std::move( linked ) );
+            _linkedGraphs.push_back( std::move( linked ) );
         }
     }
 
     void SkeletalAnimatorComponent::declareParameters()
     {
         // 연결 레이어 그래프도 같은 파라미터 칸을 읽는다 — 선언을 합친다. 같은 이름이 다른 종류면 declare 가 오류를 남긴다.
-        vector<AnimationParameterEntry> listDeclared = _graph._listParameter;
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        vector<AnimationParameterEntry> declaredList = _graph._parameterList;
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
-            for ( const AnimationParameterEntry& parameter : linked->_graph._listParameter )
+            for ( const AnimationParameterEntry& parameter : linked->_graph._parameterList )
             {
-                listDeclared.push_back( parameter );
+                declaredList.push_back( parameter );
             }
         }
-        if ( _parameters.declare( listDeclared ) == false )
+        if ( _parameters.declare( declaredList ) == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterKindConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two kinds (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
     }
 
@@ -670,19 +670,19 @@ namespace sw
     {
         if ( _bClipsPending == SW_FALSE )
             return true;
-        for ( const ClipLoad& load : _listClipLoad )
+        for ( const ClipLoad& load : _clipLoads )
         {
             if ( load._load.isLoading() )
                 return false;
         }
         // 다 끝났다. 읽은 것만 표에 넣는다 — 못 읽은 이름은 그래프를 지을 때(`rebuildGraphPlayables`) · 재생할 때 오류가 드러난다.
-        for ( const ClipLoad& load : _listClipLoad )
+        for ( const ClipLoad& load : _clipLoads )
         {
             shared_ptr<const AnimationClip> clip = load._load.get();
             if ( clip != nullptr )
-                _mapClip.emplace( load._clipName, SharedAssetRef<AnimationClip>{ std::move( clip ) } );
+                _clipMap.emplace( load._clipName, SharedAssetRef<AnimationClip>{ std::move( clip ) } );
         }
-        _listClipLoad.clear();
+        _clipLoads.clear();
         _bClipsPending = SW_FALSE;
         applyGraphPlayables();
         runDeferredPlayback();
@@ -708,7 +708,7 @@ namespace sw
     void SkeletalAnimatorComponent::waitForAnimationAssets()
     {
         // 결정적 실행(`DeterministicRunPolicy::setWaitForAnimationClips`)에서만 온다 — 평소에는 틱이 `finishClipLoadsIfComplete` 로 뒤 프레임에 받는다.
-        for ( const ClipLoad& load : _listClipLoad )
+        for ( const ClipLoad& load : _clipLoads )
         {
             (void)load._load.wait();
         }
@@ -747,7 +747,7 @@ namespace sw
         {
             _graphPlayer.setDefaultBlendSeconds( _blend );
         }
-        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _listLinkedLayer ) )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _linkedLayers ) )
         {
             refreshLinkedLayers();
         }
@@ -775,7 +775,7 @@ namespace sw
     {
         // 코드가 그래프를 바꿨다 — 시작 때 요청해 둔 로드는 버리고 그 자리에서 다시 읽는다(동기 API). 미룬 시작 재생은 아래 뒤에 한다.
         const bool bWasPending = _bClipsPending == SW_TRUE;
-        _listClipLoad.clear();
+        _clipLoads.clear();
         _bClipsPending = SW_FALSE;
         loadGraphAssets();
         applyGraphPlayables();
@@ -789,38 +789,38 @@ namespace sw
         _graphPlayer.setGraph( nullptr );
         if ( rebuildGraphPlayables() )
         {
-            _graphPlayer.setGraph( _graph._listNode.empty() ? nullptr : &_graph );
+            _graphPlayer.setGraph( _graph._nodes.empty() ? nullptr : &_graph );
             return;
         }
         // 빠진 것만 빼고 돌지 않는다 — 파일을 못 읽은 그래프와 같이 플레이어에 그래프를 걸지 않는다. 데이터는 남겨 셋을 바꾸면 다시 맞춰 본다.
         SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphNotUsed", "Animation graph '%#' is not used - it names what SkeletalAnimatorComponent cannot play (errors above)", _animationGraphPath.c_str() );
         _poseNodes.clear(); // 포즈 노드가 블렌드 스페이스 상태를 입력으로 빌렸다 — 먼저 놓는다
-        _listBlendSpace.clear();
-        _listGraphLayer.clear();
+        _blendSpaces.clear();
+        _graphLayers.clear();
         releaseLinkedGraphPlayables();
     }
 
     bool SkeletalAnimatorComponent::rebuildGraphPlayables()
     {
         // 플레이어(`setGraph`, `stop`)가 빌린 상태를 놓은 뒤에 부른다. 워커의 전이는 읽어 둔 클립만 찾으므로 클립은 지금(게임 스레드) 읽는다.
-        _listGraphLayer.clear();
+        _graphLayers.clear();
         _poseNodes.clear();
-        _listBlendSpace.clear();
-        bool bPlayable = rebuildNodePlayables( _graph, _animationGraphPath, _listBlendSpace, _poseNodes, _clipSource );
+        _blendSpaces.clear();
+        bool bPlayable = rebuildNodePlayables( _graph, _animationGraphPath, _blendSpaces, _poseNodes, _clipSource );
         bPlayable      = rebuildLinkedGraphs() && bPlayable;
         return rebuildGraphLayers() && bPlayable;
     }
 
-    bool SkeletalAnimatorComponent::rebuildNodePlayables( const AnimationGraphAsset& graph, string_view graphPath, vector<unique_ptr<SkeletalBlendSpaceState>>& outListBlendSpace,
+    bool SkeletalAnimatorComponent::rebuildNodePlayables( const AnimationGraphAsset& graph, string_view graphPath, vector<unique_ptr<SkeletalBlendSpaceState>>& outBlendSpaces,
                                                           AnimationPoseNodeSet& outPoseNodes, const IAnimationPlayableSource& source )
     {
         bool bPlayable = true;
-        for ( const AnimationGraphNode& node : graph._listNode )
+        for ( const AnimationGraphNode& node : graph._nodes )
         {
             // 포즈 노드는 입력 클립만 읽어 두고 블렌드 스페이스 상태를 다 지은 뒤 만든다(입력이 블렌드 스페이스 상태일 수 있다).
             if ( node.hasPoseNode() )
             {
-                for ( const hashed_string& inputName : node._poseNode._listInput )
+                for ( const hashed_string& inputName : node._poseNode._inputs )
                 {
                     (void)preloadClip( inputName ); // 클립이 아닌 입력(다른 상태)도 있다 — 못 찾으면 노드를 만들 때 오류다
                 }
@@ -831,23 +831,23 @@ namespace sw
                 (void)preloadClip( hashed_string( node._name ) ); // 노드 이름이 클립이 아닌 상태(이름만 옮기는 상태)도 있다. 재생할 때 못 찾으면 play 가 오류를 남긴다
                 continue;
             }
-            vector<const AnimationClip*> listClip;
+            vector<const AnimationClip*> clips;
             for ( const BlendSpaceSample& sample : node._blendSpace._space.getSamples() )
             {
                 const bool bLoaded = preloadClip( sample._clipName );
                 if ( bLoaded == false )
                     SW_LOG_ERROR_ID( "SkeletalAnimator.BlendSpaceStateSample", "Blend space state '%#' sample clip '%#' was not found in '%#'", node._name.c_str(), sample._clipName.c_str(), _animationSetPath.c_str() );
-                listClip.push_back( bLoaded ? findClip( sample._clipName ) : nullptr );
+                clips.push_back( bLoaded ? findClip( sample._clipName ) : nullptr );
             }
             // 표본 클립이 하나라도 없으면 그래프를 쓰지 않는다 — 없는 표본을 빼고 섞으면 데이터가 말한 것과 다른 포즈가 된다.
-            if ( VectorUtil::contains( listClip, nullptr ) )
+            if ( VectorUtil::contains( clips, nullptr ) )
             {
                 bPlayable = false;
                 continue;
             }
-            unique_ptr<SkeletalBlendSpaceState> state = sw::make_unique<SkeletalBlendSpaceState>( hashed_string( node._name ), node._blendSpace, std::move( listClip ), node._maxLODGrade );
+            unique_ptr<SkeletalBlendSpaceState> state = sw::make_unique<SkeletalBlendSpaceState>( hashed_string( node._name ), node._blendSpace, std::move( clips ), node._maxLODGrade );
             state->updateWeights( _parameters );
-            outListBlendSpace.push_back( std::move( state ) );
+            outBlendSpaces.push_back( std::move( state ) );
         }
         if ( outPoseNodes.rebuild( graph, source ) == false )
         {
@@ -861,29 +861,29 @@ namespace sw
     {
         releaseLinkedGraphPlayables();
         bool bPlayable = true;
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
             // 레이어 슬롯을 적지 않은 주 그래프는 채울 곳이 없다. 빠뜨린 자리를 짐작하지 않고 데이터 오류로 알린다.
-            const bool bSlotDeclared = ContainerUtil::containsIf( _graph._listLayer, [&]( const AnimationGraphLayerDef& def )
+            const bool bSlotDeclared = ContainerUtil::containsIf( _graph._layers, [&]( const AnimationGraphLayerDef& def )
             { return def._slotName == linked->_slot; } );
             if ( bSlotDeclared == false )
             {
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerSlotUnknown", "Linked layer slot '%#' is not in animation graph '%#'", linked->_slot.c_str(), _animationGraphPath.c_str() );
                 bPlayable = false;
             }
-            if ( linked->_graph._listNode.empty() )
+            if ( linked->_graph._nodes.empty() )
             {
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphEmpty", "Linked layer graph '%#' has no states to play", linked->_graphPath.c_str() );
                 bPlayable = false;
                 continue;
             }
-            if ( linked->_graph._listLayer.empty() == false )
+            if ( linked->_graph._layers.empty() == false )
             {
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphHasLayers", "Linked layer graph '%#' has layers of its own, which a linked layer does not evaluate", linked->_graphPath.c_str() );
                 bPlayable = false;
                 continue;
             }
-            if ( rebuildNodePlayables( linked->_graph, linked->_graphPath, linked->_listBlendSpace, linked->_poseNodes, linked->_source ) == false )
+            if ( rebuildNodePlayables( linked->_graph, linked->_graphPath, linked->_blendSpaces, linked->_poseNodes, linked->_source ) == false )
             {
                 bPlayable = false;
                 continue;
@@ -896,17 +896,17 @@ namespace sw
 
     void SkeletalAnimatorComponent::releaseLinkedGraphPlayables()
     {
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
             linked->_player.setGraph( nullptr );
             linked->_poseNodes.clear();
-            linked->_listBlendSpace.clear();
+            linked->_blendSpaces.clear();
         }
     }
 
     SkeletalAnimatorComponent::LinkedLayerGraph* SkeletalAnimatorComponent::findLinkedGraph( const hashed_string& slot ) const
     {
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
             if ( linked->_slot == slot && linked->_player.getGraph() != nullptr )
                 return linked.get();
@@ -916,9 +916,9 @@ namespace sw
 
     bool SkeletalAnimatorComponent::rebuildGraphLayers()
     {
-        _listGraphLayer.clear();
+        _graphLayers.clear();
         bool bPlayable = true;
-        for ( const AnimationGraphLayerDef& def : _graph._listLayer )
+        for ( const AnimationGraphLayerDef& def : _graph._layers )
         {
             const bool bSlot = def._slotName.empty() == false;
             if ( bSlot == false && preloadClip( def._clipName ) == false )
@@ -944,21 +944,21 @@ namespace sw
             }
             else
             {
-                layer._clip = _mapClip[def._clipName];
+                layer._clip = _clipMap[def._clipName];
                 (void)layer._player.play( layer._clip.get(), def._loopMode, def._clipName );
             }
-            _listGraphLayer.push_back( std::move( layer ) );
+            _graphLayers.push_back( std::move( layer ) );
         }
         return bPlayable;
     }
 
     void SkeletalAnimatorComponent::setLinkedLayer( string_view slot, string_view graphPath )
     {
-        AnimationLinkedLayerBinding* pBinding = VectorUtil::findIf( _listLinkedLayer, [slot]( const AnimationLinkedLayerBinding& binding )
+        AnimationLinkedLayerBinding* pBinding = VectorUtil::findIf( _linkedLayers, [slot]( const AnimationLinkedLayerBinding& binding )
         { return binding._slot == slot; } );
         if ( pBinding == nullptr )
         {
-            pBinding        = &_listLinkedLayer.emplace_back();
+            pBinding        = &_linkedLayers.emplace_back();
             pBinding->_slot = string{ slot };
         }
         pBinding->_graphPath = graphPath;
@@ -991,11 +991,11 @@ namespace sw
         _graphPlayer.stop();
         _animationSetPath = string{ path };
         refreshAnimationSet();
-        _mapClip.clear();
-        _mapTrackToBone.clear();
+        _clipMap.clear();
+        _trackToBone.clear();
         // 시작 때 요청해 둔 클립은 옛 셋의 것이다 — 버리고 새 셋에서 그 자리에서 읽는다(동기 API).
         const bool bWasPending = _bClipsPending == SW_TRUE;
-        _listClipLoad.clear();
+        _clipLoads.clear();
         _bClipsPending = SW_FALSE;
         applyGraphPlayables();
         rebindCodeLayers();
@@ -1009,7 +1009,7 @@ namespace sw
     void SkeletalAnimatorComponent::rebindCodeLayers()
     {
         // 코드 레이어도 클립 이름(슬롯)으로 더했다 — 옛 셋의 클립을 계속 재생하지 않게 새 셋에서 다시 찾는다. 위상은 잇고, 가산 기준은 다음 평가가 새 클립으로 다시 뜬다.
-        for ( LayerState& layer : _listLayer )
+        for ( LayerState& layer : _layers )
         {
             const float32 phase = layer._player.getCurrentNormalizedTime();
             layer._player.stop();
@@ -1020,7 +1020,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerClipNot", "Animation layer clip '%#' was not found in '%#'", layer._desc._clipName.c_str(), _animationSetPath.c_str() );
                 continue;
             }
-            layer._clip = _mapClip[layer._desc._clipName];
+            layer._clip = _clipMap[layer._desc._clipName];
             (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
             layer._player.setNormalizedTime( phase );
         }
@@ -1045,8 +1045,8 @@ namespace sw
         SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::acquire( clipAssetID.view() );
         if ( clip == nullptr )
             return false;
-        _mapClip.insert_or_assign( clipName, std::move( clip ) ); // 같은 이름으로 다른 파일을 고르면 바꾼다
-        _mapTrackToBone.clear();                                  // 키가 클립 주소다 — 풀린 옛 클립의 자리에 새 클립이 서면 옛 표를 읽는다
+        _clipMap.insert_or_assign( clipName, std::move( clip ) ); // 같은 이름으로 다른 파일을 고르면 바꾼다
+        _trackToBone.clear();                                     // 키가 클립 주소다 — 풀린 옛 클립의 자리에 새 클립이 서면 옛 표를 읽는다
         return true;
     }
 
@@ -1056,9 +1056,9 @@ namespace sw
             return;
         _graphPlayer.stop(); // 플레이어가 옛 클립을 포인터로 쥐고 있을 수 있다
         SharedAssetRef<AnimationClip> ref{ std::move( clip ) };
-        _mapClip.insert_or_assign( clipName, ref );
-        _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
-        _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
+        _clipMap.insert_or_assign( clipName, ref );
+        _runtimeClipMap.insert_or_assign( clipName, std::move( ref ) );
+        _trackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
         if ( _bPlaybackRestorePending == SW_TRUE && _bClipsPending == SW_FALSE )
             startBeginPlayback(); // 이 클립을 기다리던 되돌리기
     }
@@ -1067,12 +1067,12 @@ namespace sw
     {
         if ( clipName.empty() )
             return false;
-        if ( _mapClip.find( clipName ) != _mapClip.end() )
+        if ( _clipMap.find( clipName ) != _clipMap.end() )
             return true;
-        const auto itRuntime = _mapRuntimeClip.find( clipName );
-        if ( itRuntime != _mapRuntimeClip.end() )
+        const auto itRuntime = _runtimeClipMap.find( clipName );
+        if ( itRuntime != _runtimeClipMap.end() )
         {
-            _mapClip.emplace( clipName, itRuntime->second );
+            _clipMap.emplace( clipName, itRuntime->second );
             return true;
         }
         if ( _animationSet == nullptr && _animationSetPath.empty() == false )
@@ -1083,14 +1083,14 @@ namespace sw
         SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::acquire( clipPath );
         if ( clip == nullptr )
             return false;
-        _mapClip.emplace( clipName, std::move( clip ) );
+        _clipMap.emplace( clipName, std::move( clip ) );
         return true;
     }
 
     const AnimationClip* SkeletalAnimatorComponent::findClip( const hashed_string& name ) const
     {
-        const auto it = _mapClip.find( name );
-        return ( it != _mapClip.end() ) ? it->second.get() : nullptr;
+        const auto it = _clipMap.find( name );
+        return ( it != _clipMap.end() ) ? it->second.get() : nullptr;
     }
 
     bool SkeletalAnimatorComponent::play( const hashed_string& stateName, LoopMode loopMode )
@@ -1113,7 +1113,7 @@ namespace sw
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
         // 블렌드 스페이스 노드의 표본은 그래프를 읽을 때 읽었다. 가중치와 길이는 지금 파라미터로 맞춰 둔다(길이 0 이면 재생되지 않는다).
         if ( pNode != nullptr && pNode->hasBlendSpace() )
-            updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
+            updateBlendSpaceWeights( _blendSpaces, _graphPlayer.getPlayer() );
         else if ( pNode == nullptr || pNode->hasPoseNode() == false )                          // 포즈 노드는 그래프를 읽을 때 지었다
             (void)preloadClip( pNode != nullptr ? hashed_string( pNode->_name ) : stateName ); // 못 찾으면 아래 play 가 오류를 남긴다
         const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds );
@@ -1172,46 +1172,46 @@ namespace sw
         LayerState layer{};
         layer._desc         = desc;
         layer._desc._weight = MathUtil::saturate( desc._weight ); // setLayerWeight 와 같은 제한
-        layer._clip         = _mapClip[desc._clipName];
+        layer._clip         = _clipMap[desc._clipName];
         (void)layer._player.play( layer._clip.get(), desc._loopMode, desc._clipName );
-        _listLayer.push_back( std::move( layer ) );
+        _layers.push_back( std::move( layer ) );
         capturePlayback();
-        return static_cast<uint32>( _listLayer.size() - 1 );
+        return static_cast<uint32>( _layers.size() - 1 );
     }
 
     void SkeletalAnimatorComponent::setLayerWeight( uint32 layerIndex, float32 weight )
     {
-        if ( layerIndex >= _listLayer.size() )
+        if ( layerIndex >= _layers.size() )
             return;
-        _listLayer[layerIndex]._desc._weight = MathUtil::saturate( weight );
+        _layers[layerIndex]._desc._weight = MathUtil::saturate( weight );
         // 프레임마다 부르는 쪽(래그돌 움찔)이 있어 이 칸만 비춘다. 읽은 값을 아직 되돌리기 전이면 목록 길이가 달라 다음 비추기에 맡긴다.
-        if ( layerIndex < _listCodeLayerPlayback.size() )
-            _listCodeLayerPlayback[layerIndex]._desc._weight = _listLayer[layerIndex]._desc._weight;
+        if ( layerIndex < _codeLayerPlaybacks.size() )
+            _codeLayerPlaybacks[layerIndex]._desc._weight = _layers[layerIndex]._desc._weight;
     }
 
     void SkeletalAnimatorComponent::restartLayer( uint32 layerIndex )
     {
-        if ( layerIndex >= _listLayer.size() )
+        if ( layerIndex >= _layers.size() )
             return;
-        LayerState& layer = _listLayer[layerIndex];
+        LayerState& layer = _layers[layerIndex];
         (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
         // 반감기가 있으면 다음 평가가 끊긴 레이어 포즈에서 새 포즈로 이어 간다(얹은 적이 없으면 이어 갈 포즈가 없다).
         layer._bRestartPending = ( layer._desc._halfLife > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
-        if ( layerIndex < _listCodeLayerPlayback.size() )
-            _listCodeLayerPlayback[layerIndex]._playback._player = layer._player.captureState();
+        if ( layerIndex < _codeLayerPlaybacks.size() )
+            _codeLayerPlaybacks[layerIndex]._playback._player = layer._player.captureState();
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::clearLayers()
     {
-        _listLayer.clear();
-        _listCodeLayerPlayback.clear();
+        _layers.clear();
+        _codeLayerPlaybacks.clear();
     }
 
     bool SkeletalAnimatorComponent::setGraphLayerWeight( const hashed_string& layerName, float32 weight )
     {
-        for ( LayerState& layer : _listGraphLayer )
+        for ( LayerState& layer : _graphLayers )
         {
             if ( layer._pGraphLayer->_name != layerName )
                 continue;
@@ -1234,13 +1234,13 @@ namespace sw
         outOverrideID = _sequencerOverrideIDAllocator.allocate();
         SequencerOverride entry;
         entry._overrideID = outOverrideID;
-        _listSequencerOverride.push_back( std::move( entry ) );
+        _sequencerOverrides.push_back( std::move( entry ) );
         return _sequencerOverrideSubscriptions.issue( outOverrideID );
     }
 
     void SkeletalAnimatorComponent::closeSequencerOverride( uint64 overrideID )
     {
-        VectorUtil::removeIf( _listSequencerOverride, [overrideID]( const SequencerOverride& entry )
+        VectorUtil::removeIf( _sequencerOverrides, [overrideID]( const SequencerOverride& entry )
         { return entry._overrideID == overrideID; } );
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
@@ -1248,7 +1248,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight )
     {
-        SequencerOverride* const pEntry = VectorUtil::findBy<&SequencerOverride::_overrideID>( _listSequencerOverride, overrideID );
+        SequencerOverride* const pEntry = VectorUtil::findBy<&SequencerOverride::_overrideID>( _sequencerOverrides, overrideID );
         if ( pEntry == nullptr )
             return; // 구독을 놓은 자리다
         if ( clip != pEntry->_clip )
@@ -1261,7 +1261,7 @@ namespace sw
 
     bool SkeletalAnimatorComponent::hasSequencerOverride() const
     {
-        return ContainerUtil::containsIf( _listSequencerOverride, []( const SequencerOverride& entry )
+        return ContainerUtil::containsIf( _sequencerOverrides, []( const SequencerOverride& entry )
         { return entry._weight > 0.0f; } );
     }
 
@@ -1283,7 +1283,7 @@ namespace sw
         // 끊긴 페이드를 이어 섞는 중 · inertialization · 레이어 · 블렌드 스페이스(파라미터가 캐릭터마다 다르다) · 시퀀서 덮어쓰기는 캐릭터마다 다르다.
         // 반복하지 않는 클립은 시작 시각이 캐릭터마다 달라 칸으로 묶지 않는다. 반복 클립 둘 사이의 페이드는 섞기 묶음으로 나눈다(`AnimationCrowd::joinBlendBucket`).
         const IAnimationPlayable* pNext        = player.getNextPlayable();
-        const bool                bLayered     = _listLayer.empty() == false || _listGraphLayer.empty() == false;
+        const bool                bLayered     = _layers.empty() == false || _graphLayers.empty() == false;
         const bool                bNotClip     = pPlaying == nullptr || findBlendSpaceState( pPlaying ) != nullptr || pPlaying->findPoseNode() != nullptr;
         const bool                bNextNotClip = pNext != nullptr && ( findBlendSpaceState( pNext ) != nullptr || pNext->findPoseNode() != nullptr || player.getNextLoopMode() != LoopMode::Loop );
         // inertialization 중이면 남은 차이가 유닛마다 달라 묶음의 포즈와 같지 않다.
@@ -1306,39 +1306,39 @@ namespace sw
     bool SkeletalAnimatorComponent::isAnimationActive() const
     {
         const bool bPlaying = _graphPlayer.getPlayer().getCurrentPlayable() != nullptr;
-        const bool bLayered = _listLayer.empty() == false || _listGraphLayer.empty() == false;
+        const bool bLayered = _layers.empty() == false || _graphLayers.empty() == false;
         return bPlaying || bLayered || hasSequencerOverride();
     }
 
-    void SkeletalAnimatorComponent::appendPlayerPlayables( const AnimationPlayer& player, vector<const IAnimationPlayable*>& inoutListPlayable ) const
+    void SkeletalAnimatorComponent::appendPlayerPlayables( const AnimationPlayer& player, vector<const IAnimationPlayable*>& inoutPlayableList ) const
     {
         for ( const IAnimationPlayable* pPlayable : { player.getCurrentPlayable(), player.getNextPlayable() } )
         {
             if ( pPlayable == nullptr )
                 continue;
-            inoutListPlayable.push_back( pPlayable );
+            inoutPlayableList.push_back( pPlayable );
             // 블렌드 스페이스 상태의 알림은 표본 클립이 출처다 — 그 클립이 빠지면 받는 쪽이 열린 구간 알림을 닫는다.
             const SkeletalBlendSpaceState* pState = findBlendSpaceState( pPlayable );
             if ( pState != nullptr )
-                pState->appendNotifySources( inoutListPlayable );
+                pState->appendNotifySources( inoutPlayableList );
         }
     }
 
-    void SkeletalAnimatorComponent::collectActivePlayables( vector<const IAnimationPlayable*>& outListPlayable ) const
+    void SkeletalAnimatorComponent::collectActivePlayables( vector<const IAnimationPlayable*>& outPlayableList ) const
     {
-        outListPlayable.clear();
-        appendPlayerPlayables( _graphPlayer.getPlayer(), outListPlayable );
-        for ( const LayerState& layer : _listGraphLayer )
+        outPlayableList.clear();
+        appendPlayerPlayables( _graphPlayer.getPlayer(), outPlayableList );
+        for ( const LayerState& layer : _graphLayers )
         {
             if ( layer._pLinkedGraph != nullptr )
-                appendPlayerPlayables( layer._pLinkedGraph->_player.getPlayer(), outListPlayable );
+                appendPlayerPlayables( layer._pLinkedGraph->_player.getPlayer(), outPlayableList );
             if ( layer._clip != nullptr )
-                outListPlayable.push_back( layer._clip.get() );
+                outPlayableList.push_back( layer._clip.get() );
         }
-        for ( const LayerState& layer : _listLayer )
+        for ( const LayerState& layer : _layers )
         {
             if ( layer._clip != nullptr )
-                outListPlayable.push_back( layer._clip.get() );
+                outPlayableList.push_back( layer._clip.get() );
         }
     }
 
@@ -1346,8 +1346,8 @@ namespace sw
     {
         if ( _notifyDispatch.getListener() == nullptr )
             return;
-        collectActivePlayables( _listActivePlayable );
-        _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ _listActivePlayable.data(), _listActivePlayable.size() }, _lastDeltaSeconds, false, false );
+        collectActivePlayables( _activePlayableList );
+        _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ _activePlayableList.data(), _activePlayableList.size() }, _lastDeltaSeconds, false, false );
     }
 
     Subscription SkeletalAnimatorComponent::registerRootMotionModifier( IRootMotionModifier* pModifier )
@@ -1355,7 +1355,7 @@ namespace sw
         // 수정자는 캐릭터 하나에 붙은 컴포넌트가 하나씩 올린다(수 개 이하). 호출 순서가 등록 순서라 vector 를 둔다. 구독 하나가 등록 하나다.
         if ( pModifier == nullptr )
             return {};
-        _listRootMotionModifier.push_back( pModifier );
+        _rootMotionModifiers.push_back( pModifier );
         return _rootMotionModifierSubscriptions.issue( pModifier );
     }
 
@@ -1381,7 +1381,7 @@ namespace sw
         frame._clipTime         = step._currentTime;
         frame._deltaSeconds     = _lastDeltaSeconds;
         frame._bClipWrapped     = step._wrapCount > 0 ? SW_TRUE : SW_FALSE;
-        for ( IRootMotionModifier* pModifier : _listRootMotionModifier )
+        for ( IRootMotionModifier* pModifier : _rootMotionModifiers )
         {
             pModifier->modifyRootMotion( *this, frame );
         }
@@ -1416,34 +1416,34 @@ namespace sw
         _baseHistory.advance( deltaSeconds );
         if ( bHistoryBroken )
             _baseHistory.invalidate();
-        for ( vector<LayerState>* pListLayer : { &_listGraphLayer, &_listLayer } )
+        for ( vector<LayerState>* pLayers : { &_graphLayers, &_layers } )
         {
-            for ( LayerState& layer : *pListLayer )
+            for ( LayerState& layer : *pLayers )
             {
                 layer._history.advance( deltaSeconds );
                 if ( bHistoryBroken )
                     layer._history.invalidate();
             }
         }
-        vector<AnimationFiredNotify>* const pListFired = _notifyDispatch.beginFrame();
+        vector<AnimationFiredNotify>* const pFiredList = _notifyDispatch.beginFrame();
         updateLODFades( context._deltaSeconds );
-        updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
-        _graphPlayer.update( deltaSeconds, &_parameters, pListFired );
-        for ( LayerState& layer : _listGraphLayer )
+        updateBlendSpaceWeights( _blendSpaces, _graphPlayer.getPlayer() );
+        _graphPlayer.update( deltaSeconds, &_parameters, pFiredList );
+        for ( LayerState& layer : _graphLayers )
         {
             if ( layer._pGraphLayer->_weightParameter.empty() == false )
                 layer._desc._weight = MathUtil::saturate( _parameters.getValueByName( layer._pGraphLayer->_weightParameter ) );
             if ( layer._pLinkedGraph != nullptr )
             {
-                updateBlendSpaceWeights( layer._pLinkedGraph->_listBlendSpace, layer._pLinkedGraph->_player.getPlayer() );
-                layer._pLinkedGraph->_player.update( deltaSeconds, &_parameters, pListFired );
+                updateBlendSpaceWeights( layer._pLinkedGraph->_blendSpaces, layer._pLinkedGraph->_player.getPlayer() );
+                layer._pLinkedGraph->_player.update( deltaSeconds, &_parameters, pFiredList );
                 continue;
             }
-            layer._player.update( deltaSeconds, pListFired );
+            layer._player.update( deltaSeconds, pFiredList );
         }
-        for ( LayerState& layer : _listLayer )
+        for ( LayerState& layer : _layers )
         {
-            layer._player.update( deltaSeconds, pListFired );
+            layer._player.update( deltaSeconds, pFiredList );
         }
 
         // 페이드가 다른 페이드로 끊기면 플레이어는 섞이던 한 칸을 버린다(최대 절반이 한 프레임에 사라져 튄다). 끊긴 순간의 포즈(지난 기본 포즈)를
@@ -1495,30 +1495,30 @@ namespace sw
 
         // 커브 — 두 칸의 값을 섞는다. 한쪽에만 있는 커브는 그쪽 가중치만큼입니다.
         _curves.clear();
-        const IAnimationPlayable* arrPlayable[2] = { pCurrent, pNext };
-        const float32             arrWeight[2]   = { 1.0f - alpha, alpha };
-        const float32             arrTime[2]     = { player.getCurrentTime(), player.getNextTime() };
+        const IAnimationPlayable* playableArray[2] = { pCurrent, pNext };
+        const float32             weights[2]       = { 1.0f - alpha, alpha };
+        const float32             times[2]         = { player.getCurrentTime(), player.getNextTime() };
         for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            if ( arrPlayable[slotIndex] != nullptr )
-                accumulatePlayableCurves( *arrPlayable[slotIndex], arrTime[slotIndex], arrWeight[slotIndex] );
+            if ( playableArray[slotIndex] != nullptr )
+                accumulatePlayableCurves( *playableArray[slotIndex], times[slotIndex], weights[slotIndex] );
         }
     }
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )
     {
         const AnimationLODState lodState = _phaseTaskLink.findSkeletalMesh() != nullptr ? _phaseTaskLink.findSkeletalMesh()->getAnimationLODState() : AnimationLODState{};
-        for ( LayerState& layer : _listGraphLayer )
+        for ( LayerState& layer : _graphLayers )
         {
             layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFade );
         }
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _listBlendSpace )
+        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _blendSpaces )
         {
             state->updateLODFade( lodState, deltaSeconds );
         }
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
-            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_listBlendSpace )
+            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_blendSpaces )
             {
                 state->updateLODFade( lodState, deltaSeconds );
             }
@@ -1529,34 +1529,34 @@ namespace sw
     {
         if ( _trackMapSkeletonID != skeleton.getContentID() )
         {
-            _mapTrackToBone.clear();
+            _trackToBone.clear();
             _trackMapSkeletonID = skeleton.getContentID();
-            for ( LayerState& layer : _listGraphLayer )
+            for ( LayerState& layer : _graphLayers )
             {
                 layer._maskSkeletonID.reset();
             }
-            for ( LayerState& layer : _listLayer )
+            for ( LayerState& layer : _layers )
             {
                 layer._maskSkeletonID.reset();
             }
         }
-        vector<optional<uint32>>& listBone = _mapTrackToBone[&clip];
-        if ( listBone.size() != clip.getTrackCount() )
-            (void)clip.makeTrackToBoneMap( skeleton, listBone ); // 오류는 함수가 남겼고(짝마다 한 번) 있는 본은 재생한다
-        return listBone;
+        vector<optional<uint32>>& bones = _trackToBone[&clip];
+        if ( bones.size() != clip.getTrackCount() )
+            (void)clip.makeTrackToBoneMap( skeleton, bones ); // 오류는 함수가 남겼고(짝마다 한 번) 있는 본은 재생한다
+        return bones;
     }
 
     void SkeletalAnimatorComponent::sampleClipIntoPose( const AnimationClip& clip, float32 time, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask )
     {
-        const vector<optional<uint32>>& listTrackToBone = getTrackMap( clip, skeleton );
+        const vector<optional<uint32>>& trackToBone = getTrackMap( clip, skeleton );
         // 본 LOD — 빠진 본의 트랙은 코덱이 풀지 않고(ACL 트랙 건너뛰기) 포즈에도 옮기지 않는다(레퍼런스로 부모를 따른다).
         const uint8* pTrackMask = nullptr;
         if ( pBoneMask != nullptr )
         {
-            const size_t trackCount = listTrackToBone.size();
-            _listScratchTrackMask.resize( trackCount );
-            const optional<uint32>* const pTrackBone = listTrackToBone.data();
-            uint8* const                  pMask      = _listScratchTrackMask.data();
+            const size_t trackCount = trackToBone.size();
+            _scratchTrackMasks.resize( trackCount );
+            const optional<uint32>* const pTrackBone = trackToBone.data();
+            uint8* const                  pMask      = _scratchTrackMasks.data();
             for ( size_t trackIndex = 0; trackIndex < trackCount; ++trackIndex )
             {
                 const optional<uint32>& boneIndex = pTrackBone[trackIndex];
@@ -1564,7 +1564,7 @@ namespace sw
             }
             pTrackMask = pMask;
         }
-        (void)clip.samplePose( skeleton, time, listTrackToBone, inoutPose, _scratchTrackPose, _bExtractRootMotion == SW_TRUE, pTrackMask );
+        (void)clip.samplePose( skeleton, time, trackToBone, inoutPose, _scratchTrackPose, _bExtractRootMotion == SW_TRUE, pTrackMask );
     }
 
     void SkeletalAnimatorComponent::refreshLayerMask( LayerState& layer, const Skeleton& skeleton )
@@ -1576,21 +1576,21 @@ namespace sw
         if ( layer._pBoneMask != nullptr )
         {
             // 데이터 마스크(roots 퍼뜨림 + bones 예외)다. 스켈레톤에 없는 본을 가리키면 모두 0 이라 이 레이어는 아무것도 바꾸지 않는다.
-            if ( layer._pBoneMask->computeBoneWeights( skeleton, layer._listBoneWeight ) == false )
+            if ( layer._pBoneMask->computeBoneWeights( skeleton, layer._boneWeights ) == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerOff", "Animation graph layer '%#' is off: bone mask '%#' does not fit the skeleton", layer._pGraphLayer->_name.c_str(), layer._pBoneMask->_name.c_str() );
         }
         else
         {
-            layer._listBoneWeight.assign( boneCount, layer._desc._maskRootBone.empty() ? 1.0f : 0.0f );
+            layer._boneWeights.assign( boneCount, layer._desc._maskRootBone.empty() ? 1.0f : 0.0f );
             const optional<uint32> maskRoot = layer._desc._maskRootBone.empty() ? optional<uint32>{} : skeleton.findBoneIndex( layer._desc._maskRootBone );
             if ( layer._desc._maskRootBone.empty() == false && maskRoot.has_value() == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerMaskBone", "Animation layer mask bone '%#' is not in the skeleton", layer._desc._maskRootBone.c_str() );
             // 부모가 앞에 있으므로 한 번 훑으면 마스크 본의 자손이 모두 1 이 된다.
             for ( uint32 boneIndex = 0; maskRoot.has_value() && boneIndex < boneCount; ++boneIndex )
             {
-                const int32 parentIndex          = skeleton.getBone( boneIndex )._parentIndex;
-                const bool  bInMask              = boneIndex == *maskRoot || ( parentIndex >= 0 && layer._listBoneWeight[static_cast<uint32>( parentIndex )] > 0.0f );
-                layer._listBoneWeight[boneIndex] = bInMask ? 1.0f : 0.0f;
+                const int32 parentIndex       = skeleton.getBone( boneIndex )._parentIndex;
+                const bool  bInMask           = boneIndex == *maskRoot || ( parentIndex >= 0 && layer._boneWeights[static_cast<uint32>( parentIndex )] > 0.0f );
+                layer._boneWeights[boneIndex] = bInMask ? 1.0f : 0.0f;
             }
         }
         // 가산 기준은 레이어 클립의 시각 0 본 포즈다. 연결 레이어는 클립 하나가 아니므로 스켈레톤의 기준 포즈다.
@@ -1599,9 +1599,9 @@ namespace sw
             sampleClipIntoPose( *layer._clip, 0.0f, skeleton, layer._additiveReference );
     }
 
-    void SkeletalAnimatorComponent::updateBlendSpaceWeights( const vector<unique_ptr<SkeletalBlendSpaceState>>& listBlendSpace, AnimationPlayer& player )
+    void SkeletalAnimatorComponent::updateBlendSpaceWeights( const vector<unique_ptr<SkeletalBlendSpaceState>>& blendSpaces, AnimationPlayer& player )
     {
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : listBlendSpace )
+        for ( const unique_ptr<SkeletalBlendSpaceState>& state : blendSpaces )
         {
             const float32 previousLength = state->getPlayLength();
             state->updateWeights( _parameters );
@@ -1615,14 +1615,14 @@ namespace sw
 
     const SkeletalBlendSpaceState* SkeletalAnimatorComponent::findBlendSpaceState( const IAnimationPlayable* pPlayable ) const
     {
-        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _listBlendSpace )
+        for ( const unique_ptr<SkeletalBlendSpaceState>& state : _blendSpaces )
         {
             if ( state.get() == pPlayable )
                 return state.get();
         }
-        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
-            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_listBlendSpace )
+            for ( const unique_ptr<SkeletalBlendSpaceState>& state : linked->_blendSpaces )
             {
                 if ( state.get() == pPlayable )
                     return state.get();
@@ -1667,22 +1667,22 @@ namespace sw
             return;
         }
         const uint32 sampleCount = pState->getSampleCount();
-        if ( _listScratchSamplePose.size() < sampleCount )
-            _listScratchSamplePose.resize( sampleCount );
-        _listScratchSamplePosePointer.clear();
-        _listScratchSampleWeight.clear();
+        if ( _scratchSamplePoses.size() < sampleCount )
+            _scratchSamplePoses.resize( sampleCount );
+        _scratchSamplePosePointers.clear();
+        _scratchSampleWeights.clear();
         // 가중치가 0 인 표본은 샘플하지 않는다(1D 는 많아야 둘, 2D 는 삼각형이라 많아야 셋).
         pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 weight )
         {
-            Pose& samplePose = _listScratchSamplePose[sampleIndex];
+            Pose& samplePose = _scratchSamplePoses[sampleIndex];
             samplePose.setToReference( skeleton );
             sampleClipIntoPose( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), skeleton, samplePose, pBoneMask );
-            _listScratchSamplePosePointer.push_back( &samplePose );
-            _listScratchSampleWeight.push_back( weight );
+            _scratchSamplePosePointers.push_back( &samplePose );
+            _scratchSampleWeights.push_back( weight );
         } );
-        if ( _listScratchSamplePosePointer.empty() )
+        if ( _scratchSamplePosePointers.empty() )
             return;
-        Pose::blendWeighted( _listScratchSamplePosePointer.data(), _listScratchSampleWeight.data(), static_cast<uint32>( _listScratchSamplePosePointer.size() ), inoutPose );
+        Pose::blendWeighted( _scratchSamplePosePointers.data(), _scratchSampleWeights.data(), static_cast<uint32>( _scratchSamplePosePointers.size() ), inoutPose );
     }
 
     BoneTransform SkeletalAnimatorComponent::computePlayableRootMotion( const IAnimationPlayable& playable, const AnimationTimeStep& step ) const
@@ -1779,33 +1779,33 @@ namespace sw
         if ( layer._desc._blend != AnimationLayerBlend::Additive )
         {
             if ( layer._desc._blend == AnimationLayerBlend::OverrideMeshSpace )
-                alignMaskRootsInMeshSpace( skeleton, inoutPose, layer._listBoneWeight.data(), _scratchLayerPose );
-            Pose::blendMasked( inoutPose, _scratchLayerPose, weight, layer._listBoneWeight.data(), inoutPose );
+                alignMaskRootsInMeshSpace( skeleton, inoutPose, layer._boneWeights.data(), _scratchLayerPose );
+            Pose::blendMasked( inoutPose, _scratchLayerPose, weight, layer._boneWeights.data(), inoutPose );
         }
         else
         {
             Pose::makeAdditive( _scratchLayerPose, layer._additiveReference, _scratchPose );
-            inoutPose.applyAdditive( _scratchPose, weight, layer._listBoneWeight.data() );
+            inoutPose.applyAdditive( _scratchPose, weight, layer._boneWeights.data() );
         }
     }
 
     void SkeletalAnimatorComponent::alignMaskRootsInMeshSpace( const Skeleton& skeleton, const Pose& basePose, const float32* pBoneWeight, Pose& inoutLayerPose )
     {
-        const vector<int32>& listParent = skeleton.getParentIndices();
+        const vector<int32>& parents = skeleton.getParentIndices();
         // 레이어의 루트(움직임 · 방향 뼈)는 기준 포즈의 것으로 잰다 — 레이어는 몸의 방향을 바꾸지 않는다(클립이 루트에 담은 요가 상체를 옆으로 돌리지 않게).
         if ( inoutLayerPose.getBoneCount() > 0 && basePose.getBoneCount() > 0 )
             inoutLayerPose.setBoneTransform( 0, basePose.getBoneTransform( 0 ) );
-        basePose.computeModelSpace( listParent, _listBaseModelScratch );
-        inoutLayerPose.computeModelSpace( listParent, _listLayerModelScratch );
-        const uint32 boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _listBaseModelScratch.size() ) );
+        basePose.computeModelSpace( parents, _baseModelScratchList );
+        inoutLayerPose.computeModelSpace( parents, _layerModelScratchList );
+        const uint32 boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _baseModelScratchList.size() ) );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32 parentIndex = listParent[boneIndex];
+            const int32 parentIndex = parents[boneIndex];
             const bool  bMaskRoot   = pBoneWeight[boneIndex] > 0.0f && ( parentIndex < 0 || pBoneWeight[static_cast<uint32>( parentIndex )] <= 0.0f );
             if ( bMaskRoot == false || parentIndex < 0 )
                 continue;
             // 행벡터 규약(모델 = 로컬 × 부모 모델) — 레이어의 메시 공간 방향을 기준 포즈의 부모 아래에 놓는 로컬이다. 회전만 바꾼다(뼈 길이 · 스케일은 레이어 그대로).
-            const float4x4 local = _listLayerModelScratch[boneIndex] * _listBaseModelScratch[static_cast<uint32>( parentIndex )].inverseAffine();
+            const float4x4 local = _layerModelScratchList[boneIndex] * _baseModelScratchList[static_cast<uint32>( parentIndex )].inverseAffine();
             float3         scale;
             quaternion     rotation;
             float3         translation;
@@ -1844,11 +1844,11 @@ namespace sw
         _bPoseShownThisFrame = SW_TRUE;
 
         // 그래프 레이어(데이터)를 먼저, 코드 레이어(게임이 그 위에 덮는 것)를 나중에 얹는다.
-        for ( LayerState& layer : _listGraphLayer )
+        for ( LayerState& layer : _graphLayers )
         {
             applyLayer( layer, skeleton, pose, pMask );
         }
-        for ( LayerState& layer : _listLayer )
+        for ( LayerState& layer : _layers )
         {
             applyLayer( layer, skeleton, pose, pMask );
         }
@@ -1856,7 +1856,7 @@ namespace sw
         // 겹친 시퀀서 덮어쓰기는 먼저 가중치 비율로 서로 섞고 합(1 까지)만큼 아래 포즈를 덮는다. 하나씩 차례로 덮으면 크로스페이드 가운데에서 아래 포즈가 비친다
         // (언리얼 · 유니티의 구간 겹침도 가중치를 정규화한다).
         float32 totalWeight = 0.0f;
-        for ( const SequencerOverride& entry : _listSequencerOverride )
+        for ( const SequencerOverride& entry : _sequencerOverrides )
         {
             if ( entry._weight <= 0.0f )
                 continue;
@@ -1873,14 +1873,14 @@ namespace sw
         // 모프 타깃 커브 — 이름이 그리는 메시의 모프 타깃과 같은 커브는 그 가중치가 된다(임포트가 glTF weights 채널을 타깃 이름의 커브로 싣는다).
         if ( skeletalMesh.getMorphTargetCount() == 0 )
             return;
-        const vector<hashed_string>& listCurveName  = _curves.getNames();
-        const vector<float32>&       listCurveValue = _curves.getValues();
-        for ( size_t curveIndex = 0; curveIndex < listCurveName.size(); ++curveIndex )
+        const vector<hashed_string>& curveNames  = _curves.getNames();
+        const vector<float32>&       curveValues = _curves.getValues();
+        for ( size_t curveIndex = 0; curveIndex < curveNames.size(); ++curveIndex )
         {
             // 모프 타깃이 아닌 커브(일반 애니메이션 커브)는 없음이 정상이다.
-            const optional<uint32> targetIndex = skeletalMesh.findMorphTargetIndex( listCurveName[curveIndex] );
+            const optional<uint32> targetIndex = skeletalMesh.findMorphTargetIndex( curveNames[curveIndex] );
             if ( targetIndex.has_value() )
-                skeletalMesh.addMorphWeight( *targetIndex, listCurveValue[curveIndex] );
+                skeletalMesh.addMorphWeight( *targetIndex, curveValues[curveIndex] );
         }
     }
 } // namespace sw

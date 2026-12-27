@@ -25,22 +25,22 @@ namespace
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, WriteMustFitWritableRange )
 {
-    const uint8 arrData[64]{};
+    const uint8 dataArray[64]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
-    const RHICheckedBufferWrite fit = RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 192, arrData, 64, "test" );
+    const RHICheckedBufferWrite fit = RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 192, dataArray, 64, "test" );
     SW_REQUIRE_FALSE( fit.isEmpty() );
     SW_EXPECT_EQUAL( 192u, fit.getOffset() );
     SW_EXPECT_EQUAL( uint64{ 64 }, fit.getCapacity() );
-    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 196, arrData, 64, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 196, dataArray, 64, "test" ).isEmpty() );
 }
 
 /** @brief [RHICheckedBufferWriteTest] 핸들 0 · 크기 0 · 놓은 버퍼(쓰기 칸 0)는 알리지 않는 빈 쓰기이고, 원본이 없는 쓰기는 오류다 */
 SW_TEST_CASE( RHICheckedBufferWriteTest, EmptyAndMissingSource )
 {
-    const uint8 arrData[4]{};
-    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 0 }, 256, 0, arrData, 4, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 0, arrData, 0, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 0, 0, arrData, 4, "test" ).isEmpty() );
+    const uint8 dataArray[4]{};
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 0 }, 256, 0, dataArray, 4, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 0, dataArray, 0, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 0, 0, dataArray, 4, "test" ).isEmpty() );
     SW_EXPECT_LOG( "RHI.BufferWriteSourceMissing" );
     SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 0, nullptr, 4, "test" ).isEmpty() );
 }
@@ -51,18 +51,18 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, EmptyAndMissingSource )
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
 {
-    const uint8               arrData[128]{};
-    const RHIBufferCopyRegion arrRegion[2]{
+    const uint8               dataArray[128]{};
+    const RHIBufferCopyRegion regions[2]{
         { 0,   0, 64},
         {64, 200, 64}
     }; // 둘째 조각이 버퍼(256 B) 끝을 8 B 넘는다
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 2, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), regions, 2, "test" ).isEmpty() );
 
-    const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, arrData, sizeof( arrData ), arrRegion, 2, "test" );
+    const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, dataArray, sizeof( dataArray ), regions, 2, "test" );
     SW_REQUIRE_FALSE( inside.isEmpty() );
     SW_EXPECT_EQUAL( 2u, inside.getRegionCount() );
-    SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == arrData + 64 ); // 원본은 조각의 `_sourceOffset` 을 더한 자리다
+    SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == dataArray + 64 ); // 원본은 조각의 `_sourceOffset` 을 더한 자리다
 }
 
 /**
@@ -71,14 +71,14 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsPastTheSourceRejectWholeUpdate )
 {
-    const uint8               arrData[64]{};
-    const RHIBufferCopyRegion arrRegion[2]{
+    const uint8               dataArray[64]{};
+    const RHIBufferCopyRegion regions[2]{
         { 0, 0, 32},
         {48, 0, 32}
     }; // 둘째 조각이 원본(64 B) 끝을 16 B 넘는다
     SW_EXPECT_LOG( "RHI.BufferWriteSourceOutside" );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 2, "test" ).isEmpty() );
-    SW_EXPECT_FALSE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), regions, 2, "test" ).isEmpty() );
+    SW_EXPECT_FALSE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), regions, 1, "test" ).isEmpty() );
 }
 
 /**
@@ -88,24 +88,24 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsPastTheSourceRejectWholeUpdate )
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
 {
-    const uint8               arrData[128]{};
-    const RHIBufferCopyRegion arrAligned[2]{
+    const uint8               dataArray[128]{};
+    const RHIBufferCopyRegion alignedArray[2]{
         { 0,  0, 64},
         {64, 64, 64}
     };
     const RHIBufferCopyRegion     unalignedSize{ 0, 0, 6 };
     const RHIBufferCopyRegion     unalignedOffset{ 0, 2, 8 };
-    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrAligned, 2, "test" );
+    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), alignedArray, 2, "test" );
     SW_REQUIRE_FALSE( aligned.isEmpty() );
     SW_EXPECT_EQUAL( uint64{ 128 }, aligned.getTotalBytes() );
     SW_EXPECT_LOG( "RHI.BufferRegionUnaligned" );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), &unalignedSize, 1, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), &unalignedOffset, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), &unalignedSize, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, dataArray, sizeof( dataArray ), &unalignedOffset, 1, "test" ).isEmpty() );
 
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 256;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, sizeof( arrData ), &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, dataArray, sizeof( dataArray ), &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
 }
 
@@ -119,16 +119,16 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     factory._bufferAccessBytes = 128;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
     factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Vertex );
-    const uint8 arrData[256]{};
+    const uint8 dataArray[256]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
-    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted ); // 끝에 딱 맞는다
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, dataArray, 64, 64 ) == RHISubmitResult::Accepted ); // 끝에 딱 맞는다
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
-    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, dataArray, 64, 68 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 
     const RHIBufferCopyRegion region{ 0, 120, 16 };
-    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, arrData, sizeof( arrData ), &region, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, dataArray, sizeof( dataArray ), &region, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 }
 
@@ -143,13 +143,13 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
     device.bindResourceFront( RHIBackend{}, capabilities );
     device._bufferAccessBytes = 128;
     device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    const uint8 arrData[128]{};
+    const uint8 dataArray[128]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
-    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, dataArray, 64, 64 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, dataArray, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
     device._bufferUpdateResult = RHISubmitResult::Busy;
-    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, dataArray, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
     SW_EXPECT_EQUAL( uint64{ 64 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
     SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
 }
@@ -160,11 +160,11 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 16;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Readback );
-    uint8 arrDestination[32]{};
+    uint8 destinations[32]{};
     SW_EXPECT_LOG( "RHI.ReadbackPastEnd" );
-    SW_EXPECT_FALSE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 32, arrDestination ) );
+    SW_EXPECT_FALSE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 32, destinations ) );
     SW_EXPECT_EQUAL( 0u, factory._readbackReadCount );
-    SW_EXPECT_TRUE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 16, arrDestination ) );
+    SW_EXPECT_TRUE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 16, destinations ) );
     SW_EXPECT_EQUAL( 1u, factory._readbackReadCount );
 }
 
@@ -225,16 +225,16 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillUploadsSameBytesAsUpdate )
     device._bufferAccessBytes    = 64;
     const RHIBufferHandle filled = device.makeBuffer();
     const RHIBufferHandle copied = device.makeBuffer();
-    const uint32          arrValue[5]{ 1, 2, 3, 4, 5 }; // 20 B: 임시 배열 블록(16 B)의 배수가 아니다
+    const uint32          values[5]{ 1, 2, 3, 4, 5 }; // 20 B: 임시 배열 블록(16 B)의 배수가 아니다
 
-    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
-    { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
-    SW_EXPECT_TRUE( device.fillBuffer( filled, sizeof( arrValue ), fill ) == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( device.updateBufferRange( copied, arrValue, sizeof( arrValue ), 0 ) == RHISubmitResult::Accepted );
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&values]( void* pDestination )
+    { Memory::copy( pDestination, values, sizeof( values ) ); } );
+    SW_EXPECT_TRUE( device.fillBuffer( filled, sizeof( values ), fill ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRange( copied, values, sizeof( values ), 0 ) == RHISubmitResult::Accepted );
 
-    SW_REQUIRE_EQUAL( sizeof( arrValue ), device.getContentBytes( filled ) );
+    SW_REQUIRE_EQUAL( sizeof( values ), device.getContentBytes( filled ) );
     SW_EXPECT_EQUAL( device.getUploadedBytes( copied ), device.getUploadedBytes( filled ) );
-    for ( size_t byteOffset = 0; byteOffset < sizeof( arrValue ); byteOffset += sizeof( uint32 ) )
+    for ( size_t byteOffset = 0; byteOffset < sizeof( values ); byteOffset += sizeof( uint32 ) )
     {
         SW_EXPECT_EQUAL( device.read<uint32>( copied, byteOffset ), device.read<uint32>( filled, byteOffset ) );
     }
@@ -252,16 +252,16 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, UploadInsideFillKeepsBothContents )
     const RHIBufferHandle outer  = device.makeBuffer();
     const RHIBufferHandle inner  = device.makeBuffer();
     const RHIBufferHandle direct = device.makeBuffer();
-    static const uint32   arrDirect[256]{ 9 };
+    static const uint32   directArray[256]{ 9 };
 
     const RHIBufferFillDelegate fillInner = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, []( void* pDestination )
-    { Memory::copy( pDestination, arrDirect, sizeof( arrDirect ) ); } );
+    { Memory::copy( pDestination, directArray, sizeof( directArray ) ); } );
     const RHIBufferFillDelegate fillOuter = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&device, &fillInner, inner, direct]( void* pDestination )
     {
         uint32* const pValue = static_cast<uint32*>( pDestination );
         pValue[0]            = 7;
-        SW_EXPECT_TRUE( device.fillBuffer( inner, sizeof( arrDirect ), fillInner ) == RHISubmitResult::Accepted );
-        SW_EXPECT_TRUE( device.updateBufferRange( direct, arrDirect, sizeof( arrDirect ), 0 ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( device.fillBuffer( inner, sizeof( directArray ), fillInner ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( device.updateBufferRange( direct, directArray, sizeof( directArray ), 0 ) == RHISubmitResult::Accepted );
         pValue[1] = 8;
     } );
     SW_EXPECT_TRUE( device.fillBuffer( outer, 2 * sizeof( uint32 ), fillOuter ) == RHISubmitResult::Accepted );
@@ -269,9 +269,9 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, UploadInsideFillKeepsBothContents )
     SW_REQUIRE_EQUAL( 2 * sizeof( uint32 ), device.getContentBytes( outer ) );
     SW_EXPECT_EQUAL( 7u, device.read<uint32>( outer, 0 ) );
     SW_EXPECT_EQUAL( 8u, device.read<uint32>( outer, sizeof( uint32 ) ) );
-    SW_REQUIRE_EQUAL( sizeof( arrDirect ), device.getContentBytes( inner ) );
+    SW_REQUIRE_EQUAL( sizeof( directArray ), device.getContentBytes( inner ) );
     SW_EXPECT_EQUAL( 9u, device.read<uint32>( inner, 0 ) );
-    SW_REQUIRE_EQUAL( sizeof( arrDirect ), device.getContentBytes( direct ) );
+    SW_REQUIRE_EQUAL( sizeof( directArray ), device.getContentBytes( direct ) );
 }
 
 /**
@@ -287,19 +287,19 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillFromOtherThreadWaitsForBeginFrame )
     const RHIBufferHandle buffer = device.makeBuffer();
     device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
-    uint32                      arrValue[2]{ 3, 4 };
-    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
-    { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
+    uint32                      values[2]{ 3, 4 };
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&values]( void* pDestination )
+    { Memory::copy( pDestination, values, sizeof( values ) ); } );
     RHISubmitResult             result = RHISubmitResult::Busy;
     thread                 worker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
-    { result = device.fillBuffer( buffer, sizeof( arrValue ), fill ); } };
+    { result = device.fillBuffer( buffer, sizeof( values ), fill ); } };
     worker.join();
-    arrValue[0] = 0; // 큐는 제 사본을 든다
+    values[0] = 0; // 큐는 제 사본을 든다
     SW_EXPECT_TRUE( result == RHISubmitResult::Accepted );
     SW_EXPECT_EQUAL( size_t{ 0 }, device.getContentBytes( buffer ) );
 
     device.beginFrame();
-    SW_REQUIRE_EQUAL( sizeof( arrValue ), device.getContentBytes( buffer ) );
+    SW_REQUIRE_EQUAL( sizeof( values ), device.getContentBytes( buffer ) );
     SW_EXPECT_EQUAL( 3u, device.read<uint32>( buffer, 0 ) );
     SW_EXPECT_EQUAL( 4u, device.read<uint32>( buffer, sizeof( uint32 ) ) );
     SW_EXPECT_EQUAL( uint64{ 8 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );

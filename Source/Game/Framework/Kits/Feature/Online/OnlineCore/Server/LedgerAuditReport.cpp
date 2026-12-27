@@ -17,9 +17,9 @@ namespace sw
         {
             static constexpr int32 kPageSize = 256;
 
-            static LedgerAssetAudit& getOrCreate( map<LedgerAssetID, LedgerAssetAudit>& inoutMapAsset, const LedgerAssetID& assetID )
+            static LedgerAssetAudit& getOrCreate( map<LedgerAssetID, LedgerAssetAudit>& inoutAssetMap, const LedgerAssetID& assetID )
             {
-                LedgerAssetAudit& audit = inoutMapAsset[assetID];
+                LedgerAssetAudit& audit = inoutAssetMap[assetID];
                 audit._assetID          = assetID;
                 return audit;
             }
@@ -58,7 +58,7 @@ namespace sw
     {
         if ( _negativeEscrowCount != 0 || _unreadableRecordCount != 0 )
             return false;
-        for ( const LedgerAssetAudit& asset : _listAsset )
+        for ( const LedgerAssetAudit& asset : _assets )
         {
             if ( asset.isBalanced() == false )
                 return false;
@@ -68,17 +68,17 @@ namespace sw
 
     const LedgerAssetAudit* LedgerAuditReport::findAsset( const LedgerAssetID& assetID ) const
     {
-        return VectorUtil::findBy<&LedgerAssetAudit::_assetID>( _listAsset, assetID );
+        return VectorUtil::findBy<&LedgerAssetAudit::_assetID>( _assets, assetID );
     }
 
     ServiceStoreResult LedgerAuditReport::computeReport( IServiceStoreConnection& connection, LedgerAuditReport& outReport )
     {
         outReport = LedgerAuditReport{};
-        map<LedgerAssetID, LedgerAssetAudit> mapAsset;
+        map<LedgerAssetID, LedgerAssetAudit> assetMap;
 
         // 공급 = 이월(보존 쓸기가 지운 분개의 합) + 남은 분개
-        map<LedgerAssetID, LedgerSupplyStats> mapSupply;
-        const ServiceStoreResult              carried = LedgerStore::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
+        map<LedgerAssetID, LedgerSupplyStats> supplyMap;
+        const ServiceStoreResult              carried = LedgerStore::addCarriedSupply( connection, supplyMap, outReport._unreadableRecordCount );
         if ( carried != ServiceStoreResult::Ok )
             return carried;
 
@@ -92,15 +92,15 @@ namespace sw
                 return true;
             }
             ++outReport._journalCount;
-            LedgerStore::addSupply( entry, mapSupply );
+            LedgerStore::addSupply( entry, supplyMap );
             return true;
         } );
         if ( journalRead != ServiceStoreResult::Ok )
             return journalRead;
 
-        for ( const auto& [assetID, supply] : mapSupply )
+        for ( const auto& [assetID, supply] : supplyMap )
         {
-            LedgerAssetAudit& audit = LedgerAuditReportInternal::getOrCreate( mapAsset, assetID );
+            LedgerAssetAudit& audit = LedgerAuditReportInternal::getOrCreate( assetMap, assetID );
             audit._issued += supply._issued;
             audit._burned += supply._burned;
         }
@@ -117,16 +117,16 @@ namespace sw
                 ++outReport._unreadableRecordCount;
                 return true;
             }
-            LedgerAuditReportInternal::getOrCreate( mapAsset, assetID )._held += amount;
+            LedgerAuditReportInternal::getOrCreate( assetMap, assetID )._held += amount;
             return true;
         } );
         if ( balanceRead != ServiceStoreResult::Ok )
             return balanceRead;
 
-        outReport._listAsset.reserve( mapAsset.size() );
-        for ( auto& [assetID, audit] : mapAsset )
+        outReport._assets.reserve( assetMap.size() );
+        for ( auto& [assetID, audit] : assetMap )
         {
-            outReport._listAsset.push_back( std::move( audit ) );
+            outReport._assets.push_back( std::move( audit ) );
         }
         return ServiceStoreResult::Ok;
     }

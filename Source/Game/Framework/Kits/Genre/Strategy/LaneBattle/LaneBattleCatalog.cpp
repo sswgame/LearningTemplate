@@ -30,8 +30,8 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                          = XMLCatalogElement<LaneBattleCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<LaneBattleCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&LaneBattleCatalog::_championCatalog>( "Champion" ),
             Element::of<&LaneBattleCatalog::_abilityCatalog>( "Ability" ),
             Element::of<&LaneBattleCatalog::_itemCatalog>( "Item" ),
@@ -39,7 +39,7 @@ namespace sw
             Element::of<&LaneBattleCatalog::_placeCatalog>( "Place" ),
             Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
 
         // 규칙이 이름으로 찾는 것이 빠지면 판이 열린 뒤에 조용히 비므로 여기서 실패시킨다.
         for ( const LaneChampionDef& champion : _championCatalog.getAll() )

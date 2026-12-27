@@ -13,13 +13,13 @@ SW_TEST_CASE( GoodsDisplayTest, ShowsSlotsUpToTheCount )
     sw::ItemStackList items;
     SW_EXPECT_TRUE( items.addItem( sw::hashed_string( "jerky" ), 2 ) );
     SW_EXPECT_TRUE( items.addItem( sw::hashed_string( "hair_slick" ), 1 ) );
-    const sw::vector<sw::string> listName{ "jerky_1", "MeshComponent", "jerky_2", "jerky_3", "rifle_1", "hair_slick_1", "jerky_x" };
+    const sw::vector<sw::string> names{ "jerky_1", "MeshComponent", "jerky_2", "jerky_3", "rifle_1", "hair_slick_1", "jerky_x" };
 
-    sw::vector<int8> listShown;
-    sw::GoodsDisplayComponent::computeShown( items, listName, listShown );
+    sw::vector<int8> shownList;
+    sw::GoodsDisplayComponent::computeShown( items, names, shownList );
 
-    const sw::vector<int8> listExpected{ 1, sw::GoodsDisplayComponent::kNotSlot, 1, 0, 0, 1, sw::GoodsDisplayComponent::kNotSlot };
-    SW_EXPECT_TRUE( listShown == listExpected );
+    const sw::vector<int8> expectedList{ 1, sw::GoodsDisplayComponent::kNotSlot, 1, 0, 0, 1, sw::GoodsDisplayComponent::kNotSlot };
+    SW_EXPECT_TRUE( shownList == expectedList );
 }
 
 SW_TEST_FILE_END()

@@ -74,25 +74,25 @@ SW_TEST_CASE( RigJiggleTest, ImpulseDisplacesThenSettles )
     group._gravityScale                   = 0.0f;
     group._maxSwing                       = sw::Radians{};
     const sw::RigSpringSettings settings  = sw::RigJiggleNode::makeSettings( group, 1.0f );
-    const uint32                arrBone[] = { 0, 1 };
+    const uint32                bones[] = { 0, 1 };
     sw::RigSpringChain          chain;
     sw::RigSolveSpace           space;
     const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
-    chain.simulate( arrBone, settings, {}, context );
+    chain.simulate( bones, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 3.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );
     float32 peak = 0.0f;
     // 리그 평가는 프레임마다 애니메이션 자세에서 다시 시작한다 — 사슬이 돌린 본을 다음 프레임의 목표로 쓰지 않게 자세를 다시 세운다.
     for ( int32 frame = 0; frame < 10; ++frame )
     {
         makeBustPose( buffer );
-        chain.simulate( arrBone, settings, {}, context );
+        chain.simulate( bones, settings, {}, context );
         peak = sw::MathUtil::max( peak, measureSwingDegrees( chain ) );
     }
     SW_EXPECT_TRUE( peak > 5.0f );
     for ( int32 frame = 0; frame < 240; ++frame )
     {
         makeBustPose( buffer );
-        chain.simulate( arrBone, settings, {}, context );
+        chain.simulate( bones, settings, {}, context );
     }
     SW_EXPECT_TRUE( measureSwingDegrees( chain ) < 1.0f );
 }
@@ -108,16 +108,16 @@ SW_TEST_CASE( RigJiggleTest, MaxSwingClampsDisplacement )
     group._gravityScale                   = 0.0f;
     group._maxSwing                       = sw::Radians::fromDegrees( 10.0f );
     const sw::RigSpringSettings settings  = sw::RigJiggleNode::makeSettings( group, 2.0f );
-    const uint32                arrBone[] = { 0, 1 };
+    const uint32                bones[] = { 0, 1 };
     sw::RigSpringChain          chain;
     sw::RigSolveSpace           space;
     const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
-    chain.simulate( arrBone, settings, {}, context );
+    chain.simulate( bones, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 50.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         makeBustPose( buffer ); // 목표는 프레임마다 애니메이션 자세다
-        chain.simulate( arrBone, settings, {}, context );
+        chain.simulate( bones, settings, {}, context );
         SW_EXPECT_TRUE( measureSwingDegrees( chain ) <= 10.0f + 0.05f );
     }
 }

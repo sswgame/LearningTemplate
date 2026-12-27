@@ -32,17 +32,17 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_EXPECT_EQUAL( 0.1, pMaster->_step );
     const sw::UserSettingDef* pMode = schema.findSetting( sw::hashed_string( "audio.mode" ) );
     SW_REQUIRE_TRUE( pMode != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 2 }, pMode->_listOption.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pMode->_listEnabledCondition.size() );
-    SW_EXPECT_TRUE( pMode->_listEnabledCondition[0]._settingID == sw::hashed_string( "audio.master" ) && pMode->_listEnabledCondition[0]._bNotEqual );
+    SW_EXPECT_EQUAL( size_t{ 2 }, pMode->_optionList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pMode->_enabledConditions.size() );
+    SW_EXPECT_TRUE( pMode->_enabledConditions[0]._settingID == sw::hashed_string( "audio.master" ) && pMode->_enabledConditions[0]._bNotEqual );
     SW_EXPECT_TRUE( pMode->isOnPlatform( sw::UserSettingPlatform::Windows ) && pMode->isOnPlatform( sw::UserSettingPlatform::Linux ) == false );
     SW_EXPECT_TRUE( pMaster->isOnPlatform( sw::UserSettingPlatform::Web ) ); // 적지 않으면 모든 플랫폼이다
     SW_EXPECT_TRUE( pMode->_targetKind == sw::UserSettingTargetKind::GlobalVariable && pMode->_targetName == sw::hashed_string( "gv_audioMode" ) );
     SW_EXPECT_TRUE( pMode->_applyTiming == sw::UserSettingApplyTiming::OnConfirm ); // 적지 않은 칸은 정의 구조체의 초기값
     SW_EXPECT_TRUE( pMode->_order > pMaster->_order );                              // 메뉴 표시 순서는 파일 순서다(읽은 값이 덮지 않는다)
-    SW_REQUIRE_EQUAL( size_t{ 1 }, schema.getOwners()[0]._listUpgradeStep.size() );
-    SW_EXPECT_TRUE( schema.getOwners()[0]._listUpgradeStep[0]._operation == sw::UserSettingsUpgradeOperation::Rename );
-    SW_EXPECT_EQUAL( sw::string( "audio.master" ), schema.getOwners()[0]._listUpgradeStep[0]._newKey );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, schema.getOwners()[0]._upgradeSteps.size() );
+    SW_EXPECT_TRUE( schema.getOwners()[0]._upgradeSteps[0]._operation == sw::UserSettingsUpgradeOperation::Rename );
+    SW_EXPECT_EQUAL( sw::string( "audio.master" ), schema.getOwners()[0]._upgradeSteps[0]._newKey );
 }
 
 /**
@@ -61,10 +61,10 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, EnabledWhenValueKeepsSeparators )
                                                   "test" ) );
     const sw::UserSettingDef* pExtra = schema.findSetting( sw::hashed_string( "audio.extra" ) );
     SW_REQUIRE_TRUE( pExtra != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pExtra->_listEnabledCondition.size() );
-    SW_EXPECT_EQUAL( sw::string( "a;b!=c" ), pExtra->_listEnabledCondition[0]._value );
-    SW_EXPECT_FALSE( pExtra->_listEnabledCondition[0]._bNotEqual );
-    SW_EXPECT_TRUE( pExtra->_listEnabledCondition[1]._bNotEqual );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pExtra->_enabledConditions.size() );
+    SW_EXPECT_EQUAL( sw::string( "a;b!=c" ), pExtra->_enabledConditions[0]._value );
+    SW_EXPECT_FALSE( pExtra->_enabledConditions[0]._bNotEqual );
+    SW_EXPECT_TRUE( pExtra->_enabledConditions[1]._bNotEqual );
 }
 
 /**

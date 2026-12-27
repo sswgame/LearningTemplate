@@ -1,5 +1,5 @@
 <AssetMeta _guid="e9ae993be191e71eec5994147fa4501f" _source="pickup_potion.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="7d3655cfe8a2095f562582d131afd735" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

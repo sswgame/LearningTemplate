@@ -48,7 +48,7 @@ namespace sw
         static constexpr int32 kSlotCount    = kSlotsPerPage * kPageCount;
 
         PROPERTY()
-        vector<QuickSlotEntry> _listEntry{};
+        vector<QuickSlotEntry> _entryList{};
         PROPERTY()
         int32 _activePage{ 0 };
 
@@ -60,16 +60,16 @@ namespace sw
         {
             if ( index < 0 || index >= kSlotCount )
                 return false;
-            if ( static_cast<int32>( _listEntry.size() ) != kSlotCount )
-                _listEntry.resize( static_cast<size_t>( kSlotCount ) );
-            _listEntry[static_cast<size_t>( index )] = entry.isEmpty() ? QuickSlotEntry{} : entry;
+            if ( static_cast<int32>( _entryList.size() ) != kSlotCount )
+                _entryList.resize( static_cast<size_t>( kSlotCount ) );
+            _entryList[static_cast<size_t>( index )] = entry.isEmpty() ? QuickSlotEntry{} : entry;
             return true;
         }
 
         /** @brief 어빌리티 @p fromID 를 올린 칸을 모두 @p toID 로 바꿉니다(스킬 진화 · 되돌리기). */
         void replaceAbility( const hashed_string& fromID, const hashed_string& toID )
         {
-            for ( QuickSlotEntry& entry : _listEntry )
+            for ( QuickSlotEntry& entry : _entryList )
             {
                 if ( entry._kind == QuickSlotKind::Ability && entry._entryID == fromID )
                     entry._entryID = toID;
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 칸의 내용입니다. 비었거나 범위 밖이면 빈 칸입니다. */
         QuickSlotEntry getEntry( int32 index ) const
         {
-            return 0 <= index && index < static_cast<int32>( _listEntry.size() ) ? _listEntry[static_cast<size_t>( index )] : QuickSlotEntry{};
+            return 0 <= index && index < static_cast<int32>( _entryList.size() ) ? _entryList[static_cast<size_t>( index )] : QuickSlotEntry{};
         }
 
         /** @brief 쪽을 @p direction 만큼 넘깁니다(끝에서 처음으로 돕니다). */
@@ -100,7 +100,7 @@ namespace sw
 
         bool isEmpty() const
         {
-            for ( const QuickSlotEntry& entry : _listEntry )
+            for ( const QuickSlotEntry& entry : _entryList )
             {
                 if ( entry.isEmpty() == false )
                     return false;

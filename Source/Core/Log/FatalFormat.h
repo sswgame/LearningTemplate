@@ -29,8 +29,8 @@ namespace sw
         source_location _location;
 
         template <size_t Count>
-        constexpr FatalFormat( const utf8 ( &arrFormat )[Count], source_location location = source_location::current() ) noexcept // NOLINT(misc-explicit-constructor): 서식 리터럴이 부른 자리(`source_location`)와 함께 이 형식으로 바뀐다
-            : _format{ arrFormat, Count - 1 }
+        constexpr FatalFormat( const utf8 ( &formats )[Count], source_location location = source_location::current() ) noexcept // NOLINT(misc-explicit-constructor): 서식 리터럴이 부른 자리(`source_location`)와 함께 이 형식으로 바뀐다
+            : _format{ formats, Count - 1 }
             , _location{ location }
         {
         }
@@ -50,8 +50,8 @@ namespace sw
     template <typename... Args>
     [[noreturn]] SW_NOINLINE void reportFatalError( const FatalFormat format, Args&&... args ) noexcept
     {
-        utf8 arrMessage[constant::buffer::kMax8192];
-        formatTruncated( arrMessage, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
-        internal::LowLevelReportUtil::reportFatal( arrMessage, format._location );
+        utf8 messages[constant::buffer::kMax8192];
+        formatTruncated( messages, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
+        internal::LowLevelReportUtil::reportFatal( messages, format._location );
     }
 } // namespace sw

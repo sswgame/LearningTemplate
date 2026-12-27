@@ -74,7 +74,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
     const DestructionProfile defaults{};
     const DestructionProfile created = readProfile( fresh.captureText() );
     SW_EXPECT_NEAR( defaults._root._density, created._root._density, 1e-3f );
-    SW_EXPECT_EQUAL( defaults._listStrainThreshold.size(), fresh.getStrainThresholdList().size() );
+    SW_EXPECT_EQUAL( defaults._strainThresholds.size(), fresh.getStrainThresholdList().size() );
 }
 
 /**
@@ -135,21 +135,21 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, StrainThresholdsEditAddAndRemove 
     (void)openTestProfile( domain, model, "strain.destruction.xml" );
 
     model.setStrainThreshold( 1, 40.0f );
-    SW_EXPECT_NEAR( 40.0f, readProfile( model.captureText() )._listStrainThreshold[1], 1e-5f );
+    SW_EXPECT_NEAR( 40.0f, readProfile( model.captureText() )._strainThresholds[1], 1e-5f );
     const string edited = model.captureText();
     model.setStrainThreshold( 1, 0.0f ); // 0 이하는 프로필이 읽지 않는다
     model.setStrainThreshold( 7, 10.0f ); // 없는 깊이
     SW_EXPECT_EQUAL( edited, model.captureText() );
 
     model.addStrainThreshold();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, readProfile( model.captureText() )._listStrainThreshold.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, readProfile( model.captureText() )._strainThresholds.size() );
     SW_EXPECT_NEAR( 40.0f, model.getStrainThresholdList()[2], 1e-5f ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로다
 
     model.removeStrainThreshold();
     model.removeStrainThreshold();
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getStrainThresholdList().size() );
     model.removeStrainThreshold(); // 마지막 하나는 남긴다
-    SW_EXPECT_EQUAL( size_t{ 1 }, readProfile( model.captureText() )._listStrainThreshold.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readProfile( model.captureText() )._strainThresholds.size() );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 읽히지 않는 되돌리기 글은 적용하지 않는다 — 열린 원문 · 편집 사본이 그대로다 */

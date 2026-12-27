@@ -153,18 +153,18 @@ namespace sw
         if ( isOrientingPose() == false )
             return;
         // 후처리 단계에서 읽는 것은 자기 유닛의 모델 공간(기본 포즈 단계가 끝난 값)뿐이라 위 유닛 의존 선언이 필요 없다. 쓴 로컬 포즈의 모델 공간은 후처리 끝에 유닛이 다시 구한다.
-        const Skeleton&         skeleton  = skeletalMesh.getSkeleton();
-        const vector<float4x4>& listModel = skeletalMesh.getModelSpaceTransforms();
-        Pose&                   pose      = skeletalMesh.getLocalPose();
+        const Skeleton&         skeleton = skeletalMesh.getSkeleton();
+        const vector<float4x4>& models   = skeletalMesh.getModelSpaceTransforms();
+        Pose&                   pose     = skeletalMesh.getLocalPose();
         const float3            characterUp{ 0.0f, 1.0f, 0.0f };
-        for ( const LocomotionOrientationBone& entry : _listOrientationBone )
+        for ( const LocomotionOrientationBone& entry : _orientationBones )
         {
             const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
-            if ( boneIndex.has_value() == false || *boneIndex >= listModel.size() )
+            if ( boneIndex.has_value() == false || *boneIndex >= models.size() )
                 continue;
             // 캐릭터 위 축을 부모 공간으로 옮겨 그 축으로 돌린다(뼈 자리는 그대로) — 위 축 둘레 회전은 위 축을 바꾸지 않아 사슬 아래 뼈도 같은 축을 쓴다.
             const int32      parentIndex = skeleton.getBone( *boneIndex )._parentIndex;
-            const float4x4   parentModel = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )] : float4x4::Identity;
+            const float4x4   parentModel = parentIndex >= 0 ? models[static_cast<size_t>( parentIndex )] : float4x4::Identity;
             const float3     axis        = float3::transformVector( characterUp, parentModel.inverseAffine() ).normalized();
             const quaternion turn        = quaternion::makeFromAxisAngle( axis, _orientationAngle * entry._weight );
             BoneTransform    local       = pose.getBoneTransform( *boneIndex );

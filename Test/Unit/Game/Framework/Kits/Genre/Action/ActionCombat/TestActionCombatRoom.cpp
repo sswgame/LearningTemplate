@@ -143,7 +143,7 @@ namespace
             sw::ActionCombatRoomSpawnDef spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
-            layout._listBossSpawn.push_back( spawn );
+            layout._bossSpawns.push_back( spawn );
             room.setLayout( layout );
             room.startBoss();
         }
@@ -154,7 +154,7 @@ namespace
             sw::ActionCombatRoomSpawnDef spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
-            layout._listHallSpawn.push_back( spawn );
+            layout._hallSpawns.push_back( spawn );
             room.setLayout( layout );
             room.startHall();
         }
@@ -162,9 +162,9 @@ namespace
         /** @brief 룸의 첫 적의 x 자리입니다. */
         static float32 readFirstEnemyX( const sw::ActionCombatRoom& room )
         {
-            sw::vector<sw::ActionCombatRoomEnemy> listEnemy;
-            room.collectEnemies( listEnemy );
-            return listEnemy.empty() ? std::numeric_limits<float32>::quiet_NaN() : listEnemy[0]._position._x;
+            sw::vector<sw::ActionCombatRoomEnemy> enemies;
+            room.collectEnemies( enemies );
+            return enemies.empty() ? std::numeric_limits<float32>::quiet_NaN() : enemies[0]._position._x;
         }
     };
 } // namespace
@@ -562,11 +562,11 @@ SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
     SW_EXPECT_TRUE( spent.getProjectiles().empty() );
 
     // 다음 걸음의 길(-7 → -17) 옆에 비켜 선 몸은 맞지 않고, 그 길 위에 선 몸은 맞는다.
-    const sw::float2 arrSpot[] = {
+    const sw::float2 spots[] = {
         sw::float2{-12.0f, 1.0f},
         sw::float2{-12.0f, 0.0f}
     };
-    const int32 arrExpected[] = { 0, 9 };
+    const int32 expectedArray[] = { 0, 9 };
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         sw::ActionCombatRoom room;
@@ -574,7 +574,7 @@ SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
         ActionCombatRoomTestUtil::startHallWith( room, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
         const sw::ActionCombatRoomFrameInput dash = ActionCombatRoomTestUtil::makeInput( sw::float2{ 0.0f, 0.0f }, sw::FacingDirection::Right, false, true );
         SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, dash )._damageToPlayer ); // 무적으로 흘린다
-        SW_EXPECT_EQUAL( arrExpected[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput( arrSpot[caseIndex] ) )._damageToPlayer );
+        SW_EXPECT_EQUAL( expectedArray[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput( spots[caseIndex] ) )._damageToPlayer );
     }
 }
 
@@ -615,19 +615,19 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotAngleRotatesTheAim )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     // 적 (0, 1.5), 플레이어 (0, 0): 겨눈 방향 (0, −1), 돌리면 (1, 0). 탄은 x = 0.5 → 1.0 으로 간다.
-    const sw::float2 arrSpot[] = {
+    const sw::float2 spots[] = {
         sw::float2{ 1.0f, 1.5f},
         sw::float2{-1.0f, 1.5f}
     };
-    const int32 arrExpected[] = { 9, 0 };
+    const int32 expectedArray[] = { 9, 0 };
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         sw::ActionCombatRoom room;
         room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
         ActionCombatRoomTestUtil::startHallWith( room, kSideGunner, sw::float2{ 0.0f, 1.5f } );
         SW_EXPECT_EQUAL( 1, room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._enemyVolleyCount );
-        const sw::ActionCombatRoomFrameInput moved = ActionCombatRoomTestUtil::makeInput( arrSpot[caseIndex] );
-        SW_EXPECT_EQUAL( arrExpected[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, moved )._damageToPlayer );
+        const sw::ActionCombatRoomFrameInput moved = ActionCombatRoomTestUtil::makeInput( spots[caseIndex] );
+        SW_EXPECT_EQUAL( expectedArray[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, moved )._damageToPlayer );
     }
 }
 
@@ -695,7 +695,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     SW_REQUIRE_TRUE( bench._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
-    sw::vector<sw::string> listLog;
+    sw::vector<sw::string> logs;
     sw::string             lastZone;
     sw::string             lastMap;
     sw::string             lastReturn;
@@ -703,18 +703,18 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
 
     const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
     {
-        listLog.push_back( event._bLocked == SW_TRUE ? "locked" : "open" );
+        logs.push_back( event._bLocked == SW_TRUE ? "locked" : "open" );
         lastZone = event._zoneID;
     } );
     const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::RoomClearedEvent& event )
     {
-        listLog.push_back( "cleared" );
+        logs.push_back( "cleared" );
         lastMap   = event._mapPath;
         bLastBoss = event._bBossDefeated;
     } );
     const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
     {
-        listLog.push_back( "defeated" );
+        logs.push_back( "defeated" );
         lastReturn = event._returnMapPath;
     } );
 
@@ -726,31 +726,31 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     room.setSite( site );
     room.onPlayerDefeated(); // 비활성이면 아무 일도 없다
-    SW_EXPECT_TRUE( listLog.empty() );
+    SW_EXPECT_TRUE( logs.empty() );
 
     ActionCombatRoomTestUtil::startBossWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLog.size() );
-    SW_EXPECT_EQUAL( sw::string( "locked" ), listLog[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), logs.size() );
+    SW_EXPECT_EQUAL( sw::string( "locked" ), logs[0] );
     SW_EXPECT_EQUAL( sw::string( "zone1" ), lastZone );
 
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listLog.size() );
-    SW_EXPECT_EQUAL( sw::string( "cleared" ), listLog[1] );
-    SW_EXPECT_EQUAL( sw::string( "open" ), listLog[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), logs.size() );
+    SW_EXPECT_EQUAL( sw::string( "cleared" ), logs[1] );
+    SW_EXPECT_EQUAL( sw::string( "open" ), logs[2] );
     SW_EXPECT_EQUAL( sw::string( "map/boss" ), lastMap );
     SW_EXPECT_TRUE( bLastBoss == SW_TRUE );
 
-    listLog.clear();
+    logs.clear();
     ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
     room.onPlayerDefeated();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listLog.size() );
-    SW_EXPECT_EQUAL( sw::string( "defeated" ), listLog[1] );
-    SW_EXPECT_EQUAL( sw::string( "open" ), listLog[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), logs.size() );
+    SW_EXPECT_EQUAL( sw::string( "defeated" ), logs[1] );
+    SW_EXPECT_EQUAL( sw::string( "open" ), logs[2] );
     SW_EXPECT_EQUAL( sw::string( "map/field" ), lastReturn );
     SW_EXPECT_FALSE( room.isActive() );
     SW_EXPECT_EQUAL( 0, room.getAliveEnemyCount() );
     SW_EXPECT_EQUAL( sw::string( "zone1" ), room.getSite()._zoneID ); // 비워도 위치 · 설정 · 배치는 남는다
-    SW_EXPECT_EQUAL( size_t( 1 ), getLayout( room )._listHallSpawn.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), getLayout( room )._hallSpawns.size() );
 }
 
 /**
@@ -825,9 +825,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     sw::ActionCombatRoom target;
     const auto           expectRejected = [&]( size_t offset, auto value )
     {
-        sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
-        sw::Archive reading( listByte.data(), listByte.size() );
+        sw::vector<uint8> byteList( written.getData(), written.getData() + size );
+        sw::Memory::copy( byteList.data() + offset, &value, sizeof( value ) );
+        sw::Archive reading( byteList.data(), byteList.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_FALSE( target.isActive() );
     };
@@ -871,11 +871,11 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsUnknownMonster )
     sw::Archive written;
     source.writeState( written );
 
-    sw::vector<uint8> listByte( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
+    sw::vector<uint8> byteList( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
     // 이름 "grunt" 의 첫 글자: 손 본문의 종 목록이 맨 끝이고 종은 하나다
-    listByte[listByte.size() - ( sizeof( "grunt" ) - 1 )] = static_cast<uint8>( 'x' );
+    byteList[byteList.size() - ( sizeof( "grunt" ) - 1 )] = static_cast<uint8>( 'x' );
     sw::ActionCombatRoom target;
-    sw::Archive          reading( listByte.data(), listByte.size() );
+    sw::Archive          reading( byteList.data(), byteList.size() );
     SW_EXPECT_FALSE( target.readState( reading ) );
     SW_EXPECT_FALSE( target.isActive() );
 }
@@ -899,7 +899,7 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
                   sw::ActionCombatRoomSpawnDef{     kGrunt,  sw::float2{ 0.8f, 0.0f }}
         } )
         {
-            layout._listHallSpawn.push_back( spawn );
+            layout._hallSpawns.push_back( spawn );
         }
         room.setLayout( layout );
         room.startHall();
@@ -951,9 +951,9 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_EXPECT_NEAR( 12.0f, pUnit->getAttributeValue( sw::CombatAttributes::attackPower() ).value_or( 0.0f ), kRoomTolerance );
     SW_EXPECT_NEAR( 3.0f, pUnit->getAttributeValue( sw::CombatAttributes::armor() ).value_or( 0.0f ), kRoomTolerance ); // 세트의 값은 그대로다
     SW_EXPECT_TRUE( pBoss->_ai._firstAttackDelay == sw::Duration::fromMilliseconds( 1250 ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
-    SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );
-    SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_shots.size() );
+    SW_EXPECT_NEAR( 1.5f, pBoss->_shots[1]._angle.radians(), kRoomTolerance );
+    SW_EXPECT_TRUE( pBoss->_shots[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
     SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
@@ -977,11 +977,11 @@ SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
   <Monster id="mimic" name="M"/>
 </MonsterCatalog>)",
                                                    "order" ) );
-    const sw::vector<sw::MonsterDef>& listMonster = catalog.getAll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listMonster.size() );
-    SW_EXPECT_TRUE( listMonster[0]._id == sw::hashed_string( "zombie" ) );
-    SW_EXPECT_TRUE( listMonster[1]._id == sw::hashed_string( "bat" ) );
-    SW_EXPECT_TRUE( listMonster[2]._id == sw::hashed_string( "mimic" ) );
+    const sw::vector<sw::MonsterDef>& monsterList = catalog.getAll();
+    SW_REQUIRE_EQUAL( size_t( 3 ), monsterList.size() );
+    SW_EXPECT_TRUE( monsterList[0]._id == sw::hashed_string( "zombie" ) );
+    SW_EXPECT_TRUE( monsterList[1]._id == sw::hashed_string( "bat" ) );
+    SW_EXPECT_TRUE( monsterList[2]._id == sw::hashed_string( "mimic" ) );
 
     // 겹친 id 는 오류이고 파일째 거절한다. 실패한 읽기는 앞 내용을 그대로 둔다.
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
@@ -1082,28 +1082,28 @@ SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
     sw::ActionCombatRoomSpawnDef farSpawn;
     farSpawn._monsterID = kGrunt;
     farSpawn._position  = sw::float2{ 3.0f, 2.0f };
-    layout._listHallSpawn.push_back( nearSpawn );
-    layout._listHallSpawn.push_back( farSpawn );
+    layout._hallSpawns.push_back( nearSpawn );
+    layout._hallSpawns.push_back( farSpawn );
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     room.setLayout( layout );
     room.startHall();
 
-    sw::vector<sw::LockOnCandidate> listCandidate;
-    room.collectLockCandidates( listCandidate );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listCandidate.size() ) );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( listCandidate[0]._id ) );
-    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[1]._id ) );
-    SW_EXPECT_NEAR( 3.0f, listCandidate[1]._position._x, kRoomTolerance );
-    SW_EXPECT_NEAR( 0.0f, listCandidate[1]._position._y, kRoomTolerance );
-    SW_EXPECT_NEAR( 2.0f, listCandidate[1]._position._z, kRoomTolerance );
+    sw::vector<sw::LockOnCandidate> candidates;
+    room.collectLockCandidates( candidates );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( candidates.size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( candidates[0]._id ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( candidates[1]._id ) );
+    SW_EXPECT_NEAR( 3.0f, candidates[1]._position._x, kRoomTolerance );
+    SW_EXPECT_NEAR( 0.0f, candidates[1]._position._y, kRoomTolerance );
+    SW_EXPECT_NEAR( 2.0f, candidates[1]._position._z, kRoomTolerance );
 
     // 가까운 적(순번 0)을 쓰러뜨린다: 방어 4 를 뺀 30 씩 두 번이면 hp 50 이 0 이다.
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
-    room.collectLockCandidates( listCandidate );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listCandidate.size() ) );
-    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[0]._id ) ); // 남은 적의 번호는 그대로다
+    room.collectLockCandidates( candidates );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( candidates.size() ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( candidates[0]._id ) ); // 남은 적의 번호는 그대로다
 }
 
 /** @brief [ActionCombatRoomTest] 게임이 더한 무적(주목 회피)은 늘기만 하고 줄지 않으며, 그 동안 닿은 피해가 들지 않는다 */
@@ -1150,25 +1150,25 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     sw::ActionCombatRoomLayout layout;
-    layout._listHallSpawn = { sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ 5.0f, 0.0f } }, sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ -5.0f, 0.0f } } };
+    layout._hallSpawns = { sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ 5.0f, 0.0f } }, sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ -5.0f, 0.0f } } };
     room.setLayout( layout );
     room.startHall();
     room.holdEnemy( 0, sw::Duration::fromSeconds( 1 ) );
     room.setEnemyDormant( 1, true );
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
 
-    sw::vector<sw::ActionCombatRoomEnemy> listEnemy;
-    room.collectEnemies( listEnemy );
-    SW_REQUIRE_TRUE( listEnemy.size() == 2 );
-    SW_EXPECT_NEAR( 5.0f, listEnemy[0]._position._x, kRoomTolerance );
-    SW_EXPECT_NEAR( -5.0f, listEnemy[1]._position._x, kRoomTolerance );
-    SW_EXPECT_TRUE( listEnemy[0]._bHeld );
-    SW_EXPECT_TRUE( listEnemy[1]._bDormant );
+    sw::vector<sw::ActionCombatRoomEnemy> enemies;
+    room.collectEnemies( enemies );
+    SW_REQUIRE_TRUE( enemies.size() == 2 );
+    SW_EXPECT_NEAR( 5.0f, enemies[0]._position._x, kRoomTolerance );
+    SW_EXPECT_NEAR( -5.0f, enemies[1]._position._x, kRoomTolerance );
+    SW_EXPECT_TRUE( enemies[0]._bHeld );
+    SW_EXPECT_TRUE( enemies[1]._bDormant );
 
     sw::ActionCombatRoomFrameResult result;
     SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) );
     SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) == false );
-    SW_EXPECT_TRUE( result._listDefeatedMonster.size() == 1 );
+    SW_EXPECT_TRUE( result._defeatedMonsters.size() == 1 );
     SW_EXPECT_TRUE( room.getAliveEnemyCount() == 1 );
 }
 
@@ -1183,8 +1183,8 @@ SW_TEST_CASE( MonsterCatalogTest, PatternsBelongToTheTable )
     SW_REQUIRE_NOT_NULL( pCharger );
     const sw::AIPatternDef* const pPattern = catalog.getPatternCatalog().find( pCharger->_patternID );
     SW_REQUIRE_NOT_NULL( pPattern );
-    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_listState.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_listPhase.size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_states.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_phases.size() );
 
     SW_EXPECT_FALSE( catalog.loadFromDetachedText(
         R"(<MonsterCatalog><Monster id="mute" name="m" pattern="p"/><Pattern id="p" start="a"><State id="a" frames="2" next="b"/><State id="b" frames="2" next="a" fire="true"/></Pattern></MonsterCatalog>)", "mute" ) );

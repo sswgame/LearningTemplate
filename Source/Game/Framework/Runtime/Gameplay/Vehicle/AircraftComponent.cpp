@@ -23,7 +23,7 @@ namespace sw
         float32 readAnalog( const ControlIntent& intent, optional<int32> index )
         {
             const bool bValid = index.has_value() && 0 <= *index && *index < ControlIntent::kAnalogCount;
-            return bValid ? intent._arrAnalog[*index] : 0.0f;
+            return bValid ? intent._analogArray[*index] : 0.0f;
         }
     } // namespace
 

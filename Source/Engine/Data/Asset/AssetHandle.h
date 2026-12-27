@@ -254,7 +254,7 @@ namespace sw
         void add( const AssetHandle<TOperation>& handle )
         {
             SW_ASSERT( handle.isValid() );
-            _listOperation.push_back( handle.getOperation() );
+            _operations.push_back( handle.getOperation() );
         }
 
         /** @brief 모두 `Ready` 나 `Failed` 이면 true 입니다(빈 집합도 true). */
@@ -266,13 +266,13 @@ namespace sw
         /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
         [[nodiscard]] size_t countState( AsyncLoadState state ) const;
         /** @brief 넣은 핸들 수입니다. */
-        size_t getCount() const { return _listOperation.size(); }
-        /** @brief 실패한 로드의 "종류 경로: 이유" 를 @p outListError 에 덧붙입니다. */
-        void appendFailures( vector<string>& outListError ) const;
+        size_t getCount() const { return _operations.size(); }
+        /** @brief 실패한 로드의 "종류 경로: 이유" 를 @p outErrors 에 덧붙입니다. */
+        void appendFailures( vector<string>& outErrors ) const;
         /** @brief 집합을 비웁니다. 쥐고 있던 에셋을 놓습니다(진행 중인 로드는 그대로 끝나고 버려집니다). */
-        void clear() { _listOperation.clear(); }
+        void clear() { _operations.clear(); }
 
     private:
-        vector<shared_ptr<AssetLoadOperation>> _listOperation;
+        vector<shared_ptr<AssetLoadOperation>> _operations;
     };
 } // namespace sw

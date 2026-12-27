@@ -1,5 +1,5 @@
 <AssetMeta _guid="b881d699c525059c1a371e0bfe9ac2f8" _source="cavern_hero.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="b42c8447517fb8992b9bcae77670c6fe" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

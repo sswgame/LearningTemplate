@@ -67,13 +67,13 @@ namespace
     class FakeStatSource final : public IAccountStatSource
     {
     public:
-        unordered_map<AccountID, int64> _mapStat{};     ///< 음수는 Missing 이다
-        unordered_map<AccountID, int32> _mapRetained{}; ///< 올려 달라고 한 수이다
+        unordered_map<AccountID, int64> _statMap{};     ///< 음수는 Missing 이다
+        unordered_map<AccountID, int32> _retainedMap{}; ///< 올려 달라고 한 수이다
 
         AccountStatLookupResult findStat( AccountID accountID, string_view /*statName*/, int64& outValue ) const override
         {
-            const auto loadedIt = _mapStat.find( accountID );
-            if ( loadedIt == _mapStat.end() )
+            const auto loadedIt = _statMap.find( accountID );
+            if ( loadedIt == _statMap.end() )
                 return AccountStatLookupResult::NotLoaded;
             if ( loadedIt->second < 0 )
                 return AccountStatLookupResult::Missing;
@@ -81,8 +81,8 @@ namespace
             return AccountStatLookupResult::Found;
         }
 
-        void retainStats( AccountID accountID ) override { ++_mapRetained[accountID]; }
-        void releaseStats( AccountID accountID ) override { --_mapRetained[accountID]; }
+        void retainStats( AccountID accountID ) override { ++_retainedMap[accountID]; }
+        void releaseStats( AccountID accountID ) override { --_retainedMap[accountID]; }
     };
 
     /** @brief 메모리 캐시 앞에서 명단 기록(`mm/match/`) 쓰기나 서버 목록 색인 읽기를 지게 할 수 있는 캐시입니다. 진 요청은 키를 비워 Invalid 답을 받는다. */
@@ -108,10 +108,10 @@ namespace
             return _pInner->submit( broken );
         }
 
-        int32 pollReplies( vector<CacheReply>& outListReply ) override { return _pInner->pollReplies( outListReply ); }
+        int32 pollReplies( vector<CacheReply>& outReplies ) override { return _pInner->pollReplies( outReplies ); }
         void  subscribe( string_view channel ) override { _pInner->subscribe( channel ); }
         void  unsubscribe( string_view channel ) override { _pInner->unsubscribe( channel ); }
-        int32 pollMessages( vector<CacheMessage>& outListMessage ) override { return _pInner->pollMessages( outListMessage ); }
+        int32 pollMessages( vector<CacheMessage>& outMessages ) override { return _pInner->pollMessages( outMessages ); }
         int32 getPendingCount() const override { return _pInner->getPendingCount(); }
         void  shutdown() override { _pInner->shutdown(); }
 
@@ -123,20 +123,20 @@ namespace
     class FakeSanctionSource final : public IMatchSanctionSource
     {
     public:
-        vector<AccountID> _listBanned{};
+        vector<AccountID> _bannedList{};
         uint8             _bHold{ SW_FALSE };
 
-        void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
+        void requestMatchBan( uint64 checkTag, const vector<AccountID>& accounts, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
         {
             if ( _bHold != SW_FALSE )
             {
-                _listHeld.push_back( HeldCheck{ checkTag, onRead } );
+                _heldList.push_back( HeldCheck{ checkTag, onRead } );
                 return;
             }
             MatchmakingServiceResult result{ MatchmakingResult::Ok };
-            for ( const AccountID accountID : listAccount )
+            for ( const AccountID accountID : accounts )
             {
-                if ( VectorUtil::contains( _listBanned, accountID ) )
+                if ( VectorUtil::contains( _bannedList, accountID ) )
                     result = MatchmakingResult::MatchBanned;
             }
             onRead( checkTag, result );
@@ -145,13 +145,13 @@ namespace
         /** @brief 쥐고 있던 확인에 모두 "제한 없음" 으로 답하고, 답한 수를 돌려줍니다. */
         size_t answerHeld()
         {
-            const vector<HeldCheck> listHeld = std::move( _listHeld );
-            _listHeld.clear();
-            for ( const HeldCheck& held : listHeld )
+            const vector<HeldCheck> heldList = std::move( _heldList );
+            _heldList.clear();
+            for ( const HeldCheck& held : heldList )
             {
                 held._onRead( held._checkTag, MatchmakingResult::Ok );
             }
-            return listHeld.size();
+            return heldList.size();
         }
 
     private:
@@ -161,7 +161,7 @@ namespace
             ReadDelegate _onRead{};
         };
 
-        vector<HeldCheck> _listHeld{};
+        vector<HeldCheck> _heldList{};
     };
 
     /** @brief 서버 하나입니다. 캐시 데이터와 버스 브로커는 빌립니다. @p pBroker 가 없으면 서버 한 대(항상 권한)입니다. */
@@ -214,7 +214,7 @@ namespace
             return dependencies;
         }
 
-        void start( const vector<MatchModeDef>& listMode ) { SW_EXPECT_TRUE( _queue.initialize( makeDependencies(), listMode ) ); }
+        void start( const vector<MatchModeDef>& modes ) { SW_EXPECT_TRUE( _queue.initialize( makeDependencies(), modes ) ); }
 
         /** @brief 임대 · 서버 목록 · 매처를 한 번 돌리고, 캐시 답과 버스 메시지를 끝까지 나눠 줍니다. */
         void update( UnixMilliseconds now )
@@ -230,18 +230,18 @@ namespace
                 int32 job = _router.poll();
                 if ( _transport != nullptr )
                 {
-                    vector<ServerBusTopicChange> listChange;
-                    _queue.pollTopicChanges( listChange );
-                    for ( const ServerBusTopicChange& change : listChange )
+                    vector<ServerBusTopicChange> changes;
+                    _queue.pollTopicChanges( changes );
+                    for ( const ServerBusTopicChange& change : changes )
                     {
                         if ( change._bSubscribe == SW_TRUE )
                             _transport->subscribe( change._topic );
                         else
                             _transport->unsubscribe( change._topic );
                     }
-                    vector<ServerBusMessage> listMessage;
-                    job += _transport->pollMessages( listMessage );
-                    for ( const ServerBusMessage& message : listMessage )
+                    vector<ServerBusMessage> messages;
+                    job += _transport->pollMessages( messages );
+                    for ( const ServerBusMessage& message : messages )
                     {
                         _queue.handleBusMessage( *_bus, message, now );
                     }
@@ -259,10 +259,10 @@ namespace
 
         MatchQueueCompletion takeCompletion()
         {
-            vector<MatchQueueCompletion> listCompletion;
-            _queue.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            return listCompletion.empty() ? MatchQueueCompletion{} : listCompletion[0];
+            vector<MatchQueueCompletion> completions;
+            _queue.takeCompletions( completions );
+            SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+            return completions.empty() ? MatchQueueCompletion{} : completions[0];
         }
 
         vector<MatchQueueNotification> takeNotifications()
@@ -310,9 +310,9 @@ namespace
         }
 
         /** @brief 게임 서버를 올리고 목록을 읽어 들입니다. */
-        void startWithGameServer( const vector<MatchModeDef>& listMode )
+        void startWithGameServer( const vector<MatchModeDef>& modes )
         {
-            _server.start( listMode );
+            _server.start( modes );
             _game.start( _server._router, kNow );
             _server.poll( kNow );
             _server.update( kNow ); // 첫 읽기를 맡긴다
@@ -348,10 +348,10 @@ namespace
         }
 
         /** @brief A 가 먼저 임대를 잡게 하고 게임 서버를 올립니다. */
-        void start( const vector<MatchModeDef>& listMode )
+        void start( const vector<MatchModeDef>& modes )
         {
-            _serverA.start( listMode );
-            _serverB.start( listMode );
+            _serverA.start( modes );
+            _serverB.start( modes );
             _game.start( _serverA._router, kNow );
             _serverA.update( kNow );
             updateBoth( kNow );
@@ -400,9 +400,9 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
     const MatchQueueCompletion left = world._server.takeCompletion();
     SW_EXPECT_TRUE( left._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( joined._ticketID, left._ticketID );
-    const vector<MatchQueueNotification> listCancelled = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listCancelled.size() );
-    SW_EXPECT_TRUE( listCancelled[0]._assignment._result == MatchQueueResult::Cancelled );
+    const vector<MatchQueueNotification> cancelledList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), cancelledList.size() );
+    SW_EXPECT_TRUE( cancelledList[0]._assignment._result == MatchQueueResult::Cancelled );
     SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
 
@@ -423,11 +423,11 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "nope";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
     queue.placeLobby( lobby, kNow );
-    const vector<MatchQueueNotification> listResult = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
-    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
+    const vector<MatchQueueNotification> results = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
+    SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::NoServer );
 
     SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
@@ -439,10 +439,10 @@ SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
 {
     MatchModeDef boss = MatchQueueTestUtil::makeMode( "boss", 2 );
     boss._liveEvent   = "world_boss";
-    const vector<MatchModeDef> listMode{ boss, MatchQueueTestUtil::makeMode() };
+    const vector<MatchModeDef> modes{ boss, MatchQueueTestUtil::makeMode() };
     {
         SoloWorld world; // 일정 조회가 없는 서버
-        world._server.start( listMode );
+        world._server.start( modes );
         SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
         SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     }
@@ -450,7 +450,7 @@ SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
     test::FakeLiveEventQuery events;
     MatchQueueDependencies   dependencies = world._server.makeDependencies();
     dependencies._pLiveEvents             = &events;
-    SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
+    SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, modes ) );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
     events._openEvent = "world_boss";
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::Ok );
@@ -462,7 +462,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BannedAccountCannotQueue )
     SoloWorld world;
     world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     MatchQueueLogic& queue = world._server._queue;
-    world._server._matchSanction._listBanned.push_back( kAlice );
+    world._server._matchSanction._bannedList.push_back( kAlice );
 
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::MatchBanned );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
@@ -519,7 +519,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
     rule._maxValue     = 2;
     rule._defaultValue = 1;
     MatchModeDef room  = MatchQueueTestUtil::makeMode( "room", 1 );
-    room._listRoomRule = vector<ContentRuleDef>{ rule };
+    room._roomRuleList = vector<ContentRuleDef>{ rule };
 
     SoloWorld world;
     world._server.start( vector<MatchModeDef>{ room, MatchQueueTestUtil::makeMode( "duel", 1 ) } );
@@ -527,17 +527,17 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
     LobbySnapshot          lobby;
     lobby._maxMemberCount = 2;
     lobby._modeID         = "room";
-    lobby._listSetting    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._settingList    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
     for ( const LobbySetting& rejected : { LobbySetting{ "difficulty", "3" }, LobbySetting{ "difficulty", "-1" }, LobbySetting{ "difficulty", "hard" }, LobbySetting{ "map", "1" } } )
     {
-        lobby._listSetting = vector<LobbySetting>{ rejected };
+        lobby._settingList = vector<LobbySetting>{ rejected };
         SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     }
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
+    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     lobby._modeID      = "duel";
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
+    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
@@ -550,10 +550,10 @@ SW_TEST_CASE( MatchQueueLogicTest, FormedMatchIsPlacedOnAServer )
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
 
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    const MatchAssignment& first  = listFound[0]._assignment;
-    const MatchAssignment& second = listFound[1]._assignment;
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    const MatchAssignment& first  = foundList[0]._assignment;
+    const MatchAssignment& second = foundList[1]._assignment;
     SW_EXPECT_TRUE( first._result == MatchQueueResult::Found );
     SW_EXPECT_TRUE( first._matchID != 0 );
     SW_EXPECT_EQUAL( first._matchID, second._matchID );
@@ -561,8 +561,8 @@ SW_TEST_CASE( MatchQueueLogicTest, FormedMatchIsPlacedOnAServer )
     SW_EXPECT_EQUAL( string( "10.0.0.9" ), first._address );
     SW_EXPECT_EQUAL( uint16( 7000 ), first._port );
     SW_EXPECT_TRUE( first._team != second._team );
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._listTeammate.size() );
-    SW_EXPECT_EQUAL( listFound[0]._recipientID, first._listTeammate[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._teammates.size() );
+    SW_EXPECT_EQUAL( foundList[0]._recipientID, first._teammates[0] );
 
     SW_EXPECT_EQUAL( 0, world._server._queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow + Duration::fromMilliseconds( 2 ) )._result == MatchmakingResult::Ok );
@@ -584,9 +584,9 @@ SW_TEST_CASE( MatchQueueLogicTest, UnplacedMatchWaitsThenGivesUp )
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
 
     world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp );
-    const vector<MatchQueueNotification> listGaveUp = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listGaveUp.size() );
-    SW_EXPECT_TRUE( listGaveUp[0]._assignment._result == MatchQueueResult::NoServer );
+    const vector<MatchQueueNotification> gaveUpList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), gaveUpList.size() );
+    SW_EXPECT_TRUE( gaveUpList[0]._assignment._result == MatchQueueResult::NoServer );
     SW_EXPECT_EQUAL( 0, world._server._queue.getLocalTicketCount() );
 }
 
@@ -597,10 +597,10 @@ SW_TEST_CASE( MatchQueueLogicTest, TicketTimesOutAtModeDeadline )
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     world._server.update( kNow + kMaxWait + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listTimedOut = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
-    SW_EXPECT_TRUE( listTimedOut[0]._assignment._result == MatchQueueResult::Timeout );
-    SW_EXPECT_EQUAL( string( "duel" ), listTimedOut[0]._assignment._modeID );
+    const vector<MatchQueueNotification> timedOutList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), timedOutList.size() );
+    SW_EXPECT_TRUE( timedOutList[0]._assignment._result == MatchQueueResult::Timeout );
+    SW_EXPECT_EQUAL( string( "duel" ), timedOutList[0]._assignment._modeID );
     SW_EXPECT_EQUAL( 0, world._server._queue.getLocalTicketCount() );
 }
 
@@ -620,9 +620,9 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingComesFromStatSource )
     world._server.update( kNow );
     world._server.update( kNow );
 
-    stats._mapStat[kAlice] = 3000;
-    stats._mapStat[kBob]   = -1; // 한 번도 바뀌지 않았다 — 초기 실력 1500
-    stats._mapStat[kCarol] = 3050;
+    stats._statMap[kAlice] = 3000;
+    stats._statMap[kBob]   = -1; // 한 번도 바뀌지 않았다 — 초기 실력 1500
+    stats._statMap[kCarol] = 3050;
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
@@ -630,9 +630,9 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingComesFromStatSource )
 
     SW_EXPECT_TRUE( world._server.join( kCarol )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 2 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    for ( const MatchQueueNotification& notification : listFound )
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    for ( const MatchQueueNotification& notification : foundList )
     {
         SW_EXPECT_TRUE( notification._recipientID == kAlice || notification._recipientID == kCarol );
     }
@@ -664,8 +664,8 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
     SW_EXPECT_TRUE( listB[0]._assignment._result == MatchQueueResult::Found );
     SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
 
-    vector<ServerBusMessage> listGame;
-    SW_EXPECT_EQUAL( 1, gameBus.pollMessages( listGame ) );
+    vector<ServerBusMessage> games;
+    SW_EXPECT_EQUAL( 1, gameBus.pollMessages( games ) );
 }
 
 /** @brief [MatchQueueLogicTest] 전용 인스턴스 모드(serverKind raid): 서로 다른 서버에서 선 두 사람이 game 서버를 두고 raid 서버 한 곳으로 함께 배정된다 */
@@ -722,9 +722,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LeaveRacingAFormedMatchYieldsToFound )
     world._serverB._queue.leaveQueue( kBob, 9 );
     world._serverA.poll( kNow + Duration::fromMilliseconds( 1 ) ); // 이미 짝지어졌으니 빼지 않는다
     world._serverB.poll( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listBob = world._serverB.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listBob.size() );
-    SW_EXPECT_TRUE( listBob[0]._assignment._result == MatchQueueResult::Found );
+    const vector<MatchQueueNotification> bobs = world._serverB.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), bobs.size() );
+    SW_EXPECT_TRUE( bobs[0]._assignment._result == MatchQueueResult::Found );
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::NotQueued );
 }
 
@@ -739,13 +739,13 @@ SW_TEST_CASE( MatchQueueLogicTest, EveryLeaveRequestIsAnswered )
     world._serverB._queue.leaveQueue( kAlice, 8 );
     world._serverB._queue.leaveQueue( kAlice, 9 ); // 권한 서버(A)의 확인이 오기 전
     world.updateBoth( kNow + Duration::fromMilliseconds( 2 ) );
-    vector<MatchQueueCompletion> listCompletion;
-    world._serverB._queue.takeCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    SW_EXPECT_EQUAL( uint64( 8 ), listCompletion[0]._requestTag );
-    SW_EXPECT_TRUE( listCompletion[0]._result == MatchmakingResult::Ok );
-    SW_EXPECT_EQUAL( uint64( 9 ), listCompletion[1]._requestTag );
-    SW_EXPECT_TRUE( listCompletion[1]._result == MatchmakingResult::Ok );
+    vector<MatchQueueCompletion> completions;
+    world._serverB._queue.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    SW_EXPECT_EQUAL( uint64( 8 ), completions[0]._requestTag );
+    SW_EXPECT_TRUE( completions[0]._result == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( uint64( 9 ), completions[1]._requestTag );
+    SW_EXPECT_TRUE( completions[1]._result == MatchmakingResult::Ok );
 }
 
 /** @brief [MatchQueueLogicTest] 권한 서버의 답이 시한 안에 오지 않으면(권한이 없다) 빠진 것으로 끝낸다 */
@@ -786,9 +786,9 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     world._serverB.update( deadline - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한 전이다
     world._serverB.update( deadline );
-    const vector<MatchQueueNotification> listTimedOut = world._serverB.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
-    SW_EXPECT_TRUE( listTimedOut[0]._assignment._result == MatchQueueResult::Timeout );
+    const vector<MatchQueueNotification> timedOutList = world._serverB.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), timedOutList.size() );
+    SW_EXPECT_TRUE( timedOutList[0]._assignment._result == MatchQueueResult::Timeout );
 }
 
 /** @brief [MatchQueueLogicTest] 게임 서버는 배정 버스를 잃어도 명단 기록으로 접속을 받는다(감사 O-6). 기록은 경기 시한까지 살아 경기 중 재접속도 받고, 시한이 지나면 거절한다 */
@@ -803,9 +803,9 @@ SW_TEST_CASE( MatchQueueLogicTest, GameServerAcceptsFromMatchRecordWithoutBus )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
     SW_EXPECT_FALSE( agent.isAccepted( kAlice ) ); // 아직 기록을 읽지 않았다
 
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
@@ -841,24 +841,24 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillFillsRunningMatchFirst )
     request._port          = 7100;
     request._portCount     = 1;
     request._averageRating = 1500;
-    request._listOpenSlot  = vector<int32>{ 0, 1 };
+    request._openSlots  = vector<int32>{ 0, 1 };
 
     MatchBackfillRequest unknownMode = request;
     unknownMode._modeID              = "nope";
     SW_EXPECT_TRUE( world._server._queue.submitBackfill( unknownMode ) == MatchmakingResult::UnknownMode );
     MatchBackfillRequest badShape = request;
-    badShape._listOpenSlot        = vector<int32>{ 1 };
+    badShape._openSlots        = vector<int32>{ 1 };
     SW_EXPECT_TRUE( world._server._queue.submitBackfill( badShape ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_TRUE( world._server._queue.submitBackfill( request ) == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( uint64( 77 ), listFound[0]._assignment._matchID );
-    SW_EXPECT_EQUAL( string( "10.0.0.5" ), listFound[0]._assignment._address );
-    SW_EXPECT_EQUAL( 1, listFound[0]._assignment._team );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( uint64( 77 ), foundList[0]._assignment._matchID );
+    SW_EXPECT_EQUAL( string( "10.0.0.5" ), foundList[0]._assignment._address );
+    SW_EXPECT_EQUAL( 1, foundList[0]._assignment._team );
     SW_EXPECT_EQUAL( 0, world._server._queue.getLocalTicketCount() );
 }
 
@@ -876,11 +876,11 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listResult = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
-    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
-    SW_EXPECT_TRUE( listResult[1]._assignment._result == MatchQueueResult::NoServer );
-    SW_EXPECT_EQUAL( uint64( 0 ), listResult[0]._assignment._serverID );
+    const vector<MatchQueueNotification> results = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
+    SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::NoServer );
+    SW_EXPECT_TRUE( results[1]._assignment._result == MatchQueueResult::NoServer );
+    SW_EXPECT_EQUAL( uint64( 0 ), results[0]._assignment._serverID );
     SW_EXPECT_EQUAL( 0, world._server._queue.getLocalTicketCount() ); // 티켓이 끝나 다시 줄을 설 수 있다
 
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
@@ -890,13 +890,13 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
     world._server._queue.placeLobby( lobby, kNow + Duration::fromMilliseconds( 2 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 2 ) );
-    const vector<MatchQueueNotification> listLobby = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listLobby.size() );
-    SW_EXPECT_TRUE( listLobby[0]._assignment._result == MatchQueueResult::NoServer );
+    const vector<MatchQueueNotification> lobbies = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), lobbies.size() );
+    SW_EXPECT_TRUE( lobbies[0]._assignment._result == MatchQueueResult::NoServer );
     agent.shutdown();
 }
 
@@ -912,9 +912,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
-    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
     world._server._queue.placeLobby( lobby, kNow );
     world._server.poll( kNow );
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
@@ -922,8 +922,8 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
 
     const MatchPlayerSlot* const pSeat = agent.findSeat( kAlice );
     SW_REQUIRE_NOT_NULL( pSeat );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
-    SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_settingList.size() );
+    SW_EXPECT_TRUE( pSeat->_settingList[0]._value == "2" );
     agent.shutdown();
 }
 
@@ -974,27 +974,27 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
     slots._matchID       = 77;
     slots._modeID        = "duel";
     slots._averageRating = 1500;
-    slots._listOpenSlot  = vector<int32>{ 0, 1 };
+    slots._openSlots  = vector<int32>{ 0, 1 };
 
     MatchBackfillSlots unknownMode = slots;
     unknownMode._modeID            = "nope";
     SW_EXPECT_TRUE( sender.submitBackfill( unknownMode, kNow ) == MatchmakingResult::UnknownMode );
     MatchBackfillSlots badShape = slots;
-    badShape._listOpenSlot      = vector<int32>{ 1 };
+    badShape._openSlots      = vector<int32>{ 1 };
     SW_EXPECT_TRUE( sender.submitBackfill( badShape, kNow ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_TRUE( sender.submitBackfill( slots, kNow ) == MatchmakingResult::Ok );
     world.updateBoth( kNow );
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
     world.updateBoth( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._serverA.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( uint64( 77 ), listFound[0]._assignment._matchID );
-    SW_EXPECT_EQUAL( kGameID, listFound[0]._assignment._serverID );
-    SW_EXPECT_EQUAL( string( "10.0.0.5" ), listFound[0]._assignment._address );
-    SW_EXPECT_EQUAL( uint16( 7100 ), listFound[0]._assignment._port );
-    SW_EXPECT_EQUAL( 1, listFound[0]._assignment._team );
+    const vector<MatchQueueNotification> foundList = world._serverA.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( uint64( 77 ), foundList[0]._assignment._matchID );
+    SW_EXPECT_EQUAL( kGameID, foundList[0]._assignment._serverID );
+    SW_EXPECT_EQUAL( string( "10.0.0.5" ), foundList[0]._assignment._address );
+    SW_EXPECT_EQUAL( uint16( 7100 ), foundList[0]._assignment._port );
+    SW_EXPECT_EQUAL( 1, foundList[0]._assignment._team );
 }
 
 /** @brief [MatchQueueLogicTest] 로비 배정: 팀은 로비 그대로이고 멤버마다 알린다. 새로 읽은 목록에도 서버가 없거나 모르는 모드면 NoServer 다. 경기 id 는 매처의 것과 겹치지 않는다 */
@@ -1007,8 +1007,8 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
 
     world._server._queue.placeLobby( lobby, kNow );              // 서버가 없다
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() ); // 가진 스냅숏만 보고 끝내지 않는다
@@ -1016,9 +1016,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
     world._server.update( kNow );                                // 새 판에도 없다. 요청 뒤에 시작한 읽기인지 몰라 한 번 더 읽는다
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
     world._server.update( kNow ); // 그 판에도 없다
-    vector<MatchQueueNotification> listResult = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
-    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
+    vector<MatchQueueNotification> results = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
+    SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::NoServer );
 
     world._game.start( world._server._router, kNow, "eu" ); // 로비는 다른 지역도 받는다
     world._server.poll( kNow );
@@ -1026,19 +1026,19 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
     world._server.update( kNow + Duration::fromMilliseconds( 2001 ) );
     world._server._queue.placeLobby( lobby, kNow + Duration::fromMilliseconds( 2001 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 2001 ) ); // Found 는 명단 기록이 남은 뒤에 간다
-    listResult = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
-    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( kGameID, listResult[0]._assignment._serverID );
-    SW_EXPECT_EQUAL( 0, listResult[0]._assignment._team );
-    SW_EXPECT_EQUAL( 1, listResult[1]._assignment._team );
-    SW_EXPECT_EQUAL( kServerA, listResult[0]._assignment._matchID >> 32 );
+    results = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
+    SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( kGameID, results[0]._assignment._serverID );
+    SW_EXPECT_EQUAL( 0, results[0]._assignment._team );
+    SW_EXPECT_EQUAL( 1, results[1]._assignment._team );
+    SW_EXPECT_EQUAL( kServerA, results[0]._assignment._matchID >> 32 );
 
     lobby._modeID = "nope";
     world._server._queue.placeLobby( lobby, kNow + Duration::fromMilliseconds( 2001 ) );
-    listResult = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
-    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
+    results = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
+    SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::NoServer );
 }
 
 /** @brief [MatchQueueLogicTest] 마지막 목록 읽기 뒤에 등록한 서버도 로비 시작이 찾는다 — 읽기 주기(2 초)를 기다리지 않고 목록을 새로 읽는다(결함: 가진 스냅숏만 보고 바로 NoServer 를 내 `Net.loginConnect.room` 이 흔들렸다) */
@@ -1053,17 +1053,17 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyStartFindsAServerRegisteredAfterTheLastR
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
     const UnixMilliseconds started = kNow + Duration::fromMilliseconds( 33 ); // 읽기 주기가 차기 전이다
     world._server._queue.placeLobby( lobby, started );
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
     world._server.update( started ); // 목록을 새로 읽는다
     world._server.update( started ); // 새 판에서 고른다. Found 는 명단 기록이 남은 뒤에 간다
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( kGameID, listFound[0]._assignment._serverID );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( kGameID, foundList[0]._assignment._serverID );
 }
 
 /** @brief [MatchQueueLogicTest] 로비 시작 때 이미 읽는 중이던 목록은 시작 전의 것이다 — 거기에 서버가 없으면 한 번 더 읽어, 그 읽기가 시작한 뒤에 등록한 서버를 찾는다 */
@@ -1077,16 +1077,16 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyStartReadsAgainAfterAReadAlreadyInFlight
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
     world._server._queue.placeLobby( lobby, kNow );
     world._server.poll( kNow );   // 읽던 것이 끝난다. 서버가 없는 판이다
     world._server.update( kNow ); // 그 판에서 고르지 못해 다시 읽는다
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
     world._server.update( kNow ); // 시작 요청 뒤에 시작한 읽기의 판에서 고른다
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
 }
 
 /** @brief [MatchQueueLogicTest] 서버 목록 읽기가 지는 동안에는 새 판이 오지 않는다 — 로비 시작은 배정 포기 시한(`_noServerGiveUp`)에 NoServer 로 끝나 시작 중에 갇히지 않는다 */
@@ -1100,17 +1100,17 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyStartGivesUpWhileTheServerListCannotBeRe
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
     world._server._queue.placeLobby( lobby, kNow );
     world._server.update( kNow );
     world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
 
     world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp );
-    const vector<MatchQueueNotification> listGaveUp = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listGaveUp.size() );
-    SW_EXPECT_TRUE( listGaveUp[0]._assignment._result == MatchQueueResult::NoServer );
+    const vector<MatchQueueNotification> gaveUpList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), gaveUpList.size() );
+    SW_EXPECT_TRUE( gaveUpList[0]._assignment._result == MatchQueueResult::NoServer );
 }
 
 /** @brief [MatchQueueLogicTest] 같은 서버의 다른 모드 경기는 id 가 다르고 명단 기록도 따로 남는다 — 게임 서버가 네 사람을 모두 받는다(결함: 대기열마다 순번을 1 부터 세어 두 모드의 첫 경기가 같은 id 였다) */
@@ -1127,11 +1127,11 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchesOfDifferentModesKeepTheirOwnRecords )
     SW_EXPECT_TRUE( world._server.join( kCarol, kNow, "arena" )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kDave, kNow, "arena" )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 4 ), listFound.size() );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 4 ), foundList.size() );
     uint64 duelMatchID  = 0;
     uint64 arenaMatchID = 0;
-    for ( const MatchQueueNotification& found : listFound )
+    for ( const MatchQueueNotification& found : foundList )
     {
         SW_EXPECT_TRUE( found._assignment._result == MatchQueueResult::Found );
         if ( found._assignment._modeID == "duel" )
@@ -1158,25 +1158,25 @@ SW_TEST_CASE( MatchQueueLogicTest, RestartedServerDoesNotReuseMatchIDs )
     LobbySnapshot lobby;
     lobby._lobbyID = 9;
     lobby._modeID  = "duel";
-    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
-    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
 
     const auto placeOneMatch = []( QueueServer& server ) -> uint64
     {
         SW_EXPECT_TRUE( server.join( kAlice )._result == MatchmakingResult::Ok );
         SW_EXPECT_TRUE( server.join( kBob )._result == MatchmakingResult::Ok );
         server.update( kNow + Duration::fromMilliseconds( 1 ) );
-        const vector<MatchQueueNotification> listFound = server.takeNotifications();
-        SW_EXPECT_EQUAL( size_t( 2 ), listFound.size() );
-        return listFound.empty() ? 0 : listFound[0]._assignment._matchID;
+        const vector<MatchQueueNotification> foundList = server.takeNotifications();
+        SW_EXPECT_EQUAL( size_t( 2 ), foundList.size() );
+        return foundList.empty() ? 0 : foundList[0]._assignment._matchID;
     };
     const auto placeOneLobby = [&lobby]( QueueServer& server ) -> uint64
     {
         server._queue.placeLobby( lobby, kNow + Duration::fromMilliseconds( 1 ) );
         server.poll( kNow + Duration::fromMilliseconds( 1 ) );
-        const vector<MatchQueueNotification> listFound = server.takeNotifications();
-        SW_EXPECT_EQUAL( size_t( 2 ), listFound.size() );
-        return listFound.empty() ? 0 : listFound[0]._assignment._matchID;
+        const vector<MatchQueueNotification> foundList = server.takeNotifications();
+        SW_EXPECT_EQUAL( size_t( 2 ), foundList.size() );
+        return foundList.empty() ? 0 : foundList[0]._assignment._matchID;
     };
     const uint64 firstMatchID = placeOneMatch( world._server );
     const uint64 firstLobbyID = placeOneLobby( world._server );
@@ -1220,17 +1220,17 @@ namespace
         {
             _party.createParty( leaderID, 1 );
             poll();
-            vector<PartyLobbyCompletion> listCompletion;
-            _party.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            const uint64 partyID = listCompletion.empty() ? 0 : listCompletion[0]._party._partyID;
+            vector<PartyLobbyCompletion> completions;
+            _party.takeCompletions( completions );
+            SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+            const uint64 partyID = completions.empty() ? 0 : completions[0]._party._partyID;
             _party.inviteToParty( leaderID, memberID, kNow, 2 );
             poll();
             _party.acceptPartyInvite( memberID, partyID, 3 );
             poll();
-            listCompletion.clear();
-            _party.takeCompletions( listCompletion );
-            for ( const PartyLobbyCompletion& completion : listCompletion )
+            completions.clear();
+            _party.takeCompletions( completions );
+            for ( const PartyLobbyCompletion& completion : completions )
             {
                 SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
             }
@@ -1260,9 +1260,9 @@ SW_TEST_CASE( MatchQueueLogicTest, PartyLeaderQueuesWholeParty )
 
     party._world._server._queue.leaveQueue( kBob, 8 ); // 파티원이 빠져도 파티 티켓이 빠진다
     SW_EXPECT_TRUE( party._world._server.takeCompletion()._result == MatchmakingResult::Ok );
-    const vector<MatchQueueNotification> listCancelled = party._world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCancelled.size() );
-    SW_EXPECT_TRUE( listCancelled[0]._assignment._result == MatchQueueResult::Cancelled );
+    const vector<MatchQueueNotification> cancelledList = party._world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), cancelledList.size() );
+    SW_EXPECT_TRUE( cancelledList[0]._assignment._result == MatchQueueResult::Cancelled );
     SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
     party.poll();
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok ); // 파티 기록의 티켓도 지워졌다
@@ -1273,7 +1273,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BannedPartyMemberBlocksLeader )
 {
     PartyQueueWorld party( 2 );
     (void)party.makeParty( kAlice, kBob );
-    party._world._server._matchSanction._listBanned.push_back( kBob );
+    party._world._server._matchSanction._bannedList.push_back( kBob );
 
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::MatchBanned );
     SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
@@ -1300,7 +1300,7 @@ SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
     ServiceSanctionState  state;
-    state._arrUntil[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
+    state._untilArray[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kBob, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -1337,11 +1337,11 @@ SW_TEST_CASE( MatchQueueLogicTest, LeavingWhileThePartyTicketIsWrittenLeavesNoTi
     (void)party._world._server._router.poll(); // 파티를 읽었다 — 기록에 티켓을 쓰는 중이다
     queue.leaveQueue( kAlice, 8 );
     party.poll();
-    vector<MatchQueueCompletion> listCompletion;
-    queue.takeCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    SW_EXPECT_EQUAL( uint64( 8 ), listCompletion[1]._requestTag );
-    SW_EXPECT_TRUE( listCompletion[1]._result == MatchmakingResult::Ok );
+    vector<MatchQueueCompletion> completions;
+    queue.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    SW_EXPECT_EQUAL( uint64( 8 ), completions[1]._requestTag );
+    SW_EXPECT_TRUE( completions[1]._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
 
@@ -1362,9 +1362,9 @@ SW_TEST_CASE( MatchQueueLogicTest, MemberLeavingAfterTheLookupIsNotQueued )
 
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok );
     queue.leaveQueue( kAlice, 8 );
-    const vector<MatchQueueNotification> listCancelled = party._world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listCancelled.size() );
-    SW_EXPECT_EQUAL( kAlice, listCancelled[0]._recipientID );
+    const vector<MatchQueueNotification> cancelledList = party._world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), cancelledList.size() );
+    SW_EXPECT_EQUAL( kAlice, cancelledList[0]._recipientID );
 }
 
 /** @brief [MatchQueueLogicTest] 파티 인원이 팀 인원을 넘으면 PartyTooLarge 이고 티켓이 없다 */
@@ -1390,13 +1390,13 @@ SW_TEST_CASE( MatchQueueLogicTest, LeavingDuringPartyLookupLeavesNoTicket )
 
     queue.joinQueue( kBob, "duel", "kr", kNow, 7 );
     queue.leaveQueue( kBob, 8 );
-    vector<MatchQueueCompletion> listCompletion;
-    queue.takeCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    SW_EXPECT_TRUE( listCompletion[0]._result == MatchmakingResult::NotQueued );
-    SW_EXPECT_EQUAL( uint64( 7 ), listCompletion[0]._requestTag );
-    SW_EXPECT_TRUE( listCompletion[1]._result == MatchmakingResult::Ok );
-    SW_EXPECT_EQUAL( uint64( 8 ), listCompletion[1]._requestTag );
+    vector<MatchQueueCompletion> completions;
+    queue.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    SW_EXPECT_TRUE( completions[0]._result == MatchmakingResult::NotQueued );
+    SW_EXPECT_EQUAL( uint64( 7 ), completions[0]._requestTag );
+    SW_EXPECT_TRUE( completions[1]._result == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( uint64( 8 ), completions[1]._requestTag );
     party.poll();
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
 
@@ -1422,13 +1422,13 @@ namespace
         {
             SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            const vector<MatchModeDef> listMode{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
+            const vector<MatchModeDef> modes{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
             MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
             dependenciesA._pPartyLobby               = &_partyA;
-            SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, listMode ) );
+            SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, modes ) );
             MatchQueueDependencies dependenciesB = _pair._serverB.makeDependencies();
             dependenciesB._pPartyLobby           = &_partyB;
-            SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, listMode ) );
+            SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, modes ) );
             _pair._serverA.update( kNow );
             _pair.updateBoth( kNow );
             SW_EXPECT_TRUE( _pair._serverA._queue.isAuthority( "duel" ) );
@@ -1445,17 +1445,17 @@ namespace
         {
             _partyA.createParty( leaderID, 1 );
             _pair._serverA.poll( kNow );
-            vector<PartyLobbyCompletion> listCompletion;
-            _partyA.takeCompletions( listCompletion );
-            SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
-            const uint64 partyID = listCompletion[0]._party._partyID;
+            vector<PartyLobbyCompletion> completions;
+            _partyA.takeCompletions( completions );
+            SW_REQUIRE_EQUAL( size_t( 1 ), completions.size() );
+            const uint64 partyID = completions[0]._party._partyID;
             _partyA.inviteToParty( leaderID, memberID, kNow, 2 );
             _pair._serverA.poll( kNow );
             _partyA.acceptPartyInvite( memberID, partyID, 3 );
             _pair._serverA.poll( kNow );
-            listCompletion.clear();
-            _partyA.takeCompletions( listCompletion );
-            for ( const PartyLobbyCompletion& completion : listCompletion )
+            completions.clear();
+            _partyA.takeCompletions( completions );
+            for ( const PartyLobbyCompletion& completion : completions )
             {
                 SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
             }
@@ -1521,9 +1521,9 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelFromAnotherServerReachesAReservedTicket
 
         if ( bCancelFirst )
         {
-            vector<ServerBusMessage> listMessage;
-            (void)serverB._transport->pollMessages( listMessage );
-            for ( const ServerBusMessage& message : listMessage )
+            vector<ServerBusMessage> messages;
+            (void)serverB._transport->pollMessages( messages );
+            for ( const ServerBusMessage& message : messages )
             {
                 serverB._queue.handleBusMessage( *serverB._bus, message, kNow );
             }
@@ -1533,8 +1533,8 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelFromAnotherServerReachesAReservedTicket
         SW_EXPECT_EQUAL( 0, serverA._queue.getQueuedTicketCount( "duel" ) );
         SW_EXPECT_EQUAL( 0, serverB._queue.getLocalTicketCount() );
 
-        vector<MatchQueueCompletion> listCompletion;
-        serverB._queue.takeCompletions( listCompletion );
+        vector<MatchQueueCompletion> completions;
+        serverB._queue.takeCompletions( completions );
         serverB._queue.joinQueue( kAlice, "duel", "kr", kNow + Duration::fromMilliseconds( 1 ), 9 );
         serverB.poll( kNow + Duration::fromMilliseconds( 1 ) );
         SW_EXPECT_TRUE( serverB.takeCompletion()._result == MatchmakingResult::Ok ); // 다시 설 수 있다
@@ -1552,24 +1552,24 @@ SW_TEST_CASE( MatchQueueLogicTest, MissingRatingIsLoadedBeforeQueueing )
     MatchQueueLogic& queue = world._server._queue;
 
     queue.joinQueue( kAlice, "duel", "kr", kNow, 7 );
-    SW_EXPECT_EQUAL( 1, stats._mapRetained[kAlice] );
-    vector<MatchQueueCompletion> listCompletion;
-    queue.takeCompletions( listCompletion );
-    SW_EXPECT_TRUE( listCompletion.empty() ); // 기다린다
+    SW_EXPECT_EQUAL( 1, stats._retainedMap[kAlice] );
+    vector<MatchQueueCompletion> completions;
+    queue.takeCompletions( completions );
+    SW_EXPECT_TRUE( completions.empty() ); // 기다린다
     queue.joinQueue( kAlice, "duel", "kr", kNow, 8 );
     SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::AlreadyQueued );
 
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    queue.takeCompletions( listCompletion );
-    SW_EXPECT_TRUE( listCompletion.empty() ); // 아직 읽지 못했다
+    queue.takeCompletions( completions );
+    SW_EXPECT_TRUE( completions.empty() ); // 아직 읽지 못했다
 
-    stats._mapStat[kAlice] = 1600;
+    stats._statMap[kAlice] = 1600;
     world._server.update( kNow + Duration::fromMilliseconds( 2 ) );
     const MatchQueueCompletion joined = world._server.takeCompletion();
     SW_EXPECT_TRUE( joined._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( uint64( 7 ), joined._requestTag );
     SW_EXPECT_EQUAL( 1, queue.getQueuedTicketCount( "duel" ) );
-    SW_EXPECT_EQUAL( 0, stats._mapRetained[kAlice] );
+    SW_EXPECT_EQUAL( 0, stats._retainedMap[kAlice] );
 }
 
 /** @brief [MatchQueueLogicTest] 시한까지 통계를 읽지 못하면 RatingUnavailable 이고 티켓이 없다. 기다리는 동안 떠나면 NotQueued 로 끝나고 내려 달라고 한다 */
@@ -1586,14 +1586,14 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingWaitGivesUpOrIsDropped )
     world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._ratingWait );
     SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::RatingUnavailable );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
-    SW_EXPECT_EQUAL( 0, stats._mapRetained[kAlice] );
+    SW_EXPECT_EQUAL( 0, stats._retainedMap[kAlice] );
 
     queue.joinQueue( kBob, "duel", "kr", kNow, 7 );
-    SW_EXPECT_EQUAL( 1, stats._mapRetained[kBob] );
+    SW_EXPECT_EQUAL( 1, stats._retainedMap[kBob] );
     queue.removeAccount( kBob );
     SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::NotQueued );
-    SW_EXPECT_EQUAL( 0, stats._mapRetained[kBob] );
-    stats._mapStat[kBob] = 1500;
+    SW_EXPECT_EQUAL( 0, stats._retainedMap[kBob] );
+    stats._statMap[kBob] = 1500;
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() ); // 떠난 사람의 티켓이 생기지 않는다
 }
@@ -1624,9 +1624,9 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._serverA.join( kBob )._result == MatchmakingResult::Ok );
     world.updateBoth( kNow + Duration::fromMilliseconds( 1 ) );
-    vector<ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 1, gameBus.pollMessages( listMessage ) );
-    SW_REQUIRE_TRUE( agent.handleAssign( gameFront, listMessage[0], kNow + Duration::fromMilliseconds( 1 ) ) );
+    vector<ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 1, gameBus.pollMessages( messages ) );
+    SW_REQUIRE_TRUE( agent.handleAssign( gameFront, messages[0], kNow + Duration::fromMilliseconds( 1 ) ) );
     SW_EXPECT_TRUE( sender.submitPlayerLeft( kAlice, kNow + Duration::fromMilliseconds( 2 ) ) == MatchmakingResult::Ok );
 
     agent.update( kNow + Duration::fromMilliseconds( 2 ) ); // 이제 기록을 읽는다
@@ -1647,22 +1647,22 @@ SW_TEST_CASE( MatchQueueLogicTest, OlderRosterDoesNotReplaceTheNewerSeat )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listOlder = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listOlder.size() );
+    const vector<MatchQueueNotification> olderList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), olderList.size() );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow + Duration::fromMilliseconds( 10 ) )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kCarol, kNow + Duration::fromMilliseconds( 10 ) )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 10 ) );
-    const vector<MatchQueueNotification> listNewer = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listNewer.size() );
+    const vector<MatchQueueNotification> newerList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), newerList.size() );
 
     agent.update( kNow + Duration::fromMilliseconds( 11 ) ); // 두 기록을 한 번에 읽는다
     world._server.poll( kNow + Duration::fromMilliseconds( 11 ) );
     MatchPlayerSlot aliceSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, aliceSeat ) );
-    SW_EXPECT_EQUAL( listNewer[0]._assignment._matchID, aliceSeat._matchID );
+    SW_EXPECT_EQUAL( newerList[0]._assignment._matchID, aliceSeat._matchID );
     MatchPlayerSlot bobSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kBob, bobSeat ) ); // 옛 경기에만 있는 계정은 그 자리 그대로다
-    SW_EXPECT_EQUAL( listOlder[0]._assignment._matchID, bobSeat._matchID );
+    SW_EXPECT_EQUAL( olderList[0]._assignment._matchID, bobSeat._matchID );
     agent.shutdown();
 }
 
@@ -1687,9 +1687,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    const MatchAssignment& aliceFound = listFound[0]._recipientID == kAlice ? listFound[0]._assignment : listFound[1]._assignment;
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    const MatchAssignment& aliceFound = foundList[0]._recipientID == kAlice ? foundList[0]._assignment : foundList[1]._assignment;
     agent.update( kNow + Duration::fromMilliseconds( 1 ) ); // 명단 기록을 읽는다
     world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
     SW_REQUIRE_TRUE( agent.isAccepted( kAlice ) );
@@ -1700,12 +1700,12 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
 
     SW_EXPECT_TRUE( world._server.join( kCarol, kNow + Duration::fromMilliseconds( 3 ) )._result == MatchmakingResult::Ok );
     world._server.update( kNow + Duration::fromMilliseconds( 3 ) );
-    const vector<MatchQueueNotification> listFilled = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFilled.size() );
-    SW_EXPECT_EQUAL( kCarol, listFilled[0]._recipientID );
-    SW_EXPECT_TRUE( listFilled[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( aliceFound._matchID, listFilled[0]._assignment._matchID );
-    SW_EXPECT_EQUAL( aliceFound._team, listFilled[0]._assignment._team );
+    const vector<MatchQueueNotification> filledList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), filledList.size() );
+    SW_EXPECT_EQUAL( kCarol, filledList[0]._recipientID );
+    SW_EXPECT_TRUE( filledList[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( aliceFound._matchID, filledList[0]._assignment._matchID );
+    SW_EXPECT_EQUAL( aliceFound._team, filledList[0]._assignment._team );
     agent.shutdown();
 }
 
@@ -1730,10 +1730,10 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     LobbySnapshot first;
     first._modeID     = MatchQueueTestUtil::makeMode()._modeID;
     first._lobbyID    = 1;
-    first._listMember = { LobbyMember{ kAlice, 0 }, LobbyMember{ kBob, 1 } };
+    first._members = { LobbyMember{ kAlice, 0 }, LobbyMember{ kBob, 1 } };
     LobbySnapshot second = first;
     second._lobbyID      = 2;
-    second._listMember   = { LobbyMember{ kCarol, 0 }, LobbyMember{ kDave, 1 } };
+    second._members   = { LobbyMember{ kCarol, 0 }, LobbyMember{ kDave, 1 } };
     world._server._queue.placeLobby( first, kNow );
     world._server._queue.placeLobby( second, kNow );
     world._server.update( kNow );
@@ -1784,11 +1784,11 @@ SW_TEST_CASE( MatchQueueLogicTest, SingleSeatServerTakesOneMatchAtATime )
     world._server.poll( kNow + Duration::fromMilliseconds( 9001 ) );
     world._server.update( kNow + Duration::fromMilliseconds( 12000 ) ); // 새 목록을 읽는다
     world._server.update( kNow + Duration::fromMilliseconds( 12001 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFound.size() );
-    SW_EXPECT_EQUAL( kBob, listFound[0]._recipientID );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
-    SW_EXPECT_EQUAL( kGameID, listFound[0]._assignment._serverID );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), foundList.size() );
+    SW_EXPECT_EQUAL( kBob, foundList[0]._recipientID );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( kGameID, foundList[0]._assignment._serverID );
 }
 
 /** @brief [MatchQueueLogicTest] 나간 사람은 다시 받지 않고, 마지막 사람이 나간 경기는 백필하지 않는다. 명단이 정원을 넘으면 오래된 경기부터 받지 않는다 */
@@ -1884,9 +1884,9 @@ SW_TEST_CASE( MatchQueueLogicTest, WaitingMatchIsPlacedWhenAServerAppears )
     world._server.poll( kNow + Duration::fromMilliseconds( 20 ) );
     world._server.update( kNow + Duration::fromMilliseconds( 2001 ) ); // 목록을 다시 읽는다
     world._server.update( kNow + Duration::fromMilliseconds( 2017 ) );
-    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+    const vector<MatchQueueNotification> foundList = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0]._assignment._result == MatchQueueResult::Found );
 }
 
 /** @brief [MatchQueueLogicTest] 제한 확인을 기다리는 줄 서기가 여럿이어도 떠난 계정의 것만 끝나고, 늦게 온 답은 티켓을 만들지 않는다. 나머지는 그대로 기다린다 */
@@ -1912,11 +1912,11 @@ SW_TEST_CASE( MatchQueueLogicTest, PendingJoinsAreDroppedPerAccount )
     SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
 
     SW_EXPECT_EQUAL( size_t( 3 ), world._server._matchSanction.answerHeld() ); // 떠난 밥의 확인에도 늦은 답이 온다
-    vector<MatchQueueCompletion> listCompletion;
-    queue.takeCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), listCompletion[0]._requestTag );
-    SW_EXPECT_EQUAL( uint64( 3 ), listCompletion[1]._requestTag );
+    vector<MatchQueueCompletion> completions;
+    queue.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), completions[0]._requestTag );
+    SW_EXPECT_EQUAL( uint64( 3 ), completions[1]._requestTag );
     SW_EXPECT_EQUAL( 3, queue.getLocalTicketCount() ); // 앨리스 · 캐럴 것만 는다. 밥은 다시 선 티켓 하나다
 }
 

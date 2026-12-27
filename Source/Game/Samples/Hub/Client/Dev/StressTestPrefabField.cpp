@@ -33,7 +33,7 @@ namespace sw
     StressTestPrefabField::StressTestPrefabField()
         : _prefabPath{}
         , _layout{}
-        , _listObject{}
+        , _objects{}
         , _churnCursor{ 0 }
     {
     }
@@ -55,13 +55,13 @@ namespace sw
         }
         const uint32 columns = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( count ) ) ) );
         _layout              = StressTestGridLayout::make( count, columns, spacing );
-        _listObject.reserve( count );
+        _objects.reserve( count );
         for ( uint32 index = 0; index < count; ++index )
         {
             const GameObjectHandle handle = spawnAt( objects, index );
             if ( handle.isValid() == false )
                 return false; // 까닭은 spawnAt 이 남겼다 — 같은 오류를 N 번 되풀이하지 않는다
-            _listObject.push_back( handle );
+            _objects.push_back( handle );
         }
         SW_LOG_INFO_ID( "StressTestPrefabField.PlacedPrefabs", "[Bench] 프리팹 '%#' %# 개를 %# 열로 세웠다", _prefabPath, count, _layout._columns );
         return true;
@@ -70,7 +70,7 @@ namespace sw
     uint32 StressTestPrefabField::despawn( GameObjectManager* pObjects )
     {
         uint32 removedCount = 0;
-        for ( const GameObjectHandle& handle : _listObject )
+        for ( const GameObjectHandle& handle : _objects )
         {
             GameObject* pObject = pObjects != nullptr ? pObjects->resolveGameObject( handle ) : nullptr;
             if ( pObject == nullptr )
@@ -78,20 +78,20 @@ namespace sw
             pObjects->destroyGameObject( pObject );
             ++removedCount;
         }
-        _listObject.clear();
+        _objects.clear();
         _churnCursor = 0;
         return removedCount;
     }
 
     void StressTestPrefabField::churn( GameObjectManager& objects, uint32 churnCount )
     {
-        const uint32 objectCount = static_cast<uint32>( _listObject.size() );
+        const uint32 objectCount = static_cast<uint32>( _objects.size() );
         for ( uint32 step = 0; step < MathUtil::min( churnCount, objectCount ); ++step )
         {
             const uint32 index = _churnCursor;
             _churnCursor       = ( _churnCursor + 1 ) % objectCount;
-            objects.destroyGameObject( _listObject[index] );
-            _listObject[index] = spawnAt( objects, index );
+            objects.destroyGameObject( _objects[index] );
+            _objects[index] = spawnAt( objects, index );
         }
     }
 

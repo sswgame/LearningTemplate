@@ -43,9 +43,9 @@ namespace sw
 
         // 방향과 레이아웃으로 채널별 게인을 구하는 순수 함수입니다. 상태가 없어 테스트가 방위마다 바로 측정합니다.
         /**
-         * @brief 모노 소스 하나의 채널별 게인입니다. @p outArrGain 의 앞 `getChannelCount( layout )` 칸을 채우고 나머지는 0 입니다.
+         * @brief 모노 소스 하나의 채널별 게인입니다. @p outGains 의 앞 `getChannelCount( layout )` 칸을 채우고 나머지는 0 입니다.
          * @details 게인 제곱의 합은 1 입니다(에너지 보존). LFE 칸은 항상 0 입니다.
          */
-        static void computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] );
+        static void computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outGains )[AudioChannelLayoutInfo::kMaxChannelCount] );
     };
 } // namespace sw

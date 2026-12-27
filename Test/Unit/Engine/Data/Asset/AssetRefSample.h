@@ -17,29 +17,29 @@ namespace sw
     /** @brief `AssetRef<T>` 의 대상 종류입니다. 등록하지 않는다 — 값은 정의의 접미사만 본다. */
     struct AssetRefSampleTarget
     {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".reftarget.xml", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDesc kAssetType{ "AssetRefSampleTarget", kArrAssetSuffix, 1, {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AssetRefSampleTarget", kAssetSuffixes, 1, {}, 0, {} };
     };
 
     /** @brief 파일 말고 내장 이름도 받는 대상 종류입니다(메시의 `Cube` 와 같은 모양). */
     struct AssetRefSampleBuiltinTarget
     {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".refshape", AssetSuffixRole::Plain }
         };
-        static constexpr string_view  kArrBuiltinName[] = { "Box", "Ball" };
-        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc{ "AssetRefSampleBuiltinTarget", kArrAssetSuffix, 1, {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+        static constexpr string_view  kBuiltinNames[] = { "Box", "Ball" };
+        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc{ "AssetRefSampleBuiltinTarget", kAssetSuffixes, 1, {}, 0, {} }.withBuiltinNames( kBuiltinNames );
     };
 
     /** @brief 파일 말고 실행 중에 만드는 자원의 경로도 받는 대상 종류입니다(텍스처의 `rendertarget/` 과 같은 모양). */
     struct AssetRefSampleRuntimeTarget
     {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".reftexture", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc{ "AssetRefSampleRuntimeTarget", kArrAssetSuffix, 1, {}, 0, {} }.withRuntimePath( AssetPathRule{ "refruntime/", {}, {} } );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc{ "AssetRefSampleRuntimeTarget", kAssetSuffixes, 1, {}, 0, {} }.withRuntimePath( AssetPathRule{ "refruntime/", {}, {} } );
     };
 
     /** @brief 접미사 없이 경로 규칙으로 가르는 종류입니다(엔진 설정 `ui_scale.xml` 과 같은 모양 — 게임 팩 카탈로그는 팩 매니페스트가 선언한다). */
@@ -57,7 +57,7 @@ namespace sw
         AssetRef<AssetRefSampleTarget> _reference;
 
         PROPERTY()
-        vector<AssetRef<AssetRefSampleTarget>> _listReference;
+        vector<AssetRef<AssetRefSampleTarget>> _references;
 
         PROPERTY()
         AssetRef<AssetRefSampleBuiltinTarget> _builtin;
@@ -76,12 +76,12 @@ namespace sw
         AssetRefSample _inner;
 
         PROPERTY()
-        vector<AssetRefSample> _listInner;
+        vector<AssetRefSample> _innerList;
 
         PROPERTY()
         DataPath _dataPath;
 
         PROPERTY()
-        vector<DataPath> _listDataPath;
+        vector<DataPath> _dataPaths;
     };
 } // namespace sw

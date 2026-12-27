@@ -32,7 +32,7 @@ namespace sw
     struct MaterialPSOWarmEntry
     {
         string              _shaderPath;
-        vector<string>      _listDefine;
+        vector<string>      _defines;
         uint64              _shaderPathHash{ 0 };   ///< `Material::getShaderPathHash`
         uint64              _permutationHash{ 0 };  ///< `Material::getPermutationHash`(define · 렌더 칸 해시)
         RenderStateOverride _renderStateOverride{}; ///< `Material::getRenderStateOverride`
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 지금 보관 중인 항목 수입니다(놓인 채 유예 중인 것 포함). */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override;
         /**
          * @brief 그 경로를 지금 캐시가 보관하고 있는지 반환합니다.
          * @details 놓인 채 유예 중인 항목도 참입니다(핫 리로드가 제자리에서 다시 읽는다). 참조 계수 규율을 밖에서 확인하는 테스트는 `collectUnused( 0 )` 뒤에 본다.
@@ -195,7 +195,7 @@ namespace sw
          * @details 고정(`pinAsset`)이 줄에 넣고, 게임 스레드의 `initializePending` 이 초기화를 마친 것을 값으로 옮긴다(초기화 전이면 셰이더 경로 · define 을 모른다).
          *          씬에 이미 든 머티리얼은 렌더러가 배치마다 PSO 를 만들므로, 이 줄은 아직 씬에 없는(다음 레벨 · 컷에 나올) 머티리얼의 PSO 생성 히치를 미리 치른다.
          */
-        void takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry );
+        void takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outEntries );
 
         /**
          * @brief 렌더 값 변경 기록입니다(`MaterialRenderVersion::bump` 가 바꾼 머티리얼 · 인스턴스를 적는다). 세대가 같으면 어느 머티리얼 · 인스턴스 · 묶음의 렌더 값도 바뀌지 않았다.

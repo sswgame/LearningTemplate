@@ -83,13 +83,13 @@ namespace sw::editor
 
         /**
          * @brief 메모리 버퍼의 이미지를 16 비트 회색 한 채널로 디코딩합니다(높이장 원본). 8 비트 원본은 × 257 로 늘어납니다.
-         * @param outListSample 행 우선 너비 × 높이 개입니다.
+         * @param outSamples 행 우선 너비 × 높이 개입니다.
          */
-        [[nodiscard]] static bool loadGray16FromMemory( const uint8* pBuffer, size_t bufferSize, vector<uint16>& outListSample, int32& outWidth, int32& outHeight );
+        [[nodiscard]] static bool loadGray16FromMemory( const uint8* pBuffer, size_t bufferSize, vector<uint16>& outSamples, int32& outWidth, int32& outHeight );
 
         /**
          * @brief 메모리 버퍼의 이미지를 float4 텍셀(행 우선)로 디코딩합니다. HDR 원본은 값을 그대로, 나머지는 8 비트를 255 로 나눠 0..1 로 채웁니다.
          */
-        [[nodiscard]] static bool loadFloat4FromMemory( const uint8* pBuffer, size_t bufferSize, vector<float4>& outListTexel, int32& outWidth, int32& outHeight );
+        [[nodiscard]] static bool loadFloat4FromMemory( const uint8* pBuffer, size_t bufferSize, vector<float4>& outTexels, int32& outWidth, int32& outHeight );
     };
 } // namespace sw::editor

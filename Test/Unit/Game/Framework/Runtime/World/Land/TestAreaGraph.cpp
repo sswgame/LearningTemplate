@@ -77,11 +77,11 @@ SW_TEST_CASE( AreaGraphTest, RoutesAnswerEveryAreaFromOneSearch )
     const AreaRoutes opened = graph.computeRoutes( hashed_string( "hall" ), flags );
     for ( const AreaDef& area : graph.getAreas() )
     {
-        vector<hashed_string> listArea;
-        const bool            bPath = graph.tryGetPath( hashed_string( "hall" ), area._id, flags, listArea );
+        vector<hashed_string> areas;
+        const bool            bPath = graph.tryGetPath( hashed_string( "hall" ), area._id, flags, areas );
         SW_EXPECT_EQUAL( bPath, opened.findStepCount( area._id ).has_value() );
-        SW_EXPECT_EQUAL( static_cast<int32>( listArea.size() ) - 1, opened.findStepCount( area._id ).value_or( -1 ) );
-        SW_EXPECT_TRUE( opened.findNextArea( area._id ) == ( listArea.size() > 1 ? listArea[1] : hashed_string{} ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( areas.size() ) - 1, opened.findStepCount( area._id ).value_or( -1 ) );
+        SW_EXPECT_TRUE( opened.findNextArea( area._id ) == ( areas.size() > 1 ? areas[1] : hashed_string{} ) );
     }
 }
 

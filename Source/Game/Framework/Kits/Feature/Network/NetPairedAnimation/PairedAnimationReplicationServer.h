@@ -73,7 +73,7 @@ namespace sw
         string _assetPath{};
 
         PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxRoleCount )
-        vector<NetObjectID> _listRoleNetID{}; ///< 에셋의 역할 순서, 0 은 바인딩 없음
+        vector<NetObjectID> _roleNetIDs{}; ///< 에셋의 역할 순서, 0 은 바인딩 없음
 
         PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxSnapshotBytes, Min = 0, Max = 255 )
         vector<uint8> _snapshotBytes{}; ///< `PairedAnimationSessionSnapshot::writeBytes`
@@ -115,7 +115,7 @@ namespace sw
     struct SW_KIT_API PairedAnimationNetState
     {
         string                         _assetPath{};
-        vector<NetObjectID>            _listRoleNetID{};
+        vector<NetObjectID>            _roleNetIDs{};
         PairedAnimationSessionSnapshot _snapshot{};
 
         /** @brief 본문을 만듭니다. 경로가 비었거나 스냅숏을 바이트로 낼 수 없으면 false 입니다. 경로 · 역할 수의 상한은 본문을 쓸 때 칸 선언이 봅니다. */
@@ -191,8 +191,8 @@ namespace sw
         [[nodiscard]] bool writeJoinState( const PairedAnimationSystem* pSystem, uint32 sessionID );
 
     private:
-        NetLiveItemList<uint32>         _liveSession;   ///< 상태를 보냈고 아직 끝을 보내지 않은 세션과 늦게 들어온 연결
-        vector<uint32>                  _listRefusedID; ///< 복제할 수 없어 보내지 않은 세션(오류를 한 번만 남긴다)
+        NetLiveItemList<uint32>         _liveSession; ///< 상태를 보냈고 아직 끝을 보내지 않은 세션과 늦게 들어온 연결
+        vector<uint32>                  _refusedIDs;  ///< 복제할 수 없어 보내지 않은 세션(오류를 한 번만 남긴다)
         PairedAnimationReplicationStats _stats;
         NetMessageWriter                _writer;
         INetPeers*                      _pHost;

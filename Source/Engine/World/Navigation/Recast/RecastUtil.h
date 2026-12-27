@@ -80,47 +80,47 @@ namespace sw
      */
     struct RecastLinkArrays
     {
-        vector<float32> _listVertex;
-        vector<float32> _listRadius;
-        vector<uint16>  _listFlag;
-        vector<uint8>   _listArea;
-        vector<uint8>   _listDirection;
-        vector<uint32>  _listUserID;
+        vector<float32> _vertexList;
+        vector<float32> _radii;
+        vector<uint16>  _flagList;
+        vector<uint8>   _areas;
+        vector<uint8>   _directions;
+        vector<uint32>  _userIDs;
 
-        /** @brief 배열을 비우고 @p listLink 로 다시 채웁니다. */
-        void assign( const vector<NavOffMeshLink>& listLink )
+        /** @brief 배열을 비우고 @p links 로 다시 채웁니다. */
+        void assign( const vector<NavOffMeshLink>& links )
         {
-            _listVertex.clear();
-            _listRadius.clear();
-            _listFlag.clear();
-            _listArea.clear();
-            _listDirection.clear();
-            _listUserID.clear();
-            for ( const NavOffMeshLink& link : listLink )
+            _vertexList.clear();
+            _radii.clear();
+            _flagList.clear();
+            _areas.clear();
+            _directions.clear();
+            _userIDs.clear();
+            for ( const NavOffMeshLink& link : links )
             {
                 const uint8 recastArea = RecastUtil::toRecastArea( link._area );
                 for ( const float3* pPoint : { &link._start, &link._end } )
                 {
-                    _listVertex.insert( _listVertex.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
+                    _vertexList.insert( _vertexList.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
                 }
-                _listRadius.push_back( link._radius );
-                _listArea.push_back( recastArea );
-                _listFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
-                _listDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
-                _listUserID.push_back( link._userID );
+                _radii.push_back( link._radius );
+                _areas.push_back( recastArea );
+                _flagList.push_back( RecastUtil::toPolyFlags( recastArea ) );
+                _directions.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
+                _userIDs.push_back( link._userID );
             }
         }
 
         /** @brief 짓기 인자 @p outParams 의 링크 칸이 이 배열을 가리키게 합니다. */
         void applyTo( dtNavMeshCreateParams& outParams ) const
         {
-            outParams.offMeshConVerts  = _listVertex.data();
-            outParams.offMeshConRad    = _listRadius.data();
-            outParams.offMeshConFlags  = _listFlag.data();
-            outParams.offMeshConAreas  = _listArea.data();
-            outParams.offMeshConDir    = _listDirection.data();
-            outParams.offMeshConUserID = _listUserID.data();
-            outParams.offMeshConCount  = static_cast<int32>( _listRadius.size() );
+            outParams.offMeshConVerts  = _vertexList.data();
+            outParams.offMeshConRad    = _radii.data();
+            outParams.offMeshConFlags  = _flagList.data();
+            outParams.offMeshConAreas  = _areas.data();
+            outParams.offMeshConDir    = _directions.data();
+            outParams.offMeshConUserID = _userIDs.data();
+            outParams.offMeshConCount  = static_cast<int32>( _radii.size() );
         }
     };
 } // namespace sw

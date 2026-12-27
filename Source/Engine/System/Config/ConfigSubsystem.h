@@ -186,7 +186,7 @@ namespace sw
                 return ReadResult::Invalid;
             layers._typeName              = T::StaticType()->_name;
             layers._pReload               = SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ); // 배포는 다시 읽지 않는다
-            _mapSource[getConfigKey<T>()] = std::move( layers );
+            _sourceMap[getConfigKey<T>()] = std::move( layers );
             return ReadResult::Read;
         }
 
@@ -227,7 +227,7 @@ namespace sw
         /** @brief 설정을 다시 읽을 때마다 호출되는 델리게이트입니다. */
         ConfigReloadedDelegate& onConfigReloaded() { return _onConfigReloaded; }
         /** @brief 다시 읽을 수 있는(파일에서 읽은) 설정 수입니다. */
-        uint32 getReloadableCount() const { return static_cast<uint32>( _mapSource.size() ); }
+        uint32 getReloadableCount() const { return static_cast<uint32>( _sourceMap.size() ); }
         /**
          * @brief 파일에서 읽은 설정마다 (리플렉션 타입 이름, 찾은 경로)를 넘깁니다. 순서는 정하지 않는다.
          * @details 편집기의 프로젝트 설정 창이 이것으로 페이지를 만든다 — 읽힌 설정이 곧 고칠 수 있는 설정이다(언리얼 Project Settings 가 로드된 설정 객체에서 페이지를 만드는 것과 같다).
@@ -235,7 +235,7 @@ namespace sw
         template <typename Func>
         void forEachFileSource( Func&& func ) const
         {
-            for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
+            for ( [[maybe_unused]] const auto& [key, source] : _sourceMap )
             {
                 func( source._typeName, string_view( source._resolvedPath.str() ) );
             }
@@ -257,8 +257,8 @@ namespace sw
             if ( readConfigJSON( *newConfig, jsonString, pSourceLabel ) == false )
                 return false;
             const uint32 key  = getConfigKey<T>();
-            auto         iter = _mapConfig.find( key );
-            if ( iter != _mapConfig.end() )
+            auto         iter = _configMap.find( key );
+            if ( iter != _configMap.end() )
             {
                 if ( overwriteLoaded( *static_cast<T*>( iter->second.get() ), *newConfig ) == false )
                     return false;
@@ -269,11 +269,11 @@ namespace sw
                 if ( pHostSlot != nullptr )
                 {
                     *static_cast<T*>( pHostSlot->get() ) = std::move( *newConfig ); // 서비스 표가 이 주소를 쥐고 있다 — 새 객체로 바꾸지 않고 자리에 담는다
-                    _mapConfig[key]                      = std::move( *pHostSlot );
+                    _configMap[key]                      = std::move( *pHostSlot );
                 }
                 else
                 {
-                    _mapConfig[key] = std::move( newConfig );
+                    _configMap[key] = std::move( newConfig );
                 }
             }
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", pSourceLabel );
@@ -327,8 +327,8 @@ namespace sw
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const auto iter = _mapConfig.find( getConfigKey<T>() );
-            if ( iter != _mapConfig.end() )
+            const auto iter = _configMap.find( getConfigKey<T>() );
+            if ( iter != _configMap.end() )
                 return static_cast<T*>( iter->second.get() );
             return nullptr;
         }
@@ -336,7 +336,7 @@ namespace sw
         /**
          * @brief 설정 하나를 파일에서 읽어 @p outConfig 에 담습니다. 테이블에 등록하지 않습니다.
          * @details 모듈이 정의한 설정 타입은 이쪽으로 읽어 그 모듈의 객체(서비스 · 키트)가 소유한다. 이 매니저는 엔진 서비스라 모듈보다 오래 사는데, 모듈이 내려간 뒤 그 타입의
-         *          객체를 소멸시키면 가상 소멸자가 사라진 이미지로 들어가 죽는다. 등록하지 않으면 그럴 객체도 `_mapSource` 의 다시 읽는 함수(모듈 코드)도 남지 않는다.
+         *          객체를 소멸시키면 가상 소멸자가 사라진 이미지로 들어가 죽는다. 등록하지 않으면 그럴 객체도 `_sourceMap` 의 다시 읽는 함수(모듈 코드)도 남지 않는다.
          *          매니저의 상태를 쓰지 않아 static 이다 — 매니저가 보이지 않는 게임 모듈(`SubsystemModuleVisibility::HostModules`)도 읽는다.
          *          경로는 부르는 쪽이 경계에서 한 번 푼다. 프로젝트 루트 상대 글은 `resolveConfigPath` 를 거치고, 이미 절대인 경로는 그대로 넘긴다.
          * @return 없으면 `Missing`(로그 없음), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다)
@@ -452,10 +452,10 @@ namespace sw
         }
 
         /**
-         * @brief @p jsonString 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(구조체 필드는 안으로 들어가 `_window._width` 처럼 표기).
+         * @brief @p jsonString 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outKeys 에 담습니다(구조체 필드는 안으로 들어가 `_window._width` 처럼 표기).
          * @details 두 값은 같은 직렬화기로 다시 써서 비교하므로 숫자와 색 표기 차이는 같다고 본다. 읽지 못하는 JSON 이면 false 입니다.
          */
-        [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey );
+        [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outKeys );
 
     private:
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
@@ -545,7 +545,7 @@ namespace sw
 
         /**
          * @brief 아직 표에 올리지 않은 호스트 설정(`EngineConfig` · `GameConfig`)의 자리입니다. 그 타입이 아니면 nullptr 입니다.
-         * @details 첫 읽기가 끝나면 자리의 객체가 표(`_mapConfig`)로 옮겨가 자리는 비지만, 객체의 주소는 그대로다.
+         * @details 첫 읽기가 끝나면 자리의 객체가 표(`_configMap`)로 옮겨가 자리는 비지만, 객체의 주소는 그대로다.
          */
         unique_ptr<IConfig>* findHostSlot( const TypeInfo& type );
         /**
@@ -586,12 +586,12 @@ namespace sw
         void onRenderQualityChanged( GlobalVariableInfo* pInfo );
 
     private:
-        unordered_map<uint32, unique_ptr<IConfig>> _mapConfig;
-        unique_ptr<IConfig>                        _pEngineSlot;               ///< 호스트 엔진 설정의 객체 - 읽기 전까지 여기 있고 읽은 뒤 `_mapConfig` 가 쥔다
+        unordered_map<uint32, unique_ptr<IConfig>> _configMap;
+        unique_ptr<IConfig>                        _pEngineSlot;               ///< 호스트 엔진 설정의 객체 - 읽기 전까지 여기 있고 읽은 뒤 `_configMap` 가 쥔다
         unique_ptr<IConfig>                        _pGameSlot;                 ///< 호스트 게임 프리셋의 객체 - `_pEngineSlot` 과 같다
         EngineConfig*                              _pHostEngineConfig;         ///< `_pEngineSlot` 의 객체 주소 - 표를 옮겨도 같다
         GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
-        unordered_map<uint32, HotReloadKind>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
+        unordered_map<uint32, HotReloadKind>       _sourceMap;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
         optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
         Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)

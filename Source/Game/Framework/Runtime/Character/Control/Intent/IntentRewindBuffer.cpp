@@ -7,7 +7,7 @@
 namespace sw
 {
     IntentRewindBuffer::IntentRewindBuffer()
-        : _listSnapshot{}
+        : _snapshots{}
         , _byteCount{ 0 }
         , _maxBytes{ 0 }
         , _intervalTicks{ 0 }
@@ -31,9 +31,9 @@ namespace sw
 
     bool IntentRewindBuffer::add( uint32 tick, vector<uint8> bytes )
     {
-        if ( _listSnapshot.empty() == false && tick <= _listSnapshot.back()._tick )
+        if ( _snapshots.empty() == false && tick <= _snapshots.back()._tick )
         {
-            SW_LOG_ERROR_ID( "IntentRewind.RewindKeyTickDoes", "Rewind key at tick %# does not follow tick %# - discard the future after a seek first", tick, _listSnapshot.back()._tick );
+            SW_LOG_ERROR_ID( "IntentRewind.RewindKeyTickDoes", "Rewind key at tick %# does not follow tick %# - discard the future after a seek first", tick, _snapshots.back()._tick );
             return false;
         }
         if ( bytes.size() > _maxBytes )
@@ -43,22 +43,22 @@ namespace sw
             return false;
         }
         _byteCount += bytes.size();
-        _listSnapshot.push_back( KeySnapshot{ std::move( bytes ), tick } );
+        _snapshots.push_back( KeySnapshot{ std::move( bytes ), tick } );
         // 상한 — 가장 오래된 것부터 버린다(방금 넣은 것은 상한 안이라 남는다).
         size_t dropCount = 0;
-        while ( _byteCount > _maxBytes && dropCount + 1 < _listSnapshot.size() )
+        while ( _byteCount > _maxBytes && dropCount + 1 < _snapshots.size() )
         {
-            _byteCount -= _listSnapshot[dropCount]._bytes.size();
+            _byteCount -= _snapshots[dropCount]._bytes.size();
             ++dropCount;
         }
-        _listSnapshot.erase( _listSnapshot.begin(), _listSnapshot.begin() + static_cast<ptrdiff_t>( dropCount ) );
+        _snapshots.erase( _snapshots.begin(), _snapshots.begin() + static_cast<ptrdiff_t>( dropCount ) );
         return true;
     }
 
     const IntentRewindBuffer::KeySnapshot* IntentRewindBuffer::findAtOrBefore( uint32 tick ) const
     {
         const KeySnapshot* pFound = nullptr;
-        for ( const KeySnapshot& snapshot : _listSnapshot )
+        for ( const KeySnapshot& snapshot : _snapshots )
         {
             if ( snapshot._tick > tick )
                 break;
@@ -69,21 +69,21 @@ namespace sw
 
     const IntentRewindBuffer::KeySnapshot* IntentRewindBuffer::findOldest() const
     {
-        return _listSnapshot.empty() ? nullptr : &_listSnapshot.front();
+        return _snapshots.empty() ? nullptr : &_snapshots.front();
     }
 
     void IntentRewindBuffer::discardAfter( uint32 tick )
     {
-        while ( _listSnapshot.empty() == false && _listSnapshot.back()._tick > tick )
+        while ( _snapshots.empty() == false && _snapshots.back()._tick > tick )
         {
-            _byteCount -= _listSnapshot.back()._bytes.size();
-            _listSnapshot.pop_back();
+            _byteCount -= _snapshots.back()._bytes.size();
+            _snapshots.pop_back();
         }
     }
 
     void IntentRewindBuffer::clear()
     {
-        _listSnapshot.clear();
+        _snapshots.clear();
         _byteCount = 0;
     }
 } // namespace sw

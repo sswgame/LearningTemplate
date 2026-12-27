@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Machine Recipes", Tooltip = "Recipes of the processing machines; the station is the machine spot id, the time is in game minutes" )
         AssetRef<RecipeCatalog> _recipeDataPath;
         PROPERTY( Category = "Scene", DisplayName = "Spots", Tooltip = "Objects with a FarmInteractionPointComponent" )
-        vector<GameObjectHandle> _listSpot{};
+        vector<GameObjectHandle> _spots{};
         PROPERTY( Category = "Life", DisplayName = "Spot Reach", Tooltip = "Distance that counts as standing at a spot", Min = 0.0, Units = m )
         float32 _spotReach{ 1.2f };
         PROPERTY( Category = "Life", DisplayName = "Seed", Tooltip = "Seed of the forage, fish, ore and ladder rolls", Min = 1 )

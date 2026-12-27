@@ -46,14 +46,14 @@ namespace sw
     class SW_GAME_API TurretShotWorld final : public IProjectileWorld
     {
     public:
-        TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID );
+        TurretShotWorld( const vector<TurretShotTarget>& targets, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID );
 
         /** @brief 표면 반응 · 수면 · 박힘을 켭니다. 켜지 않은 세계의 탄은 막히면 끝납니다. 인자는 이 객체보다 오래 살아야 합니다. */
         void setSurfaceContext( const GameObjectManager& manager, const SurfaceKindCatalog& table, const TagContainer& shotTags );
         /** @brief 탄의 폭발이 힘장에 주는 중심 속도 변화(m/s)입니다. 0 이면 바람이 없습니다. */
         void setBlastWindSpeed( float32 windSpeed ) { _blastWindSpeed = windSpeed; }
-        /** @brief 이번 걸음에 날아간 구간(남은 탄과 끝난 탄)의 연막 구멍을 냅니다. @p listEvent 는 그 걸음의 `step` 결과입니다. */
-        static void publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& listEvent );
+        /** @brief 이번 걸음에 날아간 구간(남은 탄과 끝난 탄)의 연막 구멍을 냅니다. @p events 는 그 걸음의 `step` 결과입니다. */
+        static void publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& events );
 
         bool                      tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
         bool                      sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
@@ -75,7 +75,7 @@ namespace sw
         bool tryHitWater( const float3& from, const float3& to, ProjectileHit& outHit ) const;
 
     private:
-        const vector<TurretShotTarget>& _listTarget;
+        const vector<TurretShotTarget>& _targets;
         const IRaycastQuery&            _blockers;
         const GameObjectManager*        _pManager;  ///< 표면 문맥(`setSurfaceContext`). nullptr 면 반응 없는 세계
         const SurfaceKindCatalog*       _pTable;    ///< 표면 문맥
@@ -124,10 +124,10 @@ namespace sw
         [[nodiscard]] static bool computeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
                                               float3& outAimPoint, float3& outDirection );
 
-        /** @brief @p center 에서 @p radius 안의 날아가는 탄을 많아야 @p maxCount 개 빼서 @p outListProjectile 에 담습니다(붙잡기). 뺀 수를 돌려줍니다. */
-        uint32 takeProjectiles( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )
+        /** @brief @p center 에서 @p radius 안의 날아가는 탄을 많아야 @p maxCount 개 빼서 @p outProjectiles 에 담습니다(붙잡기). 뺀 수를 돌려줍니다. */
+        uint32 takeProjectiles( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outProjectiles )
         {
-            return _projectiles.takeFlying( center, radius, maxCount, outListProjectile );
+            return _projectiles.takeFlying( center, radius, maxCount, outProjectiles );
         }
 
         const TagContainer& getShotTags() const { return _shotTags; }
@@ -137,7 +137,7 @@ namespace sw
         int32 getHitCount() const { return _hitCount; }
 
     private:
-        /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_listTagged` 를 이번 스텝의 대상 목록으로 씁니다. */
+        /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_taggedList` 를 이번 스텝의 대상 목록으로 씁니다. */
         void stepProjectiles( GameObject& owner );
         /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
         void handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event );
@@ -206,11 +206,11 @@ namespace sw
         int32 _hitCount{ 0 };
 
         PROPERTY( Transient )
-        vector<InteractionCandidate> _listCandidate; ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
+        vector<InteractionCandidate> _candidates; ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        vector<GameObject*> _taggedList; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         PROPERTY( Transient )
-        vector<TurretShotTarget> _listShotTarget; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
+        vector<TurretShotTarget> _shotTargets; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
         PROPERTY( CustomState )
         ProjectileSimulation _projectiles; ///< 날아가는 탄
         PROPERTY( RuntimeState )

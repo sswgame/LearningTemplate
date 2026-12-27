@@ -75,15 +75,15 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     pEnemy->setNetObjectID( 7 );
     CharacterHitResult::deliverHit( *pObject, Util::makeFatalDamage() ); // 무기 판정이 보내는 자리(틱 밖)
     // 시작하지 않은 풀 인스턴스라 그래프(quadshell)를 읽지 않았다 — 그 그래프의 선언을 바로 준다.
-    vector<AnimationParameterEntry> listDeclared( 4 );
-    listDeclared[0]._name = hashed_string( "Move" );
-    listDeclared[1]._name = hashed_string( "Dead" );
-    listDeclared[1]._kind = AnimationParameterKind::Bool;
-    listDeclared[2]._name = hashed_string( "Hit" );
-    listDeclared[2]._kind = AnimationParameterKind::Trigger;
-    listDeclared[3]._name = hashed_string( "Attack" );
-    listDeclared[3]._kind = AnimationParameterKind::Trigger;
-    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
+    vector<AnimationParameterEntry> declaredList( 4 );
+    declaredList[0]._name = hashed_string( "Move" );
+    declaredList[1]._name = hashed_string( "Dead" );
+    declaredList[1]._kind = AnimationParameterKind::Bool;
+    declaredList[2]._name = hashed_string( "Hit" );
+    declaredList[2]._kind = AnimationParameterKind::Trigger;
+    declaredList[3]._name = hashed_string( "Attack" );
+    declaredList[3]._kind = AnimationParameterKind::Trigger;
+    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( declaredList ) );
     pAnimator->getParameters().set( ShooterAnimationParameter::kDead, true ); // 적의 틱이 쓰는 값이다
     SW_REQUIRE_TRUE( pEnemy->isDead() );
     SW_REQUIRE_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );

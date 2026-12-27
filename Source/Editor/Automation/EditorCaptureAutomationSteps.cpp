@@ -68,10 +68,10 @@ namespace sw::editor
                     const bool bDrawn = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false && pWindow->Collapsed == false;
                     if ( bDrawn == false )
                         continue;
-                    const float arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
-                                               pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
+                    const float values[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
+                                             pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
                     hasher.add( pWindow->ID );
-                    for ( const float value : arrValue )
+                    for ( const float value : values )
                     {
                         hasher.add( value );
                     }

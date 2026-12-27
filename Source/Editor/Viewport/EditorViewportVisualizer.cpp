@@ -104,12 +104,12 @@ namespace sw::editor
                 if ( drawList._bDebugDrawGathered )
                     stats._debugDraw._frame = ImGui::GetFrameCount();
 
-                for ( const EditorVisualizerLine& line : drawList._listLine )
+                for ( const EditorVisualizerLine& line : drawList._lines )
                 {
                     if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize, line ) )
                         count( stats, line._statSlot, false );
                 }
-                for ( const EditorVisualizerText& text : drawList._listText )
+                for ( const EditorVisualizerText& text : drawList._texts )
                 {
                     ImVec2 screen;
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, text._position, args._canvasPosition, args._canvasSize, screen ) == false )
@@ -133,19 +133,19 @@ namespace sw::editor
             }
 
             /** @brief 아이콘 배지(원 + 글리프, 셀프테스트 이름 `viewport.billboard.<오브젝트 이름>`)를 긋고 그 화면 자리를 남깁니다. */
-            static void drawBillboardList( const EditorViewportVisualizerArgs& args, const EditorVisualizerDrawList& drawList, vector<EditorVisualizerScreenBillboard>& outListScreenBillboard )
+            static void drawBillboardList( const EditorViewportVisualizerArgs& args, const EditorVisualizerDrawList& drawList, vector<EditorVisualizerScreenBillboard>& outScreenBillboards )
             {
-                if ( drawList._listBillboard.empty() )
+                if ( drawList._billboards.empty() )
                     return;
                 const float32 radius   = kBillboardDiameter.toScreen() * 0.5f;
                 ImFont*       pFont    = ImGui::GetFont();
                 const float32 fontSize = radius * kBillboardGlyphScale;
-                for ( const EditorVisualizerBillboard& badge : drawList._listBillboard )
+                for ( const EditorVisualizerBillboard& badge : drawList._billboards )
                 {
                     ImVec2 center{};
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, badge._position, args._canvasPosition, args._canvasSize, center ) == false )
                         continue;
-                    outListScreenBillboard.push_back( EditorVisualizerScreenBillboard{
+                    outScreenBillboards.push_back( EditorVisualizerScreenBillboard{
                         badge._objectID, badge._componentID, float2{ center.x, center.y },
                         radius, decodeSingleGlyph( badge._row._pGlyph )
                     } );
@@ -170,10 +170,10 @@ namespace sw::editor
         };
     } // namespace
 
-    uint32 EditorViewportVisualizer::drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& listLine )
+    uint32 EditorViewportVisualizer::drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& lines )
     {
         uint32 drawnCount = 0;
-        for ( const EditorVisualizerLine& line : listLine )
+        for ( const EditorVisualizerLine& line : lines )
         {
             if ( EditorViewportVisualizerInternal::drawLine( pDrawList, viewProj, canvasPosition, canvasSize, line ) )
                 ++drawnCount;
@@ -192,14 +192,14 @@ namespace sw::editor
     }
 
     void EditorViewportVisualizer::drawAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles, const EditorVisualizerDrawList& drawList,
-                                            vector<EditorVisualizerScreenBillboard>& outListScreenBillboard )
+                                            vector<EditorVisualizerScreenBillboard>& outScreenBillboards )
     {
-        outListScreenBillboard.clear();
+        outScreenBillboards.clear();
         const bool bMissingDrawInputs = args._pDrawList == nullptr || args._pViewProj == nullptr;
         if ( bMissingDrawInputs )
             return;
         EditorViewportVisualizerInternal::drawShapes( args, drawList );
-        EditorViewportVisualizerInternal::drawBillboardList( args, drawList, outListScreenBillboard );
+        EditorViewportVisualizerInternal::drawBillboardList( args, drawList, outScreenBillboards );
 
         for ( uint32 index = 0; index < getCount(); ++index )
         {

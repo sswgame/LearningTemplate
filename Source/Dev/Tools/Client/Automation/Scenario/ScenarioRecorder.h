@@ -40,7 +40,7 @@ namespace sw
          * @details `ScenarioRecorder::stop` 이 녹화한 입력 관리자의 맵으로 채운다. `toScenarioXML` 을 직접 부르는 쪽(테스트)은 직접 넣는다.
          */
         const InputMap*                  _pInputMap{ nullptr };
-        vector<ScenarioRecordCheckpoint> _listCheckpoint{};   ///< 끝 프레임에 `<Expect>` 로 쓸 값입니다(수는 `near`, 글은 `is`).
+        vector<ScenarioRecordCheckpoint> _checkpointList{};   ///< 끝 프레임에 `<Expect>` 로 쓸 값입니다(수는 `near`, 글은 `is`).
         string                           _name{ "recorded" }; ///< 루트 `name` 속성입니다.
         float32                          _fixedDelta{ constant::time::kDefaultFixedStepSeconds };
         float32                          _checkpointTolerance{ 1.0e-3f }; ///< 수 검사점의 `tolerance` 입니다.
@@ -67,7 +67,7 @@ namespace sw
      *          패드 스틱도 같다 — 어떤 액션의 첫 패드 축 바인딩(같은 패드 · 같은 스틱의 2D 바인딩)이면 값이 바뀔 때마다 앞 구간을 `ActionAxis`(값, 구간 길이)로 쓰고, 아니면 `GamepadAxis` 로 남는다.
      * @details 키 반복(`_bRepeat`)은 누름이 이어지는 것이라 쓰지 않는다. 한 프레임의 마우스 이동은 마지막 위치 하나, 원시 이동량은 합 하나로 줄인다.
      *          가상 입력(`_bSynthetic`)은 시나리오 재생이 낸 것이라 기본으로 쓰지 않는다(`_bIncludeSynthetic` 이면 쓴다 — 왕복 확인).
-     *          검사점(`_listCheckpoint`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
+     *          검사점(`_checkpointList`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
      */
     class SW_DEV_TOOLS_API ScenarioRecorder
     {
@@ -85,7 +85,7 @@ namespace sw
         uint32 getFrameCount() const { return _replay.getFrameCount(); }
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings );
+        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings );
         /** @brief 상대 경로이고 `Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**

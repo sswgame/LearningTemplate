@@ -60,7 +60,7 @@ namespace sw::editor
     /** @brief 미리보기 몸의 래그돌 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
     struct RagdollPreviewState
     {
-        vector<RagdollPreviewBuiltBody> _listBuiltBody;
+        vector<RagdollPreviewBuiltBody> _builtBodies;
         const utf8*                     _pStateName{ "" }; ///< 래그돌 상태 이름(정적 글)
         RagdollState                    _state{};          ///< 래그돌 상태(감시 값)
         uint8                           _bHasRagdoll{ SW_FALSE };
@@ -149,16 +149,16 @@ namespace sw::editor
         /** @brief 고른 바디를 뺍니다. 마지막 하나는 빼지 않는다. */
         void removeSelectedBody();
         /**
-         * @brief 고른 바디의 편집 중인 셰이프 크기 손잡이를 @p outListHandle 에 모읍니다(비우고 채운다). 몸이 없거나 본이 스켈레톤에 없으면 비어 있다.
+         * @brief 고른 바디의 편집 중인 셰이프 크기 손잡이를 @p outHandles 에 모읍니다(비우고 채운다). 몸이 없거나 본이 스켈레톤에 없으면 비어 있다.
          * @details 씬 뷰와 같은 선언형 모양(`PhysicsShapeDesc3D` 의 `Shape=` 메타)을 바디 자세의 틀 위에 모은다.
          */
-        void gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle );
+        void gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outHandles );
         /** @brief 손잡이 @p handle 을 레이 @p ray 가 가리키는 자리로 끕니다 — 인스턴스만 고친다(끄는 동안은 원문에 쓰지 않는다). */
         void dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray );
         /** @brief 끌기를 마쳤습니다 — 고친 셰이프 목록을 원문에 쓰고 되돌리기 한 단계로 알린다. */
         void commitShapeDrag();
 
-        const vector<RagdollPreviewBodyRow>& getBodyRows() const { return _listBodyRow; }
+        const vector<RagdollPreviewBodyRow>& getBodyRows() const { return _bodyRows; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _body.editInputPath(); }
         /** @brief 슬라이더가 직접 고치는 충격 값(N*s)입니다. */
@@ -189,7 +189,7 @@ namespace sw::editor
 
     private:
         DiskPath                      _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
-        vector<RagdollPreviewBodyRow> _listBodyRow;
+        vector<RagdollPreviewBodyRow> _bodyRows;
         EditorPreviewPrefabSlot       _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
         string                        _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
         float32                       _impulse;

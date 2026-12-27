@@ -6,7 +6,7 @@
  *     - `<도메인>/x` 는 `Content/<도메인>/resource/x`, `dev/<도메인>/x` 는 `Content/<도메인>/dev/x`, `raw/<도메인>/x` 는 `Content/<도메인>/raw/x`, `raw/dev/<도메인>/x` 는 `Content/<도메인>/raw/dev/x`
  *     - `game/x` 는 고른 게임의 `Content/game/<게임>/resource/x`(언리얼 `/Game/` 처럼 id 에 게임 이름이 없다), `dlc/<이름>/x` 는 `Content/game/<게임>/dlc/<이름>/resource/x`
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.
- *   - 검색 루트는 설정 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
+ *   - 검색 루트는 설정 목록(`EngineConfig._assetSearch._assetSearchPriorities`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
  *   - 키(소문자 정규형)는 두 종류입니다.
  *     - 팩 상대 키: `pipelines/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
  *     - 전역 ID: 도메인으로 시작하는 `engine/...`, `game/...`, `dev/game/...`, `dlc/<이름>/...` 는 그 도메인 루트만 봅니다.
@@ -109,7 +109,7 @@ namespace sw
 
         /** @brief 배포 · 개발 전용 에셋 id 의 첫 마디 전부입니다(표의 도메인 · `dlc` · `dev`). 글이 에셋 경로 모양인지 첫 마디로 가른다 — 도메인이 빠진 `dev/x` 도 끊긴 참조로 걸리게 둘째 마디는 보지 않는다. */
         [[nodiscard]] static vector<string> collectReferenceDomains();
-        /** @brief @p domain 이 검색 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
+        /** @brief @p domain 이 검색 목록(`EngineConfig._assetSearch._assetSearchPriorities`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
         [[nodiscard]] static bool isSearchDomain( string_view domain );
         /**
          * @brief 에셋 id(또는 도메인) @p assetID 가 든 DLC 의 도메인 `dlc/<이름>`(소문자)입니다. 그 DLC 의 개발 전용 · 원본(`dev/dlc/<이름>` · `raw/dlc/<이름>`)도 같은 답이고, DLC 가 아니면 빈 글입니다.
@@ -121,22 +121,22 @@ namespace sw
          */
         [[nodiscard]] static bool isDLCPack( string_view packRoot );
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p kinds 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p kinds 차례다.
          * @details 콘텐츠를 종류로 훑는 곳(에셋 DB · 임포트 · 에디터 색인)이 쓴다. 폴더는 `joinContentPath( contentRoot, 도메인 )` 이다.
          */
-        [[nodiscard]] static vector<string> collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootKind>& listKind );
+        [[nodiscard]] static vector<string> collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootKind>& kinds );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot 의 배포 · 개발 전용 폴더 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다. 임포트 원본(`raw`)은 뺀다.
          * @details 콘텐츠 전체를 훑는 쿠커 · 임포터는 `FileUtil::collectFiles` 대신 이것을 쓴다. 뿌리가 폴더가 아니거나 목록을 끝까지 못 읽으면 false 입니다.
          */
-        [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
+        [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outFiles );
         /**
-         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(`toContentAssetID`)를 @p outListAssetID 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
+         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(`toContentAssetID`)를 @p outAssetIDs 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
          * @details 목록을 못 읽었거나 뿌리 밖 파일이 있으면 오류를 남기고 false 입니다. 루트 밖 파일만 빼고 나머지 id 는 더한다(부르는 쪽이 나머지를 계속 본다).
          */
-        [[nodiscard]] static bool collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID );
+        [[nodiscard]] static bool collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outAssetIDs );
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 에 있는 공용 팩(`constant::path::kArrSharedPack`) 밖 도메인(DLC · 게임 · 개발 전용)입니다. 폴더가 없는 몫은 들지 않는다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 에 있는 공용 팩(`constant::path::kSharedPacks`) 밖 도메인(DLC · 게임 · 개발 전용)입니다. 폴더가 없는 몫은 들지 않는다.
          * @details id 의 디스크 자리는 `joinContentPath` 다. 쿠커 · 셰이더 스탬프 · 에디터가 함께 쓰는 나열 하나다.
          */
         [[nodiscard]] static vector<string> collectProjectDomains( const AbsolutePath& contentRoot );
@@ -147,8 +147,8 @@ namespace sw
          *          글에 적힌 참조는 대문자가 섞일 수 있어 대소문자를 접는다(id 는 `normalizeAssetID` 가 소문자로 맞춘다).
          */
         static bool isAssetIDChar( utf8 ch );
-        /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`isUnderDomain`)면 true 입니다. */
-        static bool startsWithDomain( string_view path, const vector<string>& listDomain );
+        /** @brief @p path 가 @p domains(소문자 도메인 이름) 가운데 하나의 아래(`isUnderDomain`)면 true 입니다. */
+        static bool startsWithDomain( string_view path, const vector<string>& domains );
         /**
          * @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다.
          * @details 도메인 아래 판정은 이것 하나다(캐시 내리기 · 참조 검사 · 뿌리 종류 · 원본과 산출물 id). 도메인 이름뿐인 글은 아래가 아니다.
@@ -207,11 +207,11 @@ namespace sw
 
         /**
          * @brief 실행 파일 위치로 정한 루트(`ProcessRoots`)에서 도메인 루트와 검색 루트를 채웁니다. `Content/` 가 없으면(패키지) 느슨한 콘텐츠 루트는 빈다.
-         * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
+         * @param basePriorities 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
          * @return 실패는 우선순위가 빈 경우 하나이고 그 까닭(`AssetPaths.SearchPriorityMissing`)을 남긴 뒤 false 입니다. 이미 성공했으면 다시 채우지 않고 true 입니다.
          * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.
          */
-        [[nodiscard]] bool initialize( const vector<string>& listBasePriority );
+        [[nodiscard]] bool initialize( const vector<string>& basePriorities );
         /** @brief `initialize` 가 성공했으면 true 입니다. */
         bool isInitialized() const;
 
@@ -229,7 +229,7 @@ namespace sw
          * @details 도메인이 붙은 id 는 그 도메인 폴더 하나, 도메인 없는 키는 검색 순서의 모든 에셋 폴더 아래 같은 하위 폴더다 — 팩 나열(우선순위 순 합집합)과 같은 규칙.
          *          `findLooseFile` 은 이긴 하나만 돌려줘, 나열에 쓰면 소스 구성에서만 다른 도메인의 파일이 빠졌다.
          */
-        void collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const;
+        void collectLooseFolders( string_view folderID, vector<DiskPath>& outFolders ) const;
 
         /**
          * @brief 에셋 id 를 디스크 경로로 풉니다(`toAssetID` 의 짝). 낱개 파일 · 폴더의 자리를 정하는 입구 하나다. 결과는 읽기 경로이고 쓰는 자리는 문을 지난다(에디터 `AssetWriter`, 나머지는 `AssetWriteKey` 의 친구).
@@ -327,8 +327,8 @@ namespace sw
          * @details 원본은 개발 머신의 임포트 원본이라 서버가 갖지 않고, 그 id 를 바깥으로 내보내면 내부 폴더 구조가 드러난다.
          */
         [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootKind( assetID ) == ContentRootKind::Source; }
-        /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
-        void collectMountedDiskDomains( vector<string>& outListDomain ) const;
+        /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outDomains 에 담습니다(먼저 비운다). 붙인 순서입니다. */
+        void collectMountedDiskDomains( vector<string>& outDomains ) const;
         /** @brief 붙인 디스크 도메인 목록의 세대입니다. 붙이고 뗄 때마다 오른다 — 목록으로 지은 표가 판정마다 목록을 복사해 견주지 않고 이 수만 견준다. */
         [[nodiscard]] uint64 getDiskDomainGeneration() const;
 
@@ -341,14 +341,14 @@ namespace sw
         [[nodiscard]] const AbsolutePath& getRootFolderPathFor( string_view assetID ) const;
 
         /**
-         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._assetSearch._listAssetSearchPriority).
-         * @param listPriority 우선순위 도메인 목록(예: "dlc", "game", "dev/game", "common"). `dlc` · `dev/dlc` 는 디스크에 있는 DLC 폴더 전부로 이름 차례대로 펼친다
+         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._assetSearch._assetSearchPriorities).
+         * @param priorities 우선순위 도메인 목록(예: "dlc", "game", "dev/game", "common"). `dlc` · `dev/dlc` 는 디스크에 있는 DLC 폴더 전부로 이름 차례대로 펼친다
          * @return 우선순위를 다시 설정했으면 true 입니다.
          * @note 기존 경로 해석 캐시는 저절로 비워집니다.
          * @warning 검색 목록 · 루트 · 호스트 제외 그룹은 불변 표로 들고 락 없이 읽는다(쓰기는 새 표로 갈아 끼운다). 쓰는 API(`setSearchPriority` · `setHostTarget`)는
          *          병렬 단계(워커 · 병렬 본문) 밖, 메인 스레드의 직렬 구간에서만 부른다 — 쓰기끼리 겹치면 나중 것이 앞 것을 지운다(로그 단언이 남는다).
          */
-        bool setSearchPriority( const vector<string>& listPriority );
+        bool setSearchPriority( const vector<string>& priorities );
 
         /** @brief 지금 쓰는 검색 우선순위 토큰 목록을 반환합니다. */
         const vector<string>& getSearchPriority() const;

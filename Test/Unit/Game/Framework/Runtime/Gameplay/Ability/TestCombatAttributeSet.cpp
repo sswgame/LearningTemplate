@@ -74,7 +74,7 @@ namespace
     {
         GameObjectManager       _manager;
         AbilitySystemComponent* _pAbilities{ nullptr };
-        vector<TagID>           _listEventTag{};
+        vector<TagID>           _eventTags{};
         Subscription            _hitSubscription{};
         Subscription            _deathSubscription{};
         float32                 _lastHitMagnitude{ 0.0f };
@@ -87,13 +87,13 @@ namespace
             (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
               {
-                _listEventTag.push_back( CombatAttributeSet::getHitEventTag() );
+                _eventTags.push_back( CombatAttributeSet::getHitEventTag() );
                 _lastHitMagnitude  = event._magnitude;
                 _lastHitInstigator = event._instigator;
                 _lastHitTarget     = event._target;
             } ) );
             _deathSubscription = _pAbilities->registerGameplayEvent( CombatAttributeSet::getDeathEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& )
-            { _listEventTag.push_back( CombatAttributeSet::getDeathEventTag() ); } ) );
+            { _eventTags.push_back( CombatAttributeSet::getDeathEventTag() ); } ) );
         }
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
@@ -112,7 +112,7 @@ namespace
             modifier._attribute                    = name;
             modifier._op                           = AttributeModOp::Add;
             modifier._scalableMagnitude._baseValue = amount;
-            pDef->_listModifier.push_back( modifier );
+            pDef->_modifiers.push_back( modifier );
             return _pAbilities->applyEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef ) );
         }
     };
@@ -239,7 +239,7 @@ SW_TEST_CASE( CombatAttributeSetTest, IncomingDamageMovesToHealthAndClears )
 
     rig.applyInstant( CombatAttributes::incomingDamage(), 5.0f );
     SW_EXPECT_EQUAL( 65.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._eventTags.size() );
     SW_EXPECT_FALSE( rig.isDead() );
 }
 
@@ -253,7 +253,7 @@ SW_TEST_CASE( CombatAttributeSetTest, NonPositiveDamageIsIgnored )
     rig.applyInstant( CombatAttributes::incomingDamage(), -10.0f );
     SW_EXPECT_EQUAL( 50.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_TRUE( rig._listEventTag.empty() );
+    SW_EXPECT_TRUE( rig._eventTags.empty() );
 }
 
 /**
@@ -274,9 +274,9 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
     SW_EXPECT_EQUAL( 20.0f, rig._lastHitMagnitude );
     SW_EXPECT_TRUE( rig.isDead() );
     SW_EXPECT_EQUAL( 1u, ability._cancelledCount );
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._listEventTag.size() );
-    SW_EXPECT_TRUE( rig._listEventTag[0] == CombatAttributeSet::getHitEventTag() );
-    SW_EXPECT_TRUE( rig._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._eventTags.size() );
+    SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getHitEventTag() );
+    SW_EXPECT_TRUE( rig._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
 }
 
 /**
@@ -287,7 +287,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DeadOwnerIgnoresDamageAndHealing )
     CombatFixture rig;
     rig.applyInstant( CombatAttributes::incomingDamage(), 100.0f );
     SW_REQUIRE_TRUE( rig.isDead() );
-    const size_t eventCount = rig._listEventTag.size();
+    const size_t eventCount = rig._eventTags.size();
 
     rig.applyInstant( CombatAttributes::incomingDamage(), 10.0f );
     rig.applyInstant( CombatAttributes::incomingHealing(), 40.0f );
@@ -295,7 +295,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DeadOwnerIgnoresDamageAndHealing )
     SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingHealing() ) );
-    SW_EXPECT_EQUAL( eventCount, rig._listEventTag.size() );
+    SW_EXPECT_EQUAL( eventCount, rig._eventTags.size() );
     SW_EXPECT_EQUAL( 1, rig._pAbilities->getOwnedTagCounts().getCount( TargetFilter::getDeadTag() ) );
 }
 
@@ -328,7 +328,7 @@ SW_TEST_CASE( CombatAttributeSetTest, InvulnerableOwnerTakesNoHitAndDoesNotDie )
     rig.applyInstant( CombatAttributes::incomingDamage(), 500.0f );
     SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_TRUE( rig._listEventTag.empty() );
+    SW_EXPECT_TRUE( rig._eventTags.empty() );
     SW_EXPECT_FALSE( rig.isDead() );
 }
 
@@ -342,10 +342,10 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
         rig.applyInstant( CombatAttributes::health(), -500.0f );
         SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
         SW_EXPECT_TRUE( rig.isDead() );
-        SW_REQUIRE_EQUAL( size_t( 1 ), rig._listEventTag.size() );
-        SW_EXPECT_TRUE( rig._listEventTag[0] == CombatAttributeSet::getDeathEventTag() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), rig._eventTags.size() );
+        SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getDeathEventTag() );
         rig.applyInstant( CombatAttributes::health(), -10.0f ); // 이미 쓰러졌다 — 다시 죽지 않는다
-        SW_EXPECT_EQUAL( size_t( 1 ), rig._listEventTag.size() );
+        SW_EXPECT_EQUAL( size_t( 1 ), rig._eventTags.size() );
     }
     {
         CombatFixture rig;
@@ -357,7 +357,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
         CombatFixture rig;
         SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 0.0f ) );
         SW_EXPECT_TRUE( rig.isDead() );
-        SW_EXPECT_EQUAL( size_t( 1 ), rig._listEventTag.size() );
+        SW_EXPECT_EQUAL( size_t( 1 ), rig._eventTags.size() );
     }
 }
 
@@ -429,13 +429,13 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     SW_EXPECT_EQUAL( 1u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( 1.0f, fatalDirection._x ); // 치명 사건은 맞힌 자리를 싣는다(래그돌 충격 방향)
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._listEventTag.size() );
-    SW_EXPECT_TRUE( rig._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._eventTags.size() );
+    SW_EXPECT_TRUE( rig._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
 
     CharacterHitResult::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
     SW_EXPECT_EQUAL( 2u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._eventTags.size() );
 }
 
 /**
@@ -505,13 +505,13 @@ SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesA
         AbilityEventData payload;
         payload._eventTag = CombatAttributeSet::getHitEventTag();
         AbilitySystemComponent::sendGameplayEventToTarget( rig._pAbilities, payload._eventTag, payload );
-        eventCountInTick = rig._listEventTag.size();
+        eventCountInTick = rig._eventTags.size();
     } );
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( size_t( 0 ), eventCountInTick );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listEventTag.size() );
-    SW_EXPECT_TRUE( rig._listEventTag[0] == CombatAttributeSet::getHitEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._eventTags.size() );
+    SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getHitEventTag() );
 }
 
 /** @brief [CombatAttributeSetTest] 기본 능력치는 데이터다 — 일곱 값 가운데 하나라도 정하지 않은 세트는 붙지 않고, 데이터가 정한 값이 그대로 선다 */

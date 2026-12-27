@@ -21,7 +21,7 @@ namespace sw::editor
     CatalogFileSession::CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource, CatalogDocument::InteractionDelegate readInteraction )
         : _document{ stack, std::move( readInteraction ) }
         , _pInheritanceSource{ pInheritanceSource }
-        , _listWarning{}
+        , _warnings{}
         , _kindLabel{}
         , _previousText{}
         , _validationState{ ValidationState::None }
@@ -136,14 +136,14 @@ namespace sw::editor
 
     void CatalogFileSession::clearValidation()
     {
-        _listWarning.clear();
+        _warnings.clear();
         _validationState = ValidationState::None;
     }
 
-    void CatalogFileSession::onValidated( bool bLoaded, vector<string>&& listWarning )
+    void CatalogFileSession::onValidated( bool bLoaded, vector<string>&& warnings )
     {
-        _listWarning     = std::move( listWarning );
-        _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
+        _warnings        = std::move( warnings );
+        _validationState = bLoaded && _warnings.empty() ? ValidationState::Passed : ValidationState::Failed;
         _status          = _document.isUnsaved() ? string{ SW_LOCKEY( "EdStatus", "CatalogValidatedSavedFileOnly" ) } : string();
     }
 
@@ -156,13 +156,13 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" );
             return;
         }
-        vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validate( *pKind, assetPath, listWarning );
-        onValidated( bLoaded, std::move( listWarning ) );
+        vector<string> warnings;
+        const bool     bLoaded = CatalogValidation::validate( *pKind, assetPath, warnings );
+        onValidated( bLoaded, std::move( warnings ) );
         if ( _validationState == ValidationState::Passed )
             SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", _kindLabel.c_str() );
         else
-            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _kindLabel.c_str(), _listWarning.size() );
+            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _kindLabel.c_str(), _warnings.size() );
     }
 
     bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
@@ -172,42 +172,42 @@ namespace sw::editor
     }
 
     CatalogFileList::CatalogFileList()
-        : _listRow{}
-        , _listGroup{}
+        : _rows{}
+        , _groupList{}
         , _groupFilter{}
         , _groupRebuildCount{ 0 }
         , _bGroupsStale{ SW_TRUE }
     {
     }
 
-    void CatalogFileList::setRows( vector<CatalogFileRow>&& listRow )
+    void CatalogFileList::setRows( vector<CatalogFileRow>&& rows )
     {
-        _listRow = std::move( listRow );
-        VectorUtil::sort( _listRow, &CatalogFileRow::isBefore );
+        _rows = std::move( rows );
+        VectorUtil::sort( _rows, &CatalogFileRow::isBefore );
         _bGroupsStale = SW_TRUE;
     }
 
     const vector<CatalogFileGroup>& CatalogFileList::updateGroups( string_view filter )
     {
         if ( _bGroupsStale == SW_FALSE && string_view{ _groupFilter } == filter )
-            return _listGroup;
+            return _groupList;
         _bGroupsStale = SW_FALSE;
         _groupFilter  = string{ filter };
         ++_groupRebuildCount;
-        _listGroup.clear();
-        const EditorListFilter listFilter{ filter };
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listRow.size() ); ++rowIndex )
+        _groupList.clear();
+        const EditorListFilter filters{ filter };
+        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _rows.size() ); ++rowIndex )
         {
-            const CatalogFileRow& row = _listRow[rowIndex];
-            if ( listFilter.matchesAny( { string_view( row._assetID ), string_view( row._kindLabel ) } ) == false )
+            const CatalogFileRow& row = _rows[rowIndex];
+            if ( filters.matchesAny( { string_view( row._assetID ), string_view( row._kindLabel ) } ) == false )
                 continue;
-            if ( _listGroup.empty() || _listGroup.back()._kindLabel != row._kindLabel )
+            if ( _groupList.empty() || _groupList.back()._kindLabel != row._kindLabel )
             {
-                _listGroup.emplace_back();
-                _listGroup.back()._kindLabel = row._kindLabel;
+                _groupList.emplace_back();
+                _groupList.back()._kindLabel = row._kindLabel;
             }
-            _listGroup.back()._listRow.push_back( rowIndex );
+            _groupList.back()._rows.push_back( rowIndex );
         }
-        return _listGroup;
+        return _groupList;
     }
 } // namespace sw::editor

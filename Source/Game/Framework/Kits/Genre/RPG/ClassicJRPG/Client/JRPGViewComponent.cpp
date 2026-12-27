@@ -309,11 +309,11 @@ namespace sw
     void JRPGViewComponent::submitWorldMapInput( JRPGGameModeComponent& director, const GameModeInput& input )
     {
         updateDestination( director, input.getVector2D( _moveAction )._x );
-        const vector<JRPGPlaceDef>& listPlace = director.getPlaceList();
+        const vector<JRPGPlaceDef>& places = director.getPlaceList();
         if ( input.wasActionTriggered( _attackAction ) )
         {
-            if ( static_cast<size_t>( _destination ) < listPlace.size() )
-                (void)director.submitTravel( listPlace[static_cast<size_t>( _destination )]._id ); // 지금 있는 장소는 디렉터가 거절한다
+            if ( static_cast<size_t>( _destination ) < places.size() )
+                (void)director.submitTravel( places[static_cast<size_t>( _destination )]._id ); // 지금 있는 장소는 디렉터가 거절한다
         }
         else if ( input.wasActionTriggered( _worldMapAction ) )
         {
@@ -324,12 +324,12 @@ namespace sw
     void JRPGViewComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
     {
         const int32                   freshStep = _targetEdge.consume( axis, kTargetThreshold );
-        const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
-        const int32                   count     = static_cast<int32>( listEnemy.size() );
+        const vector<JRPGEnemyState>& enemies   = director.getBattle().getEnemies();
+        const int32                   count     = static_cast<int32>( enemies.size() );
         for ( int32 visited = 0; visited < count; ++visited )
         {
             const int32 candidate = computeCandidate( _target, freshStep, visited, count );
-            if ( listEnemy[static_cast<size_t>( candidate )].isAlive() == false )
+            if ( enemies[static_cast<size_t>( candidate )].isAlive() == false )
                 continue;
             _target = candidate;
             return;
@@ -377,17 +377,17 @@ namespace sw
             return true;
         };
         // 배운 주문 다음에 비급이 연 초식이 온다(`JRPGParty::canUseSpell` 과 같은 규칙). 쓰면 바로 끝나므로 훑는 목록은 바뀌지 않는다.
-        for ( const hashed_string& spellID : caster._listSpell )
+        for ( const hashed_string& spellID : caster._spells )
         {
             if ( tryCast( spellID ) )
                 return;
         }
-        for ( const JRPGSkillBookProgress& progress : caster._listManual )
+        for ( const JRPGSkillBookProgress& progress : caster._manualList )
         {
             const JRPGSkillBookDef* const pManual = pCatalog->findSkillBook( progress._manualID );
             if ( pManual == nullptr )
                 continue;
-            for ( const JRPGSkillBookLevel& stage : pManual->_listStage )
+            for ( const JRPGSkillBookLevel& stage : pManual->_stageList )
             {
                 if ( party.isTechniqueUnlocked( memberIndex, stage._techniqueID ) && tryCast( stage._techniqueID ) )
                     return;
@@ -459,17 +459,17 @@ namespace sw
         hud.setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
         hud.setMessage( director.getMessage() );
         const JRPGPlaceDef* const   pPlace       = director.findPlace();
-        const vector<JRPGPlaceDef>& listPlace    = director.getPlaceList();
-        const JRPGPlaceDef* const   pDestination = static_cast<size_t>( _destination ) < listPlace.size() ? &listPlace[static_cast<size_t>( _destination )] : nullptr;
+        const vector<JRPGPlaceDef>& places       = director.getPlaceList();
+        const JRPGPlaceDef* const   pDestination = static_cast<size_t>( _destination ) < places.size() ? &places[static_cast<size_t>( _destination )] : nullptr;
         hud.setPlace( pPlace != nullptr ? string_view{ pPlace->_name } : string_view{}, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{},
                       director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         hud.setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
-        const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
-        if ( static_cast<size_t>( _target ) < listEnemy.size() )
+        const vector<JRPGEnemyState>& enemies = director.getBattle().getEnemies();
+        if ( static_cast<size_t>( _target ) < enemies.size() )
         {
-            const JRPGEnemyState& enemy  = listEnemy[static_cast<size_t>( _target )];
+            const JRPGEnemyState& enemy  = enemies[static_cast<size_t>( _target )];
             const JRPGEnemyDef*   pEnemy = pCatalog->findEnemy( enemy._enemyID );
             hud.setTarget( pEnemy != nullptr ? string_view{ pEnemy->_name } : string_view{}, enemy._hp );
         }
@@ -481,13 +481,13 @@ namespace sw
         if ( director.getPhase() == JRPGGamePhase::WorldMap )
         {
             // 지도 판: 지금 있는 장소는 파티 색, 고른 장소는 고른 적의 색, 나머지는 목표 색이다
-            const vector<JRPGPlaceDef>& listPlace = director.getPlaceList();
-            for ( size_t placeIndex = 0; placeIndex < listPlace.size(); ++placeIndex )
+            const vector<JRPGPlaceDef>& places = director.getPlaceList();
+            for ( size_t placeIndex = 0; placeIndex < places.size(); ++placeIndex )
             {
                 const bool       bCurrent   = static_cast<int32>( placeIndex ) == director.getPlaceIndex();
                 const bool       bSelected  = static_cast<int32>( placeIndex ) == _destination;
                 const SRGBColor& otherColor = bCurrent ? _partyColor : _goalColor;
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( listPlace[placeIndex]._mapPosition ), kPlaceSize, bSelected ? _targetColor : otherColor );
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( places[placeIndex]._mapPosition ), kPlaceSize, bSelected ? _targetColor : otherColor );
             }
             return;
         }
@@ -513,12 +513,12 @@ namespace sw
         }
         if ( director.isInBattle() == false )
             return;
-        const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
-        for ( size_t enemyIndex = 0; enemyIndex < listEnemy.size(); ++enemyIndex )
+        const vector<JRPGEnemyState>& enemies = director.getBattle().getEnemies();
+        for ( size_t enemyIndex = 0; enemyIndex < enemies.size(); ++enemyIndex )
         {
-            if ( listEnemy[enemyIndex].isAlive() == false )
+            if ( enemies[enemyIndex].isAlive() == false )
                 continue;
-            const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, listEnemy.size() ) );
+            const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, enemies.size() ) );
             showSprite( manager, player + offset, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor, kEnemyBattleYaw, false );
         }
     }

@@ -33,7 +33,7 @@ namespace sw
             VertexAnimationCookList _list{};
             Skeleton                _skeleton{};
             shared_ptr<Mesh>        _pMesh{};
-            vector<CookInput>       _listInput{};
+            vector<CookInput>       _inputs{};
             bool                    _bTried{ false };
             bool                    _bReady{ false };
 
@@ -42,7 +42,7 @@ namespace sw
             {
                 const CookJob discovery{ desc };
                 const bool    bLoaded = _list.loadFromAsset( AssetID{ relativePath } );
-                _listInput            = discovery.getInputs();
+                _inputs               = discovery.getInputs();
                 return bLoaded;
             }
 
@@ -56,10 +56,10 @@ namespace sw
                     _bReady = loadSources();
                     for ( const CookInput& input : readJob.getInputs() )
                     {
-                        _listInput.push_back( input );
+                        _inputs.push_back( input );
                     }
                 }
-                CookJob::replayInputs( _listInput );
+                CookJob::replayInputs( _inputs );
                 if ( _bReady == false )
                     return false;
                 // 클립은 쿠킹 작업의 입력으로 기록되도록 이 자리에서 읽는다(공유 캐시를 거치지 않는다 — `CookJob`).
@@ -91,9 +91,9 @@ namespace sw
                     return false;
                 }
                 _pMesh = Mesh::create( MeshCPUAccess::Keep );
-                if ( _pMesh->setGeometry( std::move( meshData._listVertex ), std::move( meshData._listIndex ) ) == false )
-                    return false;                                                                                    // 읽기가 범위를 봤다 — 여기서 지면 메시가 오류를 남겼다
-                return _pMesh->setSkin( std::move( meshData._listSkinVertex ), std::move( meshData._skinBinding ) ); // 메시가 까닭을 남겼다
+                if ( _pMesh->setGeometry( std::move( meshData._vertexList ), std::move( meshData._indexList ) ) == false )
+                    return false;                                                                                  // 읽기가 범위를 봤다 — 여기서 지면 메시가 오류를 남겼다
+                return _pMesh->setSkin( std::move( meshData._skinVertices ), std::move( meshData._skinBinding ) ); // 메시가 까닭을 남겼다
             }
         };
     } // namespace
@@ -113,7 +113,7 @@ namespace sw
                 return;
             }
             const VertexAnimationCookList& list = mount._list;
-            for ( const hashed_string& clipName : list._listClip )
+            for ( const hashed_string& clipName : list._clips )
             {
                 const string outputID = MeshVertexAnimation::makeCookedPath( list._meshPath, clipName );
                 if ( inoutPass.claimOutput( outputID, relativePath ) == false )

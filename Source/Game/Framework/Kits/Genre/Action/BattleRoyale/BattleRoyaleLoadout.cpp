@@ -105,10 +105,10 @@ namespace sw
     void BattleRoyaleLoadout::serializeState( StateIO& io )
     {
         // 헬멧, 조끼 순서로 놓는다. 방어구는 그 슬롯의 것이어야 한다
-        BattleRoyaleArmorSlot* arrSlot[2] = { &_helmet, &_vest };
+        BattleRoyaleArmorSlot* slots[2] = { &_helmet, &_vest };
         for ( int32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            BattleRoyaleArmorSlot& slot    = *arrSlot[slotIndex];
+            BattleRoyaleArmorSlot& slot    = *slots[slotIndex];
             hashed_string          armorID = slot._pDef != nullptr ? slot._itemID : hashed_string{};
             io.value( armorID );
             io.value( slot._durability );

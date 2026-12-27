@@ -28,8 +28,8 @@ namespace sw
     {
         static constexpr int32 kOrthogonalCount = 4;
         static constexpr int32 kNeighborCount   = 8;
-        static constexpr int32 kArrOffsetX[kNeighborCount]{ 1, -1, 0, 0, 1, 1, -1, -1 };
-        static constexpr int32 kArrOffsetY[kNeighborCount]{ 0, 0, 1, -1, 1, -1, 1, -1 };
+        static constexpr int32 kOffsetXs[kNeighborCount]{ 1, -1, 0, 0, 1, 1, -1, -1 };
+        static constexpr int32 kOffsetYs[kNeighborCount]{ 0, 0, 1, -1, 1, -1, 1, -1 };
 
         int32 _width{ 0 };
         int32 _height{ 0 };
@@ -62,7 +62,7 @@ namespace sw
         {
             SW_CHECK_INDEX( direction, kNeighborCount );
             const uint32 safeDirection = static_cast<uint32>( direction ) % kNeighborCount; // 배포에서 단언이 사라져도 표 밖을 읽지 않는다
-            return int2{ cell._x + kArrOffsetX[safeDirection], cell._y + kArrOffsetY[safeDirection] };
+            return int2{ cell._x + kOffsetXs[safeDirection], cell._y + kOffsetYs[safeDirection] };
         }
 
         constexpr bool isInside( int32 x, int32 y ) const { return 0 <= x && x < _width && 0 <= y && y < _height; }
@@ -190,49 +190,49 @@ namespace sw
         void begin( int32 cellCount )
         {
             const size_t count = static_cast<size_t>( cellCount > 0 ? cellCount : 0 );
-            if ( _listGeneration.size() < count )
+            if ( _generations.size() < count )
             {
-                _listGeneration.resize( count, 0u );
-                _listParent.resize( count, constant::invalid_index::kInt32 );
+                _generations.resize( count, 0u );
+                _parents.resize( count, constant::invalid_index::kInt32 );
             }
             ++_generation;
             if ( _generation == 0u )
             {
                 // 세대가 한 바퀴 돌았으므로, 옛 표시가 새 세대와 겹치지 않게 지운다.
-                for ( uint32& cellGeneration : _listGeneration )
+                for ( uint32& cellGeneration : _generations )
                 {
                     cellGeneration = 0u;
                 }
                 _generation = 1u;
             }
-            _listQueue.clear();
+            _queues.clear();
             _head = 0;
         }
 
         /** @brief 처음 보는 셀이면 표시와 부모를 적고 큐에 넣은 뒤 true 를 반환합니다. 이미 봤으면 false 입니다. */
         bool visit( int32 index, int32 parentIndex )
         {
-            uint32& cellGeneration = _listGeneration[static_cast<size_t>( index )];
+            uint32& cellGeneration = _generations[static_cast<size_t>( index )];
             if ( cellGeneration == _generation )
                 return false;
-            cellGeneration                            = _generation;
-            _listParent[static_cast<size_t>( index )] = parentIndex;
-            _listQueue.push_back( index );
+            cellGeneration                         = _generation;
+            _parents[static_cast<size_t>( index )] = parentIndex;
+            _queues.push_back( index );
             return true;
         }
 
-        bool isVisited( int32 index ) const { return _listGeneration[static_cast<size_t>( index )] == _generation; }
+        bool isVisited( int32 index ) const { return _generations[static_cast<size_t>( index )] == _generation; }
         /** @brief 이번 탐색에서 @p index 를 연 셀을 반환합니다. 시작 셀은 -1 입니다. 보지 않은 셀을 넘기면 안 됩니다. */
-        int32 getParent( int32 index ) const { return _listParent[static_cast<size_t>( index )]; }
-        bool  hasNext() const { return _head < _listQueue.size(); }
-        int32 popNext() { return _listQueue[_head++]; }
+        int32 getParent( int32 index ) const { return _parents[static_cast<size_t>( index )]; }
+        bool  hasNext() const { return _head < _queues.size(); }
+        int32 popNext() { return _queues[_head++]; }
         /** @brief 이번 탐색에서 본 셀을 본 순서대로 반환합니다. */
-        const vector<int32>& getVisitOrder() const { return _listQueue; }
+        const vector<int32>& getVisitOrder() const { return _queues; }
 
     private:
-        vector<uint32> _listGeneration; ///< 셀마다 마지막으로 본 세대
-        vector<int32>  _listParent;     ///< 셀마다 연 셀(이번 세대일 때만 뜻이 있다)
-        vector<int32>  _listQueue;      ///< 본 순서. `_head` 앞은 이미 꺼냈다
+        vector<uint32> _generations; ///< 셀마다 마지막으로 본 세대
+        vector<int32>  _parents;     ///< 셀마다 연 셀(이번 세대일 때만 뜻이 있다)
+        vector<int32>  _queues;      ///< 본 순서. `_head` 앞은 이미 꺼냈다
         size_t         _head{ 0 };
         uint32         _generation{ 0u };
     };

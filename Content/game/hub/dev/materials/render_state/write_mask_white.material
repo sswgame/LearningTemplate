@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="writemask_white" _base="guid:894626cb31efa8b9066de50f37e23553">
-	<_listBlendTarget>
+	<_blendTargetList>
 		<BlendTargetState colorWriteMask="R"/>
-	</_listBlendTarget>
+	</_blendTargetList>
 </MaterialDef>

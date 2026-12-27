@@ -40,13 +40,13 @@ namespace sw
             static constexpr uint32 kMaxHullPoint = 256; ///< 볼록 껍질 점 상한(넘으면 고르게 솎는다)
 
             /** @brief 형상(인덱스)을 인덱스 없는 정점 목록으로 펼쳐 덧붙입니다(캡). 색은 흰색입니다. */
-            static void appendUnindexed( const AppearanceGeometry& geometry, vector<MeshVertex>& inoutListVertex, vector<MeshSkinVertex>* pInOutListSkin )
+            static void appendUnindexed( const AppearanceGeometry& geometry, vector<MeshVertex>& inoutVertices, vector<MeshSkinVertex>* pInOutSkins )
             {
-                for ( const uint32 index : geometry._listIndex )
+                for ( const uint32 index : geometry._indexList )
                 {
-                    inoutListVertex.push_back( MeshVertex::make( geometry._listPosition[index], geometry._listNormal[index], geometry._listUV[index] ) );
-                    if ( pInOutListSkin != nullptr )
-                        pInOutListSkin->push_back( geometry.isSkinned() ? CharacterMeshUtil::toMeshSkin( geometry._listSkin[index] ) : MeshSkinVertex{} );
+                    inoutVertices.push_back( MeshVertex::make( geometry._positionList[index], geometry._normalList[index], geometry._uvList[index] ) );
+                    if ( pInOutSkins != nullptr )
+                        pInOutSkins->push_back( geometry.isSkinned() ? CharacterMeshUtil::toMeshSkin( geometry._skins[index] ) : MeshSkinVertex{} );
                 }
             }
 
@@ -62,35 +62,35 @@ namespace sw
                 CharacterMeshUtil::makeWeldedGeometry( mesh, welded );
                 CharacterBoneArray bones;
                 CharacterPoseUtil::makeBindBones( skeleton, bones );
-                vector<uint16> listVertexRegion;
-                regionTable.assignRegions( welded, bones, listVertexRegion );
+                vector<uint16> vertexRegions;
+                regionTable.assignRegions( welded, bones, vertexRegions );
                 const uint16 severedRegion = static_cast<uint16>( regionIndex );
-                return DismemberResult::severRegions( welded, vector_reference<const uint16>{ listVertexRegion.data(), listVertexRegion.size() },
+                return DismemberResult::severRegions( welded, vector_reference<const uint16>{ vertexRegions.data(), vertexRegions.size() },
                                                       vector_reference<const uint16>{ &severedRegion, 1 }, outResult );
             }
 
             /** @brief 원래 정점(이음매 그대로)을 삼각형 단위로 남은 몸과 조각으로 나눠 삼각형 목록으로 풀고, 각각의 캡을 스킨 정점으로 붙입니다. */
-            static void splitByTriangle( const Mesh& mesh, const DismemberResult& result, vector<MeshVertex>& outListKeptVertex, vector<MeshSkinVertex>& outListKeptSkin,
-                                         vector<MeshVertex>& outListPieceVertex, vector<MeshSkinVertex>& outListPieceSkin )
+            static void splitByTriangle( const Mesh& mesh, const DismemberResult& result, vector<MeshVertex>& outKeptVertices, vector<MeshSkinVertex>& outKeptSkins,
+                                         vector<MeshVertex>& outPieceVertices, vector<MeshSkinVertex>& outPieceSkins )
             {
-                const vector<MeshVertex>&     listVertex    = mesh.getCPUView().getVertices();
-                const vector<uint32>&         listIndex     = mesh.getIndices();
-                const vector<MeshSkinVertex>& listSkin      = mesh.getSkinVertices();
+                const vector<MeshVertex>&     vertices      = mesh.getCPUView().getVertices();
+                const vector<uint32>&         indices       = mesh.getIndices();
+                const vector<MeshSkinVertex>& skins         = mesh.getSkinVertices();
                 const uint32                  triangleCount = mesh.getIndexCount() / 3;
                 for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
                 {
-                    const bool              bSevered       = result._listTriangleSevered[triangle] == SW_TRUE;
-                    vector<MeshVertex>&     listTarget     = bSevered ? outListPieceVertex : outListKeptVertex;
-                    vector<MeshSkinVertex>& listTargetSkin = bSevered ? outListPieceSkin : outListKeptSkin;
+                    const bool              bSevered    = result._triangleSeveredList[triangle] == SW_TRUE;
+                    vector<MeshVertex>&     targets     = bSevered ? outPieceVertices : outKeptVertices;
+                    vector<MeshSkinVertex>& targetSkins = bSevered ? outPieceSkins : outKeptSkins;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint32 vertexIndex = listIndex[triangle * 3 + corner];
-                        listTarget.push_back( listVertex[vertexIndex] );
-                        listTargetSkin.push_back( listSkin[vertexIndex] );
+                        const uint32 vertexIndex = indices[triangle * 3 + corner];
+                        targets.push_back( vertices[vertexIndex] );
+                        targetSkins.push_back( skins[vertexIndex] );
                     }
                 }
-                appendUnindexed( result._remainingCap, outListKeptVertex, &outListKeptSkin );
-                appendUnindexed( result._severedCap, outListPieceVertex, &outListPieceSkin );
+                appendUnindexed( result._remainingCap, outKeptVertices, &outKeptSkins );
+                appendUnindexed( result._severedCap, outPieceVertices, &outPieceSkins );
             }
 
             /**
@@ -102,22 +102,22 @@ namespace sw
                 const MeshLOD&                lod        = mesh.getLODs()[lodIndex];
                 const uint32                  vertexBase = static_cast<uint32>( mesh.getCPUView().getVertices().size() );
                 const uint32                  indexBase  = mesh.getIndexCount();
-                const vector<MeshVertex>&     listVertex = mesh.getCPUView().getLODVertices();
-                const vector<MeshSkinVertex>& listSkin   = mesh.getLODSkinVertices();
-                const vector<uint32>&         listIndex  = mesh.getLODIndices();
+                const vector<MeshVertex>&     vertices   = mesh.getCPUView().getLODVertices();
+                const vector<MeshSkinVertex>& skins      = mesh.getLODSkinVertices();
+                const vector<uint32>&         indices    = mesh.getLODIndices();
                 const uint32                  firstLocal = lod._firstVertex - vertexBase;
-                vector<MeshVertex>            listLevelVertex( listVertex.begin() + firstLocal, listVertex.begin() + firstLocal + lod._vertexCount );
-                vector<MeshSkinVertex>        listLevelSkin( listSkin.begin() + firstLocal, listSkin.begin() + firstLocal + lod._vertexCount );
-                vector<uint32>                listLevelIndex;
-                listLevelIndex.reserve( lod._indexCount );
+                vector<MeshVertex>            levelVertices( vertices.begin() + firstLocal, vertices.begin() + firstLocal + lod._vertexCount );
+                vector<MeshSkinVertex>        levelSkins( skins.begin() + firstLocal, skins.begin() + firstLocal + lod._vertexCount );
+                vector<uint32>                levelIndices;
+                levelIndices.reserve( lod._indexCount );
                 for ( uint32 index = 0; index < lod._indexCount; ++index )
                 {
-                    listLevelIndex.push_back( listIndex[lod._firstIndex - indexBase + index] - lod._firstVertex );
+                    levelIndices.push_back( indices[lod._firstIndex - indexBase + index] - lod._firstVertex );
                 }
                 shared_ptr<Mesh> level = Mesh::create( MeshCPUAccess::Keep );
-                if ( level->setGeometryWithTangents( std::move( listLevelVertex ), std::move( listLevelIndex ) ) == false )
+                if ( level->setGeometryWithTangents( std::move( levelVertices ), std::move( levelIndices ) ) == false )
                     return nullptr;
-                return level->setSkin( std::move( listLevelSkin ), mesh.getSkinBinding() ) ? level : nullptr;
+                return level->setSkin( std::move( levelSkins ), mesh.getSkinBinding() ) ? level : nullptr;
             }
 
             /**
@@ -126,36 +126,36 @@ namespace sw
              */
             static vector<MeshLODLevel> severLODLevels( const Mesh& mesh, const Skeleton& skeleton, const FitTables& regionTable, uint32 regionIndex )
             {
-                vector<MeshLODLevel> listLevel;
+                vector<MeshLODLevel> levels;
                 for ( size_t lodIndex = 0; lodIndex < mesh.getLODs().size(); ++lodIndex )
                 {
                     const shared_ptr<Mesh> source = extractLODLevel( mesh, lodIndex );
                     DismemberResult        result;
                     if ( source == nullptr || computeSeveredTriangles( *source, skeleton, regionTable, regionIndex, result ) == false )
                         break;
-                    vector<MeshVertex>     listKeptVertex;
-                    vector<MeshSkinVertex> listKeptSkin;
-                    vector<MeshVertex>     listPieceVertex;
-                    vector<MeshSkinVertex> listPieceSkin;
-                    splitByTriangle( *source, result, listKeptVertex, listKeptSkin, listPieceVertex, listPieceSkin );
+                    vector<MeshVertex>     keptVertices;
+                    vector<MeshSkinVertex> keptSkins;
+                    vector<MeshVertex>     pieceVertices;
+                    vector<MeshSkinVertex> pieceSkins;
+                    splitByTriangle( *source, result, keptVertices, keptSkins, pieceVertices, pieceSkins );
                     // 탄젠트 · 인덱스는 LOD 0 과 같은 길(`setVertices`)로 만든다 — 캡 정점은 탄젠트가 없다.
                     shared_ptr<Mesh> kept = Mesh::create( MeshCPUAccess::Keep );
-                    kept->setVertices( std::move( listKeptVertex ) );
+                    kept->setVertices( std::move( keptVertices ) );
                     MeshLODLevel level;
-                    level._listVertex     = kept->getCPUView().getVertices();
-                    level._listIndex      = kept->getIndices();
-                    level._listSkinVertex = std::move( listKeptSkin );
-                    level._error          = mesh.getLODs()[lodIndex]._error;
-                    listLevel.push_back( std::move( level ) );
+                    level._vertexList   = kept->getCPUView().getVertices();
+                    level._indexList    = kept->getIndices();
+                    level._skinVertices = std::move( keptSkins );
+                    level._error        = mesh.getLODs()[lodIndex]._error;
+                    levels.push_back( std::move( level ) );
                 }
-                return listLevel;
+                return levels;
             }
 
             /** @brief 떨어진 조각의 정점과 스킨입니다(바인드 자세). */
             struct SeverPieces
             {
-                vector<MeshVertex>     _listVertex{};
-                vector<MeshSkinVertex> _listSkin{};
+                vector<MeshVertex>     _vertexList{};
+                vector<MeshSkinVertex> _skins{};
             };
 
             /**
@@ -166,12 +166,12 @@ namespace sw
                 DismemberResult result;
                 if ( computeSeveredTriangles( *mesh, skeleton, regionTable, regionIndex, result ) == false )
                     return mesh;
-                vector<MeshVertex>     listKeptVertex;
-                vector<MeshSkinVertex> listKeptSkin;
-                splitByTriangle( *mesh, result, listKeptVertex, listKeptSkin, outPieces._listVertex, outPieces._listSkin );
+                vector<MeshVertex>     keptVertices;
+                vector<MeshSkinVertex> keptSkins;
+                splitByTriangle( *mesh, result, keptVertices, keptSkins, outPieces._vertexList, outPieces._skins );
                 shared_ptr<Mesh> kept = Mesh::create( MeshCPUAccess::Keep );
-                kept->setVertices( std::move( listKeptVertex ) );
-                if ( kept->setSkin( std::move( listKeptSkin ), mesh->getSkinBinding() ) == false )
+                kept->setVertices( std::move( keptVertices ) );
+                if ( kept->setSkin( std::move( keptSkins ), mesh->getSkinBinding() ) == false )
                 {
                     // 스킨 없는 몸은 자를 수 없다(setSkin 이 까닭을 남겼다). 자르지 않은 것으로 돌려준다.
                     outPieces = SeverPieces{};
@@ -187,49 +187,49 @@ namespace sw
              * @brief 조각 정점을 현재 포즈로 스키닝해 월드로 옮기고, 무게중심 기준 좌표로 바꿉니다. 무게중심을 돌려줍니다.
              * @details 볼록 껍질 점은 고르게 솎아 `kMaxHullPoint` 개 안팎으로 @p outHull 에 담는다.
              */
-            static float3 poseAndCenterPiece( vector<MeshVertex>& inoutListPieceVertex, const vector<MeshSkinVertex>& listPieceSkin, const vector<float4x4>& listPalette,
+            static float3 poseAndCenterPiece( vector<MeshVertex>& inoutPieceVertices, const vector<MeshSkinVertex>& pieceSkins, const vector<float4x4>& palettes,
                                               const float4x4& unitWorld, PhysicsShapeDesc3D& outHull )
             {
                 float3 center{};
-                for ( size_t vertexIndex = 0; vertexIndex < inoutListPieceVertex.size(); ++vertexIndex )
+                for ( size_t vertexIndex = 0; vertexIndex < inoutPieceVertices.size(); ++vertexIndex )
                 {
-                    MeshSkinBinding::skinVertex( listPalette, listPieceSkin[vertexIndex], inoutListPieceVertex[vertexIndex] );
-                    MeshVertex&  vertex = inoutListPieceVertex[vertexIndex];
+                    MeshSkinBinding::skinVertex( palettes, pieceSkins[vertexIndex], inoutPieceVertices[vertexIndex] );
+                    MeshVertex&  vertex = inoutPieceVertices[vertexIndex];
                     const float3 world  = float3::transform( vertex.getPosition(), unitWorld );
                     const float3 normal = float3::transformVector( vertex.getNormal(), unitWorld ).normalized();
                     vertex.setPosition( world );
                     vertex.setNormal( normal );
                     center += world;
                 }
-                center *= 1.0f / static_cast<float32>( MathUtil::max<size_t>( inoutListPieceVertex.size(), 1 ) );
+                center *= 1.0f / static_cast<float32>( MathUtil::max<size_t>( inoutPieceVertices.size(), 1 ) );
                 outHull._type       = PhysicsShapeType3D::ConvexHull;
-                const size_t stride = MathUtil::max<size_t>( 1, inoutListPieceVertex.size() / kMaxHullPoint );
-                for ( size_t vertexIndex = 0; vertexIndex < inoutListPieceVertex.size(); ++vertexIndex )
+                const size_t stride = MathUtil::max<size_t>( 1, inoutPieceVertices.size() / kMaxHullPoint );
+                for ( size_t vertexIndex = 0; vertexIndex < inoutPieceVertices.size(); ++vertexIndex )
                 {
-                    MeshVertex& vertex = inoutListPieceVertex[vertexIndex];
+                    MeshVertex& vertex = inoutPieceVertices[vertexIndex];
                     vertex.setPosition( vertex.getPosition() - center );
                     if ( vertexIndex % stride == 0 )
-                        outHull._listPoint.push_back( vertex.getPosition() );
+                        outHull._pointList.push_back( vertex.getPosition() );
                 }
                 return center;
             }
 
             /** @brief 되돌린 조각 가운데 @p region 의 것이 아직 메시가 없으면 @p inoutPieces(그 영역을 자른 정점)를 자른 순간의 포즈로 옮겨 겁니다. 셰이프는 상태가 든 것이다. */
-            static void attachRestoredPieceMesh( const GameObjectManager* pManager, const vector<SkeletalDismembermentComponent::SeveredPiece>& listPiece, const hashed_string& region,
+            static void attachRestoredPieceMesh( const GameObjectManager* pManager, const vector<SkeletalDismembermentComponent::SeveredPiece>& pieceList, const hashed_string& region,
                                                  SeverPieces& inoutPieces )
             {
-                if ( pManager == nullptr || inoutPieces._listVertex.empty() )
+                if ( pManager == nullptr || inoutPieces._vertexList.empty() )
                     return;
-                for ( const SkeletalDismembermentComponent::SeveredPiece& piece : listPiece )
+                for ( const SkeletalDismembermentComponent::SeveredPiece& piece : pieceList )
                 {
                     const GameObject* const pPiece = piece._region == region ? pManager->resolveGameObject( piece._object ) : nullptr;
                     MeshComponent* const    pDraw  = pPiece != nullptr ? pPiece->getComponent<MeshComponent>() : nullptr;
                     if ( pDraw == nullptr || pDraw->getMesh() != nullptr )
                         continue;
                     PhysicsShapeDesc3D unusedHull;
-                    (void)poseAndCenterPiece( inoutPieces._listVertex, inoutPieces._listSkin, piece._listPalette, piece._unitWorld, unusedHull );
+                    (void)poseAndCenterPiece( inoutPieces._vertexList, inoutPieces._skins, piece._palettes, piece._unitWorld, unusedHull );
                     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                    mesh->setVertices( std::move( inoutPieces._listVertex ) );
+                    mesh->setVertices( std::move( inoutPieces._vertexList ) );
                     pDraw->setMesh( std::move( mesh ) );
                     return;
                 }
@@ -243,7 +243,7 @@ namespace sw
     SkeletalDismembermentComponent::SkeletalDismembermentComponent( GameObject& owner )
         : Component{ owner }
         , _pRegionTable{}
-        , _listPiece{}
+        , _pieces{}
         , _meshSubscription{}
         , _pIntactMesh{}
         , _pSeveredMesh{}
@@ -257,7 +257,7 @@ namespace sw
     {
         Component::onBeginPlay();
         loadRegionTable();
-        _bRestorePending = _listSeveredRegion.empty() == false;
+        _bRestorePending = _severedRegions.empty() == false;
         setCanEverTick( _bRestorePending ); // 되돌린 영역이 있을 때만 — 몸 메시(외형이 합친 것)와 래그돌 바디는 시작 뒤에 선다
     }
 
@@ -273,7 +273,7 @@ namespace sw
         // 몸 메시와 래그돌 바디가 모두 선 뒤에 자른다 — 바디가 서기 전에 떼면 뒤에 선 바디가 다시 켜진 채로 남는다.
         const RagdollComponent* pRagdoll   = getOwner().getComponent<RagdollComponent>();
         const bool              bMeshReady = _bTableLoaded && pUnit != nullptr && pUnit->getMesh() != nullptr && pUnit->getMesh()->hasSkin();
-        const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._listBody.empty() == false;
+        const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._bodyList.empty() == false;
         if ( bMeshReady && bBodyReady )
         {
             context.deferPostTickOnComponent( *this, []( SkeletalDismembermentComponent& severing )
@@ -290,7 +290,7 @@ namespace sw
         _bRestorePending = false;
         severCurrentMesh( *pUnit ); // 표보다 먼저 선 메시는 사건 때 자르지 못했다
         // 영역 적용은 이 목록을 건드리지 않아, 표에 없는 영역은 제자리에서 한 번에 뺀다(앞에서부터 한 번씩 불린다).
-        VectorUtil::removeIf( _listSeveredRegion, [this, &owner]( const hashed_string& region )
+        VectorUtil::removeIf( _severedRegions, [this, &owner]( const hashed_string& region )
         {
             const optional<uint32> regionIndex = findRegionIndex( region );
             if ( regionIndex.has_value() )
@@ -313,12 +313,12 @@ namespace sw
     void SkeletalDismembermentComponent::destroyPieces()
     {
         GameObjectManager* pManager = findMutableManager();
-        for ( const SeveredPiece& piece : _listPiece )
+        for ( const SeveredPiece& piece : _pieces )
         {
             if ( pManager != nullptr )
                 pManager->destroyGameObject( piece._object );
         }
-        _listPiece.clear();
+        _pieces.clear();
     }
 
     void SkeletalDismembermentComponent::serializeState( StateIO& io )
@@ -327,26 +327,26 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 읽기는 지역 목록에 받아 끝까지 맞을 때만 조각을 다시 세운다. 반쯤 읽은 목록으로 바디를 세우지 않는다.
-        vector<SeveredPiece>  listRead;
-        vector<SeveredPiece>& listPiece   = io.isWriting() ? _listPiece : listRead;
+        vector<SeveredPiece>  reads;
+        vector<SeveredPiece>& pieceList   = io.isWriting() ? _pieces : reads;
         constexpr uint32      kPieceBytes = sizeof( uint32 ) + sizeof( float3 ) + sizeof( uint32 ) * 2 + sizeof( float4x4 );
-        io.list( listPiece, kPieceBytes, [&io]( SeveredPiece& piece )
+        io.list( pieceList, kPieceBytes, [&io]( SeveredPiece& piece )
         {
             io.value( piece._region );
             io.value( piece._center );
-            io.list( piece._listHullPoint );
-            io.list( piece._listPalette );
+            io.list( piece._hullPoints );
+            io.list( piece._palettes );
             io.value( piece._unitWorld );
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 자른 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`spawnPiece` 가 적는다).
         destroyPieces();
-        for ( size_t pieceIndex = 0; pieceIndex < listRead.size(); ++pieceIndex )
+        for ( size_t pieceIndex = 0; pieceIndex < reads.size(); ++pieceIndex )
         {
-            spawnPiece( listRead[pieceIndex], SpawnedChildKey::make( 0, static_cast<uint32>( pieceIndex ) ), nullptr, float3{} );
+            spawnPiece( reads[pieceIndex], SpawnedChildKey::make( 0, static_cast<uint32>( pieceIndex ) ), nullptr, float3{} );
         }
-        _listPiece = std::move( listRead );
+        _pieces = std::move( reads );
     }
 
     void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, shared_ptr<Mesh> mesh, const float3& impulse )
@@ -368,7 +368,7 @@ namespace sw
             return;
         PhysicsShapeDesc3D hull;
         hull._type      = PhysicsShapeType3D::ConvexHull;
-        hull._listPoint = inoutPiece._listHullPoint;
+        hull._pointList = inoutPiece._hullPoints;
         pBody->setShape( hull );
         pBody->setLayer( _pieceLayer );
         pBody->setMaterial( _pieceMaterial );
@@ -394,7 +394,7 @@ namespace sw
         // 목록을 먼저 비운다. 온전한 메시를 걸면 메시 사건(`handleSkinnedMeshResolved`)이 남은 영역으로 그 자리에서 다시 자른다.
         _pIntactMesh.reset();
         _pSeveredMesh.reset();
-        _listSeveredRegion.clear();
+        _severedRegions.clear();
         _bRestorePending = false;
         if ( intact != nullptr && pUnit != nullptr )
             pUnit->setMesh( std::move( intact ) );
@@ -427,7 +427,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SkeletalDismemberment.RegionTableCouldNot", "'%#': region table '%#' could not be loaded", getOwnerName().c_str(), _regionTablePath.c_str() );
             return;
         }
-        for ( const hashed_string& region : _listSeverableRegion )
+        for ( const hashed_string& region : _severableRegions )
         {
             if ( findRegionIndex( region ).has_value() == false )
             {
@@ -452,8 +452,8 @@ namespace sw
 
     const vector<BodyRegionDef>& SkeletalDismembermentComponent::getRegions() const
     {
-        static const vector<BodyRegionDef> s_listNoRegion{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)
-        return _pRegionTable != nullptr ? _pRegionTable->getRegions() : s_listNoRegion;
+        static const vector<BodyRegionDef> s_noRegions{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)
+        return _pRegionTable != nullptr ? _pRegionTable->getRegions() : s_noRegions;
     }
 
     optional<uint32> SkeletalDismembermentComponent::findRegionIndex( const hashed_string& region ) const
@@ -476,7 +476,7 @@ namespace sw
     {
         for ( const BodyRegionDef& region : getRegions() )
         {
-            for ( const hashed_string& regionBone : region._listBone )
+            for ( const hashed_string& regionBone : region._boneList )
             {
                 if ( regionBone == bone )
                     return region._name;
@@ -502,19 +502,19 @@ namespace sw
     void SkeletalDismembermentComponent::severCurrentMesh( SkeletalMeshComponent& unit )
     {
         using Internal             = SkeletalDismembermentComponentInternal;
-        const bool bHasRegions     = _listSeveredRegion.empty() == false && _pRegionTable != nullptr;
+        const bool bHasRegions     = _severedRegions.empty() == false && _pRegionTable != nullptr;
         const bool bNewSkinnedMesh = bHasRegions && unit.getMesh() != nullptr && unit.getMesh() != _pSeveredMesh && unit.getMesh()->hasSkin();
         if ( bNewSkinnedMesh == false )
             return;
         _pIntactMesh             = unit.getMesh();
         shared_ptr<Mesh> current = _pIntactMesh;
-        for ( const hashed_string& region : _listSeveredRegion )
+        for ( const hashed_string& region : _severedRegions )
         {
             const optional<uint32> regionIndex = findRegionIndex( region );
             Internal::SeverPieces  pieces;
             if ( regionIndex.has_value() )
                 current = Internal::severMesh( current, unit.getSkeleton(), *_pRegionTable, *regionIndex, pieces ); // 새 메시에 그 영역이 없으면 그대로다
-            Internal::attachRestoredPieceMesh( getOwner().getManager(), _listPiece, region, pieces );
+            Internal::attachRestoredPieceMesh( getOwner().getManager(), _pieces, region, pieces );
         }
         _pSeveredMesh = current;
         unit.setMesh( std::move( current ) );
@@ -529,11 +529,11 @@ namespace sw
         const PhysicsAsset*     pAsset    = pRagdoll != nullptr ? pRagdoll->findPhysicsAsset() : nullptr;
         const optional<uint32>  bodyIndex = pRagdoll != nullptr ? pRagdoll->findHitBodyIndex( hit ) : optional<uint32>{};
         // 래그돌 바디가 아닌 곳(다른 충돌체)에 맞은 치명타는 자를 영역이 없다 — 묻는 자리라 없음이 답이다.
-        const bool bInvalidBodyRegion = pAsset == nullptr || bodyIndex.has_value() == false || *bodyIndex >= pAsset->_listBody.size();
+        const bool bInvalidBodyRegion = pAsset == nullptr || bodyIndex.has_value() == false || *bodyIndex >= pAsset->_bodyList.size();
         if ( bInvalidBodyRegion )
             return;
-        const hashed_string region = findRegionOfBone( pAsset->_listBody[*bodyIndex]._bone );
-        if ( region.empty() || VectorUtil::contains( _listSeverableRegion, region ) == false )
+        const hashed_string region = findRegionOfBone( pAsset->_bodyList[*bodyIndex]._bone );
+        if ( region.empty() || VectorUtil::contains( _severableRegions, region ) == false )
             return;
         (void)severRegion( region, hit._direction * hit._impulse );
     }
@@ -554,7 +554,7 @@ namespace sw
         // 연령 설정은 모습만 막는다 — 다리 부서짐 · 죽음 같은 규칙은 부르는 쪽이 그대로 정한다.
         if ( bCannotSever || GameplayUserSettingVariables::isGoreEnabled() == false )
             return false;
-        if ( VectorUtil::contains( _listSeveredRegion, region ) )
+        if ( VectorUtil::contains( _severedRegions, region ) )
             return false;
         static const hashed_string s_dismembermentRule( "content.dismemberment" );
         if ( ContentRulesComponent::isRuleOn( pManager, s_dismembermentRule ) == false )
@@ -568,26 +568,26 @@ namespace sw
             return false;
         if ( _pIntactMesh == nullptr )
             _pIntactMesh = mesh; // 처음 자를 때만 — 다음 영역은 이미 자른 몸에서 자른다
-        _pSeveredMesh                           = kept;
-        vector<MeshVertex>&     listPieceVertex = pieces._listVertex;
-        vector<MeshSkinVertex>& listPieceSkin   = pieces._listSkin;
+        _pSeveredMesh                         = kept;
+        vector<MeshVertex>&     pieceVertices = pieces._vertexList;
+        vector<MeshSkinVertex>& pieceSkins    = pieces._skins;
         pUnit->setMesh( std::move( kept ) );
 
         // 3) 떨어진 조각: 현재 포즈로 스키닝해 정적 메시로 만들고, 그 정점의 볼록 껍질로 강체를 만든다. 포즈는 되돌린 뒤 메시를 다시 만들려고 함께 둔다.
         SeveredPiece piece;
-        piece._region      = region;
-        piece._listPalette = pUnit->getSkinPalette();
-        piece._unitWorld   = pUnit->getWorldMatrix();
+        piece._region    = region;
+        piece._palettes  = pUnit->getSkinPalette();
+        piece._unitWorld = pUnit->getWorldMatrix();
         PhysicsShapeDesc3D hull;
-        piece._center              = Internal::poseAndCenterPiece( listPieceVertex, listPieceSkin, piece._listPalette, piece._unitWorld, hull );
-        piece._listHullPoint       = std::move( hull._listPoint );
+        piece._center              = Internal::poseAndCenterPiece( pieceVertices, pieceSkins, piece._palettes, piece._unitWorld, hull );
+        piece._hullPoints          = std::move( hull._pointList );
         shared_ptr<Mesh> pieceMesh = Mesh::create( MeshCPUAccess::Keep );
-        pieceMesh->setVertices( std::move( listPieceVertex ) );
-        spawnPiece( piece, SpawnedChildKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
-        _listPiece.push_back( std::move( piece ) );
+        pieceMesh->setVertices( std::move( pieceVertices ) );
+        spawnPiece( piece, SpawnedChildKey::make( 0, static_cast<uint32>( _pieces.size() ) ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
+        _pieces.push_back( std::move( piece ) );
 
         applySeveredRegion( *foundRegion );
-        _listSeveredRegion.push_back( region );
+        _severedRegions.push_back( region );
         return true;
     }
 
@@ -598,7 +598,7 @@ namespace sw
         // 4) 그 영역 뼈의 래그돌 바디를 끈다. 보이지 않는 바디가 남아 부딪히지 않게 하려는 것이다.
         RagdollComponent* pRagdoll = owner.getComponent<RagdollComponent>();
         if ( pRagdoll != nullptr )
-            pRagdoll->detachBoneBodies( getRegions()[regionIndex]._listBone );
+            pRagdoll->detachBoneBodies( getRegions()[regionIndex]._boneList );
 
         // 5) 표면 상태: 잘린 영역에 피를 올린다 — 외형의 한 벌에(그래야 머티리얼로 올라간다). 외형 영역은 몸 피팅 표 순서라 절단 표와 같은 표여야 한다.
         CharacterAppearanceComponent* pAppearance = owner.getComponent<CharacterAppearanceComponent>();

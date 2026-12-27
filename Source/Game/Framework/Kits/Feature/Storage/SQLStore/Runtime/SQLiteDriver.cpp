@@ -125,7 +125,7 @@ namespace sw
                 while ( code == SQLITE_ROW )
                 {
                     if ( pOutRowSet != nullptr && bColumnsReadable )
-                        bColumnsReadable = readRow( pStatement, pOutRowSet->_listRow.emplace_back() );
+                        bColumnsReadable = readRow( pStatement, pOutRowSet->_rows.emplace_back() );
                     code = sqlite3_step( pStatement );
                 }
                 SQLResult result = toSQLResult( code );
@@ -230,12 +230,12 @@ namespace sw
             }
 
             /** @brief 행 하나를 읽습니다. `SQLValue` 로 담을 수 없는 칸(REAL)이 있으면 false 입니다 - 예전에는 NULL 로 읽혀 값이 말없이 사라졌다. */
-            [[nodiscard]] static bool readRow( sqlite3_stmt* pStatement, vector<SQLValue>& outListValue )
+            [[nodiscard]] static bool readRow( sqlite3_stmt* pStatement, vector<SQLValue>& outValues )
             {
                 const int32 columnCount = sqlite3_column_count( pStatement );
                 for ( int32 columnIndex = 0; columnIndex < columnCount; ++columnIndex )
                 {
-                    SQLValue&   value      = outListValue.emplace_back();
+                    SQLValue&   value      = outValues.emplace_back();
                     const int32 columnType = sqlite3_column_type( pStatement, columnIndex );
                     switch ( columnType )
                     {

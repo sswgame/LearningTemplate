@@ -29,9 +29,9 @@ namespace sw
          * @return 파일을 읽지 못했거나 합친 설정이 엄격 읽기를 통과하지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collect( vector<ShippedRenderLayer>& outList );
-        /** @brief @p listLayer 의 파이프라인 계열(`RenderSettings::_listRenderPipeline`) 합집합을 처음 나온 차례로 @p outListPath 에 모읍니다. */
-        static void collectPipelinePaths( const vector<ShippedRenderLayer>& listLayer, vector<string>& outListPath );
-        /** @brief @p listLayer 의 셰이더 LOD 상한(`RenderSettings::_maxShaderLOD`)을 같은 값은 한 번, 처음 나온 차례로 @p outListCap 에 모읍니다. 머티리얼 쿠킹이 상한마다 셰이더 LOD 를 굽는다. */
-        static void collectShaderLODCaps( const vector<ShippedRenderLayer>& listLayer, vector<uint32>& outListCap );
+        /** @brief @p layers 의 파이프라인 계열(`RenderSettings::_renderPipelines`) 합집합을 처음 나온 차례로 @p outPaths 에 모읍니다. */
+        static void collectPipelinePaths( const vector<ShippedRenderLayer>& layers, vector<string>& outPaths );
+        /** @brief @p layers 의 셰이더 LOD 상한(`RenderSettings::_maxShaderLOD`)을 같은 값은 한 번, 처음 나온 차례로 @p outCaps 에 모읍니다. 머티리얼 쿠킹이 상한마다 셰이더 LOD 를 굽는다. */
+        static void collectShaderLODCaps( const vector<ShippedRenderLayer>& layers, vector<uint32>& outCaps );
     };
 } // namespace sw

@@ -38,28 +38,28 @@ namespace
         static const utf8* getSettingsText()
         {
             return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-                <_listChannel>
+                <_channelList>
                     <CollisionChannelDef _name="Floor" />
                     <CollisionChannelDef _name="Solid" />
                     <CollisionChannelDef _name="Ghost" />
                     <CollisionChannelDef _name="Mist" />
                     <CollisionChannelDef _name="Look" _kind="Trace" _defaultResponse="Block" />
                     <CollisionChannelDef _name="Camera" _kind="Trace" _defaultResponse="Ignore" />
-                </_listChannel>
-                <_listProfile>
+                </_channelList>
+                <_profiles>
                     <CollisionProfileDef _name="Floor" _objectChannel="Floor">
-                        <_listResponse><CollisionResponseDef _channel="Ghost" _response="Overlap" /><CollisionResponseDef _channel="Camera" _response="Block" /></_listResponse>
+                        <_responses><CollisionResponseDef _channel="Ghost" _response="Overlap" /><CollisionResponseDef _channel="Camera" _response="Block" /></_responses>
                     </CollisionProfileDef>
                     <CollisionProfileDef _name="Solid" _objectChannel="Solid" />
                     <CollisionProfileDef _name="Ghost" _objectChannel="Ghost" />
                     <CollisionProfileDef _name="Mist" _objectChannel="Mist">
-                        <_listResponse><CollisionResponseDef _channel="Floor" _response="Ignore" /><CollisionResponseDef _channel="Look" _response="Overlap" /></_listResponse>
+                        <_responses><CollisionResponseDef _channel="Floor" _response="Ignore" /><CollisionResponseDef _channel="Look" _response="Overlap" /></_responses>
                     </CollisionProfileDef>
                     <CollisionProfileDef _name="Probe" _objectChannel="Solid" _bQueryEnabled="false" />
                     <CollisionProfileDef _name="Phantom" _objectChannel="Solid" _bPhysicsEnabled="false" />
-                </_listProfile>
-                <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
-                <_listGroundQueryLayer><item>Floor</item></_listGroundQueryLayer>
+                </_profiles>
+                <_materials><PhysicsMaterialDef _name="Default" /></_materials>
+                <_groundQueryLayers><item>Floor</item></_groundQueryLayers>
             </PhysicsSettings>)";
         }
 
@@ -71,7 +71,7 @@ namespace
             box._type        = PhysicsShapeType3D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc3D desc;
-            desc._listShape.push_back( box );
+            desc._shapeList.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;
@@ -84,7 +84,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._listShape.push_back( box );
+            desc._shapeList.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;
@@ -93,9 +93,9 @@ namespace
 
         /** @brief 이벤트 목록에서 바디 @p body 가 낀 시작 수입니다 — @p bOverlap 이 겹침이면 겹침만, 아니면 막는 접촉만. */
         template <typename TEvent>
-        static uint32 countBegin( const vector<TEvent>& listEvent, PhysicsBodyHandle body, bool bOverlap )
+        static uint32 countBegin( const vector<TEvent>& events, PhysicsBodyHandle body, bool bOverlap )
         {
-            return test::PhysicsTestBodies::countContacts( listEvent, body, [bOverlap]( const TEvent& event ) { return event._phase == PhysicsContactPhase::Begin && event.isOverlap() == bOverlap; } );
+            return test::PhysicsTestBodies::countContacts( events, body, [bOverlap]( const TEvent& event ) { return event._phase == PhysicsContactPhase::Begin && event.isOverlap() == bOverlap; } );
         }
     };
 } // namespace
@@ -164,13 +164,13 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-        <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_listChannel>
-        <_listProfile>
+        <_channelList><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_channelList>
+        <_profiles>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
-            <CollisionProfileDef _name="Other" _objectChannel="Solid"><_listResponse><CollisionResponseDef _channel="Nowhere" /></_listResponse></CollisionProfileDef>
-        </_listProfile>
-        <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
-        <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
+            <CollisionProfileDef _name="Other" _objectChannel="Solid"><_responses><CollisionResponseDef _channel="Nowhere" /></_responses></CollisionProfileDef>
+        </_profiles>
+        <_materials><PhysicsMaterialDef _name="Default" /></_materials>
+        <_groundQueryLayers><item>Default</item></_groundQueryLayers>
     </PhysicsSettings>)" ) );
 }
 
@@ -183,10 +183,10 @@ SW_TEST_CASE( CollisionProfileTest, MissingDefaultMaterialIsLoadError )
         string text = R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" )";
         text += pDefaultAttribute;
         text += R"(>
-        <_listChannel><CollisionChannelDef _name="Solid" /></_listChannel>
-        <_listProfile><CollisionProfileDef _name="Default" _objectChannel="Solid" /></_listProfile>
-        <_listMaterial><PhysicsMaterialDef _name="Default" /><PhysicsMaterialDef _name="Stone" /></_listMaterial>
-        <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
+        <_channelList><CollisionChannelDef _name="Solid" /></_channelList>
+        <_profiles><CollisionProfileDef _name="Default" _objectChannel="Solid" /></_profiles>
+        <_materials><PhysicsMaterialDef _name="Default" /><PhysicsMaterialDef _name="Stone" /></_materials>
+        <_groundQueryLayers><item>Default</item></_groundQueryLayers>
     </PhysicsSettings>)";
         return text;
     };
@@ -207,9 +207,9 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
 {
     const PhysicsSettings& settings  = engine::getSubsystem<PhysicsSubsystem>().getSettings();
     const CollisionLayers  layers    = settings.makeCollisionLayers();
-    const utf8* const      arrName[] = { "Default", "Static", "Character", "Ragdoll", "Debris", "Trigger", "Projectile" };
+    const utf8* const      names[] = { "Default", "Static", "Character", "Ragdoll", "Debris", "Trigger", "Projectile" };
     // 옛 표(행 · 열은 위 차례) — 1 은 부딪힘
-    const uint8 arrOld[7][7] = {
+    const uint8 oldArray[7][7] = {
         {1, 1, 1, 1, 1, 1, 1},
         {1, 0, 1, 1, 1, 0, 1},
         {1, 1, 1, 0, 0, 1, 1},
@@ -220,13 +220,13 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
     };
     for ( uint32 row = 0; row < 7; ++row )
     {
-        const optional<uint8> layerA = settings.findLayerIndex( hashed_string( arrName[row] ) );
+        const optional<uint8> layerA = settings.findLayerIndex( hashed_string( names[row] ) );
         SW_REQUIRE_TRUE( layerA.has_value() );
         SW_EXPECT_EQUAL( row, static_cast<uint32>( *layerA ) ); // 차례가 옛 레이어 번호다(번호로 적은 2D 콜라이더가 같은 프로필을 고른다)
         for ( uint32 column = 0; column < 7; ++column )
         {
-            const uint8 layerB = settings.findLayerIndex( hashed_string( arrName[column] ) ).value_or( uint8{ 255 } );
-            SW_EXPECT_EQUAL( arrOld[row][column] == 1, layers.shouldCollide( *layerA, layerB ) );
+            const uint8 layerB = settings.findLayerIndex( hashed_string( names[column] ) ).value_or( uint8{ 255 } );
+            SW_EXPECT_EQUAL( oldArray[row][column] == 1, layers.shouldCollide( *layerA, layerB ) );
         }
     }
     const uint8 trigger    = settings.findLayerIndex( hashed_string( "Trigger" ) ).value_or( uint8{ 255 } );
@@ -256,11 +256,11 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
     for ( uint32 step = 0; step < 90; ++step )
     {
         pScene->step( Internal::kStep );
-        const vector<PhysicsContactEvent3D>& listEvent = pScene->getContactEvents();
-        solidBlock += Internal::countBegin( listEvent, solid, false );
-        ghostOverlap += Internal::countBegin( listEvent, ghost, true );
-        ghostBlock += Internal::countBegin( listEvent, ghost, false );
-        ignoredAny += Internal::countBegin( listEvent, ignored, false ) + Internal::countBegin( listEvent, ignored, true );
+        const vector<PhysicsContactEvent3D>& events = pScene->getContactEvents();
+        solidBlock += Internal::countBegin( events, solid, false );
+        ghostOverlap += Internal::countBegin( events, ghost, true );
+        ghostBlock += Internal::countBegin( events, ghost, false );
+        ignoredAny += Internal::countBegin( events, ignored, false ) + Internal::countBegin( events, ignored, true );
     }
     float3     position{};
     quaternion rotation{};

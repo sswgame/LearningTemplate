@@ -80,8 +80,8 @@ namespace sw
         string              _subject{};
         string              _displayNameHint{};
         string              _storeURL{};
-        vector<uint8>       _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
-        SecretBytes         _ticketBytes{};          ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
+        vector<uint8>       _sealedLinkSecretBytes{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
+        SecretBytes         _ticketBytes{};           ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
         uint64              _accountID{ 0 };
         uint64              _requestTag{ 0 };
         UnixMilliseconds    _now{ 0 };
@@ -123,11 +123,11 @@ namespace sw
     /** @brief 끊김, 세션 다시 읽기, 탈퇴 정리의 입력입니다. 완료가 없고 부작용만 있습니다. */
     struct LoginMaintenanceInput
     {
-        vector<LoginSessionRef>          _listOnline{};
+        vector<LoginSessionRef>          _onlineList{};
         uint64                           _disconnectedSessionID{ 0 };
         UnixMilliseconds                 _now{ 0 };
         int32                            _deleteCount{ 0 };
-        vector<AccountDeletionHookEntry> _listAccountDeletionHook{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
+        vector<AccountDeletionHookEntry> _accountDeletionHooks{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
     /**
@@ -214,7 +214,7 @@ namespace sw
                     }
                     case LoginOperation::PlatformLogin:
                     {
-                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._listSealedLinkSecret, now, completion._grant );
+                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._sealedLinkSecretBytes, now, completion._grant );
                         break;
                     }
                     case LoginOperation::Resume:
@@ -244,7 +244,7 @@ namespace sw
                     }
                     case LoginOperation::LinkPlatform:
                     {
-                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._listSealedLinkSecret, now, completion._identity );
+                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._sealedLinkSecretBytes, now, completion._identity );
                         break;
                     }
                     case LoginOperation::UnlinkPlatform:
@@ -278,13 +278,13 @@ namespace sw
                     {
                         completion._result = logic.submitAppeal( input._accountID, input._sanctionKind, input._appealText, now );
                         if ( completion._result == LoginResult::Ok )
-                            completion._result = logic.readSanctions( input._accountID, now, completion._listSanction );
+                            completion._result = logic.readSanctions( input._accountID, now, completion._sanctions );
                         completion._maxAppealCount = context._settings._maxAppealCount;
                         break;
                     }
                     case LoginOperation::ReadSanctions:
                     {
-                        completion._result         = logic.readSanctions( input._accountID, now, completion._listSanction );
+                        completion._result         = logic.readSanctions( input._accountID, now, completion._sanctions );
                         completion._maxAppealCount = context._settings._maxAppealCount;
                         break;
                     }
@@ -299,10 +299,10 @@ namespace sw
                 LoginStoreLogic  logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, serviceResult };
                 if ( input._disconnectedSessionID != 0 )
                     logic.markDisconnected( input._disconnectedSessionID, input._now );
-                if ( input._listOnline.empty() == false )
-                    logic.refreshSessions( input._listOnline, input._now );
+                if ( input._onlineList.empty() == false )
+                    logic.refreshSessions( input._onlineList, input._now );
                 if ( input._deleteCount > 0 )
-                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAccountDeletionHook );
+                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._accountDeletionHooks );
                 return serviceResult;
             }
 
@@ -409,12 +409,12 @@ namespace sw
         , _settings{}
         , _registeredPlatformProvider{ "LoginLogicPlatformProvider", RegistrationOrder::Insertion }
         , _verifications{}
-        , _listVerificationScratch{}
-        , _listRevocationScratch{}
+        , _verificationScratchList{}
+        , _revocationScratchList{}
         , _revocations{}
-        , _mapAccountToSession{}
-        , _mapAccountToIdentity{}
-        , _mapNameKeyToAccount{}
+        , _accountToSession{}
+        , _accountToIdentity{}
+        , _nameKeyToAccount{}
         , _pCrypto{ nullptr }
         , _pRemoteConfig{ nullptr }
         , _pSecretVault{ nullptr }
@@ -424,12 +424,12 @@ namespace sw
         , _deletionReplay{}
         , _store{}
         , _sharedWindow{}
-        , _listAccountDeletionHook{}
+        , _accountDeletionHooks{}
         , _hashQueue{}
-        , _mapPasswordCall{}
-        , _mapHashJobToCall{}
-        , _listHashCompletionScratch{}
-        , _uniqueSetAbandonedTag{}
+        , _passwordCallMap{}
+        , _hashJobToCall{}
+        , _hashCompletionScratchList{}
+        , _abandonedTagSet{}
         , _passwordCallIDAllocator{}
     {
     }
@@ -437,7 +437,7 @@ namespace sw
     LoginLogic::~LoginLogic() = default; // 비밀번호 요청(`LoginPasswordCall`)이 이 파일에서 완전한 형식이다
 
     expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
-                                           const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] )
+                                           const uint8 ( &ticketMasterKeys )[LoginTicketAuthority::kMasterKeySize] )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginSettings&>( settings ) );
         if ( rangeError.empty() == false )
@@ -456,9 +456,9 @@ namespace sw
         _pCrypto  = &crypto;
         _settings = settings;
         _revocationScanJob.setPeriod( settings._revocationScan );
-        _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
+        _ticketAuthority.initialize( &crypto, ticketMasterKeys );
         // 시도 키의 주소 소금은 티켓 주 키에서 뽑는다. 서버 모두 같은 주 키를 가지므로 같은 주소가 같은 캐시 키로 모인다.
-        if ( crypto.tryComputeKeyedHash( arrTicketMasterKey, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
+        if ( crypto.tryComputeKeyedHash( ticketMasterKeys, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
                                          static_cast<int32>( sizeof( LoginLogicInternal::kLimitSaltLabel ) - 1 ), _limitSalt.reveal(), Secret32::kSize ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the login service could not derive the login attempt key salt" } );
         return {};
@@ -467,21 +467,21 @@ namespace sw
     void LoginLogic::shutdown()
     {
         // 도는 해시는 끝까지 기다리고(워커가 쓰는 칸을 먼저 놓지 않는다) 답은 버린다 — 연결이 닫히며 호스트가 답 없는 요청을 끝낸다.
-        _listHashCompletionScratch.clear();
-        _hashQueue.shutdown( _listHashCompletionScratch );
-        _listHashCompletionScratch.clear();
-        for ( auto& entry : _mapPasswordCall )
+        _hashCompletionScratchList.clear();
+        _hashQueue.shutdown( _hashCompletionScratchList );
+        _hashCompletionScratchList.clear();
+        for ( auto& entry : _passwordCallMap )
         {
             entry.second->_input._credential._password.secureZero();
         }
-        _mapPasswordCall.clear();
-        _mapHashJobToCall.clear();
-        _uniqueSetAbandonedTag.clear();
+        _passwordCallMap.clear();
+        _hashJobToCall.clear();
+        _abandonedTagSet.clear();
         _ticketAuthority.shutdown();
         _limitSalt.secureZero();
-        _mapAccountToSession.clear();
-        _mapAccountToIdentity.clear();
-        _mapNameKeyToAccount.clear();
+        _accountToSession.clear();
+        _accountToIdentity.clear();
+        _nameKeyToAccount.clear();
         _verifications.cancelAll(); // 답을 기다리던 요청은 버린다 — 연결이 닫히며 호스트가 답 없는 요청을 끝낸다
         _cacheReplyOwner.reset();   // 기다리던 캐시 답이 이 객체를 부르지 않게 한다
         _sharedWindow.shutdown();   // 시도 창의 답도 같다
@@ -513,31 +513,31 @@ namespace sw
         for ( IPlatformLoginProvider* pProvider : _registeredPlatformProvider.getItems() )
         {
             pProvider->update( now );
-            _listVerificationScratch.clear();
-            (void)pProvider->pollVerifications( _listVerificationScratch );
-            for ( const PlatformLoginVerification& verification : _listVerificationScratch )
+            _verificationScratchList.clear();
+            (void)pProvider->pollVerifications( _verificationScratchList );
+            for ( const PlatformLoginVerification& verification : _verificationScratchList )
             {
                 (void)_verifications.answer( ProviderRequestKey{ pProvider, verification._verificationID }, verification ); // 모르는 번호(내린 뒤의 답)는 버린다
             }
         }
-        _listHashCompletionScratch.clear();
-        (void)_hashQueue.pollCompletions( _listHashCompletionScratch );
-        for ( const PasswordHashCompletion& completion : _listHashCompletionScratch )
+        _hashCompletionScratchList.clear();
+        (void)_hashQueue.pollCompletions( _hashCompletionScratchList );
+        for ( const PasswordHashCompletion& completion : _hashCompletionScratchList )
         {
             continueAfterHash( completion );
         }
         updateRevocations( now );
         if ( _deletionReplay.tryStart( _store, now ) )
         {
-            _deletionReplay.start( _store, [listEntry = _listAccountDeletionHook, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
-            { return LoginStoreLogic::replayAccountDeletionHook( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outReport ); } );
+            _deletionReplay.start( _store, [entries = _accountDeletionHooks, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
+            { return LoginStoreLogic::replayAccountDeletionHook( connection, entries, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outReport ); } );
         }
     }
 
-    bool LoginLogic::setAccountDeletionHook( vector<AccountDeletionHookEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout )
+    bool LoginLogic::setAccountDeletionHook( vector<AccountDeletionHookEntry> entries, ServiceScheduler* pScheduler, Duration rollout )
     {
         bool bReplay = false;
-        for ( const AccountDeletionHookEntry& entry : listEntry )
+        for ( const AccountDeletionHookEntry& entry : entries )
         {
             // 진행 레코드 키가 키트 이름이다. 받지 못할 이름은 판을 올린 뒤에야 다시 돌기가 멈춰 드러나므로 기동에서 막는다
             const uint32 version = entry._pHook->getVersion();
@@ -549,8 +549,8 @@ namespace sw
             }
             bReplay = bReplay || version > IAccountDeletionHook::kFirstVersion;
         }
-        _listAccountDeletionHook = std::move( listEntry );
-        _deletionReplayRollout   = rollout;
+        _accountDeletionHooks  = std::move( entries );
+        _deletionReplayRollout = rollout;
         if ( bReplay == false )
             return true;
         if ( pScheduler == nullptr )
@@ -569,9 +569,9 @@ namespace sw
             if ( pProvider->supportsRevocation() == false )
                 continue;
             bAnyRevoker = true;
-            _listRevocationScratch.clear();
-            (void)pProvider->pollRevocations( _listRevocationScratch );
-            for ( const PlatformLoginRevocation& revocation : _listRevocationScratch )
+            _revocationScratchList.clear();
+            (void)pProvider->pollRevocations( _revocationScratchList );
+            for ( const PlatformLoginRevocation& revocation : _revocationScratchList )
             {
                 (void)_revocations.answer( ProviderRequestKey{ pProvider, revocation._revocationID }, revocation );
             }
@@ -596,7 +596,7 @@ namespace sw
         if ( bReadOk == false || _pSecretVault == nullptr )
             return;                               // 저장소에 문제가 있으므로 다음 주기에 같은 자리부터 다시 읽는다
         _revocationScanCursor = page._nextCursor; // 비면 다음 읽기는 처음부터다
-        for ( LoginRevocationEntry& entry : page._listItem )
+        for ( LoginRevocationEntry& entry : page._itemList )
         {
             IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( entry._provider );
             if ( pProvider == nullptr || pProvider->supportsRevocation() == false )
@@ -643,14 +643,14 @@ namespace sw
         // 원격 주소는 비밀 소금과 함께 해시해 키에 남기지 않는다(IPv4 는 `NetAddress::makeLimitKey` 가 주소를 그대로 담는다). 이름도 같이 넣어 키에서 보이지 않는다.
         if ( _pCrypto == nullptr || nameKey.size() > static_cast<size_t>( LoginConstant::kMaxLoginNameSize ) )
             return false;
-        uint8 arrInfo[sizeof( uint64 ) + LoginConstant::kMaxLoginNameSize];
-        ByteOrderCodec::writeUint64( arrInfo, clientKey );
+        uint8 infos[sizeof( uint64 ) + LoginConstant::kMaxLoginNameSize];
+        ByteOrderCodec::writeUint64( infos, clientKey );
         if ( nameKey.empty() == false )
-            Memory::copy( arrInfo + sizeof( uint64 ), nameKey.data(), nameKey.size() );
-        uint8 arrDigest[2 * sizeof( uint64 )];
-        if ( _pCrypto->tryComputeKeyedHash( _limitSalt.reveal(), Secret32::kSize, arrInfo, static_cast<int32>( sizeof( uint64 ) + nameKey.size() ), arrDigest, sizeof( arrDigest ) ) == false )
+            Memory::copy( infos + sizeof( uint64 ), nameKey.data(), nameKey.size() );
+        uint8 digests[2 * sizeof( uint64 )];
+        if ( _pCrypto->tryComputeKeyedHash( _limitSalt.reveal(), Secret32::kSize, infos, static_cast<int32>( sizeof( uint64 ) + nameKey.size() ), digests, sizeof( digests ) ) == false )
             return false;
-        ByteReader                              digest( arrDigest, sizeof( arrDigest ) );
+        ByteReader                              digest( digests, sizeof( digests ) );
         const uint64                            digestHigh = digest.readUint64();
         const uint64                            digestLow  = digest.readUint64();
         StringBuilder<constant::buffer::kMax64> key;
@@ -718,9 +718,9 @@ namespace sw
 
     void LoginLogic::submitLoginNonce( uint64 requestTag )
     {
-        uint8      arrNonce[LoginConstant::kLoginNonceSize]{};
+        uint8      nonces[LoginConstant::kLoginNonceSize]{};
         const bool bReady = _pRouter != nullptr && _settings._loginNonceLifetime > Duration::zero() && _pCrypto != nullptr &&
-                            _pCrypto->fillRandom( arrNonce, LoginConstant::kLoginNonceSize );
+                            _pCrypto->fillRandom( nonces, LoginConstant::kLoginNonceSize );
         if ( bReady == false )
         {
             pushImmediate( LoginOperation::IssueLoginNonce, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), LoginGrant{} );
@@ -730,10 +730,10 @@ namespace sw
         for ( int32 offset = 0; offset < LoginConstant::kLoginNonceSize; offset += static_cast<int32>( sizeof( uint64 ) ) )
         {
             uint64 word = 0;
-            Memory::copy( &word, arrNonce + offset, sizeof( uint64 ) );
+            Memory::copy( &word, nonces + offset, sizeof( uint64 ) );
             nonce += ServiceKeyUtil::makeHex64( word );
         }
-        Memory::secureZero( arrNonce, sizeof( arrNonce ) );
+        Memory::secureZero( nonces, sizeof( nonces ) );
         StringBuilder<constant::buffer::kMax128> nonceKey;
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
         _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValue::makeMarker(), _settings._loginNonceLifetime, CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
@@ -854,14 +854,14 @@ namespace sw
         } );
     }
 
-    void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
+    void LoginLogic::guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                                  uint64 requestTag )
     {
         LoginGrant buildGrant;
         if ( tryAcceptBuild( LoginOperation::GuestLogin, clientInfo, requestTag, buildGrant ) == false )
             return;
         LoginCallInput input = makeCallInput( LoginOperation::GuestLogin, requestTag, now );
-        Memory::copy( input._deviceSecret.reveal(), arrDeviceSecret, LoginConstant::kDeviceSecretSize );
+        Memory::copy( input._deviceSecret.reveal(), deviceSecrets, LoginConstant::kDeviceSecretSize );
         input.setBuildGrant( buildGrant );
         acceptAttempt( clientKey, LoginOperation::GuestLogin, requestTag, std::move( buildGrant ), [this, input = std::move( input )]( LoginGrant&& ) mutable
         { submitCall( std::move( input ) ); } );
@@ -1028,9 +1028,9 @@ namespace sw
         if ( maxCount <= 0 )
             return;
         LoginMaintenanceInput input;
-        input._now                     = now;
-        input._deleteCount             = maxCount;
-        input._listAccountDeletionHook = _listAccountDeletionHook;
+        input._now                  = now;
+        input._deleteCount          = maxCount;
+        input._accountDeletionHooks = _accountDeletionHooks;
         submitMaintenance( std::move( input ) );
     }
 
@@ -1044,40 +1044,40 @@ namespace sw
 
     void LoginLogic::refreshOnlineSessions( UnixMilliseconds now, int32 maxCount )
     {
-        if ( _mapAccountToSession.empty() || maxCount <= 0 )
+        if ( _accountToSession.empty() || maxCount <= 0 )
             return;
-        vector<LoginSessionRef> listOnline;
-        listOnline.reserve( _mapAccountToSession.size() );
-        for ( const auto& [accountID, sessionID] : _mapAccountToSession )
+        vector<LoginSessionRef> onlineList;
+        onlineList.reserve( _accountToSession.size() );
+        for ( const auto& [accountID, sessionID] : _accountToSession )
         {
-            listOnline.push_back( LoginSessionRef{ accountID, sessionID, LoginRevokeReason::None } );
+            onlineList.push_back( LoginSessionRef{ accountID, sessionID, LoginRevokeReason::None } );
         }
-        VectorUtil::sort( listOnline, LoginLogicInternal::SessionRefLess{} );
+        VectorUtil::sort( onlineList, LoginLogicInternal::SessionRefLess{} );
         LoginMaintenanceInput input;
         input._now             = now;
-        const int32 checkCount = MathUtil::min( maxCount, static_cast<int32>( listOnline.size() ) );
+        const int32 checkCount = MathUtil::min( maxCount, static_cast<int32>( onlineList.size() ) );
         for ( int32 validateIndex = 0; validateIndex < checkCount; ++validateIndex )
         {
-            input._listOnline.push_back( listOnline[( _refreshCursor + static_cast<size_t>( validateIndex ) ) % listOnline.size()] );
+            input._onlineList.push_back( onlineList[( _refreshCursor + static_cast<size_t>( validateIndex ) ) % onlineList.size()] );
         }
-        _refreshCursor = ( _refreshCursor + static_cast<size_t>( checkCount ) ) % listOnline.size();
+        _refreshCursor = ( _refreshCursor + static_cast<size_t>( checkCount ) ) % onlineList.size();
         submitMaintenance( std::move( input ) );
     }
 
     void LoginLogic::recordRevokedElsewhere( AccountID accountID, uint64 sessionID, LoginRevokeReason reason )
     {
-        const auto onlineIt = _mapAccountToSession.find( accountID );
-        if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != sessionID )
+        const auto onlineIt = _accountToSession.find( accountID );
+        if ( onlineIt == _accountToSession.end() || onlineIt->second != sessionID )
             return; // 이 프로세스의 세션이 아니다. 이미 새 세션으로 바뀌었다
-        _mapAccountToSession.erase( onlineIt );
+        _accountToSession.erase( onlineIt );
         _eventBuffer.push( LoginEvent{ accountID, sessionID, reason, LoginEvent::Kind::Revoked } );
         removeIdentityIfOffline( accountID );
     }
 
     bool LoginLogic::tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const
     {
-        const auto identityIt = _mapAccountToIdentity.find( accountID );
-        if ( identityIt == _mapAccountToIdentity.end() )
+        const auto identityIt = _accountToIdentity.find( accountID );
+        if ( identityIt == _accountToIdentity.end() )
             return false;
         outIdentity = identityIt->second;
         return true;
@@ -1085,20 +1085,20 @@ namespace sw
 
     bool LoginLogic::tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const
     {
-        const auto nameIt = _mapNameKeyToAccount.find( LoginLogicInternal::makeNameKey( displayName ) );
-        return nameIt != _mapNameKeyToAccount.end() && tryGetIdentity( nameIt->second, outIdentity );
+        const auto nameIt = _nameKeyToAccount.find( LoginLogicInternal::makeNameKey( displayName ) );
+        return nameIt != _nameKeyToAccount.end() && tryGetIdentity( nameIt->second, outIdentity );
     }
 
     uint64 LoginLogic::findOnlineSessionID( AccountID accountID ) const
     {
-        const auto onlineIt = _mapAccountToSession.find( accountID );
-        return onlineIt == _mapAccountToSession.end() ? 0 : onlineIt->second;
+        const auto onlineIt = _accountToSession.find( accountID );
+        return onlineIt == _accountToSession.end() ? 0 : onlineIt->second;
     }
 
     void LoginLogic::abandonRequest( uint64 requestTag )
     {
         if ( requestTag != 0 )
-            _uniqueSetAbandonedTag.insert( requestTag ); // 완료를 쌓을 때 뺀다(`pushImmediate` · `applyCompletion`)
+            _abandonedTagSet.insert( requestTag ); // 완료를 쌓을 때 뺀다(`pushImmediate` · `applyCompletion`)
     }
 
     void LoginLogic::submitCall( LoginCallInput&& input )
@@ -1147,7 +1147,7 @@ namespace sw
         pCall->_input                        = std::move( input );
         pCall->_ticket                       = std::move( ticket );
         LoginPasswordCall& call              = *pCall;
-        _mapPasswordCall.emplace( callID, std::move( pCall ) );
+        _passwordCallMap.emplace( callID, std::move( pCall ) );
         if ( LoginLogicInternal::isVerifyOperation( call._input._operation ) )
             submitLoginRead( callID );
         else
@@ -1157,8 +1157,8 @@ namespace sw
 
     void LoginLogic::submitLoginRead( uint64 callID )
     {
-        const auto callIt = _mapPasswordCall.find( callID );
-        if ( callIt == _mapPasswordCall.end() )
+        const auto callIt = _passwordCallMap.find( callID );
+        if ( callIt == _passwordCallMap.end() )
             return;
         // 비밀번호는 저장소 일로 가지 않는다 — 이름 · 토큰만 사본으로 싣는다
         const LoginCallInput& readInput = callIt->second->_input;
@@ -1166,8 +1166,8 @@ namespace sw
         { return LoginStoreJobs::runReadChallenge( connection, context, operation, loginName, token, now ); },
                        [this, callID]( LoginChallengeReadResult& read )
         {
-            const auto readIt = _mapPasswordCall.find( callID );
-            if ( readIt == _mapPasswordCall.end() )
+            const auto readIt = _passwordCallMap.find( callID );
+            if ( readIt == _passwordCallMap.end() )
                 return; // 서비스를 내렸다
             LoginPasswordCall& call = *readIt->second;
             if ( read._result != LoginResult::Ok || isAbandoned( call._input._requestTag ) )
@@ -1190,15 +1190,15 @@ namespace sw
         bool bSaltFilled  = true;
         if ( LoginLogicInternal::isVerifyOperation( call._input._operation ) )
         {
-            request._arrHashParams[0] = call._challenge._hashParams;
-            request._hashCount        = 1;
+            request._hashParamsArray[0] = call._challenge._hashParams;
+            request._hashCount          = 1;
             if ( call._challenge._bRehash == SW_TRUE )
             {
                 // 매개변수가 바뀐 계정 — 비밀번호를 아는 지금 새 솔트 · 설정 매개변수로도 계산해 둔다(커밋이 바꾼다).
                 PasswordHashParams& prepared = call._prepared._hashParams;
                 prepared._params             = _settings._passwordHashParams;
-                bSaltFilled                  = _pCrypto->fillRandom( prepared._arrSalt, LoginConstant::kSaltSize );
-                request._arrHashParams[1]    = prepared;
+                bSaltFilled                  = _pCrypto->fillRandom( prepared._salts, LoginConstant::kSaltSize );
+                request._hashParamsArray[1]  = prepared;
                 request._hashCount           = 2;
             }
         }
@@ -1206,8 +1206,8 @@ namespace sw
         {
             PasswordHashParams& prepared = call._prepared._hashParams;
             prepared._params             = _settings._passwordHashParams;
-            bSaltFilled                  = _pCrypto->fillRandom( prepared._arrSalt, LoginConstant::kSaltSize );
-            request._arrHashParams[0]    = prepared;
+            bSaltFilled                  = _pCrypto->fillRandom( prepared._salts, LoginConstant::kSaltSize );
+            request._hashParamsArray[0]  = prepared;
             request._hashCount           = 1;
             call._input._credential._password.secureZero(); // 가입 · 연동은 다시 해시할 일이 없다 — 줄에 넘긴 사본만 남는다
         }
@@ -1221,18 +1221,18 @@ namespace sw
         }
         const uint64 jobID = _hashQueue.submit( std::move( *call._ticket ), std::move( request ) );
         call._ticket.reset();
-        _mapHashJobToCall[jobID] = callID;
+        _hashJobToCall[jobID] = callID;
     }
 
     void LoginLogic::continueAfterHash( const PasswordHashCompletion& completion )
     {
-        const auto jobIt = _mapHashJobToCall.find( completion._jobID );
-        if ( jobIt == _mapHashJobToCall.end() )
+        const auto jobIt = _hashJobToCall.find( completion._jobID );
+        if ( jobIt == _hashJobToCall.end() )
             return;
         const uint64 callID = jobIt->second;
-        _mapHashJobToCall.erase( jobIt );
-        const auto callIt = _mapPasswordCall.find( callID );
-        if ( callIt == _mapPasswordCall.end() )
+        _hashJobToCall.erase( jobIt );
+        const auto callIt = _passwordCallMap.find( callID );
+        if ( callIt == _passwordCallMap.end() )
             return;
         LoginPasswordCall& call = *callIt->second;
         // 연결이 닫힌 요청은 커밋하지 않는다 — 커밋은 앞 세션 철회와 새 세션을 한 트랜잭션에 쓰므로, 받을 사람이 없는 로그인이 멀쩡한 세션을 밀어낸다.
@@ -1248,7 +1248,7 @@ namespace sw
         input._ticketBytes.secureZero();          // 외부 연동의 제공자 티켓도 가지 않는다(커밋은 토큰 · 시각만 본다). 티켓은 서비스가 든 사본(`call`)으로 제공자 확인에 넘긴다
         if ( LoginLogicInternal::isVerifyOperation( call._input._operation ) == false )
         {
-            Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
+            Memory::copy( call._prepared._hashes, completion._hashes[0], LoginConstant::kPasswordHashSize );
             _store.submit( [context = makeStoreContext(), input = std::move( input ), prepared = call._prepared]( IServiceStoreConnection& connection )
             { return LoginStoreJobs::runPasswordRegisterOrLink( connection, context, input, prepared ); },
                            [this, callID]( LoginCallResult& done )
@@ -1256,18 +1256,18 @@ namespace sw
             return;
         }
         PasswordHashResult hashResult;
-        Memory::copy( hashResult._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
+        Memory::copy( hashResult._hashes, completion._hashes[0], LoginConstant::kPasswordHashSize );
         if ( call._challenge._bRehash == SW_TRUE )
         {
             hashResult._rehash = call._prepared;
-            Memory::copy( hashResult._rehash._arrHash, completion._arrHash[1], LoginConstant::kPasswordHashSize );
+            Memory::copy( hashResult._rehash._hashes, completion._hashes[1], LoginConstant::kPasswordHashSize );
             hashResult._bHasRehash = SW_TRUE;
         }
         _store.submit( [context = makeStoreContext(), input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
         { return LoginStoreJobs::runPasswordCommit( connection, context, input, challenge, hashResult ); }, [this, callID]( PasswordLoginResult& commit )
         {
-            const auto commitIt = _mapPasswordCall.find( callID );
-            if ( commitIt == _mapPasswordCall.end() )
+            const auto commitIt = _passwordCallMap.find( callID );
+            if ( commitIt == _passwordCallMap.end() )
                 return; // 서비스를 내렸다
             LoginPasswordCall& pending = *commitIt->second;
             if ( commit._bHashStale == SW_TRUE && pending._restartCount < LoginStoreLogic::kMaxHashRestartCount )
@@ -1291,8 +1291,8 @@ namespace sw
 
     void LoginLogic::finishPasswordCall( uint64 callID, LoginCompletion&& completion, const LoginStoreResult& serviceResult )
     {
-        const auto callIt = _mapPasswordCall.find( callID );
-        if ( callIt == _mapPasswordCall.end() )
+        const auto callIt = _passwordCallMap.find( callID );
+        if ( callIt == _passwordCallMap.end() )
             return;
         LoginPasswordCall& call = *callIt->second;
         call._input.applyBuildGrant( completion );
@@ -1312,7 +1312,7 @@ namespace sw
         const bool bLinkConfirmed = call._input._operation == LoginOperation::LinkPlatform && completion._result == LoginResult::Ok;
         if ( bLinkConfirmed )
             resumeLinkPlatform( call._input );
-        _mapPasswordCall.erase( callIt );
+        _passwordCallMap.erase( callIt );
         if ( bLinkConfirmed == false )
             applyCompletion( std::move( completion ), serviceResult );
     }
@@ -1366,40 +1366,40 @@ namespace sw
             completion._suspendedAccountID = serviceResult._suspendedAccountID;
             completion._appealExpiry       = serviceResult._appealExpiry;
         }
-        for ( const LoginSessionRef& revoked : serviceResult._listRevoked )
+        for ( const LoginSessionRef& revoked : serviceResult._revokedList )
         {
-            const auto onlineIt = _mapAccountToSession.find( revoked._accountID );
-            if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != revoked._sessionID )
+            const auto onlineIt = _accountToSession.find( revoked._accountID );
+            if ( onlineIt == _accountToSession.end() || onlineIt->second != revoked._sessionID )
             {
                 // 다른 서버(또는 재접속 유예 중)의 세션이므로 바인딩이 버스로 알린다.
                 _remoteRevokeBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Kind::Revoked } );
                 continue;
             }
-            _mapAccountToSession.erase( onlineIt );
+            _accountToSession.erase( onlineIt );
             _eventBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Kind::Revoked } );
         }
-        for ( const LoginSessionRef& offline : serviceResult._listOffline )
+        for ( const LoginSessionRef& offline : serviceResult._offlineList )
         {
-            const auto onlineIt = _mapAccountToSession.find( offline._accountID );
-            if ( onlineIt != _mapAccountToSession.end() && onlineIt->second == offline._sessionID )
-                _mapAccountToSession.erase( onlineIt );
+            const auto onlineIt = _accountToSession.find( offline._accountID );
+            if ( onlineIt != _accountToSession.end() && onlineIt->second == offline._sessionID )
+                _accountToSession.erase( onlineIt );
         }
-        for ( const LoginSessionRef& disconnected : serviceResult._listDisconnected )
+        for ( const LoginSessionRef& disconnected : serviceResult._disconnectedList )
         {
-            const auto onlineIt = _mapAccountToSession.find( disconnected._accountID );
-            if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != disconnected._sessionID )
+            const auto onlineIt = _accountToSession.find( disconnected._accountID );
+            if ( onlineIt == _accountToSession.end() || onlineIt->second != disconnected._sessionID )
                 continue;
-            _mapAccountToSession.erase( onlineIt );
+            _accountToSession.erase( onlineIt );
             _eventBuffer.push( LoginEvent{ disconnected._accountID, disconnected._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Disconnected } );
         }
-        for ( const LoginSessionRef& online : serviceResult._listOnline )
+        for ( const LoginSessionRef& online : serviceResult._onlineList )
         {
-            const auto onlineIt = _mapAccountToSession.find( online._accountID );
-            if ( onlineIt != _mapAccountToSession.end() && onlineIt->second != online._sessionID )
+            const auto onlineIt = _accountToSession.find( online._accountID );
+            if ( onlineIt != _accountToSession.end() && onlineIt->second != online._sessionID )
                 _eventBuffer.push( LoginEvent{ online._accountID, onlineIt->second, LoginRevokeReason::DuplicateLogin, LoginEvent::Kind::Revoked } );
-            _mapAccountToSession[online._accountID] = online._sessionID;
+            _accountToSession[online._accountID] = online._sessionID;
         }
-        for ( const LoginEvent& event : serviceResult._listEvent )
+        for ( const LoginEvent& event : serviceResult._events )
         {
             _eventBuffer.push( event );
         }
@@ -1407,31 +1407,31 @@ namespace sw
         const bool bRegisterGrant = completion._result == LoginResult::Ok && completion.isGrantOperation() && completion._grant._identity._accountID != kInvalidAccountID;
         if ( bRegisterGrant )
         {
-            const AccountIdentity& identity                                                = completion._grant._identity;
-            _mapAccountToIdentity[identity._accountID]                                     = identity;
-            _mapNameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
+            const AccountIdentity& identity                                             = completion._grant._identity;
+            _accountToIdentity[identity._accountID]                                     = identity;
+            _nameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
         }
         const bool bUpdateLinkedIdentity = completion._result == LoginResult::Ok && completion.isLinkOperation() && isAccountOnline( completion._identity._accountID );
         if ( bUpdateLinkedIdentity )
         {
             // 연동이 표시 이름과 게스트 플래그를 바꿨으므로 이전 이름 인덱스를 지우고 새 것으로 바꾼다.
             const AccountIdentity& identity = completion._identity;
-            const auto             oldIt    = _mapAccountToIdentity.find( identity._accountID );
-            if ( oldIt != _mapAccountToIdentity.end() )
-                _mapNameKeyToAccount.erase( LoginLogicInternal::makeNameKey( oldIt->second._displayName ) );
-            _mapAccountToIdentity[identity._accountID]                                     = identity;
-            _mapNameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
+            const auto             oldIt    = _accountToIdentity.find( identity._accountID );
+            if ( oldIt != _accountToIdentity.end() )
+                _nameKeyToAccount.erase( LoginLogicInternal::makeNameKey( oldIt->second._displayName ) );
+            _accountToIdentity[identity._accountID]                                     = identity;
+            _nameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
         }
         // 세션이 빠졌거나 방금 신원을 올린 계정만 본다 — 모든 완료마다 접속 계정 전체를 훑지 않는다(신원 표의 키는 늘 세션 표의 부분집합이다).
-        for ( const LoginSessionRef& revoked : serviceResult._listRevoked )
+        for ( const LoginSessionRef& revoked : serviceResult._revokedList )
         {
             removeIdentityIfOffline( revoked._accountID );
         }
-        for ( const LoginSessionRef& offline : serviceResult._listOffline )
+        for ( const LoginSessionRef& offline : serviceResult._offlineList )
         {
             removeIdentityIfOffline( offline._accountID );
         }
-        for ( const LoginSessionRef& disconnected : serviceResult._listDisconnected )
+        for ( const LoginSessionRef& disconnected : serviceResult._disconnectedList )
         {
             removeIdentityIfOffline( disconnected._accountID );
         }
@@ -1439,7 +1439,7 @@ namespace sw
             removeIdentityIfOffline( completion._grant._identity._accountID );
         if ( completion._requestTag != 0 )
         {
-            _uniqueSetAbandonedTag.erase( completion._requestTag );
+            _abandonedTagSet.erase( completion._requestTag );
             _completionBuffer.push( std::move( completion ) );
         }
     }
@@ -1451,7 +1451,7 @@ namespace sw
         completion._requestTag = requestTag;
         completion._result     = result;
         completion._grant      = grant;
-        _uniqueSetAbandonedTag.erase( requestTag );
+        _abandonedTagSet.erase( requestTag );
         _completionBuffer.push( std::move( completion ) );
     }
 
@@ -1557,10 +1557,10 @@ namespace sw
         if ( verification._linkSecret.empty() == false )
         {
             // 연동 비밀은 암호화해서만 저장한다. 도구가 없거나 암호화에 실패하면 비밀을 버린다(로그인은 성공이다 — 탈퇴 때 철회할 것이 없을 뿐이다).
-            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret.reveal(), pending._provider, input._listSealedLinkSecret );
+            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret.reveal(), pending._provider, input._sealedLinkSecretBytes );
             if ( bSealed == false )
             {
-                input._listSealedLinkSecret.clear();
+                input._sealedLinkSecretBytes.clear();
                 SW_LOG_ERROR_ID( "LoginLogic.LoginProviderGaveLink", "login provider '%#' gave a link secret but the secret vault is not available - it is not stored", pending._provider.c_str() );
             }
         }
@@ -1569,10 +1569,10 @@ namespace sw
 
     void LoginLogic::removeIdentityIfOffline( AccountID accountID )
     {
-        const auto identityIt = _mapAccountToIdentity.find( accountID );
-        if ( identityIt == _mapAccountToIdentity.end() || _mapAccountToSession.find( accountID ) != _mapAccountToSession.end() )
+        const auto identityIt = _accountToIdentity.find( accountID );
+        if ( identityIt == _accountToIdentity.end() || _accountToSession.find( accountID ) != _accountToSession.end() )
             return;
-        _mapNameKeyToAccount.erase( LoginLogicInternal::makeNameKey( identityIt->second._displayName ) );
-        _mapAccountToIdentity.erase( identityIt );
+        _nameKeyToAccount.erase( LoginLogicInternal::makeNameKey( identityIt->second._displayName ) );
+        _accountToIdentity.erase( identityIt );
     }
 } // namespace sw

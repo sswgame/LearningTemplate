@@ -5,27 +5,27 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,4,-8" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Terminal">
 			<GameObject _schemaVersion="0" _name="Terminal" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="6811245390127734001" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.5,0.3" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<VoiceLogComponent _localID="6603118840027719555" _speaker="연구원 일지" _voice="guid:27824883188bf29ee2649bb328367e40"><_listLine><item>격리실 문이 또 저절로 열렸다.</item><item>손전등을 두고 가지 마라.</item></_listLine></VoiceLogComponent>
-				</_listComponent>
+					<VoiceLogComponent _localID="6603118840027719555" _speaker="연구원 일지" _voice="guid:27824883188bf29ee2649bb328367e40"><_lines><item>격리실 문이 또 저절로 열렸다.</item><item>손전등을 두고 가지 마라.</item></_lines></VoiceLogComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="6,0.5,6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
+				<_components>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_shapeList><PhysicsShapeDesc3D _type="Box" _halfExtents="6,0.5,6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="12,1,12" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

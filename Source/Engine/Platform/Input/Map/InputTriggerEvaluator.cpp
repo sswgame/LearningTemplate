@@ -120,7 +120,7 @@ namespace sw
 
     bool InputTriggerEvaluator::isPointerBinding( const ActionBinding& binding )
     {
-        return binding._arrSlot[0]._deviceKind == InputDeviceKind::Mouse;
+        return binding._slots[0]._deviceKind == InputDeviceKind::Mouse;
     }
 
     void InputTriggerEvaluator::advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const

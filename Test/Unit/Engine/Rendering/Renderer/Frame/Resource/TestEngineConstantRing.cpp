@@ -169,18 +169,18 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
 
     // 첫 프레임: 처음 몫(64 칸)의 세 배를 받는다 — 칸마다 서로 다른 디스크립터 · 구간이다
     const uint32              requestCount = EngineConstantRing::kInitialSlotCount * 3u;
-    vector<RHIBufferSRVIndex> listIndex;
-    listIndex.reserve( requestCount );
+    vector<RHIBufferSRVIndex> indices;
+    indices.reserve( requestCount );
     for ( uint32 index = 0; index < requestCount; ++index )
     {
-        listIndex.push_back( ring.acquire()._index );
+        indices.push_back( ring.acquire()._index );
     }
     bool bAllDistinct = true;
     for ( uint32 left = 0; left < requestCount; ++left )
     {
         for ( uint32 right = left + 1u; right < requestCount; ++right )
         {
-            bAllDistinct = bAllDistinct && listIndex[left] != listIndex[right] && listIndex[left] != kInvalidDescriptorIndex;
+            bAllDistinct = bAllDistinct && indices[left] != indices[right] && indices[left] != kInvalidDescriptorIndex;
         }
     }
     SW_EXPECT_TRUE( bAllDistinct );

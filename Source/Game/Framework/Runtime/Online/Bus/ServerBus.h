@@ -89,8 +89,8 @@ namespace sw
         virtual void subscribe( string_view topic )                               = 0;
         virtual void unsubscribe( string_view topic )                             = 0;
         /** @brief 받은 메시지를 뒤에 붙입니다. 서비스 스레드에서 틱마다 부릅니다. 붙인 수를 돌려줍니다. */
-        virtual int32  pollMessages( vector<ServerBusMessage>& outListMessage ) = 0;
-        virtual uint64 getServerID() const                                      = 0;
+        virtual int32  pollMessages( vector<ServerBusMessage>& outMessages ) = 0;
+        virtual uint64 getServerID() const                                   = 0;
 
         /** @brief 주제 규칙(`[0-9a-z_.]`, 1..200 B)을 지키는가입니다. */
         static bool isValidTopic( string_view topic );

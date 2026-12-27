@@ -78,7 +78,7 @@ namespace sw
         [[nodiscard]] bool canReach( const ResolvedFolder& folder, RootInclusion inclusion ) const;
 
         /** @brief 부모 폴더가 있어 연 폴더가 곧 부모면 true 입니다. 거짓이면 `createMissingParents` 전에는 그 안에 쓸 수 없다. */
-        [[nodiscard]] bool hasParent() const { return _listMissing.empty(); }
+        [[nodiscard]] bool hasParent() const { return _missingList.empty(); }
         /**
          * @brief 없는 부모 마디를 연 폴더 기준으로 하나씩 만들고 엽니다(`mkdirat` 뒤 링크를 따라가지 않고 연다). 판정 뒤에 부르므로 거절된 쓰기는 빈 폴더를 남기지 않는다.
          * @return 하나라도 만들었으면 true 입니다. 그새 그 이름에 링크 · 파일이 생겨 열 수 없으면 오류다.
@@ -97,7 +97,7 @@ namespace sw
         AbsolutePath   _path{};
         AbsolutePath   _realPath{};
         HeldFolder     _folder{};
-        vector<string> _listMissing{}; ///< 연 폴더 아래 아직 없는 마디(부모까지), 위에서부터
+        vector<string> _missingList{}; ///< 연 폴더 아래 아직 없는 마디(부모까지), 위에서부터
         string         _name{};
     };
 } // namespace sw

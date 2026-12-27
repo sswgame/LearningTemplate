@@ -46,7 +46,7 @@ namespace sw::editor
     CameraPresetViewModel::CameraPresetViewModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogDomainEditModel{ stack, CameraPresetCatalog::kAssetType, std::move( readInteraction ) }
         , _catalog{}
-        , _listPresetElement{}
+        , _presetElements{}
         , _selectedIndex{}
         , _targetYawDegrees{ kDefaultTargetYawDegrees }
         , _bViewportDirty{ SW_FALSE }
@@ -61,15 +61,15 @@ namespace sw::editor
     void CameraPresetViewModel::rebuildRows()
     {
         using Internal = CameraPresetViewModelInternal;
-        _listPresetElement.clear();
+        _presetElements.clear();
         if ( isRuntimeLoaded() )
-            collectChildren( getDocument().getParsed().getRootIndex(), Internal::kPresetElement, _listPresetElement );
+            collectChildren( getDocument().getParsed().getRootIndex(), Internal::kPresetElement, _presetElements );
         // 로더는 `<Preset>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( isRuntimeLoaded() && matchRuntimeCount( _listPresetElement.size(), _catalog.getCount() ) == false )
-            _listPresetElement.clear();
+        if ( isRuntimeLoaded() && matchRuntimeCount( _presetElements.size(), _catalog.getCount() ) == false )
+            _presetElements.clear();
         // 고른 프리셋이 남아 있으면 그대로 두고(편집 · 되돌리기), 사라졌으면 첫 프리셋을 고른다.
-        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
-            _selectedIndex.select( _listPresetElement.empty() ? ListSelection::kNone : 0 );
+        if ( _selectedIndex.isActiveInRange( _presetElements.size() ) == false )
+            _selectedIndex.select( _presetElements.empty() ? ListSelection::kNone : 0 );
         _bViewportDirty = SW_TRUE; // 시점 칸이 바뀌었을 수 있다 — 카메라를 다시 놓는다
     }
 
@@ -88,14 +88,14 @@ namespace sw::editor
 
     const CameraPresetDef* CameraPresetViewModel::findSelectedPreset() const
     {
-        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
+        if ( _selectedIndex.isActiveInRange( _presetElements.size() ) == false )
             return nullptr;
         return &_catalog.getAt( static_cast<size_t>( _selectedIndex.get() ) );
     }
 
     void CameraPresetViewModel::selectPreset( size_t presetIndex )
     {
-        if ( presetIndex >= _listPresetElement.size() )
+        if ( presetIndex >= _presetElements.size() )
             return;
         _selectedIndex.select( static_cast<int32>( presetIndex ) );
         _bViewportDirty = SW_TRUE;
@@ -144,15 +144,15 @@ namespace sw::editor
     bool CameraPresetViewModel::setViewAttribute( const CatalogXMLNewAttribute& attribute )
     {
         using Internal = CameraPresetViewModelInternal;
-        if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
+        if ( _selectedIndex.isActiveInRange( _presetElements.size() ) == false )
             return false;
-        const int32   presetElement = _listPresetElement[static_cast<size_t>( _selectedIndex.get() )];
-        vector<int32> listView;
-        collectChildren( presetElement, Internal::kViewElement, listView );
+        const int32   presetElement = _presetElements[static_cast<size_t>( _selectedIndex.get() )];
+        vector<int32> views;
+        collectChildren( presetElement, Internal::kViewElement, views );
         // 시점 섹션을 적지 않은 프리셋(모든 칸이 기본값)은 그 칸 하나를 든 `<View>` 를 더한다
-        if ( listView.empty() )
+        if ( views.empty() )
             return addElement( presetElement, Internal::kViewElement, { attribute } );
-        return setAttributes( listView.front(), { attribute } );
+        return setAttributes( views.front(), { attribute } );
     }
 
     const utf8* CameraPresetViewModel::getStatusText() const

@@ -70,14 +70,14 @@ namespace sw
          * @brief @p rules 로 가장 좋은 후보의 id 를 고릅니다(없으면 0). 아무것도 쥐지 않는 계산이라 록온 · 자동 사냥 · 게임의 자동 플레이 AI 가 함께 씁니다.
          * @details 점수가 같으면 목록에서 앞선 쪽입니다.
          */
-        static uint64 findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate );
+        static uint64 findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates );
 
         /** @brief 가장 좋은 후보를 잡습니다. 없으면 0 이고 풀립니다. */
-        uint64 pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate );
+        uint64 pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates );
         /** @brief 지금 대상에서 오른쪽(@p direction 1)이나 왼쪽(-1)으로 가장 가까운 각의 후보로 넘깁니다. 없으면 그대로입니다. */
-        uint64 cycle( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate, int32 direction );
+        uint64 cycle( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates, int32 direction );
         /** @brief 록온을 유지할지 판정합니다. 사라졌거나 너무 멀거나 오래 가려졌으면 해제합니다. 유지하면 true 입니다. */
-        bool update( const float3& eye, const vector<LockOnCandidate>& listCandidate, float32 deltaTime );
+        bool update( const float3& eye, const vector<LockOnCandidate>& candidates, float32 deltaTime );
         void release();
 
         uint64 getTarget() const { return _target; }

@@ -29,7 +29,7 @@ namespace sw::editor
         struct PointCacheData
         {
             string         _path;
-            vector<float3> _listFramePosition; ///< 프레임 순서로 정점 수씩
+            vector<float3> _framePositions; ///< 프레임 순서로 정점 수씩
             uint32         _vertexCount{ 0 };
             uint32         _frameCount{ 0 };
             float32        _fps{ 0.0f };
@@ -65,9 +65,9 @@ namespace sw::editor
                                                payloadSize % sizeof( float3 ) != 0 || payloadSize / sizeof( float3 ) != pointCount;
             if ( bInvalidCacheHeader )
                 return false;
-            outData._listFramePosition.resize( static_cast<size_t>( pointCount ) );
-            Memory::copy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, payloadSize );
-            for ( const float3& value : outData._listFramePosition )
+            outData._framePositions.resize( static_cast<size_t>( pointCount ) );
+            Memory::copy( outData._framePositions.data(), bytes.data() + kHeaderSize, payloadSize );
+            for ( const float3& value : outData._framePositions )
             {
                 const bool bNonFinitePosition = value.isFinite() == false;
                 if ( bNonFinitePosition )
@@ -99,15 +99,15 @@ namespace sw::editor
 
         void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override
         {
-            vector<float3> listTarget;
-            if ( computeTargets( context, static_cast<uint32>( inoutMesh.getVertexCount() ), listTarget ) == false )
+            vector<float3> targets;
+            if ( computeTargets( context, static_cast<uint32>( inoutMesh.getVertexCount() ), targets ) == false )
                 return;
-            for ( size_t index = 0; index < listTarget.size(); ++index )
+            for ( size_t index = 0; index < targets.size(); ++index )
             {
                 const float32 weight = MathUtil::saturate( inoutMesh.getWeight( index ) );
                 if ( weight <= 0.0f )
                     continue;
-                inoutMesh._listPosition[index] += ( listTarget[index] - inoutMesh._listPosition[index] ) * weight;
+                inoutMesh._positionList[index] += ( targets[index] - inoutMesh._positionList[index] ) * weight;
             }
         }
 
@@ -116,14 +116,14 @@ namespace sw::editor
          * @details 캐시 전체(프레임 × 정점)를 올리지 않는다 - 프로그램은 시간이 바뀔 때마다 다시 만들어지므로(머리의 시간) 지금 시각에 필요한 한 프레임분만 실으면
          *          한 번 올리는 양이 정점 수에 그친다. 셰이더는 정점 번호로 읽기만 한다. 정점 수가 안 맞으면 CPU 처럼 경고 뒤 항등이다.
          */
-        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
+        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const override
         {
-            vector<float3> listTarget;
-            const bool     bGot = computeTargets( context, context._vertexCount, listTarget );
-            outListValue.push_back( float4{ bGot ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f } );
-            for ( const float3& target : listTarget )
+            vector<float3> targets;
+            const bool     bGot = computeTargets( context, context._vertexCount, targets );
+            outValues.push_back( float4{ bGot ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f } );
+            for ( const float3& target : targets )
             {
-                outListValue.push_back( float4{ target._x, target._y, target._z, 0.0f } );
+                outValues.push_back( float4{ target._x, target._y, target._z, 0.0f } );
             }
             return true;
         }
@@ -135,10 +135,10 @@ namespace sw::editor
         }
 
     private:
-        /** @brief 이 시각의 보간 프레임을 모디파이어 공간으로 옮겨 정점마다 하나씩 @p outListTarget 에 채웁니다. 캐시를 못 읽었거나 정점 수가 다르면 false 입니다. */
-        bool computeTargets( const MeshModifierContext& context, uint32 vertexCount, vector<float3>& outListTarget ) const
+        /** @brief 이 시각의 보간 프레임을 모디파이어 공간으로 옮겨 정점마다 하나씩 @p outTargets 에 채웁니다. 캐시를 못 읽었거나 정점 수가 다르면 false 입니다. */
+        bool computeTargets( const MeshModifierContext& context, uint32 vertexCount, vector<float3>& outTargets ) const
         {
-            outListTarget.clear();
+            outTargets.clear();
             const string& path = getText( _fileParam );
             if ( path.empty() || context._pEvaluation == nullptr )
                 return false;
@@ -173,12 +173,12 @@ namespace sw::editor
 
             // 캐시는 메시 로컬 - 로컬 → 월드 → 모디파이어 공간(행 벡터 규약)
             const float4x4 localToModifier = context._pEvaluation->_meshToWorld * context._worldToModifier;
-            const float3*  pFrameA         = pCache->_listFramePosition.data() + static_cast<size_t>( frameA ) * vertexCount;
-            const float3*  pFrameB         = pCache->_listFramePosition.data() + static_cast<size_t>( frameB ) * vertexCount;
-            outListTarget.reserve( vertexCount );
+            const float3*  pFrameA         = pCache->_framePositions.data() + static_cast<size_t>( frameA ) * vertexCount;
+            const float3*  pFrameB         = pCache->_framePositions.data() + static_cast<size_t>( frameB ) * vertexCount;
+            outTargets.reserve( vertexCount );
             for ( uint32 index = 0; index < vertexCount; ++index )
             {
-                outListTarget.push_back( float3::transform( pFrameA[index] + ( pFrameB[index] - pFrameA[index] ) * ratio, localToModifier ) );
+                outTargets.push_back( float3::transform( pFrameA[index] + ( pFrameB[index] - pFrameA[index] ) * ratio, localToModifier ) );
             }
             return true;
         }

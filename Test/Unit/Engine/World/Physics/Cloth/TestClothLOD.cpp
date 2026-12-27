@@ -73,12 +73,12 @@ SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
     using Util = ClothLODTestUtil;
     GameObject clothOwner;
     ClothComponent cloth{ clothOwner }; // 폭 1 · 높이 1 · 11 × 11
-    vector<float3> listVertex;
-    cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, listVertex );
-    SW_REQUIRE_EQUAL( size_t( 121 ), listVertex.size() );
-    SW_EXPECT_TRUE( Util::isNear( float3{ 0.5f, 2.0f, 3.0f }, listVertex[0] ) );   // 윗줄 왼쪽
-    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 2.0f, 3.0f }, listVertex[10] ) );  // 윗줄 오른쪽
-    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 1.0f, 3.0f }, listVertex[120] ) ); // 아랫줄 오른쪽
+    vector<float3> vertices;
+    cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, vertices );
+    SW_REQUIRE_EQUAL( size_t( 121 ), vertices.size() );
+    SW_EXPECT_TRUE( Util::isNear( float3{ 0.5f, 2.0f, 3.0f }, vertices[0] ) );   // 윗줄 왼쪽
+    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 2.0f, 3.0f }, vertices[10] ) );  // 윗줄 오른쪽
+    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 1.0f, 3.0f }, vertices[120] ) ); // 아랫줄 오른쪽
 }
 
 /**
@@ -120,8 +120,8 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
-    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertexList" );
+    pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
     SW_REQUIRE_NOT_NULL( pFirst );
@@ -133,7 +133,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pFirst->getDynamicVertices() == pBefore ); // 정점이 그대로면(잠든 천 · LOD 로 내린 천) 다시 올리지 않는다
 
-    for ( float3& vertex : listVertex )
+    for ( float3& vertex : vertices )
     {
         vertex._x += 1.0f;
     }
@@ -145,7 +145,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
     test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
-    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );
 }

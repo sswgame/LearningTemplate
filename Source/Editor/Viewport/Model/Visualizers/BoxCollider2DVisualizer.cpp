@@ -18,24 +18,24 @@ namespace sw::editor
     {
         /**
          * @brief BoxCollider2D 사각형을 모읍니다 — 물리가 판정하는 그 상자(월드 회전 · 스케일을 받은 것)입니다.
-         * @details 씬 전체를 훑지 않고 매니저의 콜라이더 레지스트리를 봅니다(`EditorViewportVisualizerArgs::_pListCollider`). 색은 테마 토큰 `ColliderWire` 입니다.
+         * @details 씬 전체를 훑지 않고 매니저의 콜라이더 레지스트리를 봅니다(`EditorViewportVisualizerArgs::_pColliders`). 색은 테마 토큰 `ColliderWire` 입니다.
          */
         void gatherBoxCollider2DWire( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
         {
-            if ( args._pListCollider == nullptr )
+            if ( args._pColliders == nullptr )
                 return;
             EditorVisualizerLine prototype{};
             prototype._thickness = 1.5f;
             prototype._colorRole = EditorVisualizerColorRole::ColliderWire;
-            for ( const BoxCollider2DComponent* pBox : *args._pListCollider )
+            for ( const BoxCollider2DComponent* pBox : *args._pColliders )
             {
                 const GameObject* pOwner       = ( pBox != nullptr ) ? &pBox->getOwner() : nullptr;
                 const bool        bInactiveBox = pOwner == nullptr || pOwner->isActiveSelf() == false || pBox->isActiveInHierarchy() == false;
                 if ( bInactiveBox )
                     continue;
-                float3 arrCorner[4];
-                EditorVisualizerGeometryUtil::computeColliderCorners( *pBox, arrCorner );
-                outDrawList.addLoop( arrCorner, 4, prototype );
+                float3 corners[4];
+                EditorVisualizerGeometryUtil::computeColliderCorners( *pBox, corners );
+                outDrawList.addLoop( corners, 4, prototype );
             }
         }
     } // namespace

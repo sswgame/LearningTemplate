@@ -28,10 +28,10 @@ namespace sw
         : _handler{ *this }
         , _mutex{}
         , _receivedCondition{}
-        , _mapHandleByAddress{}
-        , _mapPeer{}
-        , _listInbox{}
-        , _mapInboxCountByAddress{}
+        , _handleByAddress{}
+        , _peerMap{}
+        , _inboxes{}
+        , _inboxCountByAddress{}
         , _localAddress{}
         , _serverAddress{}
         , _bOpen{ SW_FALSE }
@@ -102,10 +102,10 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         _bConnecting  = SW_FALSE;
         _localAddress = NetAddress{};
-        _mapHandleByAddress.clear();
-        _mapPeer.clear();
-        _listInbox.clear();
-        _mapInboxCountByAddress.clear();
+        _handleByAddress.clear();
+        _peerMap.clear();
+        _inboxes.clear();
+        _inboxCountByAddress.clear();
     }
 
     int32 StreamNetTransport::pollIO( int32 timeoutMilli )
@@ -124,8 +124,8 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             if ( _bOpen == SW_FALSE )
                 return false;
-            const auto found = _mapHandleByAddress.find( to );
-            if ( found != _mapHandleByAddress.end() )
+            const auto found = _handleByAddress.find( to );
+            if ( found != _handleByAddress.end() )
                 handle = found->second;
             else
                 bReconnect = _serverAddress.isValid() && to == _serverAddress;
@@ -146,14 +146,14 @@ namespace sw
     bool StreamNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _listInbox.empty() )
+        if ( _inboxes.empty() )
             return false;
-        outFrom   = _listInbox.front()._from;
-        outBuffer = std::move( _listInbox.front()._buffer );
-        _listInbox.pop_front();
-        const auto foundCount = _mapInboxCountByAddress.find( outFrom );
-        if ( foundCount != _mapInboxCountByAddress.end() && --foundCount->second <= 0 )
-            _mapInboxCountByAddress.erase( foundCount );
+        outFrom   = _inboxes.front()._from;
+        outBuffer = std::move( _inboxes.front()._buffer );
+        _inboxes.pop_front();
+        const auto foundCount = _inboxCountByAddress.find( outFrom );
+        if ( foundCount != _inboxCountByAddress.end() && --foundCount->second <= 0 )
+            _inboxCountByAddress.erase( foundCount );
         return true;
     }
 
@@ -169,10 +169,10 @@ namespace sw
         if ( timeout > Duration::zero() )
         {
             _receivedCondition.wait_for( lock, timeout, [this]
-            { return _listInbox.empty() == false || _bWakeRequested == SW_TRUE; } );
+            { return _inboxes.empty() == false || _bWakeRequested == SW_TRUE; } );
         }
         _bWakeRequested = SW_FALSE;
-        return _listInbox.empty() == false;
+        return _inboxes.empty() == false;
     }
 
     void StreamNetTransport::wake()
@@ -189,8 +189,8 @@ namespace sw
         StreamConnectionHandle handle;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapHandleByAddress.find( remote );
-            if ( _serverAddress.isValid() || found == _mapHandleByAddress.end() )
+            const auto        found = _handleByAddress.find( remote );
+            if ( _serverAddress.isValid() || found == _handleByAddress.end() )
                 return; // 클라이언트가 건 연결에는 기한이 없다. 그 사이 닫힌 연결이면 할 일이 없다
             handle = found->second;
         }
@@ -218,8 +218,8 @@ namespace sw
         const NetAddress& address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
         shared_ptr<Peer>  peer    = make_shared<Peer>();
         peer->_address            = address;
-        _mapPeer.insert( handle, std::move( peer ) );
-        _mapHandleByAddress[address] = handle;
+        _peerMap.insert( handle, std::move( peer ) );
+        _handleByAddress[address] = handle;
     }
 
     void StreamNetTransport::handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -227,7 +227,7 @@ namespace sw
         shared_ptr<Peer> peer;
         {
             ScopedLock<mutex> lock{ _mutex };
-            peer = _mapPeer.find( handle );
+            peer = _peerMap.find( handle );
         }
         if ( peer == nullptr || peer->_bRejected == SW_TRUE )
             return;
@@ -252,16 +252,16 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             // 연결 몫은 서버만 둔다 — 클라이언트는 연결이 하나라 몫이 편지함 전체다(탭이 멈췄다 깨어난 브라우저가 몫에 걸려 버리지 않게)
             const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( StreamNetTransportInternal::kMaxInboxPackets ) : StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
-            int32&      queuedCount     = _mapInboxCountByAddress[datagram._from];
-            const bool  bHasRoom        = _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < connectionShare;
+            int32&      queuedCount     = _inboxCountByAddress[datagram._from];
+            const bool  bHasRoom        = _inboxes.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < connectionShare;
             if ( bHasRoom )
             {
                 ++queuedCount;
-                _listInbox.push_back( std::move( datagram ) );
+                _inboxes.push_back( std::move( datagram ) );
             }
             else if ( queuedCount == 0 )
             {
-                _mapInboxCountByAddress.erase( datagram._from ); // 전체 상한에 걸렸다 — 빈 칸을 남기지 않는다
+                _inboxCountByAddress.erase( datagram._from ); // 전체 상한에 걸렸다 — 빈 칸을 남기지 않는다
             }
             bReceived = true;
         }
@@ -274,12 +274,12 @@ namespace sw
         // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
         ScopedLock<mutex> lock{ _mutex };
         _bConnecting                = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
-        const shared_ptr<Peer> peer = _mapPeer.take( handle );
+        const shared_ptr<Peer> peer = _peerMap.take( handle );
         if ( peer == nullptr )
             return; // 열리지 못했다
         const NetAddress address      = peer->_address;
-        const auto       foundAddress = _mapHandleByAddress.find( address );
-        if ( foundAddress != _mapHandleByAddress.end() && foundAddress->second == handle )
-            _mapHandleByAddress.erase( foundAddress ); // 같은 주소로 다시 열린 연결은 남긴다
+        const auto       foundAddress = _handleByAddress.find( address );
+        if ( foundAddress != _handleByAddress.end() && foundAddress->second == handle )
+            _handleByAddress.erase( foundAddress ); // 같은 주소로 다시 열린 연결은 남긴다
     }
 } // namespace sw

@@ -2,20 +2,20 @@
     "_name": "SWGame",
     "_kind": "Game",
     "_description": "Hub — 엔진 기능 쇼케이스 · 자동화 테스트 무대인 게임. 마을 맵 · 키트 미니게임 · 허브 서버(공유 월드 · 계정 진행 저장) · 온라인 흐름(HubOnlineFlow)을 담는다. 키트는 적지 않아도 모두 의존이다(쓰지 않는 키트는 그 키트 매니페스트의 _bGameDependency false).",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ],
-    "_listModuleOverride": [
+    "_moduleOverrides": [
         {
             "_name": "Game_Server_CacheStore",
             "_bEnabled": true

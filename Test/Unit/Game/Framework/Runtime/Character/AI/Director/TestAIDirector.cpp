@@ -52,7 +52,7 @@ namespace
 
         AIDirectorProfile       _profile;
         AIDirector              _director;
-        vector<AIDirectorEvent> _listEvent;
+        vector<AIDirectorEvent> _events;
 
         explicit DirectorRig( uint32 seed = 7 )
         {
@@ -64,14 +64,14 @@ namespace
         {
             test::FixedStepTestRun::run( seconds, step, [this, step]()
             { _director.update( step ); } );
-            _director.pollEvents( _listEvent );
+            _director.pollEvents( _events );
         }
 
         int32 count( AIDirectorEventKind kind, const utf8* pID ) const
         {
             const hashed_string id( pID );
             int32               total = 0;
-            for ( const AIDirectorEvent& event : _listEvent )
+            for ( const AIDirectorEvent& event : _events )
             {
                 total += event._kind == kind && event._id == id ? 1 : 0;
             }
@@ -242,7 +242,7 @@ SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
     rig.run( 0.1f );
     SW_EXPECT_EQUAL( 2, rig.count( AIDirectorEventKind::Encounter, "swarm" ) ); // picks = 2
-    for ( const AIDirectorEvent& event : rig._listEvent )
+    for ( const AIDirectorEvent& event : rig._events )
     {
         if ( event._kind != AIDirectorEventKind::Encounter )
             continue;
@@ -285,7 +285,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BudgetPoolPaysCostAndScalesWithPhaseAndNeed )
     rig.run( 0.5f, 0.1f ); // 3.6 에 닿기 전 3 을 넘는 순간 낸다
     SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventKind::Reward, "ammo" ) );
     SW_EXPECT_TRUE( rig._director.getPoolBudget( poolIndex ) < 3.0f );
-    for ( const AIDirectorEvent& event : rig._listEvent )
+    for ( const AIDirectorEvent& event : rig._events )
     {
         if ( event._kind == AIDirectorEventKind::Reward )
             SW_EXPECT_NEAR( 3.0f, event._cost, 0.0f );
@@ -324,7 +324,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     SW_EXPECT_EQUAL( AIDirectorBlockReason::kWeight, director.computeBlockMask( 0, 99 ) );
 
     AIDirectorContext context;
-    context._listAreaTag.push_back( hashed_string( "Forest" ) );
+    context._areaTags.push_back( hashed_string( "Forest" ) );
     director.setContext( context );
     SW_EXPECT_EQUAL( 0u, director.computeBlockMask( 0, 7 ) );
 }
@@ -336,14 +336,14 @@ SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
     director.initialize( &profile, nullptr, 1 );
-    vector<AIDirectorEvent> listEvent;
+    vector<AIDirectorEvent> events;
     for ( int32 frame = 0; frame < 20; ++frame )
     {
         director.update( 1.0f );
     }
-    director.pollEvents( listEvent );
+    director.pollEvents( events );
     int32 picks = 0;
-    for ( const AIDirectorEvent& event : listEvent )
+    for ( const AIDirectorEvent& event : events )
     {
         picks += event._kind == AIDirectorEventKind::Encounter ? 1 : 0;
     }
@@ -359,10 +359,10 @@ SW_TEST_CASE( AIDirectorPoolTest, LongFrameIsCappedPerUpdate )
     AIDirector director;
     director.initialize( &profile, nullptr, 1 );
     director.update( 500.0f );
-    vector<AIDirectorEvent> listEvent;
-    director.pollEvents( listEvent );
+    vector<AIDirectorEvent> events;
+    director.pollEvents( events );
     int32 picks = 0;
-    for ( const AIDirectorEvent& event : listEvent )
+    for ( const AIDirectorEvent& event : events )
     {
         picks += event._kind == AIDirectorEventKind::Encounter ? 1 : 0;
     }
@@ -392,10 +392,10 @@ SW_TEST_CASE( AIDirectorStateTest, StateRoundTripsAndContinuesTheSameWay )
     rig.spike();
     rig.spike();
     rig.run( 7.0f );
-    const vector<uint8> listSaved = DirectorRig::save( rig._director );
+    const vector<uint8> savedList = DirectorRig::save( rig._director );
 
     DirectorRig restored;
-    Archive     reading( listSaved.data(), listSaved.size() );
+    Archive     reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored._director.readState( reading ) );
     SW_EXPECT_EQUAL( rig._director.computeStateHash(), restored._director.computeStateHash() );
     SW_EXPECT_TRUE( restored._director.getPhase() == rig._director.getPhase() );
@@ -410,23 +410,23 @@ SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
     SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" ); // 칸 배치가 다른 바이트를 거절하는 것이 이 테스트가 보려는 동작이다
     DirectorRig rig;
     rig.run( 1.0f );
-    const vector<uint8> listSaved = DirectorRig::save( rig._director );
+    const vector<uint8> savedList = DirectorRig::save( rig._director );
 
     DirectorRig target;
     target.run( 3.0f );
     const uint64 before = target._director.computeStateHash();
 
-    Archive truncated( listSaved.data(), listSaved.size() - 1 );
+    Archive truncated( savedList.data(), savedList.size() - 1 );
     SW_EXPECT_FALSE( target._director.readState( truncated ) );
 
-    vector<uint8> listBadLayout = listSaved; // 리플렉션 머리(판 uint32 + 칸 배치 해시)의 해시 첫 바이트
-    listBadLayout[sizeof( uint32 )] ^= 0xff;
-    Archive badLayout( listBadLayout.data(), listBadLayout.size() );
+    vector<uint8> badLayouts = savedList; // 리플렉션 머리(판 uint32 + 칸 배치 해시)의 해시 첫 바이트
+    badLayouts[sizeof( uint32 )] ^= 0xff;
+    Archive badLayout( badLayouts.data(), badLayouts.size() );
     SW_EXPECT_FALSE( target._director.readState( badLayout ) );
     SW_EXPECT_EQUAL( before, target._director.computeStateHash() );
 
     AIDirector empty; // 프로필 없는 감독은 읽지 않는다
-    Archive    noProfile( listSaved.data(), listSaved.size() );
+    Archive    noProfile( savedList.data(), savedList.size() );
     SW_EXPECT_FALSE( empty.readState( noProfile ) );
 }
 
@@ -442,46 +442,46 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     model.initialize( &def );
 
     // 모델은 리플렉션 본문뿐이다 — 끝이 스트레스, 평온 시간(optional — 원소 수 uint32 뒤 원소, 싸운 적 없는 모델은 0 개)이다(신호 목록이 앞에 있어 끝에서 센다).
-    const vector<uint8> listModel  = StateIOTestUtil::computeStateBytes( model );
-    const size_t        calmAt     = listModel.size() - sizeof( uint32 );
+    const vector<uint8> models  = StateIOTestUtil::computeStateBytes( model );
+    const size_t        calmAt     = models.size() - sizeof( uint32 );
     const size_t        stressAt   = calmAt - sizeof( float32 );
-    vector<uint8>       listStress = listModel; // 스트레스 2 — 상한 1 을 넘는다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStress, stressAt, 2.0f ) );
-    Archive reading( listStress.data(), listStress.size() );
+    vector<uint8>       stresses = models; // 스트레스 2 — 상한 1 을 넘는다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( stresses, stressAt, 2.0f ) );
+    Archive reading( stresses.data(), stresses.size() );
     SW_EXPECT_FALSE( model.readState( reading ) );
 
-    vector<uint8> listCalm = listModel; // 평온 시간 하나를 붙이고 그 값을 음수로 둔다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, calmAt, uint32{ 1 } ) );
-    listCalm.resize( listCalm.size() + sizeof( float32 ) );
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, listModel.size(), -1.0f ) );
-    Archive readingCalm( listCalm.data(), listCalm.size() );
+    vector<uint8> calmList = models; // 평온 시간 하나를 붙이고 그 값을 음수로 둔다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmList, calmAt, uint32{ 1 } ) );
+    calmList.resize( calmList.size() + sizeof( float32 ) );
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmList, models.size(), -1.0f ) );
+    Archive readingCalm( calmList.data(), calmList.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
     // 같은 자리에 범위 안 값을 두면 읽힌다. 자리를 잘못 짚어 다른 칸을 깨서 거절된 것이 아님을 보인다
-    vector<uint8> listStressOk = listModel;
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStressOk, stressAt, 0.5f ) );
-    Archive readingStressOk( listStressOk.data(), listStressOk.size() );
+    vector<uint8> stressOkList = models;
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( stressOkList, stressAt, 0.5f ) );
+    Archive readingStressOk( stressOkList.data(), stressOkList.size() );
     SW_EXPECT_TRUE( model.readState( readingStressOk ) );
-    vector<uint8> listCalmOk = listCalm;
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalmOk, listModel.size(), 1.0f ) );
-    Archive readingCalmOk( listCalmOk.data(), listCalmOk.size() );
+    vector<uint8> calmOkList = calmList;
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmOkList, models.size(), 1.0f ) );
+    Archive readingCalmOk( calmOkList.data(), calmOkList.size() );
     SW_EXPECT_TRUE( model.readState( readingCalmOk ) );
     SW_EXPECT_TRUE( model.getCalmSeconds().has_value() );
 
-    Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
+    Archive untouched( models.data(), models.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
     // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
-    vector<uint8> listFixture = DirectorRig::save( rig._director );
-    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), listFixture.size() );
-    const size_t  cycleAt     = listFixture.size() - sizeof( int32 ) * 2;
-    vector<uint8> listCycleOk = listFixture; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCycleOk, cycleAt, int32{ 0 } ) );
+    vector<uint8> fixtures = DirectorRig::save( rig._director );
+    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), fixtures.size() );
+    const size_t  cycleAt     = fixtures.size() - sizeof( int32 ) * 2;
+    vector<uint8> cycleOkList = fixtures; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( cycleOkList, cycleAt, int32{ 0 } ) );
     DirectorRig targetOk;
-    Archive     fixtureOk( listCycleOk.data(), listCycleOk.size() );
+    Archive     fixtureOk( cycleOkList.data(), cycleOkList.size() );
     SW_EXPECT_TRUE( targetOk._director.readState( fixtureOk ) );
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listFixture, cycleAt, int32{ -1 } ) );
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( fixtures, cycleAt, int32{ -1 } ) );
     DirectorRig target;
-    Archive     fixture( listFixture.data(), listFixture.size() );
+    Archive     fixture( fixtures.data(), fixtures.size() );
     SW_EXPECT_FALSE( target._director.readState( fixture ) );
 }
 
@@ -519,9 +519,9 @@ SW_TEST_CASE( AIDirectorProfileTest, RefusesBrokenData )
 SW_TEST_CASE( AIDirectorProfileTest, CollectsEveryEncounterIDOnce )
 {
     DirectorRig           rig;
-    vector<hashed_string> listID;
-    rig._profile.collectEncounterIDs( listID );
-    SW_EXPECT_EQUAL( size_t( 3 ), listID.size() );
+    vector<hashed_string> ids;
+    rig._profile.collectEncounterIDs( ids );
+    SW_EXPECT_EQUAL( size_t( 3 ), ids.size() );
     SW_EXPECT_EQUAL( 1, rig._profile.findPhaseIndex( hashed_string( "Peak" ) ).value() );
     SW_EXPECT_FALSE( rig._profile.findPhaseIndex( hashed_string( "Nothing" ) ).has_value() );
     SW_EXPECT_EQUAL( 2, rig._profile.getIntensity().findSignalIndex( hashed_string( "low" ) ).value() );
@@ -601,7 +601,7 @@ SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
     rig.run( 0.1f );
     int32 encounterCount = 0;
-    for ( const AIDirectorEvent& event : rig._listEvent )
+    for ( const AIDirectorEvent& event : rig._events )
     {
         if ( event._kind != AIDirectorEventKind::Encounter )
             continue;
@@ -610,7 +610,7 @@ SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
     }
     SW_EXPECT_EQUAL( 2, encounterCount );
     SW_REQUIRE_FALSE( rig._profile.getPools().empty() );
-    SW_EXPECT_TRUE( rig._profile.getPools()[1]._listEncounter[0]._effect.empty() ); // ambient 의 stranger — 적지 않았다
+    SW_EXPECT_TRUE( rig._profile.getPools()[1]._encounters[0]._effect.empty() ); // ambient 의 stranger — 적지 않았다
 }
 
 SW_TEST_FILE_END()

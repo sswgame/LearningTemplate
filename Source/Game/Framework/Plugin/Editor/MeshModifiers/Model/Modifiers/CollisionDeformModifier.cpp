@@ -22,7 +22,7 @@ namespace sw::editor
     {
     public:
         /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(원소 7 개). */
-        static constexpr MeshModifierListColumn kArrColumn[] = {
+        static constexpr MeshModifierListColumn kColumns[] = {
             { "Type", MeshModifierListColumnKind::Combo, "Sphere\0Box\0Plane\0" },
             { "Center", MeshModifierListColumnKind::Vector3 },
             { "Size", MeshModifierListColumnKind::Vector3 },
@@ -34,7 +34,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
                                                  kStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
-                                .withColumns( kArrColumn )
+                                .withColumns( kColumns )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
         },
             _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
@@ -46,16 +46,16 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            const vector<float32>& listNumber = getNumberList( _collidersParam );
+            const vector<float32>& numbers = getNumberList( _collidersParam );
             using shadermath::MeshModifierMath;
             using shadermath::ModifierAxisPoint;
-            const size_t      count    = listNumber.size() / kStride;
+            const size_t      count    = numbers.size() / kStride;
             const float32     margin   = getFloat( _marginParam );
             const float32     keep     = MathUtil::saturate( 1.0f - getFloat( _softnessParam ) );
             ModifierAxisPoint position = toFreePoint( point._position );
             for ( size_t index = 0; index < count; ++index )
             {
-                const float32*          pItem = listNumber.data() + index * kStride;
+                const float32*          pItem = numbers.data() + index * kStride;
                 const int32             kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3            center{ pItem[1], pItem[2], pItem[3] };
                 const float3            size{ pItem[4], pItem[5], pItem[6] };
@@ -85,7 +85,7 @@ namespace sw::editor
         }
 
     private:
-        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
+        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kColumns );
 
         uint32 _collidersParam;
         uint32 _marginParam;

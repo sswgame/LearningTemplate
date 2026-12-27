@@ -18,7 +18,7 @@ namespace
         static SpriteClipAsset makeClip( int32 frameCount )
         {
             SpriteClipAsset clip;
-            clip._listFrame.resize( static_cast<size_t>( frameCount ) );
+            clip._frames.resize( static_cast<size_t>( frameCount ) );
             return clip;
         }
 
@@ -47,21 +47,21 @@ SW_TEST_CASE( SpriteClipAssetTest, LoadClampsAndDropsRanges )
 {
     SW_EXPECT_LOG( "Animation.SpriteClipRangeClamped" );
     SpriteClipAsset clip = SpriteClipTestUtil::makeClip( 4 );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "keep", 1, 2 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "tail", 2, 5 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "head", -1, 3 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "", 0, 1 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "zero", 0, 0 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "after", 9, 1 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "keep", 1, 2 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "tail", 2, 5 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "head", -1, 3 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "", 0, 1 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "zero", 0, 0 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "after", 9, 1 ) );
     AnimationNotifyEvent named;
     named._name = hashed_string( "step" );
-    clip._listAnimation[0]._listNotify.push_back( named );
-    clip._listAnimation[0]._listNotify.push_back( AnimationNotifyEvent{} );
+    clip._animations[0]._notifies.push_back( named );
+    clip._animations[0]._notifies.push_back( AnimationNotifyEvent{} );
 
     SpriteClipAsset loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( clip.toXML() ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), loaded._listAnimation.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), loaded._listAnimation[0]._listNotify.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), loaded._animations.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), loaded._animations[0]._notifies.size() );
     const SpriteClipAnimation* pTail = loaded.findAnimation( "tail" );
     SW_REQUIRE_NOT_NULL( pTail );
     SW_EXPECT_EQUAL( 2, pTail->_firstFrame );
@@ -78,8 +78,8 @@ SW_TEST_CASE( SpriteClipAssetTest, DuplicateAnimationNameWarns )
 {
     SW_EXPECT_LOG( "SpriteClip.DuplicateAnimationName" );
     SpriteClipAsset clip = SpriteClipTestUtil::makeClip( 4 );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "run", 0, 2 ) );
-    clip._listAnimation.push_back( SpriteClipTestUtil::makeAnimation( "run", 2, 2 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "run", 0, 2 ) );
+    clip._animations.push_back( SpriteClipTestUtil::makeAnimation( "run", 2, 2 ) );
     SpriteClipAsset loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( clip.toXML() ) );
     const SpriteClipAnimation* pRun = loaded.findAnimation( "run" );
@@ -92,21 +92,21 @@ SW_TEST_CASE( SpriteClipAssetTest, BordersBecomeFractions )
 {
     SpriteClipAsset clip             = SpriteClipTestUtil::makeClip( 2 );
     clip._atlasPixelSize             = float2{ 100.0f, 50.0f };
-    clip._listFrame[0]._uvRect       = float4{ 0.0f, 0.0f, 0.5f, 0.5f }; // 50 × 25 픽셀
-    clip._listFrame[0]._borderPixels = float4{ 5.0f, 5.0f, 10.0f, 50.0f };
-    clip._listFrame[1]._uvRect       = float4{ 0.5f, 0.0f, -0.5f, 0.5f };
-    clip._listFrame[1]._borderPixels = float4{ 5.0f, 0.0f, 0.0f, 0.0f };
+    clip._frames[0]._uvRect       = float4{ 0.0f, 0.0f, 0.5f, 0.5f }; // 50 × 25 픽셀
+    clip._frames[0]._borderPixels = float4{ 5.0f, 5.0f, 10.0f, 50.0f };
+    clip._frames[1]._uvRect       = float4{ 0.5f, 0.0f, -0.5f, 0.5f };
+    clip._frames[1]._borderPixels = float4{ 5.0f, 0.0f, 0.0f, 0.0f };
     SW_EXPECT_EQUAL( 0u, clip.rebuildFrameBorders() );
-    SW_EXPECT_NEAR( 0.1f, clip._listFrame[0]._border._x, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.2f, clip._listFrame[0]._border._y, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.2f, clip._listFrame[0]._border._z, 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, clip._listFrame[0]._border._w, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.1f, clip._listFrame[1]._border._x, 1.0e-5f );
-    SW_EXPECT_TRUE( clip._listFrame[1].hasBorder() );
+    SW_EXPECT_NEAR( 0.1f, clip._frames[0]._border._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.2f, clip._frames[0]._border._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.2f, clip._frames[0]._border._z, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, clip._frames[0]._border._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.1f, clip._frames[1]._border._x, 1.0e-5f );
+    SW_EXPECT_TRUE( clip._frames[1].hasBorder() );
 
     clip._atlasPixelSize = float2{ 0.0f, 0.0f }; // 크기를 모르면 짐작하지 않고 버린다
     SW_EXPECT_EQUAL( 2u, clip.rebuildFrameBorders() );
-    SW_EXPECT_FALSE( clip._listFrame[0].hasBorder() );
+    SW_EXPECT_FALSE( clip._frames[0].hasBorder() );
 }
 
 /** @brief [SpriteClipAssetTest] 읽기 실패: 음수 크기 · 음수 테두리는 오류이고 내용은 비어 있다. 아틀라스 크기가 없는 픽셀 테두리는 오류를 남기고 테두리 없이 읽는다 */
@@ -123,20 +123,20 @@ SW_TEST_CASE( SpriteClipAssetTest, LoadRejectsNegativeValues )
     SW_EXPECT_EQUAL( 0, loaded.getFrameCount() );
 
     SpriteClipAsset negativeBorder                = SpriteClipTestUtil::makeClip( 1 );
-    negativeBorder._listFrame[0]._borderPixels._w = -1.0f;
+    negativeBorder._frames[0]._borderPixels._w = -1.0f;
     SW_EXPECT_FALSE( loaded.loadFromDetachedText( negativeBorder.toXML() ) );
 
     SpriteClipAsset noAtlas                = SpriteClipTestUtil::makeClip( 1 );
-    noAtlas._listFrame[0]._borderPixels._x = 3.0f;
+    noAtlas._frames[0]._borderPixels._x = 3.0f;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( noAtlas.toXML() ) );
-    SW_EXPECT_FALSE( loaded._listFrame[0].hasBorder() );
+    SW_EXPECT_FALSE( loaded._frames[0].hasBorder() );
 }
 
 /** @brief [SpriteClipAssetTest] 시간: 프레임 시간이 없으면 애니메이터 값을 쓰고, 시작 시각은 앞 프레임의 합이며 범위를 넘어도 안전하다 */
 SW_TEST_CASE( SpriteClipAssetTest, FrameTimes )
 {
     SpriteClipAsset clip           = SpriteClipTestUtil::makeClip( 3 );
-    clip._listFrame[1]._durationMs = 0;
+    clip._frames[1]._durationMs = 0;
     SW_EXPECT_NEAR( 0.1f, clip.getFrameDurationSeconds( 0, 0.5f ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, clip.getFrameDurationSeconds( 1, 0.5f ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, clip.getFrameDurationSeconds( 9, 0.5f ), 1.0e-5f );
@@ -162,7 +162,7 @@ SW_TEST_CASE( SpriteClipAssetTest, FindFrameRange )
 
     SpriteClipAnimation run = SpriteClipTestUtil::makeAnimation( "run", 1, 3 );
     run._loopMode           = LoopMode::Once;
-    clip._listAnimation.push_back( run );
+    clip._animations.push_back( run );
     SW_EXPECT_FALSE( clip.findFrameRange( "any", range ) );
     SW_REQUIRE_TRUE( clip.findFrameRange( "run", range ) );
     SW_EXPECT_EQUAL( 1, range._firstFrame );
@@ -178,9 +178,9 @@ SW_TEST_CASE( SpriteClipAssetTest, SamplesTransformKeys )
     SW_EXPECT_FALSE( clip.sampleTransformKey( 0.0f, key ) );
     SW_EXPECT_FALSE( clip.hasTransformKeys() );
 
-    clip._listKey.push_back( SpriteClipTestUtil::makeKey( 2.0f, 20.0f, 2.0f ) );
-    clip._listKey.push_back( SpriteClipTestUtil::makeKey( 1.0f, 10.0f, 1.0f ) );
-    clip._listKey.push_back( SpriteClipTestUtil::makeKey( 1.0f, 99.0f, 9.0f ) );
+    clip._keys.push_back( SpriteClipTestUtil::makeKey( 2.0f, 20.0f, 2.0f ) );
+    clip._keys.push_back( SpriteClipTestUtil::makeKey( 1.0f, 10.0f, 1.0f ) );
+    clip._keys.push_back( SpriteClipTestUtil::makeKey( 1.0f, 99.0f, 9.0f ) );
 
     SW_REQUIRE_TRUE( clip.sampleTransformKey( 0.0f, key ) );
     SW_EXPECT_NEAR( 10.0f, key._position._x, 1.0e-4f );
@@ -196,12 +196,12 @@ SW_TEST_CASE( SpriteClipAssetTest, SamplesTransformKeys )
 SW_TEST_CASE( SpriteClipAssetTest, PlayableMapsTime )
 {
     SpriteClipAsset clip           = SpriteClipTestUtil::makeClip( 4 );
-    clip._listFrame[2]._durationMs = 300;
+    clip._frames[2]._durationMs = 300;
     SpriteClipAnimation  run       = SpriteClipTestUtil::makeAnimation( "run", 1, 2 );
     AnimationNotifyEvent step;
     step._name = hashed_string( "step" );
-    run._listNotify.push_back( step );
-    clip._listAnimation.push_back( run );
+    run._notifies.push_back( step );
+    clip._animations.push_back( run );
 
     SpriteClipPlayable playable;
     SW_REQUIRE_TRUE( playable.configure( &clip, 1, 2, LoopMode::Once, 0.5f ) );

@@ -20,12 +20,12 @@ SW_TEST_CASE( LockedSwapQueueTest, PushOrAssignKeepsTheLastValuePerKey )
     pushOrAssign( 2u, 20u );
     pushOrAssign( 1u, 11u );
 
-    vector<pair<uint32, uint32>> listTaken;
-    SW_EXPECT_TRUE( queue.takeAll( listTaken ) );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 1u, listTaken[0].first );
-    SW_EXPECT_EQUAL( 11u, listTaken[0].second );
-    SW_EXPECT_EQUAL( 20u, listTaken[1].second );
+    vector<pair<uint32, uint32>> takenList;
+    SW_EXPECT_TRUE( queue.takeAll( takenList ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, takenList.size() );
+    SW_EXPECT_EQUAL( 1u, takenList[0].first );
+    SW_EXPECT_EQUAL( 11u, takenList[0].second );
+    SW_EXPECT_EQUAL( 20u, takenList[1].second );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
@@ -35,35 +35,35 @@ SW_TEST_CASE( LockedSwapQueueTest, PushOrAssignKeepsTheLastValuePerKey )
 SW_TEST_CASE( LockedSwapQueueTest, TakeAllDropsThePreviousBatchInsteadOfRequeueingIt )
 {
     LockedSwapQueue<uint32> queue;
-    vector<uint32>          listTaken;
+    vector<uint32>          takenList;
     queue.push( 1u );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
 
     queue.push( 2u );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) ); // 1 이 남은 채 가져간다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 2u, listTaken[0] );
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) ); // 1 이 남은 채 가져간다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, takenList.size() );
+    SW_EXPECT_EQUAL( 2u, takenList[0] );
 
-    SW_EXPECT_FALSE( queue.takeAll( listTaken ) ); // 1 · 2 어느 것도 다시 나오지 않는다
-    SW_EXPECT_TRUE( listTaken.empty() );
+    SW_EXPECT_FALSE( queue.takeAll( takenList ) ); // 1 · 2 어느 것도 다시 나오지 않는다
+    SW_EXPECT_TRUE( takenList.empty() );
 }
 
 SW_TEST_CASE( LockedSwapQueueTest, TakeAllReturnsInOrderAndEmptiesTheQueue )
 {
     LockedSwapQueue<int32> queue;
-    vector<int32>          listTaken;
+    vector<int32>          takenList;
     SW_EXPECT_TRUE( queue.isEmpty() );
-    SW_EXPECT_FALSE( queue.takeAll( listTaken ) );
+    SW_EXPECT_FALSE( queue.takeAll( takenList ) );
 
     queue.push( 1 );
     const int32 two = 2;
     queue.push( two );
     queue.pushRange( { 3, 4 } );
     SW_EXPECT_FALSE( queue.isEmpty() );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 1, listTaken[0] );
-    SW_EXPECT_EQUAL( 4, listTaken[3] );
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, takenList.size() );
+    SW_EXPECT_EQUAL( 1, takenList[0] );
+    SW_EXPECT_EQUAL( 4, takenList[3] );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
@@ -72,18 +72,18 @@ SW_TEST_CASE( LockedSwapQueueTest, DrainedStorageIsReused )
 {
     LockedSwapQueue<int32> queue;
     queue.reserve( 16 );
-    vector<int32> listTaken;
+    vector<int32> takenList;
     queue.push( 1 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    const size_t capacity = listTaken.capacity();
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
+    const size_t capacity = takenList.capacity();
     SW_EXPECT_TRUE( capacity >= 16u );
-    listTaken.clear();
+    takenList.clear();
     queue.push( 2 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    listTaken.clear();
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
+    takenList.clear();
     queue.push( 3 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_EXPECT_EQUAL( capacity, listTaken.capacity() );
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
+    SW_EXPECT_EQUAL( capacity, takenList.capacity() );
 }
 
 SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
@@ -107,10 +107,10 @@ SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
     { return pending == 2; } ) );
     SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending )
     { return pending == 5; } ) );
-    vector<int32> listTaken;
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 20, listTaken[1] );
+    vector<int32> takenList;
+    SW_REQUIRE_TRUE( queue.takeAll( takenList ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, takenList.size() );
+    SW_EXPECT_EQUAL( 20, takenList[1] );
     SW_EXPECT_TRUE( queue.push( 4 ) );
 }
 

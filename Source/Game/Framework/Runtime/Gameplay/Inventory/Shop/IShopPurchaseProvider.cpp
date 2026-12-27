@@ -28,7 +28,7 @@ namespace sw
             static ShopPurchaseStatus toStatus( ShopResult result )
             {
                 // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = EnumArray<ShopResult, ShopPurchaseStatus>::makeKeyed( {
+                static constexpr auto kStatuses = EnumArray<ShopResult, ShopPurchaseStatus>::makeKeyed( {
                     {             ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
                     // Ok
                     {    ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},
@@ -55,7 +55,7 @@ namespace sw
                     // NotOnDisplay
                     {ShopResult::MissingMaterial, ShopPurchaseStatus::NotEnoughMoney},
                 } ); // MissingMaterial
-                return kArrStatus[result];
+                return kStatuses[result];
             }
         };
     } // namespace
@@ -100,14 +100,14 @@ namespace sw
     {
     }
 
-    void LocalShopPurchaseProvider::collectOffers( vector<ShopOffer>& outListOffer ) const
+    void LocalShopPurchaseProvider::collectOffers( vector<ShopOffer>& outOffers ) const
     {
-        outListOffer.clear();
+        outOffers.clear();
         const ShopDef* pShop = _shops.find( _shopID );
         if ( pShop == nullptr )
             return;
         const hashed_string currency = _shop.getCurrency( _shopID );
-        for ( const ShopStockDef& stock : pShop->_listStock )
+        for ( const ShopStockDef& stock : pShop->_stocks )
         {
             const hashed_string&  itemID   = stock._itemID.key();
             const ItemDef*        pItem    = _items.find( itemID );
@@ -125,7 +125,7 @@ namespace sw
             offer._unitPrice   = *price;
             offer._maxCount    = MathUtil::max( _items.getMaxStack( itemID ), 1 );
             offer._stock       = _shop.getStockCount( _shopID, itemID );
-            outListOffer.push_back( std::move( offer ) );
+            outOffers.push_back( std::move( offer ) );
         }
     }
 

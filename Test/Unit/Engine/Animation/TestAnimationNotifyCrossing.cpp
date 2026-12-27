@@ -29,10 +29,10 @@ namespace
             return track;
         }
 
-        static uint32 countNamed( const vector<AnimationFiredNotify>& listFired, const utf8* pName )
+        static uint32 countNamed( const vector<AnimationFiredNotify>& firedList, const utf8* pName )
         {
             uint32 count = 0;
-            for ( const AnimationFiredNotify& fired : listFired )
+            for ( const AnimationFiredNotify& fired : firedList )
             {
                 count += fired._name == hashed_string( pName ) ? 1u : 0u;
             }
@@ -48,14 +48,14 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LoopFiresEachNotifyOncePerPass )
     const AnimationNotifyTrack track = Util::makeTrack();
     AnimationClipCursor        cursor;
     cursor.reset();
-    vector<AnimationFiredNotify> listFired;
+    vector<AnimationFiredNotify> firedList;
     for ( int32 stepIndex = 0; stepIndex < 170; ++stepIndex )
     {
-        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired );
+        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, firedList );
     }
-    SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Start" ) );
-    SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Middle" ) );
-    SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
+    SW_EXPECT_EQUAL( 3u, Util::countNamed( firedList, "Start" ) );
+    SW_EXPECT_EQUAL( 3u, Util::countNamed( firedList, "Middle" ) );
+    SW_EXPECT_EQUAL( 2u, Util::countNamed( firedList, "End" ) );
 }
 
 /** @brief [AnimationNotifyCrossingTest] 반복하지 않는 재생은 끝 알림을 끝에 닿는 걸음에 한 번 쏘고, 끝에 선 뒤의 걸음은 아무것도 지나지 않는다 */
@@ -65,14 +65,14 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, NonLoopingEndFiresOnce )
     const AnimationNotifyTrack track = Util::makeTrack();
     AnimationClipCursor        cursor;
     cursor.reset();
-    vector<AnimationFiredNotify> listFired;
+    vector<AnimationFiredNotify> firedList;
     for ( int32 stepIndex = 0; stepIndex < 90; ++stepIndex )
     {
-        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Once ), 1.0f, 1.0f, nullptr, listFired );
+        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Once ), 1.0f, 1.0f, nullptr, firedList );
     }
-    SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Start" ) );
-    SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Middle" ) );
-    SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "End" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( firedList, "Start" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( firedList, "Middle" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( firedList, "End" ) );
 }
 
 /** @brief [AnimationNotifyCrossingTest] 큰 dt 한 걸음이 두 바퀴를 넘으면 지난 바퀴마다 센다 — 가운데 알림은 0.25 → 2.75 초 동안 세 번 지났다 */
@@ -82,13 +82,13 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LargeStepCountsEveryPassedLoop )
     const AnimationNotifyTrack track = Util::makeTrack();
     AnimationClipCursor        cursor;
     cursor.reset( 0.25f );
-    vector<AnimationFiredNotify> listFired;
-    track.collectFired( cursor.advance( 0.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired ); // 첫 걸음(시작 시각 포함) — 0.25 에는 알림이 없다
-    SW_EXPECT_TRUE( listFired.empty() );
-    track.collectFired( cursor.advance( 2.5f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired );
-    SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Middle" ) );
-    SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
-    SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "Start" ) );
+    vector<AnimationFiredNotify> firedList;
+    track.collectFired( cursor.advance( 0.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, firedList ); // 첫 걸음(시작 시각 포함) — 0.25 에는 알림이 없다
+    SW_EXPECT_TRUE( firedList.empty() );
+    track.collectFired( cursor.advance( 2.5f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, firedList );
+    SW_EXPECT_EQUAL( 3u, Util::countNamed( firedList, "Middle" ) );
+    SW_EXPECT_EQUAL( 2u, Util::countNamed( firedList, "End" ) );
+    SW_EXPECT_EQUAL( 2u, Util::countNamed( firedList, "Start" ) );
 }
 
 /** @brief [AnimationNotifyCrossingTest] 아주 짧은 클립에 큰 걸음 · NaN · 무한 걸음이 와도 감김 횟수는 상한에서 멈추고 시각은 한 바퀴 안에 남는다(float → uint32 직캐스트를 하지 않는다) */

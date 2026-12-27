@@ -43,7 +43,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterBodyMovement.TuningCopyFailed", "[Shooter] 이동 설정 칸을 서버가 세운 몸에 옮기지 못했다" );
     }
 
-    bool ShooterBodyMovementComponent::stepMovement( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, float32 deltaTime )
+    bool ShooterBodyMovementComponent::stepMovement( const vector<ShooterArenaBox>& boxes, const vector<ShooterFloorStep>& floors, float32 deltaTime )
     {
         if ( deltaTime <= 0.0f || _bNetDriven == SW_TRUE )
             return false;
@@ -55,7 +55,7 @@ namespace sw
             input._gravityScale = pManager->getSubsystem<ForceFieldSubsystem>().computeGravityScale( _position );
         const float3           before  = _position;
         bool                   bLanded = false;
-        const ShooterMoveState next    = simulate( listBox, listFloor, getState(), input, deltaTime, bLanded );
+        const ShooterMoveState next    = simulate( boxes, floors, getState(), input, deltaTime, bLanded );
         setState( next, float3{ next._position._x - before._x, 0.0f, next._position._z - before._z } * ( 1.0f / deltaTime ) );
         return bLanded;
     }
@@ -84,13 +84,13 @@ namespace sw
         return input;
     }
 
-    ShooterMoveState ShooterBodyMovementComponent::simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime,
+    ShooterMoveState ShooterBodyMovementComponent::simulate( const vector<ShooterArenaBox>& boxes, const vector<ShooterFloorStep>& floors, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime,
                                                              bool& bOutLanded ) const
     {
         bOutLanded             = false;
         ShooterMoveState next  = state;
         const float32    speed = ( input._bSprint == SW_TRUE ? _sprintSpeed : _walkSpeed ) * input._speedScale;
-        const float3     start = ShooterFloorStep::carryStanding( listFloor, state._position, state._bOnGround == SW_TRUE ); // 딛은 바닥이 먼저 실어 나른다
+        const float3     start = ShooterFloorStep::carryStanding( floors, state._position, state._bOnGround == SW_TRUE ); // 딛은 바닥이 먼저 실어 나른다
         float3           feet  = start + input._move * ( speed * deltaTime );
         if ( input._bJump == SW_TRUE && next._bOnGround == SW_TRUE )
         {
@@ -99,7 +99,7 @@ namespace sw
         }
         next._verticalSpeed -= _gravity * input._gravityScale * deltaTime;
         feet._y += next._verticalSpeed * deltaTime;
-        const float32 ground = ShooterFloorStep::computeGround( listFloor, feet, start._y );
+        const float32 ground = ShooterFloorStep::computeGround( floors, feet, start._y );
         if ( feet._y <= ground )
         {
             bOutLanded          = next._bOnGround == SW_FALSE;
@@ -111,7 +111,7 @@ namespace sw
         {
             next._bOnGround = SW_FALSE; // 뛰었거나 바닥 끝에서 내려섰다
         }
-        next._position = ShooterArenaMath::resolveCircle( listBox, feet, _radius );
+        next._position = ShooterArenaMath::resolveCircle( boxes, feet, _radius );
         return next;
     }
 
@@ -170,11 +170,11 @@ namespace sw
         return toAbsolute( _toPosition, _toYaw, toLocal( _fromPosition, _fromYaw, feet ) );
     }
 
-    float3 ShooterFloorStep::carryStanding( const vector<ShooterFloorStep>& listFloor, const float3& feet, bool bOnGround )
+    float3 ShooterFloorStep::carryStanding( const vector<ShooterFloorStep>& floors, const float3& feet, bool bOnGround )
     {
         if ( bOnGround == false )
             return feet;
-        for ( const ShooterFloorStep& floor : listFloor )
+        for ( const ShooterFloorStep& floor : floors )
         {
             const bool bStanding = floor.isOver( floor._fromPosition, floor._fromYaw, feet ) && MathUtil::abs( feet._y - ( floor._fromPosition._y + floor._halfSize._y ) ) <= kStandingTolerance;
             if ( bStanding )
@@ -183,10 +183,10 @@ namespace sw
         return feet;
     }
 
-    float32 ShooterFloorStep::computeGround( const vector<ShooterFloorStep>& listFloor, const float3& feet, float32 startHeight )
+    float32 ShooterFloorStep::computeGround( const vector<ShooterFloorStep>& floors, const float3& feet, float32 startHeight )
     {
         float32 ground = 0.0f;
-        for ( const ShooterFloorStep& floor : listFloor )
+        for ( const ShooterFloorStep& floor : floors )
         {
             const float32 top = floor._toPosition._y + floor._halfSize._y;
             if ( startHeight >= top - kStepHeight && floor.isOver( floor._toPosition, floor._toYaw, feet ) )
@@ -195,11 +195,11 @@ namespace sw
         return ground;
     }
 
-    uint8 ShooterFloorStep::findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet )
+    uint8 ShooterFloorStep::findNumber( const vector<ShooterFloorStep>& floors, const float3& feet )
     {
-        for ( size_t floorIndex = 0; floorIndex < listFloor.size(); ++floorIndex )
+        for ( size_t floorIndex = 0; floorIndex < floors.size(); ++floorIndex )
         {
-            if ( listFloor[floorIndex].isStandingAfter( feet ) )
+            if ( floors[floorIndex].isStandingAfter( feet ) )
                 return static_cast<uint8>( floorIndex + 1u );
         }
         return 0;

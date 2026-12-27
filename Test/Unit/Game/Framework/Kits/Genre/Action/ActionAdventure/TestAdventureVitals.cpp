@@ -41,9 +41,9 @@ namespace
         template <typename TValue>
         static bool readPatched( const sw::Archive& written, size_t offset, const TValue& value, sw::AdventureVitals& target )
         {
-            sw::vector<uint8> listByte( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
-            sw::Memory::copy( listByte.data() + offset, &value, sizeof( TValue ) );
-            sw::Archive reading( listByte.data(), listByte.size() );
+            sw::vector<uint8> byteList( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
+            sw::Memory::copy( byteList.data() + offset, &value, sizeof( TValue ) );
+            sw::Archive reading( byteList.data(), byteList.size() );
             return target.readState( reading );
         }
     };
@@ -169,13 +169,13 @@ SW_TEST_CASE( AdventureVitalsTest, StaminaResultDependsOnTheAction )
         sw::AdventureStaminaAction _action;
         sw::AdventureStaminaResult _result;
     };
-    const Case arrCase[] = {
+    const Case cases[] = {
         { sw::AdventureStaminaAction::Climb,  sw::AdventureStaminaResult::Fall},
         { sw::AdventureStaminaAction::Glide,  sw::AdventureStaminaResult::Fall},
         {sw::AdventureStaminaAction::Sprint,  sw::AdventureStaminaResult::Stop},
         {  sw::AdventureStaminaAction::Swim, sw::AdventureStaminaResult::Drown},
     };
-    for ( const Case& testCase : arrCase )
+    for ( const Case& testCase : cases )
     {
         sw::AdventureVitals vitals;
         SW_EXPECT_TRUE( vitals.updateStamina( testCase._action, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
@@ -261,17 +261,17 @@ SW_TEST_CASE( AdventureVitalsTest, HealthEventsCanBeDrained )
     (void)vitals.heal( 1 );
     SW_EXPECT_TRUE( vitals.applyDamage( 100 ) );
 
-    sw::vector<sw::HealthEvent> listEvent;
-    vitals.pollHealthEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t( 4 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::HealthEventKind::Damaged );
-    SW_EXPECT_TRUE( listEvent[1]._type == sw::HealthEventKind::Healed );
-    SW_EXPECT_TRUE( listEvent[2]._type == sw::HealthEventKind::Damaged );
-    SW_EXPECT_TRUE( listEvent[3]._type == sw::HealthEventKind::Died );
+    sw::vector<sw::HealthEvent> events;
+    vitals.pollHealthEvents( events );
+    SW_REQUIRE_EQUAL( size_t( 4 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._type == sw::HealthEventKind::Damaged );
+    SW_EXPECT_TRUE( events[1]._type == sw::HealthEventKind::Healed );
+    SW_EXPECT_TRUE( events[2]._type == sw::HealthEventKind::Damaged );
+    SW_EXPECT_TRUE( events[3]._type == sw::HealthEventKind::Died );
 
-    listEvent.clear();
-    vitals.pollHealthEvents( listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    events.clear();
+    vitals.pollHealthEvents( events );
+    SW_EXPECT_TRUE( events.empty() );
 }
 
 /**
@@ -335,7 +335,7 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     const auto expectRejectedNeed = [&]( size_t index, auto field, auto value )
     {
         sw::AdventureVitals broken;
-        sw::AdventureVitalsTestAccess::editNeeds( broken )._listValue[index].*field = value;
+        sw::AdventureVitalsTestAccess::editNeeds( broken )._valueList[index].*field = value;
         sw::Archive bytes;
         broken.writeState( bytes );
         sw::Archive reading( bytes.getData(), bytes.getSize() );

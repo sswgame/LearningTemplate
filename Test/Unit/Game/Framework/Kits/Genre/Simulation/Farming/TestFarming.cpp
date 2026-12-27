@@ -564,10 +564,10 @@ SW_TEST_CASE( FarmingTest, TalkInterruptsTheNearestVillagerInReach )
     SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * 60 ) );
     const int32             farIndex     = schedule.findNPCIndex( sw::hashed_string( "far" ) ).value();
     const int32             nearIndex    = schedule.findNPCIndex( sw::hashed_string( "near" ) ).value();
-    sw::vector<sw::float3>& listPosition = sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( *pVillage, "_listPosition" );
-    listPosition.assign( 2, sw::float3{} );
-    listPosition[static_cast<size_t>( farIndex )]  = sw::float3{ 2.8f, 0.0f, 0.0f };
-    listPosition[static_cast<size_t>( nearIndex )] = sw::float3{ 2.0f, 5.0f, 0.0f };
+    sw::vector<sw::float3>& positions = sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( *pVillage, "_positionList" );
+    positions.assign( 2, sw::float3{} );
+    positions[static_cast<size_t>( farIndex )]  = sw::float3{ 2.8f, 0.0f, 0.0f };
+    positions[static_cast<size_t>( nearIndex )] = sw::float3{ 2.0f, 5.0f, 0.0f };
 
     SW_EXPECT_FALSE( pVillage->talkToVillager( sw::float3{ 100.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( schedule.getInterruptions( nearIndex ).empty() );

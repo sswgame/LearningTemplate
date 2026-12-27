@@ -53,7 +53,7 @@ namespace sw
         CommandMoveRunner();
 
         /** @brief 기술 목록을 겁니다. 프레임 데이터는 @p moves 에서 베껴 둡니다. 커맨드를 읽지 못하거나 표에 없는 기술이 하나라도 있으면 오류를 남기고 false 이며 비웁니다. */
-        [[nodiscard]] bool setMoves( const vector<CommandMoveDef>& listMove, const MoveCatalog& moves );
+        [[nodiscard]] bool setMoves( const vector<CommandMoveDef>& moveList, const MoveCatalog& moves );
         /** @brief 쌓인 입력과 진행 중인 기술을 버립니다(기술 목록은 남는다). */
         void reset();
         /**
@@ -62,20 +62,20 @@ namespace sw
          */
         optional<int32> step( const InputFrame& frame, int32 facing );
 
-        bool                  hasMoves() const { return _listMove.empty() == false; }
-        const CommandMoveDef& getMove( int32 index ) const { return _listMove[static_cast<size_t>( index )]; }
+        bool                  hasMoves() const { return _moveList.empty() == false; }
+        const CommandMoveDef& getMove( int32 index ) const { return _moveList[static_cast<size_t>( index )]; }
         /** @brief 지금 진행 중인 기술입니다. 없으면 nullptr 입니다. */
         const CommandMoveDef* getPlayingMove() const;
         /** @brief 후딜을 캔슬해 끼어든 횟수입니다. */
         int32 getCancelCount() const { return _cancelCount; }
 
     private:
-        vector<CommandMoveDef> _listMove;
-        vector<InputCommand>   _listCommand; ///< `_listMove` 와 같은 순서
-        vector<MoveFrameData>  _listFrame;   ///< `_listMove` 와 같은 순서
+        vector<CommandMoveDef> _moveList;
+        vector<InputCommand>   _commands; ///< `_moveList` 와 같은 순서
+        vector<MoveFrameData>  _frames;   ///< `_moveList` 와 같은 순서
         InputCommandBuffer     _buffer;
         MoveTimeline           _timeline;
-        int32                  _playing; ///< `_listMove` 의 순번. 진행 중이 아니면 -1
+        int32                  _playing; ///< `_moveList` 의 순번. 진행 중이 아니면 -1
         int32                  _cancelCount;
         uint16                 _heldButtons; ///< 지난 걸음의 누름. 한 걸음 어긋난 동시 누름(1+2)을 함께 눌린 것으로 본다
     };

@@ -327,13 +327,13 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
 #
 # - `[guard]` 가드 → 막는 접두어, `[guardFolder]` 가드 → 막는 폴더 이름, `[allow]` 막은 접두어 안에서 여는 헤더, `[devAllow]` 게임 `Dev/` · 테스트 파일에만 여는 접두어.
 # - `[target]` 가드 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 키트 · 에디터 확장 · 게임 · 개발 기능은 적지 않는다 — 매니페스트 종류의 가드와
-#   모듈별 가드(`module/<이름>`, `_listDependency` 전이 폐쇄 밖 모듈의 헤더)를 받는다. `none` 은 막는 것이 없는 폴더다.
-# - `serverbuild` · `clientbuild` 는 그 대상 구성이 짓는 파일(그 가드가 막는 자리와 `[notBuilt]` 밖이고, 모듈이면 `_listTarget` 에 그 대상이 있는 파일)에 더한다.
+#   모듈별 가드(`module/<이름>`, `_dependencies` 전이 폐쇄 밖 모듈의 헤더)를 받는다. `none` 은 막는 것이 없는 폴더다.
+# - `serverbuild` · `clientbuild` 는 그 대상 구성이 짓는 파일(그 가드가 막는 자리와 `[notBuilt]` 밖이고, 모듈이면 `_targets` 에 그 대상이 있는 파일)에 더한다.
 # ------------------------------------------------------------------------------
 TARGET_LAYERS_FILE = "Config/Build/Layers/TargetLayers.toml"
 TARGET_FOLDER_FILE = "Config/Build/TargetFolders.json"
 MODULE_KINDS = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
-CONFIG_GUARD_TARGET = {"serverbuild": "Server", "clientbuild": "Client"}   # 구성 가드 → 매니페스트 `_listTarget` 낱말
+CONFIG_GUARD_TARGET = {"serverbuild": "Server", "clientbuild": "Client"}   # 구성 가드 → 매니페스트 `_targets` 낱말
 NO_GUARD_NAME = "none"
 MODULE_GUARD_GROUP = "module"
 TEST_FRAMEWORK_ROOT = "Test/Framework/"   # 개발 구성의 Core 가 함께 짓는 테스트 틀(Source/Core/CMakeLists.txt)
@@ -382,7 +382,7 @@ def extract_manifest(path: str, text: str) -> list | None:
     커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`repo_index`)의 요약으로 읽는다."""
     try:
         data = json.loads(text)
-        return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", []), data.get(GAME_DEPENDENCY_KEY, True)]
+        return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_dependencies", [])], data.get("_targets", []), data.get(GAME_DEPENDENCY_KEY, True)]
     except (ValueError, KeyError, TypeError):
         return None
 
@@ -400,7 +400,7 @@ def _get_guard_name(module: ModuleManifest) -> str:
 
 
 def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
-    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`resolve-modules`)이 멈추므로 여기서는 건너뛴다."""
+    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_dependencies` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`resolve-modules`)이 멈추므로 여기서는 건너뛴다."""
     set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
     return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
 
@@ -660,5 +660,5 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
                       + [name for name in list_layer_name if header in layers.map_guard[name]])
         more = f" (같은 include 줄에 걸린 파일 {len(list_hit)} 개)" if len(list_hit) > 1 else ""
         list_problem.append(f"{route[0]}: 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
-                            f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)")
+                            f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _dependencies)")
     return list_problem

@@ -35,8 +35,8 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). 정적 초기화와 쿠킹에서만 만진다. */
         static RegistrationList<const AssetCompanionRule>& getEntries();
 
-        /** @brief @p assetID 의 곁 파일 후보(규칙마다 하나, 빈 글은 뺀다)를 @p outListPath 끝에 더합니다. 있는지는 부르는 쪽이 본다. */
-        static void appendCompanionPaths( string_view assetID, vector<string>& outListPath );
+        /** @brief @p assetID 의 곁 파일 후보(규칙마다 하나, 빈 글은 뺀다)를 @p outPaths 끝에 더합니다. 있는지는 부르는 쪽이 본다. */
+        static void appendCompanionPaths( string_view assetID, vector<string>& outPaths );
     };
 
     /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

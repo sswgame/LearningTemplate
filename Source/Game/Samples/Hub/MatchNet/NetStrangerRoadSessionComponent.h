@@ -50,7 +50,7 @@ namespace sw
         NetStrangerRoadServer();
 
         void initialize( INetPeers* pPeers );
-        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
+        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& candidates, GameSeconds frameTime );
 
         NetHandleResult receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
@@ -67,8 +67,8 @@ namespace sw
 
     private:
         StrangerPairSet  _pairSet;
-        vector<Sent>     _listSent; ///< 연결마다 마지막으로 보낸 동행
-        vector<int32>    _listPing;
+        vector<Sent>     _sentList; ///< 연결마다 마지막으로 보낸 동행
+        vector<int32>    _pings;
         NetMessageWriter _writer;
         INetPeers*       _pPeers;
     };

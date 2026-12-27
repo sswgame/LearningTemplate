@@ -67,7 +67,7 @@ namespace
                 if ( sw::StringUtil::startsWith( entry._message, kCapturePrefix ) )
                 {
                     sw::ScopedLock<sw::mutex> lock{ _mutex };
-                    _listEntry.push_back( entry );
+                    _entryList.push_back( entry );
                 }
             } ) );
         }
@@ -85,14 +85,14 @@ namespace
         [[maybe_unused]] sw::vector<sw::LogEntry> getEntries() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            return _listEntry;
+            return _entryList;
         }
 
         /** @brief 수집된 로그 개수입니다. */
         uint32 getCount() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            return static_cast<uint32>( _listEntry.size() );
+            return static_cast<uint32>( _entryList.size() );
         }
 
         /** @brief 수집된 줄 가운데 id 가 @p pID 인 줄 수입니다(id 없는 줄은 세지 않는다). */
@@ -100,7 +100,7 @@ namespace
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
             uint32                    count = 0;
-            for ( const sw::LogEntry& entry : _listEntry )
+            for ( const sw::LogEntry& entry : _entryList )
             {
                 if ( entry._pID != nullptr && sw::StringUtil::equals( entry._pID, pID ) )
                     ++count;
@@ -110,7 +110,7 @@ namespace
 
     private:
         mutable sw::mutex        _mutex;
-        sw::vector<sw::LogEntry> _listEntry;
+        sw::vector<sw::LogEntry> _entryList;
         sw::Subscription         _subscription; ///< 마지막 멤버라 먼저 풀린다(목록 · 잠금보다 먼저)
     };
 
@@ -151,7 +151,7 @@ namespace
             sw::string_view rest;
             const bool      bOrderLine = orderStart != sw::string::npos;
             if ( bOrderLine && sw::StringUtil::parseDecimalPrefix( record._formatted.view().substr( orderStart + 18 ), order, rest ) )
-                _listOrder.push_back( static_cast<uint32>( order ) ); // 번호를 못 읽은 줄은 빠지고 아래 개수 비교가 진다
+                _orders.push_back( static_cast<uint32>( order ) ); // 번호를 못 읽은 줄은 빠지고 아래 개수 비교가 진다
         }
         void writeWithoutWaiting( const sw::LogRecord& record ) override
         {
@@ -167,12 +167,12 @@ namespace
         sw::vector<uint32> takeOrder()
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            return std::move( _listOrder );
+            return std::move( _orders );
         }
 
     private:
         sw::mutex                     _mutex;
-        sw::vector<uint32> _listOrder SW_GUARDED_BY( _mutex );
+        sw::vector<uint32> _orders SW_GUARDED_BY( _mutex );
     };
 
 } // namespace
@@ -233,10 +233,10 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
 
     SW_REQUIRE_EQUAL( expectedCount, capture.getCount() );
 
-    const sw::vector<sw::LogEntry> listEntry = capture.getEntries();
+    const sw::vector<sw::LogEntry> entries = capture.getEntries();
     for ( uint32 logIndex = 0; logIndex < expectedCount; ++logIndex )
     {
-        const sw::LogEntry& entry = listEntry[logIndex];
+        const sw::LogEntry& entry = entries[logIndex];
         SW_EXPECT_EQUAL( static_cast<uint32>( expectedLevels[logIndex] ), static_cast<uint32>( entry._level ) );
         SW_EXPECT_EQUAL( sw::string( expectedMessages[logIndex] ), entry._message );
         SW_EXPECT_EQUAL( sw::string( SW_LOG_TAG ), entry._tag );
@@ -470,9 +470,9 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
         SW_REQUIRE_EQUAL( 1u, capture.getCount() ); // 다른 스레드의 줄은 미루지 않는다
     }
     SW_REQUIRE_EQUAL( 2u, capture.getCount() );
-    const sw::vector<sw::LogEntry> listEntry = capture.getEntries();
-    const sw::LogEntry&            other     = listEntry[0];
-    const sw::LogEntry&            deferred  = listEntry[1];
+    const sw::vector<sw::LogEntry> entries = capture.getEntries();
+    const sw::LogEntry&            other     = entries[0];
+    const sw::LogEntry&            deferred  = entries[1];
     SW_REQUIRE_TRUE( deferred._message == "[TestLog] deferred" );
 
     SW_EXPECT_TRUE( loggedFrom <= deferred._metadata._time && deferred._metadata._time <= loggedTo );
@@ -517,9 +517,9 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     sw::unique_ptr<sw::test::FormattedLogCapture> output     = sw::make_unique<sw::test::FormattedLogCapture>();
     sw::test::FormattedLogCapture* const          pCapturing = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
-    sw::vector<sw::LogEntry> listEntry;
-    const sw::Subscription   subscription = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&listEntry]( const sw::LogEntry& entry )
-      { listEntry.push_back( entry ); } ) );
+    sw::vector<sw::LogEntry> entries;
+    const sw::Subscription   subscription = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&entries]( const sw::LogEntry& entry )
+      { entries.push_back( entry ); } ) );
     logger.initialize();
 
     const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
@@ -530,17 +530,17 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     logger.writeEvent( event );
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0]._metadata._time == event._metadata._time );
-    SW_EXPECT_EQUAL( event._metadata._sequence, listEntry[0]._metadata._sequence );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pCapturing->_listFormatted.size() );
-    const sw::string& line = pCapturing->_listFormatted[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_TRUE( entries[0]._metadata._time == event._metadata._time );
+    SW_EXPECT_EQUAL( event._metadata._sequence, entries[0]._metadata._sequence );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pCapturing->_formattedList.size() );
+    const sw::string& line = pCapturing->_formattedList[0];
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( line, ".042] [Test] [Info] [tick=10] - moment" ), line.c_str() );
     sw::LocalCalendarTime calendar;
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
     formatstring( expectedTime, "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
-    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
+    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( entries[0]._timeText ) );
 }
 
 /**
@@ -574,10 +574,10 @@ SW_TEST_CASE( LogTest, ConcurrentMultiThreadedLogging )
     constexpr uint32 kLogsPerThread     = 100;
     constexpr uint32 kExpectedTotalLogs = kThreadCount * kLogsPerThread;
 
-    sw::thread arrWorker[kThreadCount];
+    sw::thread workers[kThreadCount];
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [threadIndex]
+        workers[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [threadIndex]
         {
             for ( uint32 logIndex = 0; logIndex < kLogsPerThread; ++logIndex )
             {
@@ -588,8 +588,8 @@ SW_TEST_CASE( LogTest, ConcurrentMultiThreadedLogging )
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        if ( arrWorker[threadIndex].joinable() )
-            arrWorker[threadIndex].join();
+        if ( workers[threadIndex].joinable() )
+            workers[threadIndex].join();
     }
 
     SW_EXPECT_EQUAL( kExpectedTotalLogs, capture.getCount() );
@@ -670,7 +670,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
     logger.initialize();
 
     // 기본으로 콘솔·파일이 달려 있다. 남은 자리를 테스트용 장치로 채우고, 한 개 더 시도한다.
-    sw::vector<CountingLogOutput*> listAttached;
+    sw::vector<CountingLogOutput*> attachedList;
     {
         SW_EXPECT_LOG( "Log.OutputRejected" ); // 상한을 넘은 장치마다 나는 거절 Warning 이 이 테스트가 보려는 것이다
         for ( uint32 attempt = 0; attempt < 16; ++attempt )
@@ -680,7 +680,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
             // 거절되면 `output` 은 그 자리에서 파괴된다 — 그래서 받아들여진 것만 들고 있는다.
             // 반환값이 없던 시절에는 이것을 알 방법이 없어, 죽은 포인터를 들고 있게 된다.
             if ( logger.addOutput( std::move( output ) ) )
-                listAttached.push_back( pRaw );
+                attachedList.push_back( pRaw );
         }
     }
 
@@ -690,7 +690,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
     // 거절되지 않고 달린 장치는 전부 그 줄을 받아야 한다.
     uint32 attachedCount = 0;
     uint32 silentCount   = 0;
-    for ( CountingLogOutput* pOutput : listAttached )
+    for ( CountingLogOutput* pOutput : attachedList )
     {
         if ( pOutput->_writeCount > 0 )
             ++attachedCount;
@@ -718,8 +718,8 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", sw::source_location::current() } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
-    const sw::string& line = pCapture->_listFormatted[0];
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_formattedList.size() ) );
+    const sw::string& line = pCapture->_formattedList[0];
     SW_EXPECT_TRUE_MSG( line.find( "\xED\x95\x9C\xEA\xB8\x80 \\xFF end" ) != sw::string::npos, line.c_str() );
     SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( line.c_str() ) );
 }
@@ -825,7 +825,7 @@ namespace
     {
     public:
         sw::AbsolutePath       _blockedFolder;
-        sw::vector<sw::string> _listFormatted;
+        sw::vector<sw::string> _formattedList;
         uint8                  _bFolderReady : 1;
         explicit BlockedFolderLogOutput( sw::AbsolutePath blockedFolder )
             : _blockedFolder{ std::move( blockedFolder ) }
@@ -839,7 +839,7 @@ namespace
             return _bFolderReady;
         }
         void close() override {}
-        void write( const sw::LogRecord& record ) override { _listFormatted.push_back( sw::string( record._formatted.view() ) ); }
+        void write( const sw::LogRecord& record ) override { _formattedList.push_back( sw::string( record._formatted.view() ) ); }
     };
 
     /** @class SelfLoggingLogOutput @brief `open` 이나 첫 `write` 안에서 로그를 남기는 장치입니다 — 장치가 부르는 쪽으로 로그를 되돌리는 모양을 만듭니다. */
@@ -906,7 +906,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         SW_EXPECT_FALSE( pBlocked->_bFolderReady );
         uint32 createFailedCount = 0;
         uint32 openFailedCount   = 0;
-        for ( const sw::string& line : pBlocked->_listFormatted )
+        for ( const sw::string& line : pBlocked->_formattedList )
         {
             createFailedCount += sw::StringUtil::contains( line, "File.CreateDirectoryFailed" ) ? 1u : 0u;
             openFailedCount += sw::StringUtil::contains( line, "could not be opened" ) ? 1u : 0u;
@@ -1189,12 +1189,12 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     sw::atomic<uint32> startedCount{ 0 };
     sw::thread         writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&logger, &startedCount]()
             {
-        utf8 arrLine[64]{};
+        utf8 lines[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )
         {
-            sw::formatTruncated( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
+            sw::formatTruncated( lines, static_cast<uint32>( sizeof( lines ) ), "TestLog.LineOrder %#", index );
             startedCount.fetch_add( 1 );
-            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, sw::source_location::current() } );
+            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", lines, sw::source_location::current() } );
         }
     } );
     // 큐가 찬 뒤의 줄을 쓰기 시작할 때까지 문을 닫아 둔다. 작업 스레드가 장치 안에 붙잡혀 꺼내지 않으니 그 줄은 찬 큐를 만난다.
@@ -1205,11 +1205,11 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     logger.shutdown();
     sw::ConsoleLogOutput::setMuted( false );
 
-    const sw::vector<uint32> listOrder = pBlocking->takeOrder();
-    SW_REQUIRE_EQUAL( size_t( kLineCount ), listOrder.size() );
+    const sw::vector<uint32> orders = pBlocking->takeOrder();
+    SW_REQUIRE_EQUAL( size_t( kLineCount ), orders.size() );
     for ( uint32 index = 0; index < kLineCount; ++index )
     {
-        SW_REQUIRE_EQUAL( index, listOrder[index] );
+        SW_REQUIRE_EQUAL( index, orders[index] );
     }
 }
 

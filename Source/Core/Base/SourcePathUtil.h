@@ -58,7 +58,7 @@ namespace sw
             const SourceRoot root = findSourceRoot( pPath );
             if ( root._pRelative == nullptr || root._bTest )
                 return false;
-            for ( const char* pPrefix : kArrDevFolderPrefix )
+            for ( const char* pPrefix : kDevFolderPrefixes )
             {
                 const char* pRest = matchPrefix( root._pRelative, pPrefix );
                 if ( pRest == nullptr )
@@ -82,14 +82,14 @@ namespace sw
             if ( root._pRelative == nullptr || root._bTest )
                 return false;
             const char* pRelative = root._pRelative;
-            for ( const char* pRoot : kArrDevModuleRoot )
+            for ( const char* pRoot : kDevModuleRoots )
             {
                 if ( matchPrefix( pRelative, pRoot ) != nullptr )
                     return true;
             }
             if ( isDevFolderSourcePath( pPath ) )
                 return true;
-            for ( const char* pPrefix : kArrEditorFolderPrefix )
+            for ( const char* pPrefix : kEditorFolderPrefixes )
             {
                 const char* pRest = matchPrefix( pRelative, pPrefix );
                 if ( pRest != nullptr && hasFolder( pRest, "Editor" ) )

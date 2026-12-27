@@ -61,7 +61,7 @@ namespace sw
         , _gameScope{ gameScope }
         , _settings{ settings }
         , _saveBlockList{ saveBlockList }
-        , _listSlotRequest{}
+        , _slotRequests{}
         , _pendingSlotRestore{}
         , _brokenRestoreBlock{}
         , _playTime{ 0.0 }
@@ -75,8 +75,8 @@ namespace sw
 
     span<const utf8* const> SaveGameSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { GameSceneSubsystem::kSubsystemName, LocalStoreSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { GameSceneSubsystem::kSubsystemName, LocalStoreSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     void SaveGameSubsystem::shutdownSubsystem()
@@ -150,9 +150,9 @@ namespace sw
 
     void SaveGameSubsystem::holdSlotRequest( Subscription request )
     {
-        (void)VectorUtil::removeIf( _listSlotRequest, []( const Subscription& held )
+        (void)VectorUtil::removeIf( _slotRequests, []( const Subscription& held )
         { return held.isActive() == false; } );
-        _listSlotRequest.push_back( std::move( request ) );
+        _slotRequests.push_back( std::move( request ) );
     }
 
     bool SaveGameSubsystem::save( string_view slot )
@@ -242,9 +242,9 @@ namespace sw
             return;
         }
         const string&               savedSceneID = info->_sceneID;
-        vector<MinigameSavedFrame>& listFrame    = minigameState._listFrame;
+        vector<MinigameSavedFrame>& frames       = minigameState._frames;
         MinigameSubsystem&          minigameFlow = _gameScope.get<MinigameSubsystem>();
-        const bool                  bInMinigame  = minigameFlow.isInSavedMinigame( listFrame );
+        const bool                  bInMinigame  = minigameFlow.isInSavedMinigame( frames );
         // 맡긴 이동이 남았으면 활성 씬은 곧 내려간다 — 거기 풀면 성공을 알린 뒤 씬과 함께 사라진다. 세이브의 씬을 다시 요청해 그 이동을 대신한다.
         // 서버의 월드(잃은 서버의 사본)에도 풀지 않는다 — 복제된 오브젝트가 남고 저장이 막힌 채다. 같은 씬이어도 새로 연다.
         const bool bStaysInScene = bInMinigame && sceneFlow.hasPendingSceneLoad() == false && _owner.isInServerWorld() == false && savedSceneID == GameStateSnapshot::findActiveSceneID();
@@ -252,7 +252,7 @@ namespace sw
         {
             const bool bRestored = restoreSlot( slot, bytes );
             if ( bRestored && bInMinigame )
-                minigameFlow.applySavedMinigame( std::move( listFrame ) );
+                minigameFlow.applySavedMinigame( std::move( frames ) );
             publishSlotLoaded( slot, bRestored, onApplied, sessionTravel );
             return;
         }
@@ -267,8 +267,8 @@ namespace sw
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded   = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
         { onSaveSceneLoaded( pScene, sessionTravel ); } );
-        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel )
-                                                                                     : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel );
+        const bool                                    bRequested = frames.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel )
+                                                                                  : minigameFlow.travelToSavedMinigame( std::move( frames ), savedSceneID, onLoaded, sessionTravel );
         if ( bRequested == false )
         {
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotRequested", "Save slot '%#' was made in scene '%#', which could not be requested - nothing is loaded", slot.c_str(), savedSceneID.c_str() );
@@ -303,7 +303,7 @@ namespace sw
         // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
         MinigameSavedState minigameState;
         if ( MinigameStack::readSaveState( info->_minigameBytes, minigameState ) )
-            _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( minigameState._listResult ) );
+            _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( minigameState._results ) );
         return true;
     }
 

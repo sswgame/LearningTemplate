@@ -27,14 +27,14 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
     sw::XMLDocument        document;
     const sw::XMLNode      root  = document.appendRoot( "Root" );
     const sw::XMLNode      child = root.appendChild( "Pass" );
-    sw::vector<sw::string> listName;
+    sw::vector<sw::string> names;
     for ( int32 index = 0; index < 24; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> text;
         formatstring( text, "_attribute%#", index );
-        listName.push_back( sw::string( text.view() ) );
+        names.push_back( sw::string( text.view() ) );
         formatstring( text, "value_number_%#", index );
-        child.setAttribute( listName.back().c_str(), index == 7 ? sw::string_view( kTrickyValue ) : text.view() );
+        child.setAttribute( names.back().c_str(), index == 7 ? sw::string_view( kTrickyValue ) : text.view() );
     }
     const sw::string text = document.saveToString();
     SW_EXPECT_TRUE( text.find( "\n" ) != sw::string::npos );
@@ -48,7 +48,7 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
         sw::fixed_string<sw::constant::buffer::kMax32> numbered;
         formatstring( numbered, "value_number_%#", index );
         const sw::string expected = index == 7 ? sw::string( kTrickyValue ) : sw::string( numbered.view() );
-        SW_EXPECT_EQUAL( expected, sw::string( readChild.getAttributeText( listName[static_cast<size_t>( index )].c_str() ) ) );
+        SW_EXPECT_EQUAL( expected, sw::string( readChild.getAttributeText( names[static_cast<size_t>( index )].c_str() ) ) );
     }
     SW_EXPECT_EQUAL( text, reread.saveToString() ); // 접은 글은 다시 저장해도 같다(diff 가 흔들리지 않는다)
 }
@@ -63,11 +63,11 @@ SW_TEST_CASE( XMLDocumentTest, ElementTextKeepsEdgeSpaces )
     multiLine.append( longTagLine );
     multiLine.append( "\">\n" );
     // 결함: `\r` 은 어느 글에서도 읽을 때 `\n` 이 되고, 양 끝에 공백이 있고 `]]>` 가 든 글은 공백을 잃었다.
-    const sw::string arrText[] = { "  lead", "tail \t", " ", "\n", "plain", "a <b> & \"c\" ", "ends ]]> here", multiLine, " both ]]> ends ", "]]>", "a\r\nb", "tail\r", "\r", " \r\n", " a]]\r>b " };
+    const sw::string texts[] = { "  lead", "tail \t", " ", "\n", "plain", "a <b> & \"c\" ", "ends ]]> here", multiLine, " both ]]> ends ", "]]>", "a\r\nb", "tail\r", "\r", " \r\n", " a]]\r>b " };
 
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Root" );
-    for ( const sw::string& text : arrText )
+    for ( const sw::string& text : texts )
     {
         root.appendChild( "item" ).setValue( sw::string_view( text ) );
     }
@@ -75,7 +75,7 @@ SW_TEST_CASE( XMLDocumentTest, ElementTextKeepsEdgeSpaces )
     sw::XMLDocument  reread;
     SW_REQUIRE_TRUE( reread.parse( saved ) );
     sw::XMLNode item = reread.getRoot( "Root" ).findChild( "item" );
-    for ( const sw::string& text : arrText )
+    for ( const sw::string& text : texts )
     {
         SW_REQUIRE_TRUE( item.isValid() );
         SW_EXPECT_EQUAL( text, sw::string( item.getText() ) );
@@ -105,24 +105,24 @@ SW_TEST_CASE( XMLDocumentTest, ElementTextKeepsEdgeSpaces )
  */
 SW_TEST_CASE( XMLDocumentTest, FloatListRules )
 {
-    float32 arrValue[3]{};
-    SW_EXPECT_TRUE( sw::XMLReadUtil::readFloatList( "1, 2.5  -3", arrValue, 3 ) );
-    SW_EXPECT_EQUAL( -3.0f, arrValue[2] );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,2", arrValue, 3 ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,2,3,4", arrValue, 3 ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,x,3", arrValue, 3 ) );
+    float32 values[3]{};
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readFloatList( "1, 2.5  -3", values, 3 ) );
+    SW_EXPECT_EQUAL( -3.0f, values[2] );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,2", values, 3 ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,2,3,4", values, 3 ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readFloatList( "1,x,3", values, 3 ) );
 
-    const float32    arrOriginal[3] = { 0.1f, -1234.5f, 1.0e-7f };
-    const sw::string written        = sw::XMLReadUtil::makeFloatListText( arrOriginal, 3 );
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readFloatList( written, arrValue, 3 ) );
+    const float32    originalArray[3] = { 0.1f, -1234.5f, 1.0e-7f };
+    const sw::string written        = sw::XMLReadUtil::makeFloatListText( originalArray, 3 );
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readFloatList( written, values, 3 ) );
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_EQUAL( arrOriginal[index], arrValue[index] );
+        SW_EXPECT_EQUAL( originalArray[index], values[index] );
     }
 }
 
 /**
- * @brief [XMLDocumentTest] 목록 읽기는 모두 한 구분자(`kListSeparators`)로 가른다 — 이름 목록 · 실수 묶음이 같은 글을 같은 낱말로 나눈다
+ * @brief [XMLDocumentTest] 목록 읽기는 모두 한 구분자(`kSeparators`)로 가른다 — 이름 목록 · 실수 묶음이 같은 글을 같은 낱말로 나눈다
  * @details 변이: 어느 읽기든 제 구분자로 돌리면(예전 `", "` · `",; "`) 세미콜론 · 세로줄 · 줄바꿈 줄이 진다.
  */
 SW_TEST_CASE( XMLDocumentTest, ListReadsShareOneSeparatorSet )
@@ -130,16 +130,16 @@ SW_TEST_CASE( XMLDocumentTest, ListReadsShareOneSeparatorSet )
     sw::XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( "<Root names=\"a, b;c|d&#9;e&#13;&#10;f\"/>" ) );
     sw::ValidationContext         context( "list.xml" );
-    sw::vector<sw::hashed_string> listName;
-    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( document.getRoot(), "names", sw::Requirement::Required, context, listName ) );
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listName.size() ) );
-    SW_EXPECT_TRUE( listName[2] == sw::hashed_string( "c" ) );
-    SW_EXPECT_TRUE( listName[5] == sw::hashed_string( "f" ) );
+    sw::vector<sw::hashed_string> names;
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( document.getRoot(), "names", sw::Requirement::Required, context, names ) );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( names.size() ) );
+    SW_EXPECT_TRUE( names[2] == sw::hashed_string( "c" ) );
+    SW_EXPECT_TRUE( names[5] == sw::hashed_string( "f" ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
-    float32 arrValue[3]{};
-    SW_EXPECT_TRUE( sw::XMLReadUtil::readFloatList( "1;2|3", arrValue, 3 ) );
-    SW_EXPECT_EQUAL( 3.0f, arrValue[2] );
+    float32 values[3]{};
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readFloatList( "1;2|3", values, 3 ) );
+    SW_EXPECT_EQUAL( 3.0f, values[2] );
 }
 
 /**
@@ -278,11 +278,11 @@ SW_TEST_CASE( XMLDocumentTest, NameAttributesRejectTheEmptyNameSpelling )
     SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "empty", sw::Requirement::Optional, context, name ) );
     SW_EXPECT_TRUE( name == sw::hashed_string( "spine" ) );
 
-    sw::vector<sw::hashed_string> listName;
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "list", sw::Requirement::Required, context, listName ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "bad", sw::Requirement::Required, context, listName ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
+    sw::vector<sw::hashed_string> names;
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "list", sw::Requirement::Required, context, names ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( names.size() ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "bad", sw::Requirement::Required, context, names ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( names.size() ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[0]._pLogID ) );
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[1]._pLogID ) );

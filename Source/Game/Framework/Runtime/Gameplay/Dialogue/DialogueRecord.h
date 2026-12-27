@@ -86,18 +86,18 @@ namespace sw
         static constexpr size_t kMaxBacklogLines = 200; ///< 지난 대화에 남기는 줄 수(넘으면 오래된 것부터 버린다)
 
         void                              addLine( const string& speaker, const string& text, uint32 nodeID );
-        const vector<DialogueRunnerLine>& getBacklog() const { return _listBacklog; }
+        const vector<DialogueRunnerLine>& getBacklog() const { return _backlogs; }
 
         bool hasSeen( uint32 nodeID ) const;
         void markSeen( uint32 nodeID );
 
-        void                                addChoice( const DialogueChoiceRecord& choice ) { _listChoice.push_back( choice ); }
-        const vector<DialogueChoiceRecord>& getChoices() const { return _listChoice; }
+        void                                addChoice( const DialogueChoiceRecord& choice ) { _choiceList.push_back( choice ); }
+        const vector<DialogueChoiceRecord>& getChoices() const { return _choiceList; }
 
         /** @brief 이 노드의 마지막 판정입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<DialogueCheckRecord> findCheck( uint32 nodeID ) const;
         void                                        setCheck( const DialogueCheckRecord& check );
-        const vector<DialogueCheckRecord>&          getChecks() const { return _listCheck; }
+        const vector<DialogueCheckRecord>&          getChecks() const { return _checks; }
 
         void  recordPress() { ++_pressCount; }
         void  recordWrongPresent( int32 penalty );
@@ -119,13 +119,13 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<DialogueRunnerLine> _listBacklog{};
+        vector<DialogueRunnerLine> _backlogs{};
         PROPERTY( RuntimeState )
-        vector<uint32> _listSeenNode{}; ///< 넘기기(Skip)는 여기 있는 줄만 건너뛴다
+        vector<uint32> _seenNodes{}; ///< 넘기기(Skip)는 여기 있는 줄만 건너뛴다
         PROPERTY( RuntimeState )
-        vector<DialogueChoiceRecord> _listChoice{};
+        vector<DialogueChoiceRecord> _choiceList{};
         PROPERTY( RuntimeState )
-        vector<DialogueCheckRecord> _listCheck{};
+        vector<DialogueCheckRecord> _checks{};
         PROPERTY( RuntimeState )
         ClueBoard _evidence{};
         PROPERTY( RuntimeState )

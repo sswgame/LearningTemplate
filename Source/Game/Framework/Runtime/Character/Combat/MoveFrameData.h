@@ -78,7 +78,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "moves" )
-        vector<hashed_string> _listMoveID{};
+        vector<hashed_string> _moveIDs{};
         PROPERTY( Name = "from", Min = 0 )
         int32 _fromFrame{ 0 };
         PROPERTY( Name = "to", Min = "_fromFrame" )
@@ -99,8 +99,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string                   _name{};
-        vector<MoveHitbox>       _listHitbox;
-        vector<MoveCancelWindow> _listCancel;
+        vector<MoveHitbox>       _hitboxes;
+        vector<MoveCancelWindow> _cancels;
         PROPERTY()
         hashed_string _startSound{}; ///< 기술을 낼 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). 판의 알림을 받는 디렉터가 낸다 — 진행(`MoveTimeline`)은 롤백이 다시 돌려 소리를 쌓지 않는다
         PROPERTY()
@@ -145,7 +145,7 @@ namespace sw
     /**
      * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
      * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
-     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_listWeapon`).
+     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_weaponList`).
      */
     REFLECT()
     struct SW_GAME_API MoveComboDef
@@ -155,7 +155,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "moves" )
-        vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
+        vector<hashed_string> _moveList{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
         PROPERTY( Name = "buffer", Min = 0 )
         int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
         PROPERTY( Name = "switchMove" )
@@ -180,11 +180,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MoveCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".moves.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MoveFrameData.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "MoveCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MoveCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         MoveCatalog();
 
@@ -263,8 +263,8 @@ namespace sw
         bool                 isInHitStop() const { return _hitStop.isActive(); }
         /** @brief 이 기술의 멈춤 시계입니다. */
         const HitStopClock& getHitStop() const { return _hitStop; }
-        /** @brief 지금 프레임에 켜진 히트박스를 @p outListHitbox 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */
-        uint32 collectActiveHitboxes( vector<MoveHitbox>& outListHitbox ) const;
+        /** @brief 지금 프레임에 켜진 히트박스를 @p outHitboxes 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */
+        uint32 collectActiveHitboxes( vector<MoveHitbox>& outHitboxes ) const;
         /** @brief 지금 프레임에 @p moveID 로 캔슬할 수 있으면 true 입니다. */
         bool canCancelInto( const hashed_string& moveID ) const;
         /**

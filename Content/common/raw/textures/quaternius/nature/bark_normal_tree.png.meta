@@ -1,9 +1,9 @@
 <AssetMeta _guid="a45c1bf18ea25656e8552422eca77eb5" _source="bark_normal_tree.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="b83ac6185083b4ffc3d5ab6ad93d2195" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

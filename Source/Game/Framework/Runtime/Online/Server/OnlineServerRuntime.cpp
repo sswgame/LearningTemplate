@@ -70,12 +70,12 @@ namespace sw
              *        비었거나 없거나 비밀 환경 변수가 비었으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다).
              */
             template <typename TEntry>
-            [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& mapEntry, const string& name, const utf8* pNameField, const utf8* pMapField, SecretText& outSecret )
+            [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& entryMap, const string& name, const utf8* pNameField, const utf8* pMapField, SecretText& outSecret )
             {
                 if ( name.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config must name its entry (use a 'memory' driver entry for an in-process one)", pNameField } );
-                const auto iter = mapEntry.find( name );
-                if ( iter == mapEntry.end() )
+                const auto iter = entryMap.find( name );
+                if ( iter == entryMap.end() )
                 {
                     Error error{ ErrorKind::NotFound, "the named entry is not in the server config table", name };
                     error.appendDetail( " (" ).appendDetail( pNameField ).appendDetail( " in " ).appendDetail( pMapField ).appendDetail( ")" );
@@ -94,13 +94,13 @@ namespace sw
                 return error;
             }
 
-            /** @brief 기반 규칙 @p rule 에 설정 @p config 의 쓸기 상한을 넣어 @p inoutListRule 에 붙입니다. 기간 0 은 그 표를 지우지 않는다는 뜻이라 붙이지 않는다. */
-            static void addBaseRule( vector<ServiceTTLRule>& inoutListRule, ServiceTTLRule rule, const ServiceTTLConfig& config )
+            /** @brief 기반 규칙 @p rule 에 설정 @p config 의 쓸기 상한을 넣어 @p inoutRules 에 붙입니다. 기간 0 은 그 표를 지우지 않는다는 뜻이라 붙이지 않는다. */
+            static void addBaseRule( vector<ServiceTTLRule>& inoutRules, ServiceTTLRule rule, const ServiceTTLConfig& config )
             {
                 if ( config._expireAfterDays == 0 )
                     return;
                 config.applySweepLimits( rule );
-                inoutListRule.push_back( std::move( rule ) );
+                inoutRules.push_back( std::move( rule ) );
             }
 
             /**
@@ -109,14 +109,14 @@ namespace sw
              */
             static vector<ServiceTTLRule> makeTTLRules( const OnlineServerConfig& config )
             {
-                vector<ServiceTTLRule> listRule;
-                addBaseRule( listRule, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfter() ), config._auditRetention );
-                addBaseRule( listRule, LedgerStore::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
-                addBaseRule( listRule, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfter() ), config._closedReportTTL );
+                vector<ServiceTTLRule> rules;
+                addBaseRule( rules, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfter() ), config._auditRetention );
+                addBaseRule( rules, LedgerStore::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
+                addBaseRule( rules, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfter() ), config._closedReportTTL );
                 // 우편 자체는 우편함 만료 정리가 지운다. 보낸 기록은 멱등 창이라 따로 둔다
-                addBaseRule( listRule, ServiceMailStore::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
-                addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
-                return listRule;
+                addBaseRule( rules, ServiceMailStore::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
+                addBaseRule( rules, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
+                return rules;
             }
         };
 
@@ -129,11 +129,11 @@ namespace sw
         public:
             static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
 
-            OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, OnlineServerKitEntry entry, vector<const utf8*> listDependency,
+            OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, OnlineServerKitEntry entry, vector<const utf8*> dependencies,
                                       OnlineServerKitContext& context, optional<Error>& startupError )
                 : _kit{ std::move( kit ) }
                 , _entry{ std::move( entry ) }
-                , _listDependency{ std::move( listDependency ) }
+                , _dependencies{ std::move( dependencies ) }
                 , _context{ context }
                 , _startupError{ startupError }
                 , _pName{ pName }
@@ -147,7 +147,7 @@ namespace sw
                 {
                     const IAccountDeletionHook* pHook = _kit->getAccountDeletionHook();
                     if ( pHook != nullptr )
-                        _context._listAccountDeletionHook.push_back( AccountDeletionHookEntry{ pHook, _entry._name } );
+                        _context._accountDeletionHooks.push_back( AccountDeletionHookEntry{ pHook, _entry._name } );
                     return SubsystemInitResult::Succeeded;
                 }
                 _startupError = OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "initialize" );
@@ -157,7 +157,7 @@ namespace sw
             void shutdownSubsystem() override { _kit->shutdown(); }
 
             const utf8*             getSubsystemName() const override { return _pName; }
-            span<const utf8* const> getSubsystemDependencies() const override { return { _listDependency.data(), _listDependency.size() }; }
+            span<const utf8* const> getSubsystemDependencies() const override { return { _dependencies.data(), _dependencies.size() }; }
 
             [[nodiscard]] expected<void> start()
             {
@@ -176,16 +176,16 @@ namespace sw
              * @details 컬렉션은 준비된 노드가 여럿이면 이름 순으로 세운다. 이름 역순으로 고른 위상 순서대로 앞 노드를 의존에 더해, 이름 순에 기댄 조립(적지 않은 의존)이
              *          테스트에서 드러나게 한다. 순환이 있으면 거기서 멈춘다 — 그 오류는 컬렉션 정렬이 알린다.
              */
-            static void chainReverseNameOrder( vector<unique_ptr<OnlineServerKitSubsystem>>& inoutListNode )
+            static void chainReverseNameOrder( vector<unique_ptr<OnlineServerKitSubsystem>>& inoutNodes )
             {
-                vector<string_view> listPlacedName; // 키트 이름은 노드마다 하나다(설정 표의 키)
+                vector<string_view> placedNames; // 키트 이름은 노드마다 하나다(설정 표의 키)
                 const utf8*         pPrevious = nullptr;
-                while ( listPlacedName.size() < inoutListNode.size() )
+                while ( placedNames.size() < inoutNodes.size() )
                 {
                     OnlineServerKitSubsystem* pPick = nullptr;
-                    for ( const unique_ptr<OnlineServerKitSubsystem>& node : inoutListNode )
+                    for ( const unique_ptr<OnlineServerKitSubsystem>& node : inoutNodes )
                     {
-                        const bool bCandidate = VectorUtil::contains( listPlacedName, string_view( node->_pName ) ) == false && node->isReady( listPlacedName );
+                        const bool bCandidate = VectorUtil::contains( placedNames, string_view( node->_pName ) ) == false && node->isReady( placedNames );
                         const bool bLaterName = pPick == nullptr || string_view( node->_pName ) > string_view( pPick->_pName );
                         if ( bCandidate && bLaterName )
                             pPick = node.get();
@@ -193,25 +193,25 @@ namespace sw
                     if ( pPick == nullptr )
                         return;
                     if ( pPrevious != nullptr )
-                        pPick->_listDependency.push_back( pPrevious );
-                    listPlacedName.push_back( pPick->_pName );
+                        pPick->_dependencies.push_back( pPrevious );
+                    placedNames.push_back( pPick->_pName );
                     pPrevious = pPick->_pName;
                 }
             }
 
         private:
-            /** @brief 의존(기반 노드 말고)이 모두 @p listPlacedName 에 있는지입니다. */
-            bool isReady( const vector<string_view>& listPlacedName ) const
+            /** @brief 의존(기반 노드 말고)이 모두 @p placedNames 에 있는지입니다. */
+            bool isReady( const vector<string_view>& placedNames ) const
             {
-                const auto isWaiting = [&listPlacedName]( const utf8* pDependency )
-                { return string_view( pDependency ) != OnlineServerKitName::kBase && VectorUtil::contains( listPlacedName, string_view( pDependency ) ) == false; };
-                return ContainerUtil::containsIf( _listDependency, isWaiting ) == false;
+                const auto isWaiting = [&placedNames]( const utf8* pDependency )
+                { return string_view( pDependency ) != OnlineServerKitName::kBase && VectorUtil::contains( placedNames, string_view( pDependency ) ) == false; };
+                return ContainerUtil::containsIf( _dependencies, isWaiting ) == false;
             }
 
         private:
             unique_ptr<IOnlineServerKit> _kit;
             OnlineServerKitEntry         _entry;
-            vector<const utf8*>          _listDependency; ///< 이 노드가 살아 있는 동안 컬렉션이 읽는다
+            vector<const utf8*>          _dependencies; ///< 이 노드가 살아 있는 동안 컬렉션이 읽는다
             OnlineServerKitContext&      _context;
             optional<Error>&             _startupError; ///< 런타임의 기동 오류 칸(컬렉션 오류는 어느 노드인지만 적는다)
             const utf8*                  _pName;        ///< 팩토리의 이름(키트 모듈 라이브러리의 상수, 노드보다 오래 산다)
@@ -245,7 +245,7 @@ namespace sw
         unique_ptr<CacheServerBus>        _bus{};
         unique_ptr<ServerBus>             _busFront{}; ///< 키트 문맥에 넘기는 타입 있는 앞이다. 전송(`_bus`)은 호스트만 받는다
         ServerRegistration                _registration{};
-        vector<OnlineServerKitSubsystem*> _listKit{};      ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
+        vector<OnlineServerKitSubsystem*> _kits{};         ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
         optional<Error>                   _startupError{}; ///< 노드가 남긴 기동 오류(어느 키트 · 무엇)
         ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
         UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 }; ///< 벽시계 틱이라 `ServicePeriodicJob::isPeriodDue` 로 되돌림을 견뎌 잰다
@@ -338,12 +338,12 @@ namespace sw
     {
         using Internal = OnlineServerRuntimeInternal;
         // 비밀은 런타임이 드라이버에 넘긴 뒤 지운다
-        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._mapStore, onlineConfig._storeName, "_storeName", "_mapStore", outSettings._store._secret );
+        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._storeMap, onlineConfig._storeName, "_storeName", "_storeMap", outSettings._store._secret );
         if ( pStore.has_value() == false )
             return unexpected( pStore.error() );
         outSettings._store._driver                     = ( *pStore )->_driver;
         outSettings._store._connection                 = ( *pStore )->_connection;
-        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache", outSettings._cache._secret );
+        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._cacheMap, onlineConfig._cacheName, "_cacheName", "_cacheMap", outSettings._cache._secret );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
         outSettings._cache._driver          = ( *pCache )->_driver;
@@ -384,28 +384,28 @@ namespace sw
         {
             Subsystem& node = collection.getSubsystem( index );
             if ( &node != &baseNode )
-                parts._listKit.push_back( static_cast<OnlineServerKitSubsystem*>( &node ) );
+                parts._kits.push_back( static_cast<OnlineServerKitSubsystem*>( &node ) );
         }
         {
             // 기반 규칙 뒤에 키트가 `initialize` 에서 올린 자기 테이블 규칙을 붙인다 — 런타임은 키트 테이블을 모른다.
-            using Internal                  = OnlineServerRuntimeInternal;
-            vector<ServiceTTLRule> listRule = Internal::makeTTLRules( parts._config );
-            for ( ServiceTTLRule& rule : parts._context._listTTLRule )
+            using Internal               = OnlineServerRuntimeInternal;
+            vector<ServiceTTLRule> rules = Internal::makeTTLRules( parts._config );
+            for ( ServiceTTLRule& rule : parts._context._ttlRules )
             {
-                listRule.push_back( std::move( rule ) );
+                rules.push_back( std::move( rule ) );
             }
-            for ( ServiceTTLRule& rule : listRule )
+            for ( ServiceTTLRule& rule : rules )
             {
                 rule._backfillRollout = parts._config.getBackfillRollout(); // 배포 창은 서버 전체에 하나다. 옛 판 서버가 내려가는 시간은 표와 상관없다
             }
-            parts._context._listTTLRule.clear();
-            if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( listRule ), parts._config._ttlSweepMinuteOfDay ) == false )
+            parts._context._ttlRules.clear();
+            if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( rules ), parts._config._ttlSweepMinuteOfDay ) == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the TTL sweep job could not be scheduled" } );
         }
         expected<void> host = startHost( settings );
         if ( host.has_value() == false )
             return host;
-        for ( OnlineServerKitSubsystem* pKit : parts._listKit )
+        for ( OnlineServerKitSubsystem* pKit : parts._kits )
         {
             expected<void> started = pKit->start();
             if ( started.has_value() == false )
@@ -417,9 +417,9 @@ namespace sw
 
         if ( parts._pHealthRegistry != nullptr && parts._healthCheckIndex.has_value() )
             parts._pHealthRegistry->setCheck( *parts._healthCheckIndex, HealthState::Ok, "" );
-        vector<string> listKitName;
-        collectKitNames( listKitName );
-        const string kitText = StringUtil::join( listKitName, ", " );
+        vector<string> kitNames;
+        collectKitNames( kitNames );
+        const string kitText = StringUtil::join( kitNames, ", " );
         SW_LOG_INFO_ID( "OnlineServerRuntime.OnlineServicesListeningPort", "Online services listening on port %# (admin port %#, server %#, kits: %#)", parts._host.getListenPort(), parts._host.getAdminListenPort(),
                         parts._context._serverID, kitText.empty() ? "none" : kitText.c_str() );
         return {};
@@ -512,56 +512,56 @@ namespace sw
 
     expected<void> OnlineServerRuntime::addKits( bool bReverseIndependentOrder )
     {
-        Parts&                                      parts       = *_parts;
-        const vector<const OnlineServerKitFactory*> listFactory = OnlineServerKitFactory::getEntries().getItems(); // 사본 — 키트를 만드는 동안 표가 바뀌어도 색인이 어긋나지 않는다
-        vector<OnlineServerKitEntry>                listEntryByFactory( listFactory.size() );                      // 이름이 빈 칸은 설정에 없는 키트
-        if ( parts._config._mapKit.empty() )
+        Parts&                                      parts     = *_parts;
+        const vector<const OnlineServerKitFactory*> factories = OnlineServerKitFactory::getEntries().getItems(); // 사본 — 키트를 만드는 동안 표가 바뀌어도 색인이 어긋나지 않는다
+        vector<OnlineServerKitEntry>                entriesByFactory( factories.size() );                        // 이름이 빈 칸은 설정에 없는 키트
+        if ( parts._config._kitMap.empty() )
         {
             // 띄울 키트는 운영자가 고른다. 빌드에 포함된 키트를 모두 띄우면 데이터가 필요한 키트(경제의 카탈로그)가 기동을 막고, 띄울 생각이 없던 포트가 열린다.
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config lists no kits (_mapKit)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config lists no kits (_kitMap)" } );
         }
-        for ( const auto& [name, settings] : parts._config._mapKit )
+        for ( const auto& [name, settings] : parts._config._kitMap )
         {
             const string&          kitName      = name; // C++17 람다는 구조화 바인딩을 잡지 못한다
-            const optional<size_t> factoryIndex = VectorUtil::findIndexIf( listFactory, [&kitName]( const OnlineServerKitFactory* pFactory )
+            const optional<size_t> factoryIndex = VectorUtil::findIndexIf( factories, [&kitName]( const OnlineServerKitFactory* pFactory )
             { return string_view( pFactory->_pName ) == kitName; } );
             if ( factoryIndex.has_value() == false )
             {
                 string known;
-                StringUtil::appendJoined( known, listFactory, ", ", []( const OnlineServerKitFactory* pFactory )
+                StringUtil::appendJoined( known, factories, ", ", []( const OnlineServerKitFactory* pFactory )
                 { return string_view( pFactory->_pName ); } );
                 Error error{ ErrorKind::NotFound, "the online kit is not in this build", name };
                 error.appendDetail( " (registered: " ).appendDetail( known.empty() ? string_view( "none" ) : string_view( known ) ).appendDetail( ")" );
                 return unexpected( error );
             }
-            listEntryByFactory[*factoryIndex]._name     = name;
-            listEntryByFactory[*factoryIndex]._settings = settings;
+            entriesByFactory[*factoryIndex]._name     = name;
+            entriesByFactory[*factoryIndex]._settings = settings;
         }
         // 순서는 설정에 적힌 순서가 아니라 노드의 이름 의존이 정한다(컬렉션의 위상 정렬).
-        vector<unique_ptr<OnlineServerKitSubsystem>> listNode;
-        for ( size_t factoryIndex = 0; factoryIndex < listFactory.size(); ++factoryIndex )
+        vector<unique_ptr<OnlineServerKitSubsystem>> nodes;
+        for ( size_t factoryIndex = 0; factoryIndex < factories.size(); ++factoryIndex )
         {
-            const OnlineServerKitEntry* pEntry = &listEntryByFactory[factoryIndex];
+            const OnlineServerKitEntry* pEntry = &entriesByFactory[factoryIndex];
             if ( pEntry->_name.empty() )
                 continue;
-            unique_ptr<IOnlineServerKit> kit = listFactory[factoryIndex]->_pCreate();
+            unique_ptr<IOnlineServerKit> kit = factories[factoryIndex]->_pCreate();
             if ( kit == nullptr )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the online kit could not be created", pEntry->_name } );
             // 이름은 키트의 형식 목록에서 나온다(`OnlineServerKit`) — 한 키트가 인터페이스 여럿을 내면 같은 이름이 거듭되므로 한 번만 넣는다.
-            vector<const utf8*> listDependency{ OnlineServerKitName::kBase };
-            const auto          addDependency = [&listDependency]( const utf8* pName )
+            vector<const utf8*> dependencies{ OnlineServerKitName::kBase };
+            const auto          addDependency = [&dependencies]( const utf8* pName )
             {
-                if ( ContainerUtil::containsIf( listDependency, [pName]( const utf8* pListed )
+                if ( ContainerUtil::containsIf( dependencies, [pName]( const utf8* pListed )
                 { return string_view( pListed ) == pName; } ) == false )
-                    listDependency.push_back( pName );
+                    dependencies.push_back( pName );
             };
             const auto isKitListed = [&parts]( const utf8* pName )
-            { return parts._config._mapKit.find( string_view( pName ) ) != parts._config._mapKit.end(); };
+            { return parts._config._kitMap.find( string_view( pName ) ) != parts._config._kitMap.end(); };
             for ( const utf8* pRequired : kit->getRequiredKits() )
             {
                 if ( isKitListed( pRequired ) == false )
                 {
-                    Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_mapKit)", pEntry->_name };
+                    Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_kitMap)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pRequired );
                     return unexpected( error );
                 }
@@ -573,7 +573,7 @@ namespace sw
                 const bool bMissing = parts._config._topology == OnlineServerTopology::MultiServer && isKitListed( pShared ) == false;
                 if ( bMissing )
                 {
-                    Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _mapKit)", pEntry->_name };
+                    Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _kitMap)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pShared );
                     return unexpected( error );
                 }
@@ -583,12 +583,12 @@ namespace sw
                 if ( isKitListed( pOptional ) )
                     addDependency( pOptional );
             }
-            listNode.push_back(
-                make_unique<OnlineServerKitSubsystem>( std::move( kit ), listFactory[factoryIndex]->_pName, *pEntry, std::move( listDependency ), parts._context, parts._startupError ) );
+            nodes.push_back(
+                make_unique<OnlineServerKitSubsystem>( std::move( kit ), factories[factoryIndex]->_pName, *pEntry, std::move( dependencies ), parts._context, parts._startupError ) );
         }
         if ( bReverseIndependentOrder )
-            OnlineServerKitSubsystem::chainReverseNameOrder( listNode );
-        for ( unique_ptr<OnlineServerKitSubsystem>& node : listNode )
+            OnlineServerKitSubsystem::chainReverseNameOrder( nodes );
+        for ( unique_ptr<OnlineServerKitSubsystem>& node : nodes )
         {
             (void)parts._kitScope.add( std::move( node ) );
         }
@@ -638,12 +638,12 @@ namespace sw
             // 플레이어 서비스 리슨은 브라우저 클라이언트(WebSocket)도 받는다 — 첫 바이트로 가르는 장식자라 원시 TCP 클라이언트는 그대로 지난다.
             unique_ptr<IStreamTransport> platformTransport = StreamTransportFactory::createPlatformTransport();
             // 프록시 뒤 배치면 PROXY v2 머리가 TLS · WebSocket 보다 먼저 온다 — 그 장식자가 플랫폼 전송 바로 위에 선다(감사 O-17)
-            if ( platformTransport != nullptr && parts._config._listTrustedProxy.empty() == false )
+            if ( platformTransport != nullptr && parts._config._trustedProxies.empty() == false )
             {
-                expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( parts._config._listTrustedProxy );
-                if ( listTrustedProxy.has_value() == false )
-                    return unexpected( listTrustedProxy.error() );
-                platformTransport = make_unique<ProxyProtocolAcceptTransport>( std::move( platformTransport ), std::move( *listTrustedProxy ) );
+                expected<vector<uint32>> trustedProxies = ProxyProtocolAcceptTransport::parseTrustedProxies( parts._config._trustedProxies );
+                if ( trustedProxies.has_value() == false )
+                    return unexpected( trustedProxies.error() );
+                platformTransport = make_unique<ProxyProtocolAcceptTransport>( std::move( platformTransport ), std::move( *trustedProxies ) );
             }
             if ( platformTransport != nullptr )
                 parts._ownedTransport = make_unique<WebSocketAcceptTransport>( std::move( platformTransport ) );
@@ -698,7 +698,7 @@ namespace sw
         parts._registration.shutdown(); // 등록하지 않은 서버(서비스 전용 · 기동 실패)면 할 일이 없다
         // 키트 stop(역순) → 기반 stop(호스트 → 예약 작업 → 저장소와 남은 완료) → 키트 shutdown(역순) → 기반 shutdown(캐시) → 역순 소멸.
         // 순서는 모든 키트가 기반 노드에 의존하는 것 하나에서 나온다. 초기화에 성공한 노드만 종료를 받는다.
-        parts._listKit.clear();
+        parts._kits.clear();
         parts._kitScope.destroyAll();
         if ( parts._pHealthRegistry != nullptr && parts._healthCheckIndex.has_value() )
             parts._pHealthRegistry->setCheck( *parts._healthCheckIndex, HealthState::Failing, "stopped" );
@@ -719,7 +719,7 @@ namespace sw
         parts._serviceClock.setMilliseconds( OnlineServerRuntimeInternal::toCacheTime( now ) ); // 이 틱의 서비스가 보는 시각과 캐시의 만료가 같은 값이다
         parts._host.update( now );
         parts._scheduler.update( now );
-        for ( OnlineServerKitSubsystem* pKit : parts._listKit )
+        for ( OnlineServerKitSubsystem* pKit : parts._kits )
         {
             pKit->update( now );
         }
@@ -742,7 +742,7 @@ namespace sw
         {
             parts._nextDrainReportMs = now + OnlineServerRuntimeInternal::kDrainReport;
             StringBuilder<constant::buffer::kMax256> openKits;
-            for ( const OnlineServerKitSubsystem* pKit : parts._listKit )
+            for ( const OnlineServerKitSubsystem* pKit : parts._kits )
             {
                 const int32 openCount = pKit->getOpenJobCount();
                 if ( openCount > 0 )
@@ -772,7 +772,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return 0;
         int32 count = 0;
-        for ( const OnlineServerKitSubsystem* pKit : _parts->_listKit )
+        for ( const OnlineServerKitSubsystem* pKit : _parts->_kits )
         {
             count += pKit->getOpenJobCount();
         }
@@ -783,21 +783,21 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return;
-        for ( OnlineServerKitSubsystem* pKit : _parts->_listKit )
+        for ( OnlineServerKitSubsystem* pKit : _parts->_kits )
         {
             pKit->beginShutdown( notification );
         }
         _parts->_nextDrainReportMs = DeterministicRunUtil::nowUnixMilliseconds() + OnlineServerRuntimeInternal::kDrainReport;
     }
 
-    void OnlineServerRuntime::collectKitNames( vector<string>& outListName ) const
+    void OnlineServerRuntime::collectKitNames( vector<string>& outNames ) const
     {
-        outListName.clear();
+        outNames.clear();
         if ( _parts == nullptr )
             return;
-        for ( const OnlineServerKitSubsystem* pKit : _parts->_listKit )
+        for ( const OnlineServerKitSubsystem* pKit : _parts->_kits )
         {
-            outListName.push_back( pKit->getKitName() );
+            outNames.push_back( pKit->getKitName() );
         }
     }
 

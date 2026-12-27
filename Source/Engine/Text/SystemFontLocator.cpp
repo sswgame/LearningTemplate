@@ -17,10 +17,10 @@ namespace sw
         struct SystemFontLocatorInternal
         {
             /** @brief 디렉터리가 실제로 있을 때만 목록에 더합니다. */
-            static void appendIfFolder( vector<AbsolutePath>& outListFolder, const AbsolutePath& candidate )
+            static void appendIfFolder( vector<AbsolutePath>& outFolders, const AbsolutePath& candidate )
             {
                 if ( candidate.empty() == false && FileUtil::isFolder( candidate ) )
-                    outListFolder.push_back( candidate );
+                    outFolders.push_back( candidate );
             }
         };
     } // namespace
@@ -34,25 +34,25 @@ namespace sw
             _bIndexBuilt = true;
             for ( const AbsolutePath& folder : getSystemFontFolders() )
             {
-                vector<AbsolutePath> listFilePath;
-                if ( FileUtil::collectFiles( folder, {}, listFilePath, ScanDepth::Recursive ) == false )
+                vector<AbsolutePath> filePaths;
+                if ( FileUtil::collectFiles( folder, {}, filePaths, ScanDepth::Recursive ) == false )
                     continue;
-                for ( AbsolutePath& filePath : listFilePath )
+                for ( AbsolutePath& filePath : filePaths )
                 {
                     const string key = StringUtil::toLower( PathUtil::getFileNamePart( filePath.str() ) );
-                    if ( _mapFileNameToPath.find( key ) == _mapFileNameToPath.end() )
-                        _mapFileNameToPath.emplace( key, std::move( filePath ) );
+                    if ( _fileNameToPath.find( key ) == _fileNameToPath.end() )
+                        _fileNameToPath.emplace( key, std::move( filePath ) );
                 }
             }
         }
-        const auto iter = _mapFileNameToPath.find( StringUtil::toLower( fileName ) );
-        return iter != _mapFileNameToPath.end() ? iter->second : AbsolutePath{};
+        const auto iter = _fileNameToPath.find( StringUtil::toLower( fileName ) );
+        return iter != _fileNameToPath.end() ? iter->second : AbsolutePath{};
     }
 #endif
 
     vector<AbsolutePath> SystemFontLocator::getSystemFontFolders()
     {
-        vector<AbsolutePath> listFolder;
+        vector<AbsolutePath> folders;
 #if defined( SW_PLATFORM_WINDOWS )
         // 버퍼가 모자라면 0 이 아니라 필요한 크기(끝 0 포함)를 돌려준다 - 그 크기로 다시 받는다(0 아님만 보면 채워지지 않은 버퍼를 읽었다).
         const UINT required = GetWindowsDirectoryW( nullptr, 0 );
@@ -63,28 +63,28 @@ namespace sw
             if ( written != 0 && written < required )
             {
                 windowsFolder.resize( written );
-                SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( StringUtil::utf16ToUTF8( windowsFolder.c_str() ) ).join( "Fonts" ) );
+                SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( StringUtil::utf16ToUTF8( windowsFolder.c_str() ) ).join( "Fonts" ) );
             }
         }
         // 관리자 권한 없이 설치한 글꼴(Windows 10 1809+)은 사용자 폴더에 있다.
         string localAppData;
         if ( Process::tryReadEnvironmentNonEmpty( "LOCALAPPDATA", localAppData ) ) // 빈 값이면 현재 폴더 아래 상대 경로를 뒤지게 되므로 없는 것으로 본다
-            SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( localAppData ).join( "Microsoft/Windows/Fonts" ) );
+            SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( localAppData ).join( "Microsoft/Windows/Fonts" ) );
 #elif defined( SW_PLATFORM_LINUX )
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/share/fonts" ) );
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/local/share/fonts" ) );
+        SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( "/usr/share/fonts" ) );
+        SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( "/usr/local/share/fonts" ) );
         string home;
         if ( Process::tryReadEnvironmentNonEmpty( "HOME", home ) )
-            SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( home ).join( ".local/share/fonts" ) );
+            SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( home ).join( ".local/share/fonts" ) );
 #elif defined( SW_PLATFORM_ANDROID )
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/system/fonts" ) ); // 앱이 읽을 수 있는 시스템 폰트(Roboto · NotoSansCJK)
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/product/fonts" ) );
+        SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( "/system/fonts" ) ); // 앱이 읽을 수 있는 시스템 폰트(Roboto · NotoSansCJK)
+        SystemFontLocatorInternal::appendIfFolder( folders, FileUtil::toDiskPath( "/product/fonts" ) );
 #elif defined( SW_PLATFORM_WEB )
         // 브라우저는 시스템 폰트 파일을 주지 않는다 — 카탈로그의 저장소 폰트만 쓴다(빈 목록)
 #else
     #error "Unsupported platform"
 #endif
-        return listFolder;
+        return folders;
     }
 
     AbsolutePath SystemFontLocator::findSystemFontFile( string_view fileName )

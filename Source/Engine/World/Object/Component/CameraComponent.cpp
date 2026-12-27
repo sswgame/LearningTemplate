@@ -32,7 +32,7 @@ namespace sw
         , _bOrthographic{ SW_FALSE }
         , _cutFrame{ 0 }
         , _cutSequence{ 0 }
-        , _arrCutSeenSequence{}
+        , _cutSeenSequences{}
     {
     }
 
@@ -54,7 +54,7 @@ namespace sw
 
     bool CameraComponent::consumeCut( CameraCutReader reader )
     {
-        uint32& seen = _arrCutSeenSequence[reader];
+        uint32& seen = _cutSeenSequences[reader];
         if ( _cutSequence == seen )
             return false;
         seen = _cutSequence; // 낡은 컷도 본 것으로 적어 둔다(다음 `markCut` 까지 다시 묻지 않게)

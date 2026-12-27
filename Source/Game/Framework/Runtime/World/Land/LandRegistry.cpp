@@ -14,8 +14,8 @@
 namespace sw
 {
     LandRegistry::LandRegistry()
-        : _listCell{}
-        , _listOwnerName{}
+        : _cellList{}
+        , _ownerNames{}
         , _topology{}
         , _origin{}
         , _cellSize{ 1.0f }
@@ -27,8 +27,8 @@ namespace sw
     {
         SW_ASSERT( cellSize > 0.0f ); // 전제 조건이다. 맞춰 돌지 않는다(판 상태는 받을 때 거절한다)
         _topology = GridTopology( width, height );
-        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), Cell{} );
-        _listOwnerName.clear();
+        _cellList.assign( static_cast<size_t>( _topology.getCellCount() ), Cell{} );
+        _ownerNames.clear();
         _origin   = origin._value;
         _cellSize = cellSize;
         ++_revision;
@@ -38,18 +38,18 @@ namespace sw
     {
         if ( ownerName.empty() || isInitialized() == false )
             return kNoOwner;
-        const optional<size_t> existingIndex = VectorUtil::findIndex( _listOwnerName, ownerName );
+        const optional<size_t> existingIndex = VectorUtil::findIndex( _ownerNames, ownerName );
         if ( existingIndex.has_value() )
             return static_cast<uint16>( *existingIndex + 1 );
-        if ( _listOwnerName.size() >= kMaxOwnerCount )
+        if ( _ownerNames.size() >= kMaxOwnerCount )
             return kNoOwner;
-        _listOwnerName.push_back( ownerName );
-        return static_cast<uint16>( _listOwnerName.size() );
+        _ownerNames.push_back( ownerName );
+        return static_cast<uint16>( _ownerNames.size() );
     }
 
     bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandTraversal claim )
     {
-        const bool bValid = owner != kNoOwner && owner <= _listOwnerName.size() && minX <= maxX && minY <= maxY && _topology.isInside( minX, minY ) &&
+        const bool bValid = owner != kNoOwner && owner <= _ownerNames.size() && minX <= maxX && minY <= maxY && _topology.isInside( minX, minY ) &&
                             _topology.isInside( maxX, maxY );
         if ( bValid == false )
             return false;
@@ -65,7 +65,7 @@ namespace sw
         {
             for ( int32 x = minX; x <= maxX; ++x )
             {
-                Cell& cell      = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                Cell& cell      = _cellList[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 cell._owner     = owner;
                 cell._bBlocking = claim == LandTraversal::Blocking ? SW_TRUE : SW_FALSE;
             }
@@ -87,7 +87,7 @@ namespace sw
         {
             for ( int32 x = fromX; x <= toX; ++x )
             {
-                Cell& cell = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                Cell& cell = _cellList[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 if ( cell._owner != owner )
                     continue;
                 cell     = Cell{};
@@ -117,13 +117,13 @@ namespace sw
     uint16 LandRegistry::getOwner( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        return cellIndex.has_value() ? _listCell[*cellIndex]._owner : kNoOwner;
+        return cellIndex.has_value() ? _cellList[*cellIndex]._owner : kNoOwner;
     }
 
     hashed_string LandRegistry::getOwnerName( int32 x, int32 y ) const
     {
         const uint16 owner = getOwner( x, y );
-        return owner != kNoOwner ? _listOwnerName[static_cast<size_t>( owner - 1 )] : hashed_string{};
+        return owner != kNoOwner ? _ownerNames[static_cast<size_t>( owner - 1 )] : hashed_string{};
     }
 
     bool LandRegistry::isUsableBy( uint16 owner, int32 x, int32 y ) const
@@ -131,7 +131,7 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return false;
-        const uint16 cellOwner = _listCell[*cellIndex]._owner;
+        const uint16 cellOwner = _cellList[*cellIndex]._owner;
         return cellOwner == kNoOwner || cellOwner == owner;
     }
 
@@ -140,7 +140,7 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return false;
-        const Cell& cell = _listCell[*cellIndex];
+        const Cell& cell = _cellList[*cellIndex];
         return cell._owner != kNoOwner && cell._owner != owner && cell._bBlocking == SW_TRUE;
     }
 
@@ -162,15 +162,15 @@ namespace sw
     {
         // 땅 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다(감사 A-6, `GridTopologyIO::serializeCells`).
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
-        uint32             ownerCount    = static_cast<uint32>( _listOwnerName.size() );
+        uint32             ownerCount    = static_cast<uint32>( _ownerNames.size() );
         io.count( sizeof( uint32 ), ownerCount );
         if ( io.isOk() == false )
             return;
         // 저장된 번호(1..) → 지금 번호. 이름이 지금 등록에 없으면 새로 등록한다(그 키트가 아직 묶이지 않았어도 칸은 그 이름의 것이다).
-        vector<uint16> listOwnerMap;
+        vector<uint16> ownerMaps;
         for ( uint32 index = 0; index < ownerCount; ++index )
         {
-            hashed_string ownerName = io.isWriting() ? _listOwnerName[index] : hashed_string{};
+            hashed_string ownerName = io.isWriting() ? _ownerNames[index] : hashed_string{};
             io.value( ownerName );
             if ( io.isReading() )
             {
@@ -179,12 +179,12 @@ namespace sw
                 const uint16 owner = registerOwner( ownerName );
                 if ( io.validate( owner != kNoOwner ) == false )
                     return;
-                listOwnerMap.push_back( owner );
+                ownerMaps.push_back( owner );
             }
         }
         // 칸마다 주인(2) + 막음(1)
         GridTopologyIO::serializeCells(
-            io, _topology, savedTopology, _listCell, kCellStateMinBytes,
+            io, _topology, savedTopology, _cellList, kCellStateMinBytes,
             [&]( StateIO& cellIO, Cell& cell )
         {
             uint16 savedOwner = cell._owner;
@@ -195,7 +195,7 @@ namespace sw
                 return;
             if ( cellIO.validate( savedOwner <= ownerCount && bBlocking <= SW_TRUE ) == false )
                 return;
-            cell._owner     = savedOwner == kNoOwner ? kNoOwner : listOwnerMap[static_cast<size_t>( savedOwner - 1 )];
+            cell._owner     = savedOwner == kNoOwner ? kNoOwner : ownerMaps[static_cast<size_t>( savedOwner - 1 )];
             cell._bBlocking = savedOwner == kNoOwner ? SW_FALSE : bBlocking;
         },
             []( const Cell& cell )

@@ -181,7 +181,7 @@ namespace sw
     private:
         PROPERTY( Transient )
         NetLiveItemList<Play>    _livePlay; ///< 시작을 보냈고 끝을 보내지 않은 재생과 늦게 들어온 연결
-        vector<SeenTrigger>      _listSeenTrigger;
+        vector<SeenTrigger>      _seenTriggers;
         SequenceReplicationStats _stats;
         NetMessageWriter         _writer;
         INetPeers*               _pHost;

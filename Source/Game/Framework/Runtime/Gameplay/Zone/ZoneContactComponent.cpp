@@ -44,9 +44,9 @@ namespace sw
 
     ZoneContactComponent::ZoneContactComponent( GameObject& owner )
         : Component{ owner }
-        , _listSurfaceZone{}
-        , _listCollision{}
-        , _listContactScratch{}
+        , _surfaceZones{}
+        , _collisions{}
+        , _contactScratchList{}
         , _surfaceKinds{}
         , _collisionSubscription{}
         , _staySubscription{}
@@ -74,18 +74,18 @@ namespace sw
     void ZoneContactComponent::onEndPlay()
     {
         GameObjectManager* const pManager = findMutableManager();
-        for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
+        for ( unique_ptr<SurfaceZone>& pZone : _surfaceZones )
         {
             if ( pManager != nullptr && pZone->_bValid == SW_TRUE )
                 pZone->_tracker.exitAllOccupants( *pManager, pZone->_compiled, ActionSource{ pZone->_sourceName, GameObjectHandle{} } );
         }
-        _listSurfaceZone.clear();
+        _surfaceZones.clear();
         Component::onEndPlay();
     }
 
     void ZoneContactComponent::releaseOccupants( GameObjectManager& manager )
     {
-        for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
+        for ( unique_ptr<SurfaceZone>& pZone : _surfaceZones )
         {
             if ( pZone->_bValid == SW_TRUE && pZone->_tracker.getOccupants().empty() == false )
                 pZone->_tracker.exitAllOccupants( manager, pZone->_compiled, ActionSource{ pZone->_sourceName, GameObjectHandle{} } );
@@ -112,7 +112,7 @@ namespace sw
         contact._object      = collision._pOther->getHandle();
         contact._impactSpeed = mass > 0.0f ? collision._impulse / mass : 0.0f;
         contact._normalUp    = -collision._normal._y; // 법선은 이쪽에서 상대를 향한다 — 디딘 바닥이면 아래(-y), 위쪽 성분은 그 반대
-        mergeContact( _listCollision, contact );
+        mergeContact( _collisions, contact );
     }
 
     void ZoneContactComponent::mergeContact( vector<ContactRecord>& inoutList, const ContactRecord& contact )
@@ -147,7 +147,7 @@ namespace sw
 
     ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindCatalog& table, const hashed_string& kind )
     {
-        if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_kind>( _listSurfaceZone, kind ) )
+        if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_kind>( _surfaceZones, kind ) )
             return *pExisting;
         unique_ptr<SurfaceZone> pZone = make_unique<SurfaceZone>();
         pZone->_kind                  = kind;
@@ -167,8 +167,8 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pZone->_bValid == SW_TRUE && pManager != nullptr )
             ZoneTracker::onZoneOpened( *pManager, pZone->_compiled );
-        _listSurfaceZone.push_back( std::move( pZone ) );
-        return *_listSurfaceZone.back();
+        _surfaceZones.push_back( std::move( pZone ) );
+        return *_surfaceZones.back();
     }
 
     void ZoneContactComponent::updateContacts( GameObjectManager& manager, float32 deltaTime )
@@ -186,8 +186,8 @@ namespace sw
         const float3                        feet        = pScene->getWorldPosition();
         const float32                       height      = computeBodyHeight();
         CharacterControllerComponent* const pController = owner.getComponent<CharacterControllerComponent>();
-        vector<ContactRecord>&              listContact = _listContactScratch;
-        listContact.clear();
+        vector<ContactRecord>&              contacts    = _contactScratchList;
+        contacts.clear();
 
         // 디딤: 같은 오브젝트의 켜진 발 표면 질의가 있으면 이번 프레임 표본을 먼저 읽게 해 쓰고(한 프레임에 같은 질의를 두 번 하지 않는다 — 표면 서비스는 다시 읽지 않는다), 없으면 직접 묻는다.
         SurfaceSample           ground;
@@ -206,7 +206,7 @@ namespace sw
             contact._normalUp                     = sample._normal._y;
             const GameObject* const pGroundObject = sample._objectID != 0 ? manager.findGameObjectByID( sample._objectID ) : nullptr;
             contact._object                       = pGroundObject != nullptr ? pGroundObject->getHandle() : GameObjectHandle{};
-            addContact( listContact, *pTable, contact );
+            addContact( contacts, *pTable, contact );
         }
         // 잠김: 발이 물 · 용암 호수의 수면 아래면 그 액체의 종류다. 잠긴 비율은 깊이 ÷ 키.
         float32                   depth  = 0.0f;
@@ -218,7 +218,7 @@ namespace sw
             contact._object    = pWater->getOwner().getHandle();
             contact._immersion = MathUtil::saturate( depth / height );
             contact._normalUp  = 1.0f;
-            addContact( listContact, *pTable, contact );
+            addContact( contacts, *pTable, contact );
         }
         // 물살: 흐르는 물에 잠긴 캐릭터는 잠긴 만큼 흐름 속도로 끌린다. 액체의 지역 프로필이 없는 강도 휩쓴다. 고인 물은 걸지 않는다(낙하 · 걷기가 그대로다).
         float3     current{};
@@ -237,13 +237,13 @@ namespace sw
         {
             const float3 waist    = feet + float3{ 0.0f, height * Internal::kWaistRatio, 0.0f };
             const float3 velocity = pController->getRequestedStepVelocity(); // 막히기 전의 속도 — 실제로 난 속도는 벽에서 0 이다
-            const float3 arrDirection[4]{
+            const float3 directions[4]{
                 float3{ 1.0f, 0.0f,  0.0f},
                 float3{-1.0f, 0.0f,  0.0f},
                 float3{ 0.0f, 0.0f,  1.0f},
                 float3{ 0.0f, 0.0f, -1.0f}
             };
-            for ( const float3& direction : arrDirection )
+            for ( const float3& direction : directions )
             {
                 CharacterHitResult hit;
                 SurfaceSample      touched;
@@ -255,28 +255,28 @@ namespace sw
                 contact._object      = hit._pObject != nullptr ? hit._pObject->getHandle() : GameObjectHandle{};
                 contact._impactSpeed = MathUtil::max( 0.0f, -velocity.dot( hit._normal ) );
                 contact._normalUp    = hit._normal._y;
-                addContact( listContact, *pTable, contact );
+                addContact( contacts, *pTable, contact );
             }
         }
         // 강체의 접촉 사건(지난 갱신 뒤).
-        for ( const ContactRecord& collision : _listCollision )
+        for ( const ContactRecord& collision : _collisions )
         {
-            addContact( listContact, *pTable, collision );
+            addContact( contacts, *pTable, collision );
         }
-        _listCollision.clear();
+        _collisions.clear();
 
         // 종류마다 같은 처리 길 — 이번 프레임에 닿은 종류는 안, 아닌 종류는 나간다.
-        for ( const ContactRecord& contact : listContact )
+        for ( const ContactRecord& contact : contacts )
         {
             (void)getOrCreateSurfaceZone( *pTable, contact._kind );
         }
-        for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
+        for ( unique_ptr<SurfaceZone>& pZone : _surfaceZones )
         {
             if ( pZone->_bValid == SW_FALSE )
                 continue;
             GameObjectHandle sourceObject{};
             pZone->_tracker.beginFrame();
-            for ( const ContactRecord& contact : listContact )
+            for ( const ContactRecord& contact : contacts )
             {
                 if ( contact._kind != pZone->_kind )
                     continue;

@@ -11,13 +11,13 @@
  *     XMLElementReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
  *     {
  *         using Element = XMLCatalogElement<GhostCatalog>;
- *         static constexpr Element kArrElement[] = {
+ *         static constexpr Element kElements[] = {
  *             Element::of<&GhostCatalog::_flashlight>( "Flashlight" ),    // 설정 하나: 다시 적으면 앞의 값을 잇지 않고 바꾼다
  *             Element::of<&GhostCatalog::_ghostCatalog>( "Ghost" ),       // GameCatalog · vector: 항목을 더한다
  *             Element::of<&GhostCatalog::_rules, &Rules::_hook>( "Hook" ), // 칸 안의 칸
  *             Element::of<&GhostCatalog::loadRoom>( "Room" ),             // 손 읽기
  *         };
- *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 원소가 하나라도 있으면 로드 실패
+ *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ); // 틀린 원소가 하나라도 있으면 로드 실패
  *     }
  * @endcode
  */
@@ -77,32 +77,32 @@ namespace sw
         template <auto ReadEntry>
         [[nodiscard]] static XMLElementReadResult readRoot( GameCatalog<TDef>& outCatalog, const XMLNode& root, const utf8* pName, ValidationContext& context, const XMLSourceText& source )
         {
-            using Element                      = XMLCatalogElement<XMLCatalogEntryReader>;
-            const Element         arrElement[] = { Element::template of<ReadEntry>( pName ) };
+            using Element                    = XMLCatalogElement<XMLCatalogEntryReader>;
+            const Element         elements[] = { Element::template of<ReadEntry>( pName ) };
             XMLCatalogEntryReader reader{ outCatalog, source };
-            return XMLElementReadResult::readChildren( reader, root, context, arrElement, source );
+            return XMLElementReadResult::readChildren( reader, root, context, elements, source );
         }
     };
 
     template <typename TCatalog, size_t Count>
-    XMLElementReadResult XMLCatalogLoader::readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
+    XMLElementReadResult XMLCatalogLoader::readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &elements )[Count] )
     {
-        return finishRoot( root._node, context, XMLElementReadResult::readChildren( catalog, root._node, context, arrElement, root._source ), arrElement );
+        return finishRoot( root._node, context, XMLElementReadResult::readChildren( catalog, root._node, context, elements, root._source ), elements );
     }
 
     template <typename TCatalog, size_t Count>
-    XMLElementReadResult XMLCatalogLoader::readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
+    XMLElementReadResult XMLCatalogLoader::readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &elements )[Count] )
     {
-        return finishRoot( root._node, context, XMLElementReadResult::readChildrenInTableOrder( catalog, root._node, context, arrElement, root._source ), arrElement );
+        return finishRoot( root._node, context, XMLElementReadResult::readChildrenInTableOrder( catalog, root._node, context, elements, root._source ), elements );
     }
 
     template <typename TCatalog, size_t Count>
-    XMLElementReadResult XMLCatalogLoader::finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
+    XMLElementReadResult XMLCatalogLoader::finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result, const XMLCatalogElement<TCatalog> ( &elements )[Count] )
     {
         // 틀린 원소가 있으면 그 오류가 이미 까닭을 말했다. 정말 적은 것이 없을 때만 알린다.
         if ( result.getLoadedCount() == 0 && result.isClean() )
         {
-            for ( const XMLCatalogElement<TCatalog>& element : arrElement )
+            for ( const XMLCatalogElement<TCatalog>& element : elements )
             {
                 if ( element._bCounted == SW_TRUE )
                 {

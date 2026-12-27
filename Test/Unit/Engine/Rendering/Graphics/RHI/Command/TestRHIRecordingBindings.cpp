@@ -25,10 +25,10 @@ namespace
     /** @brief 마지막으로 낸 뒤 바뀐 칸들입니다(칸 번호, 번호 — 뗀 칸은 무효). */
     vector<pair<uint32, RHIDescriptorIndex>> takeChanges( RHIShaderSlots& slots, RHIShaderSlotKind kind )
     {
-        vector<pair<uint32, RHIDescriptorIndex>> listChange;
-        slots.flush( kind, [&listChange]( uint32 slot, RHIDescriptorIndex index )
-        { listChange.emplace_back( slot, index ); } );
-        return listChange;
+        vector<pair<uint32, RHIDescriptorIndex>> changes;
+        slots.flush( kind, [&changes]( uint32 slot, RHIDescriptorIndex index )
+        { changes.emplace_back( slot, index ); } );
+        return changes;
     }
 } // namespace
 
@@ -108,16 +108,16 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     SW_EXPECT_TRUE( slots.isBound( RHIShaderSlotKind::ShaderResource, 4 ) );
     SW_EXPECT_FALSE( slots.isDirty( RHIShaderSlotKind::ShaderResource ) );
-    SW_EXPECT_TRUE( context.getBindings()._geometry._arrVertexSlot[0]._buffer == RHIBufferHandle{ 5 } );
+    SW_EXPECT_TRUE( context.getBindings()._geometry._vertexSlots[0]._buffer == RHIBufferHandle{ 5 } );
 
     context.setPipelineState( RHIPipelineStateHandle{ 11 } );
     SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ShaderResource, 4 ) );
     SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ConstantBuffer, 0 ) );
-    SW_EXPECT_TRUE( context.getBindings()._geometry._arrVertexSlot[0]._buffer == nullptr );
-    const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_REQUIRE_TRUE( listChange.size() == 2 );
-    SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
-    SW_EXPECT_TRUE( listChange[1].second == kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( context.getBindings()._geometry._vertexSlots[0]._buffer == nullptr );
+    const vector<pair<uint32, RHIDescriptorIndex>> changes = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( changes.size() == 2 );
+    SW_EXPECT_TRUE( changes[0].second == kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( changes[1].second == kInvalidDescriptorIndex );
 }
 
 /** @brief [RHIRecordingBindingsTest] 장치에 셰이더 메시지 링이 있으면 PSO 를 걸 때마다 두 단계의 링 칸에 걸리고, 없으면 칸이 비어 있다. 변이: 걸기를 슬롯 비우기 앞에 두면 새 PSO 에서 링이 사라진다. */
@@ -166,23 +166,23 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantOverflowIsRejected )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    uint32                      arrValue[shaderslot::kRootConstantDwords + 1u]{};
-    for ( uint32& value : arrValue )
+    uint32                      values[shaderslot::kRootConstantDwords + 1u]{};
+    for ( uint32& value : values )
     {
         value = 0x5Au;
     }
     RHIRootConstants& constants = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
 
-    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrValue, 0 ); // 꽉 찬 블록은 된다
-    SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[0] );
+    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords, values, 0 ); // 꽉 찬 블록은 된다
+    SW_EXPECT_EQUAL( 0x5Au, constants._dwords[0] );
     constants.markFlushed();
-    arrValue[0] = 1u;
+    values[0] = 1u;
     SW_EXPECT_LOG( "RHI.RootConstantsOverflow" );
-    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords + 1u, arrValue, 0 );
-    context.setGraphicsRootConstants( 2, arrValue, shaderslot::kRootConstantDwords - 1u );
-    context.setGraphicsRootConstants( 1, arrValue, 0xFFFFFFFFu );
-    SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[0] );
-    SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[shaderslot::kRootConstantDwords - 1u] );
+    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords + 1u, values, 0 );
+    context.setGraphicsRootConstants( 2, values, shaderslot::kRootConstantDwords - 1u );
+    context.setGraphicsRootConstants( 1, values, 0xFFFFFFFFu );
+    SW_EXPECT_EQUAL( 0x5Au, constants._dwords[0] );
+    SW_EXPECT_EQUAL( 0x5Au, constants._dwords[shaderslot::kRootConstantDwords - 1u] );
     SW_EXPECT_FALSE( constants.isDirty() );
 }
 
@@ -197,13 +197,13 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantsArePerBindPoint )
     graphics.markFlushed();
     compute.markFlushed();
 
-    const uint32 arrValue[2]{ 3u, 4u };
-    context.setComputeRootConstants( 2, arrValue, 5 );
+    const uint32 values[2]{ 3u, 4u };
+    context.setComputeRootConstants( 2, values, 5 );
     SW_EXPECT_FALSE( graphics.isDirty() );
-    SW_EXPECT_EQUAL( 0u, graphics._arrDword[5] );
+    SW_EXPECT_EQUAL( 0u, graphics._dwords[5] );
     SW_EXPECT_EQUAL( 5u, compute._dirtyBegin );
     SW_EXPECT_EQUAL( 7u, compute._dirtyEnd );
-    SW_EXPECT_EQUAL( 4u, compute._arrDword[6] );
+    SW_EXPECT_EQUAL( 4u, compute._dwords[6] );
 }
 
 /**
@@ -241,14 +241,14 @@ SW_TEST_CASE( RHIRecordingBindingsTest, DrawReportsRootConstantsTheShaderDoesNot
     test::FakeRHICommandContext context{ device };
     RHIRootConstants&           graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
     context.beginRenderPass( makeBackBufferPass() );
-    const uint32 arrValue[2]{ 3u, 4u };
+    const uint32 values[2]{ 3u, 4u };
 
     graphics.beginPipeline( 2 ); // 두 칸을 읽는 셰이더를 건 것과 같다(가짜 팩토리는 리플렉션이 없다)
-    context.setGraphicsRootConstants( 2, arrValue, 0 );
+    context.setGraphicsRootConstants( 2, values, 0 );
     context.draw( 3, 0 ); // 맞으면 알리지 않는다
 
     graphics.beginPipeline( 3 );
-    context.setGraphicsRootConstants( 2, arrValue, 0 );
+    context.setGraphicsRootConstants( 2, values, 0 );
     SW_EXPECT_LOG( "RHI.RootConstantsMismatch" );
     context.draw( 3, 0 );
 }
@@ -263,9 +263,9 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
     (void)context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 머티리얼 칸 시작(16) + 표 크기는 표 밖
     RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
-    for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
+    for ( const RHIShaderSlots& slots : context.getBindings()._slots )
     {
-        for ( const RHIShaderSlots::Mask& mask : slots._arrBoundMask )
+        for ( const RHIShaderSlots::Mask& mask : slots._boundMasks )
         {
             SW_EXPECT_FALSE( mask.any() );
         }
@@ -310,10 +310,10 @@ SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( context.bindTextureParameter( EngineTextureRole::SourceColor, RHITextureSRVIndex{ 9 } ) ) );
-    const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_REQUIRE_TRUE( listChange.size() == 1 );
-    SW_EXPECT_EQUAL( shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ), listChange[0].first );
-    SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+    const vector<pair<uint32, RHIDescriptorIndex>> changes = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( changes.size() == 1 );
+    SW_EXPECT_EQUAL( shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ), changes[0].first );
+    SW_EXPECT_TRUE( changes[0].second == RHIDescriptorIndex{ 9 } );
 }
 
 /**
@@ -334,19 +334,19 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RolePastSixtyFourSlotsBinds )
     (void)context.bindTextureParameter( EngineTextureRole::WaterRipple, RHITextureSRVIndex{ 9 } );
     SW_EXPECT_TRUE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot ) );
     SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot % 64u ) );
-    vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_REQUIRE_TRUE( listChange.size() == 1 );
-    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
-    SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+    vector<pair<uint32, RHIDescriptorIndex>> changes = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( changes.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, changes[0].first );
+    SW_EXPECT_TRUE( changes[0].second == RHIDescriptorIndex{ 9 } );
 
     slots.markAllDirty();
     SW_EXPECT_EQUAL( size_t{ 1 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
 
     context.setPipelineState( RHIPipelineStateHandle{ 11 } );
-    listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_REQUIRE_TRUE( listChange.size() == 1 );
-    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
-    SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
+    changes = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( changes.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, changes[0].first );
+    SW_EXPECT_TRUE( changes[0].second == kInvalidDescriptorIndex );
 }
 
 /** @brief [RHIRecordingBindingsTest] 셰이더 번호 규약 — 네이티브는 자리와 상관없이 SRV 번호, 에뮬은 머티리얼 칸만 서수이고 나머지는 0 이다. 변이: 규약을 한 자리라도 바꾸면 진다. */
@@ -373,10 +373,10 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( 2 ), RHITextureSRVIndex{ 9 } ) ) );
-    const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_REQUIRE_TRUE( listChange.size() == 1 );
-    SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, listChange[0].first );
-    SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+    const vector<pair<uint32, RHIDescriptorIndex>> changes = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( changes.size() == 1 );
+    SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, changes[0].first );
+    SW_EXPECT_TRUE( changes[0].second == RHIDescriptorIndex{ 9 } );
 }
 
 /**
@@ -434,7 +434,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, UnboundTargetPassDropsDraws )
 SW_TEST_CASE( RHIRecordingBindingsTest, PassWithoutAnyTargetIsNotOpened )
 {
     test::FakeRHIDevice device;
-    device._listDepthTexture = { RHITextureHandle{ 7 } };
+    device._depthTextures = { RHITextureHandle{ 7 } };
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
     SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
@@ -458,7 +458,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, PassOnUnusableTargetIsNotOpened )
     constexpr RHITextureHandle kColor{ 5 };
     constexpr RHITextureHandle kDepth{ 9 };
     test::FakeRHIDevice        device;
-    device._listDepthTexture = { kDepth };
+    device._depthTextures = { kDepth };
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.RenderPassTargetUnusable" );
     SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
@@ -468,11 +468,11 @@ SW_TEST_CASE( RHIRecordingBindingsTest, PassOnUnusableTargetIsNotOpened )
     context.draw( 3, 0 );
     context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( kColor, RHIRenderPassLoadOp::Clear ) ); // 컬러 텍스처를 깊이로
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
-    const RHIRenderPassColorTarget arrColor[] = {
+    const RHIRenderPassColorTarget colorArray[] = {
         RHIRenderPassColorTarget{ kColor },
         RHIRenderPassColorTarget{ kRHIBackBufferTexture },
     };
-    context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ) );
+    context.beginRenderPass( RHIRenderPassBeginInfo::colors( colorArray, 2 ) );
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
@@ -553,7 +553,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RecordingWithoutNativeStreamIsDropped )
     context.endEventMarker();
     context.writeBreadcrumb( 1 );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
-    SW_EXPECT_TRUE( context._listTransitionTexture.empty() );
+    SW_EXPECT_TRUE( context._transitionTextures.empty() );
     SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
     SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
     SW_EXPECT_EQUAL( 0u, context._markerNativeCount );

@@ -252,11 +252,11 @@ namespace sw
         static constexpr const utf8*   kDataKind  = "farmlife";
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
-        const vector<FarmForageDef>&      getForages() const { return _listForage; }
-        const vector<FarmFishDef>&        getFishes() const { return _listFish; }
-        const vector<FarmOreDef>&         getOres() const { return _listOre; }
-        const vector<FarmStockDef>&       getStocks() const { return _listStock; }
-        const vector<FarmFoodDef>&        getFoods() const { return _listFood; }
+        const vector<FarmForageDef>&      getForages() const { return _forages; }
+        const vector<FarmFishDef>&        getFishes() const { return _fishes; }
+        const vector<FarmOreDef>&         getOres() const { return _ores; }
+        const vector<FarmStockDef>&       getStocks() const { return _stocks; }
+        const vector<FarmFoodDef>&        getFoods() const { return _foods; }
         const vector<FarmAnimalDef>&      getAnimals() const { return _animalCatalog.getAll(); }
         const FarmAnimalDef*              findAnimal( const hashed_string& animalID ) const { return _animalCatalog.find( animalID ); }
         const FarmProjectDef*             findProject( const hashed_string& projectID ) const { return _projectCatalog.find( projectID ); }
@@ -276,11 +276,11 @@ namespace sw
         [[nodiscard]] bool           loadProject( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<FarmForageDef>           _listForage;
-        vector<FarmFishDef>             _listFish;
-        vector<FarmOreDef>              _listOre;
-        vector<FarmStockDef>            _listStock;
-        vector<FarmFoodDef>             _listFood;
+        vector<FarmForageDef>           _forages;
+        vector<FarmFishDef>             _fishes;
+        vector<FarmOreDef>              _ores;
+        vector<FarmStockDef>            _stocks;
+        vector<FarmFoodDef>             _foods;
         GameCatalog<FarmAnimalDef>      _animalCatalog;
         GameCatalog<FarmProjectDef>     _projectCatalog;
         FarmMineDef                     _mine;

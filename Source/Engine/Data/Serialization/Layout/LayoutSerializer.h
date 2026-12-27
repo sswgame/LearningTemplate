@@ -207,7 +207,7 @@ namespace sw
         // 2) 스키마 해시
         // ------------------------------------------------------------------------------
         /** @brief 정규 문자열과 중첩 타입 해시로 스키마 해시(FNV-1a 64)를 계산합니다. @p version 은 보통 `kVersion` 입니다. */
-        [[nodiscard]] static uint64 computeSchemaHash( uint32 version, string_view canonical, std::initializer_list<uint64> listNestedHash );
+        [[nodiscard]] static uint64 computeSchemaHash( uint32 version, string_view canonical, std::initializer_list<uint64> nestedHashes );
         /** @brief 스키마 해시입니다. 정규 문자열과 의존 스키마의 해시(의존 차례)로 셈하고 스키마에 남겨 둡니다. */
         [[nodiscard]] static uint64 getSchemaHash( const LayoutSchema& schema );
 

@@ -30,9 +30,9 @@ namespace
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
-        static bool contains( const vector<PhysicsBodyHandle>& listBody, PhysicsBodyHandle body )
+        static bool contains( const vector<PhysicsBodyHandle>& bodies, PhysicsBodyHandle body )
         {
-            for ( const PhysicsBodyHandle& candidate : listBody )
+            for ( const PhysicsBodyHandle& candidate : bodies )
             {
                 if ( candidate == body )
                     return true;
@@ -46,9 +46,9 @@ namespace
             PhysicsShapeDesc3D probe;
             probe._type        = PhysicsShapeType3D::Box;
             probe._halfExtents = float3{ 0.05f, 0.05f, 0.05f };
-            vector<PhysicsBodyHandle> listBody;
-            (void)scene.overlapShape( probe, position, quaternion{}, PhysicsQueryFilter{}, listBody );
-            return contains( listBody, body );
+            vector<PhysicsBodyHandle> bodies;
+            (void)scene.overlapShape( probe, position, quaternion{}, PhysicsQueryFilter{}, bodies );
+            return contains( bodies, body );
         }
 
         static bool isOverlapping2D( const IPhysicsScene2D& scene, const float2& position, PhysicsBodyHandle body )
@@ -56,9 +56,9 @@ namespace
             PhysicsShapeDesc2D probe;
             probe._type        = PhysicsShapeType2D::Box;
             probe._halfExtents = float2{ 0.05f, 0.05f };
-            vector<PhysicsBodyHandle> listBody;
-            (void)scene.overlapShape( probe, position, 0.0f, PhysicsQueryFilter{}, listBody );
-            return contains( listBody, body );
+            vector<PhysicsBodyHandle> bodies;
+            (void)scene.overlapShape( probe, position, 0.0f, PhysicsQueryFilter{}, bodies );
+            return contains( bodies, body );
         }
 
         /** @brief @p position 에 셰이프 @p shape 하나를 단 강체 오브젝트를 만듭니다. */
@@ -133,12 +133,12 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RotatedWorldPoseReadsExactScale )
     SW_REQUIRE_NOT_NULL( pObject );
     RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
     SW_REQUIRE_NOT_NULL( pBody );
-    const float3 arrRotation[] = {
+    const float3 rotations[] = {
         float3{ 0.3f,  0.7f, 1.1f},
         float3{-2.0f,  0.4f, 2.9f},
         float3{ 1.3f, -0.9f, 0.2f}
     };
-    for ( const float3& euler : arrRotation )
+    for ( const float3& euler : rotations )
     {
         float3     position{};
         quaternion rotation{};

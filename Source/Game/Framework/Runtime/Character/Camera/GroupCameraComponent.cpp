@@ -27,13 +27,13 @@ namespace sw
         { self.follow(); } );
     }
 
-    optional<GroupFraming> GroupCameraComponent::computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom )
+    optional<GroupFraming> GroupCameraComponent::computeFraming( const vector<float3>& positions, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom )
     {
-        if ( listPosition.empty() )
+        if ( positions.empty() )
             return nullopt;
-        float3 low  = listPosition.front();
-        float3 high = listPosition.front();
-        for ( const float3& position : listPosition )
+        float3 low  = positions.front();
+        float3 high = positions.front();
+        for ( const float3& position : positions )
         {
             low  = float3{ MathUtil::min( low._x, position._x ), MathUtil::min( low._y, position._y ), MathUtil::min( low._z, position._z ) };
             high = float3{ MathUtil::max( high._x, position._x ), MathUtil::max( high._y, position._y ), MathUtil::max( high._z, position._z ) };
@@ -51,16 +51,16 @@ namespace sw
         SceneComponent* const    pCamera  = getOwner().getPrimarySceneComponent();
         if ( pManager == nullptr || pCamera == nullptr )
             return;
-        vector<float3> listPosition;
+        vector<float3> positions;
         for ( const PawnComponent* pPawn : pManager->getComponentRegistry().getAll<PawnComponent>() )
         {
             const SceneComponent* pRoot   = pPawn->findOwnerScene();
             const bool            bPlayer = PawnComponent::findPlayerIndex( pPawn->getAutoPossess() ).has_value();
             const bool            bShown  = pRoot != nullptr && pPawn->getOwner().isActiveInHierarchy();
             if ( bPlayer && bShown )
-                listPosition.push_back( pRoot->getWorldPosition() );
+                positions.push_back( pRoot->getWorldPosition() );
         }
-        const optional<GroupFraming> framing = computeFraming( listPosition, _freeExtent, _zoomPerMeter, _maxZoom );
+        const optional<GroupFraming> framing = computeFraming( positions, _freeExtent, _zoomPerMeter, _maxZoom );
         if ( framing.has_value() == false )
             return;
         _zoom = framing->_zoom;

@@ -77,8 +77,8 @@ namespace sw
             case RHIBufferKind::GPUVertex:
             {
                 // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다. 채움 함수가 내용을 요구해 0 으로 채워 만든다.
-                const vector<uint8> listZero( desc._sizeBytes, uint8{ 0 } );
-                return createFilledBuffer( listZero.data(), desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+                const vector<uint8> zeros( desc._sizeBytes, uint8{ 0 } );
+                return createFilledBuffer( zeros.data(), desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
             }
             case RHIBufferKind::Index:
             {
@@ -359,14 +359,14 @@ namespace sw
         if ( upload.getTotalBytes() > _directUploadMaxBytes )
         {
             // 큰 업로드는 소스 복사를 즉시 컨텍스트 잠금 밖(스테이징 생성)으로 뺀다. 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
-            D3D11_SUBRESOURCE_DATA arrInitialData[constant::render::kMaxTextureMipCount]{};
+            D3D11_SUBRESOURCE_DATA initialDataArray[constant::render::kMaxTextureMipCount]{};
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                arrInitialData[mip].pSysMem          = upload.getMip( mip )._pData;
-                arrInitialData[mip].SysMemPitch      = upload.getMip( mip )._rowBytes;
-                arrInitialData[mip].SysMemSlicePitch = upload.getMip( mip )._sizeBytes;
+                initialDataArray[mip].pSysMem          = upload.getMip( mip )._pData;
+                initialDataArray[mip].SysMemPitch      = upload.getMip( mip )._rowBytes;
+                initialDataArray[mip].SysMemSlicePitch = upload.getMip( mip )._sizeBytes;
             }
-            return submitStagedUpload( "submitTextureUpload", *pRecord, info._width, info._height, mipCount, arrInitialData,
+            return submitStagedUpload( "submitTextureUpload", *pRecord, info._width, info._height, mipCount, initialDataArray,
                                        D3D11CalcSubresource( 0, upload.getArraySlice(), info._mipLevels ), 0, 0 );
         }
 
@@ -599,7 +599,7 @@ namespace sw
                 if ( viewIndex == 0 )
                     record._rtv = rtv;
                 if ( bPerSubresourceView )
-                    record._listSliceRTV.push_back( std::move( rtv ) );
+                    record._sliceRTVs.push_back( std::move( rtv ) );
             }
         }
 
@@ -623,7 +623,7 @@ namespace sw
                 if ( viewIndex == 0 )
                     record._dsv = dsv;
                 if ( bPerSubresourceView )
-                    record._listSliceDSV.push_back( std::move( dsv ) );
+                    record._sliceDSVs.push_back( std::move( dsv ) );
             }
         }
 
@@ -825,11 +825,11 @@ namespace sw
             pso._topology = stages._hull.isPresent() ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
             // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
-            D3D11_INPUT_ELEMENT_DESC arrInputElement[constant::render::kVertexAttributeCount]{};
-            const uint32             elementCount = fillDXGIInputElements<D3D11_INPUT_PER_VERTEX_DATA, D3D11_INPUT_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, arrInputElement );
+            D3D11_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
+            const uint32             elementCount = fillDXGIInputElements<D3D11_INPUT_PER_VERTEX_DATA, D3D11_INPUT_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
             pso._vertexLayout                     = RHIVertexLayout{ stages._vertexSlotMask, desc._meshVertexFormat };
             if ( elementCount > 0 &&
-                 isHrSuccess( _device->CreateInputLayout( arrInputElement, elementCount, vsBytecode.data(), vsBytecode.size(), pso._inputLayout.GetAddressOf() ), "CreateInputLayout" ) == false )
+                 isHrSuccess( _device->CreateInputLayout( inputElements, elementCount, vsBytecode.data(), vsBytecode.size(), pso._inputLayout.GetAddressOf() ), "CreateInputLayout" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateInputLayoutFailed", "createPipelineState: CreateInputLayout failed '%#'", desc._vertexShaderPath.c_str() );
                 return nullptr;
@@ -862,7 +862,7 @@ namespace sw
             const BlendTargetState unusedTarget{};
             for ( uint32 targetIndex = 0; targetIndex < D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._arrBlendTarget[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
+                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._blendTargetArray[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
             }
             D3D11_DEPTH_STENCIL_DESC dsDesc{};
             RHIDxRenderState::fillDepthStencil( renderState, dsDesc );

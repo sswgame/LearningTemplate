@@ -51,7 +51,7 @@ namespace sw
      * @brief 그래프의 레이어 하나입니다(XML "layers" 항목). 상태 기계 결과 위에 클립 하나를 마스크 안의 본에 가중치만큼 얹습니다.
      * @details XML 형식은 `<layer name="UpperBody" clip="Aim" mask="UpperBody" weight="1" blend="Override" loopMode="Loop" weight_param="AimWeight" />` 이다.
      *          name, weight, blend 는 필수이고 clip 과 slot 은 둘 중 하나만 적는다. "mask" 를 적지 않으면 모든 본이고, 적었는데 "bone_masks" 에 없으면 로드 오류다.
-     *          `slot="UpperBody"` 는 클립 대신 다른 그래프의 포즈를 얹는 연결 레이어다(언리얼 Linked Anim Layers). 그래프는 슬롯만 적고, 쓰는 쪽(`SkeletalAnimatorComponent::_listLinkedLayer`)이
+     *          `slot="UpperBody"` 는 클립 대신 다른 그래프의 포즈를 얹는 연결 레이어다(언리얼 Linked Anim Layers). 그래프는 슬롯만 적고, 쓰는 쪽(`SkeletalAnimatorComponent::_linkedLayers`)이
      *          그래프 파일로 채운다. 채우지 않은 슬롯은 얹지 않는다 — 무기가 없는 캐릭터처럼 비어 있는 것이 정상인 자리다.
      *          "weight_param" 이 있으면 매 프레임 그 파라미터 값(0..1 로 자름)이 가중치다(게임 코드가 레이어 번호를 몰라도 파라미터로 켜고 끈다).
      *          언리얼 Layered Blend Per Bone, 유니티 Animator 레이어(마스크, 가중치, Override/Additive)에 해당한다.
@@ -67,7 +67,7 @@ namespace sw
         PROPERTY( Name = "clip" )
         hashed_string _clipName{}; ///< 이 레이어가 재생할 클립 이름이다. `slot` 과 둘 중 하나만 적는다.
         PROPERTY( Name = "slot" )
-        hashed_string _slotName{}; ///< 비어 있지 않으면 `_clipName` 대신 쓰는 쪽이 채우는 연결 레이어 슬롯이다(`SkeletalAnimatorComponent::_listLinkedLayer`). 비어 있는 슬롯은 아무것도 얹지 않는다.
+        hashed_string _slotName{}; ///< 비어 있지 않으면 `_clipName` 대신 쓰는 쪽이 채우는 연결 레이어 슬롯이다(`SkeletalAnimatorComponent::_linkedLayers`). 비어 있는 슬롯은 아무것도 얹지 않는다.
         PROPERTY( Name = "mask" )
         hashed_string _maskName{}; ///< 비었으면 모든 본이다.
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
@@ -171,13 +171,13 @@ namespace sw
         PROPERTY( Required )
         hashed_string _type{}; /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
         PROPERTY( ChildElement, Name = "inputs" )
-        vector<hashed_string> _listInput; /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
+        vector<hashed_string> _inputs; /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
         PROPERTY( Name = "weight" )
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
         AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
         PROPERTY( ChildElement, ItemElement = "section", Name = "sections" )
-        vector<AnimationMontageSection> _listSection; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
+        vector<AnimationMontageSection> _sections; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 
     /** @brief 애니메이션 그래프 노드입니다. */
@@ -286,7 +286,7 @@ namespace sw
         /** @brief 애니메이션 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".animgraph.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
 
@@ -295,17 +295,17 @@ namespace sw
          * @details 그래프 안의 이름(전이 조건 · 트리거 · 블렌드 축 · 레이어 가중치 · 포즈 노드 가중치 · 몽타주 분기)은 로드에서 이 목록과 대조해 없거나 종류가 틀리면 로드 오류다.
          *          애니메이터가 이 목록으로 `AnimationParameterSet::declare` 를 부르므로 코드가 선언에 없는 키를 쓰면 오류다.
          */
-        vector<AnimationParameterEntry>  _listParameter;
-        vector<AnimationGraphNode>       _listNode;     /**< 노드 목록입니다. */
-        vector<AnimationStateTransition> _listLink;     /**< 링크 목록입니다. */
-        vector<AnimationBoneMaskDef>     _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
-        vector<AnimationGraphLayerDef>   _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
-        vector<GraphCommentBox>          _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
+        vector<AnimationParameterEntry>  _parameterList;
+        vector<AnimationGraphNode>       _nodes;     /**< 노드 목록입니다. */
+        vector<AnimationStateTransition> _linkList;  /**< 링크 목록입니다. */
+        vector<AnimationBoneMaskDef>     _boneMasks; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
+        vector<AnimationGraphLayerDef>   _layers;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
+        vector<GraphCommentBox>          _comments;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
         /** @brief 진입 노드 이름입니다(루트 XML "entry"). 노드가 있으면 필수이고 있는 노드를 가리켜야 한다(언리얼 AnimGraph Entry · Godot AnimationTree start node 자리). */
         string _entryNode;
         string _baseID; /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
         /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 빈 그래프를 만듭니다. */
         AnimationGraphAsset() = default;
@@ -321,7 +321,7 @@ namespace sw
         /** @brief XML 본문을 만듭니다. */
         string toXML() const;
         /** @brief 노드 이름 목록을 채웁니다. */
-        void collectNodeNames( vector<string>& outListName ) const;
+        void collectNodeNames( vector<string>& outNames ) const;
         /** @brief id 로 노드를 찾습니다. */
         const AnimationGraphNode* findNode( uint32 nodeID ) const;
         /** @brief 이름으로 노드를 찾습니다. */
@@ -362,14 +362,14 @@ namespace sw
             constexpr AnimationParameterKind kFloat   = AnimationParameterKind::Float;
             constexpr AnimationParameterKind kBool    = AnimationParameterKind::Bool;
             constexpr AnimationParameterKind kTrigger = AnimationParameterKind::Trigger;
-            for ( auto& link : graph._listLink )
+            for ( auto& link : graph._linkList )
             {
                 if ( link._condition == AnimationConditionKind::Compare )
                     fn( link._parameter, kFloat, kBool, "link", string_view{}, link._id );
                 else if ( link._condition == AnimationConditionKind::Trigger )
                     fn( link._parameter, kTrigger, kTrigger, "link", string_view{}, link._id );
             }
-            for ( auto& node : graph._listNode )
+            for ( auto& node : graph._nodes )
             {
                 const string_view nodeName( node._name.c_str() );
                 if ( node.hasBlendSpace() )
@@ -380,12 +380,12 @@ namespace sw
                 if ( node.hasPoseNode() == false )
                     continue;
                 fn( node._poseNode._weightParameter, kFloat, kFloat, "pose node", nodeName, node._id );
-                for ( auto& section : node._poseNode._listSection )
+                for ( auto& section : node._poseNode._sections )
                 {
                     fn( section._branchParameter, kBool, kBool, "montage section of", nodeName, node._id );
                 }
             }
-            for ( auto& layer : graph._listLayer )
+            for ( auto& layer : graph._layers )
             {
                 fn( layer._weightParameter, kFloat, kFloat, "layer", layer._name.view(), 0u );
             }

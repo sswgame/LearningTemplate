@@ -24,15 +24,15 @@ namespace sw
     {
         struct GameAutoplaySubsystemInternal
         {
-            static DevCommandResult runAutoplay( const vector<string>& listArgument )
+            static DevCommandResult runAutoplay( const vector<string>& arguments )
             {
                 const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
                 if ( pActive == nullptr )
                     return DevCommandFailure::make( "this game has no autoplay (SW_GAME_AUTOPLAY)" );
-                if ( listArgument.size() == 1 )
+                if ( arguments.size() == 1 )
                 {
                     bool bOn{ false };
-                    if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
+                    if ( StringUtil::tryParseBool( arguments[0], bOn ) == false )
                         return DevCommandFailure::invalidArguments();
                     pActive->setEnabled( bOn );
                 }

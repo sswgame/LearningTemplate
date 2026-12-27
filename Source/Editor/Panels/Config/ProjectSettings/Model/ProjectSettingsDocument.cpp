@@ -38,40 +38,40 @@ namespace sw::editor
                 return value.isObject() && value.getMemberNames().empty() == false;
             }
 
-            /** @brief @p source 에서 @p uniqueEqual 에 포함된 경로를 뺀 말단의 수입니다. */
-            static uint32 countKept( const JSONValue& source, const string& prefix, const unordered_set<string>& uniqueEqual )
+            /** @brief @p source 에서 @p equalSet 에 포함된 경로를 뺀 말단의 수입니다. */
+            static uint32 countKept( const JSONValue& source, const string& prefix, const unordered_set<string>& equalSet )
             {
                 uint32 keptCount{ 0 };
                 for ( const string& key : source.getMemberNames() )
                 {
                     const string path = ProjectSettingsJSONDocument::makeKeyPath( prefix, key );
-                    if ( ContainerUtil::contains( uniqueEqual, path ) )
+                    if ( ContainerUtil::contains( equalSet, path ) )
                         continue;
                     const JSONValue child = source.get( key );
-                    keptCount += isNestedObject( child ) ? countKept( child, path, uniqueEqual ) : 1u;
+                    keptCount += isNestedObject( child ) ? countKept( child, path, equalSet ) : 1u;
                 }
                 return keptCount;
             }
 
             /**
-             * @brief @p source 의 말단을 @p destination 으로 옮기되 @p uniqueEqual 에 포함된 경로는 뺍니다.
+             * @brief @p source 의 말단을 @p destination 으로 옮기되 @p equalSet 에 포함된 경로는 뺍니다.
              * @details 말단이 하나도 남지 않는 구조체 필드는 만들지 않는다. JSONValue 핸들은 형제를 더하면 무효가 되므로, 필드 하나를 다 채운 뒤에 다음 필드를 받는다.
              */
-            static void copyDifference( const JSONValue& source, const JSONValue& destination, const string& prefix, const unordered_set<string>& uniqueEqual )
+            static void copyDifference( const JSONValue& source, const JSONValue& destination, const string& prefix, const unordered_set<string>& equalSet )
             {
                 for ( const string& key : source.getMemberNames() )
                 {
                     const string path = ProjectSettingsJSONDocument::makeKeyPath( prefix, key );
-                    if ( ContainerUtil::contains( uniqueEqual, path ) )
+                    if ( ContainerUtil::contains( equalSet, path ) )
                         continue;
                     const JSONValue child = source.get( key );
                     if ( isNestedObject( child ) )
                     {
-                        if ( countKept( child, path, uniqueEqual ) == 0 )
+                        if ( countKept( child, path, equalSet ) == 0 )
                             continue;
                         const JSONValue nested = destination.set( key );
                         nested.setObject();
-                        copyDifference( child, nested, path, uniqueEqual );
+                        copyDifference( child, nested, path, equalSet );
                         continue;
                     }
                     destination.set( key ).assignFrom( child );
@@ -381,8 +381,8 @@ namespace sw::editor
             return false;
         // 새 인스턴스에 읽어 성공했을 때만 바꾼다(`revert` 와 같다). 범위 밖 값은 편집하던 값 그대로라 거절하지 않는다 — 저장이 거절한다.
         ReflectedInstance         fresh = ReflectedInstance::create( *_pType );
-        vector<SchemaOrphanValue> listOrphan; // 편집 중에 써 둔 글이라 orphan 은 버린다
-        if ( fresh.isValid() == false || JSONSerializer::deserialize( fresh.get(), *_pType, text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
+        vector<SchemaOrphanValue> orphans; // 편집 중에 써 둔 글이라 orphan 은 버린다
+        if ( fresh.isValid() == false || JSONSerializer::deserialize( fresh.get(), *_pType, text, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::NotParsed )
             return false;
         _current            = std::move( fresh );
         _nonDefaultKeyCount = kStaleKeyCount;
@@ -441,18 +441,18 @@ namespace sw::editor
         // 바탕 층(`ConfigBaseLayer`)은 파일이 값의 원본이라 모든 키를 쓴다(언리얼 `BaseEngine.ini` 와 같은 층).
         if ( isBaseLayer() )
             return fullDocument.dump( 4 );
-        vector<string> listEqual;
-        if ( _default.isValid() && ConfigSubsystem::collectEqualKeys( _current.get(), _default.get(), *_pType, fullText, listEqual ) == false )
+        vector<string> equalList;
+        if ( _default.isValid() && ConfigSubsystem::collectEqualKeys( _current.get(), _default.get(), *_pType, fullText, equalList ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the settings and their defaults could not be compared (a serialized text did not parse)" } );
-        unordered_set<string> uniqueEqual; // 칸마다 같은 경로 목록을 훑지 않는다(맵 칸이 늘면 칸 수의 제곱)
-        uniqueEqual.reserve( listEqual.size() );
-        for ( const string& path : listEqual )
+        unordered_set<string> equalSet; // 칸마다 같은 경로 목록을 훑지 않는다(맵 칸이 늘면 칸 수의 제곱)
+        equalSet.reserve( equalList.size() );
+        for ( const string& path : equalList )
         {
-            uniqueEqual.insert( path );
+            equalSet.insert( path );
         }
         JSONDocument    document;
         const JSONValue root = document.makeObject();
-        ProjectSettingsDocumentInternal::copyDifference( fullDocument.getRoot(), root, string(), uniqueEqual );
+        ProjectSettingsDocumentInternal::copyDifference( fullDocument.getRoot(), root, string(), equalSet );
         return document.dump( 4 );
     }
 

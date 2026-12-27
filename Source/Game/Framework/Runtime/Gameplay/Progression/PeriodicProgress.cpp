@@ -38,12 +38,12 @@ namespace sw
 
     const AllowanceDef* PeriodicProgressRules::findAllowance( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&AllowanceDef::_id>( _listAllowance, id );
+        return VectorUtil::findBy<&AllowanceDef::_id>( _allowances, id );
     }
 
     const MissionDef* PeriodicProgressRules::findMission( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&MissionDef::_id>( _listMission, id );
+        return VectorUtil::findBy<&MissionDef::_id>( _missions, id );
     }
 
     int64 PeriodicProgress::computeDay( int64 unixSeconds, int32 resetHour )
@@ -65,7 +65,7 @@ namespace sw
             _seasonPoints      = 0;
             _seasonClaimedRank = 0;
         }
-        for ( const AllowanceDef& def : rules._listAllowance )
+        for ( const AllowanceDef& def : rules._allowances )
         {
             if ( PeriodicProgressInternal::isExpired( def._period, previous, day ) == false )
                 continue;
@@ -75,16 +75,16 @@ namespace sw
                 const int64 periodCount = def._period == ResetPeriod::Weekly ? PeriodicProgressInternal::computeWeek( day ) - PeriodicProgressInternal::computeWeek( previous ) : day - previous;
                 const int64 unused      = getRemaining( rules, def._id ) + ( periodCount - 1 ) * def._limit;
 
-                NamedCount::edit( _listRested, def._id ) = static_cast<int32>( MathUtil::min<int64>( unused, def._restCap ) );
+                NamedCount::edit( _restedList, def._id ) = static_cast<int32>( MathUtil::min<int64>( unused, def._restCap ) );
             }
-            NamedCount::edit( _listUsed, def._id ) = 0;
+            NamedCount::edit( _usedList, def._id ) = 0;
         }
-        for ( const MissionDef& def : rules._listMission )
+        for ( const MissionDef& def : rules._missions )
         {
             if ( PeriodicProgressInternal::isExpired( def._period, previous, day ) == false )
                 continue;
-            NamedCount::edit( _listProgress, def._id ) = 0;
-            VectorUtil::removeIf( _listClaimed, [&def]( const hashed_string& claimed )
+            NamedCount::edit( _progressList, def._id ) = 0;
+            VectorUtil::removeIf( _claimedList, [&def]( const hashed_string& claimed )
             { return claimed == def._id; } );
         }
     }
@@ -94,15 +94,15 @@ namespace sw
         const AllowanceDef* pDef = rules.findAllowance( allowanceID );
         if ( pDef == nullptr )
             return 0;
-        const int32 rested = MathUtil::min( pDef->_restCap, NamedCount::get( _listRested, allowanceID ) ); // 데이터의 상한이 줄었으면 줄인 만큼만 인정한다
-        return MathUtil::max( 0, pDef->_limit + rested - NamedCount::get( _listUsed, allowanceID ) );
+        const int32 rested = MathUtil::min( pDef->_restCap, NamedCount::get( _restedList, allowanceID ) ); // 데이터의 상한이 줄었으면 줄인 만큼만 인정한다
+        return MathUtil::max( 0, pDef->_limit + rested - NamedCount::get( _usedList, allowanceID ) );
     }
 
     bool PeriodicProgress::trySpend( const PeriodicProgressRules& rules, const hashed_string& allowanceID, int32 amount )
     {
         if ( amount <= 0 || getRemaining( rules, allowanceID ) < amount )
             return false;
-        NamedCount::edit( _listUsed, allowanceID ) += amount;
+        NamedCount::edit( _usedList, allowanceID ) += amount;
         return true;
     }
 
@@ -110,11 +110,11 @@ namespace sw
     {
         if ( amount <= 0 )
             return;
-        for ( const MissionDef& def : rules._listMission )
+        for ( const MissionDef& def : rules._missions )
         {
             if ( def._statID != stat )
                 continue;
-            int32& progress = NamedCount::edit( _listProgress, def._id );
+            int32& progress = NamedCount::edit( _progressList, def._id );
             progress        = MathUtil::min( def._goal, progress + MathUtil::min( def._goal, amount ) );
         }
     }
@@ -122,24 +122,24 @@ namespace sw
     bool PeriodicProgress::tryClaim( const PeriodicProgressRules& rules, const hashed_string& missionID )
     {
         const MissionDef* pDef     = rules.findMission( missionID );
-        const bool        bReached = pDef != nullptr && NamedCount::get( _listProgress, missionID ) >= pDef->_goal;
-        if ( bReached == false || VectorUtil::contains( _listClaimed, missionID ) )
+        const bool        bReached = pDef != nullptr && NamedCount::get( _progressList, missionID ) >= pDef->_goal;
+        if ( bReached == false || VectorUtil::contains( _claimedList, missionID ) )
             return false;
-        _listClaimed.push_back( missionID );
+        _claimedList.push_back( missionID );
         if ( pDef->_title.empty() == false && hasTitle( pDef->_title ) == false )
-            _listTitle.push_back( pDef->_title );
+            _titles.push_back( pDef->_title );
         return true;
     }
 
     optional<hashed_string> PeriodicProgress::tryClaimDailyCheckIn( const PeriodicProgressRules& rules )
     {
-        const bool bNothingToGive = rules._listCheckInReward.empty() || _day < 0;
+        const bool bNothingToGive = rules._checkInRewards.empty() || _day < 0;
         if ( bNothingToGive || _lastCheckInDay == _day )
             return nullopt;
         _lastCheckInDay    = _day;
-        const size_t index = static_cast<size_t>( _checkInCount ) % rules._listCheckInReward.size();
+        const size_t index = static_cast<size_t>( _checkInCount ) % rules._checkInRewards.size();
         ++_checkInCount;
-        return rules._listCheckInReward[index];
+        return rules._checkInRewards[index];
     }
 
     int32 PeriodicProgress::claimIdle( const PeriodicProgressRules& rules, int64 unixSeconds )
@@ -161,13 +161,13 @@ namespace sw
     {
         if ( _season == kNever || amount <= 0 )
             return;
-        const int32 cap = static_cast<int32>( rules._listSeasonReward.size() ) * rules._seasonPointsPerRank;
+        const int32 cap = static_cast<int32>( rules._seasonRewards.size() ) * rules._seasonPointsPerRank;
         _seasonPoints   = MathUtil::min( cap, _seasonPoints + MathUtil::min( cap, amount ) );
     }
 
     int32 PeriodicProgress::getSeasonRank( const PeriodicProgressRules& rules ) const
     {
-        const int32 lastRank = static_cast<int32>( rules._listSeasonReward.size() );
+        const int32 lastRank = static_cast<int32>( rules._seasonRewards.size() );
         return rules._seasonPointsPerRank > 0 ? MathUtil::min( lastRank, _seasonPoints / rules._seasonPointsPerRank ) : 0;
     }
 
@@ -175,11 +175,11 @@ namespace sw
     {
         if ( _seasonClaimedRank >= getSeasonRank( rules ) )
             return nullopt;
-        return rules._listSeasonReward[static_cast<size_t>( _seasonClaimedRank++ )];
+        return rules._seasonRewards[static_cast<size_t>( _seasonClaimedRank++ )];
     }
 
     bool PeriodicProgress::hasTitle( const hashed_string& title ) const
     {
-        return VectorUtil::contains( _listTitle, title );
+        return VectorUtil::contains( _titles, title );
     }
 } // namespace sw

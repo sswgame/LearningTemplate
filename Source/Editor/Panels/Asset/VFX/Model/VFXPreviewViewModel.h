@@ -141,7 +141,7 @@ namespace sw::editor
         /** @brief 고른 방출기를 뺍니다. 마지막 하나는 빼지 않는다(방출기 없는 효과는 로드 오류다). */
         void removeSelectedEmitter();
 
-        const vector<VFXPreviewEmitterRow>& getEmitterRows() const { return _listEmitterRow; }
+        const vector<VFXPreviewEmitterRow>& getEmitterRows() const { return _emitterRows; }
 
         // 방출기 격리(언리얼 Niagara 에디터의 Isolate). 멈춤 · 한 프레임 걸음 · 속도는 미리보기 공통 재생 막대(`EditorPreviewPanel` — 씬 시간 배율)가 맡는다.
         /** @brief 방출기 @p emitterIndex 만 보이게 합니다. 이미 그 방출기만 보이면 격리를 풉니다(토글). 음수면 격리를 풉니다. 저장되는 효과는 바뀌지 않는다(보기 상태). */
@@ -179,7 +179,7 @@ namespace sw::editor
 
     private:
         optional<uint32>             _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
-        vector<VFXPreviewEmitterRow> _listEmitterRow;
+        vector<VFXPreviewEmitterRow> _emitterRows;
         string                       _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
         DiskPath                     _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
         EditorPreviewPrefabSlot      _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)

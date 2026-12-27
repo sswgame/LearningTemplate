@@ -20,13 +20,13 @@ namespace sw
 {
     AssetStreamingQueueSubsystem::AssetStreamingQueueSubsystem()
         : _mutex{}
-        , _mapPath{}
-        , _mapActivePath{}
+        , _pathMap{}
+        , _activePathMap{}
         , _requestIDAllocator{}
         , _lastGeneration{ 0 }
-        , _listDetachedIO{}
+        , _detachedIOs{}
         , _completedMutex{}
-        , _listCompleted{}
+        , _completedList{}
     {
     }
 
@@ -64,21 +64,21 @@ namespace sw
         // 순서: 찾기 태스크가 읽기를 다 걸게 둔다 → 걸린 바이트 읽기를 멈추고 완료(태스크 워커가 이 큐를 부른다)까지 기다린다. 핸들은 잠금 밖에서
         // 다룬다 — 취소의 완료가 이 스레드에서 바로 올 수 있고, 그 완료가 `_mutex` 를 잡는다.
         waitForOwnTasks( "AssetStreamingQueueSubsystem::shutdown" ); // 오래 걸리면 남은 태스크 이름이 주기적으로 오류로 남는다
-        vector<AsyncReadHandle> listIO;
+        vector<AsyncReadHandle> ios;
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( auto& [path, state] : _mapPath )
+            for ( auto& [path, state] : _pathMap )
             {
                 if ( state._io.isValid() )
-                    listIO.push_back( state._io );
+                    ios.push_back( state._io );
             }
-            listIO.insert( listIO.end(), _listDetachedIO.begin(), _listDetachedIO.end() );
+            ios.insert( ios.end(), _detachedIOs.begin(), _detachedIOs.end() );
         }
-        for ( const AsyncReadHandle& handle : listIO )
+        for ( const AsyncReadHandle& handle : ios )
         {
             (void)handle.cancel();
         }
-        for ( const AsyncReadHandle& handle : listIO )
+        for ( const AsyncReadHandle& handle : ios )
         {
             handle.wait();
         }
@@ -88,18 +88,18 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 끝난 결과는 남긴다(`isLoaded`). 진행 상태만 비운다 — 세대를 올려 아직 오지 않은 완료를 버린다.
-            for ( auto& [path, state] : _mapPath )
+            for ( auto& [path, state] : _pathMap )
             {
                 state._bActive = false;
-                state._listCallback.clear();
+                state._callbacks.clear();
                 state._io         = AsyncReadHandle{};
                 state._generation = ++_lastGeneration;
             }
-            _mapActivePath.clear();
-            _listDetachedIO.clear();
+            _activePathMap.clear();
+            _detachedIOs.clear();
         }
         ScopedLock<mutex> completedLock{ _completedMutex };
-        _listCompleted.clear();
+        _completedList.clear();
     }
 
     StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, Priority priority, OnStreamingDataCompleteDelegate onComplete )
@@ -117,8 +117,8 @@ namespace sw
             request._requestID = _requestIDAllocator.allocate();
 
             // 같은 경로를 읽는 중이면 그 읽기에 편승한다(읽기는 하나, 요청자는 따로).
-            PathState& state = _mapPath[pathString];
-            state._listCallback.push_back( RequestCallback{ request._requestID, std::move( onComplete ) } );
+            PathState& state = _pathMap[pathString];
+            state._callbacks.push_back( RequestCallback{ request._requestID, std::move( onComplete ) } );
             if ( state._bActive )
                 return request;
 
@@ -126,7 +126,7 @@ namespace sw
             state._generation          = ++_lastGeneration;
             state._priority            = priority;
             generation                 = state._generation;
-            _mapActivePath[generation] = pathString;
+            _activePathMap[generation] = pathString;
             if ( AssetLoadOperation::canLoadOnWorker() )
                 bIssueRead = true;
             else
@@ -137,7 +137,7 @@ namespace sw
         // 그 조회만 수백 ms 다. 찾은 뒤의 바이트 읽기는 비동기 IO 이므로 워커를 막지 않는다.
         if ( bIssueRead )
         {
-            // 캡처는 포인터 + 세대다. 경로 · 우선순위는 세대로 칸(`_mapActivePath` · `PathState`)에서 읽는다.
+            // 캡처는 포인터 + 세대다. 경로 · 우선순위는 세대로 칸(`_activePathMap` · `PathState`)에서 읽는다.
             TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, generation]()
             { issueDataRead( generation ); } ) );
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
@@ -161,8 +161,8 @@ namespace sw
 
     AssetStreamingQueueSubsystem::PathState* AssetStreamingQueueSubsystem::findActivePathStateLocked( const string& pathString, uint64 generation )
     {
-        const auto itState = _mapPath.find( pathString );
-        if ( itState == _mapPath.end() )
+        const auto itState = _pathMap.find( pathString );
+        if ( itState == _pathMap.end() )
             return nullptr;
         PathState& state = itState->second;
         return ( state._bActive && state._generation == generation ) ? &state : nullptr;
@@ -175,8 +175,8 @@ namespace sw
         string   pathString;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        itActive = _mapActivePath.find( generation );
-            if ( itActive == _mapActivePath.end() )
+            const auto        itActive = _activePathMap.find( generation );
+            if ( itActive == _activePathMap.end() )
                 return;
             pathString                     = itActive->second;
             const PathState* const pActive = findActivePathStateLocked( pathString, generation );
@@ -208,8 +208,8 @@ namespace sw
     void AssetStreamingQueueSubsystem::onDataRead( uint64 generation, bool bSuccess, vector<uint8>& bytes )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itActive = _mapActivePath.find( generation );
-        if ( itActive == _mapActivePath.end() )
+        const auto        itActive = _activePathMap.find( generation );
+        if ( itActive == _activePathMap.end() )
             return;
         const string pathString = itActive->second; // 완료가 세대 칸을 지운다 — 사본으로 넘긴다
         if ( findActivePathStateLocked( pathString, generation ) == nullptr )
@@ -219,15 +219,15 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes )
     {
-        PathState& state = _mapPath[pathString];
-        _mapActivePath.erase( state._generation );
+        PathState& state = _pathMap[pathString];
+        _activePathMap.erase( state._generation );
         state._bActive    = false;
         state._bHasResult = true;
         state._bSucceeded = bSuccess;
         state._io         = AsyncReadHandle{};
 
-        vector<RequestCallback> listCallback = std::move( state._listCallback );
-        state._listCallback.clear();
+        vector<RequestCallback> callbacks = std::move( state._callbacks );
+        state._callbacks.clear();
         // 콜백은 옮긴다 — 복사하면 완료마다 델리게이트 복사가 한 번 더 든다.
         const auto pushData = [&]( RequestCallback& callback, vector<uint8>&& itemBytes )
         {
@@ -240,18 +240,18 @@ namespace sw
             pushCompleted( std::move( item ) );
         };
         // 마지막 콜백만 바이트를 옮겨 간다. 64 KB 항목을 콜백마다 복사하지 않는다.
-        for ( size_t index = 0; index + 1 < listCallback.size(); ++index )
+        for ( size_t index = 0; index + 1 < callbacks.size(); ++index )
         {
-            pushData( listCallback[index], vector<uint8>( bytes ) );
+            pushData( callbacks[index], vector<uint8>( bytes ) );
         }
-        if ( listCallback.empty() == false )
-            pushData( listCallback.back(), std::move( bytes ) );
+        if ( callbacks.empty() == false )
+            pushData( callbacks.back(), std::move( bytes ) );
     }
 
     void AssetStreamingQueueSubsystem::pushCompleted( CompletedItem&& item )
     {
         ScopedLock<mutex> lock{ _completedMutex };
-        _listCompleted.push_back( std::move( item ) );
+        _completedList.push_back( std::move( item ) );
     }
 
     void AssetStreamingQueueSubsystem::cancelRequest( const StreamingRequest& request )
@@ -263,11 +263,11 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             // 이 요청자의 콜백만 거둬 실패로 한 번 부른다. 같은 경로의 다른 요청자는 그대로 읽기 결과를 받는다.
             bool       bRemoved = false;
-            const auto itState  = _mapPath.find( request._path );
-            if ( itState != _mapPath.end() )
+            const auto itState  = _pathMap.find( request._path );
+            if ( itState != _pathMap.end() )
             {
-                vector<RequestCallback>& listPendingRequest = itState->second._listCallback;
-                for ( RequestCallback& pending : listPendingRequest )
+                vector<RequestCallback>& pendingRequests = itState->second._callbacks;
+                for ( RequestCallback& pending : pendingRequests )
                 {
                     if ( pending._requestID != request._requestID )
                         continue;
@@ -278,14 +278,14 @@ namespace sw
                     item._bSuccess  = false;
                     pushCompleted( std::move( item ) );
                 }
-                bRemoved = VectorUtil::removeIf( listPendingRequest, [&request]( const RequestCallback& pending )
+                bRemoved = VectorUtil::removeIf( pendingRequests, [&request]( const RequestCallback& pending )
                 { return pending._requestID == request._requestID; } ) > 0;
             }
 
             // 이미 끝나 `update` 를 기다리는 이 요청자의 완료도 실패로 바꾼다 — 취소가 돌아온 뒤 이 요청자에게 성공이 오지 않는다는 것이 계약이다.
             {
                 ScopedLock<mutex> completedLock{ _completedMutex };
-                for ( CompletedItem& item : _listCompleted )
+                for ( CompletedItem& item : _completedList )
                 {
                     if ( item._requestID != request._requestID )
                         continue;
@@ -295,7 +295,7 @@ namespace sw
             }
 
             // 마지막 요청자였으면 읽기 자체를 거둔다.
-            if ( bRemoved && itState->second._listCallback.empty() )
+            if ( bRemoved && itState->second._callbacks.empty() )
                 cancelPathLocked( itState->second, ioHandle );
         }
 
@@ -307,9 +307,9 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle )
     {
-        _mapActivePath.erase( state._generation );
+        _activePathMap.erase( state._generation );
         state._bActive = false;
-        state._listCallback.clear();
+        state._callbacks.clear();
         outIOHandle       = state._io;
         state._io         = AsyncReadHandle{};
         state._generation = ++_lastGeneration;
@@ -320,47 +320,47 @@ namespace sw
     void AssetStreamingQueueSubsystem::retainDetachedIOLocked( const AsyncReadHandle& handle )
     {
         // 끝난 것은 버리고 남은 것만 든다 — 취소가 잦아도 목록이 자라지 않는다.
-        VectorUtil::removeIf( _listDetachedIO, []( const AsyncReadHandle& detached )
+        VectorUtil::removeIf( _detachedIOs, []( const AsyncReadHandle& detached )
         { return detached.isDone(); } );
-        _listDetachedIO.push_back( handle );
+        _detachedIOs.push_back( handle );
     }
 
     void AssetStreamingQueueSubsystem::clearCompletionRecord()
     {
         ScopedLock<mutex> lock{ _mutex };
         // 진행 중인 칸은 남긴다(그 읽기가 끝나면 결과를 다시 적는다). 세대는 큐 전체에서 늘어 지운 칸의 늦은 완료가 새 칸과 맞지 않는다.
-        for ( auto itState = _mapPath.begin(); itState != _mapPath.end(); )
+        for ( auto itState = _pathMap.begin(); itState != _pathMap.end(); )
         {
             itState->second._bHasResult = false;
-            itState                     = itState->second._bActive ? std::next( itState ) : _mapPath.erase( itState );
+            itState                     = itState->second._bActive ? std::next( itState ) : _pathMap.erase( itState );
         }
     }
 
     bool AssetStreamingQueueSubsystem::isStreaming( string_view assetPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
-        return itState != _mapPath.end() && itState->second._bActive;
+        const auto        itState = ContainerUtil::find( _pathMap, assetPath );
+        return itState != _pathMap.end() && itState->second._bActive;
     }
 
     bool AssetStreamingQueueSubsystem::isLoaded( string_view assetPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
-        return itState != _mapPath.end() && itState->second._bHasResult && itState->second._bSucceeded;
+        const auto        itState = ContainerUtil::find( _pathMap, assetPath );
+        return itState != _pathMap.end() && itState->second._bHasResult && itState->second._bSucceeded;
     }
 
     size_t AssetStreamingQueueSubsystem::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
+        return static_cast<size_t>( ContainerUtil::countIf( _pathMap, []( const auto& entry )
         { return entry.second._bActive; } ) );
     }
 
     size_t AssetStreamingQueueSubsystem::getCompletedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
+        return static_cast<size_t>( ContainerUtil::countIf( _pathMap, []( const auto& entry )
         { return entry.second._bHasResult; } ) );
     }
 
@@ -368,18 +368,18 @@ namespace sw
     {
         // 한 번에 꺼내 잠금 밖에서 부른다 — 콜백이 다시 요청을 넣어도(같은 잠금) 막히지 않는다.
         const size_t          maxCompletionsPerFrame = maxCompletions.isUnlimited() ? SIZE_MAX : maxCompletions.getMaxCount();
-        vector<CompletedItem> listReady;
+        vector<CompletedItem> readyList;
         {
             ScopedLock<mutex> lock{ _completedMutex };
-            const size_t      readyCount = _listCompleted.size() < maxCompletionsPerFrame ? _listCompleted.size() : maxCompletionsPerFrame;
-            listReady.reserve( readyCount );
+            const size_t      readyCount = _completedList.size() < maxCompletionsPerFrame ? _completedList.size() : maxCompletionsPerFrame;
+            readyList.reserve( readyCount );
             for ( size_t index = 0; index < readyCount; ++index )
             {
-                listReady.push_back( std::move( _listCompleted.front() ) );
-                _listCompleted.pop_front();
+                readyList.push_back( std::move( _completedList.front() ) );
+                _completedList.pop_front();
             }
         }
-        for ( CompletedItem& item : listReady )
+        for ( CompletedItem& item : readyList )
         {
             if ( item._callback.isBound() )
                 item._callback( item._path, item._bSuccess, item._bytes );
@@ -393,8 +393,8 @@ namespace sw
 
     span<const utf8* const> AssetStreamingQueueSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { AsyncFileIOSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { AsyncFileIOSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     // 스트리밍 큐의 소멸자는 태스크를 기다리므로 Task 보다 먼저 놓는다(그 의존은 `getSubsystemDependencies` 가 선언한다).

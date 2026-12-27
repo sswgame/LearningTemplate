@@ -26,12 +26,12 @@ namespace sw
     {
         struct TranslationMemoryInternal
         {
-            static void decodeCodepoints( string_view text, vector<uint32>& outListCodepoint )
+            static void decodeCodepoints( string_view text, vector<uint32>& outCodepoints )
             {
-                outListCodepoint.clear();
+                outCodepoints.clear();
                 for ( size_t offset = 0; offset < text.size(); )
                 {
-                    outListCodepoint.push_back( StringUtil::decodeUTF8( text, offset ) );
+                    outCodepoints.push_back( StringUtil::decodeUTF8( text, offset ) );
                 }
             }
 
@@ -40,34 +40,34 @@ namespace sw
                 return character == '.' || character == '!' || character == '?' || character == ':' || character == ';' || character == ',';
             }
 
-            /** @brief 글자(코드포인트) 열 둘의 레벤슈타인 유사도입니다. 두 줄 표(@p inoutListLastRow · @p inoutListThisRow)는 부른 쪽이 후보마다 다시 쓰도록 빌려 준다. */
-            static float32 computeSimilarity( const vector<uint32>& listLeft, const vector<uint32>& listRight, vector<uint32>& inoutListLastRow, vector<uint32>& inoutListThisRow )
+            /** @brief 글자(코드포인트) 열 둘의 레벤슈타인 유사도입니다. 두 줄 표(@p inoutLastRows · @p inoutThisRows)는 부른 쪽이 후보마다 다시 쓰도록 빌려 준다. */
+            static float32 computeSimilarity( const vector<uint32>& leftList, const vector<uint32>& rightList, vector<uint32>& inoutLastRows, vector<uint32>& inoutThisRows )
             {
-                const size_t longer = listLeft.size() > listRight.size() ? listLeft.size() : listRight.size();
+                const size_t longer = leftList.size() > rightList.size() ? leftList.size() : rightList.size();
                 if ( longer == 0 )
                     return 1.0f;
 
-                inoutListLastRow.resize( listRight.size() + 1 );
-                inoutListThisRow.resize( listRight.size() + 1 );
-                for ( size_t column = 0; column <= listRight.size(); ++column )
+                inoutLastRows.resize( rightList.size() + 1 );
+                inoutThisRows.resize( rightList.size() + 1 );
+                for ( size_t column = 0; column <= rightList.size(); ++column )
                 {
-                    inoutListLastRow[column] = static_cast<uint32>( column );
+                    inoutLastRows[column] = static_cast<uint32>( column );
                 }
-                for ( size_t row = 1; row <= listLeft.size(); ++row )
+                for ( size_t row = 1; row <= leftList.size(); ++row )
                 {
-                    inoutListThisRow[0] = static_cast<uint32>( row );
-                    for ( size_t column = 1; column <= listRight.size(); ++column )
+                    inoutThisRows[0] = static_cast<uint32>( row );
+                    for ( size_t column = 1; column <= rightList.size(); ++column )
                     {
-                        const uint32 substitution = inoutListLastRow[column - 1] + ( listLeft[row - 1] == listRight[column - 1] ? 0u : 1u );
-                        const uint32 deletion     = inoutListLastRow[column] + 1u;
-                        const uint32 insertion    = inoutListThisRow[column - 1] + 1u;
+                        const uint32 substitution = inoutLastRows[column - 1] + ( leftList[row - 1] == rightList[column - 1] ? 0u : 1u );
+                        const uint32 deletion     = inoutLastRows[column] + 1u;
+                        const uint32 insertion    = inoutThisRows[column - 1] + 1u;
                         uint32       best         = substitution < deletion ? substitution : deletion;
                         best                      = best < insertion ? best : insertion;
-                        inoutListThisRow[column]  = best;
+                        inoutThisRows[column]     = best;
                     }
-                    inoutListLastRow.swap( inoutListThisRow );
+                    inoutLastRows.swap( inoutThisRows );
                 }
-                const float32 distance = static_cast<float32>( inoutListLastRow[listRight.size()] );
+                const float32 distance = static_cast<float32>( inoutLastRows[rightList.size()] );
                 return 1.0f - distance / static_cast<float32>( longer );
             }
         };
@@ -91,13 +91,13 @@ namespace sw
             (void)context.report(); // 어느 칸 · 원소가 틀렸는지는 로그에 있다
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
         }
-        map<string, Entry> mapPair;
-        for ( const TranslationMemoryEntryData& entry : rootRead._value._listEntry )
+        map<string, Entry> pairMap;
+        for ( const TranslationMemoryEntryData& entry : rootRead._value._entryList )
         {
-            mapPair[entry._source] = Entry{ entry._text, normalizeSource( entry._source ) };
+            pairMap[entry._source] = Entry{ entry._text, normalizeSource( entry._source ) };
         }
-        _culture         = CultureTable::normalizeCode( rootRead._value._culture );
-        _mapSourceToText = std::move( mapPair );
+        _culture      = CultureTable::normalizeCode( rootRead._value._culture );
+        _sourceToText = std::move( pairMap );
         return {};
     }
 
@@ -115,10 +115,10 @@ namespace sw
         const XMLNode             root = document.appendRoot( "TranslationMemory" );
         TranslationMemoryFileData file;
         file._culture = _culture;
-        file._listEntry.reserve( _mapSourceToText.size() );
-        for ( const auto& [source, stored] : _mapSourceToText )
+        file._entryList.reserve( _sourceToText.size() );
+        for ( const auto& [source, stored] : _sourceToText )
         {
-            file._listEntry.push_back( TranslationMemoryEntryData{ source, stored._text } );
+            file._entryList.push_back( TranslationMemoryEntryData{ source, stored._text } );
         }
         XMLFields::writeProperties( root, file );
         return document.saveToString();
@@ -133,18 +133,18 @@ namespace sw
     {
         if ( source.empty() || text.empty() )
             return false;
-        const auto it = _mapSourceToText.find( source );
-        if ( it != _mapSourceToText.end() && string_view( it->second._text ) == text )
+        const auto it = _sourceToText.find( source );
+        if ( it != _sourceToText.end() && string_view( it->second._text ) == text )
             return false;
-        _mapSourceToText[string( source )] = Entry{ string( text ), normalizeSource( source ) };
+        _sourceToText[string( source )] = Entry{ string( text ), normalizeSource( source ) };
         return true;
     }
 
     bool TranslationMemory::findBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
     {
         outMatch      = TranslationMemoryMatch{};
-        const auto it = _mapSourceToText.find( source );
-        if ( it != _mapSourceToText.end() )
+        const auto it = _sourceToText.find( source );
+        if ( it != _sourceToText.end() )
         {
             outMatch._text          = it->second._text;
             outMatch._matchedSource = it->first;
@@ -154,13 +154,13 @@ namespace sw
         }
         const string normalized = normalizeSource( source );
         // 질의는 한 번만 풀고 후보마다 같은 버퍼를 다시 쓴다 — 후보 수 × (풀기 2 + 표 2 할당)을 없앤다.
-        vector<uint32> listQuery;
-        vector<uint32> listCandidate;
-        vector<uint32> listLastRow;
-        vector<uint32> listThisRow;
-        TranslationMemoryInternal::decodeCodepoints( normalized, listQuery );
+        vector<uint32> queries;
+        vector<uint32> candidates;
+        vector<uint32> lastRows;
+        vector<uint32> thisRows;
+        TranslationMemoryInternal::decodeCodepoints( normalized, queries );
         float32 bestScore{ 0.0f };
-        for ( const auto& [candidateSource, stored] : _mapSourceToText )
+        for ( const auto& [candidateSource, stored] : _sourceToText )
         {
             // 길이가 크게 다르면 편집 거리를 계산하지 않는다. 유사도의 상한이 짧은 쪽 / 긴 쪽이다.
             const bool    bCandidateShorter = candidateSource.size() < source.size();
@@ -172,8 +172,8 @@ namespace sw
             float32       score               = 0.99f;
             if ( candidateNormalized != normalized )
             {
-                TranslationMemoryInternal::decodeCodepoints( candidateNormalized, listCandidate );
-                score = TranslationMemoryInternal::computeSimilarity( listQuery, listCandidate, listLastRow, listThisRow );
+                TranslationMemoryInternal::decodeCodepoints( candidateNormalized, candidates );
+                score = TranslationMemoryInternal::computeSimilarity( queries, candidates, lastRows, thisRows );
             }
             if ( score > bestScore )
             {
@@ -188,7 +188,7 @@ namespace sw
 
     string TranslationMemory::findSourceOfText( string_view text ) const
     {
-        for ( const auto& [source, stored] : _mapSourceToText )
+        for ( const auto& [source, stored] : _sourceToText )
         {
             if ( stored._text == text )
                 return source;
@@ -222,13 +222,13 @@ namespace sw
 
     float32 TranslationMemory::computeSimilarity( string_view lhs, string_view rhs )
     {
-        vector<uint32> listLeft;
-        vector<uint32> listRight;
-        vector<uint32> listLastRow;
-        vector<uint32> listThisRow;
-        TranslationMemoryInternal::decodeCodepoints( lhs, listLeft );
-        TranslationMemoryInternal::decodeCodepoints( rhs, listRight );
-        return TranslationMemoryInternal::computeSimilarity( listLeft, listRight, listLastRow, listThisRow );
+        vector<uint32> leftList;
+        vector<uint32> rightList;
+        vector<uint32> lastRows;
+        vector<uint32> thisRows;
+        TranslationMemoryInternal::decodeCodepoints( lhs, leftList );
+        TranslationMemoryInternal::decodeCodepoints( rhs, rightList );
+        return TranslationMemoryInternal::computeSimilarity( leftList, rightList, lastRows, thisRows );
     }
 
     void TranslationMemory::setCulture( string_view culture )

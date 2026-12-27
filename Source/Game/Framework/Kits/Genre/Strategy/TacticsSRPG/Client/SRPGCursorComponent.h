@@ -53,7 +53,7 @@ namespace sw
         FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
         int32 getCursorY() const { return _cursor._y; }
         FUNCTION( Watch = "SRPG.ThreatCells", Tooltip = "Cells the unit under the cursor can strike (0 when the cursor is on no living unit)" )
-        int32 getThreatCells() const { return static_cast<int32>( _listThreat.size() ); }
+        int32 getThreatCells() const { return static_cast<int32>( _threats.size() ); }
         FUNCTION( Watch = "SRPG.Screen", Tooltip = "HUD screen open over the field (0 none, 1 develop tree, 2 draw)" )
         int32 getScreen() const { return static_cast<int32>( _screen ); }
 
@@ -138,13 +138,13 @@ namespace sw
         PROPERTY( Transient )
         int2 _cursor;
         PROPERTY( Transient )
-        vector<int2> _listThreat; ///< 커서 밑 유닛의 위협 범위(전장 개정 · 커서 밑 유닛이 바뀔 때만 `showField` 가 다시 모은다)
+        vector<int2> _threats; ///< 커서 밑 유닛의 위협 범위(전장 개정 · 커서 밑 유닛이 바뀔 때만 `showField` 가 다시 모은다)
         PROPERTY( Transient )
-        vector<uint8> _listThreatMark; ///< 칸마다 위협 범위 안인지(`_listThreat` 와 함께 다시 칠한다)
+        vector<uint8> _threatMarks; ///< 칸마다 위협 범위 안인지(`_threats` 와 함께 다시 칠한다)
         PROPERTY( Transient )
-        optional<int32> _threatUnit; ///<`_listThreat` 를 모은 유닛
+        optional<int32> _threatUnit; ///<`_threats` 를 모은 유닛
         PROPERTY( Transient )
-        uint32 _threatRevision{ 0 }; ///< `_listThreat` 를 모은 때의 `SRPGBattlefield::getRevision`
+        uint32 _threatRevision{ 0 }; ///< `_threats` 를 모은 때의 `SRPGBattlefield::getRevision`
         PROPERTY( Transient, ReadOnly, Watch = "SRPG.DevelopBranches", Tooltip = "Develop branches the develop tree screen lists for the shown unit" )
         int32 _developBranchCount{ 0 };
         PROPERTY( Transient )
@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
         PROPERTY( Transient )
-        uint8                  _bThreatFresh : 1; ///< `_listThreat` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
+        uint8                  _bThreatFresh : 1; ///< `_threats` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
         [[maybe_unused]] uint8 _reserved     : 6;
     };
 } // namespace sw

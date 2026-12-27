@@ -1,18 +1,18 @@
 <Prefab formatVersion="0" name="ArenaPet">
 	<GameObject _schemaVersion="0" _name="ArenaPet" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="5202000000000000001" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.9,0.9,0.9"
 			               _meshID="guid:29d96fad084c461263603103acb96bf4" _materialPath="guid:dbd65db778768cf619dfcefae9bef66b" _boundsRadius="0.866" _bVisible="true" />
 			<AbilitySystemComponent _localID="5202000000000000002" _componentName="AbilitySystemComponent" _bActive="true" _healthAttribute="Health" _maxHealthAttribute="MaxHealth"
 			                        _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 			<PawnComponent _localID="5202000000000000003" _componentName="PawnComponent" _bActive="true" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _autoPossess="None">
-				<_listButton />
-				<_listAnalog />
+				<_buttons />
+				<_analogList />
 			</PawnComponent>
 			<ArenaUnitComponent _localID="5202000000000000004" _componentName="ArenaUnitComponent" _bActive="true" _gameMode="0" _kind="Pet" _facingMode="MoveDirection">
-				<_listAbilityButton />
+				<_abilityButtons />
 			</ArenaUnitComponent>
 			<NavMeshModifierComponent _localID="5202000000000000005" _componentName="NavMeshModifierComponent" _bActive="true" _areaName="" _bIgnoreFromBuild="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

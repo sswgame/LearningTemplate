@@ -36,19 +36,19 @@ namespace
         }
 
         /** @brief Delete 를 한 번 눌러 맵을 갱신하고, 판정한 명령 id 를 돌려줍니다. */
-        static vector<string> pressDelete( InputSubsystem& input, EditorShortcutMap& shortcuts, const vector<EditorCommandDesc>& listCommand )
+        static vector<string> pressDelete( InputSubsystem& input, EditorShortcutMap& shortcuts, const vector<EditorCommandDesc>& commands )
         {
             SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Delete ) ) );
             input.beginFrame( RealSeconds{ 0.016f } );
             shortcuts.update( 0.016f );
-            vector<string> listCommandID;
-            shortcuts.collectTriggeredCommands( listCommand, listCommandID );
+            vector<string> commandIDs;
+            shortcuts.collectTriggeredCommands( commands, commandIDs );
             input.endFrame();
             SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyUp( Key::Delete ) ) );
             input.beginFrame( RealSeconds{ 0.016f } );
             shortcuts.update( 0.016f );
             input.endFrame();
-            return listCommandID;
+            return commandIDs;
         }
     };
 } // namespace
@@ -78,20 +78,20 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     map.createAction( hashed_string( "hierarchy.delete" ) );
     map.bind( hashed_string( "hierarchy.delete" ), Key::Delete, ActionTrigger::Pressed, panelLayer );
 
-    const vector<EditorCommandDesc> listCommand = { Internal::makeCommand( "cmd.globalDelete", "scene.delete" ), Internal::makeCommand( "cmd.panelDelete", "hierarchy.delete" ),
+    const vector<EditorCommandDesc> commands = { Internal::makeCommand( "cmd.globalDelete", "scene.delete" ), Internal::makeCommand( "cmd.panelDelete", "hierarchy.delete" ),
                                                     Internal::makeCommand( "cmd.noShortcut", "" ) };
 
     shortcuts.setFocusedPanel( "hierarchy" );
     SW_EXPECT_TRUE( shortcuts.getFocusedPanelLayer() == panelLayer );
-    const vector<string> listFocused = Internal::pressDelete( input, shortcuts, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listFocused.size() );
-    SW_EXPECT_TRUE( listFocused[0] == "cmd.panelDelete" );
+    const vector<string> focusedList = Internal::pressDelete( input, shortcuts, commands );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, focusedList.size() );
+    SW_EXPECT_TRUE( focusedList[0] == "cmd.panelDelete" );
 
     shortcuts.setFocusedPanel( "console" ); // 레이어가 없는 패널 — 패널 레이어를 모두 끈다
     SW_EXPECT_TRUE( shortcuts.getFocusedPanelLayer().empty() );
-    const vector<string> listGlobal = Internal::pressDelete( input, shortcuts, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listGlobal.size() );
-    SW_EXPECT_TRUE( listGlobal[0] == "cmd.globalDelete" );
+    const vector<string> globalList = Internal::pressDelete( input, shortcuts, commands );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, globalList.size() );
+    SW_EXPECT_TRUE( globalList[0] == "cmd.globalDelete" );
 
     map.setInputSubsystem( nullptr );
     input.shutdown();
@@ -101,21 +101,21 @@ SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActi
 {
     // 명령의 액션도 코드 액션도 아닌 줄(오타)과, 입력 맵에 없는 코드 액션을 모은다 — 에디터가 명령 표를 맞출 때 오류로 낸다.
     const utf8* const     pFlyForward = editorinput::getActionName( EditorInputAction::ViewportFlyForward );
-    vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
+    vector<hashed_string> mapActions{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
     for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
     {
-        listMapAction.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmarkAction( slot ) ) ) );
+        mapActions.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmarkAction( slot ) ) ) );
     }
-    const vector<EditorCommandDesc> listCommand{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
+    const vector<EditorCommandDesc> commands{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
 
-    vector<string> listUnknown;
-    vector<string> listMissing;
-    EditorShortcutMap::collectActionMismatches( listMapAction, listCommand, listUnknown, listMissing );
-    SW_REQUIRE_TRUE( listUnknown.size() == 1 );
-    SW_EXPECT_TRUE( listUnknown[0] == "cmd.undoo" );
+    vector<string> unknownList;
+    vector<string> missingList;
+    EditorShortcutMap::collectActionMismatches( mapActions, commands, unknownList, missingList );
+    SW_REQUIRE_TRUE( unknownList.size() == 1 );
+    SW_EXPECT_TRUE( unknownList[0] == "cmd.undoo" );
     // 맵에 없는 코드 액션: 비행 앞으로와 북마크 가기 아홉을 뺀 전부
-    SW_EXPECT_TRUE( listMissing.size() == editorinput::kActionCount - 1 - editorinput::kViewportBookmarkCount );
-    SW_EXPECT_TRUE( VectorUtil::contains( listMissing, string{ pFlyForward } ) == false );
+    SW_EXPECT_TRUE( missingList.size() == editorinput::kActionCount - 1 - editorinput::kViewportBookmarkCount );
+    SW_EXPECT_TRUE( VectorUtil::contains( missingList, string{ pFlyForward } ) == false );
 }
 
 /**

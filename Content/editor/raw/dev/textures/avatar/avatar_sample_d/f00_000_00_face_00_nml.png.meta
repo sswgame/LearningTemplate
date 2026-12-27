@@ -1,8 +1,8 @@
 <AssetMeta _guid="3b95311f9cbc958dba624b2c1a14356e" _source="f00_000_00_face_00_nml.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="343234be573d60c1632ab832d421a2ed" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

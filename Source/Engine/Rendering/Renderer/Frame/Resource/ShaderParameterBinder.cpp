@@ -35,13 +35,13 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found != constant::invalid_index::kUint32 )
         {
-            Entry& entry = _listEntry[found];
+            Entry& entry = _entryList[found];
             if ( entry._size == byteSize && Memory::compare( entry._data.data(), pData, byteSize ) == 0 )
                 return;
             entry._size = byteSize;
             Memory::copy( entry._data.data(), pData, byteSize );
             ++_version;
-            ++_arrBufferVersion[entry._buffer];
+            ++_bufferVersions[entry._buffer];
             return;
         }
 
@@ -51,9 +51,9 @@ namespace sw
         entry._size   = byteSize;
         entry._buffer = findBuffer( name );
         Memory::copy( entry._data.data(), pData, byteSize );
-        ++_arrBufferVersion[entry._buffer];
-        _listEntry.push_back( entry );
-        insertIndex( static_cast<uint32>( _listEntry.size() - 1 ) );
+        ++_bufferVersions[entry._buffer];
+        _entryList.push_back( entry );
+        insertIndex( static_cast<uint32>( _entryList.size() - 1 ) );
     }
 
     EngineConstantBuffer EngineConstantValues::findBuffer( const hashed_string& name )
@@ -90,8 +90,8 @@ namespace sw
             outSize = 0;
             return nullptr;
         }
-        outSize = _listEntry[found]._size;
-        return _listEntry[found]._data.data();
+        outSize = _entryList[found]._size;
+        return _entryList[found]._data.data();
     }
 
     void EngineConstantValues::remove( hashed_string name )
@@ -99,21 +99,21 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
             return;
-        ++_arrBufferVersion[_listEntry[found]._buffer];
-        VectorUtil::removeAt( _listEntry, static_cast<size_t>( found ) );
-        rebuildIndex( _listIndex.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
+        ++_bufferVersions[_entryList[found]._buffer];
+        VectorUtil::removeAt( _entryList, static_cast<size_t>( found ) );
+        rebuildIndex( _indexList.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
         ++_version;
     }
 
     uint32 EngineConstantValues::findIndex( const hashed_string& name ) const
     {
-        if ( _listIndex.empty() )
+        if ( _indexList.empty() )
             return constant::invalid_index::kUint32;
-        const size_t mask = _listIndex.size() - 1;
-        for ( size_t slot = name.getIndex() & mask; _listIndex[slot] != 0; slot = ( slot + 1 ) & mask )
+        const size_t mask = _indexList.size() - 1;
+        for ( size_t slot = name.getIndex() & mask; _indexList[slot] != 0; slot = ( slot + 1 ) & mask )
         {
-            const uint32 entryIndex = _listIndex[slot] - 1u;
-            if ( _listEntry[entryIndex]._name == name )
+            const uint32 entryIndex = _indexList[slot] - 1u;
+            if ( _entryList[entryIndex]._name == name )
                 return entryIndex;
         }
         return constant::invalid_index::kUint32;
@@ -122,24 +122,24 @@ namespace sw
     void EngineConstantValues::insertIndex( uint32 entryIndex )
     {
         constexpr size_t kMinCapacity = 256; // 엔진 상수(약 100)가 절반 아래로 든다
-        if ( _listEntry.size() * 2 > _listIndex.size() )
+        if ( _entryList.size() * 2 > _indexList.size() )
         {
-            rebuildIndex( MathUtil::max( kMinCapacity, _listIndex.size() * 2 ) ); // 새 항목도 함께 들어간다
+            rebuildIndex( MathUtil::max( kMinCapacity, _indexList.size() * 2 ) ); // 새 항목도 함께 들어간다
             return;
         }
-        const size_t mask = _listIndex.size() - 1;
-        size_t       slot = _listEntry[entryIndex]._name.getIndex() & mask;
-        while ( _listIndex[slot] != 0 )
+        const size_t mask = _indexList.size() - 1;
+        size_t       slot = _entryList[entryIndex]._name.getIndex() & mask;
+        while ( _indexList[slot] != 0 )
         {
             slot = ( slot + 1 ) & mask;
         }
-        _listIndex[slot] = entryIndex + 1u;
+        _indexList[slot] = entryIndex + 1u;
     }
 
     void EngineConstantValues::rebuildIndex( size_t capacity )
     {
-        _listIndex.assign( capacity, 0u );
-        for ( uint32 entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        _indexList.assign( capacity, 0u );
+        for ( uint32 entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
         {
             insertIndex( entryIndex );
         }
@@ -188,9 +188,9 @@ namespace sw
                     return false;
                 }
                 outBytes._size = alignedSize;
-                const span<uint8> cbBytes{ outBytes._arrByte, alignedSize };
+                const span<uint8> cbBytes{ outBytes._byteArray, alignedSize };
 
-                for ( const ShaderEngineCbMember& member : plan._listMember )
+                for ( const ShaderEngineCbMember& member : plan._members )
                 {
                     uint32       valueSize = 0;
                     const uint8* pValue    = values.find( member._valueKey, valueSize );
@@ -248,12 +248,12 @@ namespace sw
             /** @brief 엔진 상수 버퍼마다의 선언 이름(`shaderslot::kEngineConstantBuffers`)을 intern 한 표입니다. 부르는 쪽이 한 번만 만든다. */
             static EnumArray<EngineConstantBuffer, hashed_string> makeEngineCbNames()
             {
-                EnumArray<EngineConstantBuffer, hashed_string> arrName;
+                EnumArray<EngineConstantBuffer, hashed_string> names;
                 for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
                 {
-                    arrName[buffer] = hashed_string{ shaderslot::kEngineConstantBuffers[buffer]._pName };
+                    names[buffer] = hashed_string{ shaderslot::kEngineConstantBuffers[buffer]._pName };
                 }
-                return arrName;
+                return names;
             }
 
             /**
@@ -268,8 +268,8 @@ namespace sw
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
                 // 엔진 버퍼의 이름 · 레지스터는 kEngineConstantBuffers 한 표에서 온다.
                 static const hashed_string                                  s_materialCbName{ shaderslot::cbname::kMaterial };
-                static const EnumArray<EngineConstantBuffer, hashed_string> s_arrEngineCbName = makeEngineCbNames();
-                auto                                                        bindReserved      = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
+                static const EnumArray<EngineConstantBuffer, hashed_string> s_engineCbNames = makeEngineCbNames();
+                auto                                                        bindReserved    = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
                 {
                     validateIndex( pIndexCheck, bCheckIndex, index, slot._name );
                     if ( index != kInvalidDescriptorIndex )
@@ -286,8 +286,8 @@ namespace sw
                     }
                     for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
                     {
-                        if ( slot._name == s_arrEngineCbName[buffer] )
-                            bindReserved( slot, engineBuffers._arrIndex[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
+                        if ( slot._name == s_engineCbNames[buffer] )
+                            bindReserved( slot, engineBuffers._indexArray[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
                     }
                 }
             }
@@ -360,7 +360,7 @@ namespace sw
         EngineConstantRing::SlotBytes bytes;
         if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
             return kInvalidDescriptorIndex;
-        const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
+        const uint64 bytesHash = Hash::compute( bytes._byteArray, bytes._size );
 
         const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]
         {
@@ -369,7 +369,7 @@ namespace sw
             made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
             Internal::recordConstantBufferUpload( buffer, bytes._size );
-            cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );
+            cmd.updateConstantBufferSlice( slot._range, bytes._byteArray, bytes._size );
             made._bytesHash     = bytesHash;
             made._valuesVersion = valuesVersion;
             return made;
@@ -412,7 +412,7 @@ namespace sw
             return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
         // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 역할도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
         const uint64 skipKey = skipAutoIndexTexture.has_value() ? static_cast<uint64>( *skipAutoIndexTexture ) + 1u : 0u;
-        return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( outBytes._arrByte ), static_cast<size_t>( outBytes._size ) ) );
+        return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( outBytes._byteArray ), static_cast<size_t>( outBytes._size ) ) );
     }
 
     void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&                 cmd,
@@ -437,7 +437,7 @@ namespace sw
         if ( bUploadEngineCb )
         {
             Internal::recordConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
-            cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
+            cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_byteArray, pPassBytes->_size );
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );
         Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );

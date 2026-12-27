@@ -154,12 +154,12 @@ namespace
         int32 getMigrationCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _mapMigration.size() );
+            return static_cast<int32>( _migrationMap.size() );
         }
         bool hasScript( string_view fragment ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( const string& script : _listScript )
+            for ( const string& script : _scripts )
             {
                 if ( string_view{ script }.find( fragment ) != string_view::npos )
                     return true;
@@ -169,8 +169,8 @@ namespace
         bool findRow( string_view table, string_view key, Row& outRow ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        rowIt = _mapRow.find( makeRowKey( table, key ) );
-            if ( rowIt == _mapRow.end() )
+            const auto        rowIt = _rowMap.find( makeRowKey( table, key ) );
+            if ( rowIt == _rowMap.end() )
                 return false;
             outRow = rowIt->second;
             return true;
@@ -179,14 +179,14 @@ namespace
         void seedNewerMigration( int32 version, bool bBreaking )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapMigration[version] = "from a newer build";
+            _migrationMap[version] = "from a newer build";
             if ( bBreaking )
-                (void)_uniqueBreaking.insert( version );
+                (void)_breakingSet.insert( version );
         }
         vector<string> getUnknownStatements() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _listUnknown;
+            return _unknownList;
         }
 
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
@@ -194,14 +194,14 @@ namespace
             (void)remote;
             (void)origin;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer[handle.getPacked()] = make_unique<Peer>();
+            _peerMap[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.getPacked() );
-            if ( peerIt == _mapPeer.end() )
+            const auto        peerIt = _peerMap.find( handle.getPacked() );
+            if ( peerIt == _peerMap.end() )
                 return;
             Peer& peer = *peerIt->second;
             peer._inBytes.insert( peer._inBytes.end(), pData, pData + size );
@@ -217,7 +217,7 @@ namespace
         {
             (void)reason;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer.erase( handle.getPacked() );
+            _peerMap.erase( handle.getPacked() );
         }
 
     private:
@@ -229,8 +229,8 @@ namespace
 
         struct Result
         {
-            vector<Column>         _listColumn{};
-            vector<vector<string>> _listRow{};
+            vector<Column>         _columns{};
+            vector<vector<string>> _rows{};
             string                 _tag{};
             string                 _errorState{}; ///< 비어 있지 않으면 SQL 오류다
             string                 _errorText{};
@@ -239,8 +239,8 @@ namespace
         struct Peer
         {
             vector<uint8>                 _inBytes{};
-            unordered_map<string, string> _mapStatement{}; ///< 준비된 문장 이름 → SQL
-            vector<string>                _listParam{};    ///< 지금 묶인 매개변수(NULL 은 쓰지 않는다)
+            unordered_map<string, string> _statementMap{}; ///< 준비된 문장 이름 → SQL
+            vector<string>                _paramList{};    ///< 지금 묶인 매개변수(NULL 은 쓰지 않는다)
             string                        _boundSQL{};
             uint8                         _bStarted{ SW_FALSE };
             uint8                         _bInTransaction{ SW_FALSE };
@@ -256,7 +256,7 @@ namespace
 
         void rejectUnknown( const string& sql, Result& outResult )
         {
-            _listUnknown.push_back( sql );
+            _unknownList.push_back( sql );
             outResult._errorState = "42601";
             outResult._errorText  = "the fake server does not know this statement";
         }
@@ -366,7 +366,7 @@ namespace
                 case 'P':
                 {
                     const string name        = body.readText();
-                    peer._mapStatement[name] = body.readText();
+                    peer._statementMap[name] = body.readText();
                     appendMessage( outBytes, '1', PgMessageWriter{} );
                     break;
                 }
@@ -419,14 +419,14 @@ namespace
         void handleSimpleQuery( Peer& peer, PgMessageReader& body, vector<uint8>& outBytes )
         {
             const string script = body.readText();
-            _listScript.push_back( script );
+            _scripts.push_back( script );
             string tag = "OK";
             if ( StringUtil::startsWith( script, "BEGIN" ) )
             {
                 peer._bInTransaction   = SW_TRUE;
-                _mapRowAtBegin         = _mapRow;
-                _mapMigrationAtBegin   = _mapMigration;
-                _uniqueBreakingAtBegin = _uniqueBreaking;
+                _rowAtBeginMap         = _rowMap;
+                _migrationAtBeginMap   = _migrationMap;
+                _breakingAtBeginSet = _breakingSet;
                 tag                    = "BEGIN";
             }
             else if ( script == "COMMIT" )
@@ -438,9 +438,9 @@ namespace
             {
                 if ( peer._bInTransaction == SW_TRUE )
                 {
-                    _mapRow         = _mapRowAtBegin;
-                    _mapMigration   = _mapMigrationAtBegin;
-                    _uniqueBreaking = _uniqueBreakingAtBegin;
+                    _rowMap         = _rowAtBeginMap;
+                    _migrationMap   = _migrationAtBeginMap;
+                    _breakingSet = _breakingAtBeginSet;
                 }
                 peer._bInTransaction = SW_FALSE;
                 tag                  = "ROLLBACK";
@@ -461,28 +461,28 @@ namespace
                 (void)body.readInt16(); // 글과 바이트 모두 그대로 담는다
             }
             const int32 paramCount = body.readInt16();
-            peer._listParam.clear();
+            peer._paramList.clear();
             for ( int32 index = 0; index < paramCount; ++index )
             {
-                peer._listParam.push_back( body.readBytes( body.readInt32() ) );
+                peer._paramList.push_back( body.readBytes( body.readInt32() ) );
             }
-            const auto statementIt = peer._mapStatement.find( statement );
-            peer._boundSQL         = statementIt != peer._mapStatement.end() ? statementIt->second : string{};
+            const auto statementIt = peer._statementMap.find( statement );
+            peer._boundSQL         = statementIt != peer._statementMap.end() ? statementIt->second : string{};
             appendMessage( outBytes, '2', PgMessageWriter{} );
         }
 
         /** @brief 포털의 열 모양을 답합니다. 실행은 Execute 가 하지만 열은 문장이 정합니다. */
         void handleDescribe( const Peer& peer, vector<uint8>& outBytes )
         {
-            const vector<Column> listColumn = describeColumns( peer._boundSQL );
-            if ( listColumn.empty() )
+            const vector<Column> columnList = describeColumns( peer._boundSQL );
+            if ( columnList.empty() )
             {
                 appendMessage( outBytes, 'n', PgMessageWriter{} );
                 return;
             }
             PgMessageWriter body;
-            body.addInt16( static_cast<int32>( listColumn.size() ) );
-            for ( const Column& column : listColumn )
+            body.addInt16( static_cast<int32>( columnList.size() ) );
+            for ( const Column& column : columnList )
             {
                 body.addText( column._pName );
                 body.addInt32( 0 );
@@ -497,18 +497,18 @@ namespace
 
         void handleExecute( Peer& peer, vector<uint8>& outBytes )
         {
-            const Result result = runStatement( peer._boundSQL, peer._listParam );
+            const Result result = runStatement( peer._boundSQL, peer._paramList );
             if ( result._errorState.empty() == false )
             {
                 appendError( outBytes, result._errorState, result._errorText );
                 peer._bFailedUntilSync = SW_TRUE;
                 return;
             }
-            for ( const vector<string>& listRow : result._listRow )
+            for ( const vector<string>& rows : result._rows )
             {
                 PgMessageWriter body;
-                body.addInt16( static_cast<int32>( listRow.size() ) );
-                for ( const string& value : listRow )
+                body.addInt16( static_cast<int32>( rows.size() ) );
+                for ( const string& value : rows )
                 {
                     body.addInt32( static_cast<int32>( value.size() ) );
                     body.addRaw( value );
@@ -585,43 +585,43 @@ namespace
         }
 
         /** @brief `SQLServiceStore` · `SQLMigrationRunner` 의 문장을 값으로 돕니다. 모르는 문장은 SQL 오류입니다. */
-        Result runStatement( const string& sql, const vector<string>& listParam )
+        Result runStatement( const string& sql, const vector<string>& params )
         {
             Result result;
             if ( sql.find( "nextval" ) != string::npos )
             {
-                result._listRow.push_back( { encodeInt( ++_commitVersion, 8 ) } );
+                result._rows.push_back( { encodeInt( ++_commitVersion, 8 ) } );
                 result._tag = "SELECT 1";
             }
             else if ( isSelectOf( sql, "version, checksum" ) )
             {
-                for ( const auto& [version, checksum] : _mapMigration )
+                for ( const auto& [version, checksum] : _migrationMap )
                 {
-                    result._listRow.push_back( { encodeInt( version, 4 ), checksum } );
+                    result._rows.push_back( { encodeInt( version, 4 ), checksum } );
                 }
-                result._tag = makeSelectTag( result._listRow.size() );
+                result._tag = makeSelectTag( result._rows.size() );
             }
             else if ( StringUtil::startsWith( sql, "INSERT INTO sw_schema_migration" ) )
             {
-                _mapMigration[static_cast<int32>( parseInt( listParam[0] ) )] = listParam[2];
+                _migrationMap[static_cast<int32>( parseInt( params[0] ) )] = params[2];
                 result._tag                                                   = "INSERT 0 1";
             }
             else if ( StringUtil::startsWith( sql, "INSERT INTO sw_schema_breaking" ) )
             {
-                (void)_uniqueBreaking.insert( static_cast<int32>( parseInt( listParam[0] ) ) );
+                (void)_breakingSet.insert( static_cast<int32>( parseInt( params[0] ) ) );
                 result._tag = "INSERT 0 1";
             }
             else if ( isSelectOf( sql, "version FROM sw_schema_breaking" ) )
             {
-                for ( const int32 version : _uniqueBreaking )
+                for ( const int32 version : _breakingSet )
                 {
-                    result._listRow.push_back( { encodeInt( version, 4 ) } );
+                    result._rows.push_back( { encodeInt( version, 4 ) } );
                 }
-                result._tag = makeSelectTag( result._listRow.size() );
+                result._tag = makeSelectTag( result._rows.size() );
             }
             else if ( sql.find( "sw_record" ) != string::npos )
             {
-                runRecordStatement( sql, listParam, result );
+                runRecordStatement( sql, params, result );
             }
             else
             {
@@ -630,52 +630,52 @@ namespace
             return result;
         }
 
-        void runRecordStatement( const string& sql, const vector<string>& listParam, Result& outResult )
+        void runRecordStatement( const string& sql, const vector<string>& params, Result& outResult )
         {
             if ( isSelectOf( sql, "rkey, bytes, version" ) )
             {
-                runList( sql, listParam, outResult );
+                runList( sql, params, outResult );
                 return;
             }
             if ( isSelectOf( sql, "bytes, version" ) || isSelectOf( sql, "version FROM sw_record" ) )
             {
                 const bool bBytes = sql.find( "bytes" ) != string::npos;
-                const auto rowIt  = _mapRow.find( makeRowKey( listParam[0], listParam[1] ) );
-                if ( rowIt != _mapRow.end() )
+                const auto rowIt  = _rowMap.find( makeRowKey( params[0], params[1] ) );
+                if ( rowIt != _rowMap.end() )
                 {
                     if ( bBytes )
-                        outResult._listRow.push_back( { rowIt->second._bytes, encodeInt( rowIt->second._version, 8 ) } );
+                        outResult._rows.push_back( { rowIt->second._bytes, encodeInt( rowIt->second._version, 8 ) } );
                     else
-                        outResult._listRow.push_back( { encodeInt( rowIt->second._version, 8 ) } );
+                        outResult._rows.push_back( { encodeInt( rowIt->second._version, 8 ) } );
                 }
-                outResult._tag = makeSelectTag( outResult._listRow.size() );
+                outResult._tag = makeSelectTag( outResult._rows.size() );
                 return;
             }
             if ( StringUtil::startsWith( sql, "INSERT INTO sw_record" ) )
             {
-                const string rowKey    = makeRowKey( listParam[0], listParam[1] );
+                const string rowKey    = makeRowKey( params[0], params[1] );
                 const bool   bUpsert   = sql.find( "DO UPDATE" ) != string::npos;
-                const bool   bInserted = bUpsert || _mapRow.find( rowKey ) == _mapRow.end();
+                const bool   bInserted = bUpsert || _rowMap.find( rowKey ) == _rowMap.end();
                 if ( bInserted )
-                    _mapRow[rowKey] = Row{ listParam[2], parseInt( listParam[3] ) };
+                    _rowMap[rowKey] = Row{ params[2], parseInt( params[3] ) };
                 outResult._tag = bInserted ? "INSERT 0 1" : "INSERT 0 0";
                 return;
             }
             if ( StringUtil::startsWith( sql, "UPDATE sw_record" ) ) // bytes, version, tbl, rkey, 옛 version
             {
-                const auto rowIt    = _mapRow.find( makeRowKey( listParam[2], listParam[3] ) );
-                const bool bMatched = rowIt != _mapRow.end() && rowIt->second._version == parseInt( listParam[4] );
+                const auto rowIt    = _rowMap.find( makeRowKey( params[2], params[3] ) );
+                const bool bMatched = rowIt != _rowMap.end() && rowIt->second._version == parseInt( params[4] );
                 if ( bMatched )
-                    rowIt->second = Row{ listParam[0], parseInt( listParam[1] ) };
+                    rowIt->second = Row{ params[0], parseInt( params[1] ) };
                 outResult._tag = bMatched ? "UPDATE 1" : "UPDATE 0";
                 return;
             }
             if ( StringUtil::startsWith( sql, "DELETE FROM sw_record" ) ) // tbl, rkey[, 옛 version]
             {
-                const auto rowIt    = _mapRow.find( makeRowKey( listParam[0], listParam[1] ) );
-                const bool bMatched = rowIt != _mapRow.end() && ( listParam.size() < 3 || rowIt->second._version == parseInt( listParam[2] ) );
+                const auto rowIt    = _rowMap.find( makeRowKey( params[0], params[1] ) );
+                const bool bMatched = rowIt != _rowMap.end() && ( params.size() < 3 || rowIt->second._version == parseInt( params[2] ) );
                 if ( bMatched )
-                    _mapRow.erase( rowIt );
+                    _rowMap.erase( rowIt );
                 outResult._tag = bMatched ? "DELETE 1" : "DELETE 0";
                 return;
             }
@@ -683,40 +683,40 @@ namespace
         }
 
         /** @brief 범위 목록입니다. 오름차순 `tbl, >=, <, >커서, LIMIT` · 내림차순 `tbl, >=, <, LIMIT` 입니다. */
-        void runList( const string& sql, const vector<string>& listParam, Result& outResult ) const
+        void runList( const string& sql, const vector<string>& params, Result& outResult ) const
         {
             const bool                                  bDescending = sql.find( "DESC" ) != string::npos;
-            const string                                first       = makeRowKey( listParam[0], listParam[1] );
-            const string                                last        = makeRowKey( listParam[0], listParam[2] );
-            const string                                cursor      = bDescending ? string{} : makeRowKey( listParam[0], listParam[3] );
-            const int64                                 limit       = parseInt( bDescending ? listParam[3] : listParam[4] );
-            vector<const map<string, Row>::value_type*> listMatch;
-            for ( const auto& entry : _mapRow )
+            const string                                first       = makeRowKey( params[0], params[1] );
+            const string                                last        = makeRowKey( params[0], params[2] );
+            const string                                cursor      = bDescending ? string{} : makeRowKey( params[0], params[3] );
+            const int64                                 limit       = parseInt( bDescending ? params[3] : params[4] );
+            vector<const map<string, Row>::value_type*> matches;
+            for ( const auto& entry : _rowMap )
             {
                 const bool bInRange = first <= entry.first && entry.first < last && ( bDescending || entry.first > cursor );
                 if ( bInRange )
-                    listMatch.push_back( &entry );
+                    matches.push_back( &entry );
             }
-            const size_t count = static_cast<size_t>( limit ) < listMatch.size() ? static_cast<size_t>( limit ) : listMatch.size();
+            const size_t count = static_cast<size_t>( limit ) < matches.size() ? static_cast<size_t>( limit ) : matches.size();
             for ( size_t index = 0; index < count; ++index )
             {
-                const map<string, Row>::value_type& mapEntry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
-                outResult._listRow.push_back( { mapEntry.first.substr( listParam[0].size() + 1 ), mapEntry.second._bytes, encodeInt( mapEntry.second._version, 8 ) } );
+                const map<string, Row>::value_type& entryMap = *matches[bDescending ? matches.size() - 1 - index : index];
+                outResult._rows.push_back( { entryMap.first.substr( params[0].size() + 1 ), entryMap.second._bytes, encodeInt( entryMap.second._version, 8 ) } );
             }
-            outResult._tag = makeSelectTag( outResult._listRow.size() );
+            outResult._tag = makeSelectTag( outResult._rows.size() );
         }
 
     private:
         mutable mutex                           _mutex;
-        unordered_map<uint64, unique_ptr<Peer>> _mapPeer{};
-        map<string, Row>                        _mapRow{}; ///< 키 순서가 목록 순서다
-        map<string, Row>                        _mapRowAtBegin{};
-        map<int32, string>                      _mapMigration{};
-        map<int32, string>                      _mapMigrationAtBegin{};
-        set<int32>                              _uniqueBreaking{}; ///< Breaking 으로 적용한 번호(`sw_schema_breaking`)
-        set<int32>                              _uniqueBreakingAtBegin{};
-        vector<string>                          _listScript{};
-        vector<string>                          _listUnknown{};
+        unordered_map<uint64, unique_ptr<Peer>> _peerMap{};
+        map<string, Row>                        _rowMap{}; ///< 키 순서가 목록 순서다
+        map<string, Row>                        _rowAtBeginMap{};
+        map<int32, string>                      _migrationMap{};
+        map<int32, string>                      _migrationAtBeginMap{};
+        set<int32>                              _breakingSet{}; ///< Breaking 으로 적용한 번호(`sw_schema_breaking`)
+        set<int32>                              _breakingAtBeginSet{};
+        vector<string>                          _scripts{};
+        vector<string>                          _unknownList{};
         string                                  _password{};
         unique_ptr<IStreamTransport>            _transport{};
         int64                                   _commitVersion{ 0 };
@@ -749,12 +749,12 @@ namespace
         static string makeServerJSON( uint16 port )
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder;
-            resultBuilder.appendFormat( R"({ "_mapStore": { "main": { "_driver": "postgres", "_connection": "host=127.0.0.1 port=%# dbname=game user=game sslmode=disable gssencmode=disable", "_secretEnvironment": "%#" } }, "_mapCache": { "local": { "_driver": "memory" } } })",
+            resultBuilder.appendFormat( R"({ "_storeMap": { "main": { "_driver": "postgres", "_connection": "host=127.0.0.1 port=%# dbname=game user=game sslmode=disable gssencmode=disable", "_secretEnvironment": "%#" } }, "_cacheMap": { "local": { "_driver": "memory" } } })",
                                         port, kSecretEnv );
             return string( resultBuilder.view() );
         }
 
-        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_mapKit": { "testLogin": {} } })";
+        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_kitMap": { "testLogin": {} } })";
 
         /** @brief @p port 의 `postgres` 저장소를 고른 설정으로 조립을 세웁니다. */
         static expected<void> configure( test::OnlineRuntimeFixture& rig, uint16 port )
@@ -816,7 +816,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     SW_EXPECT_EQUAL( static_cast<int64>( firstVersion ), row._version );
 
     ServiceRecord         record;
-    vector<ServiceRecord> listRecord;
+    vector<ServiceRecord> records;
     ServiceStoreResult    readResult  = ServiceStoreResult::Unavailable;
     ServiceStoreResult    missResult  = ServiceStoreResult::Unavailable;
     ServiceStoreResult    eraseResult = ServiceStoreResult::Unavailable;
@@ -825,7 +825,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
         readResult = connection.readRecord( table, "a/1", record );
         ServiceRecord missing;
         missResult = connection.readRecord( table, "a/none", missing );
-        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result; // 결과는 아래 listRecord 의 수로 본다
+        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, records )._result; // 결과는 아래 records 의 수로 본다
         ServiceTransaction erase;
         erase.erase( table, "a/1", firstVersion );
         eraseResult = ServiceCommitRunner::commitOnce( connection, erase );
@@ -834,8 +834,8 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( record ) == ( vector<uint8>{ 0, 1, 2, 0xFF } ) );
     SW_EXPECT_EQUAL( firstVersion, record._version );
     SW_EXPECT_TRUE( missResult == ServiceStoreResult::NotFound );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRecord.size() );
-    SW_EXPECT_EQUAL( string( "a/1" ), listRecord[0]._key );
+    SW_REQUIRE_EQUAL( size_t( 1 ), records.size() );
+    SW_EXPECT_EQUAL( string( "a/1" ), records[0]._key );
     SW_EXPECT_TRUE( eraseResult == ServiceStoreResult::Ok );
     SW_EXPECT_FALSE( server.findRow( "e2e", "a/1", row ) );
     SW_EXPECT_TRUE( server.getUnknownStatements().empty() );

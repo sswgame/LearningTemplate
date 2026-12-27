@@ -23,8 +23,8 @@ namespace
     {
     public:
         FakePlatformLoginClient()
-            : _listPreset{}
-            , _listPending{}
+            : _presets{}
+            , _pendingList{}
             , _resultBuffer{}
             , _requestIDAllocator{}
         {
@@ -32,18 +32,18 @@ namespace
 
         void setTicket( string_view provider, string_view ticketText )
         {
-            Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, provider );
+            Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _presets, provider );
             if ( pPreset != nullptr )
                 pPreset->_ticketText = string( ticketText );
             else
-                _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
+                _presets.push_back( Preset{ string( provider ), string( ticketText ) } );
         }
 
         uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) override
         {
             (void)serverNonce; // 정해 둔 티켓을 그대로 돌려준다(`setTicket`)
             (void)now;
-            PlatformLoginClientResult& result = _listPending.emplace_back();
+            PlatformLoginClientResult& result = _pendingList.emplace_back();
             result._requestID                 = _requestIDAllocator.allocate();
             result._provider                  = string( provider );
             return result._requestID;
@@ -52,9 +52,9 @@ namespace
         void update( MonotonicMilliseconds now ) override
         {
             (void)now;
-            for ( PlatformLoginClientResult& result : _listPending )
+            for ( PlatformLoginClientResult& result : _pendingList )
             {
-                const Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, result._provider );
+                const Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _presets, result._provider );
                 if ( pPreset == nullptr )
                 {
                     result._failureText = "no ticket for this provider";
@@ -66,10 +66,10 @@ namespace
                 }
                 _resultBuffer.push( std::move( result ) );
             }
-            _listPending.clear();
+            _pendingList.clear();
         }
 
-        int32 pollResults( vector<PlatformLoginClientResult>& outListResult ) override { return static_cast<int32>( _resultBuffer.takeAll( outListResult ) ); }
+        int32 pollResults( vector<PlatformLoginClientResult>& outResults ) override { return static_cast<int32>( _resultBuffer.takeAll( outResults ) ); }
 
     private:
         struct Preset
@@ -78,8 +78,8 @@ namespace
             string _ticketText{};
         };
 
-        vector<Preset>                         _listPreset;
-        vector<PlatformLoginClientResult>      _listPending;
+        vector<Preset>                         _presets;
+        vector<PlatformLoginClientResult>      _pendingList;
         EventBuffer<PlatformLoginClientResult> _resultBuffer;
         IDAllocator<uint64>                    _requestIDAllocator;
     };
@@ -106,20 +106,20 @@ SW_TEST_CASE( PlatformLoginClientTest, PresetProviderSucceedsOnNextUpdate )
     const uint64 requestID = client.beginLogin( "google", PlatformLoginTestUtil::makeServerNonce(), kNow );
     SW_EXPECT_TRUE( requestID != 0 );
 
-    vector<PlatformLoginClientResult> listResult;
-    SW_EXPECT_EQUAL( 0, client.pollResults( listResult ) ); // update 전에는 끝나지 않는다
+    vector<PlatformLoginClientResult> results;
+    SW_EXPECT_EQUAL( 0, client.pollResults( results ) ); // update 전에는 끝나지 않는다
     client.update( kNow );
-    SW_REQUIRE_EQUAL( 1, client.pollResults( listResult ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listResult.size() );
-    SW_EXPECT_EQUAL( requestID, listResult[0]._requestID );
-    SW_EXPECT_EQUAL( string( "google" ), listResult[0]._provider );
-    SW_EXPECT_TRUE( listResult[0]._bSucceeded == SW_TRUE );
-    SW_EXPECT_TRUE( listResult[0]._bCancelled == SW_FALSE );
-    SW_EXPECT_EQUAL( string( "id-token|nonce" ), PlatformLoginTestUtil::toText( listResult[0]._ticket ) );
+    SW_REQUIRE_EQUAL( 1, client.pollResults( results ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, results.size() );
+    SW_EXPECT_EQUAL( requestID, results[0]._requestID );
+    SW_EXPECT_EQUAL( string( "google" ), results[0]._provider );
+    SW_EXPECT_TRUE( results[0]._bSucceeded == SW_TRUE );
+    SW_EXPECT_TRUE( results[0]._bCancelled == SW_FALSE );
+    SW_EXPECT_EQUAL( string( "id-token|nonce" ), PlatformLoginTestUtil::toText( results[0]._ticket ) );
 
-    listResult.clear();
+    results.clear();
     client.update( kNow );
-    SW_EXPECT_EQUAL( 0, client.pollResults( listResult ) ); // 두 번 나오지 않는다
+    SW_EXPECT_EQUAL( 0, client.pollResults( results ) ); // 두 번 나오지 않는다
 }
 
 /** @brief [PlatformLoginClientTest] 정하지 않은 제공자는 실패 이유와 함께 끝나고 티켓이 비어 있다 */
@@ -130,12 +130,12 @@ SW_TEST_CASE( PlatformLoginClientTest, UnknownProviderFailsWithReason )
     const uint64 requestID = client.beginLogin( "steam", PlatformLoginTestUtil::makeServerNonce(), kNow );
     client.update( kNow );
 
-    vector<PlatformLoginClientResult> listResult;
-    SW_REQUIRE_EQUAL( 1, client.pollResults( listResult ) );
-    SW_EXPECT_EQUAL( requestID, listResult[0]._requestID );
-    SW_EXPECT_TRUE( listResult[0]._bSucceeded == SW_FALSE );
-    SW_EXPECT_TRUE( listResult[0]._ticket.empty() );
-    SW_EXPECT_FALSE( listResult[0]._failureText.empty() );
+    vector<PlatformLoginClientResult> results;
+    SW_REQUIRE_EQUAL( 1, client.pollResults( results ) );
+    SW_EXPECT_EQUAL( requestID, results[0]._requestID );
+    SW_EXPECT_TRUE( results[0]._bSucceeded == SW_FALSE );
+    SW_EXPECT_TRUE( results[0]._ticket.empty() );
+    SW_EXPECT_FALSE( results[0]._failureText.empty() );
 }
 
 /** @brief [PlatformLoginClientTest] 같은 제공자를 다시 정하면 새 티켓이고, 동시에 연 요청은 id 가 달라 결과를 가른다 */
@@ -149,11 +149,11 @@ SW_TEST_CASE( PlatformLoginClientTest, ResetTicketAndDistinctRequests )
     SW_EXPECT_TRUE( firstID != secondID );
     client.update( kNow );
 
-    vector<PlatformLoginClientResult> listResult;
-    SW_REQUIRE_EQUAL( 2, client.pollResults( listResult ) );
-    SW_EXPECT_EQUAL( firstID, listResult[0]._requestID );
-    SW_EXPECT_EQUAL( secondID, listResult[1]._requestID );
-    for ( const PlatformLoginClientResult& result : listResult )
+    vector<PlatformLoginClientResult> results;
+    SW_REQUIRE_EQUAL( 2, client.pollResults( results ) );
+    SW_EXPECT_EQUAL( firstID, results[0]._requestID );
+    SW_EXPECT_EQUAL( secondID, results[1]._requestID );
+    for ( const PlatformLoginClientResult& result : results )
     {
         SW_EXPECT_EQUAL( string( "new" ), PlatformLoginTestUtil::toText( result._ticket ) );
     }

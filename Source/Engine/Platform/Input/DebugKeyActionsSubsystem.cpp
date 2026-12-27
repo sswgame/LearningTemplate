@@ -18,7 +18,7 @@ namespace sw
     namespace
     {
         /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
-        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
+        constexpr EnumArray<DebugKeyAction, const utf8*> kActionTexts = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
             {DebugKeyAction::ReloadShaders, DefaultInputActions::kReloadShaders},
             {   DebugKeyAction::ReloadGame,    DefaultInputActions::kReloadGame},
             { DebugKeyAction::ReloadEditor,  DefaultInputActions::kReloadEditor},
@@ -28,7 +28,7 @@ namespace sw
     DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
         : _mapDebugAction{ nullptr }
         , _userBindingsPath{}
-        , _arrActionName{}
+        , _actionNames{}
         , _titleLayerName{}
     {
     }
@@ -43,7 +43,7 @@ namespace sw
             // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
             for ( size_t actionIndex = 0; actionIndex < kEnumCount<DebugKeyAction>; ++actionIndex )
             {
-                _arrActionName[actionIndex] = hashed_string( kArrActionText[static_cast<DebugKeyAction>( actionIndex )] );
+                _actionNames[actionIndex] = hashed_string( kActionTexts[static_cast<DebugKeyAction>( actionIndex )] );
             }
             _titleLayerName = hashed_string( DefaultInputActions::Layer::kTitle );
             // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
@@ -85,7 +85,7 @@ namespace sw
     {
         if ( _mapDebugAction == nullptr )
             return false;
-        return _mapDebugAction->wasActionTriggered( _arrActionName[static_cast<size_t>( action )] );
+        return _mapDebugAction->wasActionTriggered( _actionNames[static_cast<size_t>( action )] );
     }
 
     AbsolutePath DebugKeyActionsSubsystem::makeUserBindingsPath( const AbsolutePath& userSettingsFilePath )

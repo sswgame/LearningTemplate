@@ -45,9 +45,9 @@ namespace sw::editor
                 return text.toString();
             }
 
-            static LedgerBalance* findBalance( vector<LedgerBalance>& inoutListBalance, string_view assetID )
+            static LedgerBalance* findBalance( vector<LedgerBalance>& inoutBalances, string_view assetID )
             {
-                return VectorUtil::findIf( inoutListBalance, [&]( LedgerBalance& balance )
+                return VectorUtil::findIf( inoutBalances, [&]( LedgerBalance& balance )
                 { return balance._assetID.getText() == assetID; } );
             }
         };
@@ -74,9 +74,9 @@ namespace sw::editor
     }
 
     FakeAdminProvider::FakeAdminProvider( UnixMilliseconds now )
-        : _listAccount{}
-        , _listAudit{}
-        , _listRecorded{}
+        : _accounts{}
+        , _audits{}
+        , _recordedList{}
         , _now{ now }
         , _actingRole{ AdminRole::Operator }
         , _sanctionRole{ IAdminCommandProviderInternal::kSanctionRole }
@@ -88,23 +88,23 @@ namespace sw::editor
         gold._assetID = *LedgerAssetID::tryParse( "cur.gold" );
         gold._amount  = IAdminCommandProviderInternal::kSeedPlayerGold;
         gold._version = 1;
-        playerOne._listBalance.push_back( gold );
-        _listAccount.push_back( std::move( playerOne ) );
+        playerOne._balances.push_back( gold );
+        _accounts.push_back( std::move( playerOne ) );
 
         FakeAdminAccount playerTwo;
         playerTwo._accountID   = kSeedOtherID;
         playerTwo._displayName = "Player Two";
-        _listAccount.push_back( std::move( playerTwo ) );
+        _accounts.push_back( std::move( playerTwo ) );
     }
 
     const FakeAdminAccount* FakeAdminProvider::findAccount( AccountID accountID ) const
     {
-        return VectorUtil::findBy<&FakeAdminAccount::_accountID>( _listAccount, accountID );
+        return VectorUtil::findBy<&FakeAdminAccount::_accountID>( _accounts, accountID );
     }
 
     FakeAdminAccount* FakeAdminProvider::findMutableAccount( AccountID accountID )
     {
-        return VectorUtil::findBy<&FakeAdminAccount::_accountID>( _listAccount, accountID );
+        return VectorUtil::findBy<&FakeAdminAccount::_accountID>( _accounts, accountID );
     }
 
     void FakeAdminProvider::sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply )
@@ -112,7 +112,7 @@ namespace sw::editor
         const bool              bMutating = AdminProtocol::Table::needsIdempotencyKey( method );
         const NetIdempotencyKey usedKey   = bMutating && key.isValid() == false ? NetIdempotencyKey::create() : key;
         AdminReply              reply;
-        const RecordedReply*    pRecorded = bMutating ? VectorUtil::findBy<&RecordedReply::_key>( _listRecorded, usedKey ) : nullptr;
+        const RecordedReply*    pRecorded = bMutating ? VectorUtil::findBy<&RecordedReply::_key>( _recordedList, usedKey ) : nullptr;
         if ( pRecorded != nullptr )
         {
             reply            = pRecorded->_reply;
@@ -129,7 +129,7 @@ namespace sw::editor
             RecordedReply recorded;
             recorded._key   = usedKey;
             recorded._reply = reply;
-            _listRecorded.push_back( std::move( recorded ) );
+            _recordedList.push_back( std::move( recorded ) );
         }
         IAdminCommandProviderInternal::deliver( onReply, method, usedKey, result._errorCode, result.isFailed() ? AdminReply{} : reply ); // 서버와 같이 공통 범주는 오류 코드로만 간다
     }
@@ -158,12 +158,12 @@ namespace sw::editor
         if ( request._accountID != kInvalidAccountID )
             pFound = findAccount( request._accountID );
         else if ( request._displayName.empty() == false )
-            pFound = VectorUtil::findBy<&FakeAdminAccount::_displayName>( _listAccount, request._displayName );
+            pFound = VectorUtil::findBy<&FakeAdminAccount::_displayName>( _accounts, request._displayName );
         if ( pFound == nullptr )
             return AdminResult::UnknownAccount;
         outReply._identity._accountID   = pFound->_accountID;
         outReply._identity._displayName = pFound->_displayName;
-        outReply._listBalance           = pFound->_listBalance;
+        outReply._balances              = pFound->_balances;
         outReply._sanction              = pFound->_sanction;
         outReply._bOnline               = SW_FALSE;
         return AdminResult::Ok;
@@ -181,7 +181,7 @@ namespace sw::editor
         if ( request._amount > kMaxAdjustAmount || request._amount < -kMaxAdjustAmount )
             return AdminServiceResult::fail( OnlineError::kCapExceeded );
 
-        LedgerBalance* pBalance = IAdminCommandProviderInternal::findBalance( pAccount->_listBalance, request._assetID.getText() );
+        LedgerBalance* pBalance = IAdminCommandProviderInternal::findBalance( pAccount->_balances, request._assetID.getText() );
         const int64    before   = pBalance != nullptr ? pBalance->_amount : 0;
         const int64    after    = before + request._amount;
         const bool     bRefund  = request._bRefund == SW_TRUE;
@@ -194,14 +194,14 @@ namespace sw::editor
         {
             LedgerBalance created;
             created._assetID = request._assetID;
-            pAccount->_listBalance.push_back( std::move( created ) );
-            pBalance = &pAccount->_listBalance.back();
+            pAccount->_balances.push_back( std::move( created ) );
+            pBalance = &pAccount->_balances.back();
         }
         pBalance->_amount = after;
         ++pBalance->_version;
 
         appendAudit( "admin.adjust", request, to_string( before ), to_string( after ) );
-        outReply._listBalance = pAccount->_listBalance;
+        outReply._balances = pAccount->_balances;
         return AdminResult::Ok;
     }
 
@@ -217,11 +217,11 @@ namespace sw::editor
         if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );
 
-        const UnixMilliseconds before = pAccount->_sanction._arrUntil[request._sanctionKind];
+        const UnixMilliseconds before = pAccount->_sanction._untilArray[request._sanctionKind];
         const bool             bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
         const UnixMilliseconds after  = bBan ? ServiceSanctionState::kPermanent : request._until;
 
-        pAccount->_sanction._arrUntil[request._sanctionKind] = after;
+        pAccount->_sanction._untilArray[request._sanctionKind] = after;
         if ( request._reasonCode.empty() == false )
             pAccount->_sanction._reasonCode = request._reasonCode; // 서버와 같다 - 사유 없는 해제가 앞의 사유를 지우지 않는다
         ++pAccount->_sanction._version;
@@ -235,13 +235,13 @@ namespace sw::editor
     {
         const int32 limit = 0 < request._maxCount && request._maxCount <= AdminProtocol::kMaxListCount ? request._maxCount : AdminProtocol::kMaxListCount;
         // 최근 기록이 먼저 온다.
-        for ( vector<ServiceAuditEntry>::const_reverse_iterator it = _listAudit.rbegin(); it != _listAudit.rend(); ++it )
+        for ( vector<ServiceAuditEntry>::const_reverse_iterator it = _audits.rbegin(); it != _audits.rend(); ++it )
         {
-            if ( static_cast<int32>( outReply._listAudit.size() ) >= limit )
+            if ( static_cast<int32>( outReply._audits.size() ) >= limit )
                 break;
             if ( request._subject.empty() == false && StringUtil::startsWith( it->_subject, request._subject ) == false )
                 continue;
-            outReply._listAudit.push_back( *it );
+            outReply._audits.push_back( *it );
         }
         return AdminResult::Ok;
     }
@@ -256,6 +256,6 @@ namespace sw::editor
         entry._after      = string( after );
         entry._memo       = request._memo;
         entry._time       = _now;
-        _listAudit.push_back( std::move( entry ) );
+        _audits.push_back( std::move( entry ) );
     }
 } // namespace sw::editor

@@ -34,9 +34,9 @@ namespace sw::editor
 
     EditorDefaultObjectSubsystem::EditorDefaultObjectSubsystem()
         : _pManager{}
-        , _listType{}
-        , _listDefault{}
-        , _listPrefabDefault{}
+        , _types{}
+        , _defaultList{}
+        , _prefabDefaultList{}
     {
     }
 
@@ -47,10 +47,10 @@ namespace sw::editor
 
     const Component* EditorDefaultObjectSubsystem::findDefault( const TypeInfo& type )
     {
-        for ( size_t index = 0; index < _listType.size(); ++index )
+        for ( size_t index = 0; index < _types.size(); ++index )
         {
-            if ( _listType[index] == &type )
-                return _listDefault[index];
+            if ( _types[index] == &type )
+                return _defaultList[index];
         }
         if ( type._addComponent == nullptr )
             return nullptr;
@@ -58,8 +58,8 @@ namespace sw::editor
             _pManager = make_unique<GameObjectManager>();
         GameObject* pOwner     = _pManager->createGameObject( type._name ); // 타입마다 하나라 타입 이름이 겹치지 않는 이름이다
         Component*  pComponent = pOwner != nullptr ? static_cast<Component*>( type._addComponent( pOwner ) ) : nullptr;
-        _listType.push_back( &type );
-        _listDefault.push_back( pComponent );
+        _types.push_back( &type );
+        _defaultList.push_back( pComponent );
         return pComponent;
     }
 
@@ -78,20 +78,20 @@ namespace sw::editor
         if ( pAsset == nullptr || pAsset->isValid() == false )
             return nullptr;
         // 원형마다 씬 밖 매니저 하나를 든다. 최근에 물은 것을 뒤로 옮기고, 한도를 넘으면 가장 오래 묻지 않은 원형부터 내린다(인스펙터가 프리팹을 오가도 매니저가 쌓이지 않게).
-        const auto itFound = std::find_if( _listPrefabDefault.begin(), _listPrefabDefault.end(), [prefabPath]( const unique_ptr<PrefabDefault>& pCandidate )
+        const auto itFound = std::find_if( _prefabDefaultList.begin(), _prefabDefaultList.end(), [prefabPath]( const unique_ptr<PrefabDefault>& pCandidate )
         { return string_view{ pCandidate->_prefabPath } == prefabPath; } );
-        if ( itFound != _listPrefabDefault.end() )
+        if ( itFound != _prefabDefaultList.end() )
         {
-            std::rotate( itFound, itFound + 1, _listPrefabDefault.end() );
+            std::rotate( itFound, itFound + 1, _prefabDefaultList.end() );
         }
         else
         {
-            if ( _listPrefabDefault.size() >= kMaxPrefabDefaultCount )
-                _listPrefabDefault.erase( _listPrefabDefault.begin() );
-            _listPrefabDefault.push_back( make_unique<PrefabDefault>() );
-            _listPrefabDefault.back()->_prefabPath = string( prefabPath );
+            if ( _prefabDefaultList.size() >= kMaxPrefabDefaultCount )
+                _prefabDefaultList.erase( _prefabDefaultList.begin() );
+            _prefabDefaultList.push_back( make_unique<PrefabDefault>() );
+            _prefabDefaultList.back()->_prefabPath = string( prefabPath );
         }
-        PrefabDefault* const pEntry = _listPrefabDefault.back().get();
+        PrefabDefault* const pEntry = _prefabDefaultList.back().get();
         if ( pEntry->_pAsset != pAsset )
         {
             // 원형은 씬 밖 매니저에 펼친다(언리얼 CDO 처럼 월드에 들지 않아 틱 · 계층 · 저장에 보이지 않는다).
@@ -106,10 +106,10 @@ namespace sw::editor
 
     void EditorDefaultObjectSubsystem::clear()
     {
-        _listType.clear();
-        _listDefault.clear();
+        _types.clear();
+        _defaultList.clear();
         _pManager.reset();
-        _listPrefabDefault.clear();
+        _prefabDefaultList.clear();
     }
 
     bool EditorDefaultObjectSubsystem::isDefaultValue( const PropertyInfo& prop, const ObjectAddress instance, const ObjectAddress defaultInstance )

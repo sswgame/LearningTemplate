@@ -6,86 +6,86 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(사냥꾼)을 비스듬히 위에서 따라간다. -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,10,-9" _localRotation="0.85,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                 _fovY="40.107045" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="2,10,-9" _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.448254,-2.121679,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                           _color="1,0.94,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="8,0,0" _localRotation="0,0,0" _localScale="28,1,12" _attachOwner="None" _attachComponent="None"
 					               _meshID="Plane" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="LairRockNorth">
 			<GameObject _schemaVersion="0" _name="LairRockNorth" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="17,0.75,2.5" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<!-- 모델은 바닥 가운데가 원점이라 몸(상자) 밑면으로 내리고, 부모 배율 1.5 를 나눠 실제 배율 0.5 로 맞춘다 -->
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.333333,0.333333,0.333333" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="common/models/quaternius/nature/rock_medium_1.mesh" _materialPath="common/materials/quaternius/nature/rock_medium_1/rocks.material" _boundsRadius="3.3" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="LairRockSouth">
 			<GameObject _schemaVersion="0" _name="LairRockSouth" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="17,0.75,-2.5" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.333333,0.333333,0.333333" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="common/models/quaternius/nature/rock_medium_2.mesh" _materialPath="common/materials/quaternius/nature/rock_medium_2/rocks.material" _boundsRadius="3.3" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 시작 자리 서쪽의 그루터기 — 정적 바디가 길을 막는다(시나리오가 막히는 자리 x -0.78 을 본다). -->
 		<node id="6" name="MireStump">
 			<GameObject _schemaVersion="0" _name="MireStump" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-1.5,0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="3,4,2.75" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="game/models/harvest_valley/stump_round.mesh" _materialPath="guid:8b4c93815b75d42e37170b030d0e0776" _boundsRadius="0.3" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 단서 자리는 카탈로그(*.monsterhunt.xml), 소굴은 (16, 0)이다. -->
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MonsterHuntGameModeComponent _localID="18066833828639407452"
 					                              _progressFile="monster_hunt.progress"
 					                              _contract="silent_ferry"
@@ -143,24 +143,24 @@
 					                              _lostSound="MonsterHuntLost"
 					                              _resultHold="3">
 						<_fatigueRules _resetHour="0">
-							<_listAllowance>
+							<_allowances>
 								<AllowanceDef _id="hunt_fatigue" _limit="100" _period="Daily" _restCap="100" />
-							</_listAllowance>
+							</_allowances>
 						</_fatigueRules>
 						<_enrageRules _capacity="60" _gainPerDamageTaken="1" _duration="8" _damageScale="1.25" />
 						<_walkSettings _moveSpeed="4" _min="-2,-4" _max="20,4" />
-						<_listBrewItem>
+						<_brewItems>
 							<item>mire_fat</item>
 							<item>mire_fat</item>
-						</_listBrewItem>
-						<_listMutagen>
+						</_brewItems>
+						<_mutagenList>
 							<item>gale_gland</item>
-						</_listMutagen>
-						<_arrInvestigationSound>
+						</_mutagenList>
+						<_investigationSounds>
 							<entry key="ClueFound">MonsterHuntClue</entry>
 							<entry key="StepCompleted">MonsterHuntStep</entry>
 							<entry key="Solved">MonsterHuntSolved</entry>
-						</_arrInvestigationSound>
+						</_investigationSounds>
 					</MonsterHuntGameModeComponent>
 					<MonsterHuntViewComponent _localID="12961992670128255580"
 					                            _moveAction="Move"
@@ -189,7 +189,7 @@
 					                            _monsterColor="0.85,0.15,0.2,1"
 					                            _clueColor="1,0.85,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:b236fc267a9ebc57435347c5d60c73c7" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

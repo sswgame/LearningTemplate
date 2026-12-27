@@ -42,7 +42,7 @@ namespace sw
 
     bool HandCraft::start( const hashed_string& toolID, const HandCraftFragment& definition )
     {
-        if ( definition._listAction.empty() || definition._listAction.size() != definition._listTime.size() )
+        if ( definition._actions.empty() || definition._actions.size() != definition._times.size() )
         {
             SW_LOG_ERROR_ID( "HandCraft.BrokenDefinition", "HandCraft '%#': actions and times must be non-empty and of the same length", toolID.c_str() );
             return false;
@@ -63,7 +63,7 @@ namespace sw
 
     optional<HandCraftQuality> HandCraft::act( const HandCraftFragment& definition, const hashed_string& action )
     {
-        const int32 stepCount = static_cast<int32>( definition._listAction.size() );
+        const int32 stepCount = static_cast<int32>( definition._actions.size() );
         if ( isActive() == false || _step >= stepCount )
             return nullopt;
 
@@ -79,8 +79,8 @@ namespace sw
         TimingJudge windows;
         windows.setWindows( vector<TimingWindow>{ perfect, good } );
 
-        const TimingResult timing = windows.judge( definition._listTime[static_cast<size_t>( _step )], _sinceAction );
-        const bool         bRight = definition._listAction[static_cast<size_t>( _step )] == action;
+        const TimingResult timing = windows.judge( definition._times[static_cast<size_t>( _step )], _sinceAction );
+        const bool         bRight = definition._actions[static_cast<size_t>( _step )] == action;
         if ( bRight == false || timing.isHit() == false )
             ++_failureCount;
         else if ( timing._pWindow->_grade == perfectGrade )

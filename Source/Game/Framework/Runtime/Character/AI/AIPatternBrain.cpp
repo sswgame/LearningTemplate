@@ -97,13 +97,13 @@ namespace sw
         if ( _pPattern == nullptr )
             return false;
         int32 reached = _phaseCount;
-        while ( reached < static_cast<int32>( _pPattern->_listPhase.size() ) && healthRatio <= _pPattern->_listPhase[static_cast<size_t>( reached )]._below )
+        while ( reached < static_cast<int32>( _pPattern->_phases.size() ) && healthRatio <= _pPattern->_phases[static_cast<size_t>( reached )]._below )
         {
             ++reached;
         }
         if ( reached == _phaseCount )
             return false;
-        const optional<int32> targetIndex = _pPattern->findStateIndex( _pPattern->_listPhase[static_cast<size_t>( reached - 1 )]._start );
+        const optional<int32> targetIndex = _pPattern->findStateIndex( _pPattern->_phases[static_cast<size_t>( reached - 1 )]._start );
         if ( targetIndex.has_value() == false )
             return false;
         _phaseCount = reached;
@@ -129,10 +129,10 @@ namespace sw
 
     const AIPatternStateDef* AIPatternBrain::getState() const
     {
-        const bool bStateIndexInvalid = _pPattern == nullptr || _stateIndex.has_value() == false || *_stateIndex < 0 || *_stateIndex >= static_cast<int32>( _pPattern->_listState.size() );
+        const bool bStateIndexInvalid = _pPattern == nullptr || _stateIndex.has_value() == false || *_stateIndex < 0 || *_stateIndex >= static_cast<int32>( _pPattern->_states.size() );
         if ( bStateIndexInvalid )
             return nullptr;
-        return &_pPattern->_listState[static_cast<size_t>( *_stateIndex )];
+        return &_pPattern->_states[static_cast<size_t>( *_stateIndex )];
     }
 
     void AIPatternBrain::serializeState( StateIO& io )

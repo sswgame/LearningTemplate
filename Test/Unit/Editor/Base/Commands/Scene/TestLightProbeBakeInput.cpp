@@ -79,7 +79,7 @@ namespace
             _input._pPhysics      = &_physics;
             GPULight light        = GPUTestLight::makeDirectional( float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
             light._colorIntensity = float4{ 1.0f, 0.0f, 0.0f, 2.0f }; // 바닥 튕김은 빨강만 — 하늘(파랑)과 채널로 가른다
-            _input._listLight.push_back( light );
+            _input._lights.push_back( light );
             _input._sampleCount  = 512;
             _input._bounceAlbedo = 0.5f;
             _layout._origin      = float3{ 0.0f, 1.0f, 0.0f };
@@ -114,8 +114,8 @@ SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
 SW_TEST_CASE( LightProbeBakerTest, DirectLightSumsFacingLights )
 {
     sw::LightProbeBakeInput input{};
-    input._listLight.push_back( GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f }, 1.5f ) );
-    input._listLight.push_back( GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, 0.0f }, 4.0f, 2.0f ) );
+    input._lights.push_back( GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f }, 1.5f ) );
+    input._lights.push_back( GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, 0.0f }, 4.0f, 2.0f ) );
     const sw::float3 up = sw::LightProbeBakeInput::computeDirectLight( input, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 1.5f + 2.0f * 0.25f, up._x, 1e-4f );
     const sw::float3 down = sw::LightProbeBakeInput::computeDirectLight( input, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } );
@@ -136,7 +136,7 @@ SW_TEST_CASE( LightProbeBakerTest, RefusesToBakeWithoutPhysics )
     layout._countZ  = 2;
     sw::LightProbeGrid grid{};
     SW_EXPECT_FALSE( LightProbeBakeInputTestInternal::bakeGrid( layout, input, grid ) );
-    SW_EXPECT_TRUE( grid._listProbe.empty() );
+    SW_EXPECT_TRUE( grid._probes.empty() );
 }
 
 /**
@@ -152,9 +152,9 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
     fixture._input._sky._intensity    = 1.0f;
     sw::LightProbeGrid grid{};
     SW_REQUIRE_TRUE( LightProbeBakeInputTestInternal::bakeGrid( fixture._layout, fixture._input, grid ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), grid._listProbe.size() );
-    const sw::float3 up   = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
-    const sw::float3 down = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, -1.0f, 0.0f } );
+    SW_REQUIRE_EQUAL( size_t( 4 ), grid._probes.size() );
+    const sw::float3 up   = grid._probes[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
+    const sw::float3 down = grid._probes[0].evaluateRadiance( sw::float3{ 0.0f, -1.0f, 0.0f } );
     SW_EXPECT_TRUE( up._z > 0.8f );   // 하늘
     SW_EXPECT_TRUE( down._z < 0.2f ); // 바닥이 가린다
     const sw::float3 floorLight = sw::LightProbeBakeInput::computeDirectLight( fixture._input, sw::float3{ 0.0f, 0.01f, 0.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
@@ -168,7 +168,7 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
     SW_REQUIRE_TRUE( LightProbeBakeInputTestInternal::bakeGrid( noSky._layout, noSky._input, darkGrid ) );
     for ( uint32 basis = 0; basis < sw::SH9Color::kBasisCount; ++basis )
     {
-        SW_EXPECT_EQUAL( 0.0f, darkGrid._listProbe[0]._arrCoefficient[basis * sw::SH9Color::kChannelCount + 2] );
+        SW_EXPECT_EQUAL( 0.0f, darkGrid._probes[0]._coefficients[basis * sw::SH9Color::kChannelCount + 2] );
     }
 }
 
@@ -194,12 +194,12 @@ SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )
     SW_EXPECT_TRUE( job.isDone() );
     sw::LightProbeGrid stepped{};
     SW_REQUIRE_TRUE( job.takeGrid( stepped ) );
-    SW_REQUIRE_EQUAL( oneShot._listProbe.size(), stepped._listProbe.size() );
-    for ( size_t probeIndex = 0; probeIndex < oneShot._listProbe.size(); ++probeIndex )
+    SW_REQUIRE_EQUAL( oneShot._probes.size(), stepped._probes.size() );
+    for ( size_t probeIndex = 0; probeIndex < oneShot._probes.size(); ++probeIndex )
     {
         for ( uint32 index = 0; index < sw::SH9Color::kCoefficientCount; ++index )
         {
-            SW_EXPECT_EQUAL( oneShot._listProbe[probeIndex]._arrCoefficient[index], stepped._listProbe[probeIndex]._arrCoefficient[index] );
+            SW_EXPECT_EQUAL( oneShot._probes[probeIndex]._coefficients[index], stepped._probes[probeIndex]._coefficients[index] );
         }
     }
     sw::LightProbeGrid again{};
@@ -260,7 +260,7 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     input._bounceAlbedo   = 0.5f;
     sw::GPULight light    = GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
     light._colorIntensity = sw::float4{ 1.0f, 0.0f, 0.0f, 2.0f };
-    input._listLight.push_back( light );
+    input._lights.push_back( light );
     input._sky._zenithColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
     input._sky._horizonColor = sw::float3{ 0.0f, 0.0f, 1.0f };
     input._sky._groundColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
@@ -273,15 +273,15 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     layout._countZ  = 1;
     sw::LightProbeGrid grid{};
     SW_REQUIRE_TRUE( LightProbeBakeInputTestInternal::bakeGrid( layout, input, grid ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), grid._listProbe.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), grid._probes.size() );
 
-    const sw::float3 openUp   = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
-    const sw::float3 openDown = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, -1.0f, 0.0f } );
+    const sw::float3 openUp   = grid._probes[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
+    const sw::float3 openDown = grid._probes[0].evaluateRadiance( sw::float3{ 0.0f, -1.0f, 0.0f } );
     SW_EXPECT_TRUE( openUp._z > 0.8f );   // 하늘
     SW_EXPECT_TRUE( openDown._x > 0.5f ); // 빛을 받은 바닥의 튕김(반사율 0.5 × 2)
     for ( uint32 index = 0; index < sw::SH9Color::kCoefficientCount; ++index )
     {
-        SW_EXPECT_EQUAL( 0.0f, grid._listProbe[1]._arrCoefficient[index] ); // 방 안 — 하늘도 직접광도 닿지 않는다
+        SW_EXPECT_EQUAL( 0.0f, grid._probes[1]._coefficients[index] ); // 방 안 — 하늘도 직접광도 닿지 않는다
     }
 }
 

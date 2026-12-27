@@ -156,18 +156,18 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                  _name{};
-        vector<float3>          _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
-        vector<float32>         _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
-        vector<KartItemBoxDef>  _listItemBox{};
-        vector<KartBoostPadDef> _listBoostPad{};
-        vector<KartCoinDef>     _listCoin{};
+        vector<float3>          _controlPoints{};  ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
+        vector<float32>         _checkpointList{}; ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        vector<KartItemBoxDef>  _itemBoxes{};
+        vector<KartBoostPadDef> _boostPads{};
+        vector<KartCoinDef>     _coins{};
         PROPERTY( Min = 0.0, Tooltip = "Reach of a coin (m)" )
         float32 _coinReach{ 1.5f };
         PROPERTY( Min = 0.0, Tooltip = "Top speed added by each coin, as a fraction" )
         float32 _coinSpeedBonus{ 0.02f };
         PROPERTY( Min = 0, Tooltip = "Most coins that still add speed" )
         int32                      _coinLimit{ 10 };
-        vector<KartSurfaceZoneDef> _listSurfaceZone{};
+        vector<KartSurfaceZoneDef> _surfaceZones{};
         PROPERTY( Min = 0.1 )
         float32 _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
         PROPERTY( Min = 0.0 )
@@ -279,16 +279,16 @@ namespace sw
         float32               getLength() const { return _spline.getLength(); }
         float32               getWidth() const { return _def._width; }
         int32                 getLapCount() const { return _def._lapCount; }
-        const vector<float3>& getCoinPositions() const { return _listCoinPosition; }
+        const vector<float3>& getCoinPositions() const { return _coinPositions; }
         /**
          * @brief @p position 이 새 코인에 닿았으면 수를 올리고 최고 속도 배율을 반환합니다. 코인은 차마다 지나갈 때 한 번 줍고, 다른 코인을 줍기 전에는 다시 주지 않습니다.
          * @details 경기와 고스트 재생이 같은 함수를 지나 같은 속도를 냅니다.
          */
         optional<float32> collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const;
         /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
-        int32                 getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
-        const KartTrackGate&  getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
-        const vector<float3>& getItemBoxPositions() const { return _listItemBoxPosition; }
+        int32                 getCheckpointCount() const { return static_cast<int32>( _gates.size() ) - 1; }
+        const KartTrackGate&  getGate( int32 gateIndex ) const { return _gates[static_cast<size_t>( gateIndex )]; }
+        const vector<float3>& getItemBoxPositions() const { return _itemBoxPositions; }
         /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
         const SplinePath&   getSpline() const { return _spline; }
         const KartTrackDef& getDef() const { return _def; }
@@ -306,10 +306,10 @@ namespace sw
     private:
         KartTrackDef          _def;
         SplinePath            _spline;
-        vector<KartTrackGate> _listGate;
-        vector<float3>        _listItemBoxPosition;
-        vector<float3>        _listCoinPosition;
-        vector<KartBoostPad>  _listBoostPad;
+        vector<KartTrackGate> _gates;
+        vector<float3>        _itemBoxPositions;
+        vector<float3>        _coinPositions;
+        vector<KartBoostPad>  _boostPads;
         IdentityToken         _revision;
     };
 
@@ -328,12 +328,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.karttracks.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "karttracks";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<KartTrackCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".karttracks.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `KartTrack.cpp` 의 줄이 로더를 더한다). 팩의 `*.karttracks.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
     private:
         static constexpr const utf8* kXMLRootName = "KartTrackCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

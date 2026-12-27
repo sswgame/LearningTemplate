@@ -1,8 +1,8 @@
 <Prefab formatVersion="0" name="SmokeGrenade">
 	<!-- 사격장의 연막 — 시야를 가리고 탄 · 폭발이 구멍을 낸다. 그리기는 볼륨 안개가 켜진 씬에서 보인다. -->
 	<GameObject _schemaVersion="0" _name="SmokeGrenade" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SmokeCloudComponent _localID="5530871964420098313" _componentName="SmokeCloudComponent" _bActive="true" _localScale="4,3,4" _color="0.8,0.8,0.82,1" _density="1.5" _growTime="1" _lifeTime="8" _windDrift="0" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

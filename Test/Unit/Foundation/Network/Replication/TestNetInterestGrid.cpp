@@ -18,17 +18,17 @@ SW_TEST_CASE( NetInterestGridTest, EnterAndLeaveRadiiFormAHysteresisBand )
     grid.setPoint( 2, float3{ 12.0f, 0.0f, 0.0f } );  // 띠 안 — 새로 보이지는 않지만 보이던 것은 남는다
     grid.setPoint( 3, float3{ 0.0f, 0.0f, -20.0f } ); // 바깥
 
-    vector<SlotHandle> listKey;
+    vector<SlotHandle> keys;
     const float3       center{ 0.0f, 0.0f, 0.0f };
-    grid.queryEntering( center, listKey );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listKey.size() );
-    SW_EXPECT_EQUAL( uint32( 1 ), NetInterestGrid::getNetObjectID( listKey[0] ) );
+    grid.queryEntering( center, keys );
+    SW_REQUIRE_EQUAL( size_t( 1 ), keys.size() );
+    SW_EXPECT_EQUAL( uint32( 1 ), NetInterestGrid::getNetObjectID( keys[0] ) );
     SW_EXPECT_FALSE( grid.isOutsideLeaveRadius( center, float3{ 12.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( grid.isOutsideLeaveRadius( center, float3{ 0.0f, 0.0f, -20.0f } ) );
 
     grid.removePoint( 1 );
-    grid.queryEntering( center, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    grid.queryEntering( center, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 }
 
 /**

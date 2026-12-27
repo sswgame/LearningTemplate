@@ -65,11 +65,11 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) == false );
     SW_EXPECT_TRUE( pOpacity->_metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) );
 
-    sw::vector<const sw::PropertyInfo*> listReplicated;
-    sw::PropertyRoleUtil::collectReplicatedProperties( *pType, listReplicated );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listReplicated.size() );
-    SW_EXPECT_TRUE( listReplicated[0]->_name == sw::hashed_string( "_health" ) );
-    SW_EXPECT_TRUE( listReplicated[1]->_name == sw::hashed_string( "_team" ) );
+    sw::vector<const sw::PropertyInfo*> replicatedList;
+    sw::PropertyRoleUtil::collectReplicatedProperties( *pType, replicatedList );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), replicatedList.size() );
+    SW_EXPECT_TRUE( replicatedList[0]->_name == sw::hashed_string( "_health" ) );
+    SW_EXPECT_TRUE( replicatedList[1]->_name == sw::hashed_string( "_team" ) );
 }
 
 /**
@@ -364,7 +364,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
     sw::string failures;
     sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
     {
-        for ( const sw::PropertyInfo& prop : type._listProperty )
+        for ( const sw::PropertyInfo& prop : type._propertyList )
         {
             if ( prop._metadata->_repNotify.empty() == false && prop._pRepNotify == nullptr )
             {
@@ -488,7 +488,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
 SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
 {
     const sw::PropertyInfo handleProp( sw::hashed_string( "_target" ), sw::hashed_string( "GameObjectHandle" ), 0 );
-    const sw::PropertyInfo handleListProp( sw::hashed_string( "_listTarget" ), sw::hashed_string( "vector" ), 0, true, sw::ContainerKind::Sequence,
+    const sw::PropertyInfo handleListProp( sw::hashed_string( "_targets" ), sw::hashed_string( "vector" ), 0, true, sw::ContainerKind::Sequence,
                                            sw::hashed_string( "ComponentHandle" ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kGameObjectHandle ).hasRole( sw::ReflectBuiltinRole::State ) );
 

@@ -71,9 +71,14 @@ SHAPE_PREFIXES = {
     "static": (re.compile(r"_[st]_"), "private 정적 · 스레드 지역 변수도 `s_` · `t_` 로 시작한다(`_s_` · `_t_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`)"),
     "outb": (re.compile(_NAME_HEAD + r"(?:pp?)?(?:in)?outb[A-Z]"), "bool 출력 인자는 `bOut…` · `bInOut…` 이다(언리얼 `bOutResult`)"),
     "kb": (re.compile(_NAME_HEAD + r"kb[A-Z]"), "상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping`)"),
+    "arr": (re.compile(_NAME_HEAD + rf"(?:arr|{_TYPE_HEAD}Arr)[A-Z]\w"), "배열 이름은 복수 명사다(`_corners` · `kRanges`, 언리얼 `FVector Corners[8]`)"),
 }
 #: 컨테이너 형식으로 선언한 이름의 옛 형식 접두어(`collect_container_declarations` 의 갈래 → 꼴 · 안내). `listA` 처럼 한 글자만 붙은 이름은 낱말 그대로 읽혀 받는다
-CONTAINER_NAME: dict[str, tuple[re.Pattern[str], str]] = {}
+CONTAINER_NAME = {
+    "list": (re.compile(_NAME_HEAD + rf"(?:list|{_TYPE_HEAD}List)[A-Z]\w"), "목록 이름은 복수 명사다(`_items` · `outItems`, 언리얼 `TArray<AActor*> Actors`). 명사가 아니면 `…List`"),
+    "map": (re.compile(_NAME_HEAD + rf"(?:map|{_TYPE_HEAD}Map)[A-Z]\w"), "연관 컨테이너 이름은 `키To값`(`_idToName`) 이나 `…Map` 이다(언리얼 `TMap<…> NameToIndex`)"),
+    "unique": (re.compile(_NAME_HEAD + rf"(?:unique|{_TYPE_HEAD}Unique)[A-Z]\w"), "집합 이름은 `…Set` 이나 복수 명사다(언리얼 `TSet<FName> VisitedNodes`)"),
+}
 PLURAL_ENDINGS = (("ies", "y"), ("ves", "f"), ("es", ""), ("s", ""))   # 복수 끝 → 단수 끝(앞에서부터 맞는 것 모두 본다)
 
 
@@ -862,7 +867,8 @@ class NamingWordsRule(LintRule):
             "void f( bool& outbChanged, bool& bOutChanged, vector<int32>& outListItem, vector<int32>& outItems, const unordered_map<int32, vector<pair<int32, int32>>>& mapIDToRow, int32 mapSize );"
             "constexpr bool kbShipping = true; constexpr int32 kArrRange[] = { 1 }; unordered_set<int32> uniqueID; string uniqueName; vector<int32> listA; ListView listView; unordered_map<int32, int32> idToName;")
         prefix_found = {(row.key, row.name) for row in NameTable(table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
-        assert prefix_found == {("static", "_s_count"), ("static", "_t_pCurrent"), ("outb", "outbChanged"), ("kb", "kbShipping")}, prefix_found   # 음성: 복수 명사 · 낱말로 읽는 map · list · unique · 한 글자 꼬리
+        assert prefix_found == {("static", "_s_count"), ("static", "_t_pCurrent"), ("list", "_listItem"), ("arr", "_arrCorner"), ("outb", "outbChanged"), ("list", "outListItem"),
+                                ("map", "mapIDToRow"), ("kb", "kbShipping"), ("arr", "kArrRange"), ("unique", "uniqueID")}, prefix_found   # 음성: 복수 명사 · 낱말로 읽는 map · list · unique · 한 글자 꼬리
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},
                         "_irregularPlurals": {"children": "child"}}
         found = find_word_problems([("member", "_items", "Source/a.h"), ("member", "_entries", "Source/a.h"), ("member", "_children", "Source/a.h"), ("member", "_boxes", "Source/a.h"),

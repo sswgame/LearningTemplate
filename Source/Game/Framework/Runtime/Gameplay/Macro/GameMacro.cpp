@@ -116,11 +116,11 @@ namespace sw
 
     bool GameMacro::isValid( const GameMacroPolicy& policy ) const
     {
-        const int32 count    = static_cast<int32>( _listStep.size() );
+        const int32 count    = static_cast<int32>( _steps.size() );
         const bool  bCountOk = 1 <= count && count <= policy._maxSteps;
         if ( GameMacroInternal::isPlainName( _name ) == false || bCountOk == false )
             return false;
-        for ( const GameMacroStep& step : _listStep )
+        for ( const GameMacroStep& step : _steps )
         {
             const bool bAllowedKind = step._action._kind == QuickSlotKind::Item || step._action._kind == QuickSlotKind::Ability;
             if ( bAllowedKind == false || GameMacroInternal::isPlainName( step._action._entryID ) == false )
@@ -132,14 +132,14 @@ namespace sw
     bool GameMacro::addStep( const QuickSlotEntry& action, const GameMacroPolicy& policy )
     {
         const bool bAllowedKind = action._kind == QuickSlotKind::Item || action._kind == QuickSlotKind::Ability;
-        const bool bHasRoom     = static_cast<int32>( _listStep.size() ) < policy._maxSteps;
+        const bool bHasRoom     = static_cast<int32>( _steps.size() ) < policy._maxSteps;
         const bool bAccepted    = bAllowedKind && bHasRoom;
         if ( bAccepted == false || action.isEmpty() )
             return false;
         GameMacroStep step;
         step._action = action;
         step._delay  = policy._minDelay;
-        _listStep.push_back( step );
+        _steps.push_back( step );
         return true;
     }
 
@@ -147,7 +147,7 @@ namespace sw
     {
         if ( hasStep( index ) == false )
             return false;
-        _listStep.erase( _listStep.begin() + index );
+        _steps.erase( _steps.begin() + index );
         return true;
     }
 
@@ -156,9 +156,9 @@ namespace sw
         const int32 other = index + direction;
         if ( hasStep( index ) == false || hasStep( other ) == false )
             return false;
-        const GameMacroStep moved               = _listStep[static_cast<size_t>( index )];
-        _listStep[static_cast<size_t>( index )] = _listStep[static_cast<size_t>( other )];
-        _listStep[static_cast<size_t>( other )] = moved;
+        const GameMacroStep moved            = _steps[static_cast<size_t>( index )];
+        _steps[static_cast<size_t>( index )] = _steps[static_cast<size_t>( other )];
+        _steps[static_cast<size_t>( other )] = moved;
         return true;
     }
 
@@ -166,7 +166,7 @@ namespace sw
     {
         if ( hasStep( index ) == false )
             return false;
-        GameMacroStep& step    = _listStep[static_cast<size_t>( index )];
+        GameMacroStep& step    = _steps[static_cast<size_t>( index )];
         const float32  minimum = policy._minDelay.toSecondsFloat32();
         const float32  wanted  = step._delay.toSecondsFloat32() + deltaSeconds;
         step._delay            = Duration::fromSeconds( wanted < minimum ? minimum : wanted );
@@ -179,7 +179,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "name=%#|mode=%#|repeat=%#|stop=%#", _name.c_str(), getEnumName( _mode ), _repeat, _stopHealthRatio );
         text.append( builder.view() );
-        for ( const GameMacroStep& step : _listStep )
+        for ( const GameMacroStep& step : _steps )
         {
             builder.clear();
             builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._kind ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
@@ -236,14 +236,14 @@ namespace sw
                 const optional<GameMacroStep> step = GameMacroInternal::parseStep( value );
                 bValid                             = bValid && step.has_value();
                 if ( step.has_value() )
-                    macro._listStep.push_back( *step );
+                    macro._steps.push_back( *step );
             }
             else
             {
                 bValid = false;
             }
         } );
-        const bool bEmpty = macro._name.empty() || macro._listStep.empty();
+        const bool bEmpty = macro._name.empty() || macro._steps.empty();
         if ( bValid == false || bEmpty )
             return nullopt;
         return macro;
@@ -274,7 +274,7 @@ namespace sw
     {
         if ( isRunning() == false )
             return;
-        const int32 count = static_cast<int32>( macro._listStep.size() );
+        const int32 count = static_cast<int32>( macro._steps.size() );
         if ( policy._bAllowed == false || count == 0 )
         {
             stop();
@@ -297,7 +297,7 @@ namespace sw
         }
         if ( macro._mode == GameMacroRunMode::Priority )
         {
-            for ( const GameMacroStep& step : macro._listStep )
+            for ( const GameMacroStep& step : macro._steps )
             {
                 if ( tryStep( step, policy, sink ) )
                 {
@@ -312,7 +312,7 @@ namespace sw
         {
             if ( _step >= count )
                 _step = 0;
-            const bool bActed = tryStep( macro._listStep[static_cast<size_t>( _step )], policy, sink );
+            const bool bActed = tryStep( macro._steps[static_cast<size_t>( _step )], policy, sink );
             ++_step;
             const bool bLapEnded = _step >= count;
             if ( bLapEnded )

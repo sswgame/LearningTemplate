@@ -34,19 +34,19 @@ namespace sw
         void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
         void           setParameter( const hashed_string&, float32 ) override {}
         void           setSnapshotIntensity( const hashed_string&, float32 intensity ) override { _snapshotIntensity = intensity; }
-        void           stop( SoundPlayingID playingID, Duration ) override { _listStopped.push_back( playingID ); }
+        void           stop( SoundPlayingID playingID, Duration ) override { _stoppedList.push_back( playingID ); }
         HeldEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {
             outPlayingID = record( eventName, position._x );
-            return HeldEmitterID{ _listPosted.size() };
+            return HeldEmitterID{ _postedList.size() };
         }
         void                         updateHeldEmitter( HeldEmitterID, const float3&, const hashed_string&, float32 ) override {}
         void                         releaseHeldEmitter( HeldEmitterID, SoundPlayingID, Duration ) override {}
-        const vector<hashed_string>& getPosted() const { return _listPosted; }
+        const vector<hashed_string>& getPosted() const { return _postedList; }
         /** @brief `play` 를 부른 수입니다. */
         uint64 getPlayCount() const { return _playCount; }
         /** @brief 멈춘 재생 번호를 차례로 돌려줍니다. */
-        const vector<SoundPlayingID>& getStopped() const { return _listStopped; }
+        const vector<SoundPlayingID>& getStopped() const { return _stoppedList; }
         float32                      getLastX() const { return _lastX; }
         /** @brief 마지막으로 건 스냅샷 세기입니다. */
         float32 getSnapshotIntensity() const { return _snapshotIntensity; }
@@ -55,7 +55,7 @@ namespace sw
         {
             const hashed_string eventName( pEventName );
             int32               count = 0;
-            for ( const hashed_string& posted : _listPosted )
+            for ( const hashed_string& posted : _postedList )
             {
                 count += posted == eventName ? 1 : 0;
             }
@@ -65,14 +65,14 @@ namespace sw
     private:
         SoundPlayingID record( const hashed_string& eventName, float32 x )
         {
-            _listPosted.push_back( eventName );
+            _postedList.push_back( eventName );
             _lastX = x;
-            return SoundPlayingID{ _listPosted.size() };
+            return SoundPlayingID{ _postedList.size() };
         }
 
     private:
-        vector<hashed_string>  _listPosted{};
-        vector<SoundPlayingID> _listStopped{};
+        vector<hashed_string>  _postedList{};
+        vector<SoundPlayingID> _stoppedList{};
         uint64                 _playCount{ 0 };
         float32               _lastX{ 0.0f };
         float32               _snapshotIntensity{ 0.0f };

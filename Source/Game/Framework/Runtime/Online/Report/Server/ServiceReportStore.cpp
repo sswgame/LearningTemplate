@@ -82,7 +82,7 @@ namespace sw
         const bool bHeaderValid = bCodesValid && report._reporterID != kInvalidAccountID && report._created.count() >= 0;
         if ( bHeaderValid == false )
             return false;
-        const bool bSizesValid = report._listLine.empty() == false && report._listLine.size() <= static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) &&
+        const bool bSizesValid = report._lines.empty() == false && report._lines.size() <= static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) &&
                                  report._context.size() <= static_cast<size_t>( ServiceReportConstant::kMaxContextSize ) &&
                                  report._resolutionMemo.size() <= static_cast<size_t>( ServiceReportConstant::kMaxMemoSize );
         return bSizesValid;
@@ -101,22 +101,22 @@ namespace sw
     }
 
     ServiceStoreResult ServiceReportStore::listReports( IServiceStoreConnection& connection, bool bOpen, string_view cursor, int32 maxCount,
-                                                        vector<ServiceReport>& outListReport, string& outNextCursor )
+                                                        vector<ServiceReport>& outReports, string& outNextCursor )
     {
         outNextCursor.clear();
         const string             prefix = bOpen ? OpenKey::makePrefix() : ClosedKey::makePrefix();
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), prefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
+        vector<ServiceRecord>    records;
+        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), prefix, cursor, maxCount, SortOrder::Descending, records )._result;
         if ( result != ServiceStoreResult::Ok )
             return result;
-        for ( const ServiceRecord& record : listRecord )
+        for ( const ServiceRecord& record : records )
         {
-            ServiceReport& report = outListReport.emplace_back();
+            ServiceReport& report = outReports.emplace_back();
             if ( getTable().decode( record, report ) == false )
                 return ServiceStoreResult::Invalid;
         }
-        if ( listRecord.empty() == false && static_cast<int32>( listRecord.size() ) == maxCount )
-            outNextCursor = listRecord.back()._key;
+        if ( records.empty() == false && static_cast<int32>( records.size() ) == maxCount )
+            outNextCursor = records.back()._key;
         return ServiceStoreResult::Ok;
     }
 

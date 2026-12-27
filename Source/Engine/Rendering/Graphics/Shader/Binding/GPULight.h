@@ -55,10 +55,10 @@ namespace sw
         static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
-        static const EnumArray<LightKind, uint32> kArrFeatureBits;
+        static const EnumArray<LightKind, uint32> kFeatureBitsArray;
 
         /** @brief 셰이더가 처리마다 받는 종류 마스크 매크로 이름입니다(`ShaderCompiler::appendEngineDefines`). */
-        static constexpr EnumArray<LightFeatureFlags, const utf8*> kArrMaskMacroName = EnumArray<LightFeatureFlags, const utf8*>::makeKeyed( {
+        static constexpr EnumArray<LightFeatureFlags, const utf8*> kMaskMacroNames = EnumArray<LightFeatureFlags, const utf8*>::makeKeyed( {
             {          LightFeatureFlags::Lit,            "SW_LIGHT_KIND_LIT_MASK"},
             {     LightFeatureFlags::Punctual,       "SW_LIGHT_KIND_PUNCTUAL_MASK"},
             {    LightFeatureFlags::ProbeBake,     "SW_LIGHT_KIND_PROBE_BAKE_MASK"},
@@ -73,7 +73,7 @@ namespace sw
         } );
 
         /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
-        static constexpr bool hasFeature( LightKind kind, LightFeatureFlags ability ) { return ( kArrFeatureBits[kind] & makeFeatureBit( ability ) ) != 0u; }
+        static constexpr bool hasFeature( LightKind kind, LightFeatureFlags ability ) { return ( kFeatureBitsArray[kind] & makeFeatureBit( ability ) ) != 0u; }
         /**
          * @brief GPU 원소의 종류 값 @p lightType(`GPULight::_directionType.w`)이 처리 @p ability 를 받으면 true 입니다.
          * @details 빛 종류가 아닌 원소(2D 그림자 토막 · 프로브 · 자유 모양의 변 — `kLightTypeCount` 밖)는 어느 처리도 받지 않는다.
@@ -95,7 +95,7 @@ namespace sw
         }
     };
 
-    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrFeatureBits = EnumArray<LightKind, uint32>::makeKeyed( {
+    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kFeatureBitsArray = EnumArray<LightKind, uint32>::makeKeyed( {
         {LightKind::Directional,                                                                                                                         /* Directional */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) |
                                                                                                                          makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension )                                     },
         {      LightKind::Point,                                                                                                                                                                             /* Point */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |

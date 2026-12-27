@@ -52,9 +52,9 @@ namespace sw
         {
         }
         template <typename E>
-        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& arrInfo ) // NOLINT(misc-explicit-constructor) — 셰이더 형식의 `kParameters` 를 표 인자에 그대로 넘긴다(`span` 이 배열을 받는 것과 같은 보기 변환)
-            : _pInfo{ arrInfo.data() }
-            , _count{ static_cast<uint32>( arrInfo.size() ) }
+        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& infos ) // NOLINT(misc-explicit-constructor) — 셰이더 형식의 `kParameters` 를 표 인자에 그대로 넘긴다(`span` 이 배열을 받는 것과 같은 보기 변환)
+            : _pInfo{ infos.data() }
+            , _count{ static_cast<uint32>( infos.size() ) }
         {
         }
     };
@@ -117,7 +117,7 @@ namespace sw
 
         const ComputeShaderParameterInfo* _pInfo{ nullptr };
         uint32                            _count{ 0 };
-        uint8                             _arrSlot[kMaxParameters]; ///< 서수 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
+        uint8                             _slots[kMaxParameters]; ///< 서수 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
     };
 
     /**
@@ -147,7 +147,7 @@ namespace sw
 
         ComputeShaderParameters()
         {
-            for ( uint32& value : _arrValue )
+            for ( uint32& value : _valueArray )
             {
                 value = static_cast<uint32>( kInvalidDescriptorIndex );
             }
@@ -157,13 +157,13 @@ namespace sw
         void set( Parameter parameter, RHIBufferSRVIndex value )
         {
             SW_ASSERT( TShader::kParameters[parameter]._kind != ComputeShaderParameterKind::UAV );
-            _arrValue[parameter] = static_cast<uint32>( value );
+            _valueArray[parameter] = static_cast<uint32>( value );
         }
         /** @brief 쓰기(UAV) 매개변수를 채웁니다. */
         void set( Parameter parameter, RHIUnorderedAccessIndex value )
         {
             SW_ASSERT( TShader::kParameters[parameter]._kind == ComputeShaderParameterKind::UAV );
-            _arrValue[parameter] = static_cast<uint32>( value );
+            _valueArray[parameter] = static_cast<uint32>( value );
         }
 
         /**
@@ -172,11 +172,11 @@ namespace sw
          */
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
-            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _arrValue );
+            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _valueArray );
         }
 
     private:
-        uint32 _arrValue[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
+        uint32 _valueArray[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
     };
 } // namespace sw
 

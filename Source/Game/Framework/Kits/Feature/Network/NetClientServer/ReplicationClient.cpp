@@ -11,7 +11,7 @@
 namespace sw
 {
     ReplicationClient::ReplicationClient( const NetObjectTypeSet& acceptedTypes )
-        : _listSnapshot{}
+        : _snapshots{}
         , _decodeScratch{}
         , _inputWindow{}
         , _settings{}
@@ -49,7 +49,7 @@ namespace sw
         clockSettings._sampleInterval     = settings._netTickInterval; // 스냅샷은 그 틱마다 온다
         _renderClock.initialize( clockSettings );
 
-        _listSnapshot.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다
+        _snapshots.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다
         _inputWindow.initialize( NetClientServerMessage::kMaxInputCount, NetClientServerMessage::kInputFormat );
         resetHistory();
         return true;
@@ -57,9 +57,9 @@ namespace sw
 
     void ReplicationClient::resetHistory()
     {
-        _listSnapshot.reset(); // 스냅샷 버퍼는 그대로 남아 다음 연결이 재사용한다
-        _inputWindow.reset();  // 새 서버이므로 이전 확인은 이 연결의 것이 아니다
-        _renderClock.reset();  // 새 서버의 틱은 이전 서버보다 작을 수 있으므로 첫 스냅샷에서 다시 맞춘다(월드의 시계는 라우터가 되돌린다)
+        _snapshots.reset();   // 스냅샷 버퍼는 그대로 남아 다음 연결이 재사용한다
+        _inputWindow.reset(); // 새 서버이므로 이전 확인은 이 연결의 것이 아니다
+        _renderClock.reset(); // 새 서버의 틱은 이전 서버보다 작을 수 있으므로 첫 스냅샷에서 다시 맞춘다(월드의 시계는 라우터가 되돌린다)
         _bracket = computeBracket();
     }
 
@@ -70,7 +70,7 @@ namespace sw
 
     const NetSnapshot* ReplicationClient::getLatest() const
     {
-        return _listSnapshot.hasNewest() ? _listSnapshot.find( _listSnapshot.getNewest() ) : nullptr;
+        return _snapshots.hasNewest() ? _snapshots.find( _snapshots.getNewest() ) : nullptr;
     }
 
     const NetOwnerState* ReplicationClient::findOwnerState() const
@@ -83,16 +83,16 @@ namespace sw
     {
         // 클라이언트가 받는 쪽이므로 상대는 서버 하나뿐이다
         const uint32 tick = body._tick;
-        if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
+        if ( _snapshots.hasNewest() && tick <= _snapshots.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
-        const NetSnapshot*            pBaseline  = body._bHasBaseline ? _listSnapshot.find( body._baselineTick ) : nullptr;
+        const NetSnapshot*            pBaseline  = body._bHasBaseline ? _snapshots.find( body._baselineTick ) : nullptr;
         const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch );
         if ( readResult == NetSnapshot::ReadResult::Malformed )
             return NetHandleResult::Malformed; // 기준과 맞지 않는 조각 · 모르는 타입 번호
         if ( readResult == NetSnapshot::ReadResult::BaselineMissing )
             return NetHandleResult::Handled;                               // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
         _inputWindow.acknowledge( _decodeScratch._firstMissingInputTick ); // 서버가 빈틈없이 받은 다음 틱이다. 그 이전 입력은 다시 싣지 않는다
-        std::swap( _listSnapshot.claim( tick ), _decodeScratch );          // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
+        std::swap( _snapshots.claim( tick ), _decodeScratch );             // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
         _pWorldClock->observe( tick * _stride );
         _renderClock.observeSample( tick );
         _bracket = computeBracket(); // 링 버퍼 슬롯이 바뀌었다 — 찾아 둔 구간의 포인터가 밀려난 스냅샷을 가리킬 수 있다
@@ -123,14 +123,14 @@ namespace sw
         Bracket             bracket;
         const NetSnapshot*& pOutFrom = bracket._pFrom;
         const NetSnapshot*& pOutTo   = bracket._pTo;
-        if ( _listSnapshot.hasNewest() == false )
+        if ( _snapshots.hasNewest() == false )
             return bracket;
         const float64 renderTick = getRenderTick();
         // 렌더 틱 이하의 가장 새 스냅샷과, 렌더 틱보다 큰 가장 오래된 스냅샷을 찾는다. 링 버퍼가 보관하는 틱 범위 안에서만 찾는다.
-        const uint32 oldestTick = _listSnapshot.computeOldest();
-        for ( uint32 tick = _listSnapshot.getNewest() + 1u; tick-- > oldestTick; )
+        const uint32 oldestTick = _snapshots.computeOldest();
+        for ( uint32 tick = _snapshots.getNewest() + 1u; tick-- > oldestTick; )
         {
-            const NetSnapshot* pSnapshot = _listSnapshot.find( tick );
+            const NetSnapshot* pSnapshot = _snapshots.find( tick );
             if ( pSnapshot == nullptr )
                 continue;
             if ( static_cast<float64>( tick ) <= renderTick )
@@ -177,31 +177,31 @@ namespace sw
         return true;
     }
 
-    void ReplicationClient::collectVisibleNetObjects( vector<uint32>& outListNetObject ) const
+    void ReplicationClient::collectVisibleNetObjects( vector<uint32>& outNetObjects ) const
     {
-        outListNetObject.clear();
+        outNetObjects.clear();
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;
         NetSampleRatio     ratio = NetSampleRatio::makeHeld();
         findBracket( pFrom, pTo, ratio );
         if ( pFrom == nullptr )
             return;
-        for ( const NetObjectState& netObject : pFrom->_listNetObject )
+        for ( const NetObjectState& netObject : pFrom->_netObjects )
         {
-            outListNetObject.push_back( netObject._netObjectID );
+            outNetObjects.push_back( netObject._netObjectID );
         }
     }
 
-    bool ReplicationClient::sendInput( uint32 tick, span<const uint8> listInput )
+    bool ReplicationClient::sendInput( uint32 tick, span<const uint8> inputs )
     {
-        if ( static_cast<int32>( listInput.size() ) > NetClientServerMessage::kMaxInputBytes )
+        if ( static_cast<int32>( inputs.size() ) > NetClientServerMessage::kMaxInputBytes )
         {
-            SW_LOG_WARNING_ID( "ReplicationClient.ReplicationClientInputTickBytes", "ReplicationClient: input for tick %# has %# bytes, more than the limit %# - not sent", tick, static_cast<int32>( listInput.size() ),
+            SW_LOG_WARNING_ID( "ReplicationClient.ReplicationClientInputTickBytes", "ReplicationClient: input for tick %# has %# bytes, more than the limit %# - not sent", tick, static_cast<int32>( inputs.size() ),
                                NetClientServerMessage::kMaxInputBytes );
             return false;
         }
         // 틱이 건너뛰면 그 틱부터 다시 쌓고, 틱이 줄면(새 게임 판) 확인까지 비우고 다시 쌓는다. 같은 틱이면 처음 값이 남고 지금 창만 다시 보낸다.
-        (void)_inputWindow.tryAppend( tick, listInput.data(), static_cast<int32>( listInput.size() ) );
+        (void)_inputWindow.tryAppend( tick, inputs.data(), static_cast<int32>( inputs.size() ) );
         if ( _pHost == nullptr )
             return true;
         if ( _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::Input>( NetInputBody::make( _inputWindow ) ) )
@@ -209,16 +209,16 @@ namespace sw
         return true;
     }
 
-    bool ReplicationClient::sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnNetObjectID )
+    bool ReplicationClient::sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> claims, uint32 pawnNetObjectID )
     {
-        if ( static_cast<int32>( listClaim.size() ) > NetClientServerMessage::kMaxClaimsPerIntent )
+        if ( static_cast<int32>( claims.size() ) > NetClientServerMessage::kMaxClaimsPerIntent )
         {
-            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTooManyClaims", "ReplicationClient: %# melee claims for tick %#, more than the limit %# - not sent", static_cast<int32>( listClaim.size() ), tick,
+            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTooManyClaims", "ReplicationClient: %# melee claims for tick %#, more than the limit %# - not sent", static_cast<int32>( claims.size() ), tick,
                              NetClientServerMessage::kMaxClaimsPerIntent );
             return false;
         }
         _intentWriter.clear();
-        if ( ReplicationIntentCodec::write( _intentWriter, intent, listClaim, pawnNetObjectID ) == false )
+        if ( ReplicationIntentCodec::write( _intentWriter, intent, claims, pawnNetObjectID ) == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientControlIntentTick", "ReplicationClient: control intent for tick %# could not be written - not sent", tick );
             return false;

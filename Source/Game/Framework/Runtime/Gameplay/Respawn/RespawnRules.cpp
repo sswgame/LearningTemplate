@@ -19,7 +19,7 @@ namespace sw
         struct RespawnRulesInternal
         {
             /** @brief `<Respawn>` 이 받는 자식 원소입니다 — 틀린 이름(`<Polcy>`)이 말없이 빠져 정책 하나가 사라지지 않게 한다. */
-            static constexpr const utf8* kArrChildName[] = { "Policy" };
+            static constexpr const utf8* kChildNames[] = { "Policy" };
 
             static void appendError( string& inoutText, string_view error )
             {
@@ -32,19 +32,19 @@ namespace sw
 
     optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyKind kind ) const
     {
-        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_kind, int32>( _listPolicy, kind );
+        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_kind, int32>( _policies, kind );
     }
 
     string RespawnRules::validate() const
     {
         string errors = ConfigRangeUtil::describeRangeErrors( *this );
-        if ( _listPolicy.empty() )
+        if ( _policies.empty() )
             RespawnRulesInternal::appendError( errors, "no <Policy> - a death would never end" );
         bool bAnyAutomatic          = false;
         bool bTimedChoiceUnfollowed = false; ///< 시한 있는 고르기 뒤에 저절로 시도할 정책이 아직 없다
-        for ( size_t index = 0; index < _listPolicy.size(); ++index )
+        for ( size_t index = 0; index < _policies.size(); ++index )
         {
-            const RespawnPolicyEntry& entry = _listPolicy[index];
+            const RespawnPolicyEntry& entry = _policies[index];
             const string              range = ConfigRangeUtil::describeRangeErrors( entry );
             if ( range.empty() == false )
                 RespawnRulesInternal::appendError( errors, range );
@@ -64,7 +64,7 @@ namespace sw
             else if ( entry._bRequestOnly == false )
                 bTimedChoiceUnfollowed = false;
         }
-        if ( _listPolicy.empty() == false && bAnyAutomatic == false )
+        if ( _policies.empty() == false && bAnyAutomatic == false )
             RespawnRulesInternal::appendError( errors, "every policy is requestOnly - nothing would ever be tried" );
         if ( bTimedChoiceUnfollowed )
             RespawnRulesInternal::appendError( errors, "choiceTimeout 이 있는 PlayerChoice 뒤에 저절로 시도할 정책(requestOnly 가 아닌 것)이 없다 - 시한이 지나면 부활하지 않는다" );
@@ -78,8 +78,8 @@ namespace sw
     {
         // 모양 판정은 문맥에 적는다.
         PropertyReadResult<RespawnRules> read = XMLFields::readProperties<RespawnRules>( node, context );
-        read._bValid                          = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && read._bValid;
-        read._bValid                          = GameDataXML::readChildrenInto( node, "Policy", context, read._value._listPolicy ) && read._bValid;
+        read._bValid                          = node.reportUnknownChildren( RespawnRulesInternal::kChildNames, context ) && read._bValid;
+        read._bValid                          = GameDataXML::readChildrenInto( node, "Policy", context, read._value._policies ) && read._bValid;
         if ( read._bValid == false )
             return read;
         const string errors = read._value.validate();

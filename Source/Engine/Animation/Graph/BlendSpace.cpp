@@ -80,14 +80,14 @@ namespace sw
             }
 
             /** @brief 한 줄로 늘어선 앞 점들(0 ~ @p apex − 1)과 그 줄 밖의 첫 점 @p apex 로 부채꼴 삼각형을 만듭니다. */
-            static void addFan( const vector<GridPoint>& listPoint, uint32 apex, vector<GridTriangle>& inoutListTriangle )
+            static void addFan( const vector<GridPoint>& points, uint32 apex, vector<GridTriangle>& inoutTriangles )
             {
                 for ( uint32 index = 0; index + 1 < apex; ++index )
                 {
-                    if ( MathUtil::computeOrientation2D( listPoint[index], listPoint[index + 1], listPoint[apex] ) > 0 )
-                        inoutListTriangle.push_back( GridTriangle{ index, index + 1, apex } );
+                    if ( MathUtil::computeOrientation2D( points[index], points[index + 1], points[apex] ) > 0 )
+                        inoutTriangles.push_back( GridTriangle{ index, index + 1, apex } );
                     else
-                        inoutListTriangle.push_back( GridTriangle{ index + 1, index, apex } );
+                        inoutTriangles.push_back( GridTriangle{ index + 1, index, apex } );
                 }
             }
 
@@ -95,25 +95,25 @@ namespace sw
              * @brief 점 @p pointIndex 를 지금 삼각분할의 볼록 껍질 바깥에서 잇습니다. 그 점에서 보이는 바깥 변마다 삼각형 하나를 더합니다.
              * @details 점은 x(같으면 y) 순으로 들어오므로 늘 지금 껍질 바깥(또는 그 연장선 위)이다. 바깥 변은 반대 방향 변을 가진 삼각형이 없는 변이다.
              */
-            static void addOutsidePoint( const vector<GridPoint>& listPoint, uint32 pointIndex, vector<GridTriangle>& inoutListTriangle )
+            static void addOutsidePoint( const vector<GridPoint>& points, uint32 pointIndex, vector<GridTriangle>& inoutTriangles )
             {
-                const size_t triangleCount = inoutListTriangle.size();
+                const size_t triangleCount = inoutTriangles.size();
                 for ( size_t triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
                 {
-                    const GridTriangle triangle   = inoutListTriangle[triangleIndex];
-                    const uint32       arrFrom[3] = { triangle._a, triangle._b, triangle._c };
-                    const uint32       arrTo[3]   = { triangle._b, triangle._c, triangle._a };
+                    const GridTriangle triangle     = inoutTriangles[triangleIndex];
+                    const uint32       fromArray[3] = { triangle._a, triangle._b, triangle._c };
+                    const uint32       toArray[3]   = { triangle._b, triangle._c, triangle._a };
                     for ( uint32 edge = 0; edge < 3; ++edge )
                     {
-                        if ( MathUtil::computeOrientation2D( listPoint[arrFrom[edge]], listPoint[arrTo[edge]], listPoint[pointIndex] ) >= 0 )
+                        if ( MathUtil::computeOrientation2D( points[fromArray[edge]], points[toArray[edge]], points[pointIndex] ) >= 0 )
                             continue; // 이 변의 안쪽(또는 연장선 위)이라 보이지 않는다
                         bool bInner = false;
                         for ( size_t otherIndex = 0; otherIndex < triangleCount && bInner == false; ++otherIndex )
                         {
-                            bInner = hasDirectedEdge( inoutListTriangle[otherIndex], arrTo[edge], arrFrom[edge] );
+                            bInner = hasDirectedEdge( inoutTriangles[otherIndex], toArray[edge], fromArray[edge] );
                         }
                         if ( bInner == false )
-                            inoutListTriangle.push_back( GridTriangle{ arrTo[edge], arrFrom[edge], pointIndex } );
+                            inoutTriangles.push_back( GridTriangle{ toArray[edge], fromArray[edge], pointIndex } );
                     }
                 }
             }
@@ -122,32 +122,32 @@ namespace sw
              * @brief 들로네가 될 때까지 변을 뒤집습니다(로슨). 맞닿은 두 삼각형에서 한쪽 맞은편 꼭짓점이 다른 쪽 외접원 안에 확실히 있으면 대각선을 바꾼다.
              * @details 판정이 정확한 정수라 원 위의 네 점(격자)에서 뒤집기를 되풀이하지 않고 끝난다.
              */
-            static void flipToDelaunay( const vector<GridPoint>& listPoint, vector<GridTriangle>& inoutListTriangle )
+            static void flipToDelaunay( const vector<GridPoint>& points, vector<GridTriangle>& inoutTriangles )
             {
                 bool bFlipped = true;
                 while ( bFlipped )
                 {
                     bFlipped = false;
-                    for ( size_t triangleIndex = 0; triangleIndex < inoutListTriangle.size(); ++triangleIndex )
+                    for ( size_t triangleIndex = 0; triangleIndex < inoutTriangles.size(); ++triangleIndex )
                     {
                         for ( uint32 edge = 0; edge < 3 && bFlipped == false; ++edge )
                         {
-                            const GridTriangle triangle   = inoutListTriangle[triangleIndex];
-                            const uint32       arrFrom[3] = { triangle._a, triangle._b, triangle._c };
-                            const uint32       arrTo[3]   = { triangle._b, triangle._c, triangle._a };
-                            const uint32       from       = arrFrom[edge];
-                            const uint32       to         = arrTo[edge];
-                            const uint32       apex       = findOpposite( triangle, from, to );
-                            for ( size_t otherIndex = 0; otherIndex < inoutListTriangle.size(); ++otherIndex )
+                            const GridTriangle triangle     = inoutTriangles[triangleIndex];
+                            const uint32       fromArray[3] = { triangle._a, triangle._b, triangle._c };
+                            const uint32       toArray[3]   = { triangle._b, triangle._c, triangle._a };
+                            const uint32       from         = fromArray[edge];
+                            const uint32       to           = toArray[edge];
+                            const uint32       apex         = findOpposite( triangle, from, to );
+                            for ( size_t otherIndex = 0; otherIndex < inoutTriangles.size(); ++otherIndex )
                             {
-                                if ( otherIndex == triangleIndex || hasDirectedEdge( inoutListTriangle[otherIndex], to, from ) == false )
+                                if ( otherIndex == triangleIndex || hasDirectedEdge( inoutTriangles[otherIndex], to, from ) == false )
                                     continue;
-                                const uint32 opposite = findOpposite( inoutListTriangle[otherIndex], to, from );
-                                if ( inCircle( listPoint[from], listPoint[to], listPoint[apex], listPoint[opposite] ) > 0 )
+                                const uint32 opposite = findOpposite( inoutTriangles[otherIndex], to, from );
+                                if ( inCircle( points[from], points[to], points[apex], points[opposite] ) > 0 )
                                 {
-                                    inoutListTriangle[triangleIndex] = GridTriangle{ apex, from, opposite };
-                                    inoutListTriangle[otherIndex]    = GridTriangle{ apex, opposite, to };
-                                    bFlipped                         = true;
+                                    inoutTriangles[triangleIndex] = GridTriangle{ apex, from, opposite };
+                                    inoutTriangles[otherIndex]    = GridTriangle{ apex, opposite, to };
+                                    bFlipped                      = true;
                                 }
                                 break;
                             }
@@ -163,47 +163,47 @@ namespace sw
              * @details 큰 바깥 삼각형(보이어-왓슨)을 쓰지 않는다 — 그 꼭짓점이 유한하면 껍질 근처의 얇은 삼각형이 빠진다. 대신 x 순 쓸기로 껍질 전체를 덮고 변 뒤집기로 들로네를 맞춘다.
              *          O(n³) 이다. 표본 수는 `kMaxSampleCount` 를 넘지 않고 굽기는 `assign` 에서 한 번이다.
              */
-            static void triangulate( vector<GridPoint> listPoint, vector<BlendSpaceTriangle>& outListTriangle )
+            static void triangulate( vector<GridPoint> points, vector<BlendSpaceTriangle>& outTriangles )
             {
-                outListTriangle.clear();
-                VectorUtil::sort<SortStability::Stable>( listPoint, []( const GridPoint& lhs, const GridPoint& rhs )
+                outTriangles.clear();
+                VectorUtil::sort<SortStability::Stable>( points, []( const GridPoint& lhs, const GridPoint& rhs )
                 {
                     return lhs._x < rhs._x || ( lhs._x == rhs._x && lhs._y < rhs._y );
                 } );
-                vector<GridPoint> listUnique;
-                for ( const GridPoint& point : listPoint )
+                vector<GridPoint> uniqueList;
+                for ( const GridPoint& point : points )
                 {
-                    const bool bNewPoint = listUnique.empty() || listUnique.back()._x != point._x || listUnique.back()._y != point._y;
+                    const bool bNewPoint = uniqueList.empty() || uniqueList.back()._x != point._x || uniqueList.back()._y != point._y;
                     if ( bNewPoint )
-                        listUnique.push_back( point );
+                        uniqueList.push_back( point );
                 }
                 uint32 apex = 2;
-                while ( apex < listUnique.size() && MathUtil::computeOrientation2D( listUnique[0], listUnique[1], listUnique[apex] ) == 0 )
+                while ( apex < uniqueList.size() && MathUtil::computeOrientation2D( uniqueList[0], uniqueList[1], uniqueList[apex] ) == 0 )
                 {
                     ++apex;
                 }
-                if ( apex >= listUnique.size() )
+                if ( apex >= uniqueList.size() )
                     return; // 모두 한 줄이다
-                vector<GridTriangle> listTriangle;
-                addFan( listUnique, apex, listTriangle );
-                for ( uint32 pointIndex = apex + 1; pointIndex < static_cast<uint32>( listUnique.size() ); ++pointIndex )
+                vector<GridTriangle> triangles;
+                addFan( uniqueList, apex, triangles );
+                for ( uint32 pointIndex = apex + 1; pointIndex < static_cast<uint32>( uniqueList.size() ); ++pointIndex )
                 {
-                    addOutsidePoint( listUnique, pointIndex, listTriangle );
+                    addOutsidePoint( uniqueList, pointIndex, triangles );
                 }
-                flipToDelaunay( listUnique, listTriangle );
-                for ( const GridTriangle& triangle : listTriangle )
+                flipToDelaunay( uniqueList, triangles );
+                for ( const GridTriangle& triangle : triangles )
                 {
-                    outListTriangle.push_back( BlendSpaceTriangle{ listUnique[triangle._a]._sample, listUnique[triangle._b]._sample, listUnique[triangle._c]._sample } );
+                    outTriangles.push_back( BlendSpaceTriangle{ uniqueList[triangle._a]._sample, uniqueList[triangle._b]._sample, uniqueList[triangle._c]._sample } );
                 }
             }
 
             /** @brief 1D 가중치입니다. 표본은 x 오름차순입니다. */
-            static void computeLinearWeights( const vector<BlendSpaceSample>& listSample, float32 parameter, vector<float32>& outListWeight )
+            static void computeLinearWeights( const vector<BlendSpaceSample>& samples, float32 parameter, vector<float32>& outWeights )
             {
                 // 표본 목록은 모든 워커가 함께 읽는다 — 원소마다 `vector` 를 읽지 않는다(검사 빌드의 접근마다 원자 연산).
-                const size_t                  count   = listSample.size();
-                const BlendSpaceSample* const pSample = listSample.data();
-                float32* const                pWeight = outListWeight.data();
+                const size_t                  count   = samples.size();
+                const BlendSpaceSample* const pSample = samples.data();
+                float32* const                pWeight = outWeights.data();
                 if ( parameter <= pSample[0]._position._x )
                 {
                     pWeight[0] = 1.0f;
@@ -233,27 +233,27 @@ namespace sw
     } // namespace
 
     BlendSpace::BlendSpace()
-        : _listSample{}
-        , _listNormalized{}
-        , _listTriangle{}
+        : _samples{}
+        , _normalizedList{}
+        , _triangles{}
         , _axisMinimum{ 0.0f, 0.0f }
         , _axisMaximum{ 0.0f, 0.0f }
         , _axisCount{ 1 }
     {
     }
 
-    bool BlendSpace::assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample )
+    bool BlendSpace::assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> samples )
     {
         clear();
         _axisCount   = ( axisCount == 2 ) ? 2u : 1u;
         _axisMinimum = minimum;
         _axisMaximum = maximum;
-        if ( listSample.size() > kMaxSampleCount )
+        if ( samples.size() > kMaxSampleCount )
             return false;
-        _listSample = std::move( listSample );
+        _samples = std::move( samples );
         if ( _axisCount == 1 )
         {
-            VectorUtil::sort<SortStability::Stable>( _listSample, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
+            VectorUtil::sort<SortStability::Stable>( _samples, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
             {
                 return lhs._position._x < rhs._position._x;
             } );
@@ -270,9 +270,9 @@ namespace sw
 
     void BlendSpace::clear()
     {
-        _listSample.clear();
-        _listNormalized.clear();
-        _listTriangle.clear();
+        _samples.clear();
+        _normalizedList.clear();
+        _triangles.clear();
     }
 
     bool BlendSpace::hasCoincidentSamples() const
@@ -280,12 +280,12 @@ namespace sw
         using Internal = BlendSpaceInternal;
         if ( hasValidAxisRange() == false )
             return false;
-        for ( size_t index = 0; index < _listSample.size(); ++index )
+        for ( size_t index = 0; index < _samples.size(); ++index )
         {
-            const float2 lhs = toNormalized( _listSample[index]._position );
-            for ( size_t otherIndex = index + 1; otherIndex < _listSample.size(); ++otherIndex )
+            const float2 lhs = toNormalized( _samples[index]._position );
+            for ( size_t otherIndex = index + 1; otherIndex < _samples.size(); ++otherIndex )
             {
-                const float2 rhs    = toNormalized( _listSample[otherIndex]._position );
+                const float2 rhs    = toNormalized( _samples[otherIndex]._position );
                 const bool   bSameX = Internal::toGrid( lhs._x ) == Internal::toGrid( rhs._x );
                 const bool   bSameY = _axisCount == 1 || Internal::toGrid( lhs._y ) == Internal::toGrid( rhs._y );
                 if ( bSameX && bSameY )
@@ -297,7 +297,7 @@ namespace sw
 
     bool BlendSpace::hasSampleOutsideAxisRange() const
     {
-        for ( const BlendSpaceSample& sample : _listSample )
+        for ( const BlendSpaceSample& sample : _samples )
         {
             const bool bOutsideX = sample._position._x < _axisMinimum._x || sample._position._x > _axisMaximum._x;
             const bool bOutsideY = _axisCount == 2 && ( sample._position._y < _axisMinimum._y || sample._position._y > _axisMaximum._y );
@@ -310,24 +310,24 @@ namespace sw
     void BlendSpace::rebuildTriangulation()
     {
         using Internal = BlendSpaceInternal;
-        _listTriangle.clear();
-        _listNormalized.clear();
-        const bool bHasTriangle = _axisCount == 2 && _listSample.size() >= 3;
+        _triangles.clear();
+        _normalizedList.clear();
+        const bool bHasTriangle = _axisCount == 2 && _samples.size() >= 3;
         if ( bHasTriangle == false || hasValidAxisRange() == false )
             return; // 정규화는 삼각형 가중치(`hasArea`)만 읽는다 — 축 범위가 없으면 0 으로 나누지 않는다
-        _listNormalized.reserve( _listSample.size() );
-        for ( const BlendSpaceSample& sample : _listSample )
+        _normalizedList.reserve( _samples.size() );
+        for ( const BlendSpaceSample& sample : _samples )
         {
-            _listNormalized.push_back( toNormalized( sample._position ) );
+            _normalizedList.push_back( toNormalized( sample._position ) );
         }
-        vector<Internal::GridPoint> listPoint;
-        listPoint.reserve( _listSample.size() );
-        for ( uint32 sample = 0; sample < static_cast<uint32>( _listSample.size() ); ++sample )
+        vector<Internal::GridPoint> points;
+        points.reserve( _samples.size() );
+        for ( uint32 sample = 0; sample < static_cast<uint32>( _samples.size() ); ++sample )
         {
-            const float2 normalized = _listNormalized[sample];
-            listPoint.push_back( Internal::GridPoint{ Internal::toGrid( normalized._x ), Internal::toGrid( normalized._y ), sample } );
+            const float2 normalized = _normalizedList[sample];
+            points.push_back( Internal::GridPoint{ Internal::toGrid( normalized._x ), Internal::toGrid( normalized._y ), sample } );
         }
-        Internal::triangulate( std::move( listPoint ), _listTriangle );
+        Internal::triangulate( std::move( points ), _triangles );
     }
 
     float2 BlendSpace::toNormalized( const float2& position ) const
@@ -335,7 +335,7 @@ namespace sw
         return float2{ ( position._x - _axisMinimum._x ) / ( _axisMaximum._x - _axisMinimum._x ), ( position._y - _axisMinimum._y ) / ( _axisMaximum._y - _axisMinimum._y ) };
     }
 
-    void BlendSpace::computeTriangleWeights( const float2& parameter, vector<float32>& outListWeight ) const
+    void BlendSpace::computeTriangleWeights( const float2& parameter, vector<float32>& outWeights ) const
     {
         // 언리얼 Blend Space(들로네 삼각분할 + 무게중심) · Godot BlendSpace2D(삼각형, 바깥은 가장 가까운 변)를 따른다.
         // 유니티 Freeform Cartesian · Directional 은 경사 대역 가중이라 모든 표본이 켜질 수 있어, 샘플 수 상한(셋)을 위해 택하지 않는다.
@@ -348,11 +348,11 @@ namespace sw
         const float2 point{ MathUtil::saturate( unclamped._x ), MathUtil::saturate( unclamped._y ) };
 
         // 표본과 같은 격자 칸이면 그 표본 하나다(무게중심의 반올림으로 이웃이 아주 조금 켜지지 않게).
-        const size_t                    sampleCount   = _listSample.size();
-        const size_t                    triangleCount = _listTriangle.size();
-        const float2* const             pNormalized   = _listNormalized.data();
-        const BlendSpaceTriangle* const pTriangle     = _listTriangle.data();
-        float32* const                  pWeight       = outListWeight.data();
+        const size_t                    sampleCount   = _samples.size();
+        const size_t                    triangleCount = _triangles.size();
+        const float2* const             pNormalized   = _normalizedList.data();
+        const BlendSpaceTriangle* const pTriangle     = _triangles.data();
+        float32* const                  pWeight       = outWeights.data();
         for ( size_t sample = 0; sample < sampleCount; ++sample )
         {
             const float2& samplePoint = pNormalized[sample];
@@ -396,21 +396,21 @@ namespace sw
         float32 bestAlpha           = 0.0f;
         for ( size_t triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
         {
-            const BlendSpaceTriangle& triangle       = pTriangle[triangleIndex];
-            const uint32              arrEdgeFrom[3] = { triangle._sampleA, triangle._sampleB, triangle._sampleC };
-            const uint32              arrEdgeTo[3]   = { triangle._sampleB, triangle._sampleC, triangle._sampleA };
+            const BlendSpaceTriangle& triangle         = pTriangle[triangleIndex];
+            const uint32              edgeFromArray[3] = { triangle._sampleA, triangle._sampleB, triangle._sampleC };
+            const uint32              edgeToArray[3]   = { triangle._sampleB, triangle._sampleC, triangle._sampleA };
             for ( uint32 edge = 0; edge < 3; ++edge )
             {
-                const float2& from = pNormalized[arrEdgeFrom[edge]];
-                const float2& to   = pNormalized[arrEdgeTo[edge]];
+                const float2& from = pNormalized[edgeFromArray[edge]];
+                const float2& to   = pNormalized[edgeToArray[edge]];
                 const float2  span{ to._x - from._x, to._y - from._y };
                 const float32 alpha           = MathUtil::saturate( ( ( point._x - from._x ) * span._x + ( point._y - from._y ) * span._y ) / ( span._x * span._x + span._y * span._y ) );
                 const float32 distanceSquared = float2::getDistanceSquared( point, float2::lerp( from, to, alpha ) );
                 if ( distanceSquared < bestDistanceSquared )
                 {
                     bestDistanceSquared = distanceSquared;
-                    bestFrom            = arrEdgeFrom[edge];
-                    bestTo              = arrEdgeTo[edge];
+                    bestFrom            = edgeFromArray[edge];
+                    bestTo              = edgeToArray[edge];
                     bestAlpha           = alpha;
                 }
             }
@@ -419,51 +419,51 @@ namespace sw
         pWeight[bestTo]   = bestAlpha;
     }
 
-    void BlendSpace::computeSampleWeights( const float2& parameter, vector<float32>& outListWeight ) const
+    void BlendSpace::computeSampleWeights( const float2& parameter, vector<float32>& outWeights ) const
     {
-        outListWeight.assign( _listSample.size(), 0.0f );
-        if ( _listSample.empty() )
+        outWeights.assign( _samples.size(), 0.0f );
+        if ( _samples.empty() )
             return;
-        if ( _listSample.size() == 1 )
+        if ( _samples.size() == 1 )
         {
-            outListWeight.front() = 1.0f;
+            outWeights.front() = 1.0f;
             return;
         }
         if ( _axisCount == 1 )
         {
-            BlendSpaceInternal::computeLinearWeights( _listSample, parameter._x, outListWeight );
+            BlendSpaceInternal::computeLinearWeights( _samples, parameter._x, outWeights );
             return;
         }
-        computeTriangleWeights( parameter, outListWeight );
+        computeTriangleWeights( parameter, outWeights );
     }
 
-    float32 BlendSpace::computeBlendedLength( const vector<float32>& listSampleLength, const vector<float32>& listWeight )
+    float32 BlendSpace::computeBlendedLength( const vector<float32>& sampleLengths, const vector<float32>& weights )
     {
-        const size_t count       = MathUtil::min( listSampleLength.size(), listWeight.size() );
+        const size_t count       = MathUtil::min( sampleLengths.size(), weights.size() );
         float32      length      = 0.0f;
         float32      totalWeight = 0.0f;
         for ( size_t index = 0; index < count; ++index )
         {
-            length += listSampleLength[index] * listWeight[index];
-            totalWeight += listWeight[index];
+            length += sampleLengths[index] * weights[index];
+            totalWeight += weights[index];
         }
         return ( totalWeight > MathUtil::kEpsilon ) ? length / totalWeight : 0.0f;
     }
 
-    void BlendSpace::foldToHeaviest( vector<float32>& inoutListWeight, float32 blendWeight )
+    void BlendSpace::foldToHeaviest( vector<float32>& inoutWeights, float32 blendWeight )
     {
         const float32 keep = MathUtil::saturate( blendWeight );
-        if ( inoutListWeight.empty() || keep >= 1.0f )
+        if ( inoutWeights.empty() || keep >= 1.0f )
             return;
         size_t heaviest = 0;
-        for ( size_t index = 1; index < inoutListWeight.size(); ++index )
+        for ( size_t index = 1; index < inoutWeights.size(); ++index )
         {
-            if ( inoutListWeight[index] > inoutListWeight[heaviest] )
+            if ( inoutWeights[index] > inoutWeights[heaviest] )
                 heaviest = index;
         }
-        for ( size_t index = 0; index < inoutListWeight.size(); ++index )
+        for ( size_t index = 0; index < inoutWeights.size(); ++index )
         {
-            inoutListWeight[index] = inoutListWeight[index] * keep + ( index == heaviest ? 1.0f - keep : 0.0f );
+            inoutWeights[index] = inoutWeights[index] * keep + ( index == heaviest ? 1.0f - keep : 0.0f );
         }
     }
 } // namespace sw

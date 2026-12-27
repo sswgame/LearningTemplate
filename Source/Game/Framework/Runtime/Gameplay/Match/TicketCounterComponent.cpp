@@ -39,7 +39,7 @@ namespace sw
     {
         int32 firstOwned  = 0;
         int32 secondOwned = 0;
-        manager.forEachActiveRegistered<CapturePointComponent>( _listPointScratch, [&firstOwned, &secondOwned]( CapturePointComponent& point )
+        manager.forEachActiveRegistered<CapturePointComponent>( _pointScratchList, [&firstOwned, &secondOwned]( CapturePointComponent& point )
         {
             if ( point.getOwnerTeam() == 0 )
                 ++firstOwned;

@@ -70,7 +70,7 @@ namespace sw
         [[nodiscard]] bool runUnitTests( const CommandLine& commandLine );
 
     private:
-        vector<ModuleLibrary>   _listExtension;      ///< 올린 확장 모듈(올린 순서)
+        vector<ModuleLibrary>   _extensions;         ///< 올린 확장 모듈(올린 순서)
         ModuleLibrary           _editorModule;       ///< 올린 에디터 모듈(없으면 빈 값)
         EditorAPI               _api;                ///< 올린 에디터 모듈이 채운 표(`exportEditorAPI`)
         [[maybe_unused]] uint32 _entryCallCount;     ///< 표를 받은 작업 수
@@ -94,7 +94,7 @@ namespace sw
 
         /** @brief 표에서 청해진 작업을 차례로 돌립니다(세션 하나를 같이 쓴다). 실패한 작업이 없으면 true 입니다. */
         [[nodiscard]] static bool runRequested( const CommandLine& commandLine );
-        /** @brief @p listTask 에서 청해진 작업을 차례로 돌립니다. 표와 떼어 둔 것은 규칙(청해진 줄만, 실패해도 계속)을 모듈 없이 테스트하기 위해서입니다. */
-        [[nodiscard]] static bool runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
+        /** @brief @p tasks 에서 청해진 작업을 차례로 돌립니다. 표와 떼어 둔 것은 규칙(청해진 줄만, 실패해도 계속)을 모듈 없이 테스트하기 위해서입니다. */
+        [[nodiscard]] static bool runTable( span<const EditorModuleCommandlet> tasks, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
     };
 } // namespace sw

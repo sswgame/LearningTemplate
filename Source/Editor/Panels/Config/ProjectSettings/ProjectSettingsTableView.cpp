@@ -90,9 +90,9 @@ namespace sw::editor
             // 루트 객체는 머리 행 없이 멤버를 바로 보인다(파일 하나가 곧 페이지다). 루트가 배열 · 말단이면 한 행으로 그린다.
             if ( root._type == JSONType::Object )
             {
-                for ( size_t index = 0; index < root._listChild.size(); ++index )
+                for ( size_t index = 0; index < root._children.size(); ++index )
                 {
-                    const uint32                   child      = root._listChild[index];
+                    const uint32                   child      = root._children[index];
                     const ProjectSettingsJSONNode& childValue = document.getNode( child );
                     if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
                         continue;
@@ -141,7 +141,7 @@ namespace sw::editor
         EditorAutomationTags::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
-        formatstring( countText, value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
+        formatstring( countText, value._type == JSONType::Array ? "%# items" : "%# keys", value._children.size() );
         EditorThemeUtil::textMuted( countText.c_str() );
         ImGui::SameLine();
         drawRemoveButton( document, parentNode, childIndex );
@@ -168,9 +168,9 @@ namespace sw::editor
             }
             EditorAutomationTags::recordFormat( "projectsettings.table.%#.add", _path );
         }
-        for ( size_t index = 0; index < value._listChild.size(); ++index )
+        for ( size_t index = 0; index < value._children.size(); ++index )
         {
-            const uint32                   child      = value._listChild[index];
+            const uint32                   child      = value._children[index];
             const ProjectSettingsJSONNode& childValue = document.getNode( child );
             if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
                 continue;

@@ -124,10 +124,10 @@ namespace sw
     /** @brief 벽(구조물)으로 둘러싸인 방 하나입니다(림월드 방 · 심즈 방 평가). 문은 구조물이라 벽처럼 방을 가른다. */
     struct HousingRoom
     {
-        vector<uint32> _listPlacementID{}; ///< 방 안 바닥 · 가구의 배치 id(둘러싼 벽은 이웃 방이 나눠 쓰므로 세지 않는다)
+        vector<uint32> _placementIDs{}; ///< 방 안 바닥 · 가구의 배치 id(둘러싼 벽은 이웃 방이 나눠 쓰므로 세지 않는다)
         int32          _level{ 0 };
         int32          _cellCount{ 0 };
-        int32          _decor{ 0 };        ///< `_listPlacementID` 부품의 `decor` 합
+        int32          _decor{ 0 };        ///< `_placementIDs` 부품의 `decor` 합
         uint32         _functionMask{ 0 }; ///< 안에 든 가구의 `HousingFurnitureFunction` 비트
 
         bool hasFunction( HousingFurnitureFunction function ) const { return ( _functionMask & ( 1u << static_cast<uint32>( function ) ) ) != 0; }
@@ -170,22 +170,22 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _price{ 0 }; ///< 부지 값. 0 보다 크면 사서 차지해야 짓는다
         PROPERTY()
-        vector<HousingPlotExpansion> _listExpansion{}; ///< 차례대로 사는 확장 단계
+        vector<HousingPlotExpansion> _expansions{}; ///< 차례대로 사는 확장 단계
 
         /** @brief 확장 @p level 단계(0 은 처음 크기)의 칸 수(x, z)입니다. */
         int2 computeSize( int32 level ) const
         {
             if ( level <= 0 )
                 return int2{ _sizeX, _sizeZ };
-            const HousingPlotExpansion& expansion = _listExpansion[static_cast<size_t>( level - 1 )];
+            const HousingPlotExpansion& expansion = _expansions[static_cast<size_t>( level - 1 )];
             return int2{ expansion._sizeX, expansion._sizeZ };
         }
         /** @brief 가장 넓을 때의 칸 수입니다. */
-        int2 computeMaxSize() const { return computeSize( static_cast<int32>( _listExpansion.size() ) ); }
+        int2 computeMaxSize() const { return computeSize( static_cast<int32>( _expansions.size() ) ); }
         /** @brief 단계마다 앞보다 좁아지지 않고 넓이가 늘면 true 입니다(좁아지면 놓인 것이 부지 밖에 남는다). */
         bool isExpansionOrdered() const
         {
-            for ( int32 level = 1; level <= static_cast<int32>( _listExpansion.size() ); ++level )
+            for ( int32 level = 1; level <= static_cast<int32>( _expansions.size() ); ++level )
             {
                 const int2 previous = computeSize( level - 1 );
                 const int2 next     = computeSize( level );
@@ -270,35 +270,35 @@ namespace sw
         /** @brief 배치의 켬 상태를 바꿉니다(이력에 남기지 않는다). 없는 배치면 아무것도 하지 않습니다. */
         void setSwitched( uint32 placementID, bool bSwitchedOn );
         /** @brief 치울 수 없는 배치(`InUse`)를 통째로 바꿉니다. 가구 상태(`HousingFurnitureState`)가 알린다. */
-        void setLockedPlacements( vector<uint32> listPlacementID ) { _listLockedID = std::move( listPlacementID ); }
+        void setLockedPlacements( vector<uint32> placementIDs ) { _lockedIDs = std::move( placementIDs ); }
         /** @brief 되돌리기 이력을 비웁니다. 부지의 주인이 바뀌면 앞 주인의 편집을 되돌리지 못하게 한다. */
         void clearHistory();
         /**
-         * @brief 다음 되돌리기(@p bRedo 면 다시 하기)가 건드릴 자리를 @p outListTarget 에 더합니다(놓기 · 치우기는 하나, 옮기기는 떠나는 자리와 닿는 자리 둘).
+         * @brief 다음 되돌리기(@p bRedo 면 다시 하기)가 건드릴 자리를 @p outTargets 에 더합니다(놓기 · 치우기는 하나, 옮기기는 떠나는 자리와 닿는 자리 둘).
          *        서버가 그 편집을 거리로 판정할 때 쓴다. 할 것이 없으면 아무것도 더하지 않는다.
          */
-        void collectHistoryTargets( bool bRedo, vector<HousingTransform>& outListTarget ) const;
+        void collectHistoryTargets( bool bRedo, vector<HousingTransform>& outTargets ) const;
         /**
          * @brief 배치 목록을 통째로 바꿉니다(네트워크 클라이언트가 받은 델타를 적용한 목록). 세이브 읽기와 같은 검사(id 순서 · 다음 id · 카탈로그 · 판 · 규칙)를 거치고,
          *        어기면 까닭을 남기고 지금 배치를 그대로 둔 채 false 입니다. 되면 이력을 비우고 판이 오른다.
          */
-        [[nodiscard]] bool applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> listPlacement );
-        /** @brief id 오름차순 목록 @p listPlacement 에서 @p placementID 가 들 자리입니다(같은 id 가 있으면 그 자리, 없으면 끼울 자리). */
-        [[nodiscard]] static size_t computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID );
+        [[nodiscard]] bool applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> placements );
+        /** @brief id 오름차순 목록 @p placements 에서 @p placementID 가 들 자리입니다(같은 id 가 있으면 그 자리, 없으면 끼울 자리). */
+        [[nodiscard]] static size_t computePlacementInsertIndex( const vector<HousingPlacement>& placements, uint32 placementID );
 
         bool                            canUndo() const { return _editCursor > 0; }
-        bool                            canRedo() const { return _editCursor < _listEdit.size(); }
+        bool                            canRedo() const { return _editCursor < _edits.size(); }
         const HousingPlacement*         findPlacement( uint32 placementID ) const;
-        const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
+        const vector<HousingPlacement>& getPlacements() const { return _placements; }
         /** @brief 놓인 부품의 `_decor` 합입니다. 배치에서 셈하므로 따로 저장 · 복제하지 않습니다. */
         int32 computeDecorScore() const;
-        /** @brief 벽으로 닫힌 방을 @p outListRoom 에 담습니다(층 · 칸 순). 바닥 칸끼리 이어지며, 부지 밖이나 바닥 없는 칸에 닿는 덩어리는 방이 아닙니다. */
-        void computeRooms( vector<HousingRoom>& outListRoom ) const;
+        /** @brief 벽으로 닫힌 방을 @p outRooms 에 담습니다(층 · 칸 순). 바닥 칸끼리 이어지며, 부지 밖이나 바닥 없는 칸에 닿는 덩어리는 방이 아닙니다. */
+        void computeRooms( vector<HousingRoom>& outRooms ) const;
         /**
-         * @brief 지금 사는 입주 NPC 를 @p outListResident 에 담습니다. 카탈로그 순서로 한 명이 침실 하나를 차지하고, 펫 조건은 @p listPetID 로 봅니다.
+         * @brief 지금 사는 입주 NPC 를 @p outResidentList 에 담습니다. 카탈로그 순서로 한 명이 침실 하나를 차지하고, 펫 조건은 @p petIDs 로 봅니다.
          * @details 방과 파티에서 셈하므로 따로 저장 · 복제하지 않는다 — 방이 헐리면 나가고 다시 지으면 돌아온다(호감은 평판에 남는다).
          */
-        void                      computeResidents( const vector<hashed_string>& listPetID, vector<const HousingResidentDef*>& outListResident ) const;
+        void                      computeResidents( const vector<hashed_string>& petIDs, vector<const HousingResidentDef*>& outResidentList ) const;
         const HousingPlotDesc&    getSettings() const { return _settings; }
         const HousingPartCatalog* getCatalog() const { return _pCatalog; }
         uint32                    getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }
@@ -373,13 +373,13 @@ namespace sw
         PROPERTY( Transient )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
         PROPERTY( RuntimeState )
-        vector<HousingPlacement> _listPlacement{}; ///< id 오름차순. 세이브 · 네트워크 델타가 목록째 바꾸고(`applyPlacements`, 순서는 `validatePlacements` 가 본다) 하나씩 끼우는 곳은 `tryInsert` 뿐이라 `sw::map` 으로 옮겨도 읽는 개념이 줄지 않는다
+        vector<HousingPlacement> _placements{}; ///< id 오름차순. 세이브 · 네트워크 델타가 목록째 바꾸고(`applyPlacements`, 순서는 `validatePlacements` 가 본다) 하나씩 끼우는 곳은 `tryInsert` 뿐이라 `sw::map` 으로 옮겨도 읽는 개념이 줄지 않는다
         PROPERTY( Transient )
-        vector<uint32> _listCellOwner; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)
+        vector<uint32> _cellOwners; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)
         PROPERTY( Transient )
-        vector<uint32> _listLockedID;
+        vector<uint32> _lockedIDs;
         PROPERTY( Transient )
-        vector<Edit> _listEdit;
+        vector<Edit> _edits;
         PROPERTY( Transient )
         uint32 _editCursor; ///< [0, 이것) 은 되돌릴 수 있고 [이것, 끝) 은 다시 할 수 있다
         PROPERTY( RuntimeState )
@@ -389,7 +389,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _visitCount{ 0 };
         PROPERTY( Transient )
-        vector<uint64> _listVisitorID{}; ///< 이번에 연 동안 센 방문자
+        vector<uint64> _visitorIDs{}; ///< 이번에 연 동안 센 방문자
         PROPERTY( Transient )
         uint32 _stateRevision{ 0 };
         PROPERTY( Transient )

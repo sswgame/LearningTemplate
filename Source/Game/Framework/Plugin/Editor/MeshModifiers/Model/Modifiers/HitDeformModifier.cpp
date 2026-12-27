@@ -21,21 +21,21 @@ namespace sw::editor
     {
     public:
         /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(원소 9 개). */
-        static constexpr MeshModifierListColumn kArrColumn[] = {
+        static constexpr MeshModifierListColumn kColumns[] = {
             { "Position", MeshModifierListColumnKind::Vector3},
             {"Direction", MeshModifierListColumnKind::Vector3},
             {   "Radius",   MeshModifierListColumnKind::Float},
             { "Strength",   MeshModifierListColumnKind::Float},
             {  "Falloff",   MeshModifierListColumnKind::Float},
         };
-        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
+        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kColumns );
 
         HitDeformModifier()
             : MeshModifier()
             , _hitsParam{
                   addParam( MeshModifierParamDef{ "Hits", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kStride,
                                                  "x y z dirX dirY dirZ radius strength falloff" }
-                                .withColumns( kArrColumn )
+                                .withColumns( kColumns )
                                 .withLayout( "Hits", "Static hit points in modifier space that dent nearby vertices" ) )
         },
             _scaleParam{ addParam( MeshModifierParamDef{ "Scale", MeshModifierParamKind::Float, kFactorRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Response", "Multiplier applied to every hit strength" ) ) }
@@ -46,13 +46,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            const vector<float32>&        listNumber = getNumberList( _hitsParam );
-            const size_t                  count      = listNumber.size() / kStride;
-            const float32                 scale      = getFloat( _scaleParam );
-            shadermath::ModifierAxisPoint offset     = shadermath::MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
+            const vector<float32>&        numbers = getNumberList( _hitsParam );
+            const size_t                  count   = numbers.size() / kStride;
+            const float32                 scale   = getFloat( _scaleParam );
+            shadermath::ModifierAxisPoint offset  = shadermath::MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
             for ( size_t index = 0; index < count; ++index )
             {
-                const float32* pItem = listNumber.data() + index * kStride;
+                const float32* pItem = numbers.data() + index * kStride;
                 const float3   center{ pItem[0], pItem[1], pItem[2] };
                 const float3   direction = ( float3{ pItem[3], pItem[4], pItem[5] } ).normalizedOr( float3{ 0.0f, -1.0f, 0.0f }, MathUtil::kEpsilon );
                 // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 감쇠 식만 공유한다

@@ -5,58 +5,58 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,14,-12" _localRotation="0.86,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0" _bTrigger="false">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.25,10" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,0.5,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 사람: 처음 팀 0(공격). Move 로 걷고 E(Interact)를 누르고 있어 설치 · 해체한다. -->
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
+						</_buttons>
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_listTag>
+							<_tagList>
 								<item>Bomb.Attacker</item>
-							</_listTag>
+							</_tagList>
 						</_tags>
 					</TagComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 상대 봇: 지점 곁에 서서 제 차례가 되고 8 초 뒤에 누른다. 도화선(12 초)보다 8 + 해체 5 초가 길어 설치만 하면 이긴다.
 		     원점은 발이다. 상호작용의 눈(`_eyeOffset` 1.6 m)이 원점 위에 놓여, 원점이 몸 가운데면 지점이 손 닿는 거리(3 m) 밖이 된다. -->
 		<node id="4" name="Bot">
 			<GameObject _schemaVersion="0" _name="Bot" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,0,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
@@ -66,41 +66,41 @@
 					<InteractionBotComponent _localID="7301592846105370003" _reactionDelay="8" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_listTag>
+							<_tagList>
 								<item>Bomb.Defender</item>
-							</_listTag>
+							</_tagList>
 						</_tags>
 					</TagComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="BombSite">
 			<GameObject _schemaVersion="0" _name="BombSite" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1.2,0.1,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" />
 					<BombSiteComponent _localID="7301592846105370001" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="45" _fuseTime="12" _roundsToWin="2" _swapAfter="1" _intermission="3">
 						<_attackerTags>
-							<_listTag>
+							<_tagList>
 								<item>Bomb.Attacker</item>
-							</_listTag>
+							</_tagList>
 						</_attackerTags>
 						<_defenderTags>
-							<_listTag>
+							<_tagList>
 								<item>Bomb.Defender</item>
-							</_listTag>
+							</_tagList>
 						</_defenderTags>
 					</BombSiteComponent>
 					<BombMissionGameModeComponent _localID="7301592846105370004" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" _bManageViewTarget="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

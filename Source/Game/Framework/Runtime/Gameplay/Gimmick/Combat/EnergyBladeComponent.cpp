@@ -59,11 +59,11 @@ namespace sw
         if ( pScene == nullptr )
             return;
         const float3 center = pScene->getWorldPosition();
-        manager.forEachActiveRegistered<TurretComponent>( _listTurretScratch, [this, &center]( TurretComponent& turret )
+        manager.forEachActiveRegistered<TurretComponent>( _turretScratchList, [this, &center]( TurretComponent& turret )
         {
-            _listCaught.clear();
-            (void)turret.takeProjectiles( center, _rules._reflectRadius, kMaxDeflectPerStep, _listCaught );
-            for ( ProjectileState& projectile : _listCaught )
+            _caughtList.clear();
+            (void)turret.takeProjectiles( center, _rules._reflectRadius, kMaxDeflectPerStep, _caughtList );
+            for ( ProjectileState& projectile : _caughtList )
             {
                 if ( _defense.tryReflect( _rules, projectile, center, _team ) == false )
                     continue;
@@ -127,11 +127,11 @@ namespace sw
         const bool               bBusy    = _health.isAlive() == false || isSwingActive();
         if ( pManager == nullptr || bBusy )
             return false;
-        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _reach, _listTagged );
-        if ( _listTagged.empty() )
+        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _reach, _taggedList );
+        if ( _taggedList.empty() )
             return false;
         _swingWait.start( _swingTime );
-        GameObject&                 target = *_listTagged.front();
+        GameObject&                 target = *_taggedList.front();
         EnergyBladeComponent* const pOther = target.getComponent<EnergyBladeComponent>();
         if ( pOther != nullptr && pOther->isSwingActive() )
         {

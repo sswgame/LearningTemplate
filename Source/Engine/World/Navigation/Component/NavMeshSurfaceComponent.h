@@ -6,7 +6,7 @@
  *          한 에이전트 종류는 표면 하나가 맡습니다(둘이면 처음 것만 쓰고 경고).
  *
  *          모으는 규칙(`NavGeometryCollector::collectGeometry`): 켜진 오브젝트의 보이는 `MeshComponent`(스킨드 메시 제외)와 Static `RigidBodyComponent` 의
- *          셰이프. 다음은 빼고 그 자식도 뺀다 — `NavMeshModifierComponent` 의 `_bIgnoreFromBuild`, `_listExcludeTag` 의 태그, 움직이는 것(에이전트 ·
+ *          셰이프. 다음은 빼고 그 자식도 뺀다 — `NavMeshModifierComponent` 의 `_bIgnoreFromBuild`, `_excludeTags` 의 태그, 움직이는 것(에이전트 ·
  *          캐릭터 컨트롤러 · Static 이 아닌 강체 · 스킨드 메시가 든 오브젝트의 계층). 파괴 오브젝트는 자기 기하를 따로 낸다(`INavGeometrySource`).
  */
 #pragma once
@@ -47,12 +47,12 @@ namespace sw
         ~NavMeshSurfaceComponent() override = default;
 
         /** @brief 이 표면이 맡는 에이전트 종류입니다. 비면 기본 종류 하나입니다. */
-        const vector<hashed_string>& getAgentTypes() const { return _listAgentType; }
-        void                         setAgentTypes( vector<hashed_string> listAgentType ) { _listAgentType = std::move( listAgentType ); }
+        const vector<hashed_string>& getAgentTypes() const { return _agentTypes; }
+        void                         setAgentTypes( vector<hashed_string> agentTypes ) { _agentTypes = std::move( agentTypes ); }
         NavGeometrySource            getGeometrySource() const { return _geometrySource; }
         void                         setGeometrySource( NavGeometrySource source ) { _geometrySource = source; }
-        const vector<TagID>&         getExcludeTags() const { return _listExcludeTag; }
-        void                         setExcludeTags( vector<TagID> listTag ) { _listExcludeTag = std::move( listTag ); }
+        const vector<TagID>&         getExcludeTags() const { return _excludeTags; }
+        void                         setExcludeTags( vector<TagID> tags ) { _excludeTags = std::move( tags ); }
         /** @brief 베이크하는 경계의 반 크기(이 오브젝트 자리 둘레, 월드 축)입니다. 0 이면 모은 기하 전체입니다. */
         const float3& getBoundsHalfExtents() const { return _boundsHalfExtents; }
         void          setBoundsHalfExtents( const float3& halfExtents ) { _boundsHalfExtents = halfExtents; }
@@ -65,11 +65,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Surface", DisplayName = "Agent Types", Tooltip = "Agent kinds baked by this surface (empty = the default kind)" )
-        vector<hashed_string> _listAgentType{};
+        vector<hashed_string> _agentTypes{};
         PROPERTY( Category = "Surface", DisplayName = "Geometry", Tooltip = "Collect render meshes, static physics colliders or both" )
         NavGeometrySource _geometrySource{ NavGeometrySource::RenderMeshes };
         PROPERTY( Category = "Surface", DisplayName = "Exclude Tags", Tooltip = "Objects with one of these tags (and their children) are left out" )
-        vector<TagID> _listExcludeTag{};
+        vector<TagID> _excludeTags{};
         PROPERTY( Category = "Surface", DisplayName = "Bounds Half Extents", Tooltip = "Bake only inside this box around the object (0 = everything)", Units = m )
         float3 _boundsHalfExtents{ 0.0f, 0.0f, 0.0f };
 

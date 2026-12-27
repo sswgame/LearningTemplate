@@ -190,7 +190,7 @@ namespace sw
     }
 
     uint32 NavGeometryCollector::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                                  const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry )
+                                                  const vector<INavGeometrySource*>& sources, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry )
     {
         using Internal = NavGeometryCollectorInternal;
         SW_PROFILE_SCOPE( "GT.Navigation.collectGeometry" );
@@ -230,7 +230,7 @@ namespace sw
                 Internal::collectContributions( *pObject, result._area, outGeometry );
             if ( bOutsideSurface )
                 return;
-            for ( const INavGeometrySource* pSource : listSource )
+            for ( const INavGeometrySource* pSource : sources )
             {
                 if ( pSource->getNavGeometryOwner() == pObject && pSource->shouldOverrideOwnerGeometry() )
                 {

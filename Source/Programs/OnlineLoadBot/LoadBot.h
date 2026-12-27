@@ -135,8 +135,8 @@ namespace sw
         void start( uint64 ticketID ) { _ticketID = ticketID; }
         void clear() { _ticketID = 0; }
         bool hasTicket() const { return _ticketID != 0; }
-        /** @brief 이 줄의 결과를 찾아 줄을 끝냅니다. 지난 줄의 늦은 결과는 건너뜁니다. 없으면 nullptr 이고 줄은 그대로다. 반환값은 @p listAssignment 의 항목입니다. */
-        [[nodiscard]] const MatchAssignment* takeResult( const vector<MatchAssignment>& listAssignment );
+        /** @brief 이 줄의 결과를 찾아 줄을 끝냅니다. 지난 줄의 늦은 결과는 건너뜁니다. 없으면 nullptr 이고 줄은 그대로다. 반환값은 @p assignments 의 항목입니다. */
+        [[nodiscard]] const MatchAssignment* takeResult( const vector<MatchAssignment>& assignments );
 
     private:
         uint64 _ticketID{ 0 };
@@ -188,7 +188,7 @@ namespace sw
     private:
         struct Frame
         {
-            const vector<LoadBotStep>* _pListStep{ nullptr };
+            const vector<LoadBotStep>* _pSteps{ nullptr };
             int32                      _stepIndex{ 0 };
             int32                      _repeatRemaining{ 1 };
             uint8                      _bSingle{ SW_FALSE }; ///< `pick` 이 고른 단계 하나만 돈다
@@ -281,19 +281,19 @@ namespace sw
         ConsumerToken              _mailboxToken;
         DeterministicRandom32      _random;
         LoadBotSchedule            _schedule; ///< 기다림이 끝나는 시각과 지연을 잴 기준 시각이다(시나리오 `_pacing`)
-        vector<Frame>              _listFrame;
-        vector<AccountClientReply> _listAccountReply;
-        vector<ChatMessage>        _listChatMessage;
-        vector<SocialNotification> _listSocialNotification;
-        vector<MatchAssignment>    _listMatchAssignment;
-        vector<PartySnapshot>      _listPartySnapshot;
-        vector<PartyInvite>        _listPartyInvite;
-        vector<LobbySnapshot>      _listLobbySnapshot;
-        vector<MailboxNewMail>     _listNewMail;
-        vector<TradeClientReply>   _listTradeReply;
-        vector<TradeClientUpdate>  _listTradeUpdate;
-        vector<LedgerAssetAmount>  _listTradeLeg; ///< 이 거래에서 내놓을 것(신청하는 짝수 봇만)
-        string                     _displayName;  ///< 로그인 응답의 표시 이름 — 짝이 거래 신청에 쓴다
+        vector<Frame>              _frames;
+        vector<AccountClientReply> _accountReplies;
+        vector<ChatMessage>        _chatMessages;
+        vector<SocialNotification> _socialNotifications;
+        vector<MatchAssignment>    _matchAssignments;
+        vector<PartySnapshot>      _partySnapshots;
+        vector<PartyInvite>        _partyInvites;
+        vector<LobbySnapshot>      _lobbySnapshots;
+        vector<MailboxNewMail>     _newMails;
+        vector<TradeClientReply>   _tradeReplies;
+        vector<TradeClientUpdate>  _tradeUpdates;
+        vector<LedgerAssetAmount>  _tradeLegs;   ///< 이 거래에서 내놓을 것(신청하는 짝수 봇만)
+        string                     _displayName; ///< 로그인 응답의 표시 이름 — 짝이 거래 신청에 쓴다
         LoadBotRunner*             _pRunner;
         StreamConnectionHandle     _connection;
         AccountID                  _accountID;

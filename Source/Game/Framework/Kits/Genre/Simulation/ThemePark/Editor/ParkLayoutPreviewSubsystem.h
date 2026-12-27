@@ -39,8 +39,8 @@ namespace sw::editor
          * @details 팩에 배치 파일이 없으면 미리보기를 비우고 `isMissing()` 이 된다. 파일이 틀리면 미리보기를 비우고 내용이 바뀔 때마다 한 번 경고한다.
          */
         bool refresh( bool bForce = false );
-        /** @brief 모델의 선분을 테마 색으로 @p outListLine 뒤에 붙입니다. */
-        void appendSegments( vector<EditorVisualizerLine>& outListLine ) const;
+        /** @brief 모델의 선분을 테마 색으로 @p outLines 뒤에 붙입니다. */
+        void appendSegments( vector<EditorVisualizerLine>& outLines ) const;
 
         const ParkLayoutViewModel&     getModel() const { return _model; }
         ParkLayoutViewModel&           editModel() { return _model; }

@@ -24,9 +24,9 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly )
 {
-    const vector<string> listArgument = EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/maps/test/a.scene.xml" );
-    SW_EXPECT_EQUAL( size_t{ 5 }, listArgument.size() );
-    for ( const string& argument : listArgument )
+    const vector<string> arguments = EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/maps/test/a.scene.xml" );
+    SW_EXPECT_EQUAL( size_t{ 5 }, arguments.size() );
+    for ( const string& argument : arguments )
     {
         SW_EXPECT_TRUE( argument.find( "Token" ) == string::npos );
     }

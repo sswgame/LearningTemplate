@@ -30,7 +30,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
 
         // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
         constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
-        sw::vector<sw::GameObject*> listObject;
+        sw::vector<sw::GameObject*> objects;
         sw::MeshComponent*          pLastMesh = nullptr;
         for ( uint32 index = 0; index < kCount; ++index )
         {
@@ -39,10 +39,10 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
             pLastMesh = pObject->addComponent<sw::MeshComponent>();
             SW_REQUIRE_NOT_NULL( pLastMesh );
             pLastMesh->setLocalPosition( sw::float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
-            listObject.push_back( pObject );
+            objects.push_back( pObject );
         }
 
-        selection.selectObjects( listObject );
+        selection.selectObjects( objects );
         manager.flushSceneTransforms();
 
         sw::editor::SelectionBoundsCollector sweep;
@@ -57,11 +57,11 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         SW_REQUIRE_NOT_NULL( sweep.findRestBox() );
         SW_EXPECT_EQUAL( 1000.5f, sweep.findRestBox()->_max._x );
 
-        listObject[0]->setRenderHidden( true );
+        objects[0]->setRenderHidden( true );
         sweep.update( selection );
-        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() ); // 바퀴가 끝나기 전에는 지난 결과다
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == objects[0]->getHandle() ); // 바퀴가 끝나기 전에는 지난 결과다
         sweep.update( selection );
-        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[1]->getHandle() );
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == objects[1]->getHandle() );
         // 모아 둔 상자는 오브젝트에서 바로 읽은 것과 같다
         SW_REQUIRE_EQUAL( sweep.getDrawnHandles().size(), sweep.getDrawnBoxes().size() );
         SW_EXPECT_EQUAL( 1.5f, sweep.getDrawnBoxes().front()._max._x );
@@ -76,7 +76,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         SW_EXPECT_EQUAL( 2000.5f, sweep.findRestBox()->_max._x );
 
         // 플레이 중의 하나씩 그리는 상자는 바퀴를 기다리지 않는다
-        sw::MeshComponent* pDrawnMesh = listObject[1]->getComponent<sw::MeshComponent>();
+        sw::MeshComponent* pDrawnMesh = objects[1]->getComponent<sw::MeshComponent>();
         SW_REQUIRE_NOT_NULL( pDrawnMesh );
         pDrawnMesh->setLocalPosition( sw::float3{ -50.0f, 0.0f, 0.0f } );
         manager.flushSceneTransforms();
@@ -94,7 +94,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionCameraPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
         constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
-        sw::vector<sw::GameObject*> listObject;
+        sw::vector<sw::GameObject*> objects;
         for ( uint32 index = 0; index < kCount; ++index )
         {
             sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( "SweepObject" ) );
@@ -102,7 +102,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep
             sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
             SW_REQUIRE_NOT_NULL( pMesh );
             pMesh->setLocalPosition( sw::float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
-            listObject.push_back( pObject );
+            objects.push_back( pObject );
         }
         // 선택하지 않는 오브젝트 — 씬 뷰를 그리는 카메라 자리다
         sw::GameObject* pCameraObject = manager.createGameObject( sw::hashed_string( "ViewCamera" ) );
@@ -110,15 +110,15 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep
         sw::MeshComponent* pCameraPose = pCameraObject->addComponent<sw::MeshComponent>();
         SW_REQUIRE_NOT_NULL( pCameraPose );
 
-        selection.selectObjects( listObject );
+        selection.selectObjects( objects );
         manager.flushSceneTransforms();
         sw::editor::SelectionBoundsCollector sweep;
         sweep.update( selection );
-        SW_REQUIRE_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() );
+        SW_REQUIRE_TRUE( sweep.getDrawnHandles().front() == objects[0]->getHandle() );
         const uint64 digest = selection.makeSceneDigest();
 
         // 카메라만 움직인 프레임 — 쓴 쪽이 그 몫을 선택에 알린다
-        listObject[0]->setRenderHidden( true );
+        objects[0]->setRenderHidden( true );
         const uint64 generationBefore = manager.getTransformHierarchy().getGeneration();
         pCameraPose->setLocalPosition( sw::float3{ 0.0f, 50.0f, 0.0f } );
         SW_REQUIRE_TRUE( manager.getTransformHierarchy().getGeneration() != generationBefore );
@@ -126,16 +126,16 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep
         manager.flushSceneTransforms();
         SW_EXPECT_EQUAL( digest, selection.makeSceneDigest() );
         sweep.update( selection );
-        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() ); // 바퀴가 끝나지 않았다 — 처음부터 다시 돌지 않았다
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == objects[0]->getHandle() ); // 바퀴가 끝나지 않았다 — 처음부터 다시 돌지 않았다
 
         // 알리지 않은 쓰기(선택한 오브젝트의 이동)는 그 갱신에 처음부터 다시 돈다
-        sw::MeshComponent* pMovedMesh = listObject[1]->getComponent<sw::MeshComponent>();
+        sw::MeshComponent* pMovedMesh = objects[1]->getComponent<sw::MeshComponent>();
         SW_REQUIRE_NOT_NULL( pMovedMesh );
         pMovedMesh->setLocalPosition( sw::float3{ -50.0f, 0.0f, 0.0f } );
         manager.flushSceneTransforms();
         SW_EXPECT_NOT_EQUAL( digest, selection.makeSceneDigest() );
         sweep.update( selection );
-        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[1]->getHandle() );
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == objects[1]->getHandle() );
     } );
 }
 
@@ -156,10 +156,10 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ResolvesHandlesInTheSelectionScene )
 
         manager.destroyGameObject( pGone );
         manager.processDeferredDestruction();
-        sw::vector<sw::GameObject*> listLive;
-        selection.getSelectedObjects( listLive );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, listLive.size() );
-        SW_EXPECT_TRUE( listLive[0] == pKept );
+        sw::vector<sw::GameObject*> liveList;
+        selection.getSelectedObjects( liveList );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, liveList.size() );
+        SW_EXPECT_TRUE( liveList[0] == pKept );
         SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
         selection.pruneInvalid();
         SW_EXPECT_EQUAL( size_t{ 1 }, selection.getSelectedObjectCount() );

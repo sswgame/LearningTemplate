@@ -1,8 +1,8 @@
 <AssetMeta _guid="b778445ccaae434c8b85d3222c9caebb" _source="heal.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="a78cd2353d0b4550ae8160785e9fd82e" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

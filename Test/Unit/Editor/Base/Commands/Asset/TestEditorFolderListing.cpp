@@ -30,7 +30,7 @@ namespace
         static AssetIdentityRules makeRules()
         {
             AssetIdentityRules rules;
-            rules._listImportedFolder = {
+            rules._importedFolders = {
                 AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true, false, { AssetFormatFolder{ ".material", "materials" } }},
                 AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false, false, {}},
             };
@@ -46,9 +46,9 @@ namespace
             return entry;
         }
 
-        static const EditorFolderListingEntry* find( const vector<EditorFolderListingEntry>& listEntry, string_view assetID )
+        static const EditorFolderListingEntry* find( const vector<EditorFolderListingEntry>& entries, string_view assetID )
         {
-            for ( const EditorFolderListingEntry& entry : listEntry )
+            for ( const EditorFolderListingEntry& entry : entries )
             {
                 if ( entry._relativePath == assetID )
                     return &entry;
@@ -64,7 +64,7 @@ namespace
 SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource )
 {
     using Util                             = EditorFolderListingTestUtil;
-    vector<EditorFolderListingEntry> listEntry = {
+    vector<EditorFolderListingEntry> entries = {
         Util::makeEntry( "raw/x/models/sub", true ),
         Util::makeEntry( "raw/x/models/crate.glb" ),
         Util::makeEntry( "raw/x/models/notes.txt" ),
@@ -72,21 +72,21 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
         Util::makeEntry( "x/materials/crate/wood.material" ),
         Util::makeEntry( "x/models/barrel.mesh" ), // 원본(barrel.glb)이 이 목록에 없다
     };
-    EditorFolderListing::attachImportedOutputs( Util::makeRules(), listEntry );
+    EditorFolderListing::attachImportedOutputs( Util::makeRules(), entries );
 
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listEntry.size() );
-    SW_EXPECT_TRUE( Util::find( listEntry, "x/models/barrel.mesh" ) == nullptr );
-    const EditorFolderListingEntry* pSource = Util::find( listEntry, "raw/x/models/crate.glb" );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, entries.size() );
+    SW_EXPECT_TRUE( Util::find( entries, "x/models/barrel.mesh" ) == nullptr );
+    const EditorFolderListingEntry* pSource = Util::find( entries, "raw/x/models/crate.glb" );
     SW_REQUIRE_TRUE( pSource != nullptr );
     SW_EXPECT_EQUAL( 2u, pSource->_subAssetCount );
     SW_EXPECT_TRUE( pSource->_ownerSourceID.empty() );
-    const EditorFolderListingEntry* pMesh     = Util::find( listEntry, "x/models/crate.mesh" );
-    const EditorFolderListingEntry* pMaterial = Util::find( listEntry, "x/materials/crate/wood.material" );
+    const EditorFolderListingEntry* pMesh     = Util::find( entries, "x/models/crate.mesh" );
+    const EditorFolderListingEntry* pMaterial = Util::find( entries, "x/materials/crate/wood.material" );
     SW_REQUIRE_TRUE( pMesh != nullptr && pMaterial != nullptr );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMesh->_ownerSourceID );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMaterial->_ownerSourceID );
-    SW_EXPECT_EQUAL( 0u, Util::find( listEntry, "raw/x/models/notes.txt" )->_subAssetCount );
-    SW_EXPECT_EQUAL( 0u, Util::find( listEntry, "raw/x/models/sub" )->_subAssetCount );
+    SW_EXPECT_EQUAL( 0u, Util::find( entries, "raw/x/models/notes.txt" )->_subAssetCount );
+    SW_EXPECT_EQUAL( 0u, Util::find( entries, "raw/x/models/sub" )->_subAssetCount );
 }
 
 /**
@@ -95,16 +95,16 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
 SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
 {
     using Util                             = EditorFolderListingTestUtil;
-    vector<EditorFolderListingEntry> listEntry = {
+    vector<EditorFolderListingEntry> entries = {
         Util::makeEntry( "raw/x/textures/brick.png" ),
         Util::makeEntry( "x/textures/brick.dds" ),
         Util::makeEntry( "x/textures/brick.mesh" ), // textures 줄에서 나오지 않는 접미사다
     };
-    EditorFolderListing::attachImportedOutputs( Util::makeRules(), listEntry );
+    EditorFolderListing::attachImportedOutputs( Util::makeRules(), entries );
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
-    SW_EXPECT_EQUAL( 1u, Util::find( listEntry, "raw/x/textures/brick.png" )->_subAssetCount );
-    SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( listEntry, "x/textures/brick.dds" )->_ownerSourceID );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, entries.size() );
+    SW_EXPECT_EQUAL( 1u, Util::find( entries, "raw/x/textures/brick.png" )->_subAssetCount );
+    SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( entries, "x/textures/brick.dds" )->_ownerSourceID );
 }
 
 /**
@@ -123,17 +123,17 @@ SW_TEST_CASE( EditorFolderListingTest, WorkersDoNotLookUpTheEditorScope )
     const ScopedEditorScope             scopedEditor( scope );
     const sw::test::ScopedAssertCapture capture;
     EditorAssetIndexData                data{};
-    vector<EditorFolderListingEntry>    listEntry;
+    vector<EditorFolderListingEntry>    entries;
     bool                                bKnownKind = false;
-    thread                              worker( ThreadTestAccess::getKey(), "TestWorker", [&root, &assetPaths, &sourceFolder, &data, &listEntry, &bKnownKind]()
+    thread                              worker( ThreadTestAccess::getKey(), "TestWorker", [&root, &assetPaths, &sourceFolder, &data, &entries, &bKnownKind]()
     {
         EditorAssetIndex::scan( root, {}, data, nullptr );
-        EditorFolderListing::collectFolderListing( assetPaths, sourceFolder, listEntry, ScanDepth::TopOnly );
+        EditorFolderListing::collectFolderListing( assetPaths, sourceFolder, entries, ScanDepth::TopOnly );
         bKnownKind = EditorAssetTypeRegistry::findKind( "raw/common/textures/rock.png" ).isUnknown() == false;
     } );
     worker.join();
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
-    SW_EXPECT_FALSE( listEntry.empty() );
+    SW_EXPECT_FALSE( entries.empty() );
     SW_EXPECT_TRUE( bKnownKind );
     EditorAssetIndex index;
     index.assign( std::move( data ) );

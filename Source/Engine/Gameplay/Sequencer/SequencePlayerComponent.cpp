@@ -82,7 +82,7 @@ namespace sw
         if ( io.isReading() )
         {
             // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
-            _state._listRestore.clear();
+            _state._restores.clear();
             _state._bRestoreCaptured = SW_FALSE;
             endPlayback( SequenceHistoryKind::Stopped );
         }
@@ -90,11 +90,11 @@ namespace sw
         uint8 bRestoreCaptured = _state._bRestoreCaptured;
         io.flag( bRestoreCaptured );
         // 읽기는 지역 목록에 받아 진행까지 맞을 때만 옮긴다. 진행(`SequencePlayer::serializeState`)이 마지막이라 그 앞에서 지면 아무것도 바뀌지 않는다.
-        vector<SequenceRestoreEntry>  listRead;
-        vector<SequenceRestoreEntry>& listRestore = io.isReading() ? listRead : _state._listRestore;
-        io.list( listRestore, []( StateIO& entryIO, SequenceRestoreEntry& entry )
+        vector<SequenceRestoreEntry>  reads;
+        vector<SequenceRestoreEntry>& restores = io.isReading() ? reads : _state._restores;
+        io.list( restores, []( StateIO& entryIO, SequenceRestoreEntry& entry )
         {
-            for ( float64& value : entry._arrValue )
+            for ( float64& value : entry._valueArray )
             {
                 entryIO.value( value );
             }
@@ -106,7 +106,7 @@ namespace sw
         io.value( _player );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _state._listRestore      = std::move( listRead );
+        _state._restores         = std::move( reads );
         _state._bRestoreCaptured = bRestoreCaptured;
         if ( _player.isPlaying() )
             _bRemoteDriven = bRemoteDriven;
@@ -127,7 +127,7 @@ namespace sw
         if ( bRateSet == false || validateConfine() == false )
         {
             _player.stop();
-            _state._listRestore.clear();
+            _state._restores.clear();
             _state._bRestoreCaptured = SW_FALSE;
             _bRemoteDriven           = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
             return;
@@ -253,7 +253,7 @@ namespace sw
         const bool  bOwnedCutscene = _bTimelineOnly == SW_FALSE;
         if ( bOwnedCutscene && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
         {
-            SequenceTimelineUtil::captureRestoreState( owner.getMutableManager(), _player.getAsset(), makeBindingView(), _state._listRestore );
+            SequenceTimelineUtil::captureRestoreState( owner.getMutableManager(), _player.getAsset(), makeBindingView(), _state._restores );
             _state._bRestoreCaptured = SW_TRUE;
         }
         if ( startFrame.has_value() )
@@ -448,9 +448,9 @@ namespace sw
 
     bool SequencePlayerComponent::validateBindings()
     {
-        vector<uint32> listUnbound;
-        SequenceTimelineUtil::collectUnboundBindings( findMutableManager(), _player.getAsset(), makeBindingView(), listUnbound );
-        for ( const uint32 bindingID : listUnbound )
+        vector<uint32> unboundList;
+        SequenceTimelineUtil::collectUnboundBindings( findMutableManager(), _player.getAsset(), makeBindingView(), unboundList );
+        for ( const uint32 bindingID : unboundList )
         {
             const SequenceBinding* pBinding = _player.getAsset().findBinding( bindingID );
             const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : "?";
@@ -458,13 +458,13 @@ namespace sw
                              getOwnerName().c_str(), bindingID, pName );
             _history.record( SequenceHistoryKind::UnboundBinding, _player.getCurrentFrame(), bindingID, pName );
         }
-        return listUnbound.empty();
+        return unboundList.empty();
     }
 
     void SequencePlayerComponent::endPlayback( SequenceHistoryKind kind )
     {
         const bool bWasPlaying = _player.isPlaying() || kind == SequenceHistoryKind::Finished;
-        const bool bHoldsState = _state._listSpawned.empty() == false || _state._listSpan.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
+        const bool bHoldsState = _state._spawnedList.empty() == false || _state._spans.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
                                  _hudHide.isActive() || _state._cameraCut.isActive();
         _bSkipRequested        = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
         // 원격 표지도 끝난 재생의 것이다. 서버의 끝보다 로컬 끝(끝 프레임 · 다시 틀기)이 먼저 오면 다음 로컬 재생의 건너뛰기가 서버 요청으로만 남았다.
@@ -490,16 +490,16 @@ namespace sw
 
         // 컷이 덮던 중에 끝나면 시네마틱 끝을 알린다 — 듣는 쪽이 게임 카메라로 섞어 나온다. 끝내기 전의 프레임으로 본다.
         const SequenceTrackItem*     pCoveringCut = bWasPlaying ? asset.findCameraCut( frame ) : nullptr;
-        vector<SequenceCameraSignal> listSignal;
+        vector<SequenceCameraSignal> signals;
         if ( pCoveringCut != nullptr )
         {
             SequenceCameraSignal signal;
             signal._item  = *pCoveringCut;
             signal._blend = asset._cameraBlendOut;
             signal._kind  = SequenceCameraSignalKind::CinematicEnd;
-            listSignal.push_back( signal );
+            signals.push_back( signal );
         }
-        broadcastCameraSignals( listSignal ); // 컷 카메라가 아직 살아 있을 때 알린다(듣는 쪽이 그 화면에서 섞는다)
+        broadcastCameraSignals( signals ); // 컷 카메라가 아직 살아 있을 때 알린다(듣는 쪽이 그 화면에서 섞는다)
         if ( bWasPlaying )
         {
             SequenceCameraSignal endSignal;
@@ -510,13 +510,13 @@ namespace sw
         // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
         if ( kind != SequenceHistoryKind::Finished )
             _player.stop();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan );
-        SequenceTimelineUtil::releaseSpawns( pManager, _state._listSpawned );
+        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _player.getPlayRate(), _state._spans );
+        SequenceTimelineUtil::releaseSpawns( pManager, _state._spawnedList );
         // 카메라 컷은 컷 구간이 끝나야 해제되므로, 구간 안에서 끝나면 여기서 해제한다(게임 카메라가 원래 규칙으로 돌아간다).
         _state._cameraCut.reset();
         if ( _state._bRestoreCaptured == SW_TRUE )
-            SequenceTimelineUtil::applyRestoreState( pManager, asset, view, _state._listRestore );
-        _state._listRestore.clear();
+            SequenceTimelineUtil::applyRestoreState( pManager, asset, view, _state._restores );
+        _state._restores.clear();
         _state._bRestoreCaptured = SW_FALSE;
         if ( bWasPlaying == false )
             return;
@@ -538,7 +538,7 @@ namespace sw
     void SequencePlayerComponent::copyTimelineFrom( const SequencePlayerComponent& source )
     {
         setSequence( source._player.getAsset() ); // 파일 경로가 아니라 열린 시퀀스를 옮긴다 — 경로를 옮기면 시작(onBeginPlay)이 다시 열며 재생을 끝낸다
-        _listBinding.clear();
+        _bindingList.clear();
         _framesPerSecond = source._framesPerSecond;
         _playRate        = source._playRate;
         _loopMode        = source._loopMode;
@@ -561,14 +561,14 @@ namespace sw
             SW_LOG_ERROR_ID( "SequencePlayer.BindingIDNone", "바인딩 id 0(바인딩 없음)에는 오브젝트를 묶을 수 없다" );
             return;
         }
-        for ( auto it = _listBinding.begin(); it != _listBinding.end(); ++it )
+        for ( auto it = _bindingList.begin(); it != _bindingList.end(); ++it )
         {
             if ( it->_binding != bindingID )
                 continue;
             if ( object.isValid() )
                 it->_object = object;
             else
-                _listBinding.erase( it );
+                _bindingList.erase( it );
             return;
         }
         if ( object.isValid() == false )
@@ -576,15 +576,15 @@ namespace sw
         SequenceBindingSlot slot;
         slot._binding = bindingID;
         slot._object  = object;
-        _listBinding.push_back( slot );
+        _bindingList.push_back( slot );
     }
 
     SequenceBindingView SequencePlayerComponent::makeBindingView() const
     {
         SequenceBindingView view;
         view._pAsset       = &_player.getAsset();
-        view._pListSlot    = &_listBinding;
-        view._pListSpawned = &_state._listSpawned;
+        view._pSlots       = &_bindingList;
+        view._pSpawnedList = &_state._spawnedList;
         return view;
     }
 
@@ -608,16 +608,16 @@ namespace sw
         return _finishedMulticast.add( delegate );
     }
 
-    void SequencePlayerComponent::broadcastCameraSignals( vector<SequenceCameraSignal>& inoutListSignal )
+    void SequencePlayerComponent::broadcastCameraSignals( vector<SequenceCameraSignal>& inoutSignals )
     {
-        if ( inoutListSignal.empty() )
+        if ( inoutSignals.empty() )
             return;
         const SequenceBindingView view  = makeBindingView();
         const int32               frame = _player.getCurrentFrame();
         // 프레임 칸은 모두 같은 식으로 벽시계 초가 된다. 2 배속이면 대기 뷰 · 흔들림 · 컷 섞임이 모두 반 시간이다.
         const auto toWallSeconds = [this]( int32 frames )
         { return SequenceTimelineUtil::toWallSeconds( frames, _player.getFramesPerSecond(), _player.getPlayRate() ); };
-        for ( SequenceCameraSignal& signal : inoutListSignal )
+        for ( SequenceCameraSignal& signal : inoutSignals )
         {
             signal._secondsUntil = static_cast<float32>( toWallSeconds( signal._framesUntil ).toSeconds() );
             signal._duration     = toWallSeconds( signal._item.getFrameCount() );
@@ -626,7 +626,7 @@ namespace sw
             signal._target = view.findHandle( signal._item._binding );
             _history.record( SequenceHistoryKind::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._kind ) );
         }
-        for ( const SequenceCameraSignal& signal : inoutListSignal )
+        for ( const SequenceCameraSignal& signal : inoutSignals )
         {
             _cameraSignalMulticast.broadcast( signal );
         }
@@ -643,12 +643,12 @@ namespace sw
 
         // 지난 구간마다(반복 되감기 · 왕복 꺾임이면 둘) 문턱을 넘은 이벤트를 본다(`applyPlayback`).
         const SequenceBindingView        view = makeBindingView();
-        vector<const SequenceTrackItem*> listCrossed;
-        SequenceTimelineUtil::applyPlayback( pManager, _player.getAsset(), step, view, _state._cameraCut, &listCrossed );
-        SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), *this, _state._listSpawned );
-        vector<const SequenceTrackItem*> listEnteredSpan;
-        SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
-        for ( const SequenceTrackItem* pItem : listEnteredSpan )
+        vector<const SequenceTrackItem*> crossedList;
+        SequenceTimelineUtil::applyPlayback( pManager, _player.getAsset(), step, view, _state._cameraCut, &crossedList );
+        SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), *this, _state._spawnedList );
+        vector<const SequenceTrackItem*> enteredSpans;
+        SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _player.getFramesPerSecond(), _player.getPlayRate(), _state._spans, &enteredSpans );
+        for ( const SequenceTrackItem* pItem : enteredSpans )
         {
             _history.record( SequenceHistoryKind::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
         }
@@ -656,25 +656,25 @@ namespace sw
         // 카메라 신호는 듣는 쪽이 있거나 기록할 때만 모은다(신호도 사본이라 핸들러가 시퀀스를 바꿔도 안전하다).
         if ( _cameraSignalMulticast.isBound() || build::kShipping == false )
         {
-            vector<SequenceCameraSignal> listSignal;
-            SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, listSignal );
-            broadcastCameraSignals( listSignal );
+            vector<SequenceCameraSignal> signals;
+            SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, signals );
+            broadcastCameraSignals( signals );
         }
-        if ( listCrossed.empty() )
+        if ( crossedList.empty() )
             return;
 
         // 사본으로 알린다. 지난 항목은 플레이어가 가진 에셋의 원소라, 핸들러가 다른 시퀀스를 설정하면(`setSequence`) 남은 포인터가 무효가 된다.
-        vector<SequenceFiredEvent> listEvent;
-        listEvent.reserve( listCrossed.size() );
-        for ( const SequenceTrackItem* pItem : listCrossed )
+        vector<SequenceFiredEvent> events;
+        events.reserve( crossedList.size() );
+        for ( const SequenceTrackItem* pItem : crossedList )
         {
             SequenceFiredEvent event;
             event._item   = *pItem;
             event._target = view.findHandle( pItem->_binding );
-            listEvent.push_back( std::move( event ) );
+            events.push_back( std::move( event ) );
             _history.record( SequenceHistoryKind::Event, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
         }
-        for ( const SequenceFiredEvent& event : listEvent )
+        for ( const SequenceFiredEvent& event : events )
         {
             _sequenceEventMulticast.broadcast( event );
         }

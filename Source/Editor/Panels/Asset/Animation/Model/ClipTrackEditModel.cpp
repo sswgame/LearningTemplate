@@ -49,11 +49,11 @@ namespace sw::editor
                 clip.setObject();
                 if ( content._loopMode.has_value() )
                     clip.set( "loopMode" ).setString( getEnumName( *content._loopMode ) );
-                if ( content._listNotify.empty() == false )
+                if ( content._notifies.empty() == false )
                 {
                     const JSONValue notifies = clip.set( "notifies" );
                     notifies.setArray();
-                    for ( const AnimationNotifyEvent& event : content._listNotify )
+                    for ( const AnimationNotifyEvent& event : content._notifies )
                     {
                         const JSONValue notify = notifies.pushBack();
                         notify.setObject();
@@ -63,17 +63,17 @@ namespace sw::editor
                             notify.set( "duration" ).setFloat( StringUtil::toWrittenDouble( event._duration.toSecondsFloat32() ) );
                     }
                 }
-                if ( content._listCurve.empty() )
+                if ( content._curves.empty() )
                     return;
                 const JSONValue curves = clip.set( "curves" );
                 curves.setObject();
-                for ( const AnimationClipCurve& curve : content._listCurve )
+                for ( const AnimationClipCurve& curve : content._curves )
                 {
                     const JSONValue curveValue = curves.set( curve._name.view() );
                     curveValue.setObject();
                     const JSONValue keys = curveValue.set( "keys" );
                     keys.setArray();
-                    for ( const AnimationClipCurveKey& key : curve._listKey )
+                    for ( const AnimationClipCurveKey& key : curve._keys )
                     {
                         const JSONValue keyValue = keys.pushBack();
                         keyValue.setObject();
@@ -94,16 +94,16 @@ namespace sw::editor
             static ClipTrackContent makeContent( const ModelImportAnimation::ClipExtra& extra )
             {
                 ClipTrackContent content;
-                content._listNotify = extra._listNotify;
-                content._listCurve  = extra._listCurve;
-                content._loopMode   = extra._loopMode;
+                content._notifies = extra._notifies;
+                content._curves   = extra._curves;
+                content._loopMode = extra._loopMode;
                 return content;
             }
 
             /** @brief 적을 것이 없는 줄이면 true 입니다(파일에 빈 객체를 남기지 않는다). */
             static bool isEmptyContent( const ClipTrackContent& content )
             {
-                const bool bNoTracks = content._listNotify.empty() && content._listCurve.empty();
+                const bool bNoTracks = content._notifies.empty() && content._curves.empty();
                 return bNoTracks && content._loopMode.has_value() == false;
             }
         };
@@ -212,10 +212,10 @@ namespace sw::editor
         const AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
         const AssetPaths&              paths     = editor::getSubsystem<AssetPaths>();
         const AssetIdentityRules&      rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
-        vector<EditorAssetReference>   listReference;
-        hotReload.getReferenceIndex().findReferrers( _clipPath, listReference );
+        vector<EditorAssetReference>   references;
+        hotReload.getReferenceIndex().findReferrers( _clipPath, references );
         const string clipName = _clipName; // `openSource` 가 `_clipName` 을 다시 쓴다 — 그 버퍼를 가리키는 글을 넘기지 않는다
-        for ( const EditorAssetReference& reference : listReference )
+        for ( const EditorAssetReference& reference : references )
         {
             // 임포트가 쓴 셋만 원본이 있다. 손으로 쓴 셋(`set` 으로 빌린 줄)은 원본을 내지 않는다.
             if ( StringUtil::endsWith( reference._referrerPath, AnimationSet::kExtension ) == false )
@@ -250,11 +250,11 @@ namespace sw::editor
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
         const bool         bNoDataFile  = FileUtil::isRegularFile( clipDataPath ) == false;
         writer.acceptRead( AssetReadBaseline{ clipDataPath } );
-        unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
-        if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
+        unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
+        if ( ModelImportAnimation::readClipData( sourcePath, extraMap ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The clip data next to the source model could not be read", sourcePath.str() } );
-        const auto itExtra = mapExtra.find( string( clipName ) );
-        _content           = itExtra != mapExtra.end() ? ClipTrackEditModelInternal::makeContent( itExtra->second ) : ClipTrackContent{};
+        const auto itExtra = extraMap.find( string( clipName ) );
+        _content           = itExtra != extraMap.end() ? ClipTrackEditModelInternal::makeContent( itExtra->second ) : ClipTrackContent{};
         _state.reset( ClipTrackEditModelInternal::makeEntryText( _content ) );
         _sourcePath     = sourcePath;
         _clipName       = clipName;
@@ -271,27 +271,27 @@ namespace sw::editor
         return isEditable() ? ModelImporter::makeClipDataPath( _sourcePath ) : AbsolutePath{};
     }
 
-    expected<string> ClipTrackEditModel::makeClipDataText( const vector<ClipTrackEntry>& listEntry )
+    expected<string> ClipTrackEditModel::makeClipDataText( const vector<ClipTrackEntry>& entries )
     {
         // JSON 문서는 대소문자를 가리지 않고 멤버를 찾는다 — 겹친 이름을 그대로 적으면 뒤 줄이 앞 줄을 말없이 비운다.
-        vector<string_view> listName;
-        listName.reserve( listEntry.size() );
-        for ( const ClipTrackEntry& entry : listEntry )
+        vector<string_view> names;
+        names.reserve( entries.size() );
+        for ( const ClipTrackEntry& entry : entries )
         {
-            listName.push_back( entry._name );
+            names.push_back( entry._name );
         }
-        VectorUtil::sort( listName, []( string_view lhs, string_view rhs )
+        VectorUtil::sort( names, []( string_view lhs, string_view rhs )
         { return StringUtil::compare( lhs, rhs, TextCase::IgnoreCase ) < 0; } );
-        for ( size_t nameIndex = 1; nameIndex < listName.size(); ++nameIndex )
+        for ( size_t nameIndex = 1; nameIndex < names.size(); ++nameIndex )
         {
-            if ( StringUtil::compare( listName[nameIndex - 1], listName[nameIndex], TextCase::IgnoreCase ) == 0 )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "Two clips of the source model have the same name ignoring case - rename one in the model", listName[nameIndex] } );
+            if ( StringUtil::compare( names[nameIndex - 1], names[nameIndex], TextCase::IgnoreCase ) == 0 )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "Two clips of the source model have the same name ignoring case - rename one in the model", names[nameIndex] } );
         }
 
         JSONDocument    document;
         const JSONValue clips = document.makeObject().set( "clips" );
         clips.setObject();
-        for ( const ClipTrackEntry& entry : listEntry )
+        for ( const ClipTrackEntry& entry : entries )
         {
             ClipTrackEditModelInternal::writeEntry( clips.set( entry._name ), entry._content );
         }
@@ -313,22 +313,22 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::AccessDenied, "Not saved - the clip data file was created after the clip was opened, save again to overwrite it", clipDataPath.str() } );
         }
         // 다른 클립의 줄은 지금 디스크의 것을 싣는다 — 연 뒤 바깥에서 고친 줄을 옛 사본으로 덮지 않는다.
-        unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
-        if ( ModelImportAnimation::readClipData( _sourcePath, mapExtra ) == false )
+        unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
+        if ( ModelImportAnimation::readClipData( _sourcePath, extraMap ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The clip data on disk could not be read - fix it before saving", _sourcePath.str() } );
-        vector<ClipTrackEntry> listEntry;
-        listEntry.reserve( mapExtra.size() + 1 );
-        for ( const auto& [name, extra] : mapExtra )
+        vector<ClipTrackEntry> entries;
+        entries.reserve( extraMap.size() + 1 );
+        for ( const auto& [name, extra] : extraMap )
         {
             if ( name != _clipName )
-                listEntry.push_back( ClipTrackEntry{ name, ClipTrackEditModelInternal::makeContent( extra ) } );
+                entries.push_back( ClipTrackEntry{ name, ClipTrackEditModelInternal::makeContent( extra ) } );
         }
         if ( ClipTrackEditModelInternal::isEmptyContent( _content ) == false )
-            listEntry.push_back( ClipTrackEntry{ _clipName, _content } );
+            entries.push_back( ClipTrackEntry{ _clipName, _content } );
         // 읽은 표는 순서가 없다 — 이름순으로 적어 같은 내용이 같은 바이트가 되게 한다.
-        VectorUtil::sort( listEntry, []( const ClipTrackEntry& lhs, const ClipTrackEntry& rhs )
+        VectorUtil::sort( entries, []( const ClipTrackEntry& lhs, const ClipTrackEntry& rhs )
         { return lhs._name < rhs._name; } );
-        const expected<string> text = makeClipDataText( listEntry );
+        const expected<string> text = makeClipDataText( entries );
         if ( text.has_value() == false )
             return unexpected( text.error() );
 
@@ -408,9 +408,9 @@ namespace sw::editor
             AnimationNotifyEvent event;
             event._name = name;
             event._time = time;
-            _content._listNotify.push_back( event );
+            _content._notifies.push_back( event );
         } );
-        _selectedNotify = static_cast<int32>( _content._listNotify.size() ) - 1;
+        _selectedNotify = static_cast<int32>( _content._notifies.size() ) - 1;
         return {};
     }
 
@@ -420,7 +420,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         commitEdit( "Remove Notify", [this, notifyIndex]
-        { VectorUtil::removeAt( _content._listNotify, notifyIndex ); } );
+        { VectorUtil::removeAt( _content._notifies, notifyIndex ); } );
         _selectedNotify = kNoSelection; // 뒤 알림의 번호가 당겨진다
         return {};
     }
@@ -433,7 +433,7 @@ namespace sw::editor
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify name is empty" } );
         commitEdit( "Rename Notify", [this, notifyIndex, &name]
-        { _content._listNotify[notifyIndex]._name = name; } );
+        { _content._notifies[notifyIndex]._name = name; } );
         return {};
     }
 
@@ -445,8 +445,8 @@ namespace sw::editor
             return check;
         commitEdit( "Edit Notify Span", [this, notifyIndex, time, duration]
         {
-            _content._listNotify[notifyIndex]._time     = time;
-            _content._listNotify[notifyIndex]._duration = duration;
+            _content._notifies[notifyIndex]._time     = time;
+            _content._notifies[notifyIndex]._duration = duration;
         } );
         return {};
     }
@@ -458,15 +458,15 @@ namespace sw::editor
             return check;
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Curve name is empty" } );
-        if ( VectorUtil::containsBy<&AnimationClipCurve::_name>( _content._listCurve, name ) )
+        if ( VectorUtil::containsBy<&AnimationClipCurve::_name>( _content._curves, name ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "The clip data already has a curve of this name", name.view() } );
         commitEdit( "Add Curve", [this, &name]
         {
             AnimationClipCurve curve;
             curve._name = name;
-            _content._listCurve.push_back( curve );
+            _content._curves.push_back( curve );
         } );
-        _selectedCurve = static_cast<int32>( _content._listCurve.size() ) - 1;
+        _selectedCurve = static_cast<int32>( _content._curves.size() ) - 1;
         _selectedKey   = kNoSelection;
         return {};
     }
@@ -476,10 +476,10 @@ namespace sw::editor
         expected<void> check = validateEditable();
         if ( check.has_value() == false )
             return check;
-        if ( curveIndex >= _content._listCurve.size() )
+        if ( curveIndex >= _content._curves.size() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Curve index is out of range" } );
         commitEdit( "Remove Curve", [this, curveIndex]
-        { VectorUtil::removeAt( _content._listCurve, curveIndex ); } );
+        { VectorUtil::removeAt( _content._curves, curveIndex ); } );
         _selectedCurve = kNoSelection; // 뒤 곡선의 번호가 당겨진다
         _selectedKey   = kNoSelection;
         return {};
@@ -490,24 +490,24 @@ namespace sw::editor
         expected<void> check = validateEditable();
         if ( check.has_value() == false )
             return check;
-        if ( curveIndex >= _content._listCurve.size() )
+        if ( curveIndex >= _content._curves.size() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Curve index is out of range" } );
         const bool bValidKey = MathUtil::isFinite( value ) && MathUtil::isFinite( time ) && 0.0f <= time &&
                                time <= _clipLength.toSecondsFloat32() + ClipTrackEditModelInternal::kLengthTolerance;
         if ( bValidKey == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Curve key needs a finite value and a time within the clip" } );
         // 시각 오름차순 자리 — 임포터는 순증가만 받으므로 같은 시각의 키는 넣지 않는다.
-        const vector<AnimationClipCurveKey>& listKey   = _content._listCurve[curveIndex]._listKey;
-        const optional<uint32>               laterKey  = VectorUtil::findIndexIf<uint32>( listKey, [time]( const AnimationClipCurveKey& key )
+        const vector<AnimationClipCurveKey>& keyList   = _content._curves[curveIndex]._keys;
+        const optional<uint32>               laterKey  = VectorUtil::findIndexIf<uint32>( keyList, [time]( const AnimationClipCurveKey& key )
         { return key._time >= time; } );
-        const uint32                         insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( listKey.size() );
-        const bool                           bSameTime = laterKey.has_value() && listKey[insertAt]._time == time;
+        const uint32                         insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( keyList.size() );
+        const bool                           bSameTime = laterKey.has_value() && keyList[insertAt]._time == time;
         if ( bSameTime )
             return unexpected( Error{ ErrorKind::AlreadyExists, "The curve already has a key at this time" } );
         commitEdit( "Add Curve Key", [this, curveIndex, insertAt, time, value]
         {
-            vector<AnimationClipCurveKey>& listEdited = _content._listCurve[curveIndex]._listKey;
-            listEdited.insert( listEdited.begin() + static_cast<ptrdiff_t>( insertAt ), AnimationClipCurveKey{ time, value } );
+            vector<AnimationClipCurveKey>& editedList = _content._curves[curveIndex]._keys;
+            editedList.insert( editedList.begin() + static_cast<ptrdiff_t>( insertAt ), AnimationClipCurveKey{ time, value } );
         } );
         _selectedCurve = static_cast<int32>( curveIndex );
         _selectedKey   = static_cast<int32>( insertAt );
@@ -520,7 +520,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         commitEdit( "Remove Curve Key", [this, curveIndex, keyIndex]
-        { VectorUtil::removeAt( _content._listCurve[curveIndex]._listKey, keyIndex ); } );
+        { VectorUtil::removeAt( _content._curves[curveIndex]._keys, keyIndex ); } );
         _selectedKey = kNoSelection; // 뒤 키의 번호가 당겨진다
         return {};
     }
@@ -530,34 +530,34 @@ namespace sw::editor
         expected<void> check = validateCurveKeyIndex( curveIndex, keyIndex );
         if ( check.has_value() == false )
             return check;
-        const vector<AnimationClipCurveKey>& listKey = _content._listCurve[curveIndex]._listKey;
+        const vector<AnimationClipCurveKey>& keyList = _content._curves[curveIndex]._keys;
         // 이웃 키 사이에만 머문다 — 순서를 바꾸면 고른 키의 번호와 임포터의 순증가 규칙이 함께 깨진다.
-        const float32 lowerBound = keyIndex > 0 ? listKey[keyIndex - 1]._time : -MathUtil::kMaxFloat;
-        const float32 upperBound = keyIndex + 1 < listKey.size() ? listKey[keyIndex + 1]._time : MathUtil::kMaxFloat;
+        const float32 lowerBound = keyIndex > 0 ? keyList[keyIndex - 1]._time : -MathUtil::kMaxFloat;
+        const float32 upperBound = keyIndex + 1 < keyList.size() ? keyList[keyIndex + 1]._time : MathUtil::kMaxFloat;
         const bool    bInClip    = MathUtil::isFinite( time ) && 0.0f <= time && time <= _clipLength.toSecondsFloat32() + ClipTrackEditModelInternal::kLengthTolerance;
         const bool    bOrdered   = lowerBound < time && time < upperBound;
         const bool    bValidKey  = bInClip && bOrdered && MathUtil::isFinite( value );
         if ( bValidKey == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Curve key needs a finite value and a time within the clip, between its neighbours" } );
         commitEdit( "Edit Curve Key", [this, curveIndex, keyIndex, time, value]
-        { _content._listCurve[curveIndex]._listKey[keyIndex] = AnimationClipCurveKey{ time, value }; } );
+        { _content._curves[curveIndex]._keys[keyIndex] = AnimationClipCurveKey{ time, value }; } );
         return {};
     }
 
     void ClipTrackEditModel::selectNotify( int32 notifyIndex )
     {
-        _selectedNotify = VectorUtil::isValidIndex( _content._listNotify, notifyIndex ) ? notifyIndex : kNoSelection;
+        _selectedNotify = VectorUtil::isValidIndex( _content._notifies, notifyIndex ) ? notifyIndex : kNoSelection;
         if ( _selectedNotify != kNoSelection )
             _selectedKey = kNoSelection; // 시간축에서 고른 것은 하나다(알림 또는 곡선 키)
     }
 
     void ClipTrackEditModel::selectCurveKey( int32 curveIndex, int32 keyIndex )
     {
-        _selectedCurve = VectorUtil::isValidIndex( _content._listCurve, curveIndex ) ? curveIndex : kNoSelection;
+        _selectedCurve = VectorUtil::isValidIndex( _content._curves, curveIndex ) ? curveIndex : kNoSelection;
         _selectedKey   = kNoSelection;
         if ( _selectedCurve == kNoSelection )
             return;
-        if ( VectorUtil::isValidIndex( _content._listCurve[static_cast<size_t>( _selectedCurve )]._listKey, keyIndex ) )
+        if ( VectorUtil::isValidIndex( _content._curves[static_cast<size_t>( _selectedCurve )]._keys, keyIndex ) )
         {
             _selectedKey    = keyIndex;
             _selectedNotify = kNoSelection;
@@ -566,12 +566,12 @@ namespace sw::editor
 
     int32 ClipTrackEditModel::getSelectedNotify() const
     {
-        return VectorUtil::isValidIndex( _content._listNotify, _selectedNotify ) ? _selectedNotify : kNoSelection;
+        return VectorUtil::isValidIndex( _content._notifies, _selectedNotify ) ? _selectedNotify : kNoSelection;
     }
 
     int32 ClipTrackEditModel::getSelectedCurve() const
     {
-        return VectorUtil::isValidIndex( _content._listCurve, _selectedCurve ) ? _selectedCurve : kNoSelection;
+        return VectorUtil::isValidIndex( _content._curves, _selectedCurve ) ? _selectedCurve : kNoSelection;
     }
 
     int32 ClipTrackEditModel::getSelectedKey() const
@@ -579,7 +579,7 @@ namespace sw::editor
         const int32 curveIndex = getSelectedCurve();
         if ( curveIndex == kNoSelection )
             return kNoSelection;
-        return VectorUtil::isValidIndex( _content._listCurve[static_cast<size_t>( curveIndex )]._listKey, _selectedKey ) ? _selectedKey : kNoSelection;
+        return VectorUtil::isValidIndex( _content._curves[static_cast<size_t>( curveIndex )]._keys, _selectedKey ) ? _selectedKey : kNoSelection;
     }
 
     expected<void> ClipTrackEditModel::validateEditable() const
@@ -591,7 +591,7 @@ namespace sw::editor
 
     expected<void> ClipTrackEditModel::validateNotifyIndex( uint32 notifyIndex ) const
     {
-        if ( isEditable() && notifyIndex < _content._listNotify.size() )
+        if ( isEditable() && notifyIndex < _content._notifies.size() )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "Notify index is out of range" } );
     }
@@ -607,8 +607,8 @@ namespace sw::editor
 
     expected<void> ClipTrackEditModel::validateCurveKeyIndex( uint32 curveIndex, uint32 keyIndex ) const
     {
-        const bool bCurve = isEditable() && curveIndex < _content._listCurve.size();
-        if ( bCurve && keyIndex < _content._listCurve[curveIndex]._listKey.size() )
+        const bool bCurve = isEditable() && curveIndex < _content._curves.size();
+        if ( bCurve && keyIndex < _content._curves[curveIndex]._keys.size() )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "Curve key index is out of range" } );
     }

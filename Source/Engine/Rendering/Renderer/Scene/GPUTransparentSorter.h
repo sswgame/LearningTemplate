@@ -93,13 +93,13 @@ namespace sw
         }
         /**
          * @brief 입자 그리기마다 투명 배치 순서 안의 자리를 정합니다(메시 투명과 입자의 교차 정렬).
-         * @param listBatchHeadKey 그리는 순서로 놓인 배치마다 가장 먼저 그리는 인스턴스의 키. 순서가 `isDrawnBefore` 와 맞아야 한다(정렬된 꼬리를 자른 배치라 그렇다).
+         * @param batchHeadKeys 그리는 순서로 놓인 배치마다 가장 먼저 그리는 인스턴스의 키. 순서가 `isDrawnBefore` 와 맞아야 한다(정렬된 꼬리를 자른 배치라 그렇다).
          *                         키를 모르는 배치(꼬리 밖)는 `kNoBatchHeadLayer` 레이어로 둔다 — 모든 입자가 그 앞에 선다.
-         * @param listParticleKey  `isDrawnBefore` 로 정렬된 입자 키. 후보 번호 칸이 입자 그리기 번호다.
-         * @param outListSlot      입자 키 순서의 자리(앞 내용은 지운다)
+         * @param particleKeys  `isDrawnBefore` 로 정렬된 입자 키. 후보 번호 칸이 입자 그리기 번호다.
+         * @param outSlots      입자 키 순서의 자리(앞 내용은 지운다)
          */
-        static void placeParticles( vector_reference<const GPUTransparentSortKey> listBatchHeadKey, vector_reference<const GPUTransparentSortKey> listParticleKey,
-                                    vector<GPUTransparentParticleSlot>& outListSlot );
+        static void placeParticles( vector_reference<const GPUTransparentSortKey> batchHeadKeys, vector_reference<const GPUTransparentSortKey> particleKeys,
+                                    vector<GPUTransparentParticleSlot>& outSlots );
         /** @brief 첫 인스턴스의 키를 모르는 배치에 주는 레이어 키입니다. 어떤 입자보다도 뒤에 그린다. */
         static constexpr uint32 kNoBatchHeadLayer = MathUtil::kMaxUInt32;
         /** @brief 첫 인스턴스의 키를 모르는 배치의 키입니다(레이어만 `kNoBatchHeadLayer`). 주 뷰와 추가 뷰의 머리 키 채우기가 같이 쓴다. */
@@ -144,12 +144,12 @@ namespace sw
          */
         vector<GPUTransparentSortKey>& resizeKeys( size_t count );
         /**
-         * @brief 채워 둔 키를 정렬하고, 정렬된 후보 인덱스를 outListCandidateIndex 의 앞 (키 수)개에 씁니다.
+         * @brief 채워 둔 키를 정렬하고, 정렬된 후보 인덱스를 outCandidateIndices 의 앞 (키 수)개에 씁니다.
          * @details 키 배열의 지금 순서에서 출발합니다. 지난 프레임 순서로 키를 채웠다면 삽입 정렬은 (원소 수 + 뒤집힌 쌍 수)에 비례합니다.
          *          이동 횟수가 원소당 `kTransparentInsertionMovesPerElement` 를 넘으면 std::sort 로 넘어갑니다. 순서는 전순서이므로 어느 쪽이든 결과가 같습니다.
-         *          outListCandidateIndex 는 키 수 이상의 크기여야 합니다(재할당하지 않습니다).
+         *          outCandidateIndices 는 키 수 이상의 크기여야 합니다(재할당하지 않습니다).
          */
-        void sortKeys( vector<uint32>& outListCandidateIndex );
+        void sortKeys( vector<uint32>& outCandidateIndices );
 
         /** @brief 추가 뷰 정렬의 키 배열을 count 개로 맞추고 돌려줍니다. 뷰마다 다시 씁니다. 키의 후보 인덱스 필드에는 꼬리 번호를 넣습니다. */
         vector<GPUTransparentSortKey>& resizeViewKeys( size_t count );
@@ -158,19 +158,19 @@ namespace sw
          * @details 꼬리 전체를 정렬해 꼬리 번호마다 순번을 매기고, 배치 순서(배치마다 가장 먼저 그릴 인스턴스의 순번 순, 같으면 원래 순서)를 만듭니다.
          *          꼬리 안에 온전히 들지 않는 배치는 순서만 따릅니다. 배치 안의 순서는 여기서 정하지 않는다 — 컬링이 돌면 GPU 정렬이 순번으로 되돌리고,
          *          컬링이 없는 백엔드는 RT 가 `computeViewTailSlots` 로 만든다(같은 일을 두 번 하지 않는다).
-         *          @p listParticleKey(이 뷰의 시점으로 정렬한 입자 키)는 배치마다 가장 먼저 그릴 인스턴스의 키와 비교해 자리를 받습니다(`placeParticles`).
+         *          @p particleKeys(이 뷰의 시점으로 정렬한 입자 키)는 배치마다 가장 먼저 그릴 인스턴스의 키와 비교해 자리를 받습니다(`placeParticles`).
          */
-        GPUViewTransparentOrder computeViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> listBatch,
-                                                  vector_reference<const GPUTransparentSortKey> listParticleKey );
+        GPUViewTransparentOrder computeViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> batches,
+                                                  vector_reference<const GPUTransparentSortKey> particleKeys );
 
         /**
          * @brief 순번 표로 배치 안을 다시 놓은 꼬리 인스턴스 번호(전역)를 만듭니다 — 컬링이 없는 백엔드의 인스턴스 슬롯 스트림 꼬리입니다.
          * @details 컬링이 도는 백엔드는 같은 일을 instance_sort.hlsl 이 가시 목록 위에서 한다(키 = 순번). 그래서 이 함수는 RT 가 컬링이 없을 때만 부른다.
          *          꼬리 안에 온전히 들지 않는 배치는 제자리(꼬리 번호 순)로 둔다. 같은 순번은 없다(순번은 꼬리의 순열이다).
-         * @param listRank        꼬리 번호마다 이 뷰의 순번(`GPUViewTransparentOrder::_pListRank`)
-         * @param outListTailSlot 꼬리 길이만큼 채운다(앞 내용은 지운다)
+         * @param ranks        꼬리 번호마다 이 뷰의 순번(`GPUViewTransparentOrder::_pRanks`)
+         * @param outTailSlots 꼬리 길이만큼 채운다(앞 내용은 지운다)
          */
-        static void computeViewTailSlots( vector_reference<const uint32> listRank, uint32 tailBase, vector_reference<const GPUMeshBatch> listBatch, vector<uint32>& outListTailSlot );
+        static void computeViewTailSlots( vector_reference<const uint32> ranks, uint32 tailBase, vector_reference<const GPUMeshBatch> batches, vector<uint32>& outTailSlots );
 
     private:
         /**
@@ -178,14 +178,14 @@ namespace sw
          * @details 비교 함수가 원소마다 raw 에서 바운드를 읽어 거리를 다시 구하면 투명 2000개에 비교 22000번,
          *          무작위 읽기 44000번이 발생합니다. 그 raw 는 다른 코어가 방금 쓴 것이라 원격 캐시에서 가져옵니다. 키를 한 번 계산해 두면 읽기는 2000번이고, 정렬은 12바이트 연속 배열 위에서 돕니다.
          */
-        vector<GPUTransparentSortKey> _listKey;
+        vector<GPUTransparentSortKey> _keys;
         /// @brief 추가 뷰 정렬의 임시 배열입니다. 뷰마다 다시 씁니다.
-        vector<GPUTransparentSortKey> _listViewKey;
+        vector<GPUTransparentSortKey> _viewKeys;
         /// @brief 추가 뷰의 배치 순서마다 가장 먼저 그리는 인스턴스의 키입니다(입자 자리 정하기). 뷰마다 다시 씁니다.
-        vector<GPUTransparentSortKey> _listViewBatchHeadKey;
+        vector<GPUTransparentSortKey> _viewBatchHeadKeys;
         /// @brief 추가 뷰의 배치마다 가장 먼저 그릴 인스턴스의 순번입니다(`computeViewOrder`). 뷰마다 다시 씁니다.
-        vector<uint32> _listViewBatchFirstRank;
-        /// @brief 추가 뷰의 꼬리 순번 배열(`GPUViewTransparentOrder::_pListRank`)의 풀입니다. 스냅샷이 놓은 배열만 다시 쓴다.
+        vector<uint32> _viewBatchFirstRanks;
+        /// @brief 추가 뷰의 꼬리 순번 배열(`GPUViewTransparentOrder::_pRanks`)의 풀입니다. 스냅샷이 놓은 배열만 다시 쓴다.
         SharedVectorPool<uint32> _rankPool;
         /** @brief 투명 정렬의 깊이 축입니다. 영벡터면 카메라까지의 거리를 씁니다. */
         float3 _axis{};

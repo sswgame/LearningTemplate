@@ -316,9 +316,9 @@ SW_TEST_CASE( AdventureWeaponWearTest, BrokenServerWeaponStaysWithReducedDamage 
     SW_EXPECT_TRUE( result._bBroke == SW_FALSE ); // 부서진 것을 다시 부수지 않는다
     SW_EXPECT_NEAR( 5.0f, result._damage, kWearTolerance );
 
-    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
-    SW_EXPECT_NEAR( 1.0f, listWear[0]._wear, kWearTolerance );
+    const sw::vector<sw::InventoryServerWear> wears = inventory.takeServerWear();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, wears.size() );
+    SW_EXPECT_NEAR( 1.0f, wears[0]._wear, kWearTolerance );
 }
 
 /**
@@ -335,11 +335,11 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
 
     sw::Archive writer;
     world.writeState( writer );
-    const sw::vector<uint8> listSaved( writer.getData(), writer.getData() + writer.getSize() );
+    const sw::vector<uint8> savedList( writer.getData(), writer.getData() + writer.getSize() );
 
     sw::AdventureWorldMap restored;
     SW_REQUIRE_TRUE( restored.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
-    sw::Archive reader( listSaved.data(), listSaved.size() );
+    sw::Archive reader( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored.readState( reader ) );
     SW_EXPECT_TRUE( restored.isActivated( kTower ) );
     SW_EXPECT_TRUE( restored.isCompleted( kShrineA ) );
@@ -349,7 +349,7 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
 
     sw::AdventureWorldMap fresh;
     SW_REQUIRE_TRUE( fresh.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
-    sw::Archive truncated( listSaved.data(), listSaved.size() - 1 );
+    sw::Archive truncated( savedList.data(), savedList.size() - 1 );
     SW_EXPECT_FALSE( fresh.readState( truncated ) );
     SW_EXPECT_EQUAL( 0, fresh.getOrbCount() );
     SW_EXPECT_FALSE( fresh.isActivated( kTower ) );

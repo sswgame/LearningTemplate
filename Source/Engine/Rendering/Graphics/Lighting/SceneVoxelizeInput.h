@@ -54,23 +54,23 @@ namespace sw
     struct SW_API SceneVoxelizeInput
     {
         SceneVoxelGrid                             _grid{};
-        shared_ptr<const vector<SceneVoxelSource>> _pListStaticSource{};      ///< 레지스트리 메시 칸 번호마다(칸이 그 뒤로 늘었으면 짧다). 없으면 nullptr — `getStaticSources` 로 읽는다
-        vector<SceneVoxelMovingSource>             _listMovingSource{};       ///< 움직이는 원천들(칸 번호 오름차순)
+        shared_ptr<const vector<SceneVoxelSource>> _pStaticSources{};         ///< 레지스트리 메시 칸 번호마다(칸이 그 뒤로 늘었으면 짧다). 없으면 nullptr — `getStaticSources` 로 읽는다
+        vector<SceneVoxelMovingSource>             _movingSources{};          ///< 움직이는 원천들(칸 번호 오름차순)
         uint8                                      _bMovingLayer{ SW_FALSE }; ///< 움직이는 원천이 있었다 — 정적 사본 자리를 잡는다(다시 모을 때까지 켜져 있어 자리가 오가지 않는다)
         /**
          * @brief 이 장면의 서로 다른 발광(RGB9E5)을 어두운 것부터 세운 목록입니다. 발광 칸에는 색이 아니라 순위(목록 번호 + 1, 0 은 발광 없음)를 쓴다.
          * @details 여러 면이 한 칸을 덮으면 더 밝은 쪽이 남는다 — RGB9E5 비트는 밝기 차례가 아니라 원자 최댓값으로 고를 수 없으므로 순위를 쓴다(`InterlockedMax`, scene_voxelize.hlsl).
          *          읽는 쪽(probe_update.hlsl)은 순위로 이 목록(입력 행)을 찾는다.
          */
-        vector<uint32> _listEmissionPalette{};
+        vector<uint32> _emissionPalettes{};
 
         /** @brief 발광 @p packedEmission 의 순위입니다. 0 이거나 목록에 없으면 0 입니다. */
         uint32 findEmissionRank( uint32 packedEmission ) const;
         /** @brief 정적 층의 원천들입니다(메시 칸 번호마다). */
         const vector<SceneVoxelSource>& getStaticSources() const;
         /** @brief 정적 층을 바꿉니다. */
-        void setStaticSources( vector<SceneVoxelSource>&& listSource );
-        /** @brief 칠할 메시들의 발광에서 `_listEmissionPalette` 를 다시 만듭니다. */
+        void setStaticSources( vector<SceneVoxelSource>&& sources );
+        /** @brief 칠할 메시들의 발광에서 `_emissionPalettes` 를 다시 만듭니다. */
         void rebuildEmissionPalette();
     };
 } // namespace sw

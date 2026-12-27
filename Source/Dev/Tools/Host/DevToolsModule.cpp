@@ -49,7 +49,7 @@ namespace sw
             /** @brief @p pDevTools 는 개발 계층의 칸을 가리킨다 — 호스트 범위를 세울 때 채워지고, 이 서비스는 그 뒤에 선다. */
             DevConsoleHostSubsystem( DevToolsHostSubsystem* const& pDevTools, const utf8* pGameServiceName, HostKind hostKind )
                 : _pDevTools{ pDevTools }
-                , _arrDependency{ pGameServiceName }
+                , _dependencies{ pGameServiceName }
                 , _hostKind{ hostKind }
             {
             }
@@ -60,11 +60,11 @@ namespace sw
                 return SubsystemInitResult::Succeeded;
             }
             void                    shutdownSubsystem() override { _pDevTools->stopConsole(); }
-            span<const utf8* const> getSubsystemDependencies() const override { return _arrDependency; }
+            span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
 
         private:
             DevToolsHostSubsystem* const& _pDevTools;
-            const utf8*                   _arrDependency[1]; ///< 게임 호스트 서비스 이름(프로그램 내내 사는 글)
+            const utf8*                   _dependencies[1]; ///< 게임 호스트 서비스 이름(프로그램 내내 사는 글)
             HostKind                      _hostKind;
         };
 

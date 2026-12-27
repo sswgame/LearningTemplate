@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Career name" )
         hashed_string _id{};
         PROPERTY( Name = "levels", Tooltip = "Levels from the entry job upwards" )
-        vector<LifeCareerLevelDef> _listLevel{};
+        vector<LifeCareerLevelDef> _levels{};
     };
 
     /**
@@ -85,8 +85,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
         /** @brief 데이터를 더합니다(코드 · 테스트). 장면은 같은 목록에 적습니다. */
-        void addStage( const LifeStageDef& stage ) { _listStage.push_back( stage ); }
-        void addCareer( const LifeCareerDef& career ) { _listCareer.push_back( career ); }
+        void addStage( const LifeStageDef& stage ) { _stageList.push_back( stage ); }
+        void addCareer( const LifeCareerDef& career ) { _careers.push_back( career ); }
 
         /** @brief 게임 시계의 날이 @p day 가 됐습니다. 처음 부른 날은 기준만 잡고, 지난 날만큼 나이가 듭니다. 지난 날 수를 반환합니다. */
         int32 advanceDay( int32 day );
@@ -123,9 +123,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Life", DisplayName = "Stages", Tooltip = "Life stages in order" )
-        vector<LifeStageDef> _listStage{};
+        vector<LifeStageDef> _stageList{};
         PROPERTY( Category = "Career", DisplayName = "Careers", Tooltip = "Jobs that can be taken; the join action takes the next one" )
-        vector<LifeCareerDef> _listCareer{};
+        vector<LifeCareerDef> _careers{};
         PROPERTY( Category = "Career", DisplayName = "Shift Performance", Min = 0, Tooltip = "Performance of one shift in full mood" )
         int32 _shiftPerformance{ 30 };
         PROPERTY( Category = "Career", DisplayName = "Missed Shift Loss", Min = 0, Tooltip = "Performance lost per day without a shift" )

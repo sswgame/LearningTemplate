@@ -51,19 +51,19 @@ SW_TEST_CASE( DataRaceDetectorTest, ConcurrentReadsAreNotARace )
  */
 SW_TEST_CASE( DataRaceDetectorTest, SameThreadReentryIsNotARace )
 {
-    set<int32> uniqueValue;
-    uniqueValue = { 5, 17, 42 };
-    SW_EXPECT_EQUAL( size_t( 3 ), uniqueValue.size() );
+    set<int32> valueSet;
+    valueSet = { 5, 17, 42 };
+    SW_EXPECT_EQUAL( size_t( 3 ), valueSet.size() );
 
-    map<string, int32> mapScore;
-    mapScore = {
+    map<string, int32> scoreMap;
+    scoreMap = {
         { string( "hp" ), 100 }
     };
-    SW_EXPECT_EQUAL( size_t( 1 ), mapScore.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), scoreMap.size() );
 
     // 쓰기 가드 안에서 읽기 가드를 부르는 경로도 같은 이유로 안전해야 한다.
-    mapScore[string( "mp" )] = 50;
-    SW_EXPECT_EQUAL( size_t( 2 ), mapScore.size() );
+    scoreMap[string( "mp" )] = 50;
+    SW_EXPECT_EQUAL( size_t( 2 ), scoreMap.size() );
 }
 
 /**
@@ -223,42 +223,42 @@ namespace
 /**
  * @brief 원소를 내주는 조회(at · operator[] · front · back · data)는 const 판이 아니어도 읽기다 — 다른 스레드가 같은 컨테이너를 읽는 동안 불러도 경합이 아니다.
  * @details 표준은 이 조회를 레이스 판정에서 const 로 본다([container.requirements.dataraces]). 쓰기 가드였을 때는 작업 스레드가 공유 목록을
- *          `listNode[index]` 로 읽기만 해도 쓰기끼리 겹친 것으로 보고 멈췄다(TaskNodePool 동시 떼기 사례의 작업 스레드 크래시, 1fa3b42ebe).
+ *          `nodes[index]` 로 읽기만 해도 쓰기끼리 겹친 것으로 보고 멈췄다(TaskNodePool 동시 떼기 사례의 작업 스레드 크래시, 1fa3b42ebe).
  */
 SW_TEST_CASE( DataRaceDetectorTest, ElementAccessWhileAnotherThreadReadsIsNotARace )
 {
     using Util = RaceDetectContextTestUtil;
     {
         Util::CopyLatch            latch;
-        vector<Util::BlockingCopy> listSource;
-        listSource.reserve( 2 );
-        listSource.emplace_back( &latch );
-        listSource.emplace_back( &latch );
+        vector<Util::BlockingCopy> sources;
+        sources.reserve( 2 );
+        sources.emplace_back( &latch );
+        sources.emplace_back( &latch );
         const Util::BlockingCopy* pFirst = nullptr;
         const Util::BlockingCopy* pLast  = nullptr;
-        Util::accessWhileOtherThreadCopies( listSource, latch, [&listSource, &pFirst, &pLast]()
+        Util::accessWhileOtherThreadCopies( sources, latch, [&sources, &pFirst, &pLast]()
         {
-            pFirst = &listSource[0];
-            SW_EXPECT_TRUE( &listSource.at( 1 ) == &listSource.back() );
-            SW_EXPECT_TRUE( &listSource.front() == listSource.data() );
-            pLast = &listSource.back();
+            pFirst = &sources[0];
+            SW_EXPECT_TRUE( &sources.at( 1 ) == &sources.back() );
+            SW_EXPECT_TRUE( &sources.front() == sources.data() );
+            pLast = &sources.back();
         } );
-        SW_EXPECT_TRUE( pFirst == listSource.data() );
-        SW_EXPECT_TRUE( pLast == listSource.data() + 1 );
+        SW_EXPECT_TRUE( pFirst == sources.data() );
+        SW_EXPECT_TRUE( pLast == sources.data() + 1 );
     }
     {
         Util::CopyLatch           latch;
-        deque<Util::BlockingCopy> listSource;
-        listSource.emplace_back( &latch );
-        listSource.emplace_back( &latch );
+        deque<Util::BlockingCopy> sources;
+        sources.emplace_back( &latch );
+        sources.emplace_back( &latch );
         const Util::BlockingCopy* pFirst = nullptr;
-        Util::accessWhileOtherThreadCopies( listSource, latch, [&listSource, &pFirst]()
+        Util::accessWhileOtherThreadCopies( sources, latch, [&sources, &pFirst]()
         {
-            pFirst = &listSource[0];
-            SW_EXPECT_TRUE( &listSource.at( 1 ) == &listSource.back() );
-            SW_EXPECT_TRUE( &listSource.front() == pFirst );
+            pFirst = &sources[0];
+            SW_EXPECT_TRUE( &sources.at( 1 ) == &sources.back() );
+            SW_EXPECT_TRUE( &sources.front() == pFirst );
         } );
-        SW_EXPECT_TRUE( pFirst == &listSource.front() );
+        SW_EXPECT_TRUE( pFirst == &sources.front() );
     }
 }
 
@@ -298,18 +298,18 @@ SW_TEST_CASE( DataRaceDetectorTest, HostReporterLogsTheMessageCountsAndCallStack
     SW_EXPECT_LOG( "DataRaceDetector.StackFrame" );
 
     mutex          lineMutex;
-    vector<string> listLine;
-    Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
+    vector<string> lines;
+    Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &lines]( const LogEntry& entry )
       {
         ScopedLock<mutex> lock{ lineMutex };
-        listLine.push_back( entry._message );
+        lines.push_back( entry._message );
     } ) );
     const RaceDetectContext context{};
     pReport( "테스트가 부른 겹침", &context, 2, 1 );
     subscription.reset();
 
     bool bReported = false;
-    for ( const string& line : listLine )
+    for ( const string& line : lines )
     {
         const bool bMessageLine = line.find( "테스트가 부른 겹침" ) != string::npos;
         if ( bMessageLine && line.find( "readers: 2, writers: 1" ) != string::npos )

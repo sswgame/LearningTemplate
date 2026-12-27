@@ -65,7 +65,7 @@ namespace sw
         : RTSGameModeComponent{ owner }
         , _pCommanderTree{}
         , _match{}
-        , _listStepEvent{}
+        , _stepEvents{}
         , _bAutoPlayChangeReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -111,7 +111,7 @@ namespace sw
         {
             if ( io.validate( _matchID != 0 ) == false )
                 return; // 정체 없는 판(깨진 세이브)은 거절한다. 배속 범위는 반사 칸 `_speed` 의 읽기 검사가 본다
-            _listStepEvent.clear();
+            _stepEvents.clear();
         }
     }
 
@@ -144,7 +144,7 @@ namespace sw
         const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
         if ( pPlayer == nullptr )
             return nullopt;
-        return static_cast<uint32>( pPlayer->_listResearch.size() );
+        return static_cast<uint32>( pPlayer->_researches.size() );
     }
 
     optional<uint32> SkirmishGameModeComponent::findSuperweaponReadyCount() const
@@ -185,7 +185,7 @@ namespace sw
         if ( _match.isOpen() == false )
             return nullopt;
         uint32 count = 0;
-        for ( const hashed_string& resource : getWorld().getSettings()._listResource )
+        for ( const hashed_string& resource : getWorld().getSettings()._resources )
         {
             count += getWorld().getBalance( getLocalPlayer(), resource ) > 0 ? 1u : 0u;
         }
@@ -350,7 +350,7 @@ namespace sw
         { return hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ); };
         if ( hasAIUnits( _matchSettings._units ) == false )
             return false;
-        for ( const SkirmishFactionUnits& faction : _matchSettings._listFactionUnits )
+        for ( const SkirmishFactionUnits& faction : _matchSettings._factionUnits )
         {
             if ( hasAIUnits( faction._units ) == false )
                 return false;
@@ -374,7 +374,7 @@ namespace sw
             return false; // 까닭은 대전을 여는 파생이 남겼다
         if ( _match.initialize( *findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
             return false;
-        _listStepEvent.clear();
+        _stepEvents.clear();
         // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.
         do
         {
@@ -385,7 +385,7 @@ namespace sw
 
     void SkirmishGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
+        _stepEvents.clear(); // pollEvents 는 뒤에 붙인다
         RTSGameModeComponent::updateGame( frameTime );
     }
 
@@ -398,7 +398,7 @@ namespace sw
             _bAutoPlayChangeReported = SW_TRUE;
         }
         stepMatch( frameTime );
-        _match.pollEvents( _listStepEvent );
+        _match.pollEvents( _stepEvents );
         const RTSSimulation& world = _match.getWorld();
         if ( world.isMatchEnded() == false )
             return;
@@ -428,13 +428,13 @@ namespace sw
     {
         if ( _match.canReplay() == false || isReplayAllowed() == false )
             return false;
-        vector<SkirmishReplayEntry> listEntry = _match.takeReplayLog();
+        vector<SkirmishReplayEntry> entries = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
         {
-            _match.restoreReplayLog( std::move( listEntry ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
+            _match.restoreReplayLog( std::move( entries ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
             return false;
         }
-        _match.playReplay( std::move( listEntry ) );
+        _match.playReplay( std::move( entries ) );
         SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
         return true;
     }

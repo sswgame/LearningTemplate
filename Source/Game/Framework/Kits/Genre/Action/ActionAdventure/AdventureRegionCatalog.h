@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Required )
         float2 _respawn{ 0.0f, 0.0f };
         PROPERTY( Name = "startQuest" )
-        vector<hashed_string> _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(`a, b`, 조건이 맞을 때 받는다)
+        vector<hashed_string> _startQuests{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(`a, b`, 조건이 맞을 때 받는다)
         PROPERTY( Required )
         FlagName _visitedFlag{}; ///< 처음 들어서면 켠다
         PROPERTY()
@@ -106,15 +106,15 @@ namespace sw
 
         AdventureSiteDef            _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다
         AdventureSiteDef            _beacon{}; ///< 불을 켜면 지도에 드러난다(퀘스트 목표 `Light`)
-        vector<AdventureSpawnDef>   _listHallSpawn{};
-        vector<AdventureSpawnDef>   _listBossSpawn{};
-        vector<AdventurePropDef>    _listProp{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
-        vector<AdventurePuzzleDef>  _listPlate{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
-        vector<AdventureCellDef>    _listCell{};    ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
-        vector<AdventureBarrierDef> _listBarrier{}; ///< `<Barrier>` — 도구로 여는 막힌 길
+        vector<AdventureSpawnDef>   _hallSpawns{};
+        vector<AdventureSpawnDef>   _bossSpawns{};
+        vector<AdventurePropDef>    _props{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
+        vector<AdventurePuzzleDef>  _plates{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
+        vector<AdventureCellDef>    _cellList{}; ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
+        vector<AdventureBarrierDef> _barriers{}; ///< `<Barrier>` — 도구로 여는 막힌 길
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
-        bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
+        bool hasEncounter() const { return _hallSpawns.empty() == false || _bossSpawns.empty() == false; }
         /** @brief 판 깃발 @p flags 로 본 진행입니다(방문 · 봉화 켬 · 전투 깸). */
         bool isVisited( const GameFlags& flags ) const;
         bool isBeaconLit( const GameFlags& flags ) const;

@@ -12,7 +12,7 @@ namespace sw
 {
     MeshInstanceBatch::MeshInstanceBatch( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance, uint32 count, ProcessorKind writer )
         : PrimitiveBatch{ count }
-        , _listEntry{ count }
+        , _entryList{ count }
         , _mesh{ std::move( mesh ) }
         , _pMaterial{ pMaterial }
         , _instance{ std::move( instance ) }
@@ -26,7 +26,7 @@ namespace sw
         if ( _writer == ProcessorKind::GPU )
         {
             // 자리표 — 컴퓨트가 쓰기 전(첫 프레임 · 디스패치를 못 한 프레임)에 그려도 넓이 0 이다.
-            for ( Entry& entry : _listEntry )
+            for ( Entry& entry : _entryList )
             {
                 entry._world             = float4x4::makeScale( 0.0f );
                 entry._localBoundsRadius = 0.0f;
@@ -48,17 +48,17 @@ namespace sw
 
     void MeshInstanceBatch::setWorld( uint32 index, const float4x4& world )
     {
-        if ( index >= _listEntry.size() || canAcceptCPUWrite() == false )
+        if ( index >= _entryList.size() || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._world = world;
+        _entryList[index]._world = world;
         markEntryDirty( index );
     }
 
     void MeshInstanceBatch::setLocalBoundsRadius( uint32 index, float32 radius )
     {
-        if ( index >= _listEntry.size() || canAcceptCPUWrite() == false )
+        if ( index >= _entryList.size() || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._localBoundsRadius = radius;
+        _entryList[index]._localBoundsRadius = radius;
         markEntryDirty( index );
     }
 
@@ -72,36 +72,36 @@ namespace sw
 
     void MeshInstanceBatch::setSpinSeed( uint32 index, uint32 seed )
     {
-        if ( index >= _listEntry.size() || canAcceptCPUWrite() == false )
+        if ( index >= _entryList.size() || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._spinSeed = seed;
+        _entryList[index]._spinSeed = seed;
         markEntryDirty( index );
     }
 
     void MeshInstanceBatch::setSprite( uint32 index, const InstanceSpriteFrame& sprite )
     {
-        const bool bUnchanged = index >= _listEntry.size() || _listEntry[index]._sprite == sprite;
+        const bool bUnchanged = index >= _entryList.size() || _entryList[index]._sprite == sprite;
         if ( bUnchanged || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._sprite = sprite;
+        _entryList[index]._sprite = sprite;
         markEntryDirty( index );
     }
 
     void MeshInstanceBatch::setCustomData( uint32 index, const InstanceCustomData& customData )
     {
-        const bool bUnchanged = index >= _listEntry.size() || _listEntry[index]._customData == customData;
+        const bool bUnchanged = index >= _entryList.size() || _entryList[index]._customData == customData;
         if ( bUnchanged || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._customData = customData;
+        _entryList[index]._customData = customData;
         markEntryDirty( index );
     }
 
     void MeshInstanceBatch::setEntryVisible( uint32 index, bool bVisible )
     {
         const uint8 newValue = bVisible ? SW_TRUE : SW_FALSE;
-        if ( index >= _listEntry.size() || _listEntry[index]._bVisible == newValue )
+        if ( index >= _entryList.size() || _entryList[index]._bVisible == newValue )
             return;
-        _listEntry[index]._bVisible = newValue;
+        _entryList[index]._bVisible = newValue;
         markEntryDirty( index );
     }
 
@@ -141,7 +141,7 @@ namespace sw
 
     void MeshInstanceBatch::markAllEntriesDirty()
     {
-        for ( uint32 index = 0; index < _listEntry.size(); ++index )
+        for ( uint32 index = 0; index < _entryList.size(); ++index )
         {
             markEntryDirty( index );
         }

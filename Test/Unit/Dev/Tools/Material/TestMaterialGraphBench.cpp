@@ -42,10 +42,10 @@ namespace
         static MaterialGraphDef makeChain( uint32 nodeCount )
         {
             MaterialGraphDef graph;
-            graph._listNode.resize( nodeCount );
+            graph._nodes.resize( nodeCount );
             for ( uint32 index = 0; index < nodeCount; ++index )
             {
-                MaterialGraphNodeDef& node   = graph._listNode[index];
+                MaterialGraphNodeDef& node   = graph._nodes[index];
                 const bool            bFirst = index == 0;
                 const bool            bLast  = index + 1 == nodeCount;
                 node._name                   = makeNodeName( index );
@@ -60,14 +60,14 @@ namespace
                     link._pin      = bLast ? "BaseColor" : "A";
                     link._fromNode = makeNodeName( index - 1 );
                     link._fromPin  = "Out";
-                    node._listLink.push_back( std::move( link ) );
+                    node._linkList.push_back( std::move( link ) );
                 }
                 if ( bLast == false )
                 {
                     MaterialGraphValue value;
                     value._name  = bFirst ? "Value" : "B";
                     value._value = bFirst ? "0.5" : "0.01";
-                    node._listValue.push_back( std::move( value ) );
+                    node._valueList.push_back( std::move( value ) );
                 }
             }
             return graph;
@@ -81,7 +81,7 @@ namespace
             const Stopwatch            watch;
             const bool                 bCompiled = MaterialGraphCompileResult::compile( graph, "bench/materials/chain.matgraph.xml", result );
             SW_LOG_INFO_ID( "MaterialGraphBenchTest.CompileCost", "%# nodes: compile %# us (hlsl %# bytes, issues %#)", nodeCount, watch.getElapsed().toMicroseconds(), result._hlsl.size(),
-                            result._listIssue.size() );
+                            result._issues.size() );
             return bCompiled;
         }
 
@@ -97,15 +97,15 @@ namespace
                 return false;
             const string                  graphID    = test::ScopedScratchDomain::makeID( fileName.view() ).str();
             const AssetPaths&             assetPaths = engine::getSubsystem<AssetPaths>();
-            unordered_map<string, string> mapFirstStemOwner;
+            unordered_map<string, string> firstStemOwnerMap;
             uint32                        firstWrittenCount = 0;
             const Stopwatch               firstWatch;
-            const bool                    bFirstCooked = MaterialGraphCooker::cookGraph( assetPaths, graphID, WriteMode::Apply, mapFirstStemOwner, &firstWrittenCount );
+            const bool                    bFirstCooked = MaterialGraphCooker::cookGraph( assetPaths, graphID, WriteMode::Apply, firstStemOwnerMap, &firstWrittenCount );
             const int64                   firstMicros  = firstWatch.getElapsed().toMicroseconds();
-            unordered_map<string, string> mapSecondStemOwner; // 갱신 한 번마다 새 표다 — 같은 표를 쓰면 줄기가 이미 잡혀 있다
+            unordered_map<string, string> secondStemOwnerMap; // 갱신 한 번마다 새 표다 — 같은 표를 쓰면 줄기가 이미 잡혀 있다
             uint32                        secondWrittenCount = 0;
             const Stopwatch               secondWatch;
-            const bool                    bSecondCooked = MaterialGraphCooker::cookGraph( assetPaths, graphID, WriteMode::Apply, mapSecondStemOwner, &secondWrittenCount );
+            const bool                    bSecondCooked = MaterialGraphCooker::cookGraph( assetPaths, graphID, WriteMode::Apply, secondStemOwnerMap, &secondWrittenCount );
             SW_LOG_INFO_ID( "MaterialGraphBenchTest.CookCost", "%# nodes: first cook %# us (written %#) / unchanged cook %# us (written %#)", nodeCount, firstMicros, firstWrittenCount,
                             secondWatch.getElapsed().toMicroseconds(), secondWrittenCount );
             return bFirstCooked && bSecondCooked && firstWrittenCount > 0 && secondWrittenCount == 0;

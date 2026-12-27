@@ -33,14 +33,14 @@ namespace sw
         /** @brief 머티리얼 XML 의 반복 구조(문자열 목록 · 프로퍼티 줄)를 쓰는 TU 로컬 도우미입니다. 읽기는 칸 읽기 하나다(`MaterialRootParams`). */
         struct MaterialXMLInternal
         {
-            /** @brief 글 목록을 칸 @p listValue(@p def 의 멤버) 이름의 자식 원소로 씁니다. 빈 목록은 쓰지 않는다. */
+            /** @brief 글 목록을 칸 @p valueList(@p def 의 멤버) 이름의 자식 원소로 씁니다. 빈 목록은 쓰지 않는다. */
             template <typename TDef>
-            static void appendStringListItems( XMLNode parent, const TDef& def, const vector<string>& listValue )
+            static void appendStringListItems( XMLNode parent, const TDef& def, const vector<string>& valueList )
             {
-                if ( listValue.empty() )
+                if ( valueList.empty() )
                     return;
-                const XMLNode list = XMLFields::appendFieldChild( parent, def, listValue );
-                for ( const string& valueString : listValue )
+                const XMLNode list = XMLFields::appendFieldChild( parent, def, valueList );
+                for ( const string& valueString : valueList )
                 {
                     list.appendChild( kXMLItemTag ).setValue( valueString );
                 }
@@ -145,13 +145,13 @@ namespace sw
             SW_LOG_ERROR_ID( "Material.CollectionBindingHalf", "Material property '%#' needs both collection and collectionParameter", prop._name );
             return nullopt;
         }
-        prop._min           = params._min;
-        prop._max           = params._max;
-        prop._bHDR          = params._bHdr ? SW_TRUE : SW_FALSE;
-        prop._bSRGB         = params._bSrgb ? SW_TRUE : SW_FALSE;
-        prop._bHidden       = params._bHidden ? SW_TRUE : SW_FALSE;
-        prop._bAdvanced     = params._bAdvanced ? SW_TRUE : SW_FALSE;
-        prop._listEnumEntry = params._listEnumEntry;
+        prop._min         = params._min;
+        prop._max         = params._max;
+        prop._bHDR        = params._bHdr ? SW_TRUE : SW_FALSE;
+        prop._bSRGB       = params._bSrgb ? SW_TRUE : SW_FALSE;
+        prop._bHidden     = params._bHidden ? SW_TRUE : SW_FALSE;
+        prop._bAdvanced   = params._bAdvanced ? SW_TRUE : SW_FALSE;
+        prop._enumEntries = params._enumEntries;
         // 불리언 · 키워드 값은 읽을 때 확인한다 — 틀린 글이 패킹 · 순열 계산에서 조용히 false 가 되지 않게.
         const bool bBooleanValue = prop._type == MaterialPropertyKind::Bool || ( prop._type == MaterialPropertyKind::Keyword && prop._shaderKeyword.empty() == false );
         bool       bUnused{ false };
@@ -160,26 +160,26 @@ namespace sw
         // 숫자 값도 읽을 때 확인한다 — 패커가 못 읽는 글을 0 으로 쓰지 않고 거절하므로 로드를 멈춘다. 같은 패커로 확인해 규칙이 하나다.
         const bool bNumericValue = prop._type <= MaterialPropertyKind::Int4 || prop._type == MaterialPropertyKind::Range || prop._type == MaterialPropertyKind::Color;
         // 값 쓰기 도우미는 프로퍼티를 고치지 않으므로 사본(문자열 열 개)을 뜨지 않는다. 방금 비운 칸이라 크기 · 셰이더 타입은 종류 기본이다(`packPropertyIntoBuffer` 가 채우는 값과 같다).
-        vector<uint8> listScratch;
-        if ( bNumericValue && MaterialPacking::packValueIntoBuffer( prop, prop._value, listScratch ) == false )
+        vector<uint8> scratchList;
+        if ( bNumericValue && MaterialPacking::packValueIntoBuffer( prop, prop._value, scratchList ) == false )
             return nullopt;
         return prop;
     }
 
-    void MaterialXML::appendPropertyNodes( XMLNode root, const vector<MaterialProperty>& listProperty )
+    void MaterialXML::appendPropertyNodes( XMLNode root, const vector<MaterialProperty>& propertyList )
     {
         const MaterialRootParams rootShape{};
-        const XMLNode            list = XMLFields::appendFieldChild( root, rootShape, rootShape._listProperty );
-        for ( const MaterialProperty& prop : listProperty )
+        const XMLNode            list = XMLFields::appendFieldChild( root, rootShape, rootShape._propertyList );
+        for ( const MaterialProperty& prop : propertyList )
         {
             const XMLNode                item = list.appendChild( kXMLItemTag );
             MaterialPropertyParams       omitted;
             const MaterialPropertyParams params = MaterialXMLInternal::makePropertyParams( prop, omitted );
             XMLFields::writeProperties( item, &params, &omitted, *MaterialPropertyParams::StaticType() );
-            if ( prop._listEnumEntry.empty() )
+            if ( prop._enumEntries.empty() )
                 continue;
-            const XMLNode entries = XMLFields::appendFieldChild( item, params, params._listEnumEntry );
-            for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
+            const XMLNode entries = XMLFields::appendFieldChild( item, params, params._enumEntries );
+            for ( const MaterialEnumEntry& entry : prop._enumEntries )
             {
                 XMLFields::writeEveryField( entries.appendChild( kXMLItemTag ), entry );
             }
@@ -189,15 +189,15 @@ namespace sw
     MaterialPermutationDef MaterialXML::makePermutation( const MaterialPermutationParams& params )
     {
         MaterialPermutationDef desc;
-        desc._quality          = params._quality;
-        desc._shaderLOD        = params._shaderLOD;
-        desc._usage            = params._usage;
-        desc._listAlwaysDefine = params._listAlwaysDefine;
-        desc._listStaticSwitch = params._listStaticSwitch;
-        for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
+        desc._quality        = params._quality;
+        desc._shaderLOD      = params._shaderLOD;
+        desc._usage          = params._usage;
+        desc._alwaysDefines  = params._alwaysDefines;
+        desc._staticSwitches = params._staticSwitches;
+        for ( const MaterialMultiCompile& multiCompile : params._multiCompiles )
         {
-            if ( multiCompile._selected.empty() == false || multiCompile._listOption.empty() == false )
-                desc._listMultiCompile.push_back( multiCompile );
+            if ( multiCompile._selected.empty() == false || multiCompile._optionList.empty() == false )
+                desc._multiCompiles.push_back( multiCompile );
         }
         return desc;
     }
@@ -206,30 +206,30 @@ namespace sw
     {
         const MaterialRootParams        rootShape{};
         const XMLNode                   node = XMLFields::appendFieldChild( root, rootShape, rootShape._permutations );
-        const MaterialPermutationParams params{ permutationDesc._quality, permutationDesc._shaderLOD, permutationDesc._usage, permutationDesc._listAlwaysDefine, permutationDesc._listStaticSwitch,
-                                                permutationDesc._listMultiCompile };
+        const MaterialPermutationParams params{ permutationDesc._quality, permutationDesc._shaderLOD, permutationDesc._usage, permutationDesc._alwaysDefines, permutationDesc._staticSwitches,
+                                                permutationDesc._multiCompiles };
         // 속성 칸은 기본값도 모두 쓴다 — 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
         // 목록은 아래가 쓴다(빈 목록은 쓰지 않는다).
         XMLFields::writeEveryAttribute( node, params );
-        MaterialXMLInternal::appendStringListItems( node, params, params._listAlwaysDefine );
+        MaterialXMLInternal::appendStringListItems( node, params, params._alwaysDefines );
 
-        if ( params._listStaticSwitch.empty() == false )
+        if ( params._staticSwitches.empty() == false )
         {
-            const XMLNode list = XMLFields::appendFieldChild( node, params, params._listStaticSwitch );
-            for ( const MaterialStaticSwitch& entry : params._listStaticSwitch )
+            const XMLNode list = XMLFields::appendFieldChild( node, params, params._staticSwitches );
+            for ( const MaterialStaticSwitch& entry : params._staticSwitches )
             {
                 XMLFields::writeEveryField( list.appendChild( kXMLItemTag ), entry );
             }
         }
 
-        if ( params._listMultiCompile.empty() == false )
+        if ( params._multiCompiles.empty() == false )
         {
-            const XMLNode list = XMLFields::appendFieldChild( node, params, params._listMultiCompile );
-            for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
+            const XMLNode list = XMLFields::appendFieldChild( node, params, params._multiCompiles );
+            for ( const MaterialMultiCompile& multiCompile : params._multiCompiles )
             {
                 const XMLNode item = list.appendChild( kXMLItemTag );
                 XMLFields::writeEveryAttribute( item, multiCompile );
-                MaterialXMLInternal::appendStringListItems( item, multiCompile, multiCompile._listOption );
+                MaterialXMLInternal::appendStringListItems( item, multiCompile, multiCompile._optionList );
             }
         }
     }
@@ -242,26 +242,26 @@ namespace sw
         const MaterialMultiCompile   multiCompileShape{};
 
         DataInheritanceSchema schema{ "MaterialDef" };
-        schema._listKeptAttribute.emplace_back( AssetXMLFormat::kXMLAttributeName ); // 판 · 이름은 자기 에셋의 것이다
-        schema._listKeptAttribute.push_back( XMLFields::getFieldAttributeName( rootShape, rootShape._name ) );
+        schema._keptAttributes.emplace_back( AssetXMLFormat::kXMLAttributeName ); // 판 · 이름은 자기 에셋의 것이다
+        schema._keptAttributes.push_back( XMLFields::getFieldAttributeName( rootShape, rootShape._name ) );
         schema._bEmptyClears = SW_FALSE;
-        DataInheritanceSchema properties{ XMLFields::getFieldAttributeName( rootShape, rootShape._listProperty ) };
+        DataInheritanceSchema properties{ XMLFields::getFieldAttributeName( rootShape, rootShape._propertyList ) };
         properties._keyAttribute = XMLFields::getFieldAttributeName( propertyShape, propertyShape._name );
         properties._bEmptyClears = SW_FALSE;
-        schema._listField.push_back( std::move( properties ) );
+        schema._fieldList.push_back( std::move( properties ) );
         const MaterialPermutationParams& permutationShape = rootShape._permutations;
         DataInheritanceSchema            permutations{ XMLFields::getFieldAttributeName( rootShape, permutationShape ) };
         permutations._bEmptyClears = SW_FALSE;
-        permutations._listField.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._listAlwaysDefine ), DataInheritanceSchema::kTextKey ) );
-        permutations._listField.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._listStaticSwitch ),
+        permutations._fieldList.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._alwaysDefines ), DataInheritanceSchema::kTextKey ) );
+        permutations._fieldList.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._staticSwitches ),
                                                                                  XMLFields::getFieldAttributeName( switchShape, switchShape._name ) ) );
-        permutations._listField.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._listMultiCompile ),
+        permutations._fieldList.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._multiCompiles ),
                                                                                  XMLFields::getFieldAttributeName( multiCompileShape, multiCompileShape._name ) ) );
-        for ( DataInheritanceSchema& list : permutations._listField )
+        for ( DataInheritanceSchema& list : permutations._fieldList )
         {
             list._bEmptyClears = SW_FALSE;
         }
-        schema._listField.push_back( std::move( permutations ) );
+        schema._fieldList.push_back( std::move( permutations ) );
         return schema;
     }
 
@@ -320,9 +320,9 @@ namespace sw
         }
 
         // 블렌드 칸: 프리셋(모든 타깃) 또는 타깃 목록이다.
-        if ( rootParams._blendPreset.empty() == false && rootParams._listBlendTarget.empty() == false )
+        if ( rootParams._blendPreset.empty() == false && rootParams._blendTargetList.empty() == false )
         {
-            SW_LOG_ERROR_ID( "Material.BlendPresetAndTargets", "%#: blendPreset and _listBlendTarget go separately - write one of them", sourceName );
+            SW_LOG_ERROR_ID( "Material.BlendPresetAndTargets", "%#: blendPreset and _blendTargetList go separately - write one of them", sourceName );
             fail();
         }
         if ( rootParams._blendPreset.empty() == false )
@@ -330,8 +330,8 @@ namespace sw
             const RenderBlendPreset* const pPreset = RenderBlendPresetTable::find( rootParams._blendPreset );
             if ( pPreset != nullptr )
             {
-                stateOverride._arrBlendTarget[0] = static_cast<const BlendTargetState&>( *pPreset ); // 프리셋의 이름 칸은 버리고 블렌드 값만 옮긴다
-                stateOverride._blendTargetCount  = 1;
+                stateOverride._blendTargetArray[0] = static_cast<const BlendTargetState&>( *pPreset ); // 프리셋의 이름 칸은 버리고 블렌드 값만 옮긴다
+                stateOverride._blendTargetCount    = 1;
             }
             else
             {
@@ -339,7 +339,7 @@ namespace sw
                 fail();
             }
         }
-        for ( const BlendTargetState& target : rootParams._listBlendTarget )
+        for ( const BlendTargetState& target : rootParams._blendTargetList )
         {
             const utf8* const pReason = target.findInvalidReason();
             if ( pReason != nullptr )
@@ -353,12 +353,12 @@ namespace sw
                 fail();
                 break;
             }
-            stateOverride._arrBlendTarget[stateOverride._blendTargetCount++] = target;
+            stateOverride._blendTargetArray[stateOverride._blendTargetCount++] = target;
         }
         for ( uint32 targetIndex = 0; targetIndex < stateOverride._blendTargetCount; ++targetIndex )
         {
             // 쓰기 마스크만 바꾸는 것은 불투명도 받는다. 켜진 블렌드만 반투명 배치 목록의 일이다.
-            if ( stateOverride._arrBlendTarget[targetIndex]._bEnableBlend != SW_FALSE && rootParams._alphaMode != MaterialAlphaMode::Blend )
+            if ( stateOverride._blendTargetArray[targetIndex]._bEnableBlend != SW_FALSE && rootParams._alphaMode != MaterialAlphaMode::Blend )
             {
                 SW_LOG_ERROR_ID( "Material.BlendWithoutAlphaModeBlend", "%#: a blending target needs alphaMode=\"Blend\" - it is what sends the material to the transparent batches", sourceName );
                 fail();
@@ -370,11 +370,11 @@ namespace sw
         const auto isFieldDefine = []( string_view define )
         { return define == kMaterialAlphaCutoffDefine || define == kMaterialTwoSidedDefine; };
         bool bDefineFound = false;
-        for ( const string& define : inoutDesc._permutations._listAlwaysDefine )
+        for ( const string& define : inoutDesc._permutations._alwaysDefines )
         {
             bDefineFound = bDefineFound || isFieldDefine( define );
         }
-        for ( const MaterialStaticSwitch& entry : inoutDesc._permutations._listStaticSwitch )
+        for ( const MaterialStaticSwitch& entry : inoutDesc._permutations._staticSwitches )
         {
             bDefineFound = bDefineFound || isFieldDefine( entry._keyword );
         }
@@ -386,7 +386,7 @@ namespace sw
         // 포워드 전용 모델의 포워드 전용 define 은 모델이 낸다 — 직접 적으면 모델을 바꿀 때 define 만 남아 G버퍼에 담길 머티리얼이 포워드로 빠진다.
         const bool bForwardOnlyModel = MaterialPermutation::isForwardOnlySurfaceModel( rootParams._surfaceModel );
         bool       bForwardOnlyFound = inoutDesc._permutations.hasAlwaysDefine( kMaterialForwardOnlyDefine );
-        for ( const MaterialStaticSwitch& entry : inoutDesc._permutations._listStaticSwitch )
+        for ( const MaterialStaticSwitch& entry : inoutDesc._permutations._staticSwitches )
         {
             bForwardOnlyFound = bForwardOnlyFound || entry._keyword == kMaterialForwardOnlyDefine || entry._keywordOff == kMaterialForwardOnlyDefine;
         }
@@ -444,10 +444,10 @@ namespace sw
         if ( desc._blendPreset.empty() == false || stateOverride._blendTargetCount == 0 )
             return;
         const MaterialRootParams rootShape{};
-        const XMLNode            list = XMLFields::appendFieldChild( root, rootShape, rootShape._listBlendTarget );
+        const XMLNode            list = XMLFields::appendFieldChild( root, rootShape, rootShape._blendTargetList );
         for ( uint32 targetIndex = 0; targetIndex < stateOverride._blendTargetCount; ++targetIndex )
         {
-            XMLFields::writeEveryField( list.appendChild( BlendTargetState::StaticType()->_name.c_str() ), stateOverride._arrBlendTarget[targetIndex] );
+            XMLFields::writeEveryField( list.appendChild( BlendTargetState::StaticType()->_name.c_str() ), stateOverride._blendTargetArray[targetIndex] );
         }
     }
 } // namespace sw

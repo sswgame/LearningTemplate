@@ -1,5 +1,5 @@
 <AssetMeta _guid="9eb2dbaeef5d204cae3170541bdba7ad" _source="lane_minion.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="bf9c02e490fb10133d96b6b00cde6cfb" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

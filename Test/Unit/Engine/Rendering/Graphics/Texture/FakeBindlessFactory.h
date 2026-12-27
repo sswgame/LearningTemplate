@@ -33,13 +33,13 @@ namespace sw
                 RHITextureHandle   _texture{ 0 };
             };
 
-            vector<Slot>               _listLive;     ///< 산 칸
-            vector<RHITextureSRVIndex> _listReserved; ///< 예약했고 아직 살리지 않은 번호
+            vector<Slot>               _liveList;     ///< 산 칸
+            vector<RHITextureSRVIndex> _reservedList; ///< 예약했고 아직 살리지 않은 번호
             uint32                     _nextIndex{ 1 };
             uint64                     _nextTexture{ 1 }; ///< 다음에 낼 텍스처 핸들의 packed 값
             uint64                     _nextSerial{ 1 };
             AsyncLoadState             _finalStatus{ AsyncLoadState::Ready }; ///< 모든 전송의 결과
-            vector<RHITextureDesc>     _listDesc;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1). 업로드 검사가 이 모양을 본다
+            vector<RHITextureDesc>     _descs;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1). 업로드 검사가 이 모양을 본다
             uint32                     _unregisterCount{ 0 };
             uint32                     _reserveCount{ 0 };         ///< 번호 예약 수
             uint32                     _reserveHeldLockDepth{ 0 }; ///< 예약하는 동안 이 스레드가 쥔 잠금 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
@@ -47,7 +47,7 @@ namespace sw
             /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
             RHITextureHandle findTexture( RHITextureSRVIndex index ) const
             {
-                for ( const Slot& slot : _listLive )
+                for ( const Slot& slot : _liveList )
                 {
                     if ( slot._index == index )
                         return slot._texture;
@@ -63,7 +63,7 @@ namespace sw
         protected: // 나머지 훅은 기반처럼 보호 구역이다(테스트는 `RHIDeviceTestAccess` 로 부른다)
             RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
             {
-                _listDesc.push_back( desc );
+                _descs.push_back( desc );
                 return RHITextureHandle{ _nextTexture++ };
             }
             RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::makeAccepted( _nextSerial++, kDeviceGeneration ); }
@@ -71,12 +71,12 @@ namespace sw
             RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
             {
                 const RHITextureSRVIndex index{ _nextIndex++ };
-                _listLive.push_back( Slot{ index, texture } );
+                _liveList.push_back( Slot{ index, texture } );
                 return index;
             }
             bool rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override
             {
-                for ( Slot& slot : _listLive )
+                for ( Slot& slot : _liveList )
                 {
                     if ( slot._index != index )
                         continue;
@@ -90,28 +90,28 @@ namespace sw
                 ++_reserveCount;
                 _reserveHeldLockDepth = MathUtil::max( _reserveHeldLockDepth, mutex::getHeldLockDepth() );
                 const RHITextureSRVIndex index{ _nextIndex++ };
-                _listReserved.push_back( index );
+                _reservedList.push_back( index );
                 return index;
             }
             bool activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override
             {
-                for ( size_t at = 0; at < _listReserved.size(); ++at )
+                for ( size_t at = 0; at < _reservedList.size(); ++at )
                 {
-                    if ( _listReserved[at] != index )
+                    if ( _reservedList[at] != index )
                         continue;
-                    _listReserved.erase( _listReserved.begin() + static_cast<ptrdiff_t>( at ) );
-                    _listLive.push_back( Slot{ index, texture } );
+                    _reservedList.erase( _reservedList.begin() + static_cast<ptrdiff_t>( at ) );
+                    _liveList.push_back( Slot{ index, texture } );
                     return true;
                 }
                 return false;
             }
             bool unregisterBindlessTextureNative( RHITextureSRVIndex index ) override
             {
-                for ( size_t at = 0; at < _listLive.size(); ++at )
+                for ( size_t at = 0; at < _liveList.size(); ++at )
                 {
-                    if ( _listLive[at]._index != index )
+                    if ( _liveList[at]._index != index )
                         continue;
-                    _listLive.erase( _listLive.begin() + static_cast<ptrdiff_t>( at ) );
+                    _liveList.erase( _liveList.begin() + static_cast<ptrdiff_t>( at ) );
                     ++_unregisterCount;
                     return true;
                 }
@@ -133,9 +133,9 @@ namespace sw
             bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
             {
                 const uint64 slot = texture.getPacked() - 1;
-                if ( texture == nullptr || slot >= _listDesc.size() )
+                if ( texture == nullptr || slot >= _descs.size() )
                     return false;
-                const RHITextureDesc& desc    = _listDesc[static_cast<size_t>( slot )];
+                const RHITextureDesc& desc    = _descs[static_cast<size_t>( slot )];
                 outInfo._format               = desc._format;
                 outInfo._width                = desc._width;
                 outInfo._height               = desc._height;

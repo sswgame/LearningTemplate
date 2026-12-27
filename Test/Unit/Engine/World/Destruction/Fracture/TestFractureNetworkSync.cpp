@@ -41,26 +41,26 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
 {
     using Internal                               = TestFractureNetworkSyncInternal;
     const sw::vector<uint8>           stateBytes = Internal::makeStateBytes();
-    sw::vector<sw::FractureGroupPose> listPose;
-    listPose.push_back( Internal::makePose( 3, 1.25f, false ) );
-    listPose.push_back( Internal::makePose( 9, 4.0f, true ) );
+    sw::vector<sw::FractureGroupPose> poses;
+    poses.push_back( Internal::makePose( 3, 1.25f, false ) );
+    poses.push_back( Internal::makePose( 9, 4.0f, true ) );
     sw::vector<uint8> bytes;
-    sw::FractureNetworkSync::writeSnapshot( stateBytes, listPose, bytes );
+    sw::FractureNetworkSync::writeSnapshot( stateBytes, poses, bytes );
 
     sw::vector<uint8>                 readStateBytes;
-    sw::vector<sw::FractureGroupPose> listReadPose;
-    SW_REQUIRE_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Read );
+    sw::vector<sw::FractureGroupPose> readPoses;
+    SW_REQUIRE_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, readPoses ) == sw::ReadResult::Read );
     SW_EXPECT_TRUE( readStateBytes == stateBytes );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( listReadPose.size() ), 2u );
-    SW_EXPECT_EQUAL( listReadPose[0]._groupID, 3u );
-    SW_EXPECT_EQUAL( listReadPose[0]._bGone, static_cast<uint8>( SW_FALSE ) );
-    SW_EXPECT_EQUAL( listReadPose[0]._position._x, listPose[0]._position._x );
-    SW_EXPECT_EQUAL( listReadPose[0]._position._z, listPose[0]._position._z );
-    SW_EXPECT_EQUAL( listReadPose[0]._rotation._z, listPose[0]._rotation._z );
-    SW_EXPECT_EQUAL( listReadPose[0]._rotation._w, listPose[0]._rotation._w );
-    SW_EXPECT_EQUAL( listReadPose[1]._groupID, 9u );
-    SW_EXPECT_EQUAL( listReadPose[1]._bGone, static_cast<uint8>( SW_TRUE ) );
-    SW_EXPECT_EQUAL( listReadPose[1]._position._x, 0.0f ); // 사라진 그룹은 자세를 싣지 않는다
+    SW_REQUIRE_EQUAL( static_cast<uint32>( readPoses.size() ), 2u );
+    SW_EXPECT_EQUAL( readPoses[0]._groupID, 3u );
+    SW_EXPECT_EQUAL( readPoses[0]._bGone, static_cast<uint8>( SW_FALSE ) );
+    SW_EXPECT_EQUAL( readPoses[0]._position._x, poses[0]._position._x );
+    SW_EXPECT_EQUAL( readPoses[0]._position._z, poses[0]._position._z );
+    SW_EXPECT_EQUAL( readPoses[0]._rotation._z, poses[0]._rotation._z );
+    SW_EXPECT_EQUAL( readPoses[0]._rotation._w, poses[0]._rotation._w );
+    SW_EXPECT_EQUAL( readPoses[1]._groupID, 9u );
+    SW_EXPECT_EQUAL( readPoses[1]._bGone, static_cast<uint8>( SW_TRUE ) );
+    SW_EXPECT_EQUAL( readPoses[1]._position._x, 0.0f ); // 사라진 그룹은 자세를 싣지 않는다
 }
 
 // 결함: 네트워크로 온 스냅샷 크기에 상한이 없어 받은 바이트가 곧 상태 바이트 길이였다. 상한을 넘는 바이트는 머리를 읽기 전에 거절한다.
@@ -71,8 +71,8 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotOverTheByteLimitIsRejected )
     sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), {}, bytes );
     bytes.resize( sw::FractureNetworkSync::kMaxSnapshotBytes + 1, 0 );
     sw::vector<uint8>                 readStateBytes;
-    sw::vector<sw::FractureGroupPose> listReadPose;
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    sw::vector<sw::FractureGroupPose> readPoses;
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, readPoses ) == sw::ReadResult::Invalid );
     SW_EXPECT_TRUE( readStateBytes.empty() );
 }
 
@@ -82,29 +82,29 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotOverTheByteLimitIsRejected )
 SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
 {
     using Internal = TestFractureNetworkSyncInternal;
-    sw::vector<sw::FractureGroupPose> listPose;
-    listPose.push_back( Internal::makePose( 3, 1.25f, false ) );
+    sw::vector<sw::FractureGroupPose> poses;
+    poses.push_back( Internal::makePose( 3, 1.25f, false ) );
     sw::vector<uint8> bytes;
-    sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
+    sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), poses, bytes );
 
     sw::vector<uint8>                 readStateBytes;
-    sw::vector<sw::FractureGroupPose> listReadPose;
+    sw::vector<sw::FractureGroupPose> readPoses;
     sw::vector<uint8>                 wrongMagic = bytes;
     wrongMagic[0] ^= 0xFF;
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( wrongMagic, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( wrongMagic, readStateBytes, readPoses ) == sw::ReadResult::Invalid );
     SW_EXPECT_TRUE( readStateBytes.empty() );
 
     sw::vector<uint8> emptyState;
-    sw::FractureNetworkSync::writeSnapshot( sw::vector<uint8>{}, listPose, emptyState );
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( emptyState, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    sw::FractureNetworkSync::writeSnapshot( sw::vector<uint8>{}, poses, emptyState );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( emptyState, readStateBytes, readPoses ) == sw::ReadResult::Invalid );
     SW_EXPECT_TRUE( readStateBytes.empty() );
 
     // 마지막 float 하나(32 비트)를 넘게 자른다. 상태 바이트는 앞에 온전히 남는다.
     sw::vector<uint8> cutPose = bytes;
     cutPose.resize( cutPose.size() - 5 );
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( cutPose, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( cutPose, readStateBytes, readPoses ) == sw::ReadResult::Invalid );
     SW_EXPECT_TRUE( readStateBytes == Internal::makeStateBytes() );
-    SW_EXPECT_TRUE( listReadPose.empty() );
+    SW_EXPECT_TRUE( readPoses.empty() );
 }
 
 /**
@@ -115,21 +115,21 @@ SW_TEST_CASE( FractureNetworkSyncTest, PoseOrderAndCountAreEnforced )
     using Internal = TestFractureNetworkSyncInternal;
     sw::vector<uint8>                 bytes;
     sw::vector<uint8>                 readStateBytes;
-    sw::vector<sw::FractureGroupPose> listReadPose;
-    const auto                        isRejected = [&]( const sw::vector<sw::FractureGroupPose>& listPose )
+    sw::vector<sw::FractureGroupPose> readPoses;
+    const auto                        isRejected = [&]( const sw::vector<sw::FractureGroupPose>& poses )
     {
-        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
-        return sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid && listReadPose.empty();
+        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), poses, bytes );
+        return sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, readPoses ) == sw::ReadResult::Invalid && readPoses.empty();
     };
     SW_EXPECT_TRUE( isRejected( { Internal::makePose( 3, 1.0f, true ), Internal::makePose( 3, 1.0f, true ) } ) );
     SW_EXPECT_TRUE( isRejected( { Internal::makePose( 9, 1.0f, true ), Internal::makePose( 3, 1.0f, true ) } ) );
     SW_EXPECT_TRUE( isRejected( { Internal::makePose( 0, 1.0f, true ) } ) );
-    sw::vector<sw::FractureGroupPose> listTooMany;
+    sw::vector<sw::FractureGroupPose> tooManyList;
     for ( uint32 groupID = 1; groupID <= static_cast<uint32>( sw::FractureNetworkSync::kMaxDriveTargets ) + 1; ++groupID )
     {
-        listTooMany.push_back( Internal::makePose( groupID, 1.0f, true ) );
+        tooManyList.push_back( Internal::makePose( groupID, 1.0f, true ) );
     }
-    SW_EXPECT_TRUE( isRejected( listTooMany ) );
+    SW_EXPECT_TRUE( isRejected( tooManyList ) );
 }
 
 /**
@@ -143,16 +143,16 @@ SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )
               sw::quaternion{1000.0f, 0.0f, 0.0f, 0.0f}
     } )
     {
-        sw::vector<sw::FractureGroupPose> listPose;
-        listPose.push_back( Internal::makePose( 3, 1.25f, false ) );
-        listPose[0]._rotation = rotation;
+        sw::vector<sw::FractureGroupPose> poses;
+        poses.push_back( Internal::makePose( 3, 1.25f, false ) );
+        poses[0]._rotation = rotation;
         sw::vector<uint8> bytes;
-        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
+        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), poses, bytes );
         sw::vector<uint8>                 readStateBytes;
-        sw::vector<sw::FractureGroupPose> listReadPose;
-        SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+        sw::vector<sw::FractureGroupPose> readPoses;
+        SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, readPoses ) == sw::ReadResult::Invalid );
         SW_EXPECT_TRUE( readStateBytes.empty() == false );
-        SW_EXPECT_TRUE( listReadPose.empty() );
+        SW_EXPECT_TRUE( readPoses.empty() );
     }
 }
 
@@ -167,14 +167,14 @@ SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )
     SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 7, 2.0f, false ) ) );
     SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 4, 3.0f, false ) ) );
 
-    sw::vector<sw::FractureGroupPose> listTarget;
-    sync.takeDriveTargets( listTarget );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( listTarget.size() ), 2u );
-    SW_EXPECT_EQUAL( listTarget[0]._groupID, 4u );
-    SW_EXPECT_EQUAL( listTarget[0]._position._x, 3.0f );
-    SW_EXPECT_EQUAL( listTarget[1]._groupID, 7u );
-    sync.takeDriveTargets( listTarget );
-    SW_EXPECT_TRUE( listTarget.empty() );
+    sw::vector<sw::FractureGroupPose> targets;
+    sync.takeDriveTargets( targets );
+    SW_REQUIRE_EQUAL( static_cast<uint32>( targets.size() ), 2u );
+    SW_EXPECT_EQUAL( targets[0]._groupID, 4u );
+    SW_EXPECT_EQUAL( targets[0]._position._x, 3.0f );
+    SW_EXPECT_EQUAL( targets[1]._groupID, 7u );
+    sync.takeDriveTargets( targets );
+    SW_EXPECT_TRUE( targets.empty() );
 }
 
 /**
@@ -191,10 +191,10 @@ SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetsStopAtTheGroupLimit )
     SW_EXPECT_FALSE( sync.queueDriveTarget( Internal::makePose( 1000000u, 1.0f, false ) ) );
     SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 0, 2.0f, false ) ) );
 
-    sw::vector<sw::FractureGroupPose> listTarget;
-    sync.takeDriveTargets( listTarget );
-    SW_EXPECT_EQUAL( listTarget.size(), sw::FractureNetworkSync::kMaxDriveTargets );
-    SW_EXPECT_EQUAL( listTarget[0]._position._x, 2.0f );
+    sw::vector<sw::FractureGroupPose> targets;
+    sync.takeDriveTargets( targets );
+    SW_EXPECT_EQUAL( targets.size(), sw::FractureNetworkSync::kMaxDriveTargets );
+    SW_EXPECT_EQUAL( targets[0]._position._x, 2.0f );
 }
 
 /**

@@ -43,11 +43,11 @@ namespace sw
         : Component{ owner }
         , _binding{ *this }
         , _table{}
-        , _listActiveState{}
-        , _listAction{}
-        , _listPendingFired{}
-        , _listPendingActive{}
-        , _listFootContact{}
+        , _activeStates{}
+        , _actions{}
+        , _pendingFiredList{}
+        , _pendingActiveList{}
+        , _footContacts{}
         , _pFootContactTable{ nullptr }
         , _animator{}
         , _teleport{}
@@ -76,16 +76,16 @@ namespace sw
     SpawnStateReset AnimationNotifyComponent::resetToSpawnState()
     {
         closeAllStates();
-        _listPendingFired.clear();
-        _listFootContact.clear(); // 다음 처리에서 표 크기로 다시 만든다(`processFootContacts`)
+        _pendingFiredList.clear();
+        _footContacts.clear(); // 다음 처리에서 표 크기로 다시 만든다(`processFootContacts`)
         return SpawnStateReset::Reset;
     }
 
     void AnimationNotifyComponent::onWorldOriginShifted( const float3& delta )
     {
-        for ( ActiveState& state : _listActiveState )
+        for ( ActiveState& state : _activeStates )
         {
-            for ( float3& point : state._data._listPreviousPoint )
+            for ( float3& point : state._data._previousPoints )
             {
                 point += delta;
             }
@@ -126,12 +126,12 @@ namespace sw
         SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
-        vector<hashed_string> listBone;
+        vector<hashed_string> bones;
         for ( const AnimationFootContactDef& def : _table->getFootContacts() )
         {
-            listBone.push_back( def._bone ); // 소켓 이름이면 스켈레톤에 없어 건너뛴다 — 그 소켓의 부모 본은 소켓 세트가 지킨다
+            bones.push_back( def._bone ); // 소켓 이름이면 스켈레톤에 없어 건너뛴다 — 그 소켓의 부모 본은 소켓 세트가 지킨다
         }
-        _boneRequirement = pUnit->requireBones( std::move( listBone ) );
+        _boneRequirement = pUnit->requireBones( std::move( bones ) );
     }
 
     void AnimationNotifyComponent::validateBonesForHitDetection() const
@@ -203,8 +203,8 @@ namespace sw
     void AnimationNotifyComponent::deferFrame( const AnimationNotifyFrame& frame )
     {
         // 워커(스프라이트 틱)에서는 복사해 두고 틱 뒤 게임 스레드에서 처리한다. 같은 오브젝트의 틱은 한 워커가 돌므로 이 슬롯을 다른 워커가 만지지 않는다.
-        _listPendingFired.assign( frame._listFired.begin(), frame._listFired.end() );
-        _listPendingActive.assign( frame._listActivePlayable.begin(), frame._listActivePlayable.end() );
+        _pendingFiredList.assign( frame._firedList.begin(), frame._firedList.end() );
+        _pendingActiveList.assign( frame._activePlayableList.begin(), frame._activePlayableList.end() );
         _pendingDeltaSeconds              = frame._deltaSeconds;
         _bPendingRestarted                = ( _bPendingRestarted == SW_TRUE || frame._bRestarted == SW_TRUE ) ? SW_TRUE : SW_FALSE;
         const bool bScheduled             = _bPendingFrame == SW_TRUE;
@@ -222,8 +222,8 @@ namespace sw
             return;
         _bPendingFrame = SW_FALSE;
         AnimationNotifyFrame frame{};
-        frame._listFired          = vector_reference<const AnimationFiredNotify>{ _listPendingFired.data(), _listPendingFired.size() };
-        frame._listActivePlayable = vector_reference<const IAnimationPlayable* const>{ _listPendingActive.data(), _listPendingActive.size() };
+        frame._firedList          = vector_reference<const AnimationFiredNotify>{ _pendingFiredList.data(), _pendingFiredList.size() };
+        frame._activePlayableList = vector_reference<const IAnimationPlayable* const>{ _pendingActiveList.data(), _pendingActiveList.size() };
         frame._deltaSeconds       = _pendingDeltaSeconds;
         frame._bRestarted         = _bPendingRestarted;
         _bPendingRestarted        = SW_FALSE;
@@ -264,9 +264,9 @@ namespace sw
 
     optional<size_t> AnimationNotifyComponent::findActiveState( const AnimationFiredNotify& fired ) const
     {
-        for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
+        for ( size_t stateIndex = 0; stateIndex < _activeStates.size(); ++stateIndex )
         {
-            const ActiveState& state = _listActiveState[stateIndex];
+            const ActiveState& state = _activeStates[stateIndex];
             if ( state._pSource == fired._pSource && state._eventIndex == fired._eventIndex )
                 return stateIndex;
         }
@@ -276,8 +276,8 @@ namespace sw
     void AnimationNotifyComponent::endState( size_t stateIndex, const AnimationFiredNotify* pEndFired, float32 deltaSeconds )
     {
         // 처리기가 컴포넌트를 바꿀 수 있으므로 꺼내 놓고 부른다.
-        ActiveState state = std::move( _listActiveState[stateIndex] );
-        VectorUtil::removeAt( _listActiveState, stateIndex );
+        ActiveState state = std::move( _activeStates[stateIndex] );
+        VectorUtil::removeAt( _activeStates, stateIndex );
         AnimationFiredNotify fired = pEndFired != nullptr ? *pEndFired : state._fired;
         fired._phase               = AnimationNotifyPhase::End;
         callHandler( state._entry, fired, &state._data, AnimationNotifyPhase::End, false, deltaSeconds );
@@ -285,9 +285,9 @@ namespace sw
 
     void AnimationNotifyComponent::closeAllStates()
     {
-        while ( _listActiveState.empty() == false )
+        while ( _activeStates.empty() == false )
         {
-            endState( _listActiveState.size() - 1, nullptr, 0.0f );
+            endState( _activeStates.size() - 1, nullptr, 0.0f );
         }
     }
 
@@ -303,7 +303,7 @@ namespace sw
 
     void AnimationNotifyComponent::processFrame( const AnimationNotifyFrame& frame )
     {
-        _listAction.clear();
+        _actions.clear();
         // 테이블 파일을 고쳤으면 열린 구간을 이전 항목(복사해 둔 것)으로 닫고 새 테이블로 이어 간다.
         if ( _notifyTablePath.empty() == false && _tableReload.isStale() )
             loadNotifyTable();
@@ -312,9 +312,9 @@ namespace sw
         const SceneComponent* const pRoot = findOwnerScene();
         if ( pRoot != nullptr && _teleport.consume( *pRoot ).has_value() )
         {
-            for ( ActiveState& state : _listActiveState )
+            for ( ActiveState& state : _activeStates )
             {
-                state._data._listPreviousPoint.clear();
+                state._data._previousPoints.clear();
             }
         }
 
@@ -322,24 +322,24 @@ namespace sw
         if ( frame._bRestarted == SW_TRUE )
             closeAllStates();
         // 1) 클립이 재생에서 빠진 구간은 끊긴 것이다. 끝을 대신 낸다.
-        for ( size_t stateIndex = _listActiveState.size(); stateIndex > 0; --stateIndex )
+        for ( size_t stateIndex = _activeStates.size(); stateIndex > 0; --stateIndex )
         {
-            const ActiveState& state = _listActiveState[stateIndex - 1];
-            if ( VectorUtil::contains( frame._listActivePlayable, state._pSource ) == false )
+            const ActiveState& state = _activeStates[stateIndex - 1];
+            if ( VectorUtil::contains( frame._activePlayableList, state._pSource ) == false )
                 endState( stateIndex - 1, nullptr, frame._deltaSeconds );
         }
 
         // 2) 지난 프레임부터 열린 구간의 틱이다. 이번 프레임의 움직임(칼 궤적)을 끝보다 먼저 측정한다.
         // NOLINTNEXTLINE(modernize-loop-convert): 처리기가 컴포넌트를 바꿀 수 있다(`endState`) — 구간 목록이 자라도 색인과 다시 읽는 크기는 유효하다
-        for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
+        for ( size_t stateIndex = 0; stateIndex < _activeStates.size(); ++stateIndex )
         {
-            ActiveState& state = _listActiveState[stateIndex];
+            ActiveState& state = _activeStates[stateIndex];
             state._data._elapsed += frame._deltaSeconds;
             callHandler( state._entry, state._fired, &state._data, AnimationNotifyPhase::Begin, true, frame._deltaSeconds );
         }
 
         // 3) 이번 프레임의 알림을 시각 순서로.
-        for ( const AnimationFiredNotify& fired : frame._listFired )
+        for ( const AnimationFiredNotify& fired : frame._firedList )
         {
             const AnimationNotifyDef* pEntry = findEntry( fired._name );
             if ( pEntry == nullptr || pEntry->_pHandler == nullptr )
@@ -370,8 +370,8 @@ namespace sw
             state._fired      = fired;
             state._pSource    = fired._pSource;
             state._eventIndex = fired._eventIndex;
-            _listActiveState.push_back( std::move( state ) );
-            ActiveState& opened = _listActiveState.back();
+            _activeStates.push_back( std::move( state ) );
+            ActiveState& opened = _activeStates.back();
             callHandler( opened._entry, opened._fired, &opened._data, AnimationNotifyPhase::Begin, false, frame._deltaSeconds );
         }
 
@@ -384,20 +384,20 @@ namespace sw
         const bool bNoFootContact = _table == nullptr || _table->getFootContacts().empty() || is2D();
         if ( bNoFootContact )
             return;
-        const vector<AnimationFootContactDef>& listDef = _table->getFootContacts();
-        if ( _pFootContactTable != _table.get() || _listFootContact.size() != listDef.size() )
+        const vector<AnimationFootContactDef>& defs = _table->getFootContacts();
+        if ( _pFootContactTable != _table.get() || _footContacts.size() != defs.size() )
         {
-            _listFootContact.assign( listDef.size(), AnimationFootContactTracker{} );
+            _footContacts.assign( defs.size(), AnimationFootContactTracker{} );
             _pFootContactTable = _table.get();
         }
         // 발 높이는 모델 공간(오브젝트 루트 기준)이다. 빈 이름은 계약상 오브젝트 루트 변환을 준다(그래서 false 를 버린다).
         float4x4 rootWorld;
         (void)tryGetSocketWorldTransform( hashed_string{}, rootWorld ); // 빈 이름은 오브젝트 루트 변환을 준다(위 설명)
         const float4x4 modelFromWorld = rootWorld.inverse();
-        for ( size_t footIndex = 0; footIndex < listDef.size(); ++footIndex )
+        for ( size_t footIndex = 0; footIndex < defs.size(); ++footIndex )
         {
-            const AnimationFootContactDef& def     = listDef[footIndex];
-            AnimationFootContactTracker&   tracker = _listFootContact[footIndex];
+            const AnimationFootContactDef& def     = defs[footIndex];
+            AnimationFootContactTracker&   tracker = _footContacts[footIndex];
             float4x4                       boneWorld;
             if ( tryGetSocketWorldTransform( def._bone, boneWorld ) == false )
             {

@@ -51,7 +51,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<LedgerAssetAmount> _listAttachment{};
+        vector<LedgerAssetAmount> _attachments{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
         string _titleKey{}; ///< 로컬라이제이션 키(`_bLiteralText` 면 GM 이 쓴 글)
         PROPERTY( MaxCount = ServiceMailConstant::kMaxBodySize )
@@ -150,12 +150,12 @@ namespace sw
         static UnixMilliseconds getArrivalTime( const ServiceMailMessage& message ) { return message._available.count() > 0 ? message._available : message._created; }
         /**
          * @brief 우편 하나를 @p inoutTransaction 에 붙입니다. 우편, 보낸 기록, TTL 색인(만료가 있을 때), 재원에서 우편으로 가는 맡김 이동(재원이 발행이 아닐 때)을 붙입니다.
-         * @details @p listFeePosting 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
+         * @details @p feePostings 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
          * @return `Ok` 이면 성공이며, 같은 멱등 키의 우편이 이미 있으면 붙이지 않고 @p bOutReplayed 를 켠다.
          *         `Invalid` 는 규칙이나 쓰기 상한을 어겼다는 뜻이고, `InsufficientFunds` 는 재원이 모자란다는 뜻이다. 저장소를 못 읽으면 `Unavailable` 이다.
          */
         [[nodiscard]] static LedgerResult stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
-                                                     string& outMailKey, bool& bOutReplayed, const vector<LedgerPosting>& listFeePosting = {} );
+                                                     string& outMailKey, bool& bOutReplayed, const vector<LedgerPosting>& feePostings = {} );
 
         /** @brief 계정 @p accountID 앞 멱등 키의 보낸 기록을 읽습니다. 있으면 Ok, 없으면 NotFound 입니다. */
         [[nodiscard]] static ServiceStoreResult readSent( IServiceStoreConnection& connection, uint64 accountID, string_view idempotencyKey, string& outMailKey );
@@ -163,9 +163,9 @@ namespace sw
         static void stageSentMarker( uint64 accountID, string_view idempotencyKey, const string& mailKey, UnixMilliseconds created, ServiceTransaction& inoutTransaction );
         /**
          * @brief 도착 시각이 @p now 이전인 오래된 새 우편 알림을 @p maxCount 개까지 가져가며 지웁니다. 지우기를 한 트랜잭션으로 커밋한 쪽만 알림을 받으므로 서버가 여럿이어도 한 번만 보냅니다.
-         * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outListNotification 는 비어 있습니다. 읽을 수 없는 알림은 오류 로그를 남기고 보내지 않은 채 함께 지웁니다.
+         * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outNotifications 는 비어 있습니다. 읽을 수 없는 알림은 오류 로그를 남기고 보내지 않은 채 함께 지웁니다.
          */
-        [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outListNotification );
+        [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outNotifications );
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
         static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
         /** @brief 재원을 발행하는 우편(운영 · 보상)의 틀입니다. 받는 계정 · 멱등 키 · 만든 시각과 기본 보관 기간(`ServiceMailConstant::kDefaultRetention`) · 기본 만료 처리를 채우고 첨부 · 글은 부르는 쪽이 채운다. */
@@ -176,7 +176,7 @@ namespace sw
          * @brief 첨부마다 @p from 에서 @p to 로 가는 다리를 @p inoutRequest 에 붙입니다. 첨부의 자산 id 가 원장 규칙 밖이면 오류 로그를 남기고 false 이며 다리를 붙이지 않습니다.
          * @details 첨부 칸은 아직 글이라 보내기 · 받기 · 만료 · 탈퇴 정리가 모두 여기서 원장 형식으로 바꾼다. 틀린 id 를 빈 id 로 바꿔 넘기지 않는다.
          */
-        [[nodiscard]] static bool addAttachmentLegs( const vector<LedgerAssetAmount>& listAttachment, const LedgerHolder& from, const LedgerHolder& to,
+        [[nodiscard]] static bool addAttachmentLegs( const vector<LedgerAssetAmount>& attachments, const LedgerHolder& from, const LedgerHolder& to,
                                                      LedgerTransferRequest& inoutRequest );
         /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
         [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
@@ -192,10 +192,10 @@ namespace sw
         static bool isValidMessage( const ServiceMailMessage& message );
         /**
          * @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다.
-         * @details 재원 @p fundingHolder 가 발행이면 장비 개체(`LedgerAssetKind::ItemInstance`) 첨부는 false 다. 개체는 상태를 적는 발행(`LedgerTransferRequest::_listMintItem`)으로만
+         * @details 재원 @p fundingHolder 가 발행이면 장비 개체(`LedgerAssetKind::ItemInstance`) 첨부는 false 다. 개체는 상태를 적는 발행(`LedgerTransferRequest::_mintItems`)으로만
          *          생기므로 상태 없는 첨부는 수령 때 원장이 거절해 받지 못하는 우편이 남는다.
          */
-        [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment,
+        [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& attachments,
                                                   const LedgerHolder& fundingHolder );
     };
 } // namespace sw

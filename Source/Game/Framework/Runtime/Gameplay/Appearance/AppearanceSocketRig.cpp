@@ -21,9 +21,9 @@ namespace sw
             /** @brief 몸 부품입니다. 주인이 비어 있는 첫 휘는 스킨드 부품이며, 없으면 비어 있습니다. */
             static optional<uint32> findBodyPart( const ResolvedAppearance& resolved )
             {
-                for ( size_t partIndex = 0; partIndex < resolved._listPart.size(); ++partIndex )
+                for ( size_t partIndex = 0; partIndex < resolved._parts.size(); ++partIndex )
                 {
-                    const ResolvedPart& part = resolved._listPart[partIndex];
+                    const ResolvedPart& part = resolved._parts[partIndex];
                     if ( part._owner.empty() && part.isSkinnedFollower() )
                         return static_cast<uint32>( partIndex );
                 }
@@ -33,7 +33,7 @@ namespace sw
     } // namespace
 
     AppearanceSocketSetCache::AppearanceSocketSetCache()
-        : _mapSocketSet{}
+        : _socketSetMap{}
         , _socketSetReload{}
     {
         _socketSetReload.markSeen();
@@ -50,20 +50,20 @@ namespace sw
     {
         if ( path.empty() )
             return nullptr;
-        const auto found = _mapSocketSet.find( path );
-        if ( found != _mapSocketSet.end() )
+        const auto found = _socketSetMap.find( path );
+        if ( found != _socketSetMap.end() )
             return found->second.snapshot();
         // 공유 캐시가 종류 표(엔진 기본)와 대조해 읽는다. 읽지 못하면 읽는 함수가 까닭을 남긴다.
         SharedAssetRef<SocketSet> socketSet = SharedAssetCache<SocketSet>::acquire( path.view() );
         if ( socketSet == nullptr )
             SW_LOG_ERROR_ID( "AppearanceSocketRig.SocketAssetCouldNot", "Socket asset '%#' could not be loaded", path.c_str() );
-        _mapSocketSet[path] = socketSet;
+        _socketSetMap[path] = socketSet;
         return socketSet.snapshot();
     }
 
     void AppearanceSocketSetCache::clear()
     {
-        _mapSocketSet.clear();
+        _socketSetMap.clear();
         _socketSetReload.markSeen();
     }
 
@@ -75,7 +75,7 @@ namespace sw
     AppearanceSocketRig::AppearanceSocketRig()
         : _table{}
         , _rigidBones{}
-        , _listUnitPart{}
+        , _unitParts{}
     {
         (void)_rigidBones.addBone( hashed_string( AppearanceSocketRigInternal::kRigidRootBone ), constant::invalid_index::kInt32, float4x4::Identity );
     }
@@ -83,7 +83,7 @@ namespace sw
     bool AppearanceSocketRig::rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, ValidationContext& outIssues )
     {
         _table.beginResolve();
-        _listUnitPart.clear();
+        _unitParts.clear();
         bool bSucceeded = true;
 
         // 유닛 0 은 몸이다. 소켓 에셋이 없어도 유닛을 만든다. 덮어쓰기만으로 소켓이 생길 수 있기 때문이다.
@@ -91,7 +91,7 @@ namespace sw
         SocketSet              bodySockets;
         if ( bodyPart.has_value() )
         {
-            const hashed_string& bodySocketPath = resolved._listPart[*bodyPart]._socketSet;
+            const hashed_string& bodySocketPath = resolved._parts[*bodyPart]._socketSet;
             const SocketSet*     pBodySockets   = bodySocketPath.empty() ? nullptr : source.findSocketSet( bodySocketPath );
             if ( pBodySockets != nullptr )
                 bodySockets = *pBodySockets;
@@ -100,14 +100,14 @@ namespace sw
         }
         if ( applySocketOverrides( resolved, bodyBindBones, bodySockets, outIssues ) == false )
             bSucceeded = false;
-        _listUnitPart.push_back( bodyPart );
+        _unitParts.push_back( bodyPart );
         if ( _table.addUnit( hashed_string{}, kBodyUnit, bodySockets, bodyBindBones, nullptr, outIssues ) == false )
             bSucceeded = false;
 
         // 부품 유닛은 소켓 에셋을 가진 부품마다 하나이다(강체이며 본 "root" 하나). 이름 앞에는 주인 이름이 붙는다.
-        for ( size_t partIndex = 0; partIndex < resolved._listPart.size(); ++partIndex )
+        for ( size_t partIndex = 0; partIndex < resolved._parts.size(); ++partIndex )
         {
-            const ResolvedPart& part = resolved._listPart[partIndex];
+            const ResolvedPart& part = resolved._parts[partIndex];
             if ( bodyPart == static_cast<uint32>( partIndex ) || part._socketSet.empty() )
                 continue;
             const SocketSet* pSockets = source.findSocketSet( part._socketSet );
@@ -116,13 +116,13 @@ namespace sw
                 bSucceeded = false;
                 continue;
             }
-            const uint32 unitIndex = static_cast<uint32>( _listUnitPart.size() );
+            const uint32 unitIndex = static_cast<uint32>( _unitParts.size() );
             if ( _table.addUnit( part._owner, unitIndex, *pSockets, _rigidBones, nullptr, outIssues ) == false )
             {
                 bSucceeded = false;
                 continue;
             }
-            _listUnitPart.push_back( static_cast<uint32>( partIndex ) );
+            _unitParts.push_back( static_cast<uint32>( partIndex ) );
         }
         _table.endResolve();
         return bSucceeded;
@@ -136,7 +136,7 @@ namespace sw
     ResolvedAppearancePlacement AppearanceSocketRig::resolvePlacement( const AppearancePlacement& placement ) const
     {
         ResolvedAppearancePlacement resolved;
-        resolved._socket = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._listSocket ) );
+        resolved._socket = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._sockets ) );
         resolved._offset = makePlacementTransform( placement );
         return resolved;
     }
@@ -179,11 +179,11 @@ namespace sw
 
     bool AppearanceSocketRig::applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues )
     {
-        if ( resolved._listSocketOverride.empty() )
+        if ( resolved._socketOverrides.empty() )
             return true;
         bool      bAllParented = true;
         SocketSet upper;
-        for ( const AppearanceSocketOverride& socketOverride : resolved._listSocketOverride )
+        for ( const AppearanceSocketOverride& socketOverride : resolved._socketOverrides )
         {
             SocketDef def;
             def._name        = socketOverride._name;
@@ -191,7 +191,7 @@ namespace sw
             def._rotation    = quaternion::makeFromYawPitchRoll( socketOverride._placement._rotation.radians() );
             def._fieldMask   = SocketFieldBit::kTranslation | SocketFieldBit::kRotation;
             // 부모 후보는 본 이름이거나 몸 소켓 이름이다. 소켓이면 그 소켓의 부모 본을 따른다. 소켓 위의 소켓은 테이블이 해석하지 않는다.
-            for ( const hashed_string& candidate : socketOverride._placement._listSocket )
+            for ( const hashed_string& candidate : socketOverride._placement._sockets )
             {
                 const SocketDef* pExisting = inoutBodySockets.findSocket( candidate );
                 if ( bodyBindBones.findBone( candidate ).has_value() )

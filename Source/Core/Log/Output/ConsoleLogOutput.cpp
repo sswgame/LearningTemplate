@@ -136,14 +136,14 @@ namespace sw
         const HANDLE consoleHandle = static_cast<HANDLE>( _pCachedConsoleHandle );
         if ( bUseColor )
         {
-            static constexpr WORD arrLevelColor[] =
+            static constexpr WORD levelColors[] =
                 {
                     FOREGROUND_RED | FOREGROUND_INTENSITY,
                     FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY,
                     FOREGROUND_GREEN | FOREGROUND_INTENSITY,
                     FOREGROUND_INTENSITY,
             };
-            SetConsoleTextAttribute( consoleHandle, arrLevelColor[static_cast<int32>( level )] );
+            SetConsoleTextAttribute( consoleHandle, levelColors[static_cast<int32>( level )] );
         }
         (void)std::fputs( pMessage, stdout );
         if ( ConsoleLogOutputInternal::shouldFlush( level ) )
@@ -154,13 +154,13 @@ namespace sw
             OutputDebugStringA( pMessage );
 #elif defined( SW_PLATFORM_ANDROID )
         // 앱의 표준 출력은 /dev/null 이다 — logcat 이 콘솔이다(언리얼 Android 도 __android_log). 수준은 Error · Warning · Info · Trace 순서다.
-        static constexpr int32 arrPriority[] = { ANDROID_LOG_ERROR, ANDROID_LOG_WARN, ANDROID_LOG_INFO, ANDROID_LOG_VERBOSE };
-        const int32            index         = static_cast<int32>( level );
-        const int32            priority      = ( 0 <= index && index < static_cast<int32>( LogLevel::Count ) ) ? arrPriority[index] : ANDROID_LOG_INFO;
+        static constexpr int32 priorities[] = { ANDROID_LOG_ERROR, ANDROID_LOG_WARN, ANDROID_LOG_INFO, ANDROID_LOG_VERBOSE };
+        const int32            index        = static_cast<int32>( level );
+        const int32            priority     = ( 0 <= index && index < static_cast<int32>( LogLevel::Count ) ) ? priorities[index] : ANDROID_LOG_INFO;
         __android_log_write( priority, "SW", pMessage );
 #elif defined( SW_PLATFORM_POSIX )
         // ANSI 이스케이프: 굵은 빨강(Error), 굵은 노랑(Warning), 굵은 초록(Info), 회색(Trace). 터미널이 아니면(웹은 늘) 색 없이 쓴다.
-        static constexpr const utf8* arrAnsiColor[] =
+        static constexpr const utf8* ansiColors[] =
             {
                 "\033[1;31m", // Error: 굵은 빨강
                 "\033[1;33m", // Warning: 굵은 노랑
@@ -173,7 +173,7 @@ namespace sw
         const bool  bCanPrintAnsiColor = _bHasConsole && 0 <= index && index < static_cast<int32>( LogLevel::Count );
         if ( bCanPrintAnsiColor )
         {
-            (void)std::fputs( arrAnsiColor[index], stdout );
+            (void)std::fputs( ansiColors[index], stdout );
             (void)std::fputs( pMessage, stdout );
             (void)std::fputs( kAnsiReset, stdout );
         }

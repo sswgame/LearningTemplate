@@ -41,18 +41,18 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
     // 배치 0 = 칸 {3, 1}(칸 1 이 외곽선), 배치 1 = LOD 머리(칸 {2} 실루엣) + 배치 2 = 그 단계, 배치 3 = 칸 {0}(강조 없음).
     GPUMeshBatch lodLevel     = test::GPUTestBatch::make( 3u, 0u );
     lodLevel._visibleCapacity = 1u; // 인스턴스 없는 LOD 단계 배치도 가시 칸을 하나 둔다
-    const vector<GPUMeshBatch> listBatch{ test::GPUTestBatch::make( 0u, 2u ), test::GPUTestBatch::make( 2u, 1u, 2u ), lodLevel, test::GPUTestBatch::make( 3u, 1u ) };
-    const vector<uint32>       listOrderSlot{ 3u, 1u, 2u, 0u };
-    const vector<GPUInstance>  listInstance{ Util::makeInstance( InstanceHighlightStyle::None ), Util::makeInstance( InstanceHighlightStyle::Outline ),
+    const vector<GPUMeshBatch> batches{ test::GPUTestBatch::make( 0u, 2u ), test::GPUTestBatch::make( 2u, 1u, 2u ), lodLevel, test::GPUTestBatch::make( 3u, 1u ) };
+    const vector<uint32>       orderSlots{ 3u, 1u, 2u, 0u };
+    const vector<GPUInstance>  instances{ Util::makeInstance( InstanceHighlightStyle::None ), Util::makeInstance( InstanceHighlightStyle::Outline ),
                                              Util::makeInstance( InstanceHighlightStyle::OccludedFill ), Util::makeInstance( InstanceHighlightStyle::None ) };
-    vector<uint8>              listMask;
-    const uint8                sceneMask = GPUSceneBuilder::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( listBatch ), listOrderSlot, listInstance, listMask );
+    vector<uint8>              masks;
+    const uint8                sceneMask = GPUSceneBuilder::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( batches ), orderSlots, instances, masks );
 
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listMask.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) ), static_cast<uint32>( listMask[0] ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( listMask[1] ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( listMask[2] ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listMask[3] ) );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( masks.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) ), static_cast<uint32>( masks[0] ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( masks[1] ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( masks[2] ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( masks[3] ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) | Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( sceneMask ) );
 }
 

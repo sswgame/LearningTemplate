@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="CrumblePlatform3D">
 	<GameObject _schemaVersion="0" _name="CrumblePlatform3D" _bActive="true">
-		<_listComponent>
+		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1,0.3,1"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<RigidBodyComponent _localID="9274015683340216577" _componentName="StandTrigger"
 			                    _bActive="true"
@@ -52,7 +52,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1,0.25,1"
 					                    _radius="0.5"
@@ -60,10 +60,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
@@ -83,14 +83,14 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<CrumblePlatformComponent _localID="17677550886606026876" _componentName="CrumblePlatformComponent"
 			                          _bActive="true"
 			                          _crumbleDelay="0.5"
 			                          _respawnDelay="3" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

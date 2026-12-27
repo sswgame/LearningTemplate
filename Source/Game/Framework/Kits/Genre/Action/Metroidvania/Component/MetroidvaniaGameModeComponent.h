@@ -187,7 +187,7 @@ namespace sw
     struct SW_KIT_API MetroidvaniaGameState
     {
         MetroidvaniaAbilitySet   _abilities;
-        MetroidvaniaMapState     _mapState;  ///< 방 그래프를 빌린다
+        MetroidvaniaMapState     _stateMap;  ///< 방 그래프를 빌린다
         MetroidvaniaRespawnState _deathRest; ///< 지갑을 빌린다
         MetroidvaniaCharmLoadout _loadout;
         MetroidvaniaCombatant    _player;
@@ -230,14 +230,14 @@ namespace sw
         /** @brief 아래 세 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
         const MetroidvaniaCombatant&               getPlayer() const { return requireRun()._player; }
         const MetroidvaniaRespawnState&            getRespawnState() const { return requireRun()._deathRest; }
-        const MetroidvaniaMapState&                getMapState() const { return requireRun()._mapState; }
+        const MetroidvaniaMapState&                getMapState() const { return requireRun()._stateMap; }
         const AreaGraph&                           getAreaGraph() const { return _graph; }
-        const vector<MetroidvaniaEnemy>&           getEnemies() const { return _listEnemy; }
-        const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
+        const vector<MetroidvaniaEnemy>&           getEnemies() const { return _enemies; }
+        const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _pickupPlacements; }
         /** @brief 평면 자리(x 오른쪽, y 위)를 절대 자리로 옮깁니다. */
         static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3::fromPlanar( position ) }; }
         /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). 연속 도전이 도는 동안 놓인 적은 빠져 있다. */
-        bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && isFighting( _listEnemy[index] ); }
+        bool isEnemyAlive( size_t index ) const { return index < _enemies.size() && isFighting( _enemies[index] ); }
         /** @brief 날고 있는 던지는 도구입니다. */
         const vector<ProjectileState>& getTools() const { return _tools.getProjectiles(); }
         FUNCTION( Watch = "Metroidvania.ToolsFlying", Tooltip = "Thrown tools in flight" )
@@ -247,7 +247,7 @@ namespace sw
         /** @brief 마지막 먹물이 튄 자리입니다. */
         const float2& getInkPosition() const { return _inkPosition; }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
-        bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && requireRun()._mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
+        bool                 isPickupLeft( size_t index ) const { return index < _pickupPlacements.size() && requireRun()._stateMap.isCollected( _pickupPlacements[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
         MetroidvaniaPhase getPhase() const { return _phase; }
@@ -300,7 +300,7 @@ namespace sw
         optional<int32> findMapAreaCount() const
         {
             return _run.transform( []( const MetroidvaniaGameState& run )
-            { return run._mapState.computeShownAreaCount(); } );
+            { return run._stateMap.computeShownAreaCount(); } );
         }
         /** @brief 감시 값: 판을 지기까지 남은 죽음 수입니다. 상한이 없는 규칙이거나 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "Metroidvania.DeathsLeft", Tooltip = "Deaths left before the game is lost; empty without a death limit" )
@@ -312,13 +312,13 @@ namespace sw
         optional<float32> findExplorationRatio() const
         {
             return _run.transform( []( const MetroidvaniaGameState& run )
-            { return run._mapState.computeExplorationRatio(); } );
+            { return run._stateMap.computeExplorationRatio(); } );
         }
         FUNCTION( Watch = "Metroidvania.Collection", Tooltip = "Collected pickups over all pickups (0..1); empty before the game opens" )
         optional<float32> findCollectionRatio() const
         {
             return _run.transform( []( const MetroidvaniaGameState& run )
-            { return run._mapState.computeCollectionRatio(); } );
+            { return run._stateMap.computeCollectionRatio(); } );
         }
         FUNCTION( Watch = "Metroidvania.FlaskMax", Tooltip = "Flask charge cap after upgrades" )
         optional<int32> findFlaskMaxCharges() const
@@ -391,7 +391,7 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.ToolHits", Tooltip = "Thrown tools that hit an enemy" )
         int32 getToolHitCount() const { return _toolHitCount; }
         FUNCTION( Watch = "Metroidvania.QuestsDone", Tooltip = "Board quests rewarded" )
-        int32 getQuestDoneCount() const { return static_cast<int32>( _listQuestDone.size() ); }
+        int32 getQuestDoneCount() const { return static_cast<int32>( _questDoneList.size() ); }
         FUNCTION( Watch = "Metroidvania.RushRound", Tooltip = "Enemies beaten in the running boss-rush; 0 when none runs" )
         int32 getRushRound() const { return _rushRound; }
         FUNCTION( Watch = "Metroidvania.RushesCleared", Tooltip = "Rush challenges won" )
@@ -405,7 +405,7 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.CompassShows", Tooltip = "1 when the compass shows the current room on the HUD" )
         int32 isCompassShown() const { return findCompassRoom().empty() ? 0 : 1; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
         /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
         FUNCTION( Category = "Metroidvania", Exec )
         bool killPlayer();
@@ -424,14 +424,14 @@ namespace sw
         [[nodiscard]] bool validatePlacement() const;
         [[nodiscard]] bool populateTerrain();
         /** @brief 씬 배치로 적을 세웁니다. 카탈로그 체력 규칙이 거절되면 false 입니다. */
-        [[nodiscard]] bool populateEnemies( vector<MetroidvaniaEnemy>& outListEnemy ) const;
+        [[nodiscard]] bool populateEnemies( vector<MetroidvaniaEnemy>& outEnemies ) const;
         /** @brief 쉬거나 죽은 뒤 적을 다시 세웁니다. 처치 기록이 남는 적(보스)의 타격 상태(부위 · 남은 갈무리)는 그대로 둔다. */
         void respawnEnemies();
         /** @brief 배치 id @p spawnID 의 적 @p enemyID 하나를 @p position 에 세웁니다. */
         [[nodiscard]] optional<MetroidvaniaEnemy> makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const;
         /** @brief 도는 연속 도전의 이번 판 상대를 도전 지점 곁에 세웁니다. 도는 도전이 없으면 빈 값입니다. */
         [[nodiscard]] optional<MetroidvaniaEnemy> makeRushEnemy() const;
-        /** @brief 이번 판의 회복을 주고 상대를 `_listEnemy` 끝에 더합니다. */
+        /** @brief 이번 판의 회복을 주고 상대를 `_enemies` 끝에 더합니다. */
         void startRushRound();
         /** @brief 지금 싸우는 적이면 true 입니다. */
         bool isFighting( const MetroidvaniaEnemy& enemy ) const
@@ -500,7 +500,7 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Loot Data", Tooltip = "Loot tables of the enemies (required when an enemy of the catalog names a loot table)" )
         AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
-        vector<string> _listTerrainRow{};
+        vector<string> _terrainRows{};
         PROPERTY( Category = "Map", DisplayName = "Start", Units = m )
         float2 _startPosition{ 2.5f, 1.5f };
         PROPERTY( Category = "Map", DisplayName = "Fall Y", Tooltip = "Below this Y the player dies", Units = m )
@@ -508,11 +508,11 @@ namespace sw
         PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m )
         float32 _markerReach{ 1.0f };
         PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy id and position of each enemy" )
-        vector<MetroidvaniaEnemyPlacement> _listEnemyPlacement{};
+        vector<MetroidvaniaEnemyPlacement> _enemyPlacements{};
         PROPERTY( Category = "Map", DisplayName = "Pickups", Tooltip = "Pickup id and position of each pickup" )
-        vector<MetroidvaniaPickupPlacement> _listPickupPlacement{};
+        vector<MetroidvaniaPickupPlacement> _pickupPlacements{};
         PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site id and position of each site" )
-        vector<MetroidvaniaSitePlacement> _listSitePlacement{};
+        vector<MetroidvaniaSitePlacement> _sitePlacements{};
         PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
         FlagName _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )
@@ -538,7 +538,7 @@ namespace sw
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
         PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
-        vector<float32> _listDifficultyScale{};
+        vector<float32> _difficultyScales{};
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )
@@ -550,7 +550,7 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
+        EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )
         hashed_string _swingSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Hit Sound" )
@@ -627,7 +627,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _questKills{ 0 };
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listQuestDone{};
+        vector<hashed_string> _questDoneList{};
         PROPERTY( RuntimeState )
         hashed_string _rush{}; ///< 도는 연속 도전(비어 있으면 없음)
         PROPERTY( RuntimeState )
@@ -650,9 +650,9 @@ namespace sw
         int32 _thoughtCount{ 0 };
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
         PROPERTY( CustomState )
-        vector<MetroidvaniaEnemy> _listEnemy;
+        vector<MetroidvaniaEnemy> _enemies;
         PROPERTY( Transient )
-        vector<MetroidvaniaDeathRestEvent> _listEvent;
+        vector<MetroidvaniaDeathRestEvent> _events;
         PROPERTY( RuntimeState )
         MetroidvaniaPlayerCommand _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( RuntimeState )

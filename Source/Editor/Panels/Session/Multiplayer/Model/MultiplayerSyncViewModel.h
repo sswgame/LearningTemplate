@@ -77,19 +77,19 @@ namespace sw::editor
         string _label{};
         int32  _processIndex{ 0 };
         uint8  _bRunning{ SW_FALSE };
-        uint8  _arrWaiting[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸(A · B)마다 이 프로세스의 이력 답을 기다리는 중이다
+        uint8  _waitingArray[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸(A · B)마다 이 프로세스의 이력 답을 기다리는 중이다
     };
 
     /** @brief Sync 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerSyncViewState
     {
-        MultiplayerSyncSourceRow         _arrSource[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸 A · B
-        vector<MultiplayerSyncClientRow> _listClient{};                                       ///< 세션이 돌 때만 채운다
-        vector<string>                   _listDifferingObject{};                              ///< 마지막 "Which objects differ" 가 짚은 오브젝트(이름 순)
-        string                           _hashChannel{};                                      ///< 읽을 해시 줄 이름
-        string                           _comparisonText{};                                   ///< 지금 칸으로 한 비교 결과 한 줄. 낡았거나 없으면 비어 있다
-        string                           _error{};                                            ///< 마지막 질의 오류(시간 초과 포함)
-        uint64                           _objectTick{ 0 };                                    ///< 마지막으로 견준 오브젝트 해시의 틱
+        MultiplayerSyncSourceRow         _sources[EditorNetPlayParams::kSyncSourceCount]{}; ///< 칸 A · B
+        vector<MultiplayerSyncClientRow> _clientList{};                                     ///< 세션이 돌 때만 채운다
+        vector<string>                   _differingObjects{};                               ///< 마지막 "Which objects differ" 가 짚은 오브젝트(이름 순)
+        string                           _hashChannel{};                                    ///< 읽을 해시 줄 이름
+        string                           _comparisonText{};                                 ///< 지금 칸으로 한 비교 결과 한 줄. 낡았거나 없으면 비어 있다
+        string                           _error{};                                          ///< 마지막 질의 오류(시간 초과 포함)
+        uint64                           _objectTick{ 0 };                                  ///< 마지막으로 견준 오브젝트 해시의 틱
         uint8                            _bSessionRunning{ SW_FALSE };
         uint8                            _bObjectComparison{ SW_FALSE }; ///< 마지막 "Which objects differ" 가 끝까지 갔다
     };

@@ -41,7 +41,7 @@ namespace sw
         {
         public:
             explicit PartyLobbyQuery( PartyLobbyLogic& partyLobby )
-                : _mapTagToAsk{}
+                : _tagToAsk{}
                 , _pPartyLobby{ &partyLobby }
                 , _nextTag{ 1 }
             {
@@ -49,8 +49,8 @@ namespace sw
 
             void requestParty( AccountID accountID, uint64 tag, const PartyQueryDelegate& onFound ) override
             {
-                const uint64 lookupTag  = _nextTag++;
-                _mapTagToAsk[lookupTag] = Ask{ onFound, tag };
+                const uint64 lookupTag = _nextTag++;
+                _tagToAsk[lookupTag]   = Ask{ onFound, tag };
                 _pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyLobbyQuery::onPartyFound, this ) );
             }
 
@@ -63,23 +63,23 @@ namespace sw
 
             void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party )
             {
-                const auto askIt = _mapTagToAsk.find( lookupTag );
-                if ( askIt == _mapTagToAsk.end() )
+                const auto askIt = _tagToAsk.find( lookupTag );
+                if ( askIt == _tagToAsk.end() )
                     return;
                 const Ask ask = askIt->second;
-                _mapTagToAsk.erase( askIt );
+                _tagToAsk.erase( askIt );
                 PartyQueryResult answer;
                 answer._bFailed = result.isFailed() ? SW_TRUE : SW_FALSE; // 파티가 없는 것은 실패가 아니다
                 if ( result == MatchmakingResult::Ok && party._partyID != 0 )
                 {
-                    answer._listMemberID = party._listMemberID;
-                    answer._leaderID     = party.getLeaderID();
+                    answer._memberIDs = party._memberIDs;
+                    answer._leaderID  = party.getLeaderID();
                 }
                 ask._onFound( ask._tag, answer );
             }
 
         private:
-            unordered_map<uint64, Ask> _mapTagToAsk;
+            unordered_map<uint64, Ask> _tagToAsk;
             PartyLobbyLogic*           _pPartyLobby;
             uint64                     _nextTag;
         };
@@ -93,7 +93,7 @@ namespace sw
         public:
             MatchmakingOnlineServerKit()
                 : _pCatalog{}
-                , _listMode{}
+                , _modes{}
                 , _partyLobby{}
                 , _partyQuery{ _partyLobby }
                 , _matchSanction{}
@@ -117,9 +117,9 @@ namespace sw
                     _pCatalog = kitConfig._catalog.acquire();
                     if ( _pCatalog == nullptr )
                         return unexpected( Error{ ErrorKind::NotFound, "the match mode catalog could not be read", kitConfig._catalog.path() } );
-                    _listMode = _pCatalog->getModes();
+                    _modes = _pCatalog->getModes();
                 }
-                if ( _listMode.empty() )
+                if ( _modes.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog)" } );
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
@@ -158,7 +158,7 @@ namespace sw
                 dependencies._pLiveEvents        = interfaces.find<const ILiveEventQuery>(); // 일정 모드(월드 보스)의 열림
                 dependencies._seatReservationTTL = context._pConfig->_seatReservation;
                 dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
-                if ( _queue.initialize( dependencies, _listMode ) == false )
+                if ( _queue.initialize( dependencies, _modes ) == false )
                 {
                     _partyLobby.shutdown(); // 실패한 start 는 `stop` 이 보지 않으므로 세운 파티 · 로비를 여기서 내린다
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
@@ -200,7 +200,7 @@ namespace sw
 
         private:
             SharedAssetRef<MatchModeCatalog> _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌
-            vector<MatchModeDef>             _listMode;
+            vector<MatchModeDef>             _modes;
             PartyLobbyLogic                  _partyLobby;
             PartyLobbyQuery                  _partyQuery;
             MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다

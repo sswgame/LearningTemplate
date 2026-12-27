@@ -242,7 +242,7 @@ namespace sw
      */
     struct RHIBackendInfoTable
     {
-        static constexpr RHIBackendInfo kArrInfo[] = {
+        static constexpr RHIBackendInfo kInfos[] = {
 #define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                              \
     { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::toProfilerAPI( RHIBackend::Backend ), \
       RHIStaticCapabilities::make##Backend##Capabilities() },
@@ -254,7 +254,7 @@ namespace sw
         static constexpr const RHIBackendInfo* find( RHIBackend backend )
         {
             const size_t index = static_cast<size_t>( backend );
-            return index < SW_COUNT_OF( kArrInfo ) ? &kArrInfo[index] : nullptr;
+            return index < SW_COUNT_OF( kInfos ) ? &kInfos[index] : nullptr;
         }
 
         /** @brief 백엔드의 명령줄 이름(`RHIBackendInfo::_pCommandLineName`)입니다. 열거 범위 밖이면 nullptr 입니다. */
@@ -267,7 +267,7 @@ namespace sw
         /** @brief 명령줄 이름이 @p name 인 항목입니다. 별칭 · 대소문자 무시는 두지 않는다(`-vk` 와 같은 철자 하나). 없으면 nullptr 입니다. */
         static constexpr const RHIBackendInfo* findByCommandLineName( string_view name )
         {
-            for ( const RHIBackendInfo& info : kArrInfo )
+            for ( const RHIBackendInfo& info : kInfos )
             {
                 if ( name == info._pCommandLineName )
                     return &info;
@@ -295,12 +295,12 @@ namespace sw
         }
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
-        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
+        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kInfos ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kInfos, &RHIBackendInfo::_backend ); }
 
         /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
         static constexpr bool isEveryLimitAboveFloor()
         {
-            for ( const RHIBackendInfo& info : kArrInfo )
+            for ( const RHIBackendInfo& info : kInfos )
             {
                 if ( info._capabilities._limits.findBelowFloor() != nullptr )
                     return false;
@@ -341,17 +341,17 @@ namespace sw
         static span<const RHIBackend> getPlatformBackendOrder() noexcept
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kOrders[] = { SW_RHI_BACKEND_ORDER_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kOrders[] = { SW_RHI_BACKEND_ORDER_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kOrders[] = { SW_RHI_BACKEND_ORDER_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kOrders[] = { SW_RHI_BACKEND_ORDER_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #else
     #error "Unsupported platform"
 #endif
-            return kArrOrder;
+            return kOrders;
         }
 
         /**
@@ -361,17 +361,17 @@ namespace sw
         static span<const RHIBackend> getScenarioBackends() noexcept
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kScenarios[] = { SW_RHI_SCENARIO_BACKENDS_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kScenarios[] = { SW_RHI_SCENARIO_BACKENDS_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kScenarios[] = { SW_RHI_SCENARIO_BACKENDS_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+            static constexpr RHIBackend kScenarios[] = { SW_RHI_SCENARIO_BACKENDS_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #else
     #error "Unsupported platform"
 #endif
-            return kArrScenario;
+            return kScenarios;
         }
 #undef SW_RHI_BACKEND_ENUMERATOR_ROW
 

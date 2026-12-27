@@ -142,7 +142,7 @@ namespace sw
         DataPath _contentRating; ///< 연령 등급의 공용 선언(`*.contentrules.xml`, `ContentRuleCatalog`). 적으면 `ContentRatingSubsystem` 이 규칙 · 지역 등급 · 정책을 여기서 읽는다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 등급 없는 게임이다(막는 것이 없다)
 
         PROPERTY( Name = "gameFeatures" )
-        vector<hashed_string> _listGameFeature{}; ///< 게임 범위에 켤 게임 기능 이름(`SW_GAME_FEATURE`, 적은 순서). 게임 인스턴스가 `onInitialize` 뒤 첫 씬 전에 켜 인스턴스 내내 둔다(언리얼 Game Features 의 늘 켜진 기능). 켜지 못하면 게임 초기화가 실패한다. 그 기능이 읽는 카탈로그는 이 파일의 데이터 항목에 경로가 있으면 선언된 것이다
+        vector<hashed_string> _gameFeatures{}; ///< 게임 범위에 켤 게임 기능 이름(`SW_GAME_FEATURE`, 적은 순서). 게임 인스턴스가 `onInitialize` 뒤 첫 씬 전에 켜 인스턴스 내내 둔다(언리얼 Game Features 의 늘 켜진 기능). 켜지 못하면 게임 초기화가 실패한다. 그 기능이 읽는 카탈로그는 이 파일의 데이터 항목에 경로가 있으면 선언된 것이다
 
         PROPERTY()
         DataPath _autosaveSettings; ///< 자동 저장 정책(`*.autosave.xml`). 적으면 `GameInstance` 가 `AutosaveController` 를 세워 게임 범위에 건다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 자동 저장 없음
@@ -152,7 +152,7 @@ namespace sw
          * 자리는 그 팩의 매니페스트가 적은 줄이고(`GamePackDataUtil::tryMakeKindPath`), 그 팩은 이 게임이 싣는 팩 목록(`ContentPackList`)에 있어야 한다. 적지 않은 종류는 이 게임의 팩 목록에서 찾는다.
          * 여러 게임이 함께 쓰는 캐릭터 키트 데이터(아이템 · 외형)가 공용 팩에 있어서다.
          */
-        map<string, string> _mapRequiredDataPack{};
+        map<string, string> _requiredDataPackMap{};
 
         /** @brief 에셋 경로(XML)에서 팩 설정 테이블을 로드합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID = {} );
@@ -165,7 +165,7 @@ namespace sw
          * @details 다른 읽는 쪽의 원소(`<Engine>` · `<inputMap>`) 밖의 모르는 원소 · 속성, 빠진 `PROPERTY( Required )` 칸은 로드 오류다.
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& issues );
-        /** @brief `<RequiredData kind pack/>` 한 줄을 `_mapRequiredDataPack` 에 더합니다. 같은 종류를 두 번 적으면 오류입니다. */
+        /** @brief `<RequiredData kind pack/>` 한 줄을 `_requiredDataPackMap` 에 더합니다. 같은 종류를 두 번 적으면 오류입니다. */
         [[nodiscard]] bool readRequiredData( const XMLNode& node, ValidationContext& issues );
     };
 

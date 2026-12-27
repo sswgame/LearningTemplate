@@ -63,10 +63,10 @@ namespace sw
 
     bool SplineComponent::restoreBakedWorldPath()
     {
-        if ( _listBakedWorldPoint.size() != _listControlPoint.size() )
+        if ( _bakedWorldPoints.size() != _controlPoints.size() )
             return false;
         ++_pathRevision;
-        (void)_worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
+        (void)_worldPath.initialize( _bakedWorldPoints, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
         return true;
     }
 
@@ -77,11 +77,11 @@ namespace sw
         bakeWorldPath();
     }
 
-    void SplineComponent::setControlPoints( const vector<float3>& listControlPoint, SplineKind type, bool bClosed )
+    void SplineComponent::setControlPoints( const vector<float3>& controlPoints, SplineKind type, bool bClosed )
     {
-        _listControlPoint = listControlPoint;
-        _type             = type;
-        _bClosed          = bClosed;
+        _controlPoints = controlPoints;
+        _type          = type;
+        _bClosed       = bClosed;
         rebuildLocalPath();
         bakeWorldPath();
     }
@@ -89,7 +89,7 @@ namespace sw
     void SplineComponent::onWorldOriginShifted( const float3& delta )
     {
         // 길은 굳힌 자리에 남는다(곡선을 단 오브젝트가 그 길을 따라 움직여도). 지금 변환으로 다시 굳히면 움직인 만큼 밀리므로 굳힌 점만 옮긴다.
-        for ( float3& point : _listBakedWorldPoint )
+        for ( float3& point : _bakedWorldPoints )
         {
             point += delta;
         }
@@ -99,19 +99,19 @@ namespace sw
 
     void SplineComponent::rebuildLocalPath()
     {
-        (void)_localPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
+        (void)_localPath.initialize( _controlPoints, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
     }
 
     void SplineComponent::bakeWorldPath()
     {
         ++_pathRevision;
-        _listBakedWorldPoint       = _listControlPoint;
+        _bakedWorldPoints          = _controlPoints;
         const float4x4 worldMatrix = getWorldMatrix();
-        for ( float3& point : _listBakedWorldPoint )
+        for ( float3& point : _bakedWorldPoints )
         {
             point = float3::transform( point, worldMatrix );
         }
-        if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
+        if ( _worldPath.initialize( _bakedWorldPoints, _type, _bClosed, _samplesPerSegment ) == false )
             _worldPath.clear();
     }
 } // namespace sw

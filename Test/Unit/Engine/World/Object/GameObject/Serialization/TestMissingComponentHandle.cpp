@@ -172,17 +172,17 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     GameObject* pLoaded = manager.createGameObject( hashed_string( "Loaded" ) );
     SW_REQUIRE_NOT_NULL( pLoaded );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pLoaded, inserted, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
-    vector<HandleTargetTestComponent*> listTarget;
+    vector<HandleTargetTestComponent*> targets;
     for ( Component* pComp : pLoaded->getComponents() )
     {
         if ( pComp != nullptr && pComp->getTypeInfo() == HandleTargetTestComponent::StaticType() )
-            listTarget.push_back( static_cast<HandleTargetTestComponent*>( pComp ) );
+            targets.push_back( static_cast<HandleTargetTestComponent*>( pComp ) );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listTarget.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, targets.size() );
     const HandleHolderTestComponent* pHolder = pLoaded->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
-    SW_EXPECT_TRUE( manager.resolveComponent( pHolder->_target ) == listTarget[1] ); // 끼운 것이 아니라 원래 대상
-    SW_EXPECT_TRUE( ComponentStableKey::getLocalID( listTarget[0] ) != ComponentStableKey::getLocalID( listTarget[1] ) );
+    SW_EXPECT_TRUE( manager.resolveComponent( pHolder->_target ) == targets[1] ); // 끼운 것이 아니라 원래 대상
+    SW_EXPECT_TRUE( ComponentStableKey::getLocalID( targets[0] ) != ComponentStableKey::getLocalID( targets[1] ) );
 }
 
 SW_TEST_FILE_END()

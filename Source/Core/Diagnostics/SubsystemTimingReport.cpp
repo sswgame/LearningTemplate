@@ -15,12 +15,12 @@ namespace sw
             collection.setTimingEnabled( true );
     }
 
-    string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> listTiming )
+    string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> timings )
     {
-        VectorUtil::sort( listTiming, []( const SubsystemCollection::SubsystemTiming& lhs, const SubsystemCollection::SubsystemTiming& rhs )
+        VectorUtil::sort( timings, []( const SubsystemCollection::SubsystemTiming& lhs, const SubsystemCollection::SubsystemTiming& rhs )
         { return lhs._micros > rhs._micros; } );
         StringBuilder text;
-        for ( const SubsystemCollection::SubsystemTiming& timing : listTiming )
+        for ( const SubsystemCollection::SubsystemTiming& timing : timings )
         {
             const int64 millis = timing._micros / constant::time::kMicrosecondsPerMillisecond;
             if ( millis < 1 )

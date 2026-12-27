@@ -97,7 +97,7 @@ namespace sw
         /**
          * @struct Command
          * @brief 레이블과 undo/redo 단계를 담는 한 명령입니다.
-         * @details 트랜잭션으로 묶인 명령은 `_listChild` 에 안쪽 명령을 그대로 가진다(undo 와 redo 는 비어 있고 스택이 차례로 부른다). 안쪽이 보여야
+         * @details 트랜잭션으로 묶인 명령은 `_children` 에 안쪽 명령을 그대로 가진다(undo 와 redo 는 비어 있고 스택이 차례로 부른다). 안쪽이 보여야
          *          모듈 코드를 가진 명령을 가려낼 수 있다.
          */
         struct Command
@@ -105,7 +105,7 @@ namespace sw
             string                            _label;
             editor::UndoStep                  _undo;
             editor::UndoStep                  _redo;
-            shared_ptr<const vector<Command>> _listChild;                 ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
+            shared_ptr<const vector<Command>> _children;                  ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
             uint64                            _version{ 0 };              ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
             bool                              _bOutsideDocument{ false }; ///< 문서 밖 명령이다(집합체라 비트 필드에 기본값을 줄 수 없어 bool 이다). 스택이 올릴 때 적고 기록(`save`)에 싣는다. `load` 가 판 번호를 다시 매길 때 이 표지로 아래 번호를 잇는다
         };
@@ -210,11 +210,11 @@ namespace sw
         void markUnsaved();
 
         /** @brief 스택에 기록된 총 명령 수를 반환합니다. */
-        size_t getCommandCount() const { return _history._listCommand.size(); }
+        size_t getCommandCount() const { return _history._commands.size(); }
         /** @brief 현재 실행 위치 인덱스를 반환합니다 (0..getCommandCount()). */
         size_t getCurrentIndex() const { return _history._index; }
         /** @brief 특정 인덱스의 명령 정보를 반환합니다. */
-        const Command& getCommand( size_t index ) const { return _history._listCommand[index]; }
+        const Command& getCommand( size_t index ) const { return _history._commands[index]; }
         /** @brief @p cmd(와 그 안쪽)가 쥔 바이트입니다(이름 · 단계). 한도(`UndoBufferLimit`)가 세는 값과 같다 — 시나리오가 거래 하나의 크기를 본다(`Editor.LastUndoBytes`). */
         static uint64 measureHeldBytes( const Command& cmd );
         /** @brief 특정 인덱스 위치로 연속 undo/redo를 실행하여 점프합니다. 편집이 열려 있으면(`isEditOpen`) 거절합니다. */
@@ -256,13 +256,13 @@ namespace sw
         /** @brief 내역 하나입니다. 지금 내역(`_history`)과 Play 동안 보관한 내역(`_suspended`)이 같은 형식이다. */
         struct History
         {
-            vector<Command> _listCommand;
+            vector<Command> _commands;
             size_t          _index{ 0 };
             uint64          _baseVersion{ 0 };  ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
             uint64          _savedVersion{ 0 }; ///< 저장 지점의 판 번호(`markSavePoint`)
 
             /** @brief 위치 상태의 판 번호입니다. 되돌리지 않은 맨 위 명령의 번호이고, 없으면 기록 시작의 번호다. */
-            uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
+            uint64 getVersion() const { return _index > 0 ? _commands[_index - 1]._version : _baseVersion; }
         };
 
         /**
@@ -295,7 +295,7 @@ namespace sw
         UndoBufferLimit                  _limit;
         History                          _history;
         History                          _suspended; ///< 보관한 내역(`suspendHistory`)
-        vector<Command>                  _listPendingTransactionCommand;
+        vector<Command>                  _pendingTransactionCommands;
         DelegateSlot<ObjectEditListener> _objectEditListener;
         string                           _transactionLabel;
         string                           _empty;
@@ -312,7 +312,7 @@ namespace sw
             uint64       _ownerID;
             Subscription _subscription;
         };
-        shared_ptr<CommandStack*> _pAlive;                ///< 생존 표지 — 상호작용 핸들이 쥐고, 스택이 사라지면 nullptr 로 비운다
-        vector<OwnerSubscription> _listOwnerSubscription; ///< 맨 끝 — 먼저 사라져 주인 쪽 알림 목록에서 빠진다
+        shared_ptr<CommandStack*> _pAlive;             ///< 생존 표지 — 상호작용 핸들이 쥐고, 스택이 사라지면 nullptr 로 비운다
+        vector<OwnerSubscription> _ownerSubscriptions; ///< 맨 끝 — 먼저 사라져 주인 쪽 알림 목록에서 빠진다
     };
 } // namespace sw

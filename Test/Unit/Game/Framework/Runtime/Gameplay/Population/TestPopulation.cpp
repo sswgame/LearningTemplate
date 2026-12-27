@@ -74,9 +74,9 @@ SW_TEST_CASE( PopulationTest, NobodyIsRemovedWithoutViewer )
     SW_REQUIRE_TRUE( PopulationTestUtil::load( catalog ) );
     const PopulationCatalogRootParams& params = catalog.getParams();
     const float3                       point{ 0.0f, 0.0f, 500.0f };
-    const vector<PopulationViewer>     listNobody;
-    SW_EXPECT_FALSE( params.shouldRecycle( PopulationViewer::computeNearestDistance( listNobody, point ), false ) );
-    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( GameObjectManager{}, params, listNobody, point ) );
+    const vector<PopulationViewer>     nobodies;
+    SW_EXPECT_FALSE( params.shouldRecycle( PopulationViewer::computeNearestDistance( nobodies, point ), false ) );
+    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( GameObjectManager{}, params, nobodies, point ) );
     SW_EXPECT_TRUE( params.shouldRecycle( PopulationViewer::computeNearestDistance( { PopulationViewer{} }, point ), true ) );
 }
 
@@ -92,10 +92,10 @@ SW_TEST_CASE( PopulationTest, NothingAppearsOrDisappearsInSight )
     SW_EXPECT_TRUE( params.shouldRecycle( 81.0f, true ) );
 
     const GameObjectManager        manager;
-    const vector<PopulationViewer> listViewer{ PopulationViewer{} }; // 원점에서 +Z 를 본다
-    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( manager, params, listViewer, float3{ 0.0f, 0.0f, 20.0f } ) );
-    SW_EXPECT_TRUE( PopulationViewer::canSpawnAt( manager, params, listViewer, float3{ 0.0f, 0.0f, -20.0f } ) );
-    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( manager, params, listViewer, float3{ 0.0f, 0.0f, -5.0f } ) );
+    const vector<PopulationViewer> viewers{ PopulationViewer{} }; // 원점에서 +Z 를 본다
+    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( manager, params, viewers, float3{ 0.0f, 0.0f, 20.0f } ) );
+    SW_EXPECT_TRUE( PopulationViewer::canSpawnAt( manager, params, viewers, float3{ 0.0f, 0.0f, -20.0f } ) );
+    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( manager, params, viewers, float3{ 0.0f, 0.0f, -5.0f } ) );
 }
 
 SW_TEST_FILE_END()

@@ -62,9 +62,9 @@ namespace
             return true;
         }
 
-        bool select( const FrameViewResources::ViewPassSceneState& sceneState, vector_reference<const ExtensionFramePass> listExtensionPass = {} )
+        bool select( const FrameViewResources::ViewPassSceneState& sceneState, vector_reference<const ExtensionFramePass> extensionPasses = {} )
         {
-            return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, listExtensionPass )._bTargetsChanged == SW_TRUE;
+            return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, extensionPasses )._bTargetsChanged == SW_TRUE;
         }
 
         /** @brief 이번 프레임에 구운 대기 LUT 패스 수입니다. */
@@ -230,19 +230,19 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
     SW_REQUIRE_TRUE( fixture.load() );
     const RenderGraphPassDesc* const pOutline = fixture._pipeline.findUniquePass( "MeshOutline" );
     SW_REQUIRE_NOT_NULL( pOutline );
-    const size_t                                 outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._listPass.data() );
+    const size_t                                 outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._passList.data() );
     const FrameViewResources::ViewPassSceneState sceneState{};
     (void)fixture.select( sceneState );
-    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_FALSE );
+    SW_EXPECT_TRUE( fixture._view._passDisabledList[outlineIndex] == SW_FALSE );
     fixture._view._settings._viewMode = RenderViewMode::Wireframe;
     (void)fixture.select( sceneState );
-    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_TRUE );
+    SW_EXPECT_TRUE( fixture._view._passDisabledList[outlineIndex] == SW_TRUE );
     fixture._view._settings._viewMode = RenderViewMode::Normals;
     (void)fixture.select( sceneState );
-    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_TRUE );
+    SW_EXPECT_TRUE( fixture._view._passDisabledList[outlineIndex] == SW_TRUE );
     fixture._view._settings._viewMode = RenderViewMode::ShadedWireframe;
     (void)fixture.select( sceneState );
-    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_FALSE );
+    SW_EXPECT_TRUE( fixture._view._passDisabledList[outlineIndex] == SW_FALSE );
 }
 
 /**
@@ -401,7 +401,7 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
     SW_REQUIRE_TRUE( fixture.load() );
     FrameViewResources::ViewPassSceneState sceneState{};
     sceneState._bSkyAtmosphere                 = SW_TRUE;
-    sceneState._skyLUTInputs._arrAtmosphere[0] = float4{ 0.0058f, 0.0135f, 0.0331f, 1.0f };
+    sceneState._skyLUTInputs._atmospheres[0] = float4{ 0.0058f, 0.0135f, 0.0331f, 1.0f };
     sceneState._skyLUTInputs._toLight          = float4{ 0.0f, -1.0f, 0.0f, 0.0f };
     const uint32 firstBaked                    = fixture.selectSkyLUTBakeCount( sceneState );
     SW_REQUIRE_TRUE( firstBaked >= 3u ); // 전달률 · 다중 산란 · 하늘 보기(공중 원근은 읽는 안개가 돌 때)
@@ -410,7 +410,7 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
 
     sceneState._skyLUTInputs._toLight = float4{ 0.6f, -0.8f, 0.0f, 0.0f };
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked - 2u );
-    sceneState._skyLUTInputs._arrAtmosphere[2] = float4{ 6360.0f, 100.0f, 0.2f, 0.01f };
+    sceneState._skyLUTInputs._atmospheres[2] = float4{ 6360.0f, 100.0f, 0.2f, 0.01f };
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
 
     sceneState._bSkyAtmosphere = SW_FALSE; // 빠진 프레임 뒤에는 첨부가 놓였을 수 있어 다시 굽는다
@@ -480,14 +480,14 @@ SW_TEST_CASE( FrameViewResourcesTest, ExtensionDeclarationsKeepAttachments )
     SW_EXPECT_FALSE( fixture.has( "SceneDepthCopy" ) );
 
     ExtensionPassParams readerParams{};
-    readerParams._listRead.push_back( ExtensionPassRead{ hashed_string( "SceneDepthCopy" ), EngineTextureRole::SceneDepthCopy } );
-    readerParams._listWrite.push_back( hashed_string( "DBufferA" ) );
+    readerParams._reads.push_back( ExtensionPassRead{ hashed_string( "SceneDepthCopy" ), EngineTextureRole::SceneDepthCopy } );
+    readerParams._writes.push_back( hashed_string( "DBufferA" ) );
     const ExtensionPassAttachmentIndex readerIndex = ExtensionPassAttachmentIndex::make( readerParams, fixture._pipeline.getDesc() );
     ExtensionFramePass                 reader{};
     reader._pParams          = &readerParams;
     reader._pAttachmentIndex = &readerIndex;
-    const vector<ExtensionFramePass> listExtensionPass{ reader };
-    SW_EXPECT_TRUE( fixture.select( sceneState, listExtensionPass ) );
+    const vector<ExtensionFramePass> extensionPasses{ reader };
+    SW_EXPECT_TRUE( fixture.select( sceneState, extensionPasses ) );
     SW_EXPECT_TRUE( fixture.has( "SceneDepthCopy" ) );
     SW_EXPECT_TRUE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "DBufferB" ) );

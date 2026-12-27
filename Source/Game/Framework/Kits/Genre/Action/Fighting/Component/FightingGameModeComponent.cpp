@@ -67,7 +67,7 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
         , _match{}
-        , _listEvent{}
+        , _events{}
         , _queuedButtons{ 0 }
         , _heldOpponentButtons{ 0 }
         , _commandDirection{ FightingGameModeComponentInternal::kNeutral }
@@ -91,7 +91,7 @@ namespace sw
         _match.emplace( std::move( opened ) );
         _timer.reset();
         _random = DeterministicRandom32( _seed );
-        for ( FightingAIState& hand : _arrAIState )
+        for ( FightingAIState& hand : _aiStates )
         {
             hand = FightingAIState{};
         }
@@ -243,7 +243,7 @@ namespace sw
     InputFrame FightingGameModeComponent::makeBotInput( int32 player )
     {
         using Internal                 = FightingGameModeComponentInternal;
-        FightingAIState&       hand    = _arrAIState[player];
+        FightingAIState&       hand    = _aiStates[player];
         const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
         // 쥔 손: 개발 명령 `fighting.dummy` 가 쥐었거나, 훈련 상대라 컴퓨터 대신 가만히 선다.
@@ -266,12 +266,12 @@ namespace sw
         {
             hand._direction = Internal::getForwardDirection( fighter._side );
         }
-        else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_listMove.empty() == false )
+        else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_moveList.empty() == false )
         {
             // 첫 단계의 버튼만 누른다 — 방향이 드는 커맨드는 컴퓨터가 쓰지 않는다.
-            const int32         moveIndex = _random.nextInt( 0, static_cast<int32>( fighter._pDef->_listMove.size() ) - 1 );
-            const InputCommand& command   = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )]._command;
-            frame._buttons                = command._listStep.empty() ? uint16{ 0 } : command._listStep.front()._buttons;
+            const int32         moveIndex = _random.nextInt( 0, static_cast<int32>( fighter._pDef->_moveList.size() ) - 1 );
+            const InputCommand& command   = fighter._pDef->_moveList[static_cast<size_t>( moveIndex )]._command;
+            frame._buttons                = command._steps.empty() ? uint16{ 0 } : command._steps.front()._buttons;
             hand._direction               = Internal::kNeutral;
         }
         else
@@ -285,14 +285,14 @@ namespace sw
     void FightingGameModeComponent::queueEventSound( const FightingEvent& event )
     {
         using Internal = FightingGameModeComponentInternal;
-        getSoundQueue().queueEvent( _arrEventSound[event._kind] );
+        getSoundQueue().queueEvent( _eventSounds[event._kind] );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
         const FighterDef* const pDef         = bFromFighter ? requireMatch().getFighter( *event._player )._pDef : nullptr;
         const optional<int32>   moveIndex    = pDef != nullptr ? pDef->findMoveIndex( event._moveID ) : nullopt;
         if ( moveIndex.has_value() == false )
             return;
-        const hashed_string sound = Internal::findMoveSound( event._kind, pDef->_listMove[static_cast<size_t>( *moveIndex )]._frame );
+        const hashed_string sound = Internal::findMoveSound( event._kind, pDef->_moveList[static_cast<size_t>( *moveIndex )]._frame );
         getSoundQueue().queueEvent( sound );
     }
 
@@ -302,17 +302,17 @@ namespace sw
         requireMatch().advanceFrame( playerInput, makeBotInput( kOpponent ) );
     }
 
-    void FightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )
+    void FightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outEvents )
     {
-        requireMatch().pollEvents( outListEvent );
+        requireMatch().pollEvents( outEvents );
     }
 
     void FightingGameModeComponent::settle()
     {
-        _listEvent.clear();
-        pollMatchEvents( _listEvent );
+        _events.clear();
+        pollMatchEvents( _events );
         const int32 localPlayer = getLocalPlayer();
-        for ( const FightingEvent& event : _listEvent )
+        for ( const FightingEvent& event : _events )
         {
             queueEventSound( event );
             if ( event._kind != FightingEvent::Kind::MoveStarted )
@@ -360,8 +360,8 @@ namespace sw
         else if ( io.validate( _setup.isActive() == false ) == false )
             return;
         io.value( _setup._pickedStage );
-        io.value( _setup._arrPickedID[kPlayer] );
-        io.value( _setup._arrPickedID[kOpponent] );
+        io.value( _setup._pickedIDs[kPlayer] );
+        io.value( _setup._pickedIDs[kOpponent] );
         // 훈련 규칙은 판 도중에 켜고 끄므로 싣는다 — 아래 대전을 같은 규칙으로 열어야 라운드 시간이 맞는다.
         uint8 bTraining = _setup.isTraining() ? SW_TRUE : SW_FALSE;
         io.flag( bTraining );

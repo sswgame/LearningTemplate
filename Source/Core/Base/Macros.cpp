@@ -68,7 +68,7 @@ namespace sw::internal
          */
         struct IgnoredAssertSite
         {
-            utf8   _arrFile[constant::file::kMaxPathSize]{};
+            utf8   _files[constant::file::kMaxPathSize]{};
             uint32 _line{ 0 };
         };
 
@@ -78,7 +78,7 @@ namespace sw::internal
             static constexpr uint32 kMaxIgnoredSiteCount = 256;
 
             std::mutex                          _mutex;
-            IgnoredAssertSite                   _arrIgnoredSite[kMaxIgnoredSiteCount]{}; ///< Base 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
+            IgnoredAssertSite                   _ignoredSites[kMaxIgnoredSiteCount]{}; ///< Base 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
             uint32                              _ignoredSiteCount{ 0 };
             ObserverSlot<AssertDialogSignature> _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
 
@@ -96,7 +96,7 @@ namespace sw::internal
         /** @brief 같은 자리인가 — 파일 리터럴 주소는 번역 단위마다 다를 수 있어 글로 비교한다. */
         bool isSameSite( const IgnoredAssertSite& site, const source_location location )
         {
-            return site._line == location.line() && std::strcmp( site._arrFile, location.file_name() ) == 0;
+            return site._line == location.line() && std::strcmp( site._files, location.file_name() ) == 0;
         }
 #endif
     } // namespace
@@ -145,26 +145,26 @@ namespace sw::internal
 
     void LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const source_location location ) noexcept
     {
-        utf8 arrText[MacrosInternal::kAssertTextCapacity];
-        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %u", pExpression, pMessage, location.file_name(),
+        utf8 texts[MacrosInternal::kAssertTextCapacity];
+        (void)std::snprintf( texts, sizeof( texts ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %u", pExpression, pMessage, location.file_name(),
                              location.line() );
-        reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
+        reportLowLevel( LowLevelReportLevel::Error, location, texts, SW_ASSERT_LOG_ID );
     }
 
     void LowLevelReportUtil::reportContractViolation( const utf8* pSubject, ContractViolation violation ) noexcept
     {
         const utf8* const pViolation = violation == ContractViolation::DuplicateEntry ? "Entry is already registered" : "Required value is missing";
-        utf8              arrText[kLowLevelMessageCapacity];
-        formatLowLevelMessage( arrText, kLowLevelMessageCapacity, "%s: %s", pViolation, pSubject );
+        utf8              texts[kLowLevelMessageCapacity];
+        formatLowLevelMessage( texts, kLowLevelMessageCapacity, "%s: %s", pViolation, pSubject );
 #if defined( SW_DO_CHECKS )
         if ( AssertUtil::tryCaptureAssert() )
         {
             // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있다
-            reportLowLevel( LowLevelReportLevel::Error, source_location::current(), arrText, SW_ASSERT_LOG_ID );
+            reportLowLevel( LowLevelReportLevel::Error, source_location::current(), texts, SW_ASSERT_LOG_ID );
             return;
         }
 #endif
-        reportFatal( arrText );
+        reportFatal( texts );
     }
 
     void LowLevelReportUtil::reportFatal( const utf8* pMessage, const source_location location ) noexcept
@@ -275,7 +275,7 @@ namespace sw::internal
         const uint32 storedCount = state.getStoredSiteCount();
         for ( uint32 index = 0; index < storedCount; ++index )
         {
-            if ( isSameSite( state._arrIgnoredSite[index], location ) )
+            if ( isSameSite( state._ignoredSites[index], location ) )
                 return false;
         }
         // 설정에서 껐으면 대화상자 없이 멈춘다(대화상자를 걸지 않은 실행과 같다). 이미 "늘 무시" 로 고른 자리는 위에서 계속 넘긴다.
@@ -302,8 +302,8 @@ namespace sw::internal
                 const size_t fileLength = std::strlen( location.file_name() );
                 if ( location.line() == 0 || fileLength >= constant::file::kMaxPathSize )
                     return false; // 모르는 자리와 칸에 담지 못하는 자리는 기억하지 않는다(다음에 다시 묻는다)
-                IgnoredAssertSite& site = state._arrIgnoredSite[state._ignoredSiteCount % AssertDialogState::kMaxIgnoredSiteCount];
-                std::memcpy( site._arrFile, location.file_name(), fileLength + 1 );
+                IgnoredAssertSite& site = state._ignoredSites[state._ignoredSiteCount % AssertDialogState::kMaxIgnoredSiteCount];
+                std::memcpy( site._files, location.file_name(), fileLength + 1 );
                 site._line = location.line();
                 ++state._ignoredSiteCount;
                 return false;
@@ -314,11 +314,11 @@ namespace sw::internal
 
     bool AssertUtil::reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const source_location location ) noexcept
     {
-        utf8 arrMessage[kLowLevelMessageCapacity];
-        LowLevelReportUtil::formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
+        utf8 messages[kLowLevelMessageCapacity];
+        LowLevelReportUtil::formatLowLevelMessage( messages, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
         // `printAssertFailure` 와 같은 꼴로 stderr 에만 동기로 남긴다 — 멈추기 전에 글이 남아야 하고, 로그로 보내지 않는 것도 `SW_ASSERT` 와 같다.
-        LowLevelReportUtil::writeStandardError( "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%u\n", pExpression, arrMessage, location.file_name(), location.line() );
-        return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, location );
+        LowLevelReportUtil::writeStandardError( "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%u\n", pExpression, messages, location.file_name(), location.line() );
+        return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, messages, location );
     }
 #endif
 } // namespace sw::internal

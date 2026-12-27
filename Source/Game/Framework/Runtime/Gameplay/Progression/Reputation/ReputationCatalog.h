@@ -55,7 +55,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string                 _name{};     ///< 적지 않으면 id
-        vector<ReputationLink> _listLink{}; ///< `<Link>`
+        vector<ReputationLink> _linkList{}; ///< `<Link>`
     };
 
     /**
@@ -148,7 +148,7 @@ namespace sw
          */
         optional<int32> findGiftSlot( const hashed_string& factionID, const hashed_string& activityID, int32 day, const Inventory& bag, const hashed_string& itemID ) const;
         /** @brief 코드가 @p factionID 에게 할 활동이 데이터에 모두 있으면 true 입니다. 하나라도 없으면 오류를 남기고 false 입니다 — 판을 시작할 때 묻는다(카탈로그 없이 연 평판은 활동이 없으므로 false). */
-        [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const;
+        [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> activityIDs ) const;
         /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */
         void advanceDay();
 
@@ -159,7 +159,7 @@ namespace sw
          * @details 값이 가장 낮은 단계의 `min` 보다 작아도 0 이다. 단계에는 하한이 없어서 가장 낮은 단계로 떨어지며, "단계 밖" 은 없다.
          */
         optional<int32> getTierIndex( const hashed_string& factionID ) const;
-        void            pollEvents( vector<ReputationEvent>& outListEvent );
+        void            pollEvents( vector<ReputationEvent>& outEvents );
         /** @brief id 가 NPC id 와 같은 세력의 단계 번호를 그 NPC 의 일정 호감도(`minAffinity`)에 넣습니다. 세력이 없는 NPC 의 호감도는 그대로 둡니다. */
         void writeScheduleAffinity( ScheduleSimulation& schedule ) const;
         /**
@@ -186,7 +186,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Entry> _listEntry{};
+        vector<Entry> _entryList{};
         PROPERTY( Transient )
         NotificationBuffer<ReputationEvent> _eventBuffer;
         const ReputationCatalog*            _pCatalog; ///< 빌린 카탈로그(늘 있다 — 생성자가 받는다)

@@ -98,14 +98,14 @@ namespace sw
         }
 
         /**
-         * @brief 읽을 때 담아 둔 이 빌드가 모르는 칸(@p listUnknown, 소프트 읽기의 orphan 중 이름이 빈 것)을 받은 바이트 그대로 본문 뒤에 싣습니다. 바이너리만 받습니다.
+         * @brief 읽을 때 담아 둔 이 빌드가 모르는 칸(@p unknownList, 소프트 읽기의 orphan 중 이름이 빈 것)을 받은 바이트 그대로 본문 뒤에 싣습니다. 바이너리만 받습니다.
          * @details 영속 레코드를 옛 빌드가 고쳐 다시 써도 새 빌드가 더한 칸의 값이 남는다(언리얼 `FPropertyTag` 보관, protobuf unknown fields 와 같은 자리).
-         *          아는 이름의 칸 · 읽지 못한 아는 칸(이름이 있다) · 다른 와이어 버전의 값은 싣지 않고 오류 로그와 false 입니다. @p listUnknown 은 쓰기가 끝날 때까지 살아 있어야 합니다.
+         *          아는 이름의 칸 · 읽지 못한 아는 칸(이름이 있다) · 다른 와이어 버전의 값은 싣지 않고 오류 로그와 false 입니다. @p unknownList 은 쓰기가 끝날 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] SerializeWriteParams withUnknown( const vector<SchemaOrphanValue>& listUnknown ) const
+        [[nodiscard]] SerializeWriteParams withUnknown( const vector<SchemaOrphanValue>& unknownList ) const
         {
             SerializeWriteParams params = *this;
-            params._pListUnknown        = &listUnknown;
+            params._pUnknownList        = &unknownList;
             return params;
         }
         /** @brief 임시 목록은 받지 않습니다. 옵션이 주소만 들어, 옵션을 담아 둔 뒤 쓰면 사라진 목록을 읽습니다. */
@@ -132,12 +132,12 @@ namespace sw
 
         [[nodiscard]] constexpr bool                             hasVersionHeader() const { return _bVersionHeader != 0; }
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
-        [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pListUnknown; }
+        [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pUnknownList; }
         [[nodiscard]] constexpr uint8                            getIndentSpaces() const { return _indentSpaces; }
         [[nodiscard]] constexpr CompressionCodecKind             getCompression() const { return _compression; }
 
     private:
-        const vector<SchemaOrphanValue>* _pListUnknown{ nullptr };
+        const vector<SchemaOrphanValue>* _pUnknownList{ nullptr };
         uint32                           _version{ 0 };
         uint8                            _indentSpaces{ 0 };
         CompressionCodecKind             _compression{}; ///< 0 = `CompressionCodecKind::None`(앞선언이라 열거자 이름을 쓸 수 없다)
@@ -158,15 +158,15 @@ namespace sw
             : _bVersionHeader( 0 ) {}
 
         /**
-         * @brief 머리 없는 본문을 소프트로 읽고 orphan 을 @p outListOrphan 에 모읍니다. orphan 의 판단은 부르는 쪽이 합니다.
+         * @brief 머리 없는 본문을 소프트로 읽고 orphan 을 @p outOrphans 에 모읍니다. orphan 의 판단은 부르는 쪽이 합니다.
          * @details 읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남는다(`ObjectReadSession`). 바이너리는 payload 크기만큼 건너뛰고,
          *          기록 타입이 같은데 payload 를 끝까지 읽지 못한 필드는 이관하지 않고 orphan 이다(엄격 읽기와 같은 판정).
          */
-        [[nodiscard]] static SerializeReadParams soft( vector<SchemaOrphanValue>& outListOrphan )
+        [[nodiscard]] static SerializeReadParams soft( vector<SchemaOrphanValue>& outOrphans )
         {
             SerializeReadParams params;
-            params._strictness     = ReadStrictness::Soft;
-            params._pOutListOrphan = &outListOrphan;
+            params._strictness  = ReadStrictness::Soft;
+            params._pOutOrphans = &outOrphans;
             return params;
         }
         /** @brief 임시 목록은 받지 않습니다. 읽은 orphan 을 부르는 쪽이 볼 수 없습니다. */
@@ -203,11 +203,11 @@ namespace sw
         [[nodiscard]] constexpr ReadStrictness             getStrictness() const { return _strictness; }
         [[nodiscard]] constexpr bool                       hasVersionHeader() const { return _bVersionHeader != 0; }
         [[nodiscard]] constexpr uint32                     getExpectedVersion() const { return _expectedVersion; }
-        [[nodiscard]] constexpr vector<SchemaOrphanValue>* getOrphanOutput() const { return _pOutListOrphan; }
+        [[nodiscard]] constexpr vector<SchemaOrphanValue>* getOrphanOutput() const { return _pOutOrphans; }
         [[nodiscard]] constexpr string_view                getSourceName() const { return _sourceName; }
 
     private:
-        vector<SchemaOrphanValue>* _pOutListOrphan{ nullptr };
+        vector<SchemaOrphanValue>* _pOutOrphans{ nullptr };
         string_view                _sourceName;
         uint32                     _expectedVersion{ 0 };
         ReadStrictness             _strictness{ ReadStrictness::Strict };
@@ -297,7 +297,7 @@ namespace sw
          *          없으면 0 으로 채운 버퍼에서 멤버별로 만든다. 컨테이너, string, hashed_string, reflected_atomic<bool>, TagID 와
          *          `$ctor` 가 있는 중첩 REFLECT 타입만 생성하고 파괴하며, 나머지는 0 인 채로 둔다.
          */
-        static void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage );
+        static void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& storages );
 
         /** @brief 스크래치 인스턴스를 파괴합니다. */
         static void destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo );
@@ -310,7 +310,7 @@ namespace sw
          *          버려진 것이므로, 타입 이름과 필드 이름을 담아 로드마다 한 번 경고한다. JSON 과 XML 의 Ignore 정책도 여기서 알린다
          *          (숫자 필드의 "abc" 가 말없이 기본값으로 남지 않게 하려는 것이다).
          */
-        [[nodiscard]] static bool finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan,
+        [[nodiscard]] static bool finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& orphans,
                                                        SchemaOrphanPolicy orphanPolicy );
 
         // ------------------------------------------------------------------------------

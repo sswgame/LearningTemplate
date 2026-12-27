@@ -192,10 +192,10 @@ SW_TEST_CASE( AssetWriterTest, WrittenBytesBecomeTheDiskBaseline )
         SW_REQUIRE_TRUE( writer.writeText( textPath, text ) == AssetWriteResult::Written );
         SW_EXPECT_FALSE( writer.isChangedOnDisk( textPath ) );
     }
-    const uint8 arrByte[] = { 0, 10, 13, 255 };
-    SW_REQUIRE_TRUE( writer.writeBytes( bytesPath, span<const uint8>( arrByte, sizeof( arrByte ) ) ) == AssetWriteResult::Written );
+    const uint8 byteArray[] = { 0, 10, 13, 255 };
+    SW_REQUIRE_TRUE( writer.writeBytes( bytesPath, span<const uint8>( byteArray, sizeof( byteArray ) ) ) == AssetWriteResult::Written );
     SW_EXPECT_FALSE( writer.isChangedOnDisk( bytesPath ) );
-    SW_EXPECT_TRUE( writer.writeBytes( bytesPath, span<const uint8>( arrByte, sizeof( arrByte ) ) ) == AssetWriteResult::Written );
+    SW_EXPECT_TRUE( writer.writeBytes( bytesPath, span<const uint8>( byteArray, sizeof( byteArray ) ) ) == AssetWriteResult::Written );
 }
 
 /** @brief [AssetWriterTest] 부모 폴더가 없으면 만들고, 쓰기가 지면 Failed 이고 기준은 그대로다(다음 저장이 밖에서 바뀐 것으로 보지 않는다) */
@@ -217,20 +217,20 @@ SW_TEST_CASE( AssetWriterTest, MissingFolderIsMadeAndAFailedSaveKeepsTheBaseline
 SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
 {
     const test::ScopedScratchDomain domain;
-    const DiskPath                  arrPath[] = { domain.makeDiskPath( "a.xml" ), domain.makeDiskPath( "b.xml" ), domain.makeDiskPath( "c.xml" ) };
+    const DiskPath                  paths[] = { domain.makeDiskPath( "a.xml" ), domain.makeDiskPath( "b.xml" ), domain.makeDiskPath( "c.xml" ) };
     AssetWriter                     writer{ AssetWriteBaseline::Captured };
-    for ( const DiskPath& path : arrPath )
+    for ( const DiskPath& path : paths )
     {
         SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
     }
-    SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
+    SW_EXPECT_TRUE( writer.validateSave( paths ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a.xml" ), "outside" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "c.xml" ), "outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_FALSE( writer.validateSave( arrPath ) );
-    SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
-    for ( const DiskPath& path : arrPath )
+    SW_EXPECT_FALSE( writer.validateSave( paths ) );
+    SW_EXPECT_TRUE( writer.validateSave( paths ) );
+    for ( const DiskPath& path : paths )
     {
         SW_EXPECT_TRUE( writer.writeText( path, "saved" ) == AssetWriteResult::Written );
     }

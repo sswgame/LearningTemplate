@@ -72,9 +72,9 @@ namespace sw
     {
         if ( _minSupports <= 0 )
             return false;
-        TagProximityUtil::collectWithin( manager, _supportTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _supportTags, getOwner(), _radius, _foundList );
         int32 standing = 0;
-        for ( const GameObject* const pSupport : _listFound )
+        for ( const GameObject* const pSupport : _foundList )
         {
             const SceneComponent* const pScene = pSupport->getPrimarySceneComponent();
             if ( pScene != nullptr && pScene->isActiveInHierarchy() )
@@ -91,8 +91,8 @@ namespace sw
         const float3 origin    = pScene->getWorldPosition();
         float3       direction = _direction;
         direction              = direction.normalized();
-        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
-        for ( const GameObject* const pRunner : _listFound )
+        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _foundList );
+        for ( const GameObject* const pRunner : _foundList )
         {
             if ( ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction ) >= _startDistance )
                 return true;
@@ -112,9 +112,9 @@ namespace sw
         float3       direction = _direction;
         direction              = direction.normalized();
 
-        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _foundList );
         optional<float32> nearestLead;
-        for ( const GameObject* const pRunner : _listFound )
+        for ( const GameObject* const pRunner : _foundList )
         {
             const float32 lead = ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction ) - _front;
             if ( nearestLead.has_value() == false || lead < *nearestLead )
@@ -125,7 +125,7 @@ namespace sw
         else
             _front = CollapseComponentInternal::kWholeFront;
 
-        for ( const GameObject* const pRunner : _listFound )
+        for ( const GameObject* const pRunner : _foundList )
         {
             const float32 along = ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction );
             if ( along <= _front )
@@ -141,7 +141,7 @@ namespace sw
             }
         }
 
-        const bool bNoRunner = _listFound.empty();
+        const bool bNoRunner = _foundList.empty();
         const bool bAllDown  = dropPieces( manager, origin, direction ) == 0;
         if ( bNoRunner && bAllDown )
             _bFinished = SW_TRUE;
@@ -149,9 +149,9 @@ namespace sw
 
     uint32 CollapseComponent::dropPieces( GameObjectManager& manager, const float3& origin, const float3& direction )
     {
-        TagProximityUtil::collectWithin( manager, _pieceTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _pieceTags, getOwner(), _radius, _foundList );
         uint32 standing = 0;
-        for ( GameObject* const pPiece : _listFound )
+        for ( GameObject* const pPiece : _foundList )
         {
             RigidBodyComponent* const pBody = pPiece->getComponent<RigidBodyComponent>();
             if ( pBody == nullptr || pBody->getBodyType() != PhysicsBodyType::Kinematic )

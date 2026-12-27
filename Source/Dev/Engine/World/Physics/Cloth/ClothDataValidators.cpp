@@ -25,7 +25,7 @@ namespace sw
                 {
                     if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
                         continue;
-                    context.addError( "Cloth.LODIterationCountOutOfRange", "_listLODIterationCount has %# - solver iterations must be %# to %#", count, ClothComponent::kMinIterationCount,
+                    context.addError( "Cloth.LODIterationCountOutOfRange", "_lodIterationCounts has %# - solver iterations must be %# to %#", count, ClothComponent::kMinIterationCount,
                                       ClothComponent::kMaxIterationCount );
                     return;
                 }
@@ -34,5 +34,5 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
-                        &::sw::TypeCastUtil::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, ClothLODIterationCount, "ClothComponent._lodIterationCounts",
+                        &::sw::TypeCastUtil::findStaticType<::sw::ClothComponent>, "_lodIterationCounts", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );

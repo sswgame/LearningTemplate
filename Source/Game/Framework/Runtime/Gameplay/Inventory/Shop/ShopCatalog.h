@@ -92,11 +92,11 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화
-        vector<ShopStockDef>    _listStock{};    ///< 진열 순서(`<Stock>`)
-        vector<ShopDiscountDef> _listDiscount{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
+        hashed_string           _currency{};  ///< 이 가게가 받고 주는 통화
+        vector<ShopStockDef>    _stocks{};    ///< 진열 순서(`<Stock>`)
+        vector<ShopDiscountDef> _discounts{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
         PROPERTY( Name = "refuses" )
-        vector<hashed_string> _listRefusedCategory{}; ///< 사들이지 않는 분류("Quest", "Key" — `refuses` 목록은 손으로 푼다)
+        vector<hashed_string> _refusedCategories{}; ///< 사들이지 않는 분류("Quest", "Key" — `refuses` 목록은 손으로 푼다)
         PROPERTY( Min = 0.0 )
         float32 _buyMultiplier{ 1.0f }; ///< 손님이 살 때 값에 곱한다
         PROPERTY( Min = 0.0 )
@@ -132,11 +132,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ShopCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".shops.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ShopCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "ShopCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShopCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
     private:
         static constexpr const utf8* kXMLRootName = "ShopCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -187,11 +187,11 @@ namespace sw
 
     /**
      * @brief 되사기 목록의 판매 하나입니다. 판 조각을 개체 상태(내구도 · 꾸미기 · 뗀 부품)째 들고, 되사면 받은 돈 그대로 돌려받고 조각을 그대로 돌려준다.
-     * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`CraftJob::_listUnitInput`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
+     * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`CraftJob::_unitInputs`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
      */
     struct ShopBuybackEntry
     {
-        vector<InventorySlot> _listPiece{}; ///< 판 조각(`Inventory::takeItem` 이 꺼낸 그대로)
+        vector<InventorySlot> _pieces{}; ///< 판 조각(`Inventory::takeItem` 이 꺼낸 그대로)
         hashed_string         _itemID{};
         int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
     };
@@ -213,11 +213,11 @@ namespace sw
     /** @brief 가게 하나의 현재 상태입니다. */
     struct ShopState
     {
-        vector<ShopBuybackEntry> _listBuyback{}; ///< 되살 수 있는 판매(오래된 것이 앞). 길이는 `ShopDef::_buybackLimit` 까지
+        vector<ShopBuybackEntry> _buybacks{}; ///< 되살 수 있는 판매(오래된 것이 앞). 길이는 `ShopDef::_buybackLimit` 까지
         hashed_string            _shopID{};
-        vector<int32>            _listStockCount{};   ///< `ShopDef::_listStock` 과 같은 순서의 재고(-1 이면 무한)
-        vector<ShopSellFactor>   _listSellFactor{};   ///< 시세가 떨어진 아이템
-        vector<hashed_string>    _listExtraRefused{}; ///< 실행 중에 추가한 "사들이지 않는 분류"
+        vector<int32>            _stockCounts{};      ///< `ShopDef::_stocks` 과 같은 순서의 재고(-1 이면 무한)
+        vector<ShopSellFactor>   _sellFactors{};      ///< 시세가 떨어진 아이템
+        vector<hashed_string>    _extraRefusedList{}; ///< 실행 중에 추가한 "사들이지 않는 분류"
         float32                  _buyModifier{ 1.0f };
         float32                  _sellModifier{ 1.0f };
         int32                    _daysSinceRestock{ 0 };
@@ -255,8 +255,8 @@ namespace sw
          * @brief 장바구니를 한 번에 삽니다. 전부 되거나 아무것도 바뀌지 않습니다(재고 · 재료 · 돈 · 가방). 빈 장바구니는 `InvalidCount` 입니다.
          * @details 재료(`ShopStockDef::_cost`)를 먼저 빼고 산 것을 넣으므로, 재료가 비운 칸에 산 것이 들어갈 수 있다. 같은 아이템의 줄은 합쳐 재고를 본다.
          */
-        ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
-        ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
+        ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, const Wallet& wallet, const Inventory& inventory ) const;
         /** @brief 값을 받지 않고 재고만 뺍니다(계산하지 않고 들고 나간 물건). 모르는 가게 · 진열에 없음 · 재고 부족이면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool takeStock( const hashed_string& shopID, const ItemStackList& items );
         /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
@@ -278,7 +278,7 @@ namespace sw
         ShopResult buyBack( const hashed_string& shopID, int32 buybackIndex, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         /** @brief 하루를 넘깁니다. 시세를 회복하고, 재입고할 때가 되면 재입고합니다. */
         void advanceDay();
-        void pollEvents( vector<ShopEvent>& outListEvent );
+        void pollEvents( vector<ShopEvent>& outEvents );
 
         /** @brief 사는 단가입니다. 가게가 팔지 않는 아이템이면 없음입니다. */
         optional<int32> computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const;
@@ -304,9 +304,9 @@ namespace sw
         ShopState*                    findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
         /** @brief 꺼낸 조각의 값을 치르고 되사기 목록 · 시세 · 이벤트를 남깁니다. 두 `sell` 의 뒷부분입니다. */
-        void settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
+        void settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& pieces, Wallet& wallet, int64* pOutReceived );
         /** @brief `buyCart` 의 몸통입니다. 돈은 쓰지 않고 @p inoutBag 에서 재료를 빼고 산 것을 넣습니다. 실패하면 @p inoutBag 은 부르는 쪽이 버리거나 되돌린다. */
-        ShopResult applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
+        ShopResult applyCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
         bool       isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const;
         /** @brief 지금 조건 문맥에서 걸리는 할인 배율입니다(없으면 1). */
         float32 findDiscount( const ShopDef& shop ) const;
@@ -319,7 +319,7 @@ namespace sw
         const ShopStockDef* findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
 
     private:
-        vector<ShopState>             _listRuntime;
+        vector<ShopState>             _runtimes;
         NotificationBuffer<ShopEvent> _eventBuffer;
         const ShopCatalog*            _pShopCatalog;
         const ItemCatalog*            _pItemCatalog;

@@ -188,10 +188,10 @@ namespace sw
     private:
         mutable mutex                              _mutex;
         INetTransport* const                       _pInner;                 ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
-        vector<Delayed> _listPending               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
-        vector<Delayed> _listIncoming              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
+        vector<Delayed> _pendingList               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
+        vector<Delayed> _incomingList              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
         SecretBuffer                               _receivedBytes;
-        unordered_map<NetAddress, LinkState>       _mapLink; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
+        unordered_map<NetAddress, LinkState>       _linkMap; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
         NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );

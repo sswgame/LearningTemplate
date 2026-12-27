@@ -191,10 +191,10 @@ namespace sw
         const HealthStateMachine&        getPlayerHealth() const { return _player; }
         const HealthStateMachine&        getBossHealth() const { return _boss; }
         const RegenGauge&                getStamina() const { return _staminaGauge; }
-        const vector<RuinTrialFoeState>& getFoes() const { return _listFoe; }
-        const vector<RuinTrialPhantom>&  getPhantoms() const { return _listPhantom; }
-        const vector<RuinTrialMessage>&  getMessages() const { return _listMessage; }
-        const vector<float2>&            getGhostTrail() const { return _listGhost; }
+        const vector<RuinTrialFoeState>& getFoes() const { return _foes; }
+        const vector<RuinTrialPhantom>&  getPhantoms() const { return _phantoms; }
+        const vector<RuinTrialMessage>&  getMessages() const { return _messages; }
+        const vector<float2>&            getGhostTrail() const { return _ghosts; }
         const float2&                    getPosition() const { return _position; }
         const float2&                    getFacing() const { return _facing; }
         const float2&                    getBossPosition() const { return _bossPosition; }
@@ -258,15 +258,15 @@ namespace sw
         PROPERTY( RuntimeState )
         RuinTrialStats _stats{};
         PROPERTY( RuntimeState )
-        vector<RuinTrialFoeState> _listFoe{};
+        vector<RuinTrialFoeState> _foes{};
         PROPERTY( RuntimeState )
-        vector<RuinTrialPhantom> _listPhantom{};
+        vector<RuinTrialPhantom> _phantoms{};
         PROPERTY( RuntimeState )
-        vector<RuinTrialMessage> _listMessage{};
+        vector<RuinTrialMessage> _messages{};
         PROPERTY( RuntimeState )
-        vector<float2> _listTrail{}; ///< 최근 지나온 자리(죽으면 혈흔의 잔상이 된다)
+        vector<float2> _trails{}; ///< 최근 지나온 자리(죽으면 혈흔의 잔상이 된다)
         PROPERTY( RuntimeState )
-        vector<float2> _listGhost{};
+        vector<float2> _ghosts{};
         PROPERTY( RuntimeState )
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )

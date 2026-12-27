@@ -61,15 +61,15 @@ namespace sw
         /// @brief 이 뷰의 카메라에 맞춘 방향광 그림자입니다(그리는 뷰만 채운다). 비어 있으면 주 시점의 것을 쓴다.
         ViewShadowData _shadow{};
 
-        /** @brief 이번 프레임에 그리는 뷰의 절두체를 @p outListFrustum 에 채웁니다 — 주 시점 @p mainViewProj 와 @p listView 가운데 그리는 것(`_bRender`)입니다. */
-        static void collectDrawnFrustums( const float4x4& mainViewProj, const vector<RenderViewRequest>& listView, vector<Frustum>& outListFrustum )
+        /** @brief 이번 프레임에 그리는 뷰의 절두체를 @p outFrustums 에 채웁니다 — 주 시점 @p mainViewProj 와 @p views 가운데 그리는 것(`_bRender`)입니다. */
+        static void collectDrawnFrustums( const float4x4& mainViewProj, const vector<RenderViewRequest>& views, vector<Frustum>& outFrustums )
         {
-            outListFrustum.clear();
-            outListFrustum.push_back( Frustum::fromViewProjection( mainViewProj ) );
-            for ( const RenderViewRequest& view : listView )
+            outFrustums.clear();
+            outFrustums.push_back( Frustum::fromViewProjection( mainViewProj ) );
+            for ( const RenderViewRequest& view : views )
             {
                 if ( view._bRender == SW_TRUE )
-                    outListFrustum.push_back( Frustum::fromViewProjection( view._viewProj ) );
+                    outFrustums.push_back( Frustum::fromViewProjection( view._viewProj ) );
             }
         }
     };

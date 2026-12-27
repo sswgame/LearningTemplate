@@ -22,27 +22,27 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
     SW_REQUIRE_NOT_NULL( pInfo );
     const int32           kept = pInfo->getValue<int32>();
     TestCaseStateSnapshot probe;
-    vector<string>        listLeak;
+    vector<string>        leaks;
     probe.beginCase();
-    probe.endCase( listLeak );
-    SW_EXPECT_TRUE( listLeak.empty() );
+    probe.endCase( leaks );
+    SW_EXPECT_TRUE( leaks.empty() );
 
     probe.beginCase();
     pInfo->setValue<int32>( kept + 1 );
     pInfo->setValue<int32>( kept );
-    probe.endCase( listLeak );
-    SW_EXPECT_TRUE( listLeak.empty() ); // 되돌렸다
+    probe.endCase( leaks );
+    SW_EXPECT_TRUE( leaks.empty() ); // 되돌렸다
 
     probe.beginCase();
     pInfo->setValue<int32>( kept + 1 );
-    probe.endCase( listLeak );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listLeak.size() );
-    SW_EXPECT_TRUE( listLeak.empty() == false && StringUtil::contains( listLeak[0], "gv_standardInputCommands" ) );
+    probe.endCase( leaks );
+    SW_EXPECT_EQUAL( size_t{ 1 }, leaks.size() );
+    SW_EXPECT_TRUE( leaks.empty() == false && StringUtil::contains( leaks[0], "gv_standardInputCommands" ) );
 
-    listLeak.clear();
+    leaks.clear();
     probe.beginCase();
-    probe.endCase( listLeak );
-    SW_EXPECT_TRUE( listLeak.empty() ); // 흘린 값이 기준이 됐다
+    probe.endCase( leaks );
+    SW_EXPECT_TRUE( leaks.empty() ); // 흘린 값이 기준이 됐다
     pInfo->setValue<int32>( kept );
 }
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistra
     SW_REQUIRE_NOT_NULL( pInfo );
     const int32           kept = pInfo->getValue<int32>();
     TestCaseStateSnapshot probe;
-    vector<string>        listLeak;
+    vector<string>        leaks;
     probe.beginCase();
     pInfo->setValue<int32>( kept + 1 );
     {
@@ -65,11 +65,11 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistra
         GlobalValue<int32> added{ 0 }; // 관리자는 맨 `int32` 칸을 받지 않는다(원자 칸)
         const ScopeExit unregisterAdded{ [&manager, kModuleName]() { manager.unregisterVariablesByModule( kModuleName ); } };
         SW_REQUIRE_TRUE( manager.registerVariable( "gv_testCaseSnapshotAdded", added, int32{ 0 }, "test", "", kModuleName ) );
-        probe.endCase( listLeak );
+        probe.endCase( leaks );
     }
     pInfo->setValue<int32>( kept );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listLeak.size() );
-    SW_EXPECT_TRUE( listLeak.empty() == false && StringUtil::contains( listLeak[0], "gv_standardInputCommands" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, leaks.size() );
+    SW_EXPECT_TRUE( leaks.empty() == false && StringUtil::contains( leaks[0], "gv_standardInputCommands" ) );
 }
 
 SW_TEST_FILE_END()

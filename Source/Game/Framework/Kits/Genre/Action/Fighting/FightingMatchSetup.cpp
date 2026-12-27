@@ -12,8 +12,8 @@ namespace sw
     {
         struct FightingMatchSetupInternal
         {
-            /** @brief 차례 글 @p turns 로 후보 @p listPool 의 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
-            [[nodiscard]] static bool openDraft( const string& turns, const vector<hashed_string>& listPool, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft )
+            /** @brief 차례 글 @p turns 로 후보 @p pools 의 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
+            [[nodiscard]] static bool openDraft( const string& turns, const vector<hashed_string>& pools, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft )
             {
                 outDraft.reset();
                 if ( turns.empty() )
@@ -21,9 +21,9 @@ namespace sw
                 DraftRules rules;
                 rules._turnDuration = turnDuration;
                 outDraft.emplace();
-                if ( rules.parseTurns( turns ) && outDraft->start( rules, listPool, seed ) )
+                if ( rules.parseTurns( turns ) && outDraft->start( rules, pools, seed ) )
                     return true;
-                SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( listPool.size() ) );
+                SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( pools.size() ) );
                 outDraft.reset();
                 return false;
             }
@@ -34,29 +34,29 @@ namespace sw
                                     const string& stageTurns, const string& fighterTurns, Duration turnDuration, uint32 seed )
     {
         cancel();
-        _pCatalog        = &catalog;
-        _rules           = rules;
-        _arrDefaultID[0] = defaultPlayer;
-        _arrDefaultID[1] = defaultOpponent;
-        _seed            = seed;
-        _listStageID.clear();
+        _pCatalog      = &catalog;
+        _rules         = rules;
+        _defaultIDs[0] = defaultPlayer;
+        _defaultIDs[1] = defaultOpponent;
+        _seed          = seed;
+        _stageIDs.clear();
         for ( const FighterStageDef& stage : catalog.getStages() )
         {
-            _listStageID.push_back( stage._id );
+            _stageIDs.push_back( stage._id );
         }
-        _listFighterID.clear();
+        _fighterIDs.clear();
         for ( const FighterDef& fighter : catalog.getAll() )
         {
-            _listFighterID.push_back( fighter._id );
+            _fighterIDs.push_back( fighter._id );
         }
-        const bool bStage = FightingMatchSetupInternal::openDraft( stageTurns, _listStageID, turnDuration, seed, _stageDraft );
-        return bStage && FightingMatchSetupInternal::openDraft( fighterTurns, _listFighterID, turnDuration, seed, _fighterDraft );
+        const bool bStage = FightingMatchSetupInternal::openDraft( stageTurns, _stageIDs, turnDuration, seed, _stageDraft );
+        return bStage && FightingMatchSetupInternal::openDraft( fighterTurns, _fighterIDs, turnDuration, seed, _fighterDraft );
     }
 
     bool FightingMatchSetup::initializeMatch( FightingMatch& outMatch ) const
     {
-        const hashed_string& playerID   = _arrPickedID[0].empty() ? _arrDefaultID[0] : _arrPickedID[0];
-        const hashed_string& opponentID = _arrPickedID[1].empty() ? _arrDefaultID[1] : _arrPickedID[1];
+        const hashed_string& playerID   = _pickedIDs[0].empty() ? _defaultIDs[0] : _pickedIDs[0];
+        const hashed_string& opponentID = _pickedIDs[1].empty() ? _defaultIDs[1] : _pickedIDs[1];
         const FighterDef*    pPlayer    = _pCatalog->find( playerID );
         const FighterDef*    pOpponent  = _pCatalog->find( opponentID );
         if ( pPlayer == nullptr || pOpponent == nullptr )
@@ -79,7 +79,7 @@ namespace sw
         _stageDraft.reset();
         _fighterDraft.reset();
         _pickedStage = hashed_string{};
-        for ( hashed_string& picked : _arrPickedID )
+        for ( hashed_string& picked : _pickedIDs )
         {
             picked = hashed_string{};
         }
@@ -129,7 +129,7 @@ namespace sw
             return false;
         for ( int32 team = 0; team < kTeamCount; ++team )
         {
-            _arrPickedID[team] = _fighterDraft->findPick( team, team, 0 );
+            _pickedIDs[team] = _fighterDraft->findPick( team, team, 0 );
         }
         _fighterDraft.reset();
         return true;

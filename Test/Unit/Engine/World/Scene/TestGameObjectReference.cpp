@@ -23,9 +23,9 @@ SW_TEST_CASE( GameObjectReferenceTest, SurvivesMovingTheScene )
     const AssetGUID         sceneGUID = AssetGUID::create();
     const string            oldPath   = "game/maps/test/old.scene.xml";
     const string            newPath   = "game/maps/test/sub/new.scene.xml";
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, oldPath } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, oldPath } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     Scene scene( "Moved" );
     scene.setSourcePath( oldPath );
@@ -56,16 +56,16 @@ SW_TEST_CASE( GameObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
 {
     const AssetGUID         sceneGUID = AssetGUID::create();
     const string            path      = "game/maps/test/held.scene.xml";
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     Scene scene( "Held" );
     scene.setSourcePath( path );
-    vector<SceneDocument::GameObjectNode> listHeld( 1 );
-    listHeld[0]._fileID = 50;
-    listHeld[0]._name   = "Unloaded";
-    scene.recordHeldFileIDs( listHeld );
+    vector<SceneDocument::GameObjectNode> heldList( 1 );
+    heldList[0]._fileID = 50;
+    heldList[0]._name   = "Unloaded";
+    scene.recordHeldFileIDs( heldList );
 
     GameObjectReference held;
     SW_REQUIRE_TRUE( held._targetScene.assign( path ) );
@@ -89,9 +89,9 @@ SW_TEST_CASE( GameObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
  */
 SW_TEST_CASE( GameObjectReferenceTest, PathTargetMatchesSceneIgnoringCase )
 {
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{ "test", {} } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexLayer{ "test", {} } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     Scene scene( "Unindexed" );
     scene.setSourcePath( "game/maps/test/Unindexed.scene.xml" ); // 씬이 든 글은 받은 그대로다(정규화하지 않는다)

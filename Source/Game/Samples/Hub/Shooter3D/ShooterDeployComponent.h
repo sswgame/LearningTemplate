@@ -26,7 +26,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        // 상태 칸 목록(`_listPlacement`)의 원소라 칸마다 역할을 달지 않는다(안쪽 구조체는 Transient 가 아닌 칸을 모두 싣는다).
+        // 상태 칸 목록(`_placements`)의 원소라 칸마다 역할을 달지 않는다(안쪽 구조체는 Transient 가 아닌 칸을 모두 싣는다).
         PROPERTY()
         GameObjectHandle _object{};
         PROPERTY()
@@ -114,7 +114,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _foundCorpseCount{ 0 };
         PROPERTY( RuntimeState )
-        vector<ShooterPlacement> _listPlacement{};
+        vector<ShooterPlacement> _placements{};
         PROPERTY( Transient )
         uint8 _bMineRequested{ SW_FALSE };
         PROPERTY( Transient )

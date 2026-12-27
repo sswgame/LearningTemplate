@@ -35,9 +35,9 @@ namespace sw
         }
         bool bHunter = false;
         bool bBeast  = false;
-        for ( size_t index = 0; index < _listPlacement.size(); ++index )
+        for ( size_t index = 0; index < _placements.size(); ++index )
         {
-            const BeastHuntPlacementDef& placement = _listPlacement[index];
+            const BeastHuntPlacementDef& placement = _placements[index];
             if ( findPiece( placement._piece ) == nullptr )
                 return "a <Place> names an unknown <Piece>";
             const bool bInside = placement._x < _size && placement._y < _size;
@@ -45,7 +45,7 @@ namespace sw
                 return "a <Place> is outside the board";
             for ( size_t other = 0; other < index; ++other )
             {
-                const bool bSameCell = _listPlacement[other]._x == placement._x && _listPlacement[other]._y == placement._y;
+                const bool bSameCell = _placements[other]._x == placement._x && _placements[other]._y == placement._y;
                 if ( bSameCell )
                     return "two <Place> share a cell";
             }
@@ -58,7 +58,7 @@ namespace sw
 
     const BeastHuntPieceDef* BeastHuntBoardDef::findPiece( const hashed_string& id ) const
     {
-        for ( const BeastHuntPieceDef& piece : _listPiece )
+        for ( const BeastHuntPieceDef& piece : _pieces )
         {
             if ( piece._id == id )
                 return &piece;
@@ -80,13 +80,13 @@ namespace sw
             return false;
         *this = BeastHuntBoard{};
         _pDef = &def;
-        for ( const BeastHuntPlacementDef& placement : def._listPlacement )
+        for ( const BeastHuntPlacementDef& placement : def._placements )
         {
             BeastHuntBoardPiece piece;
             piece._x      = placement._x;
             piece._y      = placement._y;
             piece._health = def.findPiece( placement._piece )->_health;
-            _listPiece.push_back( piece );
+            _pieces.push_back( piece );
         }
         _movesLeft = def._movesPerTurn;
         return true;
@@ -96,9 +96,9 @@ namespace sw
     {
         if ( def._size <= 0 || def.findProblem()[0] != '\0' )
             return false;
-        if ( _listPiece.size() != def._listPlacement.size() )
+        if ( _pieces.size() != def._placements.size() )
             return false;
-        for ( const BeastHuntBoardPiece& piece : _listPiece )
+        for ( const BeastHuntBoardPiece& piece : _pieces )
         {
             const bool bInsideX = 0 <= piece._x && piece._x < def._size;
             const bool bInsideY = 0 <= piece._y && piece._y < def._size;
@@ -107,7 +107,7 @@ namespace sw
         }
         const bool bCursorX  = 0 <= _cursorX && _cursorX < def._size;
         const bool bCursorY  = 0 <= _cursorY && _cursorY < def._size;
-        const bool bSelected = 0 <= _selected && _selected <= static_cast<int32>( _listPiece.size() );
+        const bool bSelected = 0 <= _selected && _selected <= static_cast<int32>( _pieces.size() );
         const bool bCursor   = bCursorX && bCursorY;
         if ( bCursor == false || bSelected == false )
             return false;
@@ -132,7 +132,7 @@ namespace sw
         if ( here.has_value() )
         {
             const size_t index = static_cast<size_t>( *here );
-            bPicked            = getSide( index ) == BeastHuntBoardSide::Hunter && _listPiece[index]._bActed == false;
+            bPicked            = getSide( index ) == BeastHuntBoardSide::Hunter && _pieces[index]._bActed == false;
         }
         const optional<int32> selected = findSelected();
         const bool            bSwitch  = bPicked && here != selected;
@@ -171,9 +171,9 @@ namespace sw
 
     optional<int32> BeastHuntBoard::findPieceAt( int32 x, int32 y ) const
     {
-        for ( size_t index = 0; index < _listPiece.size(); ++index )
+        for ( size_t index = 0; index < _pieces.size(); ++index )
         {
-            const BeastHuntBoardPiece& piece = _listPiece[index];
+            const BeastHuntBoardPiece& piece = _pieces[index];
             const bool                 bHere = piece._x == x && piece._y == y;
             if ( bHere && piece._health > 0 )
                 return static_cast<int32>( index );
@@ -183,7 +183,7 @@ namespace sw
 
     bool BeastHuntBoard::canMove( size_t index, int32 x, int32 y ) const
     {
-        const BeastHuntBoardPiece& piece    = _listPiece[index];
+        const BeastHuntBoardPiece& piece    = _pieces[index];
         const int32                distance = BeastHuntBoardInternal::computeDistance( piece._x, piece._y, x, y );
         const optional<int32>      there    = findPieceAt( x, y );
         const bool                 bFree    = there.has_value() == false || *there == static_cast<int32>( index );
@@ -193,13 +193,13 @@ namespace sw
     optional<int32> BeastHuntBoard::findTarget( size_t index, int32 x, int32 y ) const
     {
         optional<int32> found;
-        for ( size_t other = 0; other < _listPiece.size(); ++other )
+        for ( size_t other = 0; other < _pieces.size(); ++other )
         {
-            const BeastHuntBoardPiece& piece  = _listPiece[other];
+            const BeastHuntBoardPiece& piece  = _pieces[other];
             const bool                 bEnemy = piece._health > 0 && getSide( other ) != getSide( index );
             if ( bEnemy == false || BeastHuntBoardInternal::computeDistance( x, y, piece._x, piece._y ) > getPieceDef( index )._range )
                 continue;
-            if ( found.has_value() == false || piece._health < _listPiece[static_cast<size_t>( *found )]._health )
+            if ( found.has_value() == false || piece._health < _pieces[static_cast<size_t>( *found )]._health )
                 found = static_cast<int32>( other );
         }
         return found;
@@ -207,21 +207,21 @@ namespace sw
 
     int32 BeastHuntBoard::computeDamage( size_t attacker, int32 x, int32 y, size_t target ) const
     {
-        const BeastHuntBoardPiece& other = _listPiece[target];
+        const BeastHuntBoardPiece& other = _pieces[target];
         return MathUtil::max( 1, getPieceDef( attacker )._attack + _pDef->findTerrain( x, y ) - _pDef->findTerrain( other._x, other._y ) );
     }
 
     void BeastHuntBoard::act( size_t index, int32 x, int32 y )
     {
         const optional<int32> target = findTarget( index, x, y );
-        _listPiece[index]._x         = x;
-        _listPiece[index]._y         = y;
-        _listPiece[index]._bActed    = true;
+        _pieces[index]._x            = x;
+        _pieces[index]._y            = y;
+        _pieces[index]._bActed       = true;
         if ( target.has_value() == false )
             return;
-        const size_t other        = static_cast<size_t>( *target );
-        _listPiece[other]._health = MathUtil::max( 0, _listPiece[other]._health - computeDamage( index, x, y, other ) );
-        if ( _listPiece[other]._health > 0 )
+        const size_t other     = static_cast<size_t>( *target );
+        _pieces[other]._health = MathUtil::max( 0, _pieces[other]._health - computeDamage( index, x, y, other ) );
+        if ( _pieces[other]._health > 0 )
             return;
         int32& points = getSide( index ) == BeastHuntBoardSide::Hunter ? _hunterPoints : _beastPoints;
         points += getPieceDef( other )._points;
@@ -238,9 +238,9 @@ namespace sw
             size_t          bestPiece = 0;
             int32           bestX     = 0;
             int32           bestY     = 0;
-            for ( size_t index = 0; index < _listPiece.size(); ++index )
+            for ( size_t index = 0; index < _pieces.size(); ++index )
             {
-                const BeastHuntBoardPiece& piece  = _listPiece[index];
+                const BeastHuntBoardPiece& piece  = _pieces[index];
                 const bool                 bReady = piece._health > 0 && piece._bActed == false;
                 if ( bReady == false || getSide( index ) != BeastHuntBoardSide::Beast )
                     continue;
@@ -252,11 +252,11 @@ namespace sw
                         continue;
                     // 가장 가까운 상대에게 다가가는 것이 바탕이고, 칠 수 있으면 피해, 부술 수 있으면 그 점수를 더한다
                     int32 nearest = _pDef->_size * 2;
-                    for ( size_t other = 0; other < _listPiece.size(); ++other )
+                    for ( size_t other = 0; other < _pieces.size(); ++other )
                     {
-                        const bool bEnemy = _listPiece[other]._health > 0 && getSide( other ) == BeastHuntBoardSide::Hunter;
+                        const bool bEnemy = _pieces[other]._health > 0 && getSide( other ) == BeastHuntBoardSide::Hunter;
                         if ( bEnemy )
-                            nearest = MathUtil::min( nearest, Internal::computeDistance( x, y, _listPiece[other]._x, _listPiece[other]._y ) );
+                            nearest = MathUtil::min( nearest, Internal::computeDistance( x, y, _pieces[other]._x, _pieces[other]._y ) );
                     }
                     int32                 score  = -nearest;
                     const optional<int32> target = findTarget( index, x, y );
@@ -265,7 +265,7 @@ namespace sw
                         const size_t other  = static_cast<size_t>( *target );
                         const int32  damage = computeDamage( index, x, y, other );
                         score += damage * Internal::kDamageScore;
-                        if ( damage >= _listPiece[other]._health )
+                        if ( damage >= _pieces[other]._health )
                             score += Internal::kKillScore + getPieceDef( other )._points * Internal::kPointScore;
                     }
                     if ( bestScore.has_value() == false || score > *bestScore )
@@ -285,18 +285,18 @@ namespace sw
 
     void BeastHuntBoard::refresh( BeastHuntBoardSide side )
     {
-        for ( size_t index = 0; index < _listPiece.size(); ++index )
+        for ( size_t index = 0; index < _pieces.size(); ++index )
         {
             if ( getSide( index ) == side )
-                _listPiece[index]._bActed = false;
+                _pieces[index]._bActed = false;
         }
     }
 
     bool BeastHuntBoard::hasReadyPiece( BeastHuntBoardSide side ) const
     {
-        for ( size_t index = 0; index < _listPiece.size(); ++index )
+        for ( size_t index = 0; index < _pieces.size(); ++index )
         {
-            const BeastHuntBoardPiece& piece  = _listPiece[index];
+            const BeastHuntBoardPiece& piece  = _pieces[index];
             const bool                 bReady = piece._health > 0 && piece._bActed == false;
             if ( bReady && getSide( index ) == side )
                 return true;
@@ -308,9 +308,9 @@ namespace sw
     {
         bool bHunterLeft = false;
         bool bBeastLeft  = false;
-        for ( size_t index = 0; index < _listPiece.size(); ++index )
+        for ( size_t index = 0; index < _pieces.size(); ++index )
         {
-            if ( _listPiece[index]._health <= 0 )
+            if ( _pieces[index]._health <= 0 )
                 continue;
             bHunterLeft = bHunterLeft || getSide( index ) == BeastHuntBoardSide::Hunter;
             bBeastLeft  = bBeastLeft || getSide( index ) == BeastHuntBoardSide::Beast;

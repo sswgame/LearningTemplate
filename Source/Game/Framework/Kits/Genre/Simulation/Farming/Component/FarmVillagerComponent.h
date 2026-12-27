@@ -54,9 +54,9 @@ namespace sw
         PROPERTY( Transient )
         NavAgent _agent;
         PROPERTY( Transient )
-        vector<float3> _listGoal; ///< 목표 한 점(`NavAgent::followPath` 가 받는 모양)
+        vector<float3> _goals; ///< 목표 한 점(`NavAgent::followPath` 가 받는 모양)
         PROPERTY( Transient )
-        vector<float3> _listNeighbor; ///< 이번 틱 떨어질 이웃(다른 마을 사람의 일정상 위치)
+        vector<float3> _neighbors; ///< 이번 틱 떨어질 이웃(다른 마을 사람의 일정상 위치)
         PROPERTY( Transient )
         SceneTransformSlotRef _transform; ///< 자기 메시
         PROPERTY( Transient )

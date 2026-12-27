@@ -13,15 +13,15 @@ using namespace sw::editor;
 
 namespace
 {
-    EditorSearchItem makeObject( string_view name, std::initializer_list<const utf8*> listFacet )
+    EditorSearchItem makeObject( string_view name, std::initializer_list<const utf8*> facets )
     {
         EditorSearchItem item{};
         item._source   = EditorSearchSource::GameObject;
         item._category = "GameObject";
         item._title    = string( name );
-        for ( const utf8* pFacet : listFacet )
+        for ( const utf8* pFacet : facets )
         {
-            item._listFacet.emplace_back( pFacet );
+            item._facets.emplace_back( pFacet );
         }
         return item;
     }
@@ -32,57 +32,57 @@ SW_TEST_CASE( EditorSearchQueryTest, ParseSplitsFacetsFromText )
 {
     const EditorSearchQuery query = EditorSearchQuery::parse( "Type:Mesh goblin is:inactive camp :x y:" );
     SW_EXPECT_EQUAL( string( "goblin camp :x y:" ), query._text );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, query._listFacet.size() );
-    SW_EXPECT_EQUAL( string( "type" ), query._listFacet[0].first );
-    SW_EXPECT_EQUAL( string( "Mesh" ), query._listFacet[0].second );
-    SW_EXPECT_EQUAL( string( "is" ), query._listFacet[1].first );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, query._facets.size() );
+    SW_EXPECT_EQUAL( string( "type" ), query._facets[0].first );
+    SW_EXPECT_EQUAL( string( "Mesh" ), query._facets[0].second );
+    SW_EXPECT_EQUAL( string( "is" ), query._facets[1].first );
 }
 
 /** @brief [EditorSearchQueryTest] 이름 · 컴포넌트 유형 · 태그 · 상태로 씬 오브젝트를 고르고, 칸이 없는 항목(명령)은 칸 필터가 있으면 빠진다 */
 SW_TEST_CASE( EditorSearchQueryTest, FacetsNarrowGameObjects )
 {
-    vector<EditorSearchItem> listItem;
-    listItem.push_back( makeObject( "Goblin_01", { "type:SkeletalMeshComponent", "tag:Enemy", "is:active" } ) );
-    listItem.push_back( makeObject( "Goblin_02", { "type:SkeletalMeshComponent", "tag:Enemy", "is:inactive" } ) );
-    listItem.push_back( makeObject( "Crate", { "type:MeshComponent", "is:active" } ) );
+    vector<EditorSearchItem> items;
+    items.push_back( makeObject( "Goblin_01", { "type:SkeletalMeshComponent", "tag:Enemy", "is:active" } ) );
+    items.push_back( makeObject( "Goblin_02", { "type:SkeletalMeshComponent", "tag:Enemy", "is:inactive" } ) );
+    items.push_back( makeObject( "Crate", { "type:MeshComponent", "is:active" } ) );
     EditorSearchItem command{};
     command._source = EditorSearchSource::Command;
     command._title  = "Goblin spawn command";
-    listItem.push_back( command );
+    items.push_back( command );
 
-    vector<const EditorSearchItem*> listFound;
-    EditorSearchItem::filter( { &listItem }, "type:mesh", listFound );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listFound.size() ); // 메시 둘 + 스켈레탈 메시 — 명령은 칸이 없어 빠진다
+    vector<const EditorSearchItem*> foundList;
+    EditorSearchItem::filter( { &items }, "type:mesh", foundList );
+    SW_EXPECT_EQUAL( size_t{ 3 }, foundList.size() ); // 메시 둘 + 스켈레탈 메시 — 명령은 칸이 없어 빠진다
 
-    EditorSearchItem::filter( { &listItem }, "tag:enemy is:inactive", listFound );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
-    SW_EXPECT_EQUAL( string( "Goblin_02" ), listFound[0]->_title );
+    EditorSearchItem::filter( { &items }, "tag:enemy is:inactive", foundList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, foundList.size() );
+    SW_EXPECT_EQUAL( string( "Goblin_02" ), foundList[0]->_title );
 
-    EditorSearchItem::filter( { &listItem }, "goblin", listFound );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listFound.size() ); // 칸 필터가 없으면 예전 그대로 글로 거른다(명령 포함)
+    EditorSearchItem::filter( { &items }, "goblin", foundList );
+    SW_EXPECT_EQUAL( size_t{ 3 }, foundList.size() ); // 칸 필터가 없으면 예전 그대로 글로 거른다(명령 포함)
 
-    EditorSearchItem::filter( { &listItem }, "goblin is:active", listFound );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
-    SW_EXPECT_EQUAL( string( "Goblin_01" ), listFound[0]->_title );
+    EditorSearchItem::filter( { &items }, "goblin is:active", foundList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, foundList.size() );
+    SW_EXPECT_EQUAL( string( "Goblin_01" ), foundList[0]->_title );
 }
 
 /** @brief [EditorSearchQueryTest] 에셋은 종류가 `type:` 칸이다 — 이름 조각이 같은 다른 종류(앞에 정렬되는 짝 애니메이션 데이터)를 빼고 클립만 남긴다 */
 SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
 {
-    vector<EditorAssetIndexEntry> listEntry( 2 );
-    listEntry[0]._category = "Data";
-    listEntry[0]._title    = "cheer_pair.pairedanim.xml";
-    listEntry[1]._category = "AnimationClip";
-    listEntry[1]._title    = "cheer_loud.animclip";
-    vector<EditorSearchItem> listItem;
-    EditorSearchItem::appendAssets( listEntry, listItem );
+    vector<EditorAssetIndexEntry> entries( 2 );
+    entries[0]._category = "Data";
+    entries[0]._title    = "cheer_pair.pairedanim.xml";
+    entries[1]._category = "AnimationClip";
+    entries[1]._title    = "cheer_loud.animclip";
+    vector<EditorSearchItem> items;
+    EditorSearchItem::appendAssets( entries, items );
 
-    vector<const EditorSearchItem*> listFound;
-    EditorSearchItem::filter( { &listItem }, "cheer_", listFound );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listFound.size() );
-    EditorSearchItem::filter( { &listItem }, "cheer_ type:AnimationClip", listFound );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
-    SW_EXPECT_EQUAL( string( "cheer_loud.animclip" ), listFound[0]->_title );
+    vector<const EditorSearchItem*> foundList;
+    EditorSearchItem::filter( { &items }, "cheer_", foundList );
+    SW_EXPECT_EQUAL( size_t{ 2 }, foundList.size() );
+    EditorSearchItem::filter( { &items }, "cheer_ type:AnimationClip", foundList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, foundList.size() );
+    SW_EXPECT_EQUAL( string( "cheer_loud.animclip" ), foundList[0]->_title );
 }
 
 SW_TEST_FILE_END()

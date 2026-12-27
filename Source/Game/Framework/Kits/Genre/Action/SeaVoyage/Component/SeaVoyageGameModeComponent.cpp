@@ -98,14 +98,14 @@ namespace sw
         WaterBodyComponent* const      pSea     = pManager != nullptr ? WaterBodyComponent::findWaterAt( *pManager, 0.0f, 0.0f ) : nullptr;
         if ( pSea != nullptr )
         {
-            vector<float4> listCircle;
+            vector<float4> circles;
             for ( const SeaIslandDef& island : _simulation.getIslands() )
             {
                 // 섬은 절대 자리, 바다의 원은 지금 원점 기준 자리다.
                 const float3 center = pManager->getWorldOrigin().toLocal( float3{ island._x, 0.0f, island._z } );
-                listCircle.push_back( float4{ center._x, center._z, island._radius, island._slope } );
+                circles.push_back( float4{ center._x, center._z, island._radius, island._slope } );
             }
-            pSea->setShoreCircle( listCircle );
+            pSea->setShoreCircle( circles );
         }
         _bReady = SW_TRUE;
         return true;
@@ -260,7 +260,7 @@ namespace sw
             const SeaShip& state = _simulation.getShip( ship );
             for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
             {
-                pBuoyancy->setPontoonFlood( section, state._arrWater[section] );
+                pBuoyancy->setPontoonFlood( section, state._waterArray[section] );
             }
         }
     }
@@ -308,11 +308,11 @@ namespace sw
     void SeaVoyageGameModeComponent::observeHostPoses()
     {
         using Internal             = SeaVoyageGameModeComponentInternal;
-        const auto observeFighters = [this]( size_t list, const vector<SeaFighter>& listFighter )
+        const auto observeFighters = [this]( size_t list, const vector<SeaFighter>& fighters )
         {
-            for ( size_t index = 0; index < listFighter.size(); ++index )
+            for ( size_t index = 0; index < fighters.size(); ++index )
             {
-                const SeaFighter& fighter = listFighter[index];
+                const SeaFighter& fighter = fighters[index];
                 _hostTrack.observe( Internal::computeFighterSlot( list, index ), float3{ fighter._deck._x, 0.0f, fighter._deck._y }, Internal::computeYaw( fighter._facing ), SeaVoyageSimulation::kWalkSpeed );
             }
         };
@@ -320,7 +320,7 @@ namespace sw
         {
             const SeaShip& state = _simulation.getShip( ship );
             _hostTrack.observe( Internal::computeShipSlot( ship ), float3{ state._pose._position._x, 0.0f, state._pose._position._y }, Internal::computeYaw( state._pose._forward ), Internal::kMaxShipSpeed );
-            observeFighters( static_cast<size_t>( ship ), state._listCrew );
+            observeFighters( static_cast<size_t>( ship ), state._crews );
         }
         observeFighters( Internal::kBoarderList, _simulation.getBoarders() );
         // 플레이어의 높이 칸에는 잠수 깊이를 싣는다. 걷기와 함께 움직이지 않아 거리 문턱에 섞이지 않는다.
@@ -382,7 +382,7 @@ namespace sw
 
     SeaFighter SeaVoyageGameModeComponent::makeShownCrew( int32 ship, size_t index ) const
     {
-        return makeShownFighter( SeaVoyageGameModeComponentInternal::computeFighterSlot( static_cast<size_t>( ship ), index ), _simulation.getShip( ship )._listCrew[index] );
+        return makeShownFighter( SeaVoyageGameModeComponentInternal::computeFighterSlot( static_cast<size_t>( ship ), index ), _simulation.getShip( ship )._crews[index] );
     }
 
     SeaFighter SeaVoyageGameModeComponent::makeShownBoarder( size_t index ) const

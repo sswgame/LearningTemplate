@@ -112,8 +112,8 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     step._duration         = Duration::fromSeconds( 10 );
     step._interactorRole   = hashed_string( "Attacker" );
     step._interactableRole = hashed_string( "Victim" );
-    step._listPairedAnimationPath.push_back( pairedPath );
-    def._listStep.push_back( step );
+    step._pairedAnimationPaths.push_back( pairedPath );
+    def._steps.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
     pAttacker->waitForAnimationAssets();
@@ -130,18 +130,18 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     vector<uint8> bytes;
     archive.writeData( bytes );
 
-    vector<Util::Frame> listRecorded;
+    vector<Util::Frame> recordedList;
     for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
     {
         Util::stepFrame( manager, *pInteractor, *pAttacker, *pVictim );
-        listRecorded.push_back( Util::readFrame( manager, *pInteractor, *pAttacker, *pVictim ) );
+        recordedList.push_back( Util::readFrame( manager, *pInteractor, *pAttacker, *pVictim ) );
     }
 
     ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) );
     SW_EXPECT_TRUE( pInteractor->getDeferredStateRestore().hasHeldBytes() == false );
     SW_REQUIRE_TRUE( pInteractor->isInteracting() );
     SW_REQUIRE_NOT_NULL( Util::findPlayingSession( manager ) );
-    for ( const Util::Frame& recorded : listRecorded )
+    for ( const Util::Frame& recorded : recordedList )
     {
         Util::stepFrame( manager, *pInteractor, *pAttacker, *pVictim );
         const Util::Frame resumed = Util::readFrame( manager, *pInteractor, *pAttacker, *pVictim );
@@ -172,7 +172,7 @@ SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetResto
     def._bLineOfSight = SW_FALSE;
     InteractionStepDef step;
     step._mode = InteractionInputMode::Press;
-    def._listStep.push_back( step );
+    def._steps.push_back( step );
     pPickup->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
 

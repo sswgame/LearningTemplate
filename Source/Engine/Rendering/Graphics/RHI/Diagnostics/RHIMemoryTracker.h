@@ -222,8 +222,8 @@ namespace sw
         void recordTexture( RHITextureHandle textureHandle, const RHITextureDesc& desc, uint64 bytes );
         /** @brief 올라 있는 자원 @p key 에 디버그 이름 @p label 을 붙입니다(백엔드의 `setTextureDebugName`). 올라 있지 않은 키는 무시한다. */
         void setLabel( const RHIMemoryKey& key, string_view label );
-        /** @brief 살아 있는 자원 전부를 @p outListEntry 에 복사합니다(비운 뒤 채운다). 잠금은 복사하는 동안만 잡는다 — 렌더 · 로더 스레드를 오래 막지 않는다. */
-        void collectResources( vector<RHIMemoryResourceEntry>& outListEntry ) const;
+        /** @brief 살아 있는 자원 전부를 @p outEntries 에 복사합니다(비운 뒤 채운다). 잠금은 복사하는 동안만 잡는다 — 렌더 · 로더 스레드를 오래 막지 않는다. */
+        void collectResources( vector<RHIMemoryResourceEntry>& outEntries ) const;
         /**
          * @brief 자원 하나를 추적기에서 내립니다. 백엔드가 자원을 실제로 해제하는 곳(GPU 지연 해제 콜백) 한 군데에서 부릅니다.
          * @details 올린 때의 종류와 바이트를 그대로 뺀다. 올라 있지 않은 키는 무시한다(추적기를 켜기 전에 만든 자원).
@@ -275,8 +275,8 @@ namespace sw
 
     private:
         mutable mutex                    _mutex;
-        unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
-        RHIMemoryKindStats               _arrStat[kEnumCount<RHIMemoryKind>] SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, LiveEntry> _idToEntryMaps[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
+        RHIMemoryKindStats               _stats[kEnumCount<RHIMemoryKind>] SW_GUARDED_BY( _mutex );
         RHIMemoryBudget _driverBudget    SW_GUARDED_BY( _mutex );
         RHIMemorySizeBasis               _sizeBasis;
     };

@@ -2,16 +2,16 @@
     "_name": "Game_SeaVoyage",
     "_kind": "Kit",
     "_description": "SeaVoyage 키트 — 카탈로그 · 컴포넌트",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

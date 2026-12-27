@@ -49,7 +49,7 @@ namespace sw
          */
         virtual uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) = 0;
         virtual void   update( MonotonicMilliseconds now )                                                          = 0;
-        virtual int32  pollResults( vector<PlatformLoginClientResult>& outListResult )                              = 0;
+        virtual int32  pollResults( vector<PlatformLoginClientResult>& outResults )                                 = 0;
     };
 
     /**

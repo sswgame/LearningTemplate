@@ -168,7 +168,7 @@ namespace sw
         /** @brief 지난 실행의 크래시를 묶습니다(원본은 매니페스트를 쓴 뒤에 지운다). 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
         /** @brief 묶음들의 요약(크래시 시각 순)입니다. */
-        void collectReports( vector<CrashReportSummary>& outListReport ) const;
+        void collectReports( vector<CrashReportSummary>& outReports ) const;
         /** @brief 답을 기다리던 묶음에 답합니다(보낸다 → 보낼 줄, 아니다 → Declined). 그 상태가 아니면 false 입니다. */
         bool decide( string_view sessionID, bool bSend );
         /** @brief 보낼 줄에 있고 시도가 남은 묶음 수입니다. */

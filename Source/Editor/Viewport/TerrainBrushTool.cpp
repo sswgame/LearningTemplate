@@ -38,11 +38,11 @@ namespace sw::editor
             static constexpr float32 kInnerCircleAlpha = 0.5f;
 
             /** @brief 원 꺾은선 점(Model 이 지형 높이를 따라 낸 것)을 잇습니다. */
-            static void drawCircle( EditorProjectedLineRenderer& renderer, const vector<float3>& listPoint, const float4& color )
+            static void drawCircle( EditorProjectedLineRenderer& renderer, const vector<float3>& points, const float4& color )
             {
-                for ( size_t index = 1; index < listPoint.size(); ++index )
+                for ( size_t index = 1; index < points.size(); ++index )
                 {
-                    renderer.drawLine( listPoint[index - 1], listPoint[index], color );
+                    renderer.drawLine( points[index - 1], points[index], color );
                 }
             }
 
@@ -50,7 +50,7 @@ namespace sw::editor
              * @brief 해상도 줄입니다. 대상 지형(없으면 비활성)의 해상도를 고르고 `Resize` 로 다시 표본화합니다.
              * @details 고를 수 있는 해상도는 Model 이 모은 것(청크 칸의 배수 + 1)뿐이다 — 나뉘지 않는 값을 쓸 수 없다.
              */
-            static void drawResizeControls( TerrainBrushViewModel& viewModel, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            static void drawResizeControls( TerrainBrushViewModel& viewModel, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outCommands )
             {
                 const uint32 current = state._currentResolution;
                 {
@@ -59,9 +59,9 @@ namespace sw::editor
                     EditorChrome::setNextItemWidthColumns( 16.0f );
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
-                        vector<uint32> listResolution;
-                        viewModel.collectUsableResolutions( listResolution );
-                        for ( const uint32 resolution : listResolution )
+                        vector<uint32> resolutions;
+                        viewModel.collectUsableResolutions( resolutions );
+                        for ( const uint32 resolution : resolutions )
                         {
                             fixed_string<constant::buffer::kMax32> label;
                             formatTruncated( label, "%#%#", resolution, resolution == current ? " (current)" : "" );
@@ -73,7 +73,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( state._resizeResolution == current );
                         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Resize, float3{}, state._resizeResolution } );
+                            outCommands.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Resize, float3{}, state._resizeResolution } );
                     }
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainResample" ) );
@@ -85,12 +85,12 @@ namespace sw::editor
              */
             static void drawFoliageCombo( TerrainBrushParams& params )
             {
-                vector<TerrainBrushFoliageLayer> listFoliage;
-                TerrainBrushViewModel::collectFoliageLayers( listFoliage );
-                if ( listFoliage.empty() )
+                vector<TerrainBrushFoliageLayer> foliageList;
+                TerrainBrushViewModel::collectFoliageLayers( foliageList );
+                if ( foliageList.empty() )
                     return;
                 const utf8* pPreview = SW_LOCKEY( "EdWidget", "NoFoliageOnLayer" );
-                for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
+                for ( const TerrainBrushFoliageLayer& foliage : foliageList )
                 {
                     if ( foliage._densityLayerIndex == params._layerIndex )
                         pPreview = foliage._label.c_str();
@@ -100,7 +100,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliage" ) );
                 if ( combo.isOpen() == false )
                     return;
-                for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
+                for ( const TerrainBrushFoliageLayer& foliage : foliageList )
                 {
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( foliage._densityLayerIndex.has_value() == false );
@@ -113,7 +113,7 @@ namespace sw::editor
             }
 
             /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getParams`). */
-            static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outCommands )
             {
                 TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
                 TerrainBrushParams&    params    = viewModel.getParams();
@@ -136,11 +136,11 @@ namespace sw::editor
                         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Layer" ), &layer, 0, static_cast<int32>( SurfaceLayerWeights::kLayerCount ) - 1 ) )
                             params._layerIndex = static_cast<uint32>( layer );
                     }
-                    drawResizeControls( viewModel, state, outListCommand );
+                    drawResizeControls( viewModel, state, outCommands );
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bCanSave == false );
                         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Save, float3{}, 0 } );
+                            outCommands.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Save, float3{}, 0 } );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainWriteAssets" ) );
                 }
@@ -163,7 +163,7 @@ namespace sw::editor
     {
         TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
         viewModel.markActive( ImGui::GetFrameCount() );
-        vector<TerrainBrushCommand> listCommand;
+        vector<TerrainBrushCommand> commands;
         TerrainBrushViewState       state{};
         const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
         Ray                         ray{};
@@ -175,8 +175,8 @@ namespace sw::editor
         input._bStroking = state._bStroking;
         if ( bUsable == false )
         {
-            TerrainBrushViewModel::stepStroke( input, listCommand );
-            viewModel.apply( listCommand );
+            TerrainBrushViewModel::stepStroke( input, commands );
+            viewModel.apply( commands );
             return;
         }
 
@@ -184,8 +184,8 @@ namespace sw::editor
         {
             EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
             const float4                color = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
-            TerrainBrushToolInternal::drawCircle( renderer, state._listCircle, color );
-            TerrainBrushToolInternal::drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, TerrainBrushToolInternal::kInnerCircleAlpha } );
+            TerrainBrushToolInternal::drawCircle( renderer, state._circles, color );
+            TerrainBrushToolInternal::drawCircle( renderer, state._innerCircles, float4{ color._x, color._y, color._z, TerrainBrushToolInternal::kInnerCircleAlpha } );
         }
 
         // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
@@ -201,10 +201,10 @@ namespace sw::editor
         input._bHit       = state._bHit;
         input._bStillDown = ImGui::IsMouseDown( ImGuiMouseButton_Left ) && state._bEditable && state._bStrokeTargetAlive;
         input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
-        TerrainBrushViewModel::stepStroke( input, listCommand );
+        TerrainBrushViewModel::stepStroke( input, commands );
 
-        TerrainBrushToolInternal::drawParamsWindow( args, state, listCommand );
-        viewModel.apply( listCommand );
+        TerrainBrushToolInternal::drawParamsWindow( args, state, commands );
+        viewModel.apply( commands );
     }
 
     SW_AUTOMATION_WATCH( editorTerrainBrushToolActive, "Editor.TerrainBrushToolActive", "1 when the terrain tool (scene view Terrain toggle) ran this or the last frame",

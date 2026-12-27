@@ -17,21 +17,21 @@ namespace sw
         auto [rootDef, bRootRead] = root.readProperties<EstateRootDef>( context );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
-        _rootDef                               = rootDef;
-        using Element                          = XMLCatalogElement<EstateCatalog>;
-        static constexpr Element kArrElement[] = {
+        _rootDef                             = rootDef;
+        using Element                        = XMLCatalogElement<EstateCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&EstateCatalog::_nodeCatalog>( "Node" ),
-            Element::of<&EstateCatalog::_listLink>( "Link" ),
+            Element::of<&EstateCatalog::_linkList>( "Link" ),
             Element::of<&EstateCatalog::_workerCatalog>( "Worker" ),
-            Element::of<&EstateCatalog::_listFood>( "Food" ),
-            Element::of<&EstateCatalog::_listGood>( "Good" ),
+            Element::of<&EstateCatalog::_foods>( "Food" ),
+            Element::of<&EstateCatalog::_goodList>( "Good" ),
             Element::of<&EstateCatalog::loadJob>( "Job" ),
             Element::of<&EstateCatalog::_topicCatalog>( "Topic" ),
             Element::of<&EstateCatalog::_personCatalog>( "Person" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         bool                       bValid = true;
-        for ( const EstateLinkDef& link : _listLink )
+        for ( const EstateLinkDef& link : _linkList )
         {
             if ( findNode( link._from ) == nullptr || findNode( link._to ) == nullptr )
             {
@@ -66,13 +66,13 @@ namespace sw
             context.addError( "EstateCatalog.DuplicateJob", "작업 '%#' 이 두 번 적혔다", params._id.c_str() );
             return false;
         }
-        _listJob.push_back( job );
+        _jobs.push_back( job );
         return true;
     }
 
     const EstateGoodDef* EstateCatalog::findGood( const hashed_string& itemID ) const
     {
-        for ( const EstateGoodDef& good : _listGood )
+        for ( const EstateGoodDef& good : _goodList )
         {
             if ( good._item.key() == itemID )
                 return &good;
@@ -82,7 +82,7 @@ namespace sw
 
     const EstateJobDef* EstateCatalog::findJob( const hashed_string& id ) const
     {
-        for ( const EstateJobDef& job : _listJob )
+        for ( const EstateJobDef& job : _jobs )
         {
             if ( job._params._id == id )
                 return &job;

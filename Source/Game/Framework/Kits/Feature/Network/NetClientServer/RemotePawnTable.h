@@ -23,21 +23,21 @@ namespace sw
     {
     public:
         /**
-         * @brief 이번 프레임에 보이는 복제 객체 id @p listVisibleNetObjectID 에 없는 항목을 @p destroy( const TRemote& ) 로 거두고 목록에서 뺍니다. 자리를 계산하기 전에 부릅니다.
-         * @param listVisibleNetObjectID id 오름차순 목록입니다(`ReplicationClient::collectVisibleNetObjects` 가 스냅샷 차례로 준다). 다른 종류(자기 폰 · 말 · 기믹)의 id 가 섞여도 된다.
+         * @brief 이번 프레임에 보이는 복제 객체 id @p visibleNetObjectIDs 에 없는 항목을 @p destroy( const TRemote& ) 로 거두고 목록에서 뺍니다. 자리를 계산하기 전에 부릅니다.
+         * @param visibleNetObjectIDs id 오름차순 목록입니다(`ReplicationClient::collectVisibleNetObjects` 가 스냅샷 차례로 준다). 다른 종류(자기 폰 · 말 · 기믹)의 id 가 섞여도 된다.
          */
         template <typename TDestroy>
-        void retainVisible( const vector<uint32>& listVisibleNetObjectID, TDestroy&& destroy )
+        void retainVisible( const vector<uint32>& visibleNetObjectIDs, TDestroy&& destroy )
         {
-            SW_ASSERT( std::is_sorted( listVisibleNetObjectID.begin(), listVisibleNetObjectID.end() ) );
-            const auto isGone = [&listVisibleNetObjectID]( const TRemote& remote )
-            { return std::binary_search( listVisibleNetObjectID.begin(), listVisibleNetObjectID.end(), remote._netObjectID ) == false; };
-            for ( const TRemote& remote : _listRemote )
+            SW_ASSERT( std::is_sorted( visibleNetObjectIDs.begin(), visibleNetObjectIDs.end() ) );
+            const auto isGone = [&visibleNetObjectIDs]( const TRemote& remote )
+            { return std::binary_search( visibleNetObjectIDs.begin(), visibleNetObjectIDs.end(), remote._netObjectID ) == false; };
+            for ( const TRemote& remote : _remoteList )
             {
                 if ( isGone( remote ) )
                     destroy( remote );
             }
-            VectorUtil::removeIf( _listRemote, isGone );
+            VectorUtil::removeIf( _remoteList, isGone );
         }
 
         /**
@@ -47,10 +47,10 @@ namespace sw
         template <typename TSpawn>
         TRemote& acquire( uint32 netObjectID, TSpawn&& spawn )
         {
-            auto found = VectorUtil::lowerBoundBy<&TRemote::_netObjectID>( _listRemote, netObjectID );
-            if ( found == _listRemote.end() || found->_netObjectID != netObjectID )
+            auto found = VectorUtil::lowerBoundBy<&TRemote::_netObjectID>( _remoteList, netObjectID );
+            if ( found == _remoteList.end() || found->_netObjectID != netObjectID )
             {
-                found               = _listRemote.insert( found, TRemote{} );
+                found               = _remoteList.insert( found, TRemote{} );
                 found->_netObjectID = netObjectID;
                 spawn( *found );
             }
@@ -61,18 +61,18 @@ namespace sw
         template <typename TDestroy>
         void clear( TDestroy&& destroy )
         {
-            for ( const TRemote& remote : _listRemote )
+            for ( const TRemote& remote : _remoteList )
             {
                 destroy( remote );
             }
-            _listRemote.clear();
+            _remoteList.clear();
         }
 
         /** @brief 항목은 복제 객체 id 오름차순입니다. */
-        const vector<TRemote>& getEntries() const { return _listRemote; }
-        size_t                 getCount() const { return _listRemote.size(); }
+        const vector<TRemote>& getEntries() const { return _remoteList; }
+        size_t                 getCount() const { return _remoteList.size(); }
 
     private:
-        vector<TRemote> _listRemote{};
+        vector<TRemote> _remoteList{};
     };
 } // namespace sw

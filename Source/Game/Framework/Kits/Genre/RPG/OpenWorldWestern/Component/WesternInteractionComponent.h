@@ -63,8 +63,8 @@ namespace sw
          *        표시한 자리이면 그 자리이고, 곁에 사냥 자리가 없거나 데드아이가 꺼졌거나 표시가 가득 찼으면 nullptr 입니다. 게임 스레드에서 부릅니다.
          */
         static WesternInteractionComponent* markNearest( GameObjectManager& manager, const float3& position, WesternSurvival& inoutSurvival );
-        /** @brief @p listMark(오브젝트 id)의 자리를 표시한 차례로 행합니다. 행한 자리를 @p outListUsed 에 모읍니다(사냥감이 이미 쓰였거나 거절된 자리는 건너뛴다). 게임 스레드에서 부릅니다. */
-        static void fireMarked( GameObjectManager& manager, const vector<uint64>& listMark, WesternOutlaw& outlaw, vector<const WesternInteractionComponent*>& outListUsed );
+        /** @brief @p marks(오브젝트 id)의 자리를 표시한 차례로 행합니다. 행한 자리를 @p outUsedList 에 모읍니다(사냥감이 이미 쓰였거나 거절된 자리는 건너뛴다). 게임 스레드에서 부릅니다. */
+        static void fireMarked( GameObjectManager& manager, const vector<uint64>& marks, WesternOutlaw& outlaw, vector<const WesternInteractionComponent*>& outUsedList );
 
         /** @brief 씬의 @p kind 자리를 지금까지 쓴 횟수의 합입니다(사냥 수 — 데드아이 단계가 오르는 기준). 사용 횟수는 씬 상태에 실려 불러와도 그대로다. */
         static int32 countUses( const GameObjectManager& manager, WesternInteractionKind kind );
@@ -84,8 +84,8 @@ namespace sw
         float32 getFrightRange() const { return _frightRange; }
 
     private:
-        /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리입니다(`_reach` 안). @p bHuntOnly 면 사냥 자리만 보고 @p listSkipID(오브젝트 id)는 건너뜁니다. 없으면 nullptr 입니다. */
-        static WesternInteractionComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& listSkipID );
+        /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리입니다(`_reach` 안). @p bHuntOnly 면 사냥 자리만 보고 @p skipIDs(오브젝트 id)는 건너뜁니다. 없으면 nullptr 입니다. */
+        static WesternInteractionComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& skipIDs );
         /** @brief 이 자리의 행동을 @p outlaw (가게 행동은 @p pStore — 없으면 거절)가 행하게 하고 썼음을 적습니다. 거절되면 false 이고 아무것도 쓰지 않습니다. */
         [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore );
         /** @brief 오브젝트 자리에서 일어난 행동으로 만듭니다. */

@@ -50,7 +50,7 @@ namespace sw
 
     protected:
         // 기반(`IServiceStoreConnection`)이 보호로 둔 쓰기 · 목록 경로라 접근을 맞춘다 — 밖에서는 `ServiceCommitRunner` · `ServiceRecordReader`(기반 참조)로만 부른다
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override;
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
@@ -74,13 +74,13 @@ namespace sw
             KeyVersion,
         };
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
-        void listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const SW_REQUIRES_LOCK( _mutex );
+        void listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outRecords ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다(범위 조건을 `listLocked` 로 다시 읽는다). */
         ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                       _mutex;
-        unordered_map<hashed_string, Table> _mapTable;
+        unordered_map<hashed_string, Table> _tableMap;
         uint64 _commitVersion               SW_GUARDED_BY( _mutex );
         uint64 _commitCount                 SW_GUARDED_BY( _mutex );
         int32 _faultSkipCount               SW_GUARDED_BY( _mutex );
@@ -100,7 +100,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
 
     protected:
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override;
 
         /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
@@ -129,7 +129,7 @@ namespace sw
 
     private:
         mutable mutex                                      _mutex; ///< 완료 큐를 보호한다. `submit` 은 아무 스레드에서나 부른다
-        vector<unique_ptr<ServiceStoreJob>> _listCompleted SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<ServiceStoreJob>> _completedList SW_GUARDED_BY( _mutex );
         MemoryServiceDatabase*                             _pDatabase;
         uint8 _bShutdown                                   SW_GUARDED_BY( _mutex );
     };

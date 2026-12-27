@@ -24,7 +24,7 @@ namespace
     /** @brief 보고서에서 태그와 태어난 회차가 맞는 줄을 찾습니다. 없으면 nullptr 입니다. */
     const LeakSpanEntry* findLeakEntry( const LeakSpanReport& report, MemoryTag tag, uint32 round )
     {
-        for ( const LeakSpanEntry& entry : report._listEntry )
+        for ( const LeakSpanEntry& entry : report._entryList )
         {
             if ( entry._tag == tag && entry._bornRound == round )
                 return &entry;
@@ -54,8 +54,8 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
 
     SW_EXPECT_TRUE( afterBytes > initialBytes );
 
-    vector<CallStackAllocationStats> listTopStack = profiler.getTopCallStacks();
-    SW_EXPECT_FALSE( listTopStack.empty() );
+    vector<CallStackAllocationStats> topStacks = profiler.getTopCallStacks();
+    SW_EXPECT_FALSE( topStacks.empty() );
 
     profiler.recordFree( pDummyPtr, 1024, MemoryTag::Game, born );
 
@@ -109,10 +109,10 @@ SW_TEST_CASE( MemoryProfilerTest, TotalAllocationCountSurvivesFrees )
     SW_EXPECT_EQUAL( uint64( 3 ), profiler.getTotalAllocationCount() - totalBefore );
     SW_EXPECT_EQUAL( uint64( 0 ), profiler.getStats( MemoryTag::EngineMisc )._currentAllocationCount );
 
-    const vector<CallStackAllocationStats> listByChurn = profiler.getTopCallStacks( TopCallStackOrder::TotalCount );
-    SW_REQUIRE_FALSE( listByChurn.empty() );
-    SW_EXPECT_EQUAL( uint64( 3 ), listByChurn.front()._totalCount );
-    SW_EXPECT_EQUAL( uint64( 0 ), listByChurn.front()._currentCount );
+    const vector<CallStackAllocationStats> byChurnList = profiler.getTopCallStacks( TopCallStackOrder::TotalCount );
+    SW_REQUIRE_FALSE( byChurnList.empty() );
+    SW_EXPECT_EQUAL( uint64( 3 ), byChurnList.front()._totalCount );
+    SW_EXPECT_EQUAL( uint64( 0 ), byChurnList.front()._currentCount );
     SW_EXPECT_TRUE( profiler.getTopCallStacks( TopCallStackOrder::LiveBytes ).empty() );
 
     profiler.shutdown();
@@ -161,27 +161,27 @@ SW_TEST_CASE( MemoryProfilerTest, CallStackTableSeparatesTagsOfTheSameStack )
     profiler.setTrackingEnabled( true );
     profiler.setDetailedTrackingEnabled( true );
 
-    constexpr MemoryTag kArrTag[] = { MemoryTag::Unknown, MemoryTag::Audio };
-    AllocationRecord    arrBorn[SW_COUNT_OF( kArrTag )]{};
+    constexpr MemoryTag kTags[] = { MemoryTag::Unknown, MemoryTag::Audio };
+    AllocationRecord    bornArray[SW_COUNT_OF( kTags )]{};
     void* const         pDummy = reinterpret_cast<void*>( 0x5791'BD20 );
-    for ( size_t index = 0; index < SW_COUNT_OF( kArrTag ); ++index ) // 한 줄에서 불러 스택이 같다
+    for ( size_t index = 0; index < SW_COUNT_OF( kTags ); ++index ) // 한 줄에서 불러 스택이 같다
     {
-        arrBorn[index] = profiler.recordAllocation( pDummy, 256, kArrTag[index] );
+        bornArray[index] = profiler.recordAllocation( pDummy, 256, kTags[index] );
     }
-    SW_REQUIRE_TRUE( arrBorn[0]._callStackHash != 0 );
-    SW_EXPECT_TRUE( arrBorn[0]._callStackHash != arrBorn[1]._callStackHash );
+    SW_REQUIRE_TRUE( bornArray[0]._callStackHash != 0 );
+    SW_EXPECT_TRUE( bornArray[0]._callStackHash != bornArray[1]._callStackHash );
 
-    const vector<CallStackAllocationStats> listBoth = profiler.getTopCallStacks();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listBoth.size() );
-    SW_EXPECT_EQUAL( listBoth[0]._stack._hash, listBoth[1]._stack._hash );
-    SW_EXPECT_TRUE( listBoth[0]._tag != listBoth[1]._tag );
+    const vector<CallStackAllocationStats> bothList = profiler.getTopCallStacks();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, bothList.size() );
+    SW_EXPECT_EQUAL( bothList[0]._stack._hash, bothList[1]._stack._hash );
+    SW_EXPECT_TRUE( bothList[0]._tag != bothList[1]._tag );
 
-    profiler.recordFree( pDummy, 256, kArrTag[0], arrBorn[0] );
-    const vector<CallStackAllocationStats> listTagged = profiler.getTopCallStacks();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listTagged.size() );
-    SW_EXPECT_TRUE( listTagged[0]._tag == MemoryTag::Audio );
+    profiler.recordFree( pDummy, 256, kTags[0], bornArray[0] );
+    const vector<CallStackAllocationStats> taggedList = profiler.getTopCallStacks();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, taggedList.size() );
+    SW_EXPECT_TRUE( taggedList[0]._tag == MemoryTag::Audio );
 
-    profiler.recordFree( pDummy, 256, kArrTag[1], arrBorn[1] );
+    profiler.recordFree( pDummy, 256, kTags[1], bornArray[1] );
     profiler.shutdown();
 }
 
@@ -201,10 +201,10 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
     pProfiler->setDetailedTrackingEnabled( true );
 
     // 표에 항목이 있어야 결과 버퍼가 생긴다.
-    sw::vector<sw::vector<uint8>> listKeepAlive;
+    sw::vector<sw::vector<uint8>> keepAliveList;
     for ( uint32 index = 0; index < 64; ++index )
     {
-        listKeepAlive.emplace_back( 256 + index );
+        keepAliveList.emplace_back( 256 + index );
     }
 
     const MemoryTag tag       = Memory::getCurrentMemoryTag();
@@ -212,8 +212,8 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
     size_t          lastBytes = 0;
     for ( uint32 repeat = 0; repeat < 64; ++repeat )
     {
-        const sw::vector<CallStackAllocationStats> listTop = pProfiler->getTopCallStacks();
-        lastBytes                                          = listTop.capacity() * sizeof( CallStackAllocationStats );
+        const sw::vector<CallStackAllocationStats> topList = pProfiler->getTopCallStacks();
+        lastBytes                                          = topList.capacity() * sizeof( CallStackAllocationStats );
     }
     const uint64 after = pProfiler->getStats( tag )._currentAllocatedBytes;
 
@@ -296,12 +296,12 @@ SW_TEST_CASE( MemoryProfilerTest, TagOrderFollowsLiveBytes )
     (void)profiler.recordAllocation( pDummy, 4096, MemoryTag::Mesh );
     (void)profiler.recordAllocation( pDummy, 256, MemoryTag::Audio );
 
-    const array<MemoryTag, kMemoryTagCount> arrOrder = profiler.makeTagOrderByLiveBytes();
-    SW_EXPECT_TRUE( arrOrder[0] == MemoryTag::Mesh );
-    SW_EXPECT_TRUE( arrOrder[1] == MemoryTag::Texture );
-    SW_EXPECT_TRUE( arrOrder[2] == MemoryTag::Audio );
+    const array<MemoryTag, kMemoryTagCount> orders = profiler.makeTagOrderByLiveBytes();
+    SW_EXPECT_TRUE( orders[0] == MemoryTag::Mesh );
+    SW_EXPECT_TRUE( orders[1] == MemoryTag::Texture );
+    SW_EXPECT_TRUE( orders[2] == MemoryTag::Audio );
     // 0 인 태그는 enum 순서 그대로 뒤에 온다.
-    SW_EXPECT_TRUE( arrOrder[3] == MemoryTag::Unknown );
+    SW_EXPECT_TRUE( orders[3] == MemoryTag::Unknown );
     SW_EXPECT_EQUAL( uint64( 1024 + 4096 + 256 ), profiler.getLiveAllocatedBytes() );
 
     profiler.recordFree( pDummy, 1024, MemoryTag::Texture, AllocationRecord{} );
@@ -364,11 +364,11 @@ SW_TEST_CASE( MemoryProfilerTest, BudgetWarnsOnceAndRearmsBelowNinetyPercent )
 
     void* const pExtra = reinterpret_cast<void*>( 0x4000 );
     (void)profiler.recordAllocation( pExtra, 2000, MemoryTag::Texture );
-    vector<MemoryTag> listExceeded;
+    vector<MemoryTag> exceededList;
     SW_EXPECT_LOG( "MemoryProfiler.OverBudget" ); // 넘은 태그마다 경고 한 줄
-    SW_EXPECT_EQUAL( 1u, profiler.reportExceededBudgets( &listExceeded ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listExceeded.size() );
-    SW_EXPECT_TRUE( listExceeded[0] == MemoryTag::Texture );
+    SW_EXPECT_EQUAL( 1u, profiler.reportExceededBudgets( &exceededList ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, exceededList.size() );
+    SW_EXPECT_TRUE( exceededList[0] == MemoryTag::Texture );
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() ); // 넘어 있는 동안은 다시 알리지 않는다
 
     // 9500 은 예산의 95 % — 아직 다시 걸지 않는다. 8500(85 %)이면 다시 건다.
@@ -517,7 +517,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     SW_EXPECT_EQUAL( uint64{ 1 }, pUI->_blockCount );
     SW_EXPECT_EQUAL( uint64{ 50 }, pScene->_bytes ); // 오래된 100 바이트를 풀어도 새 50 바이트가 가려지지 않는다
     SW_EXPECT_TRUE( pScript->_firstFrame.empty() );  // 태그 합계 창은 스택을 잡지 않는다
-    SW_EXPECT_TRUE( report._listEntry.front()._bytes >= report._listEntry.back()._bytes );
+    SW_EXPECT_TRUE( report._entryList.front()._bytes >= report._entryList.back()._bytes );
 
     // 닫은 뒤의 해제는 창과 무관하다 — 센 양만 되돌아온다.
     profiler.recordFree( pSmall, 64, MemoryTag::UI, smallBlock );
@@ -624,7 +624,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowMisuseIsAnError )
         test::ScopedAssertCapture assertCapture;
         const LeakSpanReport      withoutWindow = profiler.getLeakSpan().close();
         SW_EXPECT_FALSE( withoutWindow._bValid );
-        SW_EXPECT_TRUE( withoutWindow._listEntry.empty() );
+        SW_EXPECT_TRUE( withoutWindow._entryList.empty() );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
@@ -650,35 +650,35 @@ SW_TEST_CASE( MemoryProfilerTest, EvaluateLeakCurveSeparatesFlatFromGrowing )
     const LeakCurveCriteria criteria;
 
     // 첫 회가 크고(캐시가 찬다) 이후 평평하다 — 워밍업을 버리면 기울기 0 이다.
-    vector<LeakCurvePoint> listFlat{
+    vector<LeakCurvePoint> flatList{
         { 9000, 12 }
     };
     for ( uint32 round = 0; round < 8; ++round )
     {
-        listFlat.push_back( LeakCurvePoint{ 1000, 4 } );
+        flatList.push_back( LeakCurvePoint{ 1000, 4 } );
     }
-    const LeakCurveResult flat = criteria.evaluate( listFlat );
+    const LeakCurveResult flat = criteria.evaluate( flatList );
     SW_REQUIRE_TRUE( flat._bValid );
     SW_EXPECT_EQUAL( 8u, flat._sampleCount );
     SW_EXPECT_NEAR( 0.0, flat._slopeBytesPerRound, 1.0e-6 );
     SW_EXPECT_TRUE( flat._bFlat );
 
     // 회차마다 4096 바이트 · 블록 하나가 남는다.
-    vector<LeakCurvePoint> listGrowing{
+    vector<LeakCurvePoint> growingList{
         { 0, 0 }
     };
     for ( uint32 round = 0; round < 8; ++round )
     {
-        listGrowing.push_back( LeakCurvePoint{ 1000 + uint64{ 4096 } * round, 4 + uint64{ 1 } * round } );
+        growingList.push_back( LeakCurvePoint{ 1000 + uint64{ 4096 } * round, 4 + uint64{ 1 } * round } );
     }
-    const LeakCurveResult growing = criteria.evaluate( listGrowing );
+    const LeakCurveResult growing = criteria.evaluate( growingList );
     SW_REQUIRE_TRUE( growing._bValid );
     SW_EXPECT_NEAR( 4096.0, growing._slopeBytesPerRound, 1.0e-6 );
     SW_EXPECT_NEAR( 1.0, growing._slopeBlocksPerRound, 1.0e-6 );
     SW_EXPECT_FALSE( growing._bFlat );
 
     // 허용치 안의 잡음은 평평하다. 줄어드는 곡선(기울기 < 0)도 누수가 아니다.
-    const vector<LeakCurvePoint> listNoisy{
+    const vector<LeakCurvePoint> noisyList{
         {5000, 9},
         {1000, 4},
         {1100, 4},
@@ -686,14 +686,14 @@ SW_TEST_CASE( MemoryProfilerTest, EvaluateLeakCurveSeparatesFlatFromGrowing )
         {1080, 4},
         {1000, 4}
     };
-    SW_EXPECT_TRUE( criteria.evaluate( listNoisy )._bFlat );
-    const vector<LeakCurvePoint> listShrinking{
+    SW_EXPECT_TRUE( criteria.evaluate( noisyList )._bFlat );
+    const vector<LeakCurvePoint> shrinkingList{
         {5000, 9},
         {4000, 8},
         {3000, 7},
         {2000, 6}
     };
-    SW_EXPECT_TRUE( criteria.evaluate( listShrinking )._bFlat );
+    SW_EXPECT_TRUE( criteria.evaluate( shrinkingList )._bFlat );
 
     // 점이 모자라면 판정할 수 없다 — 평평하다고 말하지 않는다.
     const LeakCurveResult tooShort = criteria.evaluate( vector<LeakCurvePoint>{
@@ -738,8 +738,8 @@ SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
     const uint64     uiBase      = pProfiler->getStats( MemoryTag::UI )._currentAllocatedBytes;
     const uint64     physicsBase = pProfiler->getStats( MemoryTag::Physics )._currentAllocatedBytes;
 
-    vector<void*> listBlock( kBlockCount, nullptr );
-    void**        ppBlock = listBlock.data();
+    vector<void*> blocks( kBlockCount, nullptr );
+    void**        ppBlock = blocks.data();
     void*         pExplicit{ nullptr };
     thread        worker( ThreadTestAccess::getKey(), "TestWorker", [ppBlock, &pExplicit]()
            {
@@ -758,7 +758,7 @@ SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
     SW_EXPECT_TRUE( pProfiler->getStats( MemoryTag::UI )._peakAllocatedBytes >= uiBase + kBlockCount * kBlockBytes );
 
     // 이 스레드(태그가 UI 가 아니다)에서 푼다.
-    for ( void* pBlock : listBlock )
+    for ( void* pBlock : blocks )
     {
         Memory::free( pBlock );
     }

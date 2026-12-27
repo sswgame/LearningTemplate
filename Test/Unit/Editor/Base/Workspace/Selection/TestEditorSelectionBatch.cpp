@@ -40,23 +40,23 @@ namespace
         /** @brief @p scene 에 오브젝트 @p count 개를 만들어 만든 순서로 돌려줍니다. */
         static sw::vector<sw::GameObject*> spawn( sw::Scene& scene, size_t count )
         {
-            sw::vector<sw::GameObject*> listObject;
+            sw::vector<sw::GameObject*> objects;
             for ( size_t index = 0; index < count; ++index )
             {
-                listObject.push_back( scene.getObjectManager()->createGameObject( sw::hashed_string( "BatchProbe" ) ) );
+                objects.push_back( scene.getObjectManager()->createGameObject( sw::hashed_string( "BatchProbe" ) ) );
             }
-            return listObject;
+            return objects;
         }
 
-        /** @brief 선택의 순서 목록이 @p listExpected 와 같은지 봅니다. */
-        static bool matchesInOrder( const sw::editor::EditorSelectionSubsystem& selection, const sw::vector<sw::GameObject*>& listExpected )
+        /** @brief 선택의 순서 목록이 @p expectedList 와 같은지 봅니다. */
+        static bool matchesInOrder( const sw::editor::EditorSelectionSubsystem& selection, const sw::vector<sw::GameObject*>& expectedList )
         {
-            const sw::vector<sw::GameObjectHandle>& listHandle = selection.getSelectedHandles();
-            if ( listHandle.size() != listExpected.size() )
+            const sw::vector<sw::GameObjectHandle>& handles = selection.getSelectedHandles();
+            if ( handles.size() != expectedList.size() )
                 return false;
-            for ( size_t index = 0; index < listHandle.size(); ++index )
+            for ( size_t index = 0; index < handles.size(); ++index )
             {
-                if ( listHandle[index] != listExpected[index]->getHandle() || selection.hasObject( listExpected[index] ) == false )
+                if ( handles[index] != expectedList[index]->getHandle() || selection.hasObject( expectedList[index] ) == false )
                     return false;
             }
             return true;
@@ -78,8 +78,8 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
     sw::editor::EditorSelectionSubsystem selection;
     selection.linkPreviewScope( scene, stack );
 
-    const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 64 );
-    for ( const sw::GameObject* pObject : listObject )
+    const sw::vector<sw::GameObject*> objects = Internal::spawn( scene, 64 );
+    for ( const sw::GameObject* pObject : objects )
     {
         SW_REQUIRE_NOT_NULL( pObject );
     }
@@ -87,18 +87,18 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
     selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
-    sw::vector<sw::GameObject*> listPicked = listObject;
-    listPicked.push_back( listObject[3] ); // 겹친 칸
-    listPicked.push_back( nullptr );       // 빈 칸은 버린다
-    selection.selectObjects( listPicked, sw::SelectionMode::Replace );
+    sw::vector<sw::GameObject*> pickedList = objects;
+    pickedList.push_back( objects[3] ); // 겹친 칸
+    pickedList.push_back( nullptr );       // 빈 칸은 버린다
+    selection.selectObjects( pickedList, sw::SelectionMode::Replace );
     SW_EXPECT_EQUAL( notifyCount, 1u );
-    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listObject ) );
-    SW_EXPECT_TRUE( selection.getPrimaryObject() == listObject[0] );
+    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, objects ) );
+    SW_EXPECT_TRUE( selection.getPrimaryObject() == objects[0] );
 
     // 이미 든 것을 더하면 그대로다
-    selection.selectObjects( { listObject[5], listObject[6] }, sw::SelectionMode::Add );
+    selection.selectObjects( { objects[5], objects[6] }, sw::SelectionMode::Add );
     SW_EXPECT_EQUAL( notifyCount, 2u );
-    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listObject ) );
+    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, objects ) );
 }
 
 /**
@@ -115,38 +115,38 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
     sw::editor::EditorSelectionSubsystem selection;
     selection.linkPreviewScope( scene, stack );
 
-    const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 8 );
-    for ( const sw::GameObject* pObject : listObject )
+    const sw::vector<sw::GameObject*> objects = Internal::spawn( scene, 8 );
+    for ( const sw::GameObject* pObject : objects )
     {
         SW_REQUIRE_NOT_NULL( pObject );
     }
-    selection.selectObjects( listObject, sw::SelectionMode::Replace );
+    selection.selectObjects( objects, sw::SelectionMode::Replace );
 
     // 짝수 칸을 뺀다
-    sw::vector<sw::GameObject*> listEven;
-    sw::vector<sw::GameObject*> listOdd;
-    for ( size_t index = 0; index < listObject.size(); ++index )
+    sw::vector<sw::GameObject*> evenList;
+    sw::vector<sw::GameObject*> oddList;
+    for ( size_t index = 0; index < objects.size(); ++index )
     {
-        ( index % 2 == 0 ? listEven : listOdd ).push_back( listObject[index] );
+        ( index % 2 == 0 ? evenList : oddList ).push_back( objects[index] );
     }
-    selection.selectObjects( listEven, sw::SelectionMode::Remove );
-    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listOdd ) );
-    SW_EXPECT_FALSE( selection.hasObject( listObject[0] ) );
+    selection.selectObjects( evenList, sw::SelectionMode::Remove );
+    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, oddList ) );
+    SW_EXPECT_FALSE( selection.hasObject( objects[0] ) );
 
     // 뒤집기: 0 은 들어가 끝에 붙고, 1 은 빠진다. 3 을 두 번 뒤집으면 제자리다.
-    selection.selectObjects( { listObject[0], listObject[1], listObject[3], listObject[3] }, sw::SelectionMode::Toggle );
-    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { listObject[3], listObject[5], listObject[7], listObject[0] } ) );
-    SW_EXPECT_FALSE( selection.hasObject( listObject[1] ) );
+    selection.selectObjects( { objects[0], objects[1], objects[3], objects[3] }, sw::SelectionMode::Toggle );
+    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { objects[3], objects[5], objects[7], objects[0] } ) );
+    SW_EXPECT_FALSE( selection.hasObject( objects[1] ) );
 
     // 한 개 고르기도 같은 색인을 쓴다
-    selection.selectObject( listObject[7], sw::SelectionMode::Remove );
-    SW_EXPECT_FALSE( selection.hasObject( listObject[7] ) );
-    selection.selectObject( listObject[2], sw::SelectionMode::Replace );
-    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { listObject[2] } ) );
-    SW_EXPECT_FALSE( selection.hasObject( listObject[3] ) );
+    selection.selectObject( objects[7], sw::SelectionMode::Remove );
+    SW_EXPECT_FALSE( selection.hasObject( objects[7] ) );
+    selection.selectObject( objects[2], sw::SelectionMode::Replace );
+    SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { objects[2] } ) );
+    SW_EXPECT_FALSE( selection.hasObject( objects[3] ) );
 
     selection.clearObjectSelection();
-    SW_EXPECT_FALSE( selection.hasObject( listObject[2] ) );
+    SW_EXPECT_FALSE( selection.hasObject( objects[2] ) );
 }
 
 /**
@@ -168,20 +168,20 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, TopLevelFollowsReparent )
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     selection.selectObjects( { pParent, pChild }, sw::SelectionMode::Replace );
 
-    const sw::vector<sw::GameObject*> listParentOnly{ pParent };
-    sw::vector<sw::GameObject*>       listTop;
-    selection.getTopLevelObjects( listTop );
-    SW_EXPECT_TRUE( listTop == listParentOnly );
-    selection.getTopLevelObjects( listTop ); // 지난 답
-    SW_EXPECT_TRUE( listTop == listParentOnly );
+    const sw::vector<sw::GameObject*> parentOnlyList{ pParent };
+    sw::vector<sw::GameObject*>       topList;
+    selection.getTopLevelObjects( topList );
+    SW_EXPECT_TRUE( topList == parentOnlyList );
+    selection.getTopLevelObjects( topList ); // 지난 답
+    SW_EXPECT_TRUE( topList == parentOnlyList );
 
     pChild->detachFromParent();
-    selection.getTopLevelObjects( listTop );
-    SW_EXPECT_EQUAL( listTop.size(), size_t{ 2 } );
+    selection.getTopLevelObjects( topList );
+    SW_EXPECT_EQUAL( topList.size(), size_t{ 2 } );
 
     selection.selectObject( pChild, sw::SelectionMode::Replace );
-    selection.getTopLevelObjects( listTop );
-    SW_EXPECT_TRUE( ( listTop == sw::vector<sw::GameObject*>{ pChild } ) );
+    selection.getTopLevelObjects( topList );
+    SW_EXPECT_TRUE( ( topList == sw::vector<sw::GameObject*>{ pChild } ) );
 }
 
 /**
@@ -198,23 +198,23 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, CandidateAnswerIsReusedUntilStructur
     sw::editor::EditorSelectionSubsystem selection;
     selection.linkPreviewScope( scene, stack );
 
-    const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 4 );
-    for ( const sw::GameObject* pObject : listObject )
+    const sw::vector<sw::GameObject*> objects = Internal::spawn( scene, 4 );
+    for ( const sw::GameObject* pObject : objects )
     {
         SW_REQUIRE_NOT_NULL( pObject );
     }
-    selection.selectObjects( listObject, sw::SelectionMode::Replace );
+    selection.selectObjects( objects, sw::SelectionMode::Replace );
 
     Internal::s_filterCount = 0;
     SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
     SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
     SW_EXPECT_EQUAL( Internal::s_filterCount, 4u );
 
-    SW_REQUIRE_NOT_NULL( listObject[2]->addComponent<sw::SceneComponent>() );
-    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == listObject[2] );
+    SW_REQUIRE_NOT_NULL( objects[2]->addComponent<sw::SceneComponent>() );
+    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == objects[2] );
     SW_EXPECT_EQUAL( Internal::s_filterCount, 9u ); // 다시 거른 4 번 + 돌려주기 전 확인 1 번
 
-    selection.selectObject( listObject[0], sw::SelectionMode::Replace );
+    selection.selectObject( objects[0], sw::SelectionMode::Replace );
     SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
     SW_EXPECT_EQUAL( Internal::s_filterCount, 10u );
 }
@@ -231,41 +231,41 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
     sw::editor::EditorSelectionSubsystem selection;
     selection.linkPreviewScope( scene, stack );
 
-    sw::vector<sw::string> listPath;
+    sw::vector<sw::string> paths;
     for ( size_t index = 0; index < 64; ++index )
     {
         sw::StringBuilder<sw::constant::buffer::kMax64> pathText;
         pathText.appendFormat( "Assets/Probe%#.xml", static_cast<uint64>( index ) );
-        listPath.push_back( sw::string( pathText.view() ) );
+        paths.push_back( sw::string( pathText.view() ) );
     }
     uint32 notifyCount             = 0;
     selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
-    sw::vector<sw::string> listPicked = listPath;
-    listPicked.push_back( listPath[3] ); // 겹친 칸
-    listPicked.push_back( "" );          // 빈 칸은 버린다
-    selection.selectAssets( listPicked, sw::SelectionMode::Replace );
+    sw::vector<sw::string> pickedList = paths;
+    pickedList.push_back( paths[3] ); // 겹친 칸
+    pickedList.push_back( "" );          // 빈 칸은 버린다
+    selection.selectAssets( pickedList, sw::SelectionMode::Replace );
     SW_EXPECT_EQUAL( notifyCount, 1u );
-    SW_EXPECT_TRUE( selection.getSelectedAssets() == listPath );
-    SW_EXPECT_TRUE( selection.getPrimaryAsset() == listPath[0] );
-    SW_EXPECT_TRUE( selection.hasAsset( listPath[63] ) );
+    SW_EXPECT_TRUE( selection.getSelectedAssets() == paths );
+    SW_EXPECT_TRUE( selection.getPrimaryAsset() == paths[0] );
+    SW_EXPECT_TRUE( selection.hasAsset( paths[63] ) );
 
     // 뒤집기: 0 은 빠지고 3 은 두 번 뒤집어 제자리, 뺐다 다시 넣은 칸은 원래 자리다
-    selection.selectAssets( { listPath[0], listPath[3], listPath[3] }, sw::SelectionMode::Toggle );
-    SW_EXPECT_FALSE( selection.hasAsset( listPath[0] ) );
-    SW_EXPECT_TRUE( selection.hasAsset( listPath[3] ) );
+    selection.selectAssets( { paths[0], paths[3], paths[3] }, sw::SelectionMode::Toggle );
+    SW_EXPECT_FALSE( selection.hasAsset( paths[0] ) );
+    SW_EXPECT_TRUE( selection.hasAsset( paths[3] ) );
     SW_EXPECT_EQUAL( selection.getSelectedAssets().size(), size_t{ 63 } );
-    SW_EXPECT_TRUE( selection.getSelectedAssets()[2] == listPath[3] );
+    SW_EXPECT_TRUE( selection.getSelectedAssets()[2] == paths[3] );
 
-    selection.selectAsset( listPath[1], sw::SelectionMode::Remove );
-    SW_EXPECT_FALSE( selection.hasAsset( listPath[1] ) );
-    selection.selectAsset( listPath[5], sw::SelectionMode::Replace );
-    SW_EXPECT_TRUE( selection.getSelectedAssets() == sw::vector<sw::string>{ listPath[5] } );
-    SW_EXPECT_FALSE( selection.hasAsset( listPath[3] ) );
+    selection.selectAsset( paths[1], sw::SelectionMode::Remove );
+    SW_EXPECT_FALSE( selection.hasAsset( paths[1] ) );
+    selection.selectAsset( paths[5], sw::SelectionMode::Replace );
+    SW_EXPECT_TRUE( selection.getSelectedAssets() == sw::vector<sw::string>{ paths[5] } );
+    SW_EXPECT_FALSE( selection.hasAsset( paths[3] ) );
 
     selection.clearAssetSelection();
-    SW_EXPECT_FALSE( selection.hasAsset( listPath[5] ) );
+    SW_EXPECT_FALSE( selection.hasAsset( paths[5] ) );
 }
 
 /**
@@ -285,16 +285,16 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
     selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
-    sw::unordered_map<sw::string, sw::string> mapUnrelated;
-    mapUnrelated.insert_or_assign( sw::string( "X" ), sw::string( "Y" ) );
-    selection.remapAssets( mapUnrelated );
+    sw::unordered_map<sw::string, sw::string> unrelatedMap;
+    unrelatedMap.insert_or_assign( sw::string( "X" ), sw::string( "Y" ) );
+    selection.remapAssets( unrelatedMap );
     SW_EXPECT_EQUAL( notifyCount, 0u ); // 바뀐 것이 없으면 알리지 않는다
 
-    sw::unordered_map<sw::string, sw::string> mapMove;
-    mapMove.insert_or_assign( sw::string( "A" ), sw::string( "B" ) );
-    mapMove.insert_or_assign( sw::string( "B" ), sw::string( "C" ) );
-    mapMove.insert_or_assign( sw::string( "E" ), sw::string( "D" ) );
-    selection.remapAssets( mapMove );
+    sw::unordered_map<sw::string, sw::string> moveMap;
+    moveMap.insert_or_assign( sw::string( "A" ), sw::string( "B" ) );
+    moveMap.insert_or_assign( sw::string( "B" ), sw::string( "C" ) );
+    moveMap.insert_or_assign( sw::string( "E" ), sw::string( "D" ) );
+    selection.remapAssets( moveMap );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "B", "C", "D" } ) );
     SW_EXPECT_TRUE( selection.hasAsset( "B" ) );
@@ -322,7 +322,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
         mainSelection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorAssetMoveEvent event;
-    event._listMove.push_back( sw::editor::EditorAssetIDMove{ "scratch/p04/old.material", "scratch/p04/new.material" } );
+    event._moveList.push_back( sw::editor::EditorAssetIDMove{ "scratch/p04/old.material", "scratch/p04/new.material" } );
     workspace.notifyAssetsMoved( event );
 
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "scratch/p04/new.material", "scratch/p04/keep.material" } ) );

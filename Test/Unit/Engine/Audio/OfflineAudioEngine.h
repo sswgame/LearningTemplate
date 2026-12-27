@@ -36,26 +36,26 @@ namespace sw::test
             AudioMixerDef desc;
             AudioBusDef   master;
             master._name = hashed_string( AudioMixerDef::kBusMaster );
-            desc._listBus.push_back( master );
-            const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
-            for ( const utf8* pName : arrChildName )
+            desc._buses.push_back( master );
+            const utf8* childNames[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
+            for ( const utf8* pName : childNames )
             {
                 AudioBusDef child;
                 child._name              = hashed_string( pName );
                 child._parent            = master._name;
                 child._bPlaysInGamePause = child._name == hashed_string( AudioMixerDef::kBusMusic ) || child._name == hashed_string( AudioMixerDef::kBusUI );
-                desc._listBus.push_back( child );
+                desc._buses.push_back( child );
             }
             return desc;
         }
 
         OfflineAudioEngine()
             : _engine{}
-            , _listOutput( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f )
+            , _outputs( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f )
         {
             SW_REQUIRE_TRUE( _engine.initialize( makeDefaultMixer(), AudioChannelLayout::Stereo ) );
             shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
-            pClip->_listSample.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노
+            pClip->_samples.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노
             pClip->_frameCount   = AudioBlockView::kSampleRate;
             pClip->_sampleRate   = AudioBlockView::kSampleRate;
             pClip->_channelCount = 1;
@@ -68,9 +68,9 @@ namespace sw::test
             event._bus      = hashed_string( AudioMixerDef::kBusSFX );
             event._loopMode = LoopMode::Loop;
             event._fadeOut  = Duration::zero();
-            event._listClip.push_back( clip );
+            event._clips.push_back( clip );
             AudioEventLibrary library;
-            library._listEvent.push_back( event );
+            library._events.push_back( event );
             SW_REQUIRE_TRUE( _engine.loadEventLibrary( hashed_string( "test.audioevents.xml" ), library ) );
         }
         ~OfflineAudioEngine() { _engine.shutdown(); }
@@ -84,7 +84,7 @@ namespace sw::test
         {
             for ( uint32 blockIndex = 0; blockIndex < blockCount; ++blockIndex )
             {
-                _engine.render( _listOutput.data(), AudioBlockView::kBlockFrameCount );
+                _engine.render( _outputs.data(), AudioBlockView::kBlockFrameCount );
             }
         }
 
@@ -93,6 +93,6 @@ namespace sw::test
 
     private:
         AudioEngine     _engine;
-        vector<float32> _listOutput; ///< 스테레오 한 블록(버린다)
+        vector<float32> _outputs; ///< 스테레오 한 블록(버린다)
     };
 } // namespace sw::test

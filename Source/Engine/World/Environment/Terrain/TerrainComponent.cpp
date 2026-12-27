@@ -60,26 +60,26 @@ namespace sw
 
             static const hashed_string& getLayerColorName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
-                                                                                           hashed_string( "_layer3Color" ), hashed_string( "_layer4Color" ), hashed_string( "_layer5Color" ),
-                                                                                           hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
-                return s_arrName[layerIndex];
+                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
+                                                                                             hashed_string( "_layer3Color" ), hashed_string( "_layer4Color" ), hashed_string( "_layer5Color" ),
+                                                                                             hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
+                return s_nameArray[layerIndex];
             }
             /** @brief 레이어 @p layerIndex 의 규칙 띠 칸(terrain.hlsl `_layer<N>Rule` — 경사 아래 · 위, 높이 아래 · 위)입니다. */
             static const hashed_string& getLayerRuleName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
-                                                                                           hashed_string( "_layer3Rule" ), hashed_string( "_layer4Rule" ), hashed_string( "_layer5Rule" ),
-                                                                                           hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
-                return s_arrName[layerIndex];
+                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
+                                                                                             hashed_string( "_layer3Rule" ), hashed_string( "_layer4Rule" ), hashed_string( "_layer5Rule" ),
+                                                                                             hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
+                return s_nameArray[layerIndex];
             }
             /** @brief 레이어 @p layerIndex 의 규칙 페이드 · 세기 · 반짝이 칸(terrain.hlsl `_layer<N>Params`)입니다. */
             static const hashed_string& getLayerParamsName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
-                                                                                           hashed_string( "_layer3Params" ), hashed_string( "_layer4Params" ), hashed_string( "_layer5Params" ),
-                                                                                           hashed_string( "_layer6Params" ), hashed_string( "_layer7Params" ) };
-                return s_arrName[layerIndex];
+                static const hashed_string s_nameArray[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
+                                                                                             hashed_string( "_layer3Params" ), hashed_string( "_layer4Params" ), hashed_string( "_layer5Params" ),
+                                                                                             hashed_string( "_layer6Params" ), hashed_string( "_layer7Params" ) };
+                return s_nameArray[layerIndex];
             }
 
             /**
@@ -113,12 +113,12 @@ namespace sw
             }
 
             /** @brief 청크 메시 열쇠입니다. LOD 와 변마다의 유효 이웃 LOD(`max( 이웃, 자기 )`, 고운 이웃 쪽 변은 이웃이 접는다)를 4 비트씩 묶는다(`_maxLOD` 는 log2( 청크 칸 ) 이라 15 이하). */
-            static uint32 makeChunkMeshKey( uint32 lod, const uint32 ( &arrNeighborLOD )[4] )
+            static uint32 makeChunkMeshKey( uint32 lod, const uint32 ( &neighborLODs )[4] )
             {
                 uint32 key = lod;
                 for ( uint32 side = 0; side < 4; ++side )
                 {
-                    key |= MathUtil::max( arrNeighborLOD[side], lod ) << ( 4u * ( side + 1u ) );
+                    key |= MathUtil::max( neighborLODs[side], lod ) << ( 4u * ( side + 1u ) );
                 }
                 return key;
             }
@@ -128,14 +128,14 @@ namespace sw
             {
                 uint32 _chunkIndex{ 0 };
                 uint32 _lod{ 0 };
-                uint32 _arrNeighborLOD[static_cast<uint32>( TerrainChunkSide::Count )]{};
+                uint32 _neighborLODs[static_cast<uint32>( TerrainChunkSide::Count )]{};
             };
 
             /** @brief 청크 하나의 메시 결과 칸입니다(`ChunkVertexJob` 이 청크마다 하나 쓴다). */
             struct ChunkMeshBuild
             {
-                vector<MeshVertex> _listVertex; ///< 합친 정점(삼각형 목록으로 만든 뒤 합친다)
-                vector<uint32>     _listIndex;  ///< 합친 정점 안의 인덱스
+                vector<MeshVertex> _vertexList; ///< 합친 정점(삼각형 목록으로 만든 뒤 합친다)
+                vector<uint32>     _indexList;  ///< 합친 정점 안의 인덱스
             };
 
             /**
@@ -156,15 +156,15 @@ namespace sw
                     const ChunkMeshRequest& request = _pRequest[index];
                     const uint32            chunkX  = _pLayout->getChunkX( request._chunkIndex );
                     const uint32            chunkZ  = _pLayout->getChunkZ( request._chunkIndex );
-                    vector<MeshVertex>      listTriangleVertex;
-                    TerrainMeshBuilder::makeChunkVertices( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, request._arrNeighborLOD, listTriangleVertex );
+                    vector<MeshVertex>      triangleVertices;
+                    TerrainMeshBuilder::makeChunkVertices( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, request._neighborLODs, triangleVertices );
                     // 지오모프 정점은 색 · 탄젠트 칸에 섞기 값을 담는다 - 탄젠트를 구하면 지운다.
                     if ( _geomorphLODDistance > 0.0f )
-                        TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, listTriangleVertex );
+                        TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, triangleVertices );
                     else
-                        Mesh::computeTangents( listTriangleVertex );
+                        Mesh::computeTangents( triangleVertices );
                     // 격자 정점은 이웃 삼각형 여섯이 나눠 쓴다 — 비트까지 같은 정점을 합친다(지오모프 값도 정점 칸이라 같이 본다). 정점 셰이더 · 업로드가 약 1/6 이다.
-                    Mesh::weldTriangleList( listTriangleVertex, outBuild._listVertex, outBuild._listIndex );
+                    Mesh::weldTriangleList( triangleVertices, outBuild._vertexList, outBuild._indexList );
                 }
             };
 
@@ -177,9 +177,9 @@ namespace sw
                 const TerrainHeightfield& heightfield = static_cast<const TerrainComponent&>( component ).getHeightfield();
                 if ( heightfield.isValid() == false )
                     return;
-                const vector<uint8>& listHoleCell = heightfield.getHoleCells();
-                const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+                const vector<uint8>& holeCells = heightfield.getHoleCells();
+                const bool           bAdded    = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
+                                                                             holeCells.empty() ? nullptr : holeCells.data(), area );
                 if ( bAdded == false )
                     NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
             }
@@ -189,14 +189,14 @@ namespace sw
     TerrainComponent::TerrainComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _heightfield{}
-        , _listBaseHeight{}
+        , _baseHeights{}
         , _heightOverlay{}
         , _layout{}
-        , _listChunk{}
-        , _listWantedLOD{}
-        , _listChunkGeneration{}
-        , _listChunkSplatRevision{}
-        , _listStaleChunk{}
+        , _chunkList{}
+        , _wantedLODs{}
+        , _chunkGenerations{}
+        , _chunkSplatRevisions{}
+        , _staleChunks{}
         , _material{}
         , _pPrimitiveRegistry{ nullptr }
         , _heightfieldGeneration{ 0 }
@@ -251,7 +251,7 @@ namespace sw
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 청크에 바로 싣는다. 같은 에셋의 다시 읽기는 청크를 그대로 둔다.
-        for ( Chunk& chunk : _listChunk )
+        for ( Chunk& chunk : _chunkList )
         {
             if ( chunk._batch != nullptr )
                 chunk._batch->setOwnerComponent( this, _renderFlags );
@@ -287,7 +287,7 @@ namespace sw
 
     void TerrainComponent::markChunksDirty()
     {
-        for ( Chunk& chunk : _listChunk )
+        for ( Chunk& chunk : _chunkList )
         {
             if ( chunk._batch != nullptr )
                 chunk._batch->markAllEntriesDirty();
@@ -308,11 +308,11 @@ namespace sw
             return;
         _bOriginDirty.store( false, std::memory_order_relaxed ); // 다시 읽지 않는다 — 모양은 그대로고 자리만 옮는다
         _heightfield.setOrigin( getWorldPosition() );            // 루트는 이미 옮겨졌다
-        for ( uint32 chunkIndex = 0; chunkIndex < _listChunk.size(); ++chunkIndex )
+        for ( uint32 chunkIndex = 0; chunkIndex < _chunkList.size(); ++chunkIndex )
         {
             const float3 translation = _layout.computeChunkTranslation( _heightfield, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ) );
-            if ( _listChunk[chunkIndex]._batch != nullptr )
-                _listChunk[chunkIndex]._batch->setWorld( 0, float4x4::makeTranslation( translation ) );
+            if ( _chunkList[chunkIndex]._batch != nullptr )
+                _chunkList[chunkIndex]._batch->setWorld( 0, float4x4::makeTranslation( translation ) );
         }
     }
 
@@ -330,14 +330,14 @@ namespace sw
         }
         rebuildStaleChunkMeshes();
         float3     viewPosition{};
-        const bool bHasChunks = _listChunk.empty() == false;
+        const bool bHasChunks = _chunkList.empty() == false;
         if ( bHasChunks && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition ) )
             (void)updateLODs( viewPosition );
     }
 
     void TerrainComponent::rebuildStaleChunkMeshes()
     {
-        if ( _listStaleChunk.empty() )
+        if ( _staleChunks.empty() )
             return;
         const GameObjectManager* const pManager = findManager();
         const EngineConfig* const      pConfig  = pManager != nullptr ? findSubsystemFrom<EngineConfig>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
@@ -351,19 +351,19 @@ namespace sw
 
     uint32 TerrainComponent::rebuildStaleChunkMeshes( uint32 maxCount )
     {
-        vector<uint32> listRebuild;
+        vector<uint32> rebuilds;
         size_t         index{ 0 };
-        for ( ; index < _listStaleChunk.size() && listRebuild.size() < maxCount; ++index )
+        for ( ; index < _staleChunks.size() && rebuilds.size() < maxCount; ++index )
         {
-            const uint32 chunkIndex = _listStaleChunk[index];
+            const uint32 chunkIndex = _staleChunks[index];
             // LOD 교체가 먼저 다시 만들었으면 이미 최신이다.
-            if ( chunkIndex >= _listChunk.size() || _listChunk[chunkIndex]._bMeshStale == false )
+            if ( chunkIndex >= _chunkList.size() || _chunkList[chunkIndex]._bMeshStale == false )
                 continue;
-            listRebuild.push_back( chunkIndex );
+            rebuilds.push_back( chunkIndex );
         }
-        _listStaleChunk.erase( _listStaleChunk.begin(), _listStaleChunk.begin() + static_cast<ptrdiff_t>( index ) );
-        rebuildChunkMeshes( listRebuild );
-        return static_cast<uint32>( listRebuild.size() );
+        _staleChunks.erase( _staleChunks.begin(), _staleChunks.begin() + static_cast<ptrdiff_t>( index ) );
+        rebuildChunkMeshes( rebuilds );
+        return static_cast<uint32>( rebuilds.size() );
     }
 
     void TerrainComponent::setHeightRange( float32 heightMin, float32 heightMax )
@@ -385,16 +385,16 @@ namespace sw
     bool TerrainComponent::reloadTerrainKeepingEdits()
     {
         // 같은 에셋을 다시 읽으면 저장하지 않은 편집을 넘긴다(헤더 설명). 다시 읽은 크기가 맞지 않으면 상태 코덱이 알리고 디스크 값으로 둔다.
-        vector<uint8> listCarriedEdit;
+        vector<uint8> carriedEdits;
         const bool    bCarryEdits = hasWrittenEdits() && _heightfieldPath == _loadedHeightfieldPath;
-        if ( bCarryEdits && StateIO::writeBytes( *this, listCarriedEdit ) == false )
+        if ( bCarryEdits && StateIO::writeBytes( *this, carriedEdits ) == false )
         {
             SW_LOG_ERROR_ID( "TerrainComponent.CarryEditsWriteFailed", "Terrain '%#': could not write the unsaved edits - the heightfield is not reloaded so the edits are kept", getOwnerName().c_str() );
             return false; // 다시 읽으면 저장하지 않은 편집을 잃는다 — 읽지 않고 지금 상태를 둔다
         }
         const bool bLoaded = reloadTerrain();
-        if ( bLoaded && listCarriedEdit.empty() == false )
-            ComponentStateCodec::restoreComponent( *this, std::move( listCarriedEdit ) );
+        if ( bLoaded && carriedEdits.empty() == false )
+            ComponentStateCodec::restoreComponent( *this, std::move( carriedEdits ) );
         return bLoaded;
     }
 
@@ -403,8 +403,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Terrain.reload" );
         releaseChunks();
         _heightfield.shutdown();
-        _listChunkGeneration.clear();
-        _listChunkSplatRevision.clear();
+        _chunkGenerations.clear();
+        _chunkSplatRevisions.clear();
         ++_heightfieldGeneration; // 실패해도 오른다 — 비워진 높이장으로 만든 바디도 낡았다
         _splatRevision       = 0;
         _bHeightsWritten     = false;
@@ -441,64 +441,64 @@ namespace sw
         }
         acquireMaterial();
         createChunks();
-        _listChunkGeneration.assign( _layout.getChunkCount(), _heightfieldGeneration );
-        _listChunkSplatRevision.assign( _layout.getChunkCount(), 0u );
+        _chunkGenerations.assign( _layout.getChunkCount(), _heightfieldGeneration );
+        _chunkSplatRevisions.assign( _layout.getChunkCount(), 0u );
         return true;
     }
 
-    bool TerrainComponent::writeHeights( const vector<float32>& listHeight, const TerrainSampleRect& rect )
+    bool TerrainComponent::writeHeights( const vector<float32>& heights, const TerrainSampleRect& rect )
     {
         // 덮개가 없으면 원본이 곧 그려진 높이다(합치기 · 원본 사본 비용 0).
-        const vector<float32>& listComposed = applyHeightOverlay( listHeight, rect );
-        if ( writeComposedHeights( listComposed, rect ) == false )
+        const vector<float32>& composedList = applyHeightOverlay( heights, rect );
+        if ( writeComposedHeights( composedList, rect ) == false )
             return false;
         _bHeightsWritten = true;
-        if ( _listBaseHeight.empty() )
+        if ( _baseHeights.empty() )
             return true;
         for ( uint32 sampleZ = rect._minZ; sampleZ <= rect._maxZ; ++sampleZ )
         {
             const size_t rowStart = static_cast<size_t>( sampleZ ) * _heightfield.getResolution();
-            std::copy( listHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ), listHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._maxX + 1 ),
-                       _listBaseHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ) );
+            std::copy( heights.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ), heights.begin() + static_cast<ptrdiff_t>( rowStart + rect._maxX + 1 ),
+                       _baseHeights.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ) );
         }
         return true;
     }
 
-    const vector<float32>& TerrainComponent::applyHeightOverlay( const vector<float32>& listBase, const TerrainSampleRect& rect )
+    const vector<float32>& TerrainComponent::applyHeightOverlay( const vector<float32>& bases, const TerrainSampleRect& rect )
     {
-        return _heightOverlay != nullptr ? _heightOverlay->compose( listBase, _heightfield.getResolution(), rect ) : listBase;
+        return _heightOverlay != nullptr ? _heightOverlay->compose( bases, _heightfield.getResolution(), rect ) : bases;
     }
 
-    void TerrainComponent::composeAllBeforeChunks( const vector<float32>& listBase )
+    void TerrainComponent::composeAllBeforeChunks( const vector<float32>& bases )
     {
-        _listBaseHeight.clear();
+        _baseHeights.clear();
         if ( _heightOverlay == nullptr || _heightfield.isValid() == false )
             return;
-        _listBaseHeight             = listBase; // 인자가 높이장 자신일 수 있어 먼저 복사한다
+        _baseHeights                = bases; // 인자가 높이장 자신일 수 있어 먼저 복사한다
         const TerrainSampleRect all = TerrainSampleRect::whole( _heightfield.getResolution(), _heightfield.getResolution() );
-        (void)_heightfield.writeHeightSamples( applyHeightOverlay( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
+        (void)_heightfield.writeHeightSamples( applyHeightOverlay( _baseHeights, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
     }
 
     void TerrainComponent::setHeightOverlay( unique_ptr<TerrainHeightOverlay> pOverlay )
     {
         if ( _heightOverlay == nullptr && pOverlay != nullptr )
-            _listBaseHeight = _heightfield.getHeightSamples(); // 덮개가 없는 동안은 높이장이 곧 원본이다
+            _baseHeights = _heightfield.getHeightSamples(); // 덮개가 없는 동안은 높이장이 곧 원본이다
         else if ( pOverlay == nullptr )
-            _listBaseHeight.clear();
+            _baseHeights.clear();
         _heightOverlay = std::move( pOverlay );
     }
 
     bool TerrainComponent::composeHeights( const TerrainSampleRect& rect )
     {
-        const vector<float32>& listComposed = applyHeightOverlay( getBaseHeights(), rect );
-        if ( _listChunk.empty() == false )
-            return writeComposedHeights( listComposed, rect );
-        return _heightfield.writeHeightSamples( listComposed, rect ); // 등록 전이면 청크가 없다. 높이장만 고치고 등록이 청크를 짓는다
+        const vector<float32>& composedList = applyHeightOverlay( getBaseHeights(), rect );
+        if ( _chunkList.empty() == false )
+            return writeComposedHeights( composedList, rect );
+        return _heightfield.writeHeightSamples( composedList, rect ); // 등록 전이면 청크가 없다. 높이장만 고치고 등록이 청크를 짓는다
     }
 
-    bool TerrainComponent::writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect )
+    bool TerrainComponent::writeComposedHeights( const vector<float32>& composedList, const TerrainSampleRect& rect )
     {
-        if ( _listChunk.empty() || _heightfield.writeHeightSamples( listComposed, rect ) == false )
+        if ( _chunkList.empty() || _heightfield.writeHeightSamples( composedList, rect ) == false )
             return false;
         using Internal = TerrainComponentInternal;
         // 충돌은 바뀐 샘플을 가진 청크만 낡는다(청크 경계 샘플은 양쪽 청크가 쓴다). 메시는 노멀이 이웃 샘플을 읽으므로 한 샘플 바깥까지 다시 만든다.
@@ -510,9 +510,9 @@ namespace sw
         return true;
     }
 
-    bool TerrainComponent::writeHoles( const vector<uint8>& listHole, const TerrainSampleRect& cellRect )
+    bool TerrainComponent::writeHoles( const vector<uint8>& holes, const TerrainSampleRect& cellRect )
     {
-        if ( _listChunk.empty() || _heightfield.writeHoleCells( listHole, cellRect ) == false )
+        if ( _chunkList.empty() || _heightfield.writeHoleCells( holes, cellRect ) == false )
             return false;
         _bHolesWritten = true;
         // 셀 c 는 청크 c / 칸 하나에만 든다 — 충돌과 메시 모두 그 청크만 낡는다(노멀은 구멍을 보지 않는다).
@@ -534,7 +534,7 @@ namespace sw
         {
             for ( uint32 chunkX = generationChunks._minX; chunkX <= generationChunks._maxX; ++chunkX )
             {
-                _listChunkGeneration[_layout.toChunkIndex( chunkX, chunkZ )] = _heightfieldGeneration;
+                _chunkGenerations[_layout.toChunkIndex( chunkX, chunkZ )] = _heightfieldGeneration;
             }
         }
         for ( uint32 chunkZ = meshChunks._minZ; chunkZ <= meshChunks._maxZ; ++chunkZ )
@@ -542,12 +542,12 @@ namespace sw
             for ( uint32 chunkX = meshChunks._minX; chunkX <= meshChunks._maxX; ++chunkX )
             {
                 const uint32 chunkIndex = _layout.toChunkIndex( chunkX, chunkZ );
-                Chunk&       chunk      = _listChunk[chunkIndex];
+                Chunk&       chunk      = _chunkList[chunkIndex];
                 chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
                 if ( chunk._bMeshStale == false )
-                    _listStaleChunk.push_back( chunkIndex );
+                    _staleChunks.push_back( chunkIndex );
                 chunk._bMeshStale = true;
-                for ( ChunkMeshCacheEntry& cached : chunk._arrCachedMesh )
+                for ( ChunkMeshCacheEntry& cached : chunk._cachedMeshes )
                 {
                     cached = ChunkMeshCacheEntry{}; // 옛 높이로 만든 메시다
                 }
@@ -579,33 +579,33 @@ namespace sw
         return resolution >= 2 && TerrainMeshBuilder::makeLayout( resolution, _chunkCells, layout );
     }
 
-    bool TerrainComponent::replaceHeightfield( uint32 resolution, const vector<float32>& listHeight, const vector<uint8>& listHole )
+    bool TerrainComponent::replaceHeightfield( uint32 resolution, const vector<float32>& heights, const vector<uint8>& holes )
     {
         TerrainChunkLayout layout{};
         const bool         bLayoutFits = resolution >= 2 && TerrainMeshBuilder::makeLayout( resolution, _chunkCells, layout );
-        if ( _listChunk.empty() )
+        if ( _chunkList.empty() )
             return false;
         if ( bLayoutFits == false )
         {
             SW_LOG_ERROR_ID( "TerrainComponent.TerrainResolutionDoesNot", "Terrain '%#': resolution %# does not divide into chunks of %# cells (resolution - 1 must be a multiple)", _heightfieldPath.c_str(), resolution, _chunkCells );
             return false;
         }
-        if ( _heightfield.replaceSamples( resolution, listHeight, listHole ) == false )
+        if ( _heightfield.replaceSamples( resolution, heights, holes ) == false )
         {
-            SW_LOG_ERROR_ID( "TerrainComponent.TerrainHeightsHoleCells", "Terrain '%#': %# heights and %# hole cells do not fit resolution %#", _heightfieldPath.c_str(), static_cast<uint32>( listHeight.size() ),
-                             static_cast<uint32>( listHole.size() ), resolution );
+            SW_LOG_ERROR_ID( "TerrainComponent.TerrainHeightsHoleCells", "Terrain '%#': %# heights and %# hole cells do not fit resolution %#", _heightfieldPath.c_str(), static_cast<uint32>( heights.size() ),
+                             static_cast<uint32>( holes.size() ), resolution );
             return false;
         }
         _layout              = layout;
         _bHeightsWritten     = true;
         _bHolesWritten       = true;
         _bResolutionReplaced = true;
-        composeAllBeforeChunks( listHeight ); // 크기가 다른 레이어는 덮이지 않는다 — 낸 쪽이 새 크기로 다시 넣는다
+        composeAllBeforeChunks( heights ); // 크기가 다른 레이어는 덮이지 않는다 — 낸 쪽이 새 크기로 다시 넣는다
         ++_heightfieldGeneration;
         createChunks();
-        _listChunkGeneration.assign( _layout.getChunkCount(), _heightfieldGeneration );
+        _chunkGenerations.assign( _layout.getChunkCount(), _heightfieldGeneration );
         // 청크 배치가 바뀌었다 — 스플랫으로 만든 것도 모든 청크가 바뀐 것으로 친다(`findEditedArea`).
-        _listChunkSplatRevision.assign( _layout.getChunkCount(), _splatRevision );
+        _chunkSplatRevisions.assign( _layout.getChunkCount(), _splatRevision );
         invalidateNavigation( TerrainSampleRect::whole( resolution, resolution ) );
         return true;
     }
@@ -615,22 +615,22 @@ namespace sw
         const uint32 current = _heightfield.getResolution();
         if ( _heightfield.isValid() == false || resolution == current )
             return false;
-        vector<float32> listHeight;
-        vector<uint8>   listHole;
-        if ( TerrainHeightfield::resampleHeights( getBaseHeights(), current, resolution, listHeight ) == false ||
-             TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, listHole ) == false )
+        vector<float32> heights;
+        vector<uint8>   holes;
+        if ( TerrainHeightfield::resampleHeights( getBaseHeights(), current, resolution, heights ) == false ||
+             TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, holes ) == false )
             return false;
-        return replaceHeightfield( resolution, listHeight, listHole );
+        return replaceHeightfield( resolution, heights, holes );
     }
 
-    bool TerrainComponent::writeLayerWeights( const vector<SurfaceLayerWeights>& listWeight, const TerrainSampleRect& rect )
+    bool TerrainComponent::writeLayerWeights( const vector<SurfaceLayerWeights>& weights, const TerrainSampleRect& rect )
     {
-        if ( _heightfield.writeSplatWeights( listWeight, rect ) == false )
+        if ( _heightfield.writeSplatWeights( weights, rect ) == false )
             return false;
         ++_splatRevision;
         markSplatChunks( rect );
         // 엔진 서비스가 없으면(CPU 테스트) 텍스처가 없고 CPU 값만 바뀐다.
-        if ( _arrCPUSplatPath[0].empty() )
+        if ( _cpuSplatPaths[0].empty() )
             return true;
         // 바뀐 사각형만 평면마다 한 번에 올린다(렌더 스레드가 다음 프레임 기록 전에 올린다).
         TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
@@ -643,7 +643,7 @@ namespace sw
             SW_ASSERT( bPlaneMade ); // 쓰기가 막 성공했으므로 사각형은 스플랫 안이다
             if ( bPlaneMade == false )
                 continue;
-            textures.requestRegionUpdate( _arrCPUSplatPath[plane], rect._minX, rect._minZ, width, height, std::move( rgbaBytes ) );
+            textures.requestRegionUpdate( _cpuSplatPaths[plane], rect._minX, rect._minZ, width, height, std::move( rgbaBytes ) );
         }
         return true;
     }
@@ -654,7 +654,7 @@ namespace sw
         const uint32 chunkCount  = _layout.getChunkCount();
         const uint32 splatWidth  = _heightfield.getSplatWidth();
         const uint32 splatHeight = _heightfield.getSplatHeight();
-        const bool   bTracked    = chunkCount > 0 && _listChunkSplatRevision.size() == chunkCount && splatWidth > 0 && splatHeight > 0 && texelRect.isEmpty() == false;
+        const bool   bTracked    = chunkCount > 0 && _chunkSplatRevisions.size() == chunkCount && splatWidth > 0 && splatHeight > 0 && texelRect.isEmpty() == false;
         if ( bTracked == false )
             return;
         // 쌍선형은 한 텍셀 바깥까지 읽는다. 텍셀 t 는 지형 정규 좌표 t / (너비 - 1) 이고 샘플로는 그 × (해상도 - 1) 이다.
@@ -674,7 +674,7 @@ namespace sw
         {
             for ( uint32 chunkX = chunkRect._minX; chunkX <= chunkRect._maxX; ++chunkX )
             {
-                _listChunkSplatRevision[_layout.toChunkIndex( chunkX, chunkZ )] = _splatRevision;
+                _chunkSplatRevisions[_layout.toChunkIndex( chunkX, chunkZ )] = _splatRevision;
             }
         }
     }
@@ -683,13 +683,13 @@ namespace sw
     {
         using Internal          = TerrainComponentInternal;
         const uint32 chunkCount = _layout.getChunkCount();
-        const bool   bTracked   = _heightfield.isValid() && chunkCount > 0 && _listChunkGeneration.size() == chunkCount && _listChunkSplatRevision.size() == chunkCount;
+        const bool   bTracked   = _heightfield.isValid() && chunkCount > 0 && _chunkGenerations.size() == chunkCount && _chunkSplatRevisions.size() == chunkCount;
         if ( bTracked == false )
             return false;
         TerrainSampleRect chunkRect{};
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            const bool bEdited = _listChunkGeneration[chunkIndex] > sinceGeneration || _listChunkSplatRevision[chunkIndex] > sinceSplatRevision;
+            const bool bEdited = _chunkGenerations[chunkIndex] > sinceGeneration || _chunkSplatRevisions[chunkIndex] > sinceSplatRevision;
             if ( bEdited )
                 chunkRect.include( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ) );
         }
@@ -708,7 +708,7 @@ namespace sw
 
     void TerrainComponent::releaseCPUSplat()
     {
-        for ( string& path : _arrCPUSplatPath )
+        for ( string& path : _cpuSplatPaths )
         {
             if ( path.empty() )
                 continue;
@@ -745,8 +745,8 @@ namespace sw
     {
         uint32                 resolution  = _heightfield.getResolution();
         bool                   bResized    = _bResolutionReplaced;
-        const vector<float32>& listBase    = getBaseHeights(); // 원본만 싣는다. 레이어는 낸 쪽이 다시 넣는다
-        uint32                 sampleCount = static_cast<uint32>( listBase.size() );
+        const vector<float32>& bases       = getBaseHeights(); // 원본만 싣는다. 레이어는 낸 쪽이 다시 넣는다
+        uint32                 sampleCount = static_cast<uint32>( bases.size() );
         uint64                 sourceHash  = _heightfieldSourceHash;
         io.value( sourceHash );
         io.value( resolution );
@@ -755,7 +755,7 @@ namespace sw
         Archive& archive = io.getArchive(); // 높이는 개수 뒤 날 float 바이트다(유한 값만 읽는다) — 칸 함수가 없는 코덱이다
         if ( io.isWriting() )
         {
-            archive.writeBytes( listBase.data(), listBase.size() * sizeof( float32 ) );
+            archive.writeBytes( bases.data(), bases.size() * sizeof( float32 ) );
             return true;
         }
         // 크기를 먼저 비교해 맞지 않는 수로 버퍼를 잡지 않는다. 해상도가 달라도 되는 것은 크기를 바꾼 편집(`replaceHeightfield`)뿐이다.
@@ -765,19 +765,19 @@ namespace sw
         const bool      bSizeKnown = bSameSize || ( bResized && isResolutionUsable( resolution ) );
         const bool      bFits      = io.isOk() && bSizeKnown && static_cast<uint64>( sampleCount ) == static_cast<uint64>( resolution ) * resolution &&
                                      archive.hasBytesAvailable( static_cast<uint64>( sampleCount ) * sizeof( float32 ) );
-        vector<float32> listHeight( bFits ? sampleCount : 0u ); // 위 bFits 가 남은 바이트로 걸렀다
+        vector<float32> heights( bFits ? sampleCount : 0u ); // 위 bFits 가 남은 바이트로 걸렀다
         if ( bFits )
-            archive.readFiniteFloats( listHeight.data(), sampleCount ); // NaN 높이는 물리 · 렌더 어디서도 걸러지지 않는다
+            archive.readFiniteFloats( heights.data(), sampleCount ); // NaN 높이는 물리 · 렌더 어디서도 걸러지지 않는다
         const bool bRead    = bFits && io.isOk();
         bool       bWritten = false;
         if ( bRead && bSameSize )
         {
-            bWritten = writeHeights( listHeight, TerrainSampleRect::whole( resolution, resolution ) );
+            bWritten = writeHeights( heights, TerrainSampleRect::whole( resolution, resolution ) );
         }
         else if ( bRead )
         {
-            vector<uint8> listHole;
-            bWritten = TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, listHole ) && replaceHeightfield( resolution, listHeight, listHole );
+            vector<uint8> holes;
+            bWritten = TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, holes ) && replaceHeightfield( resolution, heights, holes );
         }
         if ( bWritten )
         {
@@ -792,22 +792,22 @@ namespace sw
     bool TerrainComponent::serializeHoleEdits( StateIO& io )
     {
         uint32        resolution = _heightfield.getResolution();
-        vector<uint8> listHole   = _heightfield.getHoleCells(); // 비었으면 구멍 없음
+        vector<uint8> holes      = _heightfield.getHoleCells(); // 비었으면 구멍 없음
         uint64        sourceHash = _heightfieldSourceHash;
         io.value( sourceHash );
         io.value( resolution );
-        io.value( listHole );
+        io.value( holes );
         if ( io.isWriting() )
             return true;
         const uint32 cells    = resolution >= 2 ? resolution - 1 : 0u;
-        const bool   bSizeOk  = listHole.empty() || listHole.size() == static_cast<size_t>( cells ) * cells;
+        const bool   bSizeOk  = holes.empty() || holes.size() == static_cast<size_t>( cells ) * cells;
         const bool   bFits    = io.isOk() && cells > 0 && resolution == _heightfield.getResolution() && bSizeOk;
         bool         bWritten = false;
         if ( bFits )
         {
             // 빈 마스크는 구멍 없음이다 — 다시 읽은 에셋에 구멍이 있어도 모두 0 으로 쓴다.
-            vector<uint8> listAll = listHole.empty() ? vector<uint8>( static_cast<size_t>( cells ) * cells, 0u ) : std::move( listHole );
-            bWritten              = writeHoles( listAll, TerrainSampleRect::whole( cells, cells ) );
+            vector<uint8> allList = holes.empty() ? vector<uint8>( static_cast<size_t>( cells ) * cells, 0u ) : std::move( holes );
+            bWritten              = writeHoles( allList, TerrainSampleRect::whole( cells, cells ) );
         }
         if ( bWritten )
         {
@@ -840,16 +840,16 @@ namespace sw
             return;
         }
         // 바이트를 그대로 되돌리도록 가중치는 정규화하지 않는다(`writeLayerWeights` 는 x 255 를 반올림한다).
-        vector<SurfaceLayerWeights> listWeight( texelCount );
+        vector<SurfaceLayerWeights> weights( texelCount );
         for ( size_t texel = 0; texel < texelCount; ++texel )
         {
             const uint8* pTexel = &splatBytes[texel * SurfaceLayerWeights::kLayerCount];
             for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
             {
-                listWeight[texel].set( layer, unorm8::fromRaw( pTexel[layer] ).toFloat() );
+                weights[texel].set( layer, unorm8::fromRaw( pTexel[layer] ).toFloat() );
             }
         }
-        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) )
+        if ( writeLayerWeights( weights, TerrainSampleRect::whole( width, height ) ) )
             _layerWeightsSourceHash = sourceHash;
         else
             SW_LOG_WARNING_ID( "TerrainComponent.TerrainCouldNotWrite", "Terrain '%#': could not write back the unsaved splat edits", _heightfieldPath.c_str() );
@@ -889,20 +889,20 @@ namespace sw
                 releaseCPUSplat(); // 만든 평면이 있으면 놓는다 - 반쪽 스플랫으로 그리지 않는다
                 return false;
             }
-            _arrCPUSplatPath[plane] = std::move( path );
+            _cpuSplatPaths[plane] = std::move( path );
         }
         return true;
     }
 
     void TerrainComponent::applyLayerRules()
     {
-        vector<TerrainLayerRule> listRule;
-        listRule.reserve( _listLayer.size() );
-        for ( const TerrainLayer& layer : _listLayer )
+        vector<TerrainLayerRule> rules;
+        rules.reserve( _layers.size() );
+        for ( const TerrainLayer& layer : _layers )
         {
-            listRule.push_back( layer._rule );
+            rules.push_back( layer._rule );
         }
-        _heightfield.setLayerRules( listRule );
+        _heightfield.setLayerRules( rules );
     }
 
     void TerrainComponent::acquireMaterial()
@@ -918,42 +918,42 @@ namespace sw
         using Internal = TerrainComponentInternal;
         // 없는 레이어(목록보다 뒤)는 색 흰색 · 디테일 0 · 나머지 기본 레이어 값이다 — 가중치가 0 이라 그림에 닿지 않지만 칸은 정의된 값으로 채운다.
         const TerrainLayer defaultLayer{};
-        float32            arrDetail[SurfaceLayerWeights::kLayerCount]{};
-        float32            arrTriplanar[SurfaceLayerWeights::kLayerCount]{};
-        float32            arrRoughness[SurfaceLayerWeights::kLayerCount]{};
-        float32            arrPorosity[SurfaceLayerWeights::kLayerCount]{};
-        float32            arrWetness[SurfaceLayerWeights::kLayerCount]{};
+        float32            details[SurfaceLayerWeights::kLayerCount]{};
+        float32            triplanarArray[SurfaceLayerWeights::kLayerCount]{};
+        float32            roughnesses[SurfaceLayerWeights::kLayerCount]{};
+        float32            porosities[SurfaceLayerWeights::kLayerCount]{};
+        float32            wetnesses[SurfaceLayerWeights::kLayerCount]{};
         for ( uint32 layerIndex = 0; layerIndex < SurfaceLayerWeights::kLayerCount; ++layerIndex )
         {
-            const bool              bListed = layerIndex < _listLayer.size();
-            const TerrainLayer&     layer   = bListed ? _listLayer[layerIndex] : defaultLayer;
+            const bool              bListed = layerIndex < _layers.size();
+            const TerrainLayer&     layer   = bListed ? _layers[layerIndex] : defaultLayer;
             const TerrainLayerRule& rule    = layer._rule;
             _material.setVector( Internal::getLayerColorName( layerIndex ), layer._color.toLinear() );
             _material.setVector( Internal::getLayerRuleName( layerIndex ), float4{ rule._slopeMin.radians(), rule._slopeMax.radians(), rule._altitudeRange._x, rule._altitudeRange._y } );
             _material.setVector( Internal::getLayerParamsName( layerIndex ), float4{ rule._slopeFade.radians(), rule._altitudeFade, rule._strength, layer._sparkle } );
-            arrDetail[layerIndex]    = bListed ? layer._detailStrength : 0.0f;
-            arrTriplanar[layerIndex] = layer._bTriplanar ? 1.0f : 0.0f;
-            arrRoughness[layerIndex] = layer._roughness;
-            arrPorosity[layerIndex]  = layer._porosity;
-            arrWetness[layerIndex]   = layer._wetness;
+            details[layerIndex]        = bListed ? layer._detailStrength : 0.0f;
+            triplanarArray[layerIndex] = layer._bTriplanar ? 1.0f : 0.0f;
+            roughnesses[layerIndex]    = layer._roughness;
+            porosities[layerIndex]     = layer._porosity;
+            wetnesses[layerIndex]      = layer._wetness;
         }
         // 레이어 넷마다 벡터 하나 - 평면 0 은 레이어 0..3 (이름 끝 숫자 없음), 평면 1 은 레이어 4..7 (이름 끝 1).
-        const auto setPlanes = [this]( const utf8* pPlane0, const utf8* pPlane1, const float32( &arrValue )[SurfaceLayerWeights::kLayerCount] )
+        const auto setPlanes = [this]( const utf8* pPlane0, const utf8* pPlane1, const float32( &values )[SurfaceLayerWeights::kLayerCount] )
         {
-            _material.setVector( hashed_string( pPlane0 ), float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
-            _material.setVector( hashed_string( pPlane1 ), float4{ arrValue[4], arrValue[5], arrValue[6], arrValue[7] } );
+            _material.setVector( hashed_string( pPlane0 ), float4{ values[0], values[1], values[2], values[3] } );
+            _material.setVector( hashed_string( pPlane1 ), float4{ values[4], values[5], values[6], values[7] } );
         };
-        setPlanes( "_layerDetail", "_layerDetail1", arrDetail );
-        setPlanes( "_layerTriplanar", "_layerTriplanar1", arrTriplanar );
-        setPlanes( "_layerRoughness", "_layerRoughness1", arrRoughness );
-        setPlanes( "_layerPorosity", "_layerPorosity1", arrPorosity );
-        setPlanes( "_layerWetness", "_layerWetness1", arrWetness );
+        setPlanes( "_layerDetail", "_layerDetail1", details );
+        setPlanes( "_layerTriplanar", "_layerTriplanar1", triplanarArray );
+        setPlanes( "_layerRoughness", "_layerRoughness1", roughnesses );
+        setPlanes( "_layerPorosity", "_layerPorosity1", porosities );
+        setPlanes( "_layerWetness", "_layerWetness1", wetnesses );
         // x 는 스플랫 너비(텍셀 중심 맞추기), y 는 디테일 반복(1/m), z 는 높이 섞기 깊이(0 = 끔)다. 날씨(_weather)는 파라미터 묶음이 싣는다.
         const float32 splatWidth = static_cast<float32>( _heightfield.getSplatWidth() );
         _material.setVector( hashed_string( "_terrainParams" ), float4{ splatWidth, _detailTiling, _heightBlendDepth, 0.0f } );
         _material.setVector( hashed_string( "_terrainSurface" ), float4{ _puddleScale, _sparkleDensity, _snowSparkle, 0.0f } );
-        _material.setTexture( hashed_string( "_splatMap" ), _arrCPUSplatPath[0] );
-        _material.setTexture( hashed_string( "_splatMap1" ), _arrCPUSplatPath[1] );
+        _material.setTexture( hashed_string( "_splatMap" ), _cpuSplatPaths[0] );
+        _material.setTexture( hashed_string( "_splatMap1" ), _cpuSplatPaths[1] );
         _material.setTexture( hashed_string( "_detailMap" ), _detailTexturePath );
     }
 
@@ -962,31 +962,31 @@ namespace sw
         // 레지스트리에서 한 번에 빼고(배치마다 소멸자가 빼면 목록을 청크 수만큼 접는다) 놓는다. 이미 빠진 배치의 소멸자는 아무것도 하지 않는다.
         if ( _pPrimitiveRegistry != nullptr )
         {
-            vector<PrimitiveBatch*> listBatch;
-            listBatch.reserve( _listChunk.size() );
-            for ( Chunk& chunk : _listChunk )
+            vector<PrimitiveBatch*> batches;
+            batches.reserve( _chunkList.size() );
+            for ( Chunk& chunk : _chunkList )
             {
-                listBatch.push_back( chunk._batch.get() );
+                batches.push_back( chunk._batch.get() );
             }
-            _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( listBatch.data(), listBatch.size() ) );
+            _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( batches.data(), batches.size() ) );
         }
-        _listChunk.clear();
-        _listStaleChunk.clear();
+        _chunkList.clear();
+        _staleChunks.clear();
     }
 
     void TerrainComponent::createChunks()
     {
         releaseChunks();
         const uint32 chunkCount = _layout.getChunkCount();
-        _listChunk.resize( chunkCount );
-        vector<uint32> listAllChunk( chunkCount );
+        _chunkList.resize( chunkCount );
+        vector<uint32> allChunks( chunkCount );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const uint32 chunkX = _layout.getChunkX( chunkIndex );
             const uint32 chunkZ = _layout.getChunkZ( chunkIndex );
-            Chunk&       chunk  = _listChunk[chunkIndex];
+            Chunk&       chunk  = _chunkList[chunkIndex];
             chunk._lod          = 0;
-            for ( uint32& neighborLOD : chunk._arrNeighborLOD )
+            for ( uint32& neighborLOD : chunk._neighborLODs )
             {
                 neighborLOD = 0;
             }
@@ -996,32 +996,32 @@ namespace sw
             chunk._batch->setOwnerComponent( this, _renderFlags );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
             chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
-            listAllChunk[chunkIndex] = chunkIndex;
+            allChunks[chunkIndex] = chunkIndex;
         }
         // 메시를 모두 채운 뒤에 등록한다 — 빈 메시 배치가 레지스트리에 한 번도 보이지 않는다.
-        rebuildChunkMeshes( listAllChunk );
+        rebuildChunkMeshes( allChunks );
         if ( _pPrimitiveRegistry == nullptr )
             return;
-        for ( Chunk& chunk : _listChunk )
+        for ( Chunk& chunk : _chunkList )
         {
             _pPrimitiveRegistry->addInstanceBatch( chunk._batch.get() );
         }
     }
 
-    void TerrainComponent::rebuildChunkMeshes( const vector<uint32>& listChunkIndex )
+    void TerrainComponent::rebuildChunkMeshes( const vector<uint32>& chunkIndices )
     {
         using Internal = TerrainComponentInternal;
         // 들고 있던 메시가 맞으면 그것을 앞으로 옮겨 쓰고, 나머지만 만든다. 낡은(높이를 쓴) 청크는 캐시를 이미 비웠다.
-        vector<uint32> listBuildChunk;
-        listBuildChunk.reserve( listChunkIndex.size() );
-        for ( const uint32 chunkIndex : listChunkIndex )
+        vector<uint32> buildChunks;
+        buildChunks.reserve( chunkIndices.size() );
+        for ( const uint32 chunkIndex : chunkIndices )
         {
-            Chunk&       chunk = _listChunk[chunkIndex];
-            const uint32 key   = Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD );
+            Chunk&       chunk = _chunkList[chunkIndex];
+            const uint32 key   = Internal::makeChunkMeshKey( chunk._lod, chunk._neighborLODs );
             uint32       found = kChunkMeshCacheCount;
             for ( uint32 slot = 0; slot < kChunkMeshCacheCount && chunk._bMeshStale == false; ++slot )
             {
-                if ( chunk._arrCachedMesh[slot]._mesh != nullptr && chunk._arrCachedMesh[slot]._key == key )
+                if ( chunk._cachedMeshes[slot]._mesh != nullptr && chunk._cachedMeshes[slot]._key == key )
                 {
                     found = slot;
                     break;
@@ -1029,74 +1029,74 @@ namespace sw
             }
             if ( found == kChunkMeshCacheCount )
             {
-                listBuildChunk.push_back( chunkIndex );
+                buildChunks.push_back( chunkIndex );
                 continue;
             }
-            std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + found, chunk._arrCachedMesh + found + 1 );
-            chunk._vertexCount = chunk._arrCachedMesh[0]._vertexCount;
-            chunk._batch->setMesh( chunk._arrCachedMesh[0]._mesh );
+            std::rotate( chunk._cachedMeshes, chunk._cachedMeshes + found, chunk._cachedMeshes + found + 1 );
+            chunk._vertexCount = chunk._cachedMeshes[0]._vertexCount;
+            chunk._batch->setMesh( chunk._cachedMeshes[0]._mesh );
         }
 
-        const uint32 rebuildCount = static_cast<uint32>( listBuildChunk.size() );
+        const uint32 rebuildCount = static_cast<uint32>( buildChunks.size() );
         if ( rebuildCount == 0 )
             return;
         _chunkMeshBuildCount.add( rebuildCount );
-        vector<Internal::ChunkMeshRequest> listRequest( rebuildCount );
-        vector<Internal::ChunkMeshBuild>   listBuild( rebuildCount );
+        vector<Internal::ChunkMeshRequest> requests( rebuildCount );
+        vector<Internal::ChunkMeshBuild>   builds( rebuildCount );
         for ( uint32 index = 0; index < rebuildCount; ++index )
         {
-            const Chunk&                chunk   = _listChunk[listBuildChunk[index]];
-            Internal::ChunkMeshRequest& request = listRequest[index];
-            request._chunkIndex                 = listBuildChunk[index];
+            const Chunk&                chunk   = _chunkList[buildChunks[index]];
+            Internal::ChunkMeshRequest& request = requests[index];
+            request._chunkIndex                 = buildChunks[index];
             request._lod                        = chunk._lod;
             for ( uint32 side = 0; side < kEnumCount<TerrainChunkSide>; ++side )
             {
-                request._arrNeighborLOD[side] = chunk._arrNeighborLOD[side];
+                request._neighborLODs[side] = chunk._neighborLODs[side];
             }
         }
         Internal::ChunkVertexJob job{};
         job._pHeightfield        = &_heightfield;
         job._pLayout             = &_layout;
-        job._pRequest            = listRequest.data();
+        job._pRequest            = requests.data();
         job._geomorphLODDistance = _bGeomorph == SW_TRUE ? _lodDistance : 0.0f;
-        engine::parallelFor( span<Internal::ChunkMeshBuild>( listBuild ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
+        engine::parallelFor( span<Internal::ChunkMeshBuild>( builds ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
 
         // 메시 생성과 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
         for ( uint32 index = 0; index < rebuildCount; ++index )
         {
-            Chunk& chunk          = _listChunk[listBuildChunk[index]];
-            chunk._vertexCount    = static_cast<uint32>( listBuild[index]._listVertex.size() );
+            Chunk& chunk          = _chunkList[buildChunks[index]];
+            chunk._vertexCount    = static_cast<uint32>( builds[index]._vertexList.size() );
             chunk._bMeshStale     = false;
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
             mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
             // 탄젠트(또는 지오모프 값)와 인덱스는 워커가 채웠다 — 번호는 합친 정점 안이다.
-            (void)mesh->setGeometryWithTangents( std::move( listBuild[index]._listVertex ), std::move( listBuild[index]._listIndex ) );
+            (void)mesh->setGeometryWithTangents( std::move( builds[index]._vertexList ), std::move( builds[index]._indexList ) );
             // 가장 오래 쓰지 않은 칸을 버리고 앞에 넣는다.
-            std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + kChunkMeshCacheCount - 1, chunk._arrCachedMesh + kChunkMeshCacheCount );
-            chunk._arrCachedMesh[0] = ChunkMeshCacheEntry{ mesh, Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD ), chunk._vertexCount };
+            std::rotate( chunk._cachedMeshes, chunk._cachedMeshes + kChunkMeshCacheCount - 1, chunk._cachedMeshes + kChunkMeshCacheCount );
+            chunk._cachedMeshes[0] = ChunkMeshCacheEntry{ mesh, Internal::makeChunkMeshKey( chunk._lod, chunk._neighborLODs ), chunk._vertexCount };
             chunk._batch->setMesh( std::move( mesh ) );
         }
     }
 
-    void TerrainComponent::fillNeighborLODs( uint32 chunkX, uint32 chunkZ, const vector<uint32>& listLOD, uint32 ( &outArrLOD )[4] ) const
+    void TerrainComponent::fillNeighborLODs( uint32 chunkX, uint32 chunkZ, const vector<uint32>& lods, uint32 ( &outLODs )[4] ) const
     {
-        const uint32 ownLOD                                       = listLOD[_layout.toChunkIndex( chunkX, chunkZ )];
-        outArrLOD[static_cast<uint32>( TerrainChunkSide::West )]  = chunkX > 0 ? listLOD[_layout.toChunkIndex( chunkX - 1, chunkZ )] : ownLOD;
-        outArrLOD[static_cast<uint32>( TerrainChunkSide::East )]  = chunkX + 1 < _layout._chunkCountX ? listLOD[_layout.toChunkIndex( chunkX + 1, chunkZ )] : ownLOD;
-        outArrLOD[static_cast<uint32>( TerrainChunkSide::South )] = chunkZ > 0 ? listLOD[_layout.toChunkIndex( chunkX, chunkZ - 1 )] : ownLOD;
-        outArrLOD[static_cast<uint32>( TerrainChunkSide::North )] = chunkZ + 1 < _layout._chunkCountZ ? listLOD[_layout.toChunkIndex( chunkX, chunkZ + 1 )] : ownLOD;
+        const uint32 ownLOD                                     = lods[_layout.toChunkIndex( chunkX, chunkZ )];
+        outLODs[static_cast<uint32>( TerrainChunkSide::West )]  = chunkX > 0 ? lods[_layout.toChunkIndex( chunkX - 1, chunkZ )] : ownLOD;
+        outLODs[static_cast<uint32>( TerrainChunkSide::East )]  = chunkX + 1 < _layout._chunkCountX ? lods[_layout.toChunkIndex( chunkX + 1, chunkZ )] : ownLOD;
+        outLODs[static_cast<uint32>( TerrainChunkSide::South )] = chunkZ > 0 ? lods[_layout.toChunkIndex( chunkX, chunkZ - 1 )] : ownLOD;
+        outLODs[static_cast<uint32>( TerrainChunkSide::North )] = chunkZ + 1 < _layout._chunkCountZ ? lods[_layout.toChunkIndex( chunkX, chunkZ + 1 )] : ownLOD;
     }
 
     uint32 TerrainComponent::updateLODs( const float3& viewPosition, bool bKeepHysteresis )
     {
         using Internal          = TerrainComponentInternal;
-        const uint32 chunkCount = static_cast<uint32>( _listChunk.size() );
-        _listWantedLOD.resize( chunkCount );
+        const uint32 chunkCount = static_cast<uint32>( _chunkList.size() );
+        _wantedLODs.resize( chunkCount );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const float32 distance   = Internal::computeChunkDistance( _heightfield, _layout, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), viewPosition );
-            const uint32  currentLOD = _listChunk[chunkIndex]._lod;
+            const uint32  currentLOD = _chunkList[chunkIndex]._lod;
             uint32        wantedLOD  = TerrainMeshBuilder::selectLOD( distance, _lodDistance, _layout._maxLOD );
             // 임계값 근처에서 흔들리지 않게 한다. 바꾸는 쪽으로 10 % 더 넘어야 바꾼다.
             if ( bKeepHysteresis && wantedLOD != currentLOD )
@@ -1105,38 +1105,38 @@ namespace sw
                 if ( TerrainMeshBuilder::selectLOD( distance * margin, _lodDistance, _layout._maxLOD ) != wantedLOD )
                     wantedLOD = currentLOD;
             }
-            _listWantedLOD[chunkIndex] = wantedLOD;
+            _wantedLODs[chunkIndex] = wantedLOD;
         }
 
-        vector<uint32> listRebuild;
+        vector<uint32> rebuilds;
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            Chunk& chunk = _listChunk[chunkIndex];
-            uint32 arrNeighborLOD[4]{};
-            fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _listWantedLOD, arrNeighborLOD );
-            bool bChanged = chunk._lod != _listWantedLOD[chunkIndex];
+            Chunk& chunk = _chunkList[chunkIndex];
+            uint32 neighborLODs[4]{};
+            fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _wantedLODs, neighborLODs );
+            bool bChanged = chunk._lod != _wantedLODs[chunkIndex];
             for ( uint32 side = 0; side < 4; ++side )
             {
                 // 이웃이 이쪽보다 고우면 접는 것은 이웃의 일이다. 그 변은 이쪽 메시에 영향이 없다.
-                const uint32 oldEffective   = MathUtil::max( chunk._arrNeighborLOD[side], chunk._lod );
-                const uint32 newEffective   = MathUtil::max( arrNeighborLOD[side], _listWantedLOD[chunkIndex] );
-                bChanged                    = bChanged || oldEffective != newEffective;
-                chunk._arrNeighborLOD[side] = arrNeighborLOD[side];
+                const uint32 oldEffective = MathUtil::max( chunk._neighborLODs[side], chunk._lod );
+                const uint32 newEffective = MathUtil::max( neighborLODs[side], _wantedLODs[chunkIndex] );
+                bChanged                  = bChanged || oldEffective != newEffective;
+                chunk._neighborLODs[side] = neighborLODs[side];
             }
-            chunk._lod = _listWantedLOD[chunkIndex];
+            chunk._lod = _wantedLODs[chunkIndex];
             if ( bChanged == false )
                 continue;
-            listRebuild.push_back( chunkIndex );
+            rebuilds.push_back( chunkIndex );
         }
         // 고리를 넘는 프레임에 바뀐 청크를 한꺼번에 나눠 만든다(이웃 이음매가 같은 프레임에 맞는다).
-        rebuildChunkMeshes( listRebuild );
-        return static_cast<uint32>( listRebuild.size() );
+        rebuildChunkMeshes( rebuilds );
+        return static_cast<uint32>( rebuilds.size() );
     }
 
     uint32 TerrainComponent::getChunkLOD( uint32 chunkX, uint32 chunkZ ) const
     {
         const size_t chunkIndex = static_cast<size_t>( chunkZ ) * _layout._chunkCountX + chunkX; // size_t 로 곱한다: 범위 밖 좌표가 uint32 에서 감겨 안쪽 청크를 가리키지 않게
-        return ( chunkX < _layout._chunkCountX && chunkIndex < _listChunk.size() ) ? _listChunk[chunkIndex]._lod : 0u;
+        return ( chunkX < _layout._chunkCountX && chunkIndex < _chunkList.size() ) ? _chunkList[chunkIndex]._lod : 0u;
     }
 
     TerrainComponent* TerrainComponent::findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ )

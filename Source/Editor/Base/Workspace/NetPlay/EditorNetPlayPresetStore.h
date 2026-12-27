@@ -49,7 +49,7 @@ namespace sw::editor
         const EditorNetPlayParams* findPreset( string_view name ) const;
         /** @brief 고른 프리셋의 구성입니다. 고른 것이 없으면 nullptr 입니다. */
         const EditorNetPlayParams*         findSelectedPreset() const { return findPreset( _file._selectedPresetName ); }
-        const vector<EditorNetPlayPreset>& getPresets() const { return _file._listPreset; }
+        const vector<EditorNetPlayPreset>& getPresets() const { return _file._presets; }
         const string&                      getSelectedPresetName() const { return _file._selectedPresetName; }
 
         /** @brief 에디터가 쓰는 저장 파일 경로입니다(에디터 상태 폴더의 `kFileName`). */

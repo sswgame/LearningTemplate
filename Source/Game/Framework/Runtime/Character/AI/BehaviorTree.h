@@ -247,8 +247,8 @@ namespace sw
          * @details 트리를 쓰는 쪽이 붙일 때 부른다(언리얼 BT 가 BlackboardAsset 의 키를 고르는 자리). 틀린 키마다 오류를 남기고 하나라도 틀리면 false 다.
          */
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
-        const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
-        int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
+        const BehaviorNode& getNode( int32 index ) const { return _nodes[static_cast<size_t>( index )]; }
+        int32               getNodeCount() const { return static_cast<int32>( _nodes.size() ); }
         /** @brief @p type 의 분류입니다. 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
         static BehaviorNodeCategory getCategory( BehaviorNodeKind type );
         /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
@@ -260,7 +260,7 @@ namespace sw
         [[nodiscard]] expected<int32> addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode );
 
     private:
-        vector<BehaviorNode> _listNode;
+        vector<BehaviorNode> _nodes;
     };
 
     /**
@@ -270,20 +270,20 @@ namespace sw
      */
     struct SW_GAME_API BehaviorTreeRunnerState
     {
-        vector<int32>   _listCursor{};
-        vector<float32> _listTimer{};
-        vector<float32> _listCooldownUntil{};
-        vector<int32>   _listCounter{};
-        vector<uint8>   _listActive{};
-        vector<uint8>   _listLastCondition{};
-        vector<float3>  _listMoveTarget{};
-        vector<uint32>  _listMoveSerial{};
+        vector<int32>   _cursors{};
+        vector<float32> _timers{};
+        vector<float32> _cooldownUntilList{};
+        vector<int32>   _counters{};
+        vector<uint8>   _activeList{};
+        vector<uint8>   _lastConditions{};
+        vector<float3>  _moveTargets{};
+        vector<uint32>  _moveSerials{};
         uint32          _ownMoveSerial{ 0 };
         float32         _elapsedTime{ 0.0f };
         int32           _tickCount{ 0 };
 
         /** @brief 트리를 받은(`BehaviorTreeRunner::initialize`) 실행기에서 떴으면 true 입니다. 목록이 비었으면 첫 틱 전이라 트리를 아직 읽지 않은 행위자다. */
-        bool isStarted() const { return _listActive.empty() == false; }
+        bool isStarted() const { return _activeList.empty() == false; }
         /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나, 깃발이 0 · 1 이 아니거나, 커서 · 반복 수 · 틱 수가 음수면 거절한다. 실수는 `Archive` 가 유한 검사를 한다. */
         void serializeState( StateIO& io );
     };
@@ -383,16 +383,16 @@ namespace sw
         BehaviorContext     _context;
         ActionContext       _actionContext; ///< 데이터 잎이 받는 문맥. 틱마다 `_world` 에 블랙보드와 씨앗을 얹는다
         GameplayContext     _world;
-        vector<SlotBinding> _listSlot;
-        vector<int32>       _listCursor;
-        vector<float32>     _listTimer;
-        vector<float32>     _listCooldownUntil;
-        vector<int32>       _listCounter;
-        vector<uint8>       _listActive;
-        vector<uint8>       _listLastCondition; ///< 관찰 중단 조건의 지난 틱 결과
-        vector<float3>      _listMoveTarget;    ///< 이동 노드가 마지막으로 요청한 목적지
-        vector<uint32>      _listMoveSerial;    ///< 이동 노드가 낸 마지막 요청의 번호
-        uint32*             _pMoveSerial;       ///< 이동 인터페이스에 낸 마지막 요청의 번호. 슬롯 러너는 같은 이동 인터페이스를 쓰는 바깥 러너의 것을 가리킨다
+        vector<SlotBinding> _slots;
+        vector<int32>       _cursors;
+        vector<float32>     _timers;
+        vector<float32>     _cooldownUntilList;
+        vector<int32>       _counters;
+        vector<uint8>       _activeList;
+        vector<uint8>       _lastConditions; ///< 관찰 중단 조건의 지난 틱 결과
+        vector<float3>      _moveTargets;    ///< 이동 노드가 마지막으로 요청한 목적지
+        vector<uint32>      _moveSerials;    ///< 이동 노드가 낸 마지막 요청의 번호
+        uint32*             _pMoveSerial;    ///< 이동 인터페이스에 낸 마지막 요청의 번호. 슬롯 러너는 같은 이동 인터페이스를 쓰는 바깥 러너의 것을 가리킨다
         uint32              _ownMoveSerial;
         float32             _elapsedTime;
         int32               _tickCount; ///< 시간이 흐른 틱 수 — 확률 조건의 씨앗

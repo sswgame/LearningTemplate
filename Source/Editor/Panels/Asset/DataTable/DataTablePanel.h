@@ -43,7 +43,7 @@ namespace sw::editor
         /** @brief 떠 있는 도구 창입니다(문서 기반의 기본인 가운데 탭이 아니다 — 옮기기 전 자리를 지킨다). */
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; }
         /** @brief 연 문서가 아니라 모델이 쓸 파일들이다(현지화 표 · 게임 데이터 파일 — `DataTableViewModel::collectFilesToSave`). */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
         /** @brief 현지화 표의 레코드 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableRecordCount`). */
         [[nodiscard]] bool tryGetLocalizationRecordCount( uint32& outRecordCount ) const;
         /** @brief 지난 그리기에서 검색을 지난 현지화 행 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableVisibleRecordCount`). */
@@ -95,10 +95,10 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128> _localizationFilter;
         string                                  _newKeyBuffer; ///< 새 현지화 키 칸의 글(길이 상한 없음 — 잘린 키가 그대로 더해지지 않게)
         /** @brief 보일 행의 인덱스입니다. 표 판 · 검색어 · 보기가 바뀔 때 지우고 다시 채우는 재사용 버퍼입니다. */
-        vector<size_t>                      _listVisibleLocalizationIndex;
-        vector<LocalizationCultureProgress> _listCultureProgress; ///< 문화권별 진행도(`collectCultureProgress`). 표 판이 바뀔 때 다시 센다
-        vector<string>                      _listCultureHeader;   ///< 표 머리의 문화권 열 글. 열 목록이 가리키므로 표를 그리는 동안 둔다
-        string                              _visibleFilterText;   ///< `_listVisibleLocalizationIndex` 를 거른 검색어
+        vector<size_t>                      _visibleLocalizationIndices;
+        vector<LocalizationCultureProgress> _cultureProgressList; ///< 문화권별 진행도(`collectCultureProgress`). 표 판이 바뀔 때 다시 센다
+        vector<string>                      _cultureHeaders;      ///< 표 머리의 문화권 열 글. 열 목록이 가리키므로 표를 그리는 동안 둔다
+        string                              _visibleFilterText;   ///< `_visibleLocalizationIndices` 를 거른 검색어
         CatalogTableEditor                  _gameDataTable;
         string                              _gameDataEditError; ///< 마지막으로 거절된 표 편집의 이유. 다음 편집이 되거나 문서를 다시 읽으면 지운다
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
@@ -108,6 +108,6 @@ namespace sw::editor
         uint32 _visibleRevision;
         uint8  _bGameDataRaw;
         uint8  _bNeedsWorkOnly;        ///< 할 일이 남은 행만 본다
-        uint8  _bVisibleNeedsWorkOnly; ///< `_listVisibleLocalizationIndex` 를 거른 때의 `_bNeedsWorkOnly`
+        uint8  _bVisibleNeedsWorkOnly; ///< `_visibleLocalizationIndices` 를 거른 때의 `_bNeedsWorkOnly`
     };
 } // namespace sw::editor

@@ -48,7 +48,7 @@ namespace sw
     struct LoadingScreenSettings
     {
         DataPath       _documentPath{};                                 ///< 로딩 화면 문서(Loading 층 — 문서의 `UIScreenDef`). 기준은 gamesettings 의 `_loadingScreen` 이고, 칸이 없으면(`isSet()` 거짓) 로딩 화면을 띄우지 않는다
-        vector<string> _listTip{};                                      ///< 팁 글의 현지화 키(원문). 열 때마다 하나를 고른다. 비면 팁 영역을 접는다
+        vector<string> _tips{};                                         ///< 팁 글의 현지화 키(원문). 열 때마다 하나를 고른다. 비면 팁 영역을 접는다
         Duration       _minimum{ Duration::fromSeconds( 0.5 ) };        ///< 최소 표시 시간. 빠른 로드에서 한 프레임만 깜박이지 않게 한다
         Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
         uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
@@ -89,12 +89,12 @@ namespace sw
         static constexpr const utf8* kSpinnerWidgetName = "Spinner";
 
         /**
-         * @brief 팁 목록 파일(`<LoadingTips><Tip text="원문"/>…</LoadingTips>`)을 읽어 @p outListTip 을 채웁니다(먼저 비운다). 파일을 못 읽거나 `text` 가 빈 팁이 있으면 오류를 남기고 false 입니다.
+         * @brief 팁 목록 파일(`<LoadingTips><Tip text="원문"/>…</LoadingTips>`)을 읽어 @p outTips 을 채웁니다(먼저 비운다). 파일을 못 읽거나 `text` 가 빈 팁이 있으면 오류를 남기고 false 입니다.
          * @details 글은 지역화 원문이다 — 글 위젯이 그릴 때 지금 문화권의 글로 푼다. 수집은 현지화 프로젝트의 `assetRules`(`files`·`attribute="text"`·`elements`)로 한다.
          */
-        [[nodiscard]] static bool loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip );
+        [[nodiscard]] static bool loadTipsFromAsset( const AssetID& assetID, vector<string>& outTips );
         /** @brief `loadTipsFromAsset` 의 XML 문자열 버전이며 테스트가 씁니다. */
-        [[nodiscard]] static bool loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip );
+        [[nodiscard]] static bool loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outTips );
 
         LoadingScreenSubsystem();
         ~LoadingScreenSubsystem() override;

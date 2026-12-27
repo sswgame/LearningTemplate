@@ -70,8 +70,8 @@ namespace sw
     struct ConquestBuilding
     {
         const ConquestBuildingDef* _pDef{ nullptr };
-        vector<hashed_string>      _listQueue{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
-        RateAccumulator            _cycle{};     ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
+        vector<hashed_string>      _queues{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
+        RateAccumulator            _cycle{};  ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         float32                    _trainProgress{ 0.0f };
         int32                      _siteIndex{ constant::invalid_index::kInt32 };
         int32                      _workers{ 0 };
@@ -222,9 +222,9 @@ namespace sw
         optional<int32>                 findTrainerIndex( const hashed_string& unitID ) const;
         const ConquestUnit*             findUnit( uint32 unitID ) const;
         int32                           getSquadSize() const;
-        const vector<ConquestSite>&     getSites() const { return _listSite; }
-        const vector<ConquestBuilding>& getBuildings() const { return _listBuilding; }
-        const vector<ConquestUnit>&     getUnits() const { return _listUnit; }
+        const vector<ConquestSite>&     getSites() const { return _sites; }
+        const vector<ConquestBuilding>& getBuildings() const { return _buildings; }
+        const vector<ConquestUnit>&     getUnits() const { return _unitList; }
         const ConquestCommander&        getCommander() const { return _commander; }
         float32                         getElapsed() const { return _elapsed; }
         /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
@@ -258,7 +258,7 @@ namespace sw
         /** @brief 읽은 상태 전체가 서로 맞는지입니다(건물 슬롯 · 일꾼 · 병사 번호 · 음수 자원 · 지휘관). 칸 하나로 볼 수 없는 것을 여기서 봅니다. */
         [[nodiscard]] bool isStateConsistent() const;
         void               refreshResult();
-        /** @brief 걸음 머리와 죽은 병사를 지운 뒤에 병사 색인(`_listOrderX` · `_listLadder`)을 다시 짓습니다. 병사 번호가 밀리거나 늘면 색인이 낡는다. */
+        /** @brief 걸음 머리와 죽은 병사를 지운 뒤에 병사 색인(`_orderXs` · `_ladders`)을 다시 짓습니다. 병사 번호가 밀리거나 늘면 색인이 낡는다. */
         void rebuildUnitIndex();
         /** @brief 병사의 x 를 바꾸고 색인의 자리를 이웃과 맞바꿔 바로잡습니다(걸음이 작아 몇 칸만 움직인다). 병사의 x 를 쓰는 곳은 이 함수 하나다. */
         void moveUnitX( int32 unitIndex, float32 x );
@@ -283,21 +283,21 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<ConquestSite> _listSite;
+        vector<ConquestSite> _sites;
         PROPERTY( CustomState )
-        vector<ConquestBuilding> _listBuilding;
+        vector<ConquestBuilding> _buildings;
         PROPERTY( CustomState )
-        vector<ConquestUnit> _listUnit;
+        vector<ConquestUnit> _unitList;
         PROPERTY( Transient )
         NotificationBuffer<ConquestEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<int32> _listOrderX; ///< 걸음 머리에 산 병사 번호를 (팀, x, 번호) 순으로 놓은 색인. `findNearestUnitIndex` 가 이분 탐색한다
+        vector<int32> _orderXs; ///< 걸음 머리에 산 병사 번호를 (팀, x, 번호) 순으로 놓은 색인. `findNearestUnitIndex` 가 이분 탐색한다
         PROPERTY( Transient )
-        vector<int32> _listOrderSlot; ///< 병사 번호 → `_listOrderX` 의 자리(색인에 없으면 -1)
+        vector<int32> _orderSlots; ///< 병사 번호 → `_orderXs` 의 자리(색인에 없으면 -1)
         PROPERTY( Transient )
-        vector<int32> _listLadder; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
+        vector<int32> _ladders; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
         PROPERTY( Transient )
-        vector<RespawnSpawnPoint> _listHomePoint; ///< 지휘관이 죽어 있는 동안 걸음마다 채우는 부활 자리 그릇(걸음마다 새로 만들지 않는다)
+        vector<RespawnSpawnPoint> _homePoints; ///< 지휘관이 죽어 있는 동안 걸음마다 채우는 부활 자리 그릇(걸음마다 새로 만들지 않는다)
         const ConquestCatalog*    _pCatalog;
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};

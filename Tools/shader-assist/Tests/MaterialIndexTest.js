@@ -117,7 +117,7 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // 상속: 열쇠가 있는 목록 셋
     assert.deepEqual(Array.from(readBody(schemaText, 'DataInheritanceSchema MaterialXML::makeInheritanceSchema()').matchAll(/makeKeyedList\( XMLFields::getFieldAttributeName\( permutationShape, permutationShape\.(\w+)/g), (match) => match[1]),
-        ['_listAlwaysDefine', '_listStaticSwitch', '_listMultiCompile']);
+        ['_alwaysDefines', '_staticSwitches', '_multiCompiles']);
 });
 
 test('C++ macro names come from string literals, not from comments', () => {

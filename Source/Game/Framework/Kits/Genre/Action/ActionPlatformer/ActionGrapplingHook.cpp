@@ -13,14 +13,14 @@ namespace sw
         return float2{ offset.dot( aim ), MathUtil::abs( offset._x * aim._y - offset._y * aim._x ) };
     }
 
-    optional<int32> ActionGrapplingHook::findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& listPosition )
+    optional<int32> ActionGrapplingHook::findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& positions )
     {
         optional<int32> best;
         float32         bestDistance = range;
-        for ( size_t index = 0; index < listPosition.size(); ++index )
+        for ( size_t index = 0; index < positions.size(); ++index )
         {
-            const float2  local    = toAimSpace( listPosition[index] - origin, aim );
-            const float32 distance = float2::getDistance( origin, listPosition[index] );
+            const float2  local    = toAimSpace( positions[index] - origin, aim );
+            const float32 distance = float2::getDistance( origin, positions[index] );
             const bool    bAhead   = bIncludeBeside ? 0.0f <= local._x : 0.0f < local._x;
             const bool    bInReach = bAhead && local._y <= width && distance <= bestDistance;
             if ( bInReach == false )
@@ -36,14 +36,14 @@ namespace sw
         return target - float2{ static_cast<float32>( facing ) * def._holdDistance * 0.5f, 0.0f };
     }
 
-    ActionThrowStep ActionGrapplingHook::stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map )
+    ActionThrowStep ActionGrapplingHook::stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& otherList, const PlatformTileMap& map )
     {
         ActionThrowStep result;
         result._position = position;
         const float2 next{ position._x + step, position._y };
-        for ( size_t index = 0; index < listOther.size(); ++index )
+        for ( size_t index = 0; index < otherList.size(); ++index )
         {
-            if ( float2::getDistance( listOther[index], next ) > radius * 2.0f )
+            if ( float2::getDistance( otherList[index], next ) > radius * 2.0f )
                 continue;
             result._hitIndex = static_cast<int32>( index );
             result._bEnded   = true;

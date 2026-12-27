@@ -28,8 +28,8 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
   <RequiredData kind="appearance" pack="common"/>
 </GameSettings>)",
                                                     "GameSettingsTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), settings._mapRequiredDataPack.size() );
-    SW_EXPECT_EQUAL( sw::string( "common" ), settings._mapRequiredDataPack.at( "items" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), settings._requiredDataPackMap.size() );
+    SW_EXPECT_EQUAL( sw::string( "common" ), settings._requiredDataPackMap.at( "items" ) );
 
     sw::string path;
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "items", path ) );
@@ -123,8 +123,8 @@ SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
 {
     sw::GameSettings read;
     SW_REQUIRE_TRUE( read.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" gameFeatures=\"Alpha, Beta\" onlineHubReconnect=\"30\" minSessionKickVote=\"2\" />", "probe" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._listGameFeature.size() );
-    SW_EXPECT_TRUE( read._listGameFeature[1] == sw::hashed_string( "Beta" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._gameFeatures.size() );
+    SW_EXPECT_TRUE( read._gameFeatures[1] == sw::hashed_string( "Beta" ) );
 
     sw::XMLDocument document;
     sw::XMLFields::writeProperties( document.appendRoot( "GameSettings" ), read );
@@ -132,7 +132,7 @@ SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
     SW_REQUIRE_TRUE( again.loadFromDetachedText( document.getRoot().toString(), "round trip" ) );
     SW_EXPECT_EQUAL( read._startMap.get(), again._startMap.get() );
     SW_EXPECT_EQUAL( read._defaultLanguage, again._defaultLanguage );
-    SW_EXPECT_TRUE( read._listGameFeature == again._listGameFeature );
+    SW_EXPECT_TRUE( read._gameFeatures == again._gameFeatures );
     SW_EXPECT_TRUE( read._onlineHubReconnect == again._onlineHubReconnect );
     SW_EXPECT_EQUAL( read._minSessionKickVote, again._minSessionKickVote );
 }

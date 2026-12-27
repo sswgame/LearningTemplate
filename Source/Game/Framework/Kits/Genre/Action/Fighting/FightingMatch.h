@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _framesLeft{ 0 };
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_listMove` 인덱스)
+        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_moveList` 인덱스)
 
         bool isActive() const { return _framesLeft > 0; }
     };
@@ -230,7 +230,7 @@ namespace sw
         PROPERTY()
         FighterProjectile _projectile{}; ///< 쏜 투사체. 주인이 멈추거나 맞아도 날아간다
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_listMove` 인덱스)
+        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_moveList` 인덱스)
         PROPERTY( Min = -1 )
         int32 _bufferedMove{ constant::invalid_index::kInt32 };
         PROPERTY( Min = 0 )
@@ -246,7 +246,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _heatFrames{ 0 };
         PROPERTY( Min = 0 )
-        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_listWeapon` 인덱스). 장비가 없는 캐릭터는 0
+        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_weaponList` 인덱스). 장비가 없는 캐릭터는 0
         PROPERTY( Min = 0 )
         int32 _switchCooldownFrames{ 0 }; ///< 다시 장비를 바꿀 수 있을 때까지 남은 프레임
         PROPERTY( Min = 0 )
@@ -333,7 +333,7 @@ namespace sw
         /** @brief 한 프레임 진행합니다. 입력 방향은 화면 기준입니다. */
         void advanceFrame( const InputFrame& input0, const InputFrame& input1 );
         /** @brief 롤백 어댑터용 `advanceFrame` 입니다. 플레이어 순서대로 1바이트 입력(`encodeInput`)을 받고, 모자란 플레이어는 중립으로 처리합니다. */
-        void advanceFrame( const vector<uint8>& listInput );
+        void advanceFrame( const vector<uint8>& inputList );
 
         /** @brief 이벤트를 뺀 전체 상태를 롤백 바이트(스키마 결합형)로 씁니다. 범위 밖 값이 있으면 결함이므로 오류를 남기고 단언하며, @p outBuffer 는 빈 채입니다. */
         void saveState( vector<uint8>& outBuffer ) const;
@@ -344,7 +344,7 @@ namespace sw
          *        `writeState` 의 본문으로 상태를 되돌립니다. 같은 캐릭터로 `initialize` 한 대전이어야 하고, 본문이 잘렸거나 맞지 않으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
-        void pollEvents( vector<FightingEvent>& outListEvent );
+        void pollEvents( vector<FightingEvent>& outEvents );
         /**
          * @brief 읽은 상태가 이 대전의 캐릭터 정의와 맞는지 봅니다(`REFLECT( ReadValidate )`, 롤백과 세이브가 함께 씁니다).
          * @details 같은 캐릭터인지, 체력이 0 부터 정의의 최대 안인지, 화면 쪽이 ±1 인지, 기술 · 자세 인덱스가 정의 안인지, 재생 중인 타임라인의 프레임이 그 기술 안인지,
@@ -357,7 +357,7 @@ namespace sw
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
 
-        const FighterInstance& getFighter( int32 player ) const { return _arrFighter[player]; }
+        const FighterInstance& getFighter( int32 player ) const { return _fighters[player]; }
         const FightingRules&   getSettings() const { return _settings; }
         /** @brief 라운드 진행 상태(단계, 라운드 번호, 남은 시간, 대기, 라운드 승)입니다. */
         const RoundSeries& getSeries() const { return _series; }
@@ -412,7 +412,7 @@ namespace sw
         void resolveHits();
         void updateRoundRules();
         /** @brief 평면 2D 대전인지 반환합니다(두 캐릭터의 평면 여부가 같은 것은 `initialize` 가 지킨다). */
-        bool isPlanar() const { return _arrFighter[0]._pDef != nullptr && _arrFighter[0]._pDef->_bPlanar; }
+        bool isPlanar() const { return _fighters[0]._pDef != nullptr && _fighters[0]._pDef->_bPlanar; }
 
         /** @brief 지금 낼 수 있는지 반환합니다. @p bAsIfFree 가 true 면 움직일 수 있다고 가정하고(선입력 후보) 자세와 조건만 봅니다. */
         bool isMoveAllowed( int32 player, int32 moveIndex, bool bAsIfFree = false ) const;
@@ -457,12 +457,12 @@ namespace sw
 
     private:
         PROPERTY()
-        FighterInstance _arrFighter[kPlayerCount]{};
+        FighterInstance _fighters[kPlayerCount]{};
         FightingRules   _settings;
         PROPERTY()
         RoundSeries                       _series{}; ///< 라운드 번호, 시간, 대기, 라운드 승, 대전 결과
         NotificationBuffer<FightingEvent> _eventBuffer;
-        vector<MoveHitbox>                _listHitboxScratch; ///< 판정에 쓰는 임시 버퍼(상태가 아님)
+        vector<MoveHitbox>                _hitboxScratchList; ///< 판정에 쓰는 임시 버퍼(상태가 아님)
         PROPERTY( Min = 0 )
         int32 _frame{ 0 };
         PROPERTY( Min = -1, Max = kDraw )

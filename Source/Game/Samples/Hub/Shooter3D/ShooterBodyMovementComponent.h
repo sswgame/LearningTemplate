@@ -26,7 +26,7 @@ namespace sw
     /**
      * @brief 움직이는 바닥 하나의 걸음 앞 · 뒤 자세입니다(절대 자리). 씬 없이 계산합니다 — 서버 · 예측 · 재시뮬레이션이 같은 값을 낸다.
      * @details 걸음마다 바닥은 정해진 시각의 자세다 — 한 프레임에 명령이 여럿이어도 명령마다 다른 자세 위에서 걷는다(언리얼 CharacterMovement 의 `MovementBase`).
-     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다). 디렉터의 상태 칸 원소로 실린다(`ShooterGameModeComponent::_listFloorStep`).
+     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다). 디렉터의 상태 칸 원소로 실린다(`ShooterGameModeComponent::_floorSteps`).
      */
     REFLECT()
     struct ShooterFloorStep
@@ -52,11 +52,11 @@ namespace sw
         float3 carry( const float3& feet ) const;
 
         /** @brief 땅에 선 몸 @p feet 가 딛은 바닥에 실려 간 자리입니다. 딛은 바닥이 없으면 그대로입니다. */
-        static float3 carryStanding( const vector<ShooterFloorStep>& listFloor, const float3& feet, bool bOnGround );
+        static float3 carryStanding( const vector<ShooterFloorStep>& floors, const float3& feet, bool bOnGround );
         /** @brief @p feet 아래의 받쳐 주는 높이입니다(없으면 아레나 바닥 0). @p startHeight 는 걸음을 시작한 발 높이다 — 그보다 걸어 오를 수 없게 높은 윗면은 받치지 않는다. */
-        static float32 computeGround( const vector<ShooterFloorStep>& listFloor, const float3& feet, float32 startHeight );
+        static float32 computeGround( const vector<ShooterFloorStep>& floors, const float3& feet, float32 startHeight );
         /** @brief @p feet 가 서 있는 바닥의 번호(1 부터)입니다. 없으면 0 입니다. */
-        static uint8 findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet );
+        static uint8 findNumber( const vector<ShooterFloorStep>& floors, const float3& feet );
         /** @brief 바닥 자세 (@p position, @p yaw) 기준의 점을 절대 자리로, 절대 자리를 바닥 기준으로 바꿉니다. */
         static float3 toAbsolute( const float3& position, float32 yaw, const float3& local );
         static float3 toLocal( const float3& position, float32 yaw, const float3& absolute );
@@ -119,17 +119,17 @@ namespace sw
         ~ShooterBodyMovementComponent() override = default;
 
         /**
-         * @brief 이번 프레임의 의도로 한 걸음 갑니다(부른 쪽의 틱 — 자기 오브젝트). @p listBox 는 막는 상자, @p listFloor 는 이번 프레임의 움직이는 바닥입니다.
+         * @brief 이번 프레임의 의도로 한 걸음 갑니다(부른 쪽의 틱 — 자기 오브젝트). @p boxes 는 막는 상자, @p floors 는 이번 프레임의 움직이는 바닥입니다.
          * @return 이 걸음에서 땅에 내려앉았으면 true 입니다(착지음).
          */
-        bool stepMovement( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, float32 deltaTime );
+        bool stepMovement( const vector<ShooterArenaBox>& boxes, const vector<ShooterFloorStep>& floors, float32 deltaTime );
         /** @brief 의도를 걸음 입력으로 바꿉니다(순수 — 같은 의도면 서버와 클라이언트가 같은 입력을 낸다). 버튼 이름은 폰의 스키마로 찾고, 폰이 없으면 빈 입력입니다. 멈춤은 보지 않습니다. */
         ShooterMoveInput makeInput( const ControlIntent& intent ) const;
         /**
          * @brief 한 걸음의 순수 계산입니다 — 이 컴포넌트의 속도 · 중력 · 반경으로 @p state 에 @p input 을 적용한 다음 상태를 돌려줍니다(멤버는 바꾸지 않는다).
          * @details `stepMovement` 와 네트워크 예측(`ShooterNetPawnComponent` — 서버 시뮬레이션 · 클라이언트 재시뮬레이션)이 이 한 함수를 쓴다. @p bOutLanded 는 이 걸음에 내려앉았으면 true.
          */
-        ShooterMoveState simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime, bool& bOutLanded ) const;
+        ShooterMoveState simulate( const vector<ShooterArenaBox>& boxes, const vector<ShooterFloorStep>& floors, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime, bool& bOutLanded ) const;
         ShooterMoveState getState() const;
         /** @brief 상태를 바꿉니다(네트워크가 정한 상태). @p moveVelocity 는 지난 걸음의 수평 속도입니다. */
         void setState( const ShooterMoveState& state, const float3& moveVelocity );

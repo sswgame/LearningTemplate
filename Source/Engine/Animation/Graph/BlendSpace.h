@@ -57,7 +57,7 @@ namespace sw
          * @brief 축 수(1 또는 2, 그 밖은 1) · 축 범위(1D 면 y 는 보지 않음) · 표본을 한 번에 정하고 2D 삼각분할을 한 번 굽습니다. 1D 면 표본을 x 오름차순으로 둡니다.
          * @details 표본이 `kMaxSampleCount` 를 넘으면 false 이고 비운 채로 둡니다. 표본을 하나씩 받지 않는다(받을 때마다 다시 구우면 읽기가 O(n⁴) 다).
          */
-        [[nodiscard]] bool assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample );
+        [[nodiscard]] bool assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> samples );
         /** @brief 축 수입니다. */
         uint32 getAxisCount() const { return _axisCount; }
         /** @brief 축 최솟값입니다. */
@@ -69,43 +69,43 @@ namespace sw
         /** @brief 표본과 삼각분할을 모두 지웁니다. */
         void clear();
         /** @brief 표본 개수입니다. */
-        uint32 getSampleCount() const { return static_cast<uint32>( _listSample.size() ); }
+        uint32 getSampleCount() const { return static_cast<uint32>( _samples.size() ); }
         /** @brief 표본 목록입니다. 1D 면 x 오름차순입니다. */
-        const vector<BlendSpaceSample>& getSamples() const { return _listSample; }
+        const vector<BlendSpaceSample>& getSamples() const { return _samples; }
         /** @brief 2D 삼각분할입니다. 1D 이거나 표본이 넓이를 이루지 못하면 비어 있습니다. */
-        const vector<BlendSpaceTriangle>& getTriangles() const { return _listTriangle; }
+        const vector<BlendSpaceTriangle>& getTriangles() const { return _triangles; }
         /** @brief 2D 표본이 넓이를 이뤄 삼각형이 하나라도 있는지입니다. 표본이 둘 이상인 2D 는 이것이 참이어야 한다(그래프 로드가 막는다). */
-        bool hasArea() const { return _listTriangle.empty() == false; }
+        bool hasArea() const { return _triangles.empty() == false; }
         /** @brief 두 표본이 정규화 격자에서 같은 자리인지입니다(1D 는 x 만). 겹친 표본은 늘 가중치 0 이라 그래프 로드가 막는다. */
         bool hasCoincidentSamples() const;
         /** @brief 축 범위 밖의 표본이 있는지입니다(1D 는 x 만). */
         bool hasSampleOutsideAxisRange() const;
 
         /**
-         * @brief 파라미터에서 표본마다의 가중치를 구해 @p outListWeight 에 씁니다(표본 순서, 합은 1). 표본이 없으면 비웁니다.
+         * @brief 파라미터에서 표본마다의 가중치를 구해 @p outWeights 에 씁니다(표본 순서, 합은 1). 표본이 없으면 비웁니다.
          * @details 가중치가 0 인 표본은 샘플하지 않아도 된다. 1D 는 많아야 둘, 2D 는 많아야 셋(표본 위면 하나, 바깥이면 둘)만 0 이 아니다.
          */
-        void computeSampleWeights( const float2& parameter, vector<float32>& outListWeight ) const;
+        void computeSampleWeights( const float2& parameter, vector<float32>& outWeights ) const;
         /** @brief 표본 길이(초)를 가중치로 평균한 한 바퀴 길이입니다. 두 목록의 길이가 다르면 짧은 쪽까지 봅니다. */
-        static float32 computeBlendedLength( const vector<float32>& listSampleLength, const vector<float32>& listWeight );
+        static float32 computeBlendedLength( const vector<float32>& sampleLengths, const vector<float32>& weights );
         /**
          * @brief LOD 로 섞는 가지를 접습니다. 가중치 = @p blendWeight × 원래 가중치 + (1 − @p blendWeight) × (가장 무거운 표본만 1)이라 합은 1 그대로입니다.
          * @details @p blendWeight 가 1 이면 그대로, 0 이면 가장 무거운 표본 하나만 남아 샘플 수가 하나가 된다. 같은 무게면 앞 표본이다(결정적).
          */
-        static void foldToHeaviest( vector<float32>& inoutListWeight, float32 blendWeight );
+        static void foldToHeaviest( vector<float32>& inoutWeights, float32 blendWeight );
 
     private:
         /** @brief 2D 면 들로네 삼각분할을 표본에서 다시 굽습니다. 1D 이거나 축 범위가 없으면 비웁니다. */
         void rebuildTriangulation();
         /** @brief 2D 가중치입니다. 파라미터를 품은 삼각형의 무게중심, 바깥이면 가장 가까운 변입니다. */
-        void computeTriangleWeights( const float2& parameter, vector<float32>& outListWeight ) const;
+        void computeTriangleWeights( const float2& parameter, vector<float32>& outWeights ) const;
         /** @brief 파라미터 공간의 점을 축 범위로 정규화한 [0, 1]² 공간으로 옮깁니다(가두지 않습니다). */
         float2 toNormalized( const float2& position ) const;
 
     private:
-        vector<BlendSpaceSample>   _listSample;
-        vector<float2>             _listNormalized; /**< `_listSample` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
-        vector<BlendSpaceTriangle> _listTriangle;   /**< 2D 들로네 삼각분할입니다. */
+        vector<BlendSpaceSample>   _samples;
+        vector<float2>             _normalizedList; /**< `_samples` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
+        vector<BlendSpaceTriangle> _triangles;      /**< 2D 들로네 삼각분할입니다. */
         float2                     _axisMinimum;    /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */
         float2                     _axisMaximum;    /**< 축 최댓값(에셋 "max_x" · "max_y")입니다. */
         uint32                     _axisCount;

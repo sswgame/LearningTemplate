@@ -53,18 +53,18 @@ namespace
     class FakeSessionControl final : public IAccountSessionControl
     {
     public:
-        vector<AccountID> _listRevoked{};
+        vector<AccountID> _revokedList{};
 
-        void revokeAccountSessions( AccountID accountID, string_view /*reasonCode*/, UnixMilliseconds /*now*/ ) override { _listRevoked.push_back( accountID ); }
+        void revokeAccountSessions( AccountID accountID, string_view /*reasonCode*/, UnixMilliseconds /*now*/ ) override { _revokedList.push_back( accountID ); }
     };
 
     /** @brief 잔액 알림 호출을 셉니다. */
     class FakeBalanceNotification final : public IBalanceChangedListener
     {
     public:
-        vector<AccountID> _listAccount{};
+        vector<AccountID> _accounts{};
 
-        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& /*listBalance*/ ) override { _listAccount.push_back( accountID ); }
+        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& /*balances*/ ) override { _accounts.push_back( accountID ); }
     };
 
     /** @brief kPlayer 만 접속해 있는 디렉터리입니다. */
@@ -102,8 +102,8 @@ namespace
     class FakeDirectoryControl final : public IServerDirectoryControl
     {
     public:
-        vector<ServiceControlCompletion>  _listCompletion{};
-        vector<uint64>                    _listTag{};
+        vector<ServiceControlCompletion>  _completions{};
+        vector<uint64>                    _tagList{};
         ServerDirectoryMaintenanceChange  _maintenance{};
         ServerDirectoryAnnouncementChange _announcement{};
         string                            _clearedScope{};
@@ -112,73 +112,73 @@ namespace
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _maintenance = change;
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
         void clearMaintenance( string_view scope, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _clearedScope = string( scope );
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _announcement = change;
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedAnnouncementID = announcementID;
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
-        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
+        void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) override
         {
-            for ( const ServiceControlCompletion& completion : _listCompletion )
+            for ( const ServiceControlCompletion& completion : _completions )
             {
-                outListCompletion.push_back( completion );
+                outCompletions.push_back( completion );
             }
-            _listCompletion.clear();
+            _completions.clear();
         }
 
-        void finishLast( uint16 errorCode ) { _listCompletion.push_back( ServiceControlCompletion{ _listTag.back(), errorCode } ); }
+        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tagList.back(), errorCode } ); }
     };
 
     /** @brief 라이브 이벤트 명령을 적어 두고, 테스트가 정한 결과로 끝냅니다. */
     class FakeLiveEventControl final : public ILiveEventControl
     {
     public:
-        vector<ServiceControlCompletion> _listCompletion{};
-        vector<uint64>                   _listTag{};
-        vector<string>                   _listEventJSON{};
+        vector<ServiceControlCompletion> _completions{};
+        vector<uint64>                   _tagList{};
+        vector<string>                   _eventJSONs{};
         string                           _setEventJSON{};
         string                           _removedEventID{};
 
         void setEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _setEventJSON = string( definitionJSON );
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
         void removeEvent( string_view eventID, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedEventID = string( eventID );
-            _listTag.push_back( requestTag );
+            _tagList.push_back( requestTag );
         }
 
-        void collectEventJSON( vector<string>& outListJSON ) const override { outListJSON = _listEventJSON; }
+        void collectEventJSON( vector<string>& outJSONs ) const override { outJSONs = _eventJSONs; }
 
-        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
+        void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) override
         {
-            for ( const ServiceControlCompletion& completion : _listCompletion )
+            for ( const ServiceControlCompletion& completion : _completions )
             {
-                outListCompletion.push_back( completion );
+                outCompletions.push_back( completion );
             }
-            _listCompletion.clear();
+            _completions.clear();
         }
 
-        void finishLast( uint16 errorCode ) { _listCompletion.push_back( ServiceControlCompletion{ _listTag.back(), errorCode } ); }
+        void finishLast( uint16 errorCode ) { _completions.push_back( ServiceControlCompletion{ _tagList.back(), errorCode } ); }
     };
 
     /** @brief 어떤 콘텐츠든 kPlayer 의 것으로 내리는 콘텐츠 키트입니다. */
@@ -194,9 +194,9 @@ namespace
 
     struct AdminReplySink
     {
-        vector<OnlineResult<AdminReply>> _listReply{};
+        vector<OnlineResult<AdminReply>> _replies{};
 
-        void onReply( const OnlineResult<AdminReply>& reply ) { _listReply.push_back( reply ); }
+        void onReply( const OnlineResult<AdminReply>& reply ) { _replies.push_back( reply ); }
     };
 
     /** @brief 답 하나입니다. `_outcome` 이 결과이고(공통 범주면 그 오류), 업무 결과는 그 안의 `_result` 다 — 실패한 답의 `_result` 기본값(Ok)을 결과로 읽지 않게 한다. */
@@ -270,16 +270,16 @@ namespace
         /** @brief 응답 하나를 꺼냅니다. 없으면 Ok 도 공통 범주도 아닌 `kInternal` 로 알립니다. */
         AdminTestReply take()
         {
-            SW_EXPECT_EQUAL( size_t( 1 ), _sink._listReply.size() );
+            SW_EXPECT_EQUAL( size_t( 1 ), _sink._replies.size() );
             AdminTestReply reply;
             reply._serviceResult = AdminServiceResult::fail( OnlineError::kInternal );
-            if ( _sink._listReply.empty() == false )
+            if ( _sink._replies.empty() == false )
             {
-                const OnlineResult<AdminReply>& last = _sink._listReply.back();
+                const OnlineResult<AdminReply>& last = _sink._replies.back();
                 static_cast<AdminReply&>( reply )    = last._reply;
                 reply._serviceResult                 = last._errorCode != OnlineError::kOk ? AdminServiceResult::fail( last._errorCode ) : AdminServiceResult{ last._reply._result };
             }
-            _sink._listReply.clear();
+            _sink._replies.clear();
             return reply;
         }
 
@@ -331,7 +331,7 @@ SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
         const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
         SW_EXPECT_TRUE( rig.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
     }
-    SW_EXPECT_TRUE( rig._directoryControl._listTag.empty() );
+    SW_EXPECT_TRUE( rig._directoryControl._tagList.empty() );
 }
 
 /** @brief [AdminServiceTest] 입구: 로그인 전은 NotSignedIn, 모르는 명령은 Forbidden, 저장소 없이 시작하면 서지 않고 Unavailable 이다 */
@@ -345,8 +345,8 @@ SW_TEST_CASE( AdminServiceTest, EntryRules )
     AdminService   unstarted;
     AdminReplySink sink;
     unstarted.submitCall( kSuper, AdminMethod::LookupAccount::kID, makeRequest(), NetIdempotencyKey{ 1, 1 }, kNow, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &sink ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, sink._listReply[0]._errorCode );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._replies.size() );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, sink._replies[0]._errorCode );
     unstarted.shutdown();
 }
 
@@ -389,17 +389,17 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
     request._amount      = 100;
 
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 )._serviceResult == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._balances._listAccount.size() );
-    SW_EXPECT_EQUAL( kPlayer, rig._balances._listAccount[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
+    SW_EXPECT_EQUAL( kPlayer, rig._balances._accounts[0] );
 
     const AdminTestReply replay = rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 );
     SW_EXPECT_TRUE( replay._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( SW_TRUE, replay._bReplayed );
     SW_EXPECT_EQUAL( kPlayer, replay._targetAccountID ); // 다시 보낸 답도 대상 계정을 담는다 — 도구가 그 계정을 다시 읽는다
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._listAccount.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
 
     SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::AdjustAsset::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._listAccount.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
 }
 
 /** @brief [AdminServiceTest] 제재: 정지가 새로 걸리면 세션을 끊고, 재시도 · 채팅 금지 · 해제는 끊지 않는다 */
@@ -408,15 +408,15 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
     AdminFixture       rig;
     const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
-    SW_EXPECT_EQUAL( kPlayer, rig._sessions._listRevoked[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
+    SW_EXPECT_EQUAL( kPlayer, rig._sessions._revokedList[0] );
 
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
 
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
 }
 
 /** @brief [AdminServiceTest] 영구 정지: 요청의 시각이 이미 지났어도 영구로 저장되므로 세션을 끊는다 */
@@ -424,12 +424,12 @@ SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
 {
     AdminFixture rig;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
-    SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
+    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
 
     const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( reply._sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
+    SW_EXPECT_TRUE( reply._sanction._untilArray[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
 }
 
 /** @brief [AdminServiceTest] 매칭 제한: Operator 는 상한 안에서 주고 넘으면 거절, Support 는 못 준다. Super 의 긴 제한은 Operator 가 풀거나 줄이지 못하고, 세션은 끊지 않는다 */
@@ -444,7 +444,7 @@ SW_TEST_CASE( AdminServiceTest, MatchBanFollowsRoleCap )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
+    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
 }
 
 /** @brief [AdminServiceTest] 점검 · 공지 명령: 등급을 확인한 뒤 넘기고, 응답은 넘긴 키트의 완료가 온 뒤에 간다. 값과 결과가 그대로 전해진다 */
@@ -457,17 +457,17 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     maintenance._messageKey  = "maint.key";
     maintenance._start       = kNow;
     maintenance._end         = kNow + Duration::fromMilliseconds( 10 );
-    maintenance._listAccountID.push_back( kPlayer );
+    maintenance._accountIDs.push_back( kPlayer );
 
     SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig._directoryControl._listTag.empty() );
+    SW_EXPECT_TRUE( rig._directoryControl._tagList.empty() );
 
     rig.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
-    SW_EXPECT_TRUE( rig._sink._listReply.empty() ); // 아직 끝나지 않았다
+    SW_EXPECT_TRUE( rig._sink._replies.empty() ); // 아직 끝나지 않았다
     SW_EXPECT_EQUAL( 1, rig._service.getPendingCallCount() );
     SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._maintenance._scope );
     SW_EXPECT_EQUAL( string( "maint.key" ), rig._directoryControl._maintenance._messageKey );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._directoryControl._maintenance._listAllowedAccount.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._directoryControl._maintenance._allowedAccounts.size() );
     rig._directoryControl.finishLast( OnlineError::kOk );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::Ok );
@@ -507,16 +507,16 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
 SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
 {
     AdminFixture rig;
-    rig._liveControl._listEventJSON.push_back( "{\"id\":\"a\"}" );
-    rig._liveControl._listEventJSON.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
+    rig._liveControl._eventJSONs.push_back( "{\"id\":\"a\"}" );
+    rig._liveControl._eventJSONs.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
     const AdminTestReply listed = rig.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() );
     SW_EXPECT_TRUE( listed._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), listed._listLiveEvent.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listed._liveEventList.size() );
 
     AdminRequest setRequest = makeRequest();
     setRequest._eventJSON   = "{\"id\":\"b\"}";
     rig.send( kOperator, AdminMethod::SetLiveEvent::kID, setRequest );
-    SW_EXPECT_TRUE( rig._sink._listReply.empty() );
+    SW_EXPECT_TRUE( rig._sink._replies.empty() );
     SW_EXPECT_EQUAL( setRequest._eventJSON, rig._liveControl._setEventJSON );
     rig._liveControl.finishLast( OnlineError::kInvalidRequest );
     rig.update();
@@ -566,9 +566,9 @@ SW_TEST_CASE( AdminServiceTest, UnknownForwardedCompletionWarns )
 {
     SW_EXPECT_LOG( "ServiceServerCallTable.UnknownCall" );
     AdminFixture rig;
-    rig._directoryControl._listCompletion.push_back( ServiceControlCompletion{ 12345, OnlineError::kOk } );
+    rig._directoryControl._completions.push_back( ServiceControlCompletion{ 12345, OnlineError::kOk } );
     rig.update();
-    SW_EXPECT_TRUE( rig._sink._listReply.empty() );
+    SW_EXPECT_TRUE( rig._sink._replies.empty() );
 }
 
 /** @brief [AdminServiceTest] 첫 관리자: 레코드가 없을 때만 넣고, 잘못된 값은 맡기지 않으며, 저장소 실패는 오류로 남긴다 */
@@ -682,14 +682,14 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
         SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
         ServiceSanctionState state;
         SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
-        SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
+        SW_EXPECT_TRUE( state._untilArray[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
     }
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     AdminRequest superOnSuper = makeSanction( ServiceSanctionKind::Ban, until );
     superOnSuper._accountID   = kOtherSuper;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
-    SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
+    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
 
     AdminRequest onSupport = makeSanction( ServiceSanctionKind::Suspend, until );
     onSupport._accountID   = kSupport;
@@ -698,7 +698,7 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
     AdminRequest superOnOperator = makeSanction( ServiceSanctionKind::Suspend, until );
     superOnOperator._accountID   = kOtherOperator;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnOperator )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 3 ), rig._sessions._listRevoked.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), rig._sessions._revokedList.size() );
 }
 
 /**
@@ -715,7 +715,7 @@ SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( rig._database, kPlayer ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
-    SW_EXPECT_TRUE( rig._balances._listAccount.empty() );
+    SW_EXPECT_TRUE( rig._balances._accounts.empty() );
 
     grant._amount = RoleLimit::kOperatorMaxGrant;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
@@ -781,21 +781,21 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
     const int64  half = RoleLimit::kOperatorMaxGrant / 2 + 1;
     AdminRequest mail = makeRequest();
     mail._accountID   = kPlayer;
-    mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
-    mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
+    mail._attachments.push_back( makeAttachment( "cur.gold", half ) );
+    mail._attachments.push_back( makeAttachment( "cur.gold", half ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
 
-    mail._listAttachment[1] = makeAttachment( "cur.gem", half );
+    mail._attachments[1] = makeAttachment( "cur.gem", half );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
 
     AdminRequest bulk = makeRequest();
     bulk._batchID     = 7;
-    bulk._listAccountID.push_back( kPlayer );
-    bulk._listAttachment.push_back( makeAttachment( "cur.gold", RoleLimit::kSuperMaxGrant + 1 ) );
+    bulk._accountIDs.push_back( kPlayer );
+    bulk._attachments.push_back( makeAttachment( "cur.gold", RoleLimit::kSuperMaxGrant + 1 ) );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
-    bulk._listAttachment[0]._amount = RoleLimit::kSuperMaxGrant;
+    bulk._attachments[0]._amount = RoleLimit::kSuperMaxGrant;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
 }
 
@@ -809,23 +809,23 @@ SW_TEST_CASE( AdminServiceTest, EquipmentMailIsCappedAndClaimable )
     AdminRequest mail = makeRequest();
     mail._accountID   = kPlayer;
     mail._batchID     = 9;
-    mail._listAccountID.push_back( kPlayer );
+    mail._accountIDs.push_back( kPlayer );
     mail._start = kNow;
     mail._end   = kNow + kDay;
-    mail._listAttachment.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, RoleLimit::kSuperMaxEquipment ) );
+    mail._attachments.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, RoleLimit::kSuperMaxEquipment ) );
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
         SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult == AdminResult::Ok );
     }
     mail._batchID = 10;
-    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) ); // 장비 다리만으로 원장 상한이 찬다
+    mail._attachments.push_back( makeAttachment( "cur.gold", 10 ) ); // 장비 다리만으로 원장 상한이 찬다
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
         SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
     }
-    mail._listAttachment[1] = makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 );
+    mail._attachments[1] = makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
-    mail._listAttachment[0]._amount = RoleLimit::kOperatorMaxEquipment;
+    mail._attachments[0]._amount = RoleLimit::kOperatorMaxEquipment;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) ); // 둘로 나눠도 합으로 본다
 }
 
@@ -861,21 +861,21 @@ SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
     AdminFixture rig;
     AdminRequest mail = makeRequest();
     mail._accountID   = kSuper;
-    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    mail._attachments.push_back( makeAttachment( "cur.gold", 10 ) );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
 
     AdminRequest bulk = makeRequest();
     bulk._batchID     = 8;
-    bulk._listAccountID.push_back( kPlayer );
-    bulk._listAccountID.push_back( kSuper );
-    bulk._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    bulk._accountIDs.push_back( kPlayer );
+    bulk._accountIDs.push_back( kSuper );
+    bulk._attachments.push_back( makeAttachment( "cur.gold", 10 ) );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
 
-    mail._listAttachment.clear();
+    mail._attachments.clear();
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok ); // 재화를 만들지 않는 알림은 된다
-    bulk._listAccountID.pop_back();
+    bulk._accountIDs.pop_back();
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
 }
@@ -888,16 +888,16 @@ SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
 
     ServiceSanctionState state;
     SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
-    state._arrAppealCount[ServiceSanctionKind::Suspend] = 2;
+    state._appealCounts[ServiceSanctionKind::Suspend] = 2;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kPlayer, state );
     SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
     const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 2 * kDay ) );
-    SW_EXPECT_EQUAL( 2, extended._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+    SW_EXPECT_EQUAL( 2, extended._sanction._appealCounts[ServiceSanctionKind::Suspend] );
     SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
     const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) );
-    SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+    SW_EXPECT_EQUAL( 0, again._sanction._appealCounts[ServiceSanctionKind::Suspend] );
 }
 
 SW_TEST_FILE_END()

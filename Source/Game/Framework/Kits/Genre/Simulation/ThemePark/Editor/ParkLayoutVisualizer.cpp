@@ -30,7 +30,7 @@ namespace sw::editor
                 (void)pPreview->refresh(); // 바뀌었을 때만 다시 읽는다. 읽기 실패는 refresh 가 알린다
                 if ( pPreview->isLoaded() == false )
                     return;
-                pPreview->appendSegments( outDrawList._listLine );
+                pPreview->appendSegments( outDrawList._lines );
                 for ( const ParkRidePreview& ride : pPreview->getRides() )
                 {
                     EditorVisualizerText label{};
@@ -39,7 +39,7 @@ namespace sw::editor
                     label._colorRole = EditorVisualizerColorRole::ThemeToken;
                     label._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Label" );
                     label._bShadow   = false;
-                    outDrawList._listText.push_back( label );
+                    outDrawList._texts.push_back( label );
                 }
             }
         };

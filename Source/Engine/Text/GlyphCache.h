@@ -112,7 +112,7 @@ namespace sw
         /** @brief 글리프를 담는 거리장 종류입니다. */
         GlyphFieldKind getFieldKind() const { return _atlas.getFieldKind(); }
         /** @brief 표의 글리프 수입니다. */
-        uint32 getGlyphCount() const { return static_cast<uint32>( _mapGlyph.size() ); }
+        uint32 getGlyphCount() const { return static_cast<uint32>( _glyphMap.size() ); }
 
     private:
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
@@ -131,12 +131,12 @@ namespace sw
     private:
         IFontRasterizer&                   _rasterizer;
         GlyphAtlas                         _atlas;
-        unordered_map<uint64, CachedGlyph> _mapGlyph;                ///< 키 = makeKey
+        unordered_map<uint64, CachedGlyph> _glyphMap;                ///< 키 = makeKey
         SDFRasterParams                    _rasterParams;            ///< 래스터화 인자(모든 글리프 같은 크기)
         SDFGlyphBitmap                     _scratchBitmap;           ///< 래스터 결과를 받는 재사용 버퍼입니다.
-        vector<uint8>                      _listCompactPage;         ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
-        vector<uint64>                     _listRetainKey;           ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
-        vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).
+        vector<uint8>                      _compactPages;            ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
+        vector<uint64>                     _retainKeys;              ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
+        vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_retainKeys` 순서).
         uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         int64                              _rasterBudgetNanoseconds; ///< 프레임당 새 글리프 시간 예산입니다(0 이면 제한 없음).
         FrameTimeBudget                    _rasterBudget;            ///< `_budgetFrameIndex` 프레임의 예산과 새 글리프에 쓴 시간입니다(결정적 실행이면 무제한).

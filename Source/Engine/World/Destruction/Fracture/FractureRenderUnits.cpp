@@ -17,9 +17,9 @@
 namespace sw
 {
     FractureRenderUnits::FractureRenderUnits()
-        : _arrSkinnedMesh{}
-        , _arrSkinnedUnit{}
-        , _arrBakedUnit{}
+        : _skinnedMeshes{}
+        , _skinnedUnits{}
+        , _bakedUnits{}
         , _bBaked{ SW_FALSE }
     {
     }
@@ -33,19 +33,19 @@ namespace sw
 
     void FractureRenderUnits::create( GameObject& owner, const FractureAsset& asset, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath )
     {
-        shared_ptr<const Skeleton> skeleton   = FractureRenderUnits::createPieceSkeleton( asset );
-        const FractureSurfaceSlot  arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+        shared_ptr<const Skeleton> skeleton = FractureRenderUnits::createPieceSkeleton( asset );
+        const FractureSurfaceSlot  slots[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
         for ( uint32 slot = 0; slot < 2; ++slot )
         {
-            _arrSkinnedMesh[slot] = FractureRenderUnits::createSkinnedMesh( asset, arrSlot[slot] );
-            if ( _arrSkinnedMesh[slot] == nullptr )
+            _skinnedMeshes[slot] = FractureRenderUnits::createSkinnedMesh( asset, slots[slot] );
+            if ( _skinnedMeshes[slot] == nullptr )
                 continue;
             SkeletalMeshComponent* pUnit = owner.addComponent<SkeletalMeshComponent>();
             if ( pUnit == nullptr )
                 continue;
             pUnit->setTransient( true ); // 부서진 상태에서 다시 세우는 파생 — 저장 · 상태 해시에 넣지 않는다(그 메시는 파일이 아니라 실을 수도 없다)
             pUnit->setSkeleton( skeleton );
-            pUnit->setMesh( _arrSkinnedMesh[slot] );
+            pUnit->setMesh( _skinnedMeshes[slot] );
             pUnit->setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones );
             const bool bInterior = slot == 1 && interiorMaterialPath.empty() == false;
             if ( bInterior )
@@ -54,24 +54,24 @@ namespace sw
                 pUnit->setMaterialPath( pIntact->getMaterialPath().view() );
             else if ( pIntact != nullptr )
                 pUnit->setMaterial( pIntact->getMaterial() );
-            _arrSkinnedUnit[slot] = TComponentHandle<SkeletalMeshComponent>{ pUnit };
+            _skinnedUnits[slot] = TComponentHandle<SkeletalMeshComponent>{ pUnit };
         }
     }
 
-    void FractureRenderUnits::writePoses( const GameObject& owner, const FractureAsset& asset, const vector<BoneTransform>& listPiecePose, float32 maxOffset )
+    void FractureRenderUnits::writePoses( const GameObject& owner, const FractureAsset& asset, const vector<BoneTransform>& piecePoses, float32 maxOffset )
     {
         const float32 assetRadius = MathUtil::max( asset._boundsMax.getLength(), asset._boundsMin.getLength() );
-        for ( const TComponentHandle<SkeletalMeshComponent>& handle : _arrSkinnedUnit )
+        for ( const TComponentHandle<SkeletalMeshComponent>& handle : _skinnedUnits )
         {
             SkeletalMeshComponent* pUnit = findOwnedComponent( owner, handle );
             if ( pUnit == nullptr )
                 continue;
             Pose& pose = pUnit->getLocalPose();
-            if ( pose.getBoneCount() != listPiecePose.size() )
+            if ( pose.getBoneCount() != piecePoses.size() )
                 continue;
-            for ( uint32 leaf = 0; leaf < static_cast<uint32>( listPiecePose.size() ); ++leaf )
+            for ( uint32 leaf = 0; leaf < static_cast<uint32>( piecePoses.size() ); ++leaf )
             {
-                pose.setBoneTransform( leaf, listPiecePose[leaf] );
+                pose.setBoneTransform( leaf, piecePoses[leaf] );
             }
             pUnit->applyExternalPose();
             pUnit->setBoundsRadius( assetRadius + maxOffset );
@@ -79,15 +79,15 @@ namespace sw
         }
     }
 
-    void FractureRenderUnits::setBaked( GameObject& owner, const FractureAsset& asset, const vector<BoneTransform>& listPiecePose, bool bBaked )
+    void FractureRenderUnits::setBaked( GameObject& owner, const FractureAsset& asset, const vector<BoneTransform>& piecePoses, bool bBaked )
     {
-        const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+        const FractureSurfaceSlot slots[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
         for ( uint32 slot = 0; slot < 2; ++slot )
         {
-            SkeletalMeshComponent* pSkinned = findOwnedComponent( owner, _arrSkinnedUnit[slot] );
+            SkeletalMeshComponent* pSkinned = findOwnedComponent( owner, _skinnedUnits[slot] );
             if ( pSkinned == nullptr )
                 continue;
-            MeshComponent* pBaked = findOwnedComponent( owner, _arrBakedUnit[slot] );
+            MeshComponent* pBaked = findOwnedComponent( owner, _bakedUnits[slot] );
             if ( bBaked && pBaked == nullptr )
             {
                 pBaked = owner.addComponent<MeshComponent>();
@@ -98,11 +98,11 @@ namespace sw
                     pBaked->setMaterialPath( pSkinned->getMaterialPath().view() );
                 else
                     pBaked->setMaterial( pSkinned->getMaterial() );
-                _arrBakedUnit[slot] = TComponentHandle<MeshComponent>{ pBaked };
+                _bakedUnits[slot] = TComponentHandle<MeshComponent>{ pBaked };
             }
             if ( bBaked )
             {
-                shared_ptr<Mesh> baked = FractureRenderUnits::createBakedMesh( asset, arrSlot[slot], listPiecePose );
+                shared_ptr<Mesh> baked = FractureRenderUnits::createBakedMesh( asset, slots[slot], piecePoses );
                 pBaked->setVisible( baked != nullptr );
                 if ( baked != nullptr )
                     pBaked->setMesh( std::move( baked ) );
@@ -128,10 +128,10 @@ namespace sw
             template <typename TVisit>
             static void forEachSlotTriangle( const FractureAsset& asset, uint32 piece, FractureSurfaceSlot slot, TVisit&& visit )
             {
-                const FracturePiece& range = asset._listPiece[piece];
+                const FracturePiece& range = asset._pieces[piece];
                 for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; vertex += 3 )
                 {
-                    if ( asset._listTriangleSlot[vertex / 3] == static_cast<uint8>( slot ) )
+                    if ( asset._triangleSlots[vertex / 3] == static_cast<uint8>( slot ) )
                         visit( vertex );
                 }
             }
@@ -145,7 +145,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax32> name;
             name.appendFormat( "piece%#", piece );
-            const float3& centroid = asset._graph._listNode[piece]._centroid;
+            const float3& centroid = asset._graph._nodes[piece]._centroid;
             BoneTransform reference;
             reference._translation = centroid;
             (void)skeleton->addBone( hashed_string( name.c_str() ), FractureRenderUnitsInternal::kNoParent, reference );
@@ -155,63 +155,63 @@ namespace sw
 
     shared_ptr<Mesh> FractureRenderUnits::createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot )
     {
-        vector<MeshVertex>     listVertex;
-        vector<MeshSkinVertex> listSkin;
+        vector<MeshVertex>     vertices;
+        vector<MeshSkinVertex> skins;
         for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
         {
             FractureRenderUnitsInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
             {
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    listVertex.push_back( asset._listVertex[firstVertex + corner] );
+                    vertices.push_back( asset._vertexList[firstVertex + corner] );
                     MeshSkinVertex skin;
-                    skin._arrJoint[0] = static_cast<uint16>( piece );
-                    listSkin.push_back( skin );
+                    skin._jointArray[0] = static_cast<uint16>( piece );
+                    skins.push_back( skin );
                 }
             } );
         }
-        if ( listVertex.empty() )
+        if ( vertices.empty() )
             return nullptr;
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( listVertex ) );
+        mesh->setVertices( std::move( vertices ) );
         // 조각 뼈의 레퍼런스가 조각 중심이므로 역 바인드는 중심을 원점으로 옮긴다.
         MeshSkinBinding skinBinding{};
-        skinBinding._listInverseBind.reserve( asset.getPieceCount() );
+        skinBinding._inverseBinds.reserve( asset.getPieceCount() );
         for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
         {
-            skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
+            skinBinding._inverseBinds.push_back( float4x4::makeTranslation( -asset._graph._nodes[piece]._centroid ) );
         }
-        return mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
+        return mesh->setSkin( std::move( skins ), std::move( skinBinding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
     }
 
-    shared_ptr<Mesh> FractureRenderUnits::createBakedMesh( const FractureAsset& asset, FractureSurfaceSlot slot, vector_reference<const BoneTransform> listPose )
+    shared_ptr<Mesh> FractureRenderUnits::createBakedMesh( const FractureAsset& asset, FractureSurfaceSlot slot, vector_reference<const BoneTransform> poses )
     {
-        vector<MeshVertex> listVertex;
-        for ( uint32 piece = 0; piece < asset.getPieceCount() && piece < listPose.size(); ++piece )
+        vector<MeshVertex> vertices;
+        for ( uint32 piece = 0; piece < asset.getPieceCount() && piece < poses.size(); ++piece )
         {
-            const BoneTransform& pose = listPose[piece];
+            const BoneTransform& pose = poses[piece];
             if ( pose._scale._x <= 0.0f )
                 continue;
-            const float3& centroid = asset._graph._listNode[piece]._centroid;
+            const float3& centroid = asset._graph._nodes[piece]._centroid;
             FractureRenderUnitsInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
             {
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    MeshVertex   baked    = asset._listVertex[firstVertex + corner];
+                    MeshVertex   baked    = asset._vertexList[firstVertex + corner];
                     const float3 local    = baked.getPosition() - centroid;
                     const float3 position = float3::transform( float3::multiply( local, pose._scale ), pose._rotation ) +
                                             pose._translation;
                     const float3 normal   = float3::transform( baked.getNormal(), pose._rotation );
                     baked.setPosition( position );
                     baked.setNormal( normal );
-                    listVertex.push_back( baked );
+                    vertices.push_back( baked );
                 }
             } );
         }
-        if ( listVertex.empty() )
+        if ( vertices.empty() )
             return nullptr;
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( listVertex ) );
+        mesh->setVertices( std::move( vertices ) );
         return mesh;
     }
 

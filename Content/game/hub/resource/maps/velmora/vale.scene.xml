@@ -6,7 +6,7 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(플레이어)을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,14,-10"
@@ -29,12 +29,12 @@
 					                        _initialPreset="follow"
 					                        _oneTakeBlend="0.6"
 					                        _bReadInput="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -49,13 +49,13 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 지역마다 땅 한 장 — 경계는 *.regions.xml 과 같다(난롯마을 x -10..10, 고사리숲 10..30, 재의 요새 30..50, z -8..8). -->
 		<node id="3" name="Ground_Hearth">
 			<GameObject _schemaVersion="0" _name="Ground_Hearth" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -69,12 +69,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Ground_Fernwood">
 			<GameObject _schemaVersion="0" _name="Ground_Fernwood" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="20,0,0"
@@ -88,12 +88,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Ground_Cinderhold">
 			<GameObject _schemaVersion="0" _name="Ground_Cinderhold" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="40,0,0"
@@ -107,25 +107,25 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑 · 퀘스트 일지를 쥔다(디렉터의 _playerState). -->
 		<node id="11" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
 					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
 					<HubServerBagComponent _localID="6208417593021874426" _componentName="HubServerBagComponent" _bActive="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 — 월드 상태(깃발)를 맨 앞에 두고 지역 디렉터 → 지역 전투 → 입력 · 그리기(클라이언트) 순서로 붙인다. 새 판은 난롯마을의 일어설 자리(0, 0)에서 시작한다. -->
 		<node id="10" name="Valley">
 			<GameObject _schemaVersion="0" _name="Valley" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<AdventureGameModeComponent _localID="1556202676166432652" _componentName="AdventureGameModeComponent"
 					                            _bActive="true"
@@ -133,7 +133,7 @@
 					                            _startRegion="hearth"
 					                            _moveSpeed="6"
 					                            _useRadius="1.5" _guardEffect="Sturdy" _areaDataPath="guid:66b5b4503778408ca10a537b47b95dd2" _worldMapPath="guid:5559b21c789a4659a5576a8f054622c2" _dungeonPath="guid:1788ca3db71a4db0a28db3fd40af8cf5" _grassMin="14,-6" _grassMax="20,-2" _waterMin="3,-1" _waterMax="5,1" _villagerSchedulePath="guid:f7669954ef7e4f7d49f5058e77971880" _elementTablePath="guid:ac01140596a95e56bae3086435957f8a" _coinSound="AdventureCoin" _questSound="AdventureQuest">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="Damaged">AdventureHurt</entry>
 							<entry key="ShieldBroken"></entry>
 							<entry key="Healed">AdventureHeal</entry>
@@ -144,21 +144,21 @@
 							<entry key="Died">AdventureDied</entry>
 							<entry key="PoiseBroken"></entry>
 							<entry key="PoiseRecovered"></entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
 						<!-- 빛 · 어둠 겹세계(거울 능력): 난롯마을 한가운데 곁의 틈(0,1)으로 어둠에 들어가고, 어둠에서는 거울로 그 자리의 빛 세계로 돌아온다.
 						     달의 문은 빛 세계에만, 가시는 어둠에만 서 있다. 등불(-6,-3) 3 m 밖의 어둠은 2 초마다 4분의 1 하트를 깎는다. -->
 						<_shadowRules _portalRadius="1.5" _lampRadius="3" _drainQuarters="1" _drainInterval="2" _charmFlag="velmora.tool.moon_charm" _shadowFlag="velmora.world.shadow">
-							<_listPortal>
+							<_portals>
 								<item>0,1</item>
-							</_listPortal>
-							<_listLamp>
+							</_portals>
+							<_lamps>
 								<item>-6,-3</item>
-							</_listLamp>
-							<_listWall>
+							</_lamps>
+							<_walls>
 								<AdventureLayerWallDef _id="moon_gate" _layer="Light" _min="-9,5" _max="-7,7" />
 								<AdventureLayerWallDef _id="shadow_thorns" _layer="Shadow" _min="6,3" _max="9,6" />
-							</_listWall>
+							</_walls>
 						</_shadowRules>
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
@@ -186,7 +186,7 @@
 					                             _corpseRadius="9"
 					                             _fieldRecipe="field_tonic"
 					                             _modRecipe="keen_edge">
-						<_listBarkLine>
+						<_barkLines>
 							<BarkLineDef _event="enemy_alert" _speaker="껍질 병사" _lineID="저기 있다!" _priority="3" _cooldown="4" _length="1.2" />
 							<BarkLineDef _event="enemy_body" _speaker="껍질 병사" _lineID="누가 당했어." _priority="3" _cooldown="4" _length="1.2" />
 							<BarkLineDef _event="enemy_call" _speaker="껍질 병사" _lineID="이쪽이다!" _priority="2" _cooldown="4" _length="1.2" />
@@ -196,11 +196,11 @@
 							<BarkLineDef _event="perfect_catch" _speaker="동행" _lineID="잘 받았어." _priority="1" _cooldown="4" _length="1" />
 							<BarkLineDef _event="collectible" _speaker="동행" _lineID="반짝이는 걸 찾았네." _priority="1" _cooldown="2" _length="1.5" />
 							<BarkLineDef _event="puzzle_solved" _speaker="동행" _lineID="열렸어!" _priority="2" _cooldown="2" _length="1.2" />
-						</_listBarkLine>
-						<_listCollectible>
+						</_barkLines>
+						<_collectibles>
 							<VelmoraCollectibleDef _id="relic_hearth_token" _position="-6,6" />
 							<VelmoraCollectibleDef _id="relic_dusk_token" _position="-8,26" />
-						</_listCollectible>
+						</_collectibles>
 						<_rageRules _capacity="20" _gainPerHitDealt="10" _duration="8" _damageScale="1.5" />
 						<_finisherRule _enragedHeal="4" />
 					</VelmoraHeroGameModeComponent>
@@ -251,331 +251,331 @@
 					                          _cameraName="GameCamera"
 					                          _followPreset="follow"
 					                          _finisherPreset="finisher" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 어스름 골짜기의 땅(정적 강체)과 폭발 통 · 그 둘레의 파편 24 개. 통에 무기를 던지면 폭풍이 파편을 흩는다. -->
 		<node id="100" name="Ground_Duskhollow">
 			<GameObject _schemaVersion="0" _name="Ground_Duskhollow" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,18" _localRotation="0,0,0" _localScale="24,1,20" _attachOwner="None" _attachComponent="None" _bodyType="Static">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:9fc225066cb0088ac9b36ca99f00c44e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="101" name="Barrel">
 			<GameObject _schemaVersion="0" _name="Barrel" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.5,13.00" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.33,0.5,0.33" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.05,1.07,1.05" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:d687e9ad1468083b43a5853e622571bf" _materialPath="guid:8019c36c607865404f18b442ea604cc2" _boundsRadius="1.05" _gpuSpinSeed="0" _bVisible="true" />
 					<GimmickTriggerComponent _localID="5906677949702648734" />
 					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="4" _damage="80" _blastWindSpeed="10" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="102" name="Scrap00">
 			<GameObject _schemaVersion="0" _name="Scrap00" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.80,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="103" name="Scrap01">
 			<GameObject _schemaVersion="0" _name="Scrap01" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-7.15,0.2,13.85" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="104" name="Scrap02">
 			<GameObject _schemaVersion="0" _name="Scrap02" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,14.20" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="105" name="Scrap03">
 			<GameObject _schemaVersion="0" _name="Scrap03" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.85,0.2,13.85" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="106" name="Scrap04">
 			<GameObject _schemaVersion="0" _name="Scrap04" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.20,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="107" name="Scrap05">
 			<GameObject _schemaVersion="0" _name="Scrap05" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.85,0.2,12.15" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="108" name="Scrap06">
 			<GameObject _schemaVersion="0" _name="Scrap06" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,11.80" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="109" name="Scrap07">
 			<GameObject _schemaVersion="0" _name="Scrap07" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-7.15,0.2,12.15" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="110" name="Scrap08">
 			<GameObject _schemaVersion="0" _name="Scrap08" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.30,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="111" name="Scrap09">
 			<GameObject _schemaVersion="0" _name="Scrap09" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.80,0.2,14.20" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="112" name="Scrap10">
 			<GameObject _schemaVersion="0" _name="Scrap10" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,14.70" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="113" name="Scrap11">
 			<GameObject _schemaVersion="0" _name="Scrap11" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.20,0.2,14.20" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="114" name="Scrap12">
 			<GameObject _schemaVersion="0" _name="Scrap12" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.70,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="115" name="Scrap13">
 			<GameObject _schemaVersion="0" _name="Scrap13" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.20,0.2,11.80" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="116" name="Scrap14">
 			<GameObject _schemaVersion="0" _name="Scrap14" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,11.30" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="117" name="Scrap15">
 			<GameObject _schemaVersion="0" _name="Scrap15" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.80,0.2,11.80" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="118" name="Scrap16">
 			<GameObject _schemaVersion="0" _name="Scrap16" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-5.80,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="119" name="Scrap17">
 			<GameObject _schemaVersion="0" _name="Scrap17" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.44,0.2,14.56" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="120" name="Scrap18">
 			<GameObject _schemaVersion="0" _name="Scrap18" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,15.20" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="121" name="Scrap19">
 			<GameObject _schemaVersion="0" _name="Scrap19" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.56,0.2,14.56" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="122" name="Scrap20">
 			<GameObject _schemaVersion="0" _name="Scrap20" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10.20,0.2,13.00" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="123" name="Scrap21">
 			<GameObject _schemaVersion="0" _name="Scrap21" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-9.56,0.2,11.44" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="124" name="Scrap22">
 			<GameObject _schemaVersion="0" _name="Scrap22" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8.00,0.2,10.80" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="125" name="Scrap23">
 			<GameObject _schemaVersion="0" _name="Scrap23" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6.44,0.2,11.44" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 룸 이벤트(문 잠김 · 방 비움 · 쓰러짐)를 HUD 와 카메라에 잇는다. -->
 		<node id="12" name="RoomHUD">
 			<GameObject _schemaVersion="0" _name="RoomHUD" _bActive="true">
-				<_listComponent>
+				<_components>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:40d0aa0b4253d754d4447f50f6980bba" />
 					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

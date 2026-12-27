@@ -16,14 +16,14 @@ namespace sw
      */
     struct ObjectIDRemap
     {
-        unordered_map<uint64, uint64> _mapObjectID{};
+        unordered_map<uint64, uint64> _objectIDMap{};
         bool                          _bKeepUnlisted{ false }; ///< 같은 실행에서 찍은 바이트다. 표에 없는 id 를 그대로 둔다
 
         /** @brief 표에 없는 id 는 같은 실행의 바이트면 그대로이고, 아니면 남의 오브젝트일 수 있어 0 입니다. */
         uint64 translate( uint64 savedID ) const
         {
-            const auto found = _mapObjectID.find( savedID );
-            if ( found != _mapObjectID.end() )
+            const auto found = _objectIDMap.find( savedID );
+            if ( found != _objectIDMap.end() )
                 return found->second;
             return _bKeepUnlisted ? savedID : uint64{ 0 };
         }

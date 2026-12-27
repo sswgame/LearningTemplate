@@ -1,5 +1,5 @@
 <AssetMeta _guid="87f36f6ed48773a1195467435fb89651" _source="prairie_player.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="ca78eadfb3d683f0defea9e530e2547b" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

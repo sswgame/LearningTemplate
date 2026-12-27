@@ -38,9 +38,9 @@ namespace sw
             /** @brief 만분율을 "퍼센트.두 자리" 글로 씁니다. */
             static string makePercentText( int64 basisPoints )
             {
-                utf8 arrBuffer[constant::buffer::kMax32];
-                formatTruncated( arrBuffer, constant::buffer::kMax32, "%#.%#%#", basisPoints / kPercentScale, ( basisPoints % kPercentScale ) / kDecimalBase, basisPoints % kDecimalBase );
-                return string( arrBuffer );
+                utf8 buffers[constant::buffer::kMax32];
+                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#%#", basisPoints / kPercentScale, ( basisPoints % kPercentScale ) / kDecimalBase, basisPoints % kDecimalBase );
+                return string( buffers );
             }
 
             static string makeBusyErrorKey()
@@ -65,48 +65,48 @@ namespace sw
             /** @brief 마이크로초를 "밀리초.한 자리" 글로 씁니다. */
             static string makeMillisecondText( int64 microseconds )
             {
-                utf8 arrBuffer[constant::buffer::kMax32];
-                formatTruncated( arrBuffer, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
+                utf8 buffers[constant::buffer::kMax32];
+                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
                                  ( microseconds % constant::time::kMicrosecondsPerMillisecond ) / kMicrosecondsPerTenth );
-                return string( arrBuffer );
+                return string( buffers );
             }
         };
     } // namespace
 
     LoadBotMetrics::LoadBotMetrics()
-        : _listSampleByAction{}
-        , _listErrorCountByAction{}
-        , _listMatchID{}
-        , _mapErrorKeyToCount{}
-        , _mapPushKindToCount{}
+        : _samplesByAction{}
+        , _errorCountsByAction{}
+        , _matchIDs{}
+        , _errorKeyToCount{}
+        , _pushKindToCount{}
         , _openedCount{ 0 }
         , _failedCount{ 0 }
         , _disconnectCount{ 0 }
         , _droppedArrivalCount{ 0 }
         , _serverStats{}
     {
-        _listSampleByAction.resize( LoadBotMetricsInternal::kActionCount ); // 중괄호는 원소 목록으로 읽힌다 — 크기는 여기서
-        _listErrorCountByAction.resize( LoadBotMetricsInternal::kActionCount, 0 );
+        _samplesByAction.resize( LoadBotMetricsInternal::kActionCount ); // 중괄호는 원소 목록으로 읽힌다 — 크기는 여기서
+        _errorCountsByAction.resize( LoadBotMetricsInternal::kActionCount, 0 );
     }
 
     void LoadBotMetrics::recordLatency( LoadBotAction action, Duration latency, string_view errorKey )
     {
         const size_t actionIndex = static_cast<size_t>( action );
-        _listSampleByAction[actionIndex].push_back( MathUtil::max<int64>( latency.toMicroseconds(), 0 ) ); // 표본은 마이크로초 정수로 들어 정렬 · 백분위를 정수로 한다
+        _samplesByAction[actionIndex].push_back( MathUtil::max<int64>( latency.toMicroseconds(), 0 ) ); // 표본은 마이크로초 정수로 들어 정렬 · 백분위를 정수로 한다
         if ( errorKey.empty() )
             return;
-        ++_listErrorCountByAction[actionIndex];
+        ++_errorCountsByAction[actionIndex];
         // 이종 조회(map 기본 비교자 std::less<void>, SortedContainerBase.h 의 find 는 템플릿 키): 있는 키는 임시 string 없이 센다.
-        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
-        if ( errorIt != _mapErrorKeyToCount.end() )
+        const auto errorIt = _errorKeyToCount.find( errorKey );
+        if ( errorIt != _errorKeyToCount.end() )
             ++errorIt->second;
         else
-            _mapErrorKeyToCount.try_emplace( string( errorKey ), 1 );
+            _errorKeyToCount.try_emplace( string( errorKey ), 1 );
     }
 
     void LoadBotMetrics::recordPush( uint16 pushKind )
     {
-        ++_mapPushKindToCount[pushKind];
+        ++_pushKindToCount[pushKind];
     }
 
     void LoadBotMetrics::recordConnection( bool bOpened )
@@ -124,34 +124,34 @@ namespace sw
 
     void LoadBotMetrics::recordMatch( uint64 matchID )
     {
-        _listMatchID.push_back( matchID );
+        _matchIDs.push_back( matchID );
     }
 
-    void LoadBotMetrics::summarize( vector<LoadBotActionSummary>& outListSummary ) const
+    void LoadBotMetrics::summarize( vector<LoadBotActionSummary>& outSummaries ) const
     {
         for ( size_t actionIndex = 0; actionIndex < LoadBotMetricsInternal::kActionCount; ++actionIndex )
         {
-            vector<int64> listSorted = _listSampleByAction[actionIndex];
-            if ( listSorted.empty() )
+            vector<int64> sortedList = _samplesByAction[actionIndex];
+            if ( sortedList.empty() )
                 continue;
-            VectorUtil::sort( listSorted );
-            LoadBotActionSummary& summary = outListSummary.emplace_back();
+            VectorUtil::sort( sortedList );
+            LoadBotActionSummary& summary = outSummaries.emplace_back();
             summary._actionName           = toString( static_cast<LoadBotAction>( actionIndex ) );
             // 빈 표본은 위에서 건너뛰었다 — 백분위는 늘 있다.
-            summary._p50Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentMedian );
-            summary._p95Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentHigh );
-            summary._p99Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentTail );
-            summary._maxUs      = listSorted.back();
-            summary._count      = static_cast<int64>( listSorted.size() );
-            summary._errorCount = _listErrorCountByAction[actionIndex];
+            summary._p50Us      = *SampleStats::findNearestRankPercentile( sortedList, SampleStats::kPercentMedian );
+            summary._p95Us      = *SampleStats::findNearestRankPercentile( sortedList, SampleStats::kPercentHigh );
+            summary._p99Us      = *SampleStats::findNearestRankPercentile( sortedList, SampleStats::kPercentTail );
+            summary._maxUs      = sortedList.back();
+            summary._count      = static_cast<int64>( sortedList.size() );
+            summary._errorCount = _errorCountsByAction[actionIndex];
         }
     }
 
     string LoadBotMetrics::formatTable( Duration elapsed ) const
     {
         using Internal = LoadBotMetricsInternal;
-        vector<LoadBotActionSummary> listSummary;
-        summarize( listSummary );
+        vector<LoadBotActionSummary> summaries;
+        summarize( summaries );
         string text;
         Internal::appendCell( text, "action", Internal::kActionColumnWidth, true );
         for ( const string_view header : { "count", "errors", "p50 ms", "p95 ms", "p99 ms", "max ms" } )
@@ -159,7 +159,7 @@ namespace sw
             Internal::appendCell( text, header, Internal::kNumberColumnWidth, false );
         }
         text += '\n';
-        for ( const LoadBotActionSummary& summary : listSummary )
+        for ( const LoadBotActionSummary& summary : summaries )
         {
             Internal::appendCell( text, summary._actionName, Internal::kActionColumnWidth, true );
             Internal::appendCell( text, to_string( summary._count ), Internal::kNumberColumnWidth, false );
@@ -173,38 +173,38 @@ namespace sw
         const int64 completedCount = getTotalCompletedCount();
         const int64 elapsedMs      = elapsed.toMilliseconds(); // 표의 글 칸
         const int64 perSecond      = elapsedMs > 0 ? completedCount * constant::time::kMillisecondsPerSecond / elapsedMs : 0;
-        utf8        arrLine[constant::buffer::kMax512];
-        formatTruncated( arrLine, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
+        utf8        lines[constant::buffer::kMax512];
+        formatTruncated( lines, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
                          elapsedMs, completedCount, perSecond, getTotalErrorCount(), _openedCount, _failedCount, _disconnectCount, getDistinctMatchCount() );
-        text += arrLine;
+        text += lines;
         const int64 busyCount = getBusyCount();
-        formatTruncated( arrLine, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
+        formatTruncated( lines, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
                          Internal::makePercentText( Internal::computeBasisPoints( busyCount, completedCount ) ).c_str(), _droppedArrivalCount );
-        text += arrLine;
+        text += lines;
         const LoadBotServerStats& server = _serverStats;
         if ( server._bRead == SW_TRUE )
         {
-            formatTruncated( arrLine, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
+            formatTruncated( lines, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
                              server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
                              server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
                              server._negativeEscrowCount, server._unreadableRecordCount );
-            text += arrLine;
-            formatTruncated( arrLine, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
-            text += arrLine;
+            text += lines;
+            formatTruncated( lines, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
+            text += lines;
         }
         else
         {
             text += "store and ledger stats: not read (remote server - only --local-server reads them)\n";
         }
-        for ( const auto& [errorKey, count] : _mapErrorKeyToCount )
+        for ( const auto& [errorKey, count] : _errorKeyToCount )
         {
-            formatTruncated( arrLine, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
-            text += arrLine;
+            formatTruncated( lines, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
+            text += lines;
         }
-        for ( const auto& [pushKind, count] : _mapPushKindToCount )
+        for ( const auto& [pushKind, count] : _pushKindToCount )
         {
-            formatTruncated( arrLine, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushKind ), count );
-            text += arrLine;
+            formatTruncated( lines, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushKind ), count );
+            text += lines;
         }
         return text;
     }
@@ -217,11 +217,11 @@ namespace sw
         report._botCount  = scenario._botCount;
         report._pacing    = toString( scenario._pacing );
         report._elapsedMs = elapsed.toMilliseconds();
-        summarize( report._listAction );
-        report._mapError = _mapErrorKeyToCount;
-        for ( const auto& [pushKind, count] : _mapPushKindToCount )
+        summarize( report._actions );
+        report._errorMap = _errorKeyToCount;
+        for ( const auto& [pushKind, count] : _pushKindToCount )
         {
-            report._mapPush[to_string( pushKind )] = count;
+            report._pushMap[to_string( pushKind )] = count;
         }
         report._connection._opened       = _openedCount;
         report._connection._failed       = _failedCount;
@@ -239,9 +239,9 @@ namespace sw
     int64 LoadBotMetrics::getTotalCompletedCount() const
     {
         int64 count = 0;
-        for ( const vector<int64>& listSample : _listSampleByAction )
+        for ( const vector<int64>& samples : _samplesByAction )
         {
-            count += static_cast<int64>( listSample.size() );
+            count += static_cast<int64>( samples.size() );
         }
         return count;
     }
@@ -249,7 +249,7 @@ namespace sw
     int64 LoadBotMetrics::getTotalErrorCount() const
     {
         int64 count = 0;
-        for ( const int64 errorCount : _listErrorCountByAction )
+        for ( const int64 errorCount : _errorCountsByAction )
         {
             count += errorCount;
         }
@@ -258,8 +258,8 @@ namespace sw
 
     int64 LoadBotMetrics::getErrorKeyCount( string_view errorKey ) const
     {
-        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
-        return errorIt != _mapErrorKeyToCount.end() ? errorIt->second : 0;
+        const auto errorIt = _errorKeyToCount.find( errorKey );
+        return errorIt != _errorKeyToCount.end() ? errorIt->second : 0;
     }
 
     int64 LoadBotMetrics::getBusyCount() const
@@ -269,8 +269,8 @@ namespace sw
 
     int64 LoadBotMetrics::getDistinctMatchCount() const
     {
-        vector<uint64> listMatchID = _listMatchID;
-        VectorUtil::sortUnique( listMatchID );
-        return static_cast<int64>( listMatchID.size() );
+        vector<uint64> matchIDs = _matchIDs;
+        VectorUtil::sortUnique( matchIDs );
+        return static_cast<int64>( matchIDs.size() );
     }
 } // namespace sw

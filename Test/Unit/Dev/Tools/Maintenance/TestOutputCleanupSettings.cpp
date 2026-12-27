@@ -32,12 +32,12 @@ namespace sw
             test::ReflectedMethod<void( const AbsolutePath&, const AbsolutePath&, const StopToken& )>::callStatic<OutputCleanupSubsystem>( kRemoveEndedTrashPilesName, sessionsRoot, trashRoot, StopToken{} );
         }
 
-        /** @brief @p pile 에 버린 파일 하나를 두고, @p session 의 더미 기록에 @p listRecordedPile 을 한 줄씩 적습니다. */
-        static void writePile( const FileSession& session, const AbsolutePath& pile, const vector<AbsolutePath>& listRecordedPile )
+        /** @brief @p pile 에 버린 파일 하나를 두고, @p session 의 더미 기록에 @p recordedPiles 을 한 줄씩 적습니다. */
+        static void writePile( const FileSession& session, const AbsolutePath& pile, const vector<AbsolutePath>& recordedPiles )
         {
             SW_EXPECT_TRUE( FileUtil::writeFile( pile.join( "0/run.log" ), "old run" ).has_value() );
             string record;
-            for ( const AbsolutePath& recordedPile : listRecordedPile )
+            for ( const AbsolutePath& recordedPile : recordedPiles )
             {
                 record.append( recordedPile.str() ).append( 1, '\n' );
             }
@@ -58,8 +58,8 @@ SW_TEST_CASE( OutputCleanupSettingsTest, ProjectFileReadsAndRoundTrips )
     const Settings& settings = *loaded;
     SW_EXPECT_TRUE( settings._minAgeSeconds > 0 );
     SW_EXPECT_FALSE( settings._trashFolder.empty() );
-    SW_REQUIRE_FALSE( settings._listRule.empty() );
-    SW_EXPECT_FALSE( settings._listRule[0]._folder.empty() );
+    SW_REQUIRE_FALSE( settings._ruleList.empty() );
+    SW_EXPECT_FALSE( settings._ruleList[0]._folder.empty() );
 
     const expected<string> written = JSONSerializer::serialize( &settings, *Settings::StaticType() );
     SW_REQUIRE_TRUE( written.has_value() );
@@ -75,7 +75,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, MissingRequiredFieldFails )
 {
     using Settings = OutputCleanupTestAccess::Settings;
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_defaultKeepCount": 5, "_listRule": [ { "_folder": "Logs", "_bPerChild": false } ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_defaultKeepCount": 5, "_ruleList": [ { "_folder": "Logs", "_bPerChild": false } ] })", "test" ).has_value() );
 }
 
 /**
@@ -86,14 +86,14 @@ SW_TEST_CASE( OutputCleanupSettingsTest, OutputFoldersWithoutARuleGetTheDefault 
 {
     using Settings                  = OutputCleanupTestAccess::Settings;
     const expected<Settings> loaded = ConfigSubsystem::parseConfig<Settings>(
-        R"({ "_minAgeSeconds": 60, "_trashFolder": ".Trash", "_defaultKeepCount": 7, "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": true } ] })", "test" );
+        R"({ "_minAgeSeconds": 60, "_trashFolder": ".Trash", "_defaultKeepCount": 7, "_ruleList": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": true } ] })", "test" );
     SW_REQUIRE_TRUE( loaded.has_value() );
-    const vector<OutputCleanupSubsystem::RetentionRule> listRule = loaded->makeFolderRules();
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( constant::path::kListOutputFolder ), listRule.size() );
-    for ( const utf8* pName : constant::path::kListOutputFolder )
+    const vector<OutputCleanupSubsystem::RetentionRule> rules = loaded->makeFolderRules();
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( constant::path::kOutputFolders ), rules.size() );
+    for ( const utf8* pName : constant::path::kOutputFolders )
     {
         uint32 found = 0;
-        for ( const OutputCleanupSubsystem::RetentionRule& rule : listRule )
+        for ( const OutputCleanupSubsystem::RetentionRule& rule : rules )
         {
             if ( rule._folder != pName )
                 continue;
@@ -119,7 +119,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, FoldersOutsideOutputAndNegativeAgeAreRe
         text += pMinAge;
         text += R"(, "_trashFolder": ")";
         text += pTrash;
-        text += R"(", "_defaultKeepCount": 5, "_listRule": [ { "_folder": ")";
+        text += R"(", "_defaultKeepCount": 5, "_ruleList": [ { "_folder": ")";
         text += pFolder;
         text += R"(", "_keepCount": 3, "_bPerChild": false } ] })";
         return text;

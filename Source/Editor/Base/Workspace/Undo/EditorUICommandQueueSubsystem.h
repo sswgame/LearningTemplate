@@ -115,8 +115,8 @@ namespace sw::editor
         ConcurrentQueue<QueuedCommand, kCapacity> _queue;
         atomic<uint32>                            _collectingFrame; ///< 지금 명령을 모으는 프레임 번호(`getCollectingFrame`). `takeDue` 가 올린다
         atomic<uint32>                            _droppedCount;
-        vector<QueuedCommand>                     _listTaken; ///< 큐에서 꺼낸 칸 — 뒤 번호 칸은 그 프레임의 `takeDue` 까지 넣은 순서대로 남는다(게임 스레드만 만진다)
-        vector<EditorUICommand>                   _listDue;   ///< `applyDue` 가 꺼낸 이번 프레임 명령(프레임마다 재사용, 게임 스레드만 만진다)
+        vector<QueuedCommand>                     _takenList; ///< 큐에서 꺼낸 칸 — 뒤 번호 칸은 그 프레임의 `takeDue` 까지 넣은 순서대로 남는다(게임 스레드만 만진다)
+        vector<EditorUICommand>                   _dueList;   ///< `applyDue` 가 꺼낸 이번 프레임 명령(프레임마다 재사용, 게임 스레드만 만진다)
     };
 
 } // namespace sw::editor

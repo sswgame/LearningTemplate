@@ -74,7 +74,7 @@ namespace sw
          * @brief @p packsFolder 의 모든 기본 팩이 담은 파일의 전체 가상 경로와 내용 해시를 모읍니다(경로 사전순).
          * @return 폴더에 패치 목록이 있거나, 팩을 열지 못했거나, 같은 전체 경로가 두 팩에 있으면 이유를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outListEntry );
+        [[nodiscard]] static bool collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outEntries );
 
         /** @brief @p packsFolder 의 팩 내용 목록을 빌드 @p build 의 기록으로 @p recordPath 에 씁니다(기본 팩 폴더에는 `PackBuildRecord::kFileName`). */
         [[nodiscard]] static bool writeBuildRecord( const AbsolutePath& packsFolder, string_view build, const AbsolutePath& recordPath );

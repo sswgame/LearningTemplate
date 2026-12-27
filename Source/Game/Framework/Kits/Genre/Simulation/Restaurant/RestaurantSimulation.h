@@ -302,7 +302,7 @@ namespace sw
         void closeDay( RestaurantDaySummary& outSummary );
         /** @brief 밤을 넘깁니다. 재료가 하루 늙어 상한 것은 버리고(다음 결산에 반영됩니다), 시세와 평판이 바뀝니다. */
         void advanceDay();
-        void pollEvents( vector<RestaurantEvent>& outListEvent );
+        void pollEvents( vector<RestaurantEvent>& outEvents );
 
         /**
          * @brief 직원(레벨 포함), 손님, 주문, 메뉴, 스테이션, 만족도, 재료 배치, 조리(`Crafter`), 시세(`ShopManager`), 오늘 결산, 걸음, 난수, 날씨 id, 분,
@@ -336,9 +336,9 @@ namespace sw
         int32 countStations( const hashed_string& station ) const;
         /** @brief 요리사 가운데 가장 높은 레벨입니다(요리사가 없으면 0). */
         int32                             findBestCookLevel() const;
-        const vector<StaffMember>&        getStaff() const { return _listStaff; }
-        const vector<RestaurantCustomer>& getCustomers() const { return _listCustomer; } ///< 안에 있는 손님입니다(나간 손님은 그 걸음 끝에 빠진다)
-        const deque<KitchenOrder>&        getOrders() const { return _listOrder; }
+        const vector<StaffMember>&        getStaff() const { return _staffs; }
+        const vector<RestaurantCustomer>& getCustomers() const { return _customers; } ///< 안에 있는 손님입니다(나간 손님은 그 걸음 끝에 빠진다)
+        const deque<KitchenOrder>&        getOrders() const { return _orders; }
         const RestaurantDaySummary&       getToday() const { return _today; }
         const IngredientStock&            getStock() const { return _stock; }
         const ShopManager&                getMarket() const { return _market; }
@@ -385,23 +385,23 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<StaffMember> _listStaff{};
+        vector<StaffMember> _staffs{};
         PROPERTY( RuntimeState )
-        vector<RestaurantCustomer> _listCustomer{};
+        vector<RestaurantCustomer> _customers{};
         PROPERTY( RuntimeState )
-        deque<KitchenOrder> _listOrder{};
+        deque<KitchenOrder> _orders{};
         PROPERTY( CustomState )
-        vector<MenuEntry> _listMenu; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
+        vector<MenuEntry> _menus; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        vector<StationSlot> _listStation{};
+        vector<StationSlot> _stations{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<float32> _listSatisfaction{}; ///< 최근 N 손님이며 오래된 것이 앞이다
+        vector<float32> _satisfactions{}; ///< 최근 N 손님이며 오래된 것이 앞이다
         PROPERTY( Transient )
         NotificationBuffer<RestaurantEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<IngredientSpoilage> _listSpoilageScratch;
+        vector<IngredientSpoilage> _spoilageScratchList;
         PROPERTY( Transient )
-        vector<uint8> _listSeatTaken; ///< `seatCustomers` 가 걸음마다 채우는 자리별 앉음 표(손님 목록을 자리마다 훑지 않는다)
+        vector<uint8> _seatTakenList; ///< `seatCustomers` 가 걸음마다 채우는 자리별 앉음 표(손님 목록을 자리마다 훑지 않는다)
         PROPERTY( RuntimeState )
         Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )

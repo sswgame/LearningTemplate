@@ -57,7 +57,7 @@ namespace sw
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
@@ -98,15 +98,15 @@ namespace sw
         [[nodiscard]] bool fetch( const string& url, vector<uint8>& outBody, bool& bOutMissing ) const;
 
     private:
-        IHTTPClient&                                   _client;
-        SecureURL                                      _baseURL;
-        DiskPath                                       _mountRoot;  ///< 엔진이 묻는 폴더(`ProcessRoots::_packs`)
-        AbsolutePath                                   _mirrorRoot; ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
-        DiskContentFileSource                          _disk;
-        mutable mutex                                  _mutex;
-        mutable condition_variable                     _mirrorCv;               ///< 파일 하나의 받기가 끝났다(`_uniqueMirroring` 에서 빠졌다)
-        mutable unordered_set<string> _uniqueMirroring SW_GUARDED_BY( _mutex ); ///< 지금 한 스레드가 거울을 맞추는 상대 경로
-        mutable DevCounter                             _receivedChunkCount;
+        IHTTPClient&                                _client;
+        SecureURL                                   _baseURL;
+        DiskPath                                    _mountRoot;  ///< 엔진이 묻는 폴더(`ProcessRoots::_packs`)
+        AbsolutePath                                _mirrorRoot; ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
+        DiskContentFileSource                       _disk;
+        mutable mutex                               _mutex;
+        mutable condition_variable                  _mirrorCv;               ///< 파일 하나의 받기가 끝났다(`_mirroringSet` 에서 빠졌다)
+        mutable unordered_set<string> _mirroringSet SW_GUARDED_BY( _mutex ); ///< 지금 한 스레드가 거울을 맞추는 상대 경로
+        mutable DevCounter                          _receivedChunkCount;
     };
 
     /**

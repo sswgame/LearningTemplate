@@ -68,7 +68,7 @@
     X( float, PreviousEnvironmentTime )
 
 // 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_arrValue`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_valueArray`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
 // 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
 
 // 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 의 열거자도 이 줄에서 나온다. 엔진 기본 묶음
@@ -126,11 +126,11 @@
     /* 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), */ \
     /* z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli kScreenBuffer*). 톤맵 · Present 패스만 읽는다 */ \
     X( float4, DisplayOutput ) \
-    /* 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants). 톤맵하는 패스만 읽는다. 화이트 밸런스 3x3 의 행 셋(xyz, _arrWhiteBalance) */ \
+    /* 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants). 톤맵하는 패스만 읽는다. 화이트 밸런스 3x3 의 행 셋(xyz, _whiteBalances) */ \
     X( float4, GradeWhiteBalance0 ) \
     X( float4, GradeWhiteBalance1 ) \
     X( float4, GradeWhiteBalance2 ) \
-    /* 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋(rgb, 전역을 미리 합쳤다). PostGradeConstants::_arrRange 와 같은 차례다 */ \
+    /* 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋(rgb, 전역을 미리 합쳤다). PostGradeConstants::_ranges 와 같은 차례다 */ \
     X( float4, GradeShadowsSaturation ) \
     X( float4, GradeShadowsContrast ) \
     X( float4, GradeShadowsGamma ) \

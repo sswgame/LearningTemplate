@@ -86,12 +86,12 @@ namespace
             OverworldTileMover inputOn;
             OverworldTileMover inputOff;
             inputOff.setInputEnabled( false );
-            const vector<uint8> listOn  = save( inputOn );
-            const vector<uint8> listOff = save( inputOff );
-            SW_ASSERT( listOn.size() == listOff.size() );
-            for ( size_t index = 0; index < listOn.size(); ++index )
+            const vector<uint8> onList  = save( inputOn );
+            const vector<uint8> offList = save( inputOff );
+            SW_ASSERT( onList.size() == offList.size() );
+            for ( size_t index = 0; index < onList.size(); ++index )
             {
-                if ( listOn[index] != listOff[index] )
+                if ( onList[index] != offList[index] )
                     return index;
             }
             SW_ASSERT( false );
@@ -257,28 +257,28 @@ SW_TEST_CASE( OverworldTileMoverTest, StateRoundTripsMidStep )
 {
     OverworldFixture rig;
     rig.push( 1.0f, 0.0f );
-    const vector<uint8> listSaved = OverworldFixture::save( rig._mover );
+    const vector<uint8> savedList = OverworldFixture::save( rig._mover );
 
     OverworldFixture restored;
-    Archive          reading( listSaved.data(), listSaved.size() );
+    Archive          reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored._mover.readState( reading ) );
     SW_EXPECT_EQUAL( 3, restored._mover.getTileX() );
     SW_EXPECT_EQUAL( 2, restored._mover.getTileY() );
     SW_EXPECT_TRUE( restored._mover.getLocomotion().getState() == LocomotionState::Walk );
     SW_EXPECT_TRUE( restored._mover.getLocomotion().getFacing() == FacingDirection::Right );
-    SW_EXPECT_TRUE( OverworldFixture::save( restored._mover ) == listSaved );
+    SW_EXPECT_TRUE( OverworldFixture::save( restored._mover ) == savedList );
 }
 
 // 결함: 꾸민 바이트의 워프 대기 + 빈 맵 경로를 받아 게임이 빈 경로로 맵을 옮기려 했다.
 SW_TEST_CASE( OverworldTileMoverTest, CraftedPendingWarpWithoutAMapIsRefused )
 {
     OverworldFixture rig;
-    vector<uint8>    listBytes = OverworldFixture::save( rig._mover );
-    listBytes[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kWarpPendingBit;
+    vector<uint8>    bytesList = OverworldFixture::save( rig._mover );
+    bytesList[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kWarpPendingBit;
 
     OverworldFixture target;
     target._mover.setPosition( 1, 1 );
-    Archive reading( listBytes.data(), listBytes.size() );
+    Archive reading( bytesList.data(), bytesList.size() );
     SW_EXPECT_FALSE( target._mover.readState( reading ) );
     SW_EXPECT_EQUAL( 1, target._mover.getTileX() );
 }
@@ -287,16 +287,16 @@ SW_TEST_CASE( OverworldTileMoverTest, TruncatedOrBadFlagBytesLeaveTheStateAlone 
 {
     OverworldFixture rig;
     rig._mover.setPosition( 4, 4 );
-    const vector<uint8> listSaved = OverworldFixture::save( rig._mover );
+    const vector<uint8> savedList = OverworldFixture::save( rig._mover );
 
     OverworldFixture target;
-    Archive          truncated( listSaved.data(), listSaved.size() - 1 );
+    Archive          truncated( savedList.data(), savedList.size() - 1 );
     SW_EXPECT_FALSE( target._mover.readState( truncated ) );
     SW_EXPECT_EQUAL( 2, target._mover.getTileX() );
 
-    vector<uint8> listBadFlag = listSaved;
-    listBadFlag[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kUnusedFlagBit; // 칸이 없는 비트
-    Archive badFlag( listBadFlag.data(), listBadFlag.size() );
+    vector<uint8> badFlags = savedList;
+    badFlags[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kUnusedFlagBit; // 칸이 없는 비트
+    Archive badFlag( badFlags.data(), badFlags.size() );
     SW_EXPECT_FALSE( target._mover.readState( badFlag ) );
     SW_EXPECT_EQUAL( 2, target._mover.getTileX() );
 }

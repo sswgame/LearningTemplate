@@ -65,7 +65,7 @@ namespace sw
         // 쓰지 않는다"(-Wunused-function)가 남는다.
 
         /** @brief 출력과 입력에 같은 리소스가 동시에 걸렸을 때 D3D11 이 내는 메시지 ID 목록입니다. */
-        constexpr D3D11_MESSAGE_ID arrHazardMessageID[] = {
+        constexpr D3D11_MESSAGE_ID hazardMessageIDs[] = {
             D3D11_MESSAGE_ID_DEVICE_VSSETSHADERRESOURCES_HAZARD,
             D3D11_MESSAGE_ID_DEVICE_PSSETSHADERRESOURCES_HAZARD,
             D3D11_MESSAGE_ID_DEVICE_GSSETSHADERRESOURCES_HAZARD,
@@ -89,7 +89,7 @@ namespace sw
         {
             // switch 로 적으면 -Wswitch-enum 이 나머지 1318개를 다루라고 요구한다. 경고를 끄는
             // 대신 목록에서 찾는다. ID 를 더 넣을 때도 한 줄이다.
-            return VectorUtil::contains( arrHazardMessageID, id );
+            return VectorUtil::contains( hazardMessageIDs, id );
         }
     #endif
 
@@ -139,13 +139,13 @@ namespace sw
         , _bConstantBufferSlices{ SW_FALSE }
         , _clockQuery{}
         , _idleQuery{}
-        , _arrFrameDoneQuery{}
+        , _frameDoneQueries{}
         , _lastTimestampFrequency{ 0 }
         , _bindless{}
         , _pipelineStates{ _frameFenceRing }
-        , _arrStaticSampler{}
+        , _staticSamplers{}
         , _transferQueue{ _transferSerials }
-        , _listFreeTransferQuery{}
+        , _freeTransferQueries{}
         , _readbackTable{}
         , _uploadStagingBudget{}
         , _directUploadMaxBytes{ 0 }
@@ -165,20 +165,20 @@ namespace sw
 
     void D3D11RHIDevice::bindStaticSamplers( ID3D11DeviceContext* pContext ) const
     {
-        if ( pContext == nullptr || _arrStaticSampler[0] == nullptr )
+        if ( pContext == nullptr || _staticSamplers[0] == nullptr )
             return;
-        ID3D11SamplerState* arrSampler[shaderslot::kStaticSamplerArrayCount]{};
+        ID3D11SamplerState* samplers[shaderslot::kStaticSamplerArrayCount]{};
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
         {
-            arrSampler[samplerIndex] = _arrStaticSampler[samplerIndex].Get();
+            samplers[samplerIndex] = _staticSamplers[samplerIndex].Get();
         }
-        pContext->PSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
+        pContext->PSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, samplers );
         // 정점 셰이더도 머티리얼 텍스처를 읽는다(툰 외곽선 두께) — 같은 세트를 건다.
-        pContext->VSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
+        pContext->VSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, samplers );
         // 변위 머티리얼의 도메인 스테이지가 높이 맵을 읽는다(material_displacement.hlsli).
-        pContext->DSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
+        pContext->DSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, samplers );
         // 컴퓨트도 엔진 칸 · 머티리얼 칸을 샘플한다(이름 바인딩 컴퓨트의 입력, binding_texture.hlsli 11-2).
-        pContext->CSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
+        pContext->CSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, samplers );
     }
 
     void D3D11RHIDevice::flushDebugMessages( [[maybe_unused]] const utf8* pStage )
@@ -230,7 +230,7 @@ namespace sw
 
     bool D3D11RHIDevice::ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point )
     {
-        Microsoft::WRL::ComPtr<ID3D11Buffer>& buffer = state._arrRootConstantCb[static_cast<uint32>( point )];
+        Microsoft::WRL::ComPtr<ID3D11Buffer>& buffer = state._rootConstantCbs[static_cast<uint32>( point )];
         if ( buffer != nullptr )
             return true;
         if ( _device == nullptr )
@@ -384,13 +384,13 @@ namespace sw
     }
 
     RHITransferSubmit D3D11RHIDevice::submitStagedUpload( const utf8* pCaller, TextureRecord& record, UINT width, UINT height, UINT mipCount,
-                                                          const D3D11_SUBRESOURCE_DATA* pArrInitialData, UINT firstDestinationSubresource, UINT destinationX,
+                                                          const D3D11_SUBRESOURCE_DATA* pInitialDataArray, UINT firstDestinationSubresource, UINT destinationX,
                                                           UINT destinationY )
     {
         uint64 uploadBytes{ 0 };
         for ( UINT mip = 0; mip < mipCount; ++mip )
         {
-            uploadBytes += pArrInitialData[mip].SysMemSlicePitch;
+            uploadBytes += pInitialDataArray[mip].SysMemSlicePitch;
         }
         if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingDedicatedMaxBytes )
         {
@@ -420,7 +420,7 @@ namespace sw
         stagingDesc.CPUAccessFlags     = D3D11_CPU_ACCESS_WRITE;
         stagingDesc.MiscFlags          = 0;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> stagingTexture;
-        const HRESULT                           hr = _device->CreateTexture2D( &stagingDesc, pArrInitialData, stagingTexture.GetAddressOf() );
+        const HRESULT                           hr = _device->CreateTexture2D( &stagingDesc, pInitialDataArray, stagingTexture.GetAddressOf() );
         if ( FAILED( hr ) )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateTexture2DStagingTextureMips", "%#: CreateTexture2D of the %#×%# staging texture (%# mips, %# bytes) failed hr=0x%#", pCaller, width, height, mipCount, uploadBytes,
@@ -514,7 +514,7 @@ namespace sw
         // (`supportsFeatureLevel11_1`). 12_x 는 D3D11.3 런타임(Windows 10)이 있어야 목록에 넣을 수 있는데, 위의 스왑체인(FLIP_DISCARD)이 이미 Windows 10 을 요구한다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro
         D3D_FEATURE_LEVEL           featureLevel{};
-        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
+        constexpr D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
 
         Microsoft::WRL::ComPtr<IDXGISwapChain>      createdSwapChain;
         Microsoft::WRL::ComPtr<ID3D11DeviceContext> createdContext;
@@ -544,8 +544,8 @@ namespace sw
                                                                           driverType,
                                                                           nullptr,
                                                                           createDeviceFlags,
-                                                                          arrFeatureLevel,
-                                                                          SW_COUNT_OF( arrFeatureLevel ),
+                                                                          featureLevels,
+                                                                          SW_COUNT_OF( featureLevels ),
                                                                           D3D11_SDK_VERSION,
                                                                           &swapChainDesc,
                                                                           createdSwapChain.GetAddressOf(),
@@ -590,7 +590,7 @@ namespace sw
             D3D11_QUERY_DESC eventDesc{};
             eventDesc.Query              = D3D11_QUERY_EVENT;
             bool bCompletionQueriesReady = isHrSuccess( _device->CreateQuery( &eventDesc, _idleQuery.GetAddressOf() ), "CreateQuery" );
-            for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _arrFrameDoneQuery )
+            for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _frameDoneQueries )
             {
                 bCompletionQueriesReady = bCompletionQueriesReady && isHrSuccess( _device->CreateQuery( &eventDesc, frameDoneQuery.GetAddressOf() ), "CreateQuery" );
             }
@@ -639,12 +639,12 @@ namespace sw
         {
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
             // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). 비교 샘플러(7)는 에뮬 경로가 깊이를 직접 비교하므로 없다.
-            constexpr auto kArrFilter  = EnumArray<RHISamplerFilter, D3D11_FILTER>::makeKeyed( {
+            constexpr auto kFilters   = EnumArray<RHISamplerFilter, D3D11_FILTER>::makeKeyed( {
                 {      RHISamplerFilter::Point,  D3D11_FILTER_MIN_MAG_MIP_POINT},
                 {     RHISamplerFilter::Linear, D3D11_FILTER_MIN_MAG_MIP_LINEAR},
                 {RHISamplerFilter::Anisotropic,        D3D11_FILTER_ANISOTROPIC},
             } );
-            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>::makeKeyed( {
+            constexpr auto kAddresses = EnumArray<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,   D3D11_TEXTURE_ADDRESS_WRAP},
                 { RHISamplerAddress::Clamp,  D3D11_TEXTURE_ADDRESS_CLAMP},
                 {RHISamplerAddress::Mirror, D3D11_TEXTURE_ADDRESS_MIRROR},
@@ -654,16 +654,16 @@ namespace sw
             {
                 const RHIStaticSamplerDesc& samplerDesc = RHIStaticSamplerDesc::get( samplerIndex );
                 D3D11_SAMPLER_DESC          staticDesc{};
-                staticDesc.Filter         = kArrFilter[samplerDesc._filter];
-                staticDesc.AddressU       = kArrAddress[samplerDesc._address];
-                staticDesc.AddressV       = kArrAddress[samplerDesc._address];
-                staticDesc.AddressW       = kArrAddress[samplerDesc._address];
+                staticDesc.Filter         = kFilters[samplerDesc._filter];
+                staticDesc.AddressU       = kAddresses[samplerDesc._address];
+                staticDesc.AddressV       = kAddresses[samplerDesc._address];
+                staticDesc.AddressW       = kAddresses[samplerDesc._address];
                 staticDesc.MaxAnisotropy  = samplerDesc._maxAnisotropy;
                 staticDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
                 staticDesc.MinLOD         = 0.0f;
                 staticDesc.MaxLOD         = D3D11_FLOAT32_MAX;
                 // 정적 샘플러는 셰이더가 번호로 고르는 필수 세트다. 빠지면 그 샘플러로 읽는 텍스처가 조용히 검정이 되므로 초기화를 실패시킨다.
-                if ( isHrSuccess( _device->CreateSamplerState( &staticDesc, _arrStaticSampler[samplerIndex].GetAddressOf() ), "CreateSamplerState" ) == false )
+                if ( isHrSuccess( _device->CreateSamplerState( &staticDesc, _staticSamplers[samplerIndex].GetAddressOf() ), "CreateSamplerState" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.CreateSamplerStateFailedStaticSampler", "CreateSamplerState failed for static sampler %#.", samplerIndex );
                     return false;
@@ -699,7 +699,7 @@ namespace sw
         }
         _recordingState = D3D11RecordingState{};
         _idleQuery.Reset();
-        for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _arrFrameDoneQuery )
+        for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _frameDoneQueries )
         {
             frameDoneQuery.Reset();
         }
@@ -707,7 +707,7 @@ namespace sw
         // 낸 전송의 쿼리와 아직 가져가지 않은 읽기는 장치와 함께 놓는다(COM 이 GPU 가 쓰는 동안 자원을 붙들어 준다).
         _transferQueue.retireAll( []( TransferFence& probe )
         { probe._query.Reset(); } );
-        _listFreeTransferQuery.clear();
+        _freeTransferQueries.clear();
         _immediateContext1.Reset();
         _immediateContext.shutdown();
         _memoryAdapter.Reset();
@@ -905,7 +905,7 @@ namespace sw
             return;
 
         // 이 프레임 묶음의 칸 하나. Deferred Context 마다 다른 칸이라 같은 쿼리 객체가 겹치지 않는다.
-        ID3D11Query* pQuery = _arrTimestampFrame[_frameFenceRing.getRecordingSlot()]._arrQuery[slotIndex].Get();
+        ID3D11Query* pQuery = _timestampFrames[_frameFenceRing.getRecordingSlot()]._queries[slotIndex].Get();
         if ( pQuery == nullptr )
             return;
         // 타임스탬프 쿼리는 Begin 이 없다. End 하나가 "지금 GPU 시각" 이다.
@@ -925,11 +925,11 @@ namespace sw
         D3D11_QUERY_DESC timestampQueryDesc{};
         timestampQueryDesc.Query = D3D11_QUERY_TIMESTAMP;
 
-        for ( D3D11TimestampFrame& frame : _arrTimestampFrame )
+        for ( D3D11TimestampFrame& frame : _timestampFrames )
         {
             if ( isHrSuccess( _device->CreateQuery( &disjointDesc, &frame._disjoint ), "CreateQuery" ) == false )
                 return;
-            for ( Microsoft::WRL::ComPtr<ID3D11Query>& query : frame._arrQuery )
+            for ( Microsoft::WRL::ComPtr<ID3D11Query>& query : frame._queries )
             {
                 if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &query ), "CreateQuery" ) == false )
                     return;
@@ -940,9 +940,9 @@ namespace sw
 
     void D3D11RHIDevice::collectTimestampsForSlot()
     {
-        _timestampFrame._listMicro.clear();
+        _timestampFrame._micros.clear();
         const uint32                ringSlot                = _frameFenceRing.getRecordingSlot();
-        D3D11TimestampFrame&        frame                   = _arrTimestampFrame[ringSlot];
+        D3D11TimestampFrame&        frame                   = _timestampFrames[ringSlot];
         const GPUTimestampSlotMask& writtenMask             = _timestampRing.getSlotMask( ringSlot );
         const bool                  bNoTimestampFrameToRead = getTimestampSlotCount() == 0 || writtenMask.any() == false;
         if ( bNoTimestampFrameToRead )
@@ -968,7 +968,7 @@ namespace sw
         if ( disjointData.Disjoint != FALSE || disjointData.Frequency == 0 )
             return;
 
-        uint64               arrTick[constant::render::kMaxGPUTimestampSlot]{};
+        uint64               ticks[constant::render::kMaxGPUTimestampSlot]{};
         GPUTimestampSlotMask readyMask{};
         for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
         {
@@ -976,13 +976,13 @@ namespace sw
                 continue;
 
             uint64 tick{ 0 };
-            if ( waitForQuery( frame._arrQuery[slotIndex].Get(), &tick, sizeof( tick ) ) == false )
+            if ( waitForQuery( frame._queries[slotIndex].Get(), &tick, sizeof( tick ) ) == false )
                 continue;
-            arrTick[slotIndex] = tick;
+            ticks[slotIndex] = tick;
             readyMask.set( slotIndex );
         }
         _lastTimestampFrequency = disjointData.Frequency;
-        RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
+        RHITimestampFrame::resolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
     void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
@@ -1003,7 +1003,7 @@ namespace sw
         // 다음 프레임이 칸별 상수 구간(`EngineConstantRing`)에 NO_OVERWRITE 로 쓸 때 그 구간을 아직 읽는 GPU 프레임이 남는다.
         (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 /*busySerial*/ )
         {
-            (void)waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), "beginFrame: frame ring slot" );
+            (void)waitForEventQuery( context, _frameDoneQueries[slot].Get(), "beginFrame: frame ring slot" );
             return true; // 실패는 장치 손실로 넘어갔다. 쿼리는 다시 End 하면 새 구간이라 칸은 다시 쓴다
         } );
         if ( getTimestampSlotCount() != 0 )
@@ -1011,7 +1011,7 @@ namespace sw
             _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
 
             // disjoint 는 프레임 전체를 감싼다. 그 사이에 즉시 컨텍스트가 커맨드 리스트를 실행한다.
-            context->Begin( _arrTimestampFrame[_frameFenceRing.getRecordingSlot()]._disjoint.Get() );
+            context->Begin( _timestampFrames[_frameFenceRing.getRecordingSlot()]._disjoint.Get() );
             _bTimestampFrameOpen = SW_TRUE;
         }
 
@@ -1055,7 +1055,7 @@ namespace sw
         if ( _bTimestampFrameOpen != SW_FALSE )
         {
             const uint32         ringSlot = _frameFenceRing.getRecordingSlot();
-            D3D11TimestampFrame& frame    = _arrTimestampFrame[ringSlot];
+            D3D11TimestampFrame& frame    = _timestampFrames[ringSlot];
             {
                 const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
                 context->End( frame._disjoint.Get() );
@@ -1115,7 +1115,7 @@ namespace sw
             _frameFenceRing.markAllCompleted(); // GPU 가 쉰다 — 낸 프레임이 모두 끝났다
             // 낸 전송도 모두 끝났다. 쿼리를 풀로 돌려주고 워터마크를 올린다(업로드 스테이징은 항목과 함께 놓인다).
             _transferQueue.retireAll( [this]( TransferFence& probe )
-            { _listFreeTransferQuery.push_back( std::move( probe._query ) ); } );
+            { _freeTransferQueries.push_back( std::move( probe._query ) ); } );
         }
         return bIdle && isDeviceLost() == false; // 시간 초과 · 잃은 장치는 끝났는지 모른다
     }
@@ -1126,13 +1126,13 @@ namespace sw
             return;
         {
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            context->End( _arrFrameDoneQuery[_frameFenceRing.getRecordingSlot()].Get() );
+            context->End( _frameDoneQueries[_frameFenceRing.getRecordingSlot()].Get() );
             (void)_frameFenceRing.markSubmitted();
 
             // 이미 끝난 프레임을 오래된 순서로 모은다. Present 가 명령을 보냈으므로 여기서는 Flush 하지 않고 묻기만 한다.
             (void)_frameFenceRing.retire( [this, &context]( uint32 slot, uint64 /*serial*/ )
             {
-                return pollEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11_ASYNC_GETDATA_DONOTFLUSH );
+                return pollEventQuery( context, _frameDoneQueries[slot].Get(), D3D11_ASYNC_GETDATA_DONOTFLUSH );
             } );
         }
         // 콜백은 즉시 컨텍스트 잠금 밖에서 부른다 — 비동기 되읽기의 콜백이 같은 잠금을 잡고 Map 한다.
@@ -1142,10 +1142,10 @@ namespace sw
     Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::acquireTransferQuery( const D3D11ImmediateContext::ScopedLock& /*context*/ )
     {
         // 풀이 이 가드로 지켜진다는 증명으로만 받는다
-        if ( _listFreeTransferQuery.empty() == false )
+        if ( _freeTransferQueries.empty() == false )
         {
-            Microsoft::WRL::ComPtr<ID3D11Query> query = std::move( _listFreeTransferQuery.back() );
-            _listFreeTransferQuery.pop_back();
+            Microsoft::WRL::ComPtr<ID3D11Query> query = std::move( _freeTransferQueries.back() );
+            _freeTransferQueries.pop_back();
             return query;
         }
         D3D11_QUERY_DESC eventDesc{};
@@ -1182,7 +1182,7 @@ namespace sw
             return hr != S_FALSE && bDone != FALSE;
         },
             [this]( TransferFence& probe )
-        { _listFreeTransferQuery.push_back( std::move( probe._query ) ); } );
+        { _freeTransferQueries.push_back( std::move( probe._query ) ); } );
     }
 
     unique_ptr<IRHICommandList> D3D11RHIDevice::createCommandList()

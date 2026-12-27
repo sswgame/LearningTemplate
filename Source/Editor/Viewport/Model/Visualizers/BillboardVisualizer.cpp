@@ -42,7 +42,7 @@ namespace sw::editor
             }
 
             /** @brief 컴포넌트가 배지를 가질 수 있고 캔버스 안에 보이면 더합니다. 오브젝트마다 하나만 둔다(빛과 카메라가 같이 있어도 배지가 겹치지 않게). */
-            static void addComponent( const EditorViewportVisualizerArgs& args, Component* pComponent, unordered_set<uint64>& inoutUniqueBadgeObject, EditorVisualizerDrawList& outDrawList )
+            static void addComponent( const EditorViewportVisualizerArgs& args, Component* pComponent, unordered_set<uint64>& inoutBadgeObjectSet, EditorVisualizerDrawList& outDrawList )
             {
                 if ( pComponent == nullptr || pComponent == args._pActiveCamera )
                     return;
@@ -51,7 +51,7 @@ namespace sw::editor
                 if ( bObjectNotVisible )
                     return;
                 const uint64 objectID = owner.getObjectID();
-                if ( inoutUniqueBadgeObject.find( objectID ) != inoutUniqueBadgeObject.end() )
+                if ( inoutBadgeObjectSet.find( objectID ) != inoutBadgeObjectSet.end() )
                     return;
                 const EditorComponentIconRow row = EditorComponentIconRow::findRow( pComponent->getTypeInfo() );
                 float3                       position{};
@@ -67,8 +67,8 @@ namespace sw::editor
                 badge._row         = row;
                 badge._position    = position;
                 badge._name        = owner.getName().c_str();
-                outDrawList._listBillboard.push_back( badge );
-                inoutUniqueBadgeObject.insert( objectID );
+                outDrawList._billboards.push_back( badge );
+                inoutBadgeObjectSet.insert( objectID );
             }
 
             /** @brief 레지스트리의 빌보드 종류 컴포넌트 가운데 화면에 들어오는 것을 모읍니다. 씬 전체를 훑지 않고 레지스트리만 본다(그 종류의 수만큼 든다). */
@@ -78,22 +78,22 @@ namespace sw::editor
                 const GameObjectManager* pManager = args._pObjectManager;
                 if ( pManager == nullptr || args._pViewProj == nullptr )
                     return;
-                unordered_set<uint64> uniqueBadgeObject;
+                unordered_set<uint64> badgeObjectSet;
                 for ( CameraComponent* pCamera : pManager->getCameraRegistry().getAll() )
                 {
-                    addComponent( args, pCamera, uniqueBadgeObject, outDrawList );
+                    addComponent( args, pCamera, badgeObjectSet, outDrawList );
                 }
                 const ComponentRegistry& registry = pManager->getComponentRegistry();
                 for ( uint32 lightType = 0; lightType < shaderslot::kLightTypeCount; ++lightType )
                 {
                     for ( LightComponent* pLight : registry.getAll<LightComponent>( lightType ) )
                     {
-                        addComponent( args, pLight, uniqueBadgeObject, outDrawList );
+                        addComponent( args, pLight, badgeObjectSet, outDrawList );
                     }
                 }
                 for ( WindComponent* pWind : registry.getAll<WindComponent>() )
                 {
-                    addComponent( args, pWind, uniqueBadgeObject, outDrawList );
+                    addComponent( args, pWind, badgeObjectSet, outDrawList );
                 }
             }
         };

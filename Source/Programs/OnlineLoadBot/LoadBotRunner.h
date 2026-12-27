@@ -70,7 +70,7 @@ namespace sw
         const LoadBotMetrics&    getMetrics() const { return _metrics; }
         const LoadBotScenario&   getScenario() const { return _scenario; }
         const LoadBotRunnerDesc& getSettings() const { return _settings; }
-        int32                    getBotCount() const { return static_cast<int32>( _listBot.size() ); }
+        int32                    getBotCount() const { return static_cast<int32>( _bots.size() ); }
         /** @brief 실행 하나를 가르는 값(시작한 벽시계 밀리초)입니다 — 영수증 거래 id 처럼 저장소가 남는 실행 사이에서 겹치면 안 되는 글에 붙인다. */
         int64 getRunID() const { return _runID; }
         /** @brief 시작(첫 틱)부터 지난 시간입니다. */
@@ -96,8 +96,8 @@ namespace sw
         bool launchDueBots( MonotonicNanoseconds now );
 
     private:
-        vector<unique_ptr<LoadBot>>    _listBot;
-        unordered_map<uint64, int32>   _mapConnectionToBot; ///< 연결(packed) → 봇 번호
+        vector<unique_ptr<LoadBot>>    _bots;
+        unordered_map<uint64, int32>   _connectionToBot; ///< 연결(packed) → 봇 번호
         LoadBotScenario                _scenario;
         LoadBotRunnerDesc              _settings;
         LoadBotMetrics                 _metrics;

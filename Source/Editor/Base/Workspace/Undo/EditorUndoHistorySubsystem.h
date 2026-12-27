@@ -23,7 +23,7 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorUndoHistorySnapshot
     {
-        vector<string> _listLabel{};            ///< 명령 이름(1 번 단계부터). 이름이 없는 명령은 "Command"
+        vector<string> _labels{};               ///< 명령 이름(1 번 단계부터). 이름이 없는 명령은 "Command"
         size_t         _currentIndex{ 0 };      ///< 지금 위치(0 은 처음 상태, n 은 n 번 단계까지 실행)
         uint8          _bAvailable{ SW_FALSE }; ///< 스택이 있다
         uint8          _bCanUndo{ SW_FALSE };

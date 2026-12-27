@@ -109,15 +109,15 @@ namespace sw
         PROPERTY( Min = 0, Max = 255 )
         uint8 _worldGeneration{ 0 }; ///< 보낸 쪽 월드의 세대. 세션 대상(0)은 연결의 것이라 보지 않는다
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<int64> _listInteger{}; ///< bool(0 · 1) · 정수 · 열거형
+        vector<int64> _integers{}; ///< bool(0 · 1) · 정수 · 열거형
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<uint64> _listUnsigned{};
+        vector<uint64> _unsignedList{};
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<float64> _listNumber{}; ///< float32 · float64
+        vector<float64> _numbers{}; ///< float32 · float64
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<RemoteCallText> _listText{};
+        vector<RemoteCallText> _texts{};
 
-        size_t getArgumentCount() const { return _listInteger.size() + _listUnsigned.size() + _listNumber.size() + _listText.size(); }
+        size_t getArgumentCount() const { return _integers.size() + _unsignedList.size() + _numbers.size() + _texts.size(); }
     };
 
     /** @brief 반사 함수 호출의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
@@ -185,13 +185,13 @@ namespace sw
          */
         struct FunctionTable
         {
-            unordered_map<uint32, RemoteFunction> _mapFunction{};
+            unordered_map<uint32, RemoteFunction> _functionMap{};
             uint32                                _typeTableGeneration{ 0 };
             uint32                                _contractGeneration{ 0 }; ///< 원격 호출 계약을 확인한 세대. 같은 타입의 대상이 많아도 세대마다 한 번이다(0 = 아직)
         };
 
-        unordered_map<uint32, Target>                 _mapTarget{};
-        unordered_map<const TypeInfo*, FunctionTable> _mapFunctionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
+        unordered_map<uint32, Target>                 _targetMap{};
+        unordered_map<const TypeInfo*, FunctionTable> _functionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
 
         const Target* findTarget( uint32 targetID ) const;
         /**
@@ -251,9 +251,9 @@ namespace sw
          * @brief 대상의 주인 클라이언트에게 `Client` 함수를, 연결된 모든 클라이언트에게 `Multicast` 함수를 부릅니다. 채널은 함수의 `Reliable` 이 정합니다. 클라이언트에서도 같은 id 의 대상이 받습니다.
          * @return 대상이 없거나, 그 이름의 `Client` 함수가 없거나, 인자가 그 타입으로 바뀌지 않거나, 보내지 못하면 오류를 남기고 false 입니다
          */
-        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
+        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments );
         /** @brief 연결의 세션 대상에서 `Client` 함수를 부릅니다 — 클라이언트의 id 0 대상이 받습니다. 실패는 `callClient` 와 같습니다. */
-        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
+        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& callArguments );
 
         NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
@@ -263,13 +263,13 @@ namespace sw
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
-        bool hasSessionTarget( int32 connectionID ) const { return _mapSession.find( connectionID ) != _mapSession.end(); }
+        bool hasSessionTarget( int32 connectionID ) const { return _sessionMap.find( connectionID ) != _sessionMap.end(); }
 
     private:
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
-        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
+        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments );
         /** @brief 거절을 셉니다. 연결의 거절 알림 버킷이 비지 않았으면 알림도 보냅니다. */
         void sendRejected( int32 connectionID, uint32 sequence, RemoteCallError error );
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
@@ -285,10 +285,10 @@ namespace sw
     private:
         PROPERTY( Transient )
         RemoteCallTargets                                       _targets;
-        unordered_map<int32, RemoteCallTargets::Target>         _mapSession;            ///< 연결마다 세션 대상(id 0)
-        unordered_map<int32, CallBucket>                        _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
-        unordered_map<int32, CallBucket>                        _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
-        unordered_map<int32, unordered_map<uint64, CallBucket>> _mapFunctionCallBucket; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
+        unordered_map<int32, RemoteCallTargets::Target>         _sessionMap;            ///< 연결마다 세션 대상(id 0)
+        unordered_map<int32, CallBucket>                        _callBucketMap;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<int32, CallBucket>                        _rejectBucketMap;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
+        unordered_map<int32, unordered_map<uint64, CallBucket>> _functionCallBucketMap; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
         RemoteCallServerDesc                                    _config;
         PROPERTY( Transient )
         RemoteCallStats         _stats;

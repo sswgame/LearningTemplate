@@ -31,11 +31,11 @@ namespace sw
         PROPERTY()
         float32 _engineDamage{ 0.0f };
         PROPERTY()
-        vector<float32> _listTireDamage{};
+        vector<float32> _tireDamages{};
         PROPERTY()
         int32 _driver{ constant::invalid_index::kInt32 };
         PROPERTY()
-        vector<int32> _listPassenger{};
+        vector<int32> _passengers{};
 
         static BattleRoyaleVehicle makeAt( const BattleRoyaleVehicleDef& def, const float2& position );
 
@@ -46,7 +46,7 @@ namespace sw
         /** @brief 운전석 ↔ 승객석을 바꿉니다. 운전석이 차 있는데 승객이 가려 하면 false 입니다. */
         [[nodiscard]] bool switchSeat( int32 person );
         bool               isOccupant( int32 person ) const;
-        int32              countOccupants() const { return static_cast<int32>( _listPassenger.size() ) + ( _driver >= 0 ? 1 : 0 ); }
+        int32              countOccupants() const { return static_cast<int32>( _passengers.size() ) + ( _driver >= 0 ? 1 : 0 ); }
 
         /** @brief 지금 낼 수 있는 속도입니다. 연료가 없거나 엔진이 부서졌으면 0 입니다. */
         float32 computeSpeed( const BattleRoyaleVehicleDef& def ) const;

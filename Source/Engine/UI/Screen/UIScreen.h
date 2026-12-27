@@ -44,7 +44,7 @@ namespace sw
      *          부르고, C++ 화면 클래스는 명령마다 그 이름의 반사 함수 하나(`FUNCTION() void 이름()`)를 둔다(`runCommand`).
      *          문서로 연 화면(`UISubsystem::openScreen`)은 그 문서 경로와 문서에서 분리한 바인딩 식을 보관한다.
      *
-     *          애니메이션: 화면마다 재생기 하나(`getAnimationPlayer`)가 문서의 `<_listAnimation>` 을 가진다. `Open` 은 올릴 때, `Close` 는 닫을 때
+     *          애니메이션: 화면마다 재생기 하나(`getAnimationPlayer`)가 문서의 `<_animations>` 을 가진다. `Open` 은 올릴 때, `Close` 는 닫을 때
      *          재생하고, 닫기는 `Close` 가 끝난 뒤에 실제로 지운다(그동안 화면은 입력과 포커스를 받지 않는다).
      *
      *          타입: 엔진 밖(키트 · 게임) 모듈의 화면 클래스는 `REFLECT( Abstract )` 를 붙이고 `REFLECT_BODY( Override );` 로 `getTypeInfo()` 를 재정의한다(위젯 · 뷰모델과 같은 규칙).
@@ -89,13 +89,13 @@ namespace sw
         /** @brief 이 화면을 생성한 문서 경로입니다(코드로 만든 화면이면 빈 문자열). */
         const string& getDocumentPath() const { return _documentPath; }
         /** @brief 문서에서 분리한 바인딩 식입니다(위젯 번호가 채워진 것이며, 바인딩 단계가 연결합니다). */
-        const vector<UIBindingDef>& getBindings() const { return _listBinding; }
+        const vector<UIBindingDef>& getBindings() const { return _bindingList; }
         /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 이 화면만 쓰는 테마입니다(`UIScreenDocuments::setThemeOverride`). 빈 이름이면 지금 테마를 따릅니다. */
         const hashed_string& getThemeOverride() const { return _themeOverride; }
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
-        const vector<string>& getStyleSheets() const { return _listStyleSheet; }
+        const vector<string>& getStyleSheets() const { return _styleSheets; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
         UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
         /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
@@ -193,8 +193,8 @@ namespace sw
         string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
         AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
         hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`getThemeOverride`). 비면 지금 테마
-        vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
-        vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
+        vector<UIBindingDef>         _bindingList;      ///< 문서에서 분리한 바인딩 식입니다.
+        vector<string>               _styleSheets;      ///< 문서와 조각이 지정한 스타일 시트입니다.
         unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
         unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
         UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).

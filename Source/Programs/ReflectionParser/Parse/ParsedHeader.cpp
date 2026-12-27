@@ -12,10 +12,10 @@ namespace sw
 {
     vector<ParsedRangeTerm> ParsedRangeExpr::splitTerms( const string_view text )
     {
-        vector<ParsedRangeTerm> listTerm;
+        vector<ParsedRangeTerm> terms;
         for ( const string_view part : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
-            ParsedRangeTerm& term = listTerm.emplace_back();
+            ParsedRangeTerm& term = terms.emplace_back();
             term._text            = part;
             term._number          = 0.0;
             term._kind            = RangeTermKind::Invalid;
@@ -34,7 +34,7 @@ namespace sw
             else if ( TypeSpelling::isScopedIdentifier( term._name ) )
                 term._kind = RangeTermKind::Constant;
         }
-        return listTerm;
+        return terms;
     }
 
     ParsedEditCondition ParsedEditCondition::split( const string_view text )
@@ -84,7 +84,7 @@ namespace sw
         , _tooltip{}
         , _color{}
         , _unit{}
-        , _listCustomMeta{}
+        , _customMetas{}
         , _bHidden{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -93,7 +93,7 @@ namespace sw
     ParsedLayoutEnum::ParsedLayoutEnum() noexcept
         : _fullyQualifiedName{}
         , _underlyingTypeName{}
-        , _listEnumerator{}
+        , _enumerators{}
         , _countEnumerator{}
         , _bIsBitFlag{ SW_FALSE }
         , _reserved{ 0 }
@@ -102,18 +102,18 @@ namespace sw
 
     vector<const ParsedEnumeratorInfo*> ParsedLayoutEnum::collectDistinctValues() const
     {
-        vector<const ParsedEnumeratorInfo*> listDistinct;
-        for ( const ParsedEnumeratorInfo& enumerator : _listEnumerator )
+        vector<const ParsedEnumeratorInfo*> distinctList;
+        for ( const ParsedEnumeratorInfo& enumerator : _enumerators )
         {
             bool bSkip = enumerator._name == _countEnumerator;
-            for ( const ParsedEnumeratorInfo* pSeen : listDistinct )
+            for ( const ParsedEnumeratorInfo* pSeen : distinctList )
             {
                 bSkip = bSkip || pSeen->_value == enumerator._value;
             }
             if ( bSkip == false )
-                listDistinct.push_back( &enumerator );
+                distinctList.push_back( &enumerator );
         }
-        return listDistinct;
+        return distinctList;
     }
 
     ParsedLayoutType::ParsedLayoutType() noexcept
@@ -123,7 +123,7 @@ namespace sw
         , _element{ nullptr }
         , _enum{ nullptr }
         , _kind{ LayoutValueKind::Ineligible }
-        , _listMathMember{}
+        , _mathMembers{}
         , _bPacked{ SW_FALSE }
         , _bIntegerMath{ SW_FALSE }
         , _bAngle{ SW_FALSE }
@@ -147,7 +147,7 @@ namespace sw
         , _memberName{}
         , _externalKey{}
         , _typeName{}
-        , _listAlias{}
+        , _aliases{}
         , _category{}
         , _displayName{}
         , _tooltip{}
@@ -162,7 +162,7 @@ namespace sw
         , _watch{}
         , _interfaceName{}
         , _units{}
-        , _listCustomMeta{}
+        , _customMetas{}
         , _handleTargetTypeName{}
         , _container{}
         , _layoutType{ nullptr }
@@ -223,7 +223,7 @@ namespace sw
         : _name{}
         , _returnTypeName{}
         , _optionalValueTypeName{}
-        , _listParameter{}
+        , _parameterList{}
         , _category{ annotation::kDefaultMethodCategory }
         , _displayName{}
         , _tooltip{}
@@ -232,7 +232,7 @@ namespace sw
         , _watch{}
         , _clock{}
         , _maxCallsPerSecondName{}
-        , _listCustomMeta{}
+        , _customMetas{}
         , _maxCallsPerSecond{ 0 }
         , _netRole{ FunctionNetRole::Local }
         , _bReliable{ SW_FALSE }
@@ -259,19 +259,19 @@ namespace sw
         , _category{}
         , _displayName{}
         , _tooltip{}
-        , _listAlias{}
-        , _listRemovedField{}
-        , _listRemovedType{}
+        , _aliases{}
+        , _removedFieldList{}
+        , _removedTypes{}
         , _readValidate{}
         , _tickMode{}
         , _versionName{}
-        , _listCustomMeta{}
-        , _listProperty{}
-        , _listDevProperty{}
-        , _listMethod{}
-        , _listDevMethod{}
-        , _listEvent{}
-        , _listInterfaceExport{}
+        , _customMetas{}
+        , _propertyList{}
+        , _devProperties{}
+        , _methods{}
+        , _devMethods{}
+        , _events{}
+        , _interfaceExports{}
         , _site{}
         , _version{ 0 }
         , _baseCount{ 0 }
@@ -292,7 +292,7 @@ namespace sw
 
     const ParsedPropertyInfo* ParsedTypeInfo::findProperty( const string_view memberName ) const
     {
-        return VectorUtil::findBy<&ParsedPropertyInfo::_memberName>( _listProperty, memberName );
+        return VectorUtil::findBy<&ParsedPropertyInfo::_memberName>( _propertyList, memberName );
     }
 
     bool ParsedTypeInfo::needsTickRegistration() const noexcept
@@ -305,11 +305,11 @@ namespace sw
     ParsedEnumInfo::ParsedEnumInfo() noexcept
         : _name{}
         , _fullyQualifiedName{}
-        , _listAlias{}
-        , _listValueAlias{}
-        , _listRemovedEnumerator{}
-        , _listCustomMeta{}
-        , _listEnumerator{}
+        , _aliases{}
+        , _valueAliases{}
+        , _removedEnumerators{}
+        , _customMetas{}
+        , _enumerators{}
         , _invalidEnumerator{}
         , _countEnumerator{}
         , _underlyingType{}
@@ -322,8 +322,8 @@ namespace sw
     }
 
     ParsedHeader::ParsedHeader() noexcept
-        : _listType{}
-        , _listEnum{}
+        : _types{}
+        , _enums{}
         , _bHasError{ SW_FALSE }
         , _reserved{ 0 }
     {

@@ -33,6 +33,6 @@ namespace sw
         void destroyAll( GameObjectManager& manager );
 
     private:
-        unordered_map<hashed_string, PrefabViewPool> _mapBatch;
+        unordered_map<hashed_string, PrefabViewPool> _batchMap;
     };
 } // namespace sw

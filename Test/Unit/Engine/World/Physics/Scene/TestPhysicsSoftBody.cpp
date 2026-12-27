@@ -46,7 +46,7 @@ namespace
             {
                 for ( uint32 column = 0; column < kColumnCount; ++column )
                 {
-                    desc._listVertex.push_back( float3{ static_cast<float32>( column ) * kSpacing, -static_cast<float32>( row ) * kSpacing, 0.0f } );
+                    desc._vertexList.push_back( float3{ static_cast<float32>( column ) * kSpacing, -static_cast<float32>( row ) * kSpacing, 0.0f } );
                 }
             }
             for ( uint32 row = 0; row + 1 < kRowCount; ++row )
@@ -55,11 +55,11 @@ namespace
                 {
                     const uint32 topLeft    = row * kColumnCount + column;
                     const uint32 bottomLeft = topLeft + kColumnCount;
-                    desc._listTriangleIndex.insert( desc._listTriangleIndex.end(), { topLeft, bottomLeft, topLeft + 1, topLeft + 1, bottomLeft, bottomLeft + 1 } );
+                    desc._triangleIndices.insert( desc._triangleIndices.end(), { topLeft, bottomLeft, topLeft + 1, topLeft + 1, bottomLeft, bottomLeft + 1 } );
                 }
             }
             if ( bPinTop )
-                desc._listPinnedVertex.insert( desc._listPinnedVertex.end(), { 0u, 1u, 2u } );
+                desc._pinnedVertices.insert( desc._pinnedVertices.end(), { 0u, 1u, 2u } );
             return desc;
         }
 
@@ -72,31 +72,31 @@ namespace
         }
 
         /**
-         * @brief 천이 쉴 때까지 걸음을 돌리고(상한 @p maxStepCount) 마지막 정점을 @p outListVertex 에 담습니다.
+         * @brief 천이 쉴 때까지 걸음을 돌리고(상한 @p maxStepCount) 마지막 정점을 @p outVertices 에 담습니다.
          * @details 모든 정점이 한 걸음에 1 mm(0.06 m/s) 덜 움직이는 걸음이 30 번(0.5 s) 이어지면 쉰다. 1 m 천 진자의 주기(약 2 s)의 4 분의 1 이라,
          *          크게 흔들리는 동안에는 되돌이 점에서도 그만큼 이어 쉬지 못한다. 판정은 쉰 뒤의 자세라 걸음을 더 돌려도 같다.
          *          걸음 수를 고정하면 병렬 ctest 가 코어를 나눠 쓰는 묶음 검증에서 걸음 하나가 늦어질 때 시한을 넘긴다.
          */
-        static void stepUntilRest( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 maxStepCount, vector<float3>& outListVertex )
+        static void stepUntilRest( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 maxStepCount, vector<float3>& outVertices )
         {
             constexpr uint32  kRestStreak     = 30;
             constexpr float32 kRestStepMeters = 1.0e-3f;
-            vector<float3>    listPrevious;
-            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, listPrevious ) );
-            outListVertex     = listPrevious;
+            vector<float3>    previousList;
+            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, previousList ) );
+            outVertices     = previousList;
             uint32 restStreak = 0;
             for ( uint32 stepIndex = 0; stepIndex < maxStepCount && restStreak < kRestStreak; ++stepIndex )
             {
                 scene.step( kFrame );
-                SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, outListVertex ) );
-                SW_REQUIRE_EQUAL( listPrevious.size(), outListVertex.size() );
+                SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, outVertices ) );
+                SW_REQUIRE_EQUAL( previousList.size(), outVertices.size() );
                 bool bResting = true;
-                for ( size_t index = 0; index < outListVertex.size(); ++index )
+                for ( size_t index = 0; index < outVertices.size(); ++index )
                 {
-                    bResting = bResting && ( outListVertex[index] - listPrevious[index] ).getLength() < kRestStepMeters;
+                    bResting = bResting && ( outVertices[index] - previousList[index] ).getLength() < kRestStepMeters;
                 }
                 restStreak   = bResting ? restStreak + 1 : 0;
-                listPrevious = outListVertex;
+                previousList = outVertices;
             }
         }
     };
@@ -115,16 +115,16 @@ SW_TEST_CASE( PhysicsSoftBodyTest, InvalidDescriptionsAreRefused )
 
     SW_EXPECT_FALSE( pScene->createSoftBody( PhysicsSoftBodyDesc{} ).isValid() );
     PhysicsSoftBodyDesc brokenTriangle = Internal::makeSheet( float3{}, false );
-    brokenTriangle._listTriangleIndex.pop_back();
+    brokenTriangle._triangleIndices.pop_back();
     SW_EXPECT_FALSE( pScene->createSoftBody( brokenTriangle ).isValid() );
     PhysicsSoftBodyDesc noMass = Internal::makeSheet( float3{}, false );
     noMass._vertexMass         = 0.0f;
     SW_EXPECT_FALSE( pScene->createSoftBody( noMass ).isValid() );
     PhysicsSoftBodyDesc unknownPin = Internal::makeSheet( float3{}, true );
-    unknownPin._listPinnedVertex.push_back( Internal::kLastVertex + 1 );
+    unknownPin._pinnedVertices.push_back( Internal::kLastVertex + 1 );
     SW_EXPECT_FALSE( pScene->createSoftBody( unknownPin ).isValid() );
     PhysicsSoftBodyDesc repeatedVertex   = Internal::makeSheet( float3{}, false );
-    repeatedVertex._listTriangleIndex[1] = repeatedVertex._listTriangleIndex[0];
+    repeatedVertex._triangleIndices[1] = repeatedVertex._triangleIndices[0];
     SW_EXPECT_FALSE( pScene->createSoftBody( repeatedVertex ).isValid() );
     PhysicsSoftBodyDesc noIteration = Internal::makeSheet( float3{}, false );
     noIteration._iterationCount     = 0;
@@ -150,7 +150,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     nanMass._vertexMass         = nan;
     SW_EXPECT_FALSE( pScene->createSoftBody( nanMass ).isValid() );
     PhysicsSoftBodyDesc nanVertex = Internal::makeSheet( float3{}, false );
-    nanVertex._listVertex[1]._y   = nan;
+    nanVertex._vertexList[1]._y   = nan;
     SW_EXPECT_FALSE( pScene->createSoftBody( nanVertex ).isValid() );
     PhysicsSoftBodyDesc negativeCompliance = Internal::makeSheet( float3{}, false );
     negativeCompliance._stretchCompliance  = -1.0f;
@@ -159,18 +159,18 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     badLayer._layer              = 200;
     SW_EXPECT_FALSE( pScene->createSoftBody( badLayer ).isValid() );
     PhysicsSoftBodyDesc pinnedTwice = Internal::makeSheet( float3{}, true );
-    pinnedTwice._listPinnedVertex.push_back( 0u );
+    pinnedTwice._pinnedVertices.push_back( 0u );
     SW_EXPECT_FALSE( pScene->createSoftBody( pinnedTwice ).isValid() );
     PhysicsSoftBodyDesc tooLarge = Internal::makeSheet( float3{}, false );
-    tooLarge._listVertex.resize( 65537, float3{} );
+    tooLarge._vertexList.resize( 65537, float3{} );
     SW_EXPECT_FALSE( pScene->createSoftBody( tooLarge ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.SoftBodySkinnedVertex2" ); // NaN 가중치는 합 검사를 통과했다
     PhysicsSoftBodyDesc nanWeight = Internal::makeSheet( float3{}, false );
-    nanWeight._listInverseBind.push_back( float4x4::makeScale( 1.0f ) );
+    nanWeight._inverseBinds.push_back( float4x4::makeScale( 1.0f ) );
     PhysicsSoftBodySkinnedVertex skinned;
-    skinned._arrWeight[0] = PhysicsSoftBodySkinWeight{ 0, nan };
+    skinned._weights[0] = PhysicsSoftBodySkinWeight{ 0, nan };
     skinned._weightCount  = 1;
-    nanWeight._listSkinnedVertex.push_back( skinned );
+    nanWeight._skinnedVertices.push_back( skinned );
     SW_EXPECT_FALSE( pScene->createSoftBody( nanWeight ).isValid() );
 }
 
@@ -186,17 +186,17 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedRowHoldsAndEdgesDoNotStretch )
     const PhysicsSoftBodyHandle softBody    = pScene->createSoftBody( desc );
     const float32               sheetLength = static_cast<float32>( Internal::kRowCount - 1 ) * Internal::kSpacing;
     SW_REQUIRE_TRUE( softBody.isValid() );
-    vector<float3> listVertex;
-    Internal::stepUntilRest( *pScene, softBody, 600, listVertex );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
+    vector<float3> vertices;
+    Internal::stepUntilRest( *pScene, softBody, 600, vertices );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), vertices.size() );
     for ( uint32 column = 0; column < Internal::kColumnCount; ++column )
     {
-        SW_EXPECT_NEAR( static_cast<float32>( column ) * Internal::kSpacing, listVertex[column]._x, 1.0e-3f );
-        SW_EXPECT_NEAR( 5.0f, listVertex[column]._y, 1.0e-3f );
-        SW_EXPECT_NEAR( 0.0f, listVertex[column]._z, 1.0e-3f );
+        SW_EXPECT_NEAR( static_cast<float32>( column ) * Internal::kSpacing, vertices[column]._x, 1.0e-3f );
+        SW_EXPECT_NEAR( 5.0f, vertices[column]._y, 1.0e-3f );
+        SW_EXPECT_NEAR( 0.0f, vertices[column]._z, 1.0e-3f );
     }
-    SW_EXPECT_NEAR( 5.0f - sheetLength, listVertex[Internal::kLastVertex]._y, 0.05f ); // 아래로 똑바로 매달렸다
-    SW_EXPECT_NEAR( 0.0f, listVertex[Internal::kLastVertex]._z, 0.1f );
+    SW_EXPECT_NEAR( 5.0f - sheetLength, vertices[Internal::kLastVertex]._y, 0.05f ); // 아래로 똑바로 매달렸다
+    SW_EXPECT_NEAR( 0.0f, vertices[Internal::kLastVertex]._z, 0.1f );
 }
 
 /** @brief [PhysicsSoftBodyTest] 고정 정점은 `setSoftBodyPinnedTransform` 이 준 자세로 옮겨지고, 매달린 나머지가 따라온다(자던 바디도 깨운다) */
@@ -208,8 +208,8 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedVerticesFollowTheTransform )
     desc._linearDamping                  = 1.0f;
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( desc );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    vector<float3> listVertex;
-    Internal::stepUntilRest( *pScene, softBody, 300, listVertex ); // 매달려 쉰다(잠들 수 있다)
+    vector<float3> vertices;
+    Internal::stepUntilRest( *pScene, softBody, 300, vertices ); // 매달려 쉰다(잠들 수 있다)
 
     // 걸음마다 조금씩 옮긴다(`ClothComponent` 와 같다) — 한 걸음에 몇 미터를 순간 이동시키면 천이 그 속도로 튕겨 올라 거꾸로 접힌다.
     constexpr uint32 kMoveStepCount = 120;
@@ -219,12 +219,12 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedVerticesFollowTheTransform )
         pScene->setSoftBodyPinnedTransform( softBody, float3{ 2.0f * alpha, 5.0f + 3.0f * alpha, 0.0f }, quaternion{} );
         Internal::step( *pScene, 1 );
     }
-    Internal::stepUntilRest( *pScene, softBody, 300, listVertex );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
-    SW_EXPECT_NEAR( 2.0f, listVertex[0]._x, 1.0e-3f );
-    SW_EXPECT_NEAR( 8.0f, listVertex[0]._y, 1.0e-3f );
-    SW_EXPECT_NEAR( 7.0f, listVertex[Internal::kLastVertex]._y, 0.2f );
-    SW_EXPECT_NEAR( 2.5f, listVertex[Internal::kLastVertex]._x, 0.2f );
+    Internal::stepUntilRest( *pScene, softBody, 300, vertices );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), vertices.size() );
+    SW_EXPECT_NEAR( 2.0f, vertices[0]._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 8.0f, vertices[0]._y, 1.0e-3f );
+    SW_EXPECT_NEAR( 7.0f, vertices[Internal::kLastVertex]._y, 0.2f );
+    SW_EXPECT_NEAR( 2.5f, vertices[Internal::kLastVertex]._x, 0.2f );
 }
 
 /** @brief [PhysicsSoftBodyTest] 고정하지 않은 천은 떨어져 바닥 위에서 멈춘다(정점 반지름만큼 떨어져 뚫지 않는다) */
@@ -233,18 +233,18 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._listShape.push_back( PhysicsShapeDesc3D{} );
-    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+    floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 2.0f, 0.0f }, false ) );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    vector<float3> listVertex;
-    Internal::stepUntilRest( *pScene, softBody, 300, listVertex ); // 떨어지는 동안은 쉬지 않으니 쉰 자리는 바닥 위다
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
-    for ( const float3& vertex : listVertex )
+    vector<float3> vertices;
+    Internal::stepUntilRest( *pScene, softBody, 300, vertices ); // 떨어지는 동안은 쉬지 않으니 쉰 자리는 바닥 위다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), vertices.size() );
+    for ( const float3& vertex : vertices )
     {
         SW_EXPECT_TRUE( vertex._y > -0.02f );
         SW_EXPECT_TRUE( vertex._y < 1.5f ); // 처음(1 ~ 2 m)에서 내려와 쓰러졌다
@@ -258,22 +258,22 @@ SW_TEST_CASE( PhysicsSoftBodyTest, GravityFactorFollowsTheSetter )
     SW_REQUIRE_NOT_NULL( pScene.get() );
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, false ) );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    vector<float3> listVertex;
+    vector<float3> vertices;
     pScene->setSoftBodyGravityFactor( softBody, 0.0f );
     for ( int32 step = 0; step < 60; ++step )
     {
         pScene->step( 1.0f / 60.0f );
     }
-    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
-    SW_EXPECT_NEAR( 5.0f, listVertex.front()._y, 0.05f );
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, vertices ) );
+    SW_EXPECT_NEAR( 5.0f, vertices.front()._y, 0.05f );
 
     pScene->setSoftBodyGravityFactor( softBody, 1.0f );
     for ( int32 step = 0; step < 60; ++step )
     {
         pScene->step( 1.0f / 60.0f );
     }
-    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
-    SW_EXPECT_TRUE( listVertex.front()._y < 3.0f );
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, vertices ) );
+    SW_EXPECT_TRUE( vertices.front()._y < 3.0f );
 }
 
 /** @brief [PhysicsSoftBodyTest] 뼈 스킨 구속 정점(최대 거리 0)은 준 뼈 자세를 따르고, 뼈 수가 다른 자세는 오류와 함께 무시한다 */
@@ -283,30 +283,30 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsSoftBodyDesc desc = Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, false );
-    desc._listInverseBind.push_back( float4x4::makeScale( 1.0f ) );
+    desc._inverseBinds.push_back( float4x4::makeScale( 1.0f ) );
     for ( uint32 column = 0; column < Internal::kColumnCount; ++column )
     {
         PhysicsSoftBodySkinnedVertex skinned;
         skinned._vertex       = column;
-        skinned._arrWeight[0] = PhysicsSoftBodySkinWeight{ 0, 1.0f };
+        skinned._weights[0] = PhysicsSoftBodySkinWeight{ 0, 1.0f };
         skinned._weightCount  = 1;
         skinned._maxDistance  = 0.0f;
-        desc._listSkinnedVertex.push_back( skinned );
+        desc._skinnedVertices.push_back( skinned );
     }
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( desc );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    const vector<float4x4> listJoint{ float4x4::makeTrs( float3{ 1.0f, 6.0f, 0.0f }, quaternion{}, float3{ 1.0f, 1.0f, 1.0f } ) };
-    pScene->setSoftBodySkinningPose( softBody, listJoint, true );
+    const vector<float4x4> joints{ float4x4::makeTrs( float3{ 1.0f, 6.0f, 0.0f }, quaternion{}, float3{ 1.0f, 1.0f, 1.0f } ) };
+    pScene->setSoftBodySkinningPose( softBody, joints, true );
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
-        pScene->setSoftBodySkinningPose( softBody, listJoint, false );
+        pScene->setSoftBodySkinningPose( softBody, joints, false );
         pScene->step( Internal::kFrame );
     }
-    vector<float3> listVertex;
-    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
-    SW_EXPECT_NEAR( 1.0f, listVertex[0]._x, 0.02f );
-    SW_EXPECT_NEAR( 6.0f, listVertex[0]._y, 0.02f );
-    SW_EXPECT_TRUE( listVertex[Internal::kLastVertex]._y < 5.8f ); // 나머지는 매달린다
+    vector<float3> vertices;
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, vertices ) );
+    SW_EXPECT_NEAR( 1.0f, vertices[0]._x, 0.02f );
+    SW_EXPECT_NEAR( 6.0f, vertices[0]._y, 0.02f );
+    SW_EXPECT_TRUE( vertices[Internal::kLastVertex]._y < 5.8f ); // 나머지는 매달린다
 
     pScene->setSoftBodySkinningPose( softBody, vector<float4x4>{}, false ); // 뼈 수가 다르다
 }
@@ -325,9 +325,9 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
     const auto       build          = []( IPhysicsScene3D& scene, uint64 floorUserData, uint64 clothUserData, bool bOtherRun )
     {
         PhysicsBodyDesc3D floor;
-        floor._listShape.push_back( PhysicsShapeDesc3D{} );
-        floor._listShape[0]._type        = PhysicsShapeType3D::Box;
-        floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+        floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+        floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
         floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
         floor._type                      = PhysicsBodyType::Static;
         floor._userData                  = floorUserData;
@@ -337,14 +337,14 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
         cloth._userData           = clothUserData;
         return scene.createBody( floor ).isValid() ? scene.createSoftBody( cloth ) : PhysicsSoftBodyHandle{};
     };
-    const auto record = []( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 stepCount, vector<float3>& outListVertex )
+    const auto record = []( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 stepCount, vector<float3>& outVertices )
     {
-        vector<float3> listVertex;
+        vector<float3> vertices;
         for ( uint32 step = 0; step < stepCount; ++step )
         {
             scene.step( Internal::kFrame );
-            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, listVertex ) );
-            outListVertex.insert( outListVertex.end(), listVertex.begin(), listVertex.end() );
+            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, vertices ) );
+            outVertices.insert( outVertices.end(), vertices.begin(), vertices.end() );
         }
     };
 
@@ -355,31 +355,31 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
     Internal::step( *pRecorded, 20 ); // 떨어지는 중(아직 바닥 위)에 뜬다
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float3> listExpected;
-    record( *pRecorded, recordedCloth, 120, listExpected );
+    vector<float3> expectedList;
+    record( *pRecorded, recordedCloth, 120, expectedList );
 
     const unique_ptr<IPhysicsScene3D> pReplay = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pReplay.get() );
     const PhysicsSoftBodyHandle replayCloth = build( *pReplay, kReplayFloor, kReplayCloth, true );
     SW_REQUIRE_TRUE( replayCloth.isValid() );
-    const unordered_map<uint64, uint64> mapUserData{
+    const unordered_map<uint64, uint64> userDataMap{
         {kRecordedFloor, kReplayFloor},
         {kRecordedCloth, kReplayCloth}
     };
-    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, mapUserData ) );
-    vector<float3> listActual;
-    record( *pReplay, replayCloth, 120, listActual );
-    SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, userDataMap ) );
+    vector<float3> actualList;
+    record( *pReplay, replayCloth, 120, actualList );
+    SW_REQUIRE_EQUAL( expectedList.size(), actualList.size() );
     uint32 differingCount = 0;
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+        const bool bSame = actualList[index]._x == expectedList[index]._x && actualList[index]._y == expectedList[index]._y && actualList[index]._z == expectedList[index]._z;
         differingCount += bSame ? 0u : 1u;
     }
     SW_EXPECT_EQUAL( 0u, differingCount );
     // 기록한 구간에 바닥까지 내려왔다. 닿은 뒤 천이 쓰러지며 아래 정점이 다시 올라가므로 마지막 값이 아니라 구간의 가장 낮은 높이를 본다.
-    float32 lowestY = listExpected.front()._y;
-    for ( const float3& vertex : listExpected )
+    float32 lowestY = expectedList.front()._y;
+    for ( const float3& vertex : expectedList )
     {
         lowestY = MathUtil::min( lowestY, vertex._y );
     }
@@ -401,9 +401,9 @@ SW_TEST_CASE( PhysicsSoftBodyTest, DestroyedHandleStaysDead )
     const PhysicsSoftBodyHandle second = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, true ) );
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );
     SW_EXPECT_FALSE( pScene->isSoftBodyValid( first ) );
-    vector<float3> listVertex{ float3{} };
-    SW_EXPECT_FALSE( pScene->tryGetSoftBodyVertices( first, listVertex ) );
-    SW_EXPECT_TRUE( listVertex.empty() );
+    vector<float3> vertices{ float3{} };
+    SW_EXPECT_FALSE( pScene->tryGetSoftBodyVertices( first, vertices ) );
+    SW_EXPECT_TRUE( vertices.empty() );
     pScene->destroySoftBody( first ); // 다시 지워도 새 바디는 그대로다
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );
 }

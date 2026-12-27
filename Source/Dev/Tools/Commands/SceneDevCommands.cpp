@@ -38,7 +38,7 @@ namespace sw
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
              */
-            static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runCameraCut( const vector<string>& /*arguments*/ )
             {
                 Scene*           pScene  = engine::ActiveSceneUtil::findActiveScene();
                 CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
@@ -49,42 +49,42 @@ namespace sw
             }
 
             /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
-            static DevCommandResult runDataLayer( const vector<string>& listArgument )
+            static DevCommandResult runDataLayer( const vector<string>& arguments )
             {
                 Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-                if ( listArgument.empty() )
+                if ( arguments.empty() )
                 {
-                    vector<string> listActive;
-                    layers.collectActiveLayers( listActive );
-                    return DevCommandReply::okFormat( "active data layers: %#", StringUtil::join( listActive, " " ) );
+                    vector<string> activeList;
+                    layers.collectActiveLayers( activeList );
+                    return DevCommandReply::okFormat( "active data layers: %#", StringUtil::join( activeList, " " ) );
                 }
                 bool bOn = false;
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 1, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                if ( layers.setLayerActive( listArgument[0], bOn ) == false )
-                    return DevCommandFailure::makeFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
-                return DevCommandReply::okFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
+                if ( layers.setLayerActive( arguments[0], bOn ) == false )
+                    return DevCommandFailure::makeFormat( "the active scene does not declare data layer '%#'", arguments[0] );
+                return DevCommandReply::okFormat( "data layer %# %#", arguments[0], bOn ? "on" : "off" );
             }
 
             /**
              * @brief `scene.sublevel add <name> <scene> <x> <y> <z> [yaw]` · `scene.sublevel remove <name>` — 활성 씬에 하위 레벨을 더하고 뺍니다(다음 프레임에 짓는다). 인자가 없으면 하위 레벨과 단계를 알립니다.
              */
-            static DevCommandResult runSubLevel( const vector<string>& listArgument )
+            static DevCommandResult runSubLevel( const vector<string>& arguments )
             {
                 Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
-                if ( listArgument.empty() )
+                if ( arguments.empty() )
                 {
-                    vector<string> listName;
-                    subLevels.collectSubLevelNames( listName );
+                    vector<string> names;
+                    subLevels.collectSubLevelNames( names );
                     DevCommandReply reply = DevCommandReply::ok();
                     reply.append( "sub-levels:" );
-                    for ( const string& name : listName )
+                    for ( const string& name : names )
                     {
                         SubLevelState state{ SubLevelState::Queued };
                         (void)subLevels.findSubLevelState( name, state ); // 방금 모은 이름이다
@@ -92,39 +92,39 @@ namespace sw
                     }
                     return reply;
                 }
-                if ( listArgument[0] == "remove" && listArgument.size() == 2 )
+                if ( arguments[0] == "remove" && arguments.size() == 2 )
                 {
-                    if ( subLevels.removeSubLevel( listArgument[1] ) == false )
-                        return DevCommandFailure::makeFormat( "no sub-level named '%#'", listArgument[1] );
-                    return DevCommandReply::okFormat( "removing sub-level %#", listArgument[1] );
+                    if ( subLevels.removeSubLevel( arguments[1] ) == false )
+                        return DevCommandFailure::makeFormat( "no sub-level named '%#'", arguments[1] );
+                    return DevCommandReply::okFormat( "removing sub-level %#", arguments[1] );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
-                const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) &&
-                                                            DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
-                                                            ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
+                const bool                        bParsed = arguments[0] == "add" && ( arguments.size() == 6 || arguments.size() == 7 ) &&
+                                                            DevCommandRegistrySubsystem::readFloat3Argument( arguments, 3, placement._position ) &&
+                                                            ( arguments.size() == 6 || StringUtil::parseFloat( arguments[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[2] );
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( arguments[2] );
                 if ( scenePath.has_value() == false )
                     return DevCommandFailure::make( scenePath.error() );
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;
-                if ( subLevels.addSubLevel( *pScene, listArgument[1], *scenePath, placement ) == false )
-                    return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
-                return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
+                if ( subLevels.addSubLevel( *pScene, arguments[1], *scenePath, placement ) == false )
+                    return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", arguments[1] );
+                return DevCommandReply::okFormat( "adding sub-level %#", arguments[1] );
             }
 
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
-            static DevCommandResult runWorldOrigin( const vector<string>& listArgument )
+            static DevCommandResult runWorldOrigin( const vector<string>& arguments )
             {
                 Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return DevCommandFailure::noActiveScene();
                 float32 x{ 0.0f };
                 float32 z{ 0.0f };
-                if ( listArgument.empty() == false )
+                if ( arguments.empty() == false )
                 {
-                    const bool bOffsetRead = StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
+                    const bool bOffsetRead = StringUtil::parseFloat( arguments[0], x ) && StringUtil::parseFloat( arguments[1], z );
                     if ( bOffsetRead == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pScene->shiftWorldOrigin( double3{ static_cast<float64>( x ), 0.0, static_cast<float64>( z ) } ) == false )
@@ -134,26 +134,26 @@ namespace sw
                 return DevCommandReply::okFormat( "world origin %# %#", to_string( origin._x ), to_string( origin._z ) ); // 최단 왕복 표기(`to_string`)
             }
 
-            static DevCommandResult runTagAdd( const vector<string>& listArgument )
+            static DevCommandResult runTagAdd( const vector<string>& arguments )
             {
-                if ( listArgument[1].empty() )
+                if ( arguments[1].empty() )
                     return DevCommandFailure::invalidArguments();
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 GameObject* const     pObject = *found;
-                const optional<TagID> tag     = TagRegistry::find( listArgument[1] );
+                const optional<TagID> tag     = TagRegistry::find( arguments[1] );
                 if ( tag.has_value() == false )
-                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
+                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", arguments[1] );
                 pObject->addTag( *tag );
-                return DevCommandReply::okFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
+                return DevCommandReply::okFormat( "tagged %# with %#", arguments[0], arguments[1] );
             }
 
             /**
              * @brief `world.cells` — 스트리밍 중이면 올라 있는 셀 수를, 아니면 활성 씬을 쿠커처럼 셀로 나눠 셀 수 · 늘 올라 있는 씬 오브젝트 수를 알립니다.
              * @details 나누지 못하면(셀을 넘는 참조) 쿠커와 같은 오류가 씬 오브젝트마다 로그에 남는다 — 쿠킹 전에 에디터에서 위반을 본다.
              */
-            static DevCommandResult runStreamingCells( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runStreamingCells( const vector<string>& /*arguments*/ )
             {
                 Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
@@ -166,19 +166,19 @@ namespace sw
                 StreamingCellPreview preview{};
                 if ( StreamingCellPreview::build( *pScene, preview ) == false )
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
-                if ( preview._listViolation.empty() == false )
-                    return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
-                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
+                if ( preview._violations.empty() == false )
+                    return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._violations.size() ) );
+                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._cellList.size() ), static_cast<uint32>( preview._alwaysLoadedIDs.size() ) );
             }
 
-            static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
+            static DevCommandResult runSceneLeakCurve( const vector<string>& arguments )
             {
                 constexpr int32 kDefaultMeasuredRounds = 8;
                 int32           measuredRounds         = kDefaultMeasuredRounds;
-                const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
+                const bool      bInvalidArguments      = arguments.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
                 if ( bInvalidArguments )
                     return DevCommandFailure::invalidArguments();
-                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( scenePath.has_value() == false )
                     return DevCommandFailure::make( scenePath.error() );
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
@@ -188,13 +188,13 @@ namespace sw
             }
 
             /** @brief `timescale [scale]` — 게임 시간 배율을 보이거나 정합니다. */
-            static DevCommandResult runTimeScale( const vector<string>& listArgument )
+            static DevCommandResult runTimeScale( const vector<string>& arguments )
             {
-                if ( listArgument.size() == 1 )
+                if ( arguments.size() == 1 )
                 {
                     float32 scale = 1.0f;
                     // 범위 밖 배율은 `set` 이 말없이 자르므로 여기서 사용법으로 거절한다
-                    if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, scale ) == false )
+                    if ( DevCommandRegistrySubsystem::readFloatArgument( arguments[0], GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, scale ) == false )
                         return DevCommandFailure::invalidArguments();
                     engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }
@@ -217,23 +217,23 @@ namespace sw
              * @brief `world.streamqueue`: 로드 큐를 보입니다. 올리려는 셀 조각(줄 차례: 우선순위 · 거리 · 단계)과 HLOD 대리 수, 텍스처 밉 줄(우선순위 · 밉)과 읽는 중 · 업로드 중 수.
              * @details 셀과 텍스처가 같은 우선순위(`Priority`)로 줄을 선다 — 둘을 한 화면에 놓아 차례가 어긋났는지 본다. 줄마다 앞 @p kMaxListedEntries 개만 적는다.
              */
-            static DevCommandResult runStreamingQueue( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runStreamingQueue( const vector<string>& /*arguments*/ )
             {
                 constexpr uint32 kMaxListedEntries = 16;
                 Scene*           pScene            = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-                vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
-                streaming.collectLoadQueue( listCell );
+                vector<SceneStreamingSubsystem::LoadQueueEntry> cells;
+                streaming.collectLoadQueue( cells );
                 DevCommandReply reply = DevCommandReply::ok();
-                reply.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(), streaming.getShownHLODCount(),
+                reply.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( cells.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(), streaming.getShownHLODCount(),
                                     streaming.getHLODCount() );
-                for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
+                for ( size_t index = 0; index < cells.size() && index < kMaxListedEntries; ++index )
                 {
-                    const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];
+                    const SceneStreamingSubsystem::LoadQueueEntry& entry = cells[index];
                     string                                         layers;
-                    for ( const string& layer : entry._listDataLayer )
+                    for ( const string& layer : entry._dataLayerList )
                     {
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
@@ -244,10 +244,10 @@ namespace sw
                 if ( pAssets == nullptr )
                     return reply; // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                reply.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
-                for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
+                reply.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._waitingList.size() ), textures._readingCount, textures._uploadingCount );
+                for ( size_t index = 0; index < textures._waitingList.size() && index < kMaxListedEntries; ++index )
                 {
-                    const TextureMipRequest& request = textures._listWaiting[index];
+                    const TextureMipRequest& request = textures._waitingList[index];
                     reply.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                 }
                 return reply;

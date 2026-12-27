@@ -257,20 +257,20 @@ namespace sw
                 return LoginConstant::kMinPasswordSize <= size && size <= LoginConstant::kMaxPasswordSize;
             }
 
-            [[nodiscard]] static bool computeTokenDigest( ILoginCrypto& crypto, const uint8 ( &arrSecret )[LoginConstant::kTokenSecretSize],
+            [[nodiscard]] static bool computeTokenDigest( ILoginCrypto& crypto, const uint8 ( &secrets )[LoginConstant::kTokenSecretSize],
                                                           uint8 ( &outDigest )[LoginConstant::kDigestSize] )
             {
-                return crypto.tryComputeKeyedHash( arrSecret, LoginConstant::kTokenSecretSize, reinterpret_cast<const uint8*>( kDigestLabel ),
+                return crypto.tryComputeKeyedHash( secrets, LoginConstant::kTokenSecretSize, reinterpret_cast<const uint8*>( kDigestLabel ),
                                                    static_cast<int32>( sizeof( kDigestLabel ) - 1 ), outDigest, LoginConstant::kDigestSize );
             }
 
-            [[nodiscard]] static bool computeGuestDigestHex( ILoginCrypto& crypto, const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], string& outHex )
+            [[nodiscard]] static bool computeGuestDigestHex( ILoginCrypto& crypto, const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], string& outHex )
             {
-                uint8 arrDigest[LoginConstant::kDigestSize];
-                if ( crypto.tryComputeKeyedHash( arrDeviceSecret, LoginConstant::kDeviceSecretSize, reinterpret_cast<const uint8*>( kGuestLabel ),
-                                                 static_cast<int32>( sizeof( kGuestLabel ) - 1 ), arrDigest, LoginConstant::kDigestSize ) == false )
+                uint8 digests[LoginConstant::kDigestSize];
+                if ( crypto.tryComputeKeyedHash( deviceSecrets, LoginConstant::kDeviceSecretSize, reinterpret_cast<const uint8*>( kGuestLabel ),
+                                                 static_cast<int32>( sizeof( kGuestLabel ) - 1 ), digests, LoginConstant::kDigestSize ) == false )
                     return false;
-                outHex = HexUtil::encodeBytes( arrDigest, static_cast<size_t>( LoginConstant::kDigestSize ) );
+                outHex = HexUtil::encodeBytes( digests, static_cast<size_t>( LoginConstant::kDigestSize ) );
                 return true;
             }
 
@@ -279,11 +279,11 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> info;
                 info.appendFormat( "%#%#", kSubjectLabel, provider );
-                uint8 arrDigest[LoginConstant::kDigestSize];
+                uint8 digests[LoginConstant::kDigestSize];
                 if ( crypto.tryComputeKeyedHash( reinterpret_cast<const uint8*>( subject.data() ), static_cast<int32>( subject.size() ), reinterpret_cast<const uint8*>( info.c_str() ),
-                                                 static_cast<int32>( info.size() ), arrDigest, LoginConstant::kDigestSize ) == false )
+                                                 static_cast<int32>( info.size() ), digests, LoginConstant::kDigestSize ) == false )
                     return false;
-                outHex = HexUtil::encodeBytes( arrDigest, static_cast<size_t>( LoginConstant::kDigestSize ) );
+                outHex = HexUtil::encodeBytes( digests, static_cast<size_t>( LoginConstant::kDigestSize ) );
                 return true;
             }
 
@@ -380,13 +380,13 @@ namespace sw
             {
                 for ( int32 attempt = 0; attempt < 4; ++attempt )
                 {
-                    uint8 arrByte[8];
-                    if ( crypto.fillRandom( arrByte, 8 ) == false )
+                    uint8 byteArray[8];
+                    if ( crypto.fillRandom( byteArray, 8 ) == false )
                         return false;
                     uint64 value = 0;
                     for ( int32 byteIndex = 0; byteIndex < 8; ++byteIndex )
                     {
-                        value |= static_cast<uint64>( arrByte[byteIndex] ) << ( byteIndex * 8 );
+                        value |= static_cast<uint64>( byteArray[byteIndex] ) << ( byteIndex * 8 );
                     }
                     if ( value != 0 )
                     {
@@ -425,13 +425,13 @@ namespace sw
                 if ( decodeAccount( outRaw, outAccount ) == false )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 const PasswordHashParams& asked       = challenge._hashParams;
-                const bool                bSameInputs = outAccount.getHashParams() == asked._params && Memory::compare( outAccount._arrSalt, asked._arrSalt, LoginConstant::kSaltSize ) == 0;
+                const bool                bSameInputs = outAccount.getHashParams() == asked._params && Memory::compare( outAccount._salts, asked._salts, LoginConstant::kSaltSize ) == 0;
                 if ( bSameInputs == false )
                 {
                     bOutHashStale = true;
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 }
-                if ( SecureUtil::equalsConstantTime( hashResult._arrHash, outAccount._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
+                if ( SecureUtil::equalsConstantTime( hashResult._hashes, outAccount._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
                     return LoginResult::WrongCredentials;
                 return LoginResult::Ok;
             }
@@ -452,10 +452,10 @@ namespace sw
             }
 
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
-            static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outListLink )
+            static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outLinks )
             {
                 return ServiceRecordReader::readPage( connection, getAccountExternalTable(), LoginAccountExternalKey::makePrefix( accountID ), "", kMaxLinkCount, SortOrder::Ascending,
-                                                      outListLink )
+                                                      outLinks )
                     ._result;
             }
 
@@ -474,8 +474,8 @@ namespace sw
                 outGrant._deletionDue = profile._deletionDue;
             }
 
-            /** @brief 세션 @p sessionKey 를 읽고 토큰 다이제스트 @p arrDigest 와 상수 시간으로 맞춰 봅니다. 없거나 다르면 `InvalidToken` 입니다. */
-            static LoginServiceResult readTokenSession( IServiceStoreConnection& connection, string_view sessionKey, const uint8 ( &arrDigest )[LoginConstant::kDigestSize],
+            /** @brief 세션 @p sessionKey 를 읽고 토큰 다이제스트 @p digests 와 상수 시간으로 맞춰 봅니다. 없거나 다르면 `InvalidToken` 입니다. */
+            static LoginServiceResult readTokenSession( IServiceStoreConnection& connection, string_view sessionKey, const uint8 ( &digests )[LoginConstant::kDigestSize],
                                                         ServiceRecord& outRaw, SessionRecord& outSession )
             {
                 const ServiceStoreResult readResult = connection.readRecord( getSessionTable(), sessionKey, outRaw );
@@ -483,7 +483,7 @@ namespace sw
                     return LoginResult::InvalidToken;
                 if ( readResult != ServiceStoreResult::Ok || decodeSession( outRaw, outSession ) == false )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
-                if ( SecureUtil::equalsConstantTime( arrDigest, outSession._tokenDigest.reveal(), LoginConstant::kDigestSize ) == false )
+                if ( SecureUtil::equalsConstantTime( digests, outSession._tokenDigest.reveal(), LoginConstant::kDigestSize ) == false )
                     return LoginResult::InvalidToken;
                 return LoginResult::Ok;
             }
@@ -512,18 +512,18 @@ namespace sw
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& /*inoutTransaction*/,
                                                       ServiceBackfillPage& outPage ) override
             {
-                vector<uint64>          listAccountID;
-                const ServiceRecordPage page = LedgerStore::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
+                vector<uint64>          accountIDs;
+                const ServiceRecordPage page = LedgerStore::readDeletedAccounts( connection, cursor, maxCount, accountIDs );
                 if ( page.isOk() == false )
                     return page._result;
-                for ( const uint64 accountID : listAccountID )
+                for ( const uint64 accountID : accountIDs )
                 {
                     const ServiceStoreResult called = _pHook->onAccountDeleted( connection, accountID, _now );
                     if ( called != ServiceStoreResult::Ok )
                         return called;
                 }
                 outPage._nextCursor   = page._nextCursor;
-                outPage._scannedCount = static_cast<int32>( listAccountID.size() );
+                outPage._scannedCount = static_cast<int32>( accountIDs.size() );
                 outPage._bHasMore     = page.hasMore();
                 return ServiceStoreResult::Ok;
             }
@@ -580,7 +580,7 @@ namespace sw
 
         Internal::AccountRecord account;
         account._displayName = credential._loginName;
-        account.setPasswordHash( prepared._hashParams, prepared._arrHash );
+        account.setPasswordHash( prepared._hashParams, prepared._hashes );
 
         Internal::ProfileRecord profile;
         profile._nameKey     = nameKey;
@@ -694,7 +694,7 @@ namespace sw
             const bool bRehash = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._hashParams._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
             if ( bRehash )
             {
-                account.setPasswordHash( hashResult._rehash._hashParams, hashResult._rehash._arrHash );
+                account.setPasswordHash( hashResult._rehash._hashParams, hashResult._rehash._hashes );
                 transaction.put( Internal::getAccountTable(), nameKey, account, accountRaw._version );
             }
 
@@ -707,12 +707,12 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant )
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
         string digestHex;
-        if ( Internal::computeGuestDigestHex( _crypto, arrDeviceSecret, digestHex ) == false )
+        if ( Internal::computeGuestDigestHex( _crypto, deviceSecrets, digestHex ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
         IdentityLogin identity;
@@ -804,15 +804,15 @@ namespace sw
         outGrant       = LoginGrant{};
         const LoginSessionKey sessionKeyOwner{ token._sessionID };
         const string_view     sessionKey = sessionKeyOwner.view();
-        uint8                 arrDigest[LoginConstant::kDigestSize];
-        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), arrDigest ) == false )
+        uint8                 digests[LoginConstant::kDigestSize];
+        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.ResumeSession", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             ServiceRecord            sessionRaw;
             Internal::SessionRecord  session;
-            const LoginServiceResult matched = Internal::readTokenSession( _connection, sessionKey, arrDigest, sessionRaw, session );
+            const LoginServiceResult matched = Internal::readTokenSession( _connection, sessionKey, digests, sessionRaw, session );
             if ( matched != LoginResult::Ok )
                 return matched;
             const LoginServiceResult state = Internal::evaluateSession( session, now );
@@ -844,8 +844,8 @@ namespace sw
             if ( answer.has_value() == false || *answer != LoginResult::Ok )
                 return answer;
 
-            _result._listOnline.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
-            _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
+            _result._onlineList.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
+            _result._events.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
             outGrant._identity    = Internal::makeIdentity( session._accountID, profile );
             outGrant._deletionDue = profile._deletionDue;
             outGrant._token       = rotated;
@@ -857,12 +857,12 @@ namespace sw
     LoginServiceResult LoginStoreLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds now, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason )
     {
         using Internal = LoginStoreLogicInternal;
-        uint8 arrDigest[LoginConstant::kDigestSize];
-        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), arrDigest ) == false )
+        uint8 digests[LoginConstant::kDigestSize];
+        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         ServiceRecord            sessionRaw;
         Internal::SessionRecord  session;
-        const LoginServiceResult matched = Internal::readTokenSession( _connection, LoginSessionKey{ token._sessionID }.view(), arrDigest, sessionRaw, session );
+        const LoginServiceResult matched = Internal::readTokenSession( _connection, LoginSessionKey{ token._sessionID }.view(), digests, sessionRaw, session );
         if ( matched != LoginResult::Ok )
             return matched;
         const LoginServiceResult state = Internal::evaluateSession( session, now );
@@ -898,8 +898,8 @@ namespace sw
         } );
         if ( erased != LoginResult::Ok )
             return erased;
-        _result._listOffline.push_back( LoginSessionRef{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut } );
-        _result._listEvent.push_back( LoginEvent{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut, LoginEvent::Kind::LoggedOut } );
+        _result._offlineList.push_back( LoginSessionRef{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut } );
+        _result._events.push_back( LoginEvent{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut, LoginEvent::Kind::LoggedOut } );
         return LoginResult::Ok;
     }
 
@@ -919,7 +919,7 @@ namespace sw
             if ( Internal::decodeSession( sessionRaw, session ) == false )
                 return ServiceStoreResult::Invalid;
             if ( bReported == false )
-                _result._listDisconnected.push_back( LoginSessionRef{ session._accountID, sessionID, LoginRevokeReason::None } );
+                _result._disconnectedList.push_back( LoginSessionRef{ session._accountID, sessionID, LoginRevokeReason::None } );
             bReported = true;
             if ( session._revokeReason != LoginRevokeReason::None || session._resumeDeadline != UnixMilliseconds{} )
                 return ServiceStoreResult::Ok;
@@ -946,7 +946,7 @@ namespace sw
                 return LoginResult::Ok;
             const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
             if ( answer.has_value() && *answer == LoginResult::Ok )
-                _result._listRevoked.push_back( LoginSessionRef{ accountID, sessionID, reason } );
+                _result._revokedList.push_back( LoginSessionRef{ accountID, sessionID, reason } );
             return answer;
         } );
     }
@@ -976,7 +976,7 @@ namespace sw
         Internal::AccountRecord account;
         account._accountID   = identity._accountID;
         account._displayName = credential._loginName;
-        account.setPasswordHash( prepared._hashParams, prepared._arrHash );
+        account.setPasswordHash( prepared._hashParams, prepared._hashes );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.LinkCredential", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
@@ -1085,20 +1085,20 @@ namespace sw
             Internal::ProfileRecord profile;
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            vector<ServiceRecord> listLink;
-            if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
+            vector<ServiceRecord> links;
+            if ( Internal::listAccountLinks( _connection, identity._accountID, links ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             const LoginAccountExternalKey linkKey{ identity._accountID, provider };
             const string_view             linkKeyView = linkKey.view();
             const ServiceRecord*          pLink       = nullptr;
-            for ( const ServiceRecord& link : listLink )
+            for ( const ServiceRecord& link : links )
             {
                 if ( string_view( link._key ) == linkKeyView )
                     pLink = &link;
             }
             if ( pLink == nullptr )
                 return LoginResult::NotLinked;
-            const int32 methodCount = static_cast<int32>( listLink.size() ) + ( profile._nameKey.empty() ? 0 : 1 );
+            const int32 methodCount = static_cast<int32>( links.size() ) + ( profile._nameKey.empty() ? 0 : 1 );
             if ( methodCount <= 1 )
                 return LoginResult::LastLoginMethod;
             optional<LoginExternalKey> externalKey;
@@ -1127,15 +1127,15 @@ namespace sw
         Internal::ProfileRecord profile;
         if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        vector<ServiceRecord> listLink;
-        if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
+        vector<ServiceRecord> links;
+        if ( Internal::listAccountLinks( _connection, identity._accountID, links ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         uint64      ownerID = 0;
         string_view provider;
-        for ( const ServiceRecord& link : listLink )
+        for ( const ServiceRecord& link : links )
         {
             if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) )
-                outSummary._listProvider.push_back( AccountLinkedProvider{ string( provider ) } );
+                outSummary._providers.push_back( AccountLinkedProvider{ string( provider ) } );
         }
         outSummary._bHasCredential = profile._nameKey.empty() ? SW_FALSE : SW_TRUE;
         outSummary._bGuest         = profile._bGuest;
@@ -1191,7 +1191,7 @@ namespace sw
             if ( answer.has_value() == false || *answer != LoginResult::Ok )
                 return answer;
             if ( sessionID != 0 )
-                _result._listRevoked.push_back( LoginSessionRef{ identity._accountID, sessionID, LoginRevokeReason::AccountDeleted } );
+                _result._revokedList.push_back( LoginSessionRef{ identity._accountID, sessionID, LoginRevokeReason::AccountDeleted } );
             outDue = profile._deletionDue;
             return LoginResult::Ok;
         } );
@@ -1222,7 +1222,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook )
+    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1246,20 +1246,20 @@ namespace sw
             deletedCount += deleted == LoginResult::Ok ? 1 : 0;
             return deletedCount < maxCount;
         } ); // 읽기 실패면 이번 회차는 여기까지다 — 대기열은 그대로 남아 다음 회차가 다시 본다
-        runAccountDeletionHook( now, maxCount, listAccountDeletionHook );
+        runAccountDeletionHook( now, maxCount, accountDeletionHooks );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
         (void)LedgerStore::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
         return deletedCount;
     }
 
-    ServiceStoreResult LoginStoreLogic::replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
+    ServiceStoreResult LoginStoreLogic::replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& accountDeletionHooks, int32 maxCount,
                                                                    Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport )
     {
         using Internal = LoginStoreLogicInternal;
         outReport      = ServiceBackfillReport{};
         bool bPageRead = false;
-        for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
+        for ( const AccountDeletionHookEntry& entry : accountDeletionHooks )
         {
             const uint32 version = entry._pHook->getVersion();
             if ( version <= IAccountDeletionHook::kFirstVersion )
@@ -1291,7 +1291,7 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    void LoginStoreLogic::runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook )
+    void LoginStoreLogic::runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks )
     {
         using Internal = LoginStoreLogicInternal;
         // 끝내지 못한 계정(깨진 키 · 덜 지운 훅)은 대기열에 남고 세지 않는다 — 앞 maxCount 개만 읽으면 그런 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
@@ -1305,7 +1305,7 @@ namespace sw
                 return true;
             }
             bool bDone = true;
-            for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
+            for ( const AccountDeletionHookEntry& entry : accountDeletionHooks )
             {
                 const ServiceStoreResult result = entry._pHook->onAccountDeleted( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
@@ -1338,8 +1338,8 @@ namespace sw
         }
         if ( profileRead != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        vector<ServiceRecord> listLink;
-        if ( Internal::listAccountLinks( _connection, accountID, listLink ) != ServiceStoreResult::Ok )
+        vector<ServiceRecord> links;
+        if ( Internal::listAccountLinks( _connection, accountID, links ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
         const LoginAccountKey accountKeyOwner{ accountID };
@@ -1351,7 +1351,7 @@ namespace sw
             transaction.erase( Internal::getAccountTable(), profile._nameKey );
         if ( profile._guestDigestHex.empty() == false )
             transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
-        for ( const ServiceRecord& link : listLink )
+        for ( const ServiceRecord& link : links )
         {
             uint64                     ownerID = 0;
             string_view                provider;
@@ -1386,10 +1386,10 @@ namespace sw
         return commitResult == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    void LoginStoreLogic::refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now )
+    void LoginStoreLogic::refreshSessions( const vector<LoginSessionRef>& onlineList, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
-        for ( const LoginSessionRef& online : listOnline )
+        for ( const LoginSessionRef& online : onlineList )
         {
             ServiceRecord            sessionRaw;
             const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), LoginSessionKey{ online._sessionID }.view(), sessionRaw );
@@ -1400,7 +1400,7 @@ namespace sw
             if ( bReadable && Internal::evaluateSession( session, now ) == LoginResult::Ok )
                 continue;
             const LoginRevokeReason reason = bReadable ? session._revokeReason : LoginRevokeReason::Administrative;
-            _result._listRevoked.push_back( LoginSessionRef{ online._accountID, online._sessionID, reason } );
+            _result._revokedList.push_back( LoginSessionRef{ online._accountID, online._sessionID, reason } );
         }
     }
 
@@ -1408,13 +1408,13 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outPage        = ServiceScanPage<LoginRevocationEntry>{};
-        vector<ServiceRecord>   listRecord;
-        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", afterKey, maxCount, SortOrder::Ascending, listRecord );
+        vector<ServiceRecord>   records;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", afterKey, maxCount, SortOrder::Ascending, records );
         if ( page.isOk() == false )
             return page._result;
-        outPage._nextCursor                        = page._nextCursor;
-        vector<LoginRevocationEntry>& outListEntry = outPage._listItem;
-        for ( ServiceRecord& record : listRecord )
+        outPage._nextCursor                      = page._nextCursor;
+        vector<LoginRevocationEntry>& outEntries = outPage._itemList;
+        for ( ServiceRecord& record : records )
         {
             string_view provider;
             uint64      accountID = 0;
@@ -1423,7 +1423,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "LoginStoreLogic.LoginRevokeQueueKey", "login revoke queue key '%#' is malformed", record._key.c_str() );
                 continue;
             }
-            LoginRevocationEntry& entry = outListEntry.emplace_back();
+            LoginRevocationEntry& entry = outEntries.emplace_back();
             entry._provider             = string( provider ); // provider 는 record._key 를 보므로 키를 옮기기 전에 만든다
             entry._accountID            = accountID;
             entry._sealedSecret         = ServiceOpaqueTable::takeBytes( record ).release(); // 봉인된 암호문이라 평문이 아니다. 사본 없이 블록째 넘긴다
@@ -1492,9 +1492,9 @@ namespace sw
         return LoginResult::AccountSuspended;
     }
 
-    LoginServiceResult LoginStoreLogic::readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outListSanction )
+    LoginServiceResult LoginStoreLogic::readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outSanctions )
     {
-        outListSanction.clear();
+        outSanctions.clear();
         ServiceSanctionState state;
         if ( ServiceSanctionStore::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
@@ -1502,7 +1502,7 @@ namespace sw
         {
             const ServiceSanctionKind kind = static_cast<ServiceSanctionKind>( index );
             if ( ServiceSanctionStore::isActive( state, kind, now ) )
-                outListSanction.push_back( AccountSanctionView{ state._reasonCode, state._arrUntil[kind], state._arrAppealCount[kind], kind } );
+                outSanctions.push_back( AccountSanctionView{ state._reasonCode, state._untilArray[kind], state._appealCounts[kind], kind } );
         }
         return LoginResult::Ok;
     }
@@ -1518,9 +1518,9 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( ServiceSanctionStore::isActive( state, kind, now ) == false )
                 return LoginServiceResult{ LoginResult::NotSanctioned };
-            if ( state._arrAppealCount[kind] >= _settings._maxAppealCount )
+            if ( state._appealCounts[kind] >= _settings._maxAppealCount )
                 return LoginServiceResult{ LoginResult::AppealLimitReached };
-            ++state._arrAppealCount[kind];
+            ++state._appealCounts[kind];
 
             ServiceReport report;
             report._category   = "appeal";
@@ -1528,11 +1528,11 @@ namespace sw
             report._reporterID = accountID;
             report._targetID   = accountID;
             report._created    = now;
-            report._listLine.push_back( ServiceReportLine{ string{}, string( text ), accountID, now } );
+            report._lines.push_back( ServiceReportLine{ string{}, string( text ), accountID, now } );
             ServiceTransaction transaction;
             ServiceSanctionStore::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
             // 키는 {낸 시각, 계정, 고유 값} 이다. 센 횟수를 실어야 같은 밀리초의 다음 신청이 앞 신청의 키와 겹치지 않는다
-            const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._arrAppealCount[kind] );
+            const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._appealCounts[kind] );
             if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                 return LoginServiceResult::fail( OnlineError::kInvalidRequest );
             return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
@@ -1602,9 +1602,9 @@ namespace sw
             return answer;
 
         if ( replacedSessionID != 0 )
-            _result._listRevoked.push_back( LoginSessionRef{ accountID, replacedSessionID, LoginRevokeReason::DuplicateLogin } );
-        _result._listOnline.push_back( LoginSessionRef{ accountID, token._sessionID, LoginRevokeReason::None } );
-        _result._listEvent.push_back( LoginEvent{ accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::LoggedIn } );
+            _result._revokedList.push_back( LoginSessionRef{ accountID, replacedSessionID, LoginRevokeReason::DuplicateLogin } );
+        _result._onlineList.push_back( LoginSessionRef{ accountID, token._sessionID, LoginRevokeReason::None } );
+        _result._events.push_back( LoginEvent{ accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::LoggedIn } );
         outGrant._token             = token;
         outGrant._expiresAt         = expiresAt;
         outGrant._replacedSessionID = replacedSessionID;

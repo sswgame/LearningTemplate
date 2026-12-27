@@ -208,14 +208,14 @@ namespace sw
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }
         const vector<EstateNodeDef>&   getNodes() const { return _nodeCatalog.getAll(); }
-        const vector<EstateLinkDef>&   getLinks() const { return _listLink; }
+        const vector<EstateLinkDef>&   getLinks() const { return _linkList; }
         const EstateWorkerDef*         findWorker( const hashed_string& id ) const { return _workerCatalog.find( id ); }
         const vector<EstateWorkerDef>& getWorkers() const { return _workerCatalog.getAll(); }
-        const vector<EstateFoodDef>&   getFoods() const { return _listFood; }
-        const vector<EstateGoodDef>&   getGoods() const { return _listGood; }
+        const vector<EstateFoodDef>&   getFoods() const { return _foods; }
+        const vector<EstateGoodDef>&   getGoods() const { return _goodList; }
         const EstateGoodDef*           findGood( const hashed_string& itemID ) const;
         const EstateJobDef*            findJob( const hashed_string& id ) const;
-        const vector<EstateJobDef>&    getJobs() const { return _listJob; }
+        const vector<EstateJobDef>&    getJobs() const { return _jobs; }
         const EstateTopicDef*          findTopic( const hashed_string& id ) const { return _topicCatalog.find( id ); }
         const EstatePersonDef*         findPerson( const hashed_string& id ) const { return _personCatalog.find( id ); }
         const vector<EstatePersonDef>& getPeople() const { return _personCatalog.getAll(); }
@@ -232,10 +232,10 @@ namespace sw
         GameCatalog<EstateWorkerDef> _workerCatalog;
         GameCatalog<EstateTopicDef>  _topicCatalog;
         GameCatalog<EstatePersonDef> _personCatalog;
-        vector<EstateLinkDef>        _listLink;
-        vector<EstateFoodDef>        _listFood;
-        vector<EstateGoodDef>        _listGood;
-        vector<EstateJobDef>         _listJob;
+        vector<EstateLinkDef>        _linkList;
+        vector<EstateFoodDef>        _foods;
+        vector<EstateGoodDef>        _goodList;
+        vector<EstateJobDef>         _jobs;
         EstateRootDef                _rootDef;
     };
 

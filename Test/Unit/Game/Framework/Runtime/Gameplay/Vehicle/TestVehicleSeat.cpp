@@ -320,16 +320,16 @@ SW_TEST_CASE( VehicleSeatTest, UnloadedVehicleLetsTheStayingRiderOff )
 {
     VehicleFixture rig;
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
-    const uint64               arrBoth[2] = { rig._pVehicle->getObjectID(), rig._pRider->getObjectID() };
+    const uint64               bothArray[2] = { rig._pVehicle->getObjectID(), rig._pRider->getObjectID() };
     const GameObjectUnloadInfo both{
-        vector_reference<const uint64>{ arrBoth, 2 }
+        vector_reference<const uint64>{ bothArray, 2 }
     };
     GameObjectEvents::broadcast( *rig._pVehicle, &GameObjectEvents::_unloading, both );
     GameObjectEvents::broadcast( *rig._pRider, &GameObjectEvents::_unloading, both );
     SW_EXPECT_TRUE( rig._pSeat->getOccupant() == rig._pRider->getHandle() );
 
     const GameObjectUnloadInfo vehicleOnly{
-        vector_reference<const uint64>{ arrBoth, 1 }
+        vector_reference<const uint64>{ bothArray, 1 }
     };
     GameObjectEvents::broadcast( *rig._pVehicle, &GameObjectEvents::_unloading, vehicleOnly );
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
@@ -402,8 +402,8 @@ namespace
     size_t countIndexedVehicles( const GameObjectManager& manager, const GameObjectHandle& rider )
     {
         const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
-        return pListSource != nullptr ? pListSource->size() : 0;
+        const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
+        return pSources != nullptr ? pSources->size() : 0;
     }
 } // namespace
 
@@ -598,9 +598,9 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
         GameObjectManager manager;
         GameObject*       pRider  = manager.createGameObject( hashed_string( "Rider" ) );
         const bool        bLoaded = ObjectStateSerializer::load( pRider,
-                                                                 R"(<GameObject _schemaVersion="0" _name="Rider" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
-                                                                        R"(<PawnComponent _autoPossess="None"><_listButton><item>Ride</item></_listButton></PawnComponent>)"
-                                                                        R"(<MountInteractionComponent _interactButton="Ride" /></_listComponent></GameObject>)",
+                                                                 R"(<GameObject _schemaVersion="0" _name="Rider" _bActive="true"><_components><SceneComponent _localPosition="0,0,0" />)"
+                                                                        R"(<PawnComponent _autoPossess="None"><_buttons><item>Ride</item></_buttons></PawnComponent>)"
+                                                                        R"(<MountInteractionComponent _interactButton="Ride" /></_components></GameObject>)",
                                                                  SerializeFormat::XML,
                                                                  ObjectLoadContext{ SerializePurpose::Authoring } );
         SW_REQUIRE_TRUE( bLoaded );

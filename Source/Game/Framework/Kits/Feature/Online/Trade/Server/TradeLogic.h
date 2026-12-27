@@ -73,7 +73,7 @@ namespace sw
 
         void invite( AccountID fromID, AccountID toID, UnixMilliseconds now, uint64 requestTag );
         void respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag );
-        void setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, UnixMilliseconds now, uint64 requestTag );
+        void setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& legs, UnixMilliseconds now, uint64 requestTag );
         void lock( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
         void confirm( AccountID instigatorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag );
         void cancel( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
@@ -82,8 +82,8 @@ namespace sw
         /** @brief 아는 거래의 시한을 확인합니다. */
         void update( UnixMilliseconds now );
 
-        void takeCompletions( vector<TradeCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
-        void pollUpdates( vector<TradeSnapshot>& outListUpdate ) { _updateBuffer.takeAll( outListUpdate ); }
+        void takeCompletions( vector<TradeCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void pollUpdates( vector<TradeSnapshot>& outUpdates ) { _updateBuffer.takeAll( outUpdates ); }
 
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 거래 일 하나를 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( TradeCallInput&& input );
         /** @brief 저장소 일의 완료입니다. */
-        void applyCompletion( TradeCompletion&& completion, const vector<TradeSnapshot>& listChanged );
+        void applyCompletion( TradeCompletion&& completion, const vector<TradeSnapshot>& changedList );
         /** @brief 시한 처리가 저장소 실패로 졌습니다. 시한을 다시 넣는다. */
         void retryExpiry( uint64 tradeID, UnixMilliseconds now );
         void submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag );

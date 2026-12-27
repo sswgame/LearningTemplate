@@ -39,12 +39,12 @@ namespace sw
         if ( bOpen == false || pCityView == nullptr )
             return; // 열린 판의 도시만 읽는다
         // 같은 그룹의 다른 일꾼과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
-        const vector<CityWalker>& listWalker = pGameMode->getCity().getWalkers();
-        const bool                bShown     = VectorUtil::isValidIndex( listWalker, _walkerIndex );
+        const vector<CityWalker>& walkers = pGameMode->getCity().getWalkers();
+        const bool                bShown  = VectorUtil::isValidIndex( walkers, _walkerIndex );
         pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
-        const CityWalker& walker   = listWalker.data()[_walkerIndex];
+        const CityWalker& walker   = walkers.data()[_walkerIndex];
         const float2      position = CitySimulation::computeWalkerPosition( walker );
         pMesh->setZeroOriginPosition( float3{ position._x, _height, position._y } );
         const shared_ptr<MaterialInstance>& look = pCityView->findWalkerLook( walker );

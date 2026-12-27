@@ -53,7 +53,7 @@ namespace sw
         EngineTextureRole  _role{ EngineTextureRole::Invalid };
         RHIFormat          _format{ RHIFormat::Unknown };
         float4             _clearColor;
-        GBufferChannelDesc _arrChannel[4]{};
+        GBufferChannelDesc _channelArray[4]{};
         uint32             _channelCount{};
         uint8              _bPipelineClear{}; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
     };
@@ -89,7 +89,7 @@ namespace sw
         static constexpr const utf8* kLitColorName = "LitColor";
 
         // clang-format off
-        static constexpr GBufferAttachmentDesc kArrAttachment[kAttachmentCount] = {
+        static constexpr GBufferAttachmentDesc kAttachments[kAttachmentCount] = {
             { kAlbedoName,       EngineTextureRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Albedo R", GBufferChannelKind::Unorm }, { "Albedo G", GBufferChannelKind::Unorm }, { "Albedo B", GBufferChannelKind::Unorm }, { "Shading model", GBufferChannelKind::ShadingModel } }, 4, SW_FALSE },
             { "GBufferNormal",   EngineTextureRole::GBufferNormal,   RHIFormat::R16G16_SNORM,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
@@ -109,7 +109,7 @@ namespace sw
         [[nodiscard]] static ShadingModelID decodeShadingModel( float32 encoded );
         /** @brief 번호의 이름입니다(디버그 표시). */
         [[nodiscard]] static const utf8* getShadingModelName( ShadingModelID id );
-        static_assert( kArrAttachment[kVelocitySlot]._role == EngineTextureRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
+        static_assert( kAttachments[kVelocitySlot]._role == EngineTextureRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
 
         /** @brief 이름의 첨부 명세입니다. G버퍼 첨부가 아니면 nullptr 입니다. */
         static const GBufferAttachmentDesc* findAttachment( string_view name );
@@ -117,6 +117,6 @@ namespace sw
          * @brief 첨부 @p desc 에서 읽은 텍셀 @p raw(포맷대로 푼 float4)를 뜻 있는 값으로 풉니다 — 노멀은 옥타헤드럴을 풀어 단위 벡터, 셰이딩 모델은 번호(이름은 값 줄의 이름)입니다.
          * @details 셰이더 읽기와 같은 식이다(`OctahedralNormal::decodeOctant` — 셰이더 `Octahedral::decode` 와 같다). 먼저 출력 목록을 비운다.
          */
-        static void decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue );
+        static void decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outValues );
     };
 } // namespace sw

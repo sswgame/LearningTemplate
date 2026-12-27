@@ -33,25 +33,25 @@ namespace
     HubRules makeHubTestRules()
     {
         HubRules rules;
-        rules._listLevelExperience = { 100, 250, 450, 700 };
+        rules._levelExperiences = { 100, 250, 450, 700 };
         rules._moveSpeed           = 6.0f;  // 씬과 같다
         rules._rideSpeed           = 12.0f; // 씬과 같다
-        rules._listAvatarStart     = {
+        rules._avatarStarts     = {
             RespawnSpawnPoint{hashed_string( "hub_0" ),  float3{ 0.0f, 0.0f, 0.0f }, 0.0f, -1},
             RespawnSpawnPoint{hashed_string( "hub_1" ), float3{ 1.5f, 0.0f, -1.5f }, 0.0f, -1}
         };
         HubPlacement spawn;
         spawn._kind     = HubPlacementKind::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };
-        rules._listPlacement.push_back( spawn );
+        rules._placements.push_back( spawn );
         spawn._position = float3{ -2.0f, 0.0f, 1.0f };
-        rules._listPlacement.push_back( spawn );
+        rules._placements.push_back( spawn );
         spawn._kind     = HubPlacementKind::Herb;
         spawn._position = float3{ 0.0f, 0.0f, 1.5f };
-        rules._listPlacement.push_back( spawn );
+        rules._placements.push_back( spawn );
         spawn._kind     = HubPlacementKind::Creature;
         spawn._position = float3{ 20.0f, 0.0f, 18.0f };
-        rules._listPlacement.push_back( spawn );
+        rules._placements.push_back( spawn );
         return rules;
     }
 
@@ -240,11 +240,11 @@ SW_TEST_CASE( HubSimulationTest, StartPointsAreRequiredInsideTheHub )
 {
     HubSimulation world;
     HubRules      missing = makeHubTestRules();
-    missing._listAvatarStart.clear();
+    missing._avatarStarts.clear();
     SW_EXPECT_LOG( "Hub.AvatarStartMissing" );
     SW_EXPECT_FALSE( world.initialize( missing ) );
     HubRules outside                             = makeHubTestRules();
-    outside._listAvatarStart.back()._position._x = 500.0f;
+    outside._avatarStarts.back()._position._x = 500.0f;
     SW_EXPECT_LOG( "Hub.AvatarStartOutside" );
     SW_EXPECT_FALSE( world.initialize( outside ) );
 }
@@ -353,18 +353,18 @@ SW_TEST_CASE( HubSimulationTest, PartyRefusesFullTakenAndStaleInvites )
 SW_TEST_CASE( HubSimulationTest, InvalidRulesAreRefused )
 {
     HubRules descending             = makeHubTestRules();
-    descending._listLevelExperience = { 100, 90 };
+    descending._levelExperiences = { 100, 90 };
     HubSimulation world;
     SW_EXPECT_LOG( "Hub.LevelTableNotAscending" );
     SW_EXPECT_FALSE( world.initialize( descending ) );
 
     HubRules outside                           = makeHubTestRules();
-    outside._listPlacement.back()._position._x = 500.0f;
+    outside._placements.back()._position._x = 500.0f;
     SW_EXPECT_LOG( "Hub.PlacementOutside" );
     SW_EXPECT_FALSE( world.initialize( outside ) );
 
     HubRules empty = makeHubTestRules();
-    empty._listPlacement.clear();
+    empty._placements.clear();
     SW_EXPECT_LOG( "Hub.PlacementListInvalid" );
     SW_EXPECT_FALSE( world.initialize( empty ) );
 }

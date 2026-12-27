@@ -32,11 +32,11 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ "RetargetProfile" };
-                schema._listField.emplace_back( "root" );
-                schema._listField.emplace_back( "pelvis" );
-                schema._listField.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
-                schema._listField.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
-                schema._listField.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
+                schema._fieldList.emplace_back( "root" );
+                schema._fieldList.emplace_back( "pelvis" );
+                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
+                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
+                schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
                 return schema;
             }
         };
@@ -49,9 +49,9 @@ namespace sw
     }
 
     RetargetProfile::RetargetProfile()
-        : _listChain{}
-        , _listBonePair{}
-        , _listTargetPose{}
+        : _chains{}
+        , _bonePairs{}
+        , _targetPoses{}
         , _sourceSkeletonPath{}
         , _targetSkeletonPath{}
         , _baseID{}
@@ -67,9 +67,9 @@ namespace sw
 
     void RetargetProfile::clear()
     {
-        _listChain.clear();
-        _listBonePair.clear();
-        _listTargetPose.clear();
+        _chains.clear();
+        _bonePairs.clear();
+        _targetPoses.clear();
         _sourceSkeletonPath.clear();
         _targetSkeletonPath.clear();
         _baseID.clear();
@@ -166,9 +166,9 @@ namespace sw
         rootParams._translation    = _translationMode;
         rootParams._bMapSameNames  = _bMapSameNames == SW_TRUE;
         rootParams._heightRatio    = _heightRatioOverride;
-        rootParams._listChain      = _listChain;
-        rootParams._listBonePair   = _listBonePair;
-        rootParams._listTargetPose = _listTargetPose;
+        rootParams._chains         = _chains;
+        rootParams._bonePairs      = _bonePairs;
+        rootParams._targetPoses    = _targetPoses;
         // 아직 고르지 않은 쌍(새 문서)은 적지 않는다 — 적으면 빈 이름이 필수 칸 검사에 걸려 되돌리기 스냅샷이 다시 읽히지 않는다. 쓰는 쪽(`PoseRetargeter`)이 없는 뼈를 오류로 낸다.
         if ( _sourceRoot.empty() == false || _targetRoot.empty() == false )
             rootParams._root = RetargetBonePair{ _sourceRoot, _targetRoot };
@@ -206,25 +206,25 @@ namespace sw
             _targetPelvis = rootParams._pelvis->_target;
         }
 
-        unordered_set<hashed_string> uniquePoseBone; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
-        for ( const RetargetPoseBone& poseBone : rootParams._listTargetPose )
+        unordered_set<hashed_string> poseBoneSet; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
+        for ( const RetargetPoseBone& poseBone : rootParams._targetPoses )
         {
-            if ( uniquePoseBone.insert( poseBone._bone ).second )
+            if ( poseBoneSet.insert( poseBone._bone ).second )
                 continue;
             issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
             return false;
         }
-        unordered_set<hashed_string> uniqueChain;
-        for ( const RetargetChain& chain : rootParams._listChain )
+        unordered_set<hashed_string> chainSet;
+        for ( const RetargetChain& chain : rootParams._chains )
         {
-            if ( uniqueChain.insert( chain._name ).second )
+            if ( chainSet.insert( chain._name ).second )
                 continue;
             issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
             return false;
         }
-        _listChain      = std::move( rootParams._listChain );
-        _listBonePair   = std::move( rootParams._listBonePair );
-        _listTargetPose = std::move( rootParams._listTargetPose );
+        _chains      = std::move( rootParams._chains );
+        _bonePairs   = std::move( rootParams._bonePairs );
+        _targetPoses = std::move( rootParams._targetPoses );
         return true;
     }
 

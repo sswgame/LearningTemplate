@@ -56,12 +56,12 @@ namespace sw
             }
 
             /** @brief 목록 요소(`<origins><item>…</item></origins>`)를 읽습니다. `<item>` 이 아닌 원소는 `Xml.UnknownElement` 이고 false 입니다. */
-            [[nodiscard]] static bool readStringList( const XMLSourceText& source, const XMLNode& listNode, vector<string>& outList, ValidationContext& context )
+            [[nodiscard]] static bool readStringList( const XMLSourceText& source, const XMLNode& nodes, vector<string>& outList, ValidationContext& context )
             {
-                using Element                          = XMLElementRow<vector<string>>;
-                static constexpr Element kArrElement[] = { Element::of<&readItem>( kXMLItemTag ) };
+                using Element                        = XMLElementRow<vector<string>>;
+                static constexpr Element kElements[] = { Element::of<&readItem>( kXMLItemTag ) };
                 outList.clear();
-                return XMLElementReadResult::readChildren( outList, listNode, context, kArrElement, source ).isClean();
+                return XMLElementReadResult::readChildren( outList, nodes, context, kElements, source ).isClean();
             }
 
             /** @brief 표 문서의 루트 @p pRootName 을 문화권 칸과 함께 짓고 항목을 담을 `<entries>` 를 돌려줍니다. */
@@ -74,12 +74,12 @@ namespace sw
                 return root.appendChild( kEntriesTag );
             }
 
-            static void writeStringList( const XMLNode& parent, const utf8* pName, const vector<string>& listValue )
+            static void writeStringList( const XMLNode& parent, const utf8* pName, const vector<string>& values )
             {
-                const XMLNode listNode = parent.appendChild( pName );
-                for ( const string& value : listValue )
+                const XMLNode nodes = parent.appendChild( pName );
+                for ( const string& value : values )
                 {
-                    (void)listNode.appendChild( kXMLItemTag, string_view{ value } );
+                    (void)nodes.appendChild( kXMLItemTag, string_view{ value } );
                 }
             }
 
@@ -91,14 +91,14 @@ namespace sw
             struct TableReader
             {
                 XMLSourceText       _source;
-                map<string, TEntry> _mapEntry;
+                map<string, TEntry> _entryMap;
                 TEntry              _entry; ///< 읽는 중인 항목
 
-                /** @brief 루트 @p pRootName 의 표 글을 읽습니다. 오류가 없을 때만 @p outCulture · @p outMapEntry 를 바꾼다. */
-                [[nodiscard]] static expected<void> load( string_view xmlText, string_view sourceName, const utf8* pRootName, string& outCulture, map<string, TEntry>& outMapEntry )
+                /** @brief 루트 @p pRootName 의 표 글을 읽습니다. 오류가 없을 때만 @p outCulture · @p outEntryMap 를 바꾼다. */
+                [[nodiscard]] static expected<void> load( string_view xmlText, string_view sourceName, const utf8* pRootName, string& outCulture, map<string, TEntry>& outEntryMap )
                 {
-                    using Element                          = XMLElementRow<TableReader>;
-                    static constexpr Element kArrElement[] = { Element::template of<&TableReader::readEntries>( kEntriesTag ).once() };
+                    using Element                        = XMLElementRow<TableReader>;
+                    static constexpr Element kElements[] = { Element::template of<&TableReader::readEntries>( kEntriesTag ).once() };
                     XMLDocument              document;
                     XMLNode                  root;
                     expected<void>           parsed = parseRoot( document, xmlText, sourceName, pRootName, root );
@@ -111,21 +111,21 @@ namespace sw
                     const string culture  = CultureTable::normalizeCode( rootRead._value._culture );
                     if ( rootRead._bValid && culture.empty() )
                         (void)reader._source.addErrorFormat( context, kLogID, root, "<%#> needs a \"culture\" attribute", pRootName );
-                    XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, root, context, kElements, reader._source ).relayTo( context );
                     expected<void> read = context.toExpected();
                     if ( read.has_value() )
                     {
                         outCulture  = culture;
-                        outMapEntry = std::move( reader._mapEntry );
+                        outEntryMap = std::move( reader._entryMap );
                     }
                     return read;
                 }
 
                 [[nodiscard]] bool readEntries( const XMLNode& entries, ValidationContext& context )
                 {
-                    using Element                          = XMLElementRow<TableReader>;
-                    static constexpr Element kArrElement[] = { Element::template of<&TableReader::readEntry>( kEntryTag ) };
-                    return XMLElementReadResult::readChildren( *this, entries, context, kArrElement, _source ).isClean();
+                    using Element                        = XMLElementRow<TableReader>;
+                    static constexpr Element kElements[] = { Element::template of<&TableReader::readEntry>( kEntryTag ) };
+                    return XMLElementReadResult::readChildren( *this, entries, context, kElements, _source ).isClean();
                 }
 
                 [[nodiscard]] bool readEntry( const XMLNode& entryNode, ValidationContext& context )
@@ -134,14 +134,14 @@ namespace sw
                     string key;
                     if ( readEntryBody( entryNode, key, context ) == false )
                         return false;
-                    if ( _mapEntry.find( key ) != _mapEntry.end() )
+                    if ( _entryMap.find( key ) != _entryMap.end() )
                         return _source.addErrorFormat( context, kLogID, entryNode, "entry '%#' is written twice", key );
-                    _mapEntry[key] = std::move( _entry );
+                    _entryMap[key] = std::move( _entry );
                     return true;
                 }
 
                 /** @brief 원문 항목의 `<origins>` 입니다. */
-                [[nodiscard]] bool readOrigins( const XMLNode& origins, ValidationContext& context ) { return readStringList( _source, origins, _entry._listOrigin, context ); }
+                [[nodiscard]] bool readOrigins( const XMLNode& origins, ValidationContext& context ) { return readStringList( _source, origins, _entry._origins, context ); }
 
                 /** @brief 항목 하나의 칸 · 자식을 `_entry` 에 읽고 키를 @p outKey 에 둡니다. 키는 비지 않아야 한다. */
                 [[nodiscard]] bool readEntryBody( const XMLNode& entryNode, string& outKey, ValidationContext& context )
@@ -150,8 +150,8 @@ namespace sw
                     if constexpr ( std::is_same_v<TEntry, SourceTextEntry> )
                     {
                         using Element                        = XMLElementRow<TableReader>;
-                        static constexpr Element kArrChild[] = { Element::template of<&TableReader::readOrigins>( kOriginsTag ).once() };
-                        bRead                                = XMLElementReadResult::readChildren( *this, entryNode, context, kArrChild, _source ).isClean();
+                        static constexpr Element kChildren[] = { Element::template of<&TableReader::readOrigins>( kOriginsTag ).once() };
+                        bRead                                = XMLElementReadResult::readChildren( *this, entryNode, context, kChildren, _source ).isClean();
                         auto [def, bProperties]              = XMLFields::readProperties<SourceTextEntryDef>( entryNode, _source, context );
                         _entry._source                       = std::move( def._source );
                         _entry._context                      = std::move( def._context );
@@ -210,7 +210,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> SourceStringTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return LocalizationProjectInternal::TableReader<SourceTextEntry>::load( xmlText, sourceName, "SourceStringTable", _culture, _mapEntry );
+        return LocalizationProjectInternal::TableReader<SourceTextEntry>::load( xmlText, sourceName, "SourceStringTable", _culture, _entryMap );
     }
 
     expected<void> SourceStringTable::loadFromFile( const DiskPath& absolutePath )
@@ -225,7 +225,7 @@ namespace sw
         using Internal = LocalizationProjectInternal;
         XMLDocument   document;
         const XMLNode entries = Internal::appendTableRoot( document, "SourceStringTable", _culture );
-        for ( const auto& [key, entry] : _mapEntry )
+        for ( const auto& [key, entry] : _entryMap )
         {
             const XMLNode      value = entries.appendChild( Internal::kEntryTag );
             SourceTextEntryDef def;
@@ -235,8 +235,8 @@ namespace sw
             def._comment   = entry._comment;
             def._maxLength = entry._maxLength;
             XMLFields::writeProperties( value, def );
-            if ( entry._listOrigin.empty() == false )
-                Internal::writeStringList( value, Internal::kOriginsTag, entry._listOrigin );
+            if ( entry._origins.empty() == false )
+                Internal::writeStringList( value, Internal::kOriginsTag, entry._origins );
         }
         return document.saveToString();
     }
@@ -256,7 +256,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> TranslationTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return LocalizationProjectInternal::TableReader<TranslationEntry>::load( xmlText, sourceName, "TranslationTable", _culture, _mapEntry );
+        return LocalizationProjectInternal::TableReader<TranslationEntry>::load( xmlText, sourceName, "TranslationTable", _culture, _entryMap );
     }
 
     expected<void> TranslationTable::loadFromFile( const DiskPath& absolutePath )
@@ -271,7 +271,7 @@ namespace sw
         using Internal = LocalizationProjectInternal;
         XMLDocument   document;
         const XMLNode entries = Internal::appendTableRoot( document, "TranslationTable", _culture );
-        for ( const auto& [key, entry] : _mapEntry )
+        for ( const auto& [key, entry] : _entryMap )
         {
             TranslationEntryDef def;
             def._key  = key;
@@ -324,22 +324,22 @@ namespace sw
         const XMLSourceText source{ sourceName, document.getSourceText() };
         LocalizationProject loaded = XMLFields::readProperties<LocalizationProject>( root, source, context )._value;
         loaded._sourceCulture      = CultureTable::normalizeCode( loaded._sourceCulture );
-        const bool bFieldMissing   = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty();
+        const bool bFieldMissing   = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._stringTables.empty();
         if ( bFieldMissing )
             (void)source.addErrorFormat( context, Internal::kLogID, root, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
-        for ( const LocalizationAssetRule& rule : loaded._listAssetRule )
+        for ( const LocalizationAssetRule& rule : loaded._assetRules )
         {
             if ( rule._fileSuffix.empty() || rule._attribute.empty() )
                 (void)source.addErrorFormat( context, Internal::kLogID, root, "an asset rule needs files, elements and attribute" );
         }
-        for ( string& culture : loaded._listCulture )
+        for ( string& culture : loaded._cultures )
         {
             culture = CultureTable::normalizeCode( culture );
         }
-        for ( string& culture : loaded._listStagedCulture )
+        for ( string& culture : loaded._stagedCultures )
         {
             culture = CultureTable::normalizeCode( culture );
-            if ( VectorUtil::contains( loaded._listCulture, culture ) == false )
+            if ( VectorUtil::contains( loaded._cultures, culture ) == false )
                 (void)source.addErrorFormat( context, Internal::kLogID, root, "staged culture '%#' is not in cultures", culture );
         }
         expected<void> read = context.toExpected();
@@ -368,18 +368,18 @@ namespace sw
     bool LocalizationProject::isStagedCulture( string_view culture ) const
     {
         const string normalized = CultureTable::normalizeCode( culture );
-        return VectorUtil::contains( _listStagedCulture, normalized );
+        return VectorUtil::contains( _stagedCultures, normalized );
     }
 
     vector<string> LocalizationProject::collectCookedCultures() const
     {
-        vector<string> listCulture;
-        listCulture.push_back( _sourceCulture );
-        for ( const string& culture : _listStagedCulture )
+        vector<string> cultures;
+        cultures.push_back( _sourceCulture );
+        for ( const string& culture : _stagedCultures )
         {
-            VectorUtil::addUnique( listCulture, culture );
+            VectorUtil::addUnique( cultures, culture );
         }
-        return listCulture;
+        return cultures;
     }
 
     string LocalizationProject::makeCookedTablePath( string_view projectPath, string_view culture ) const

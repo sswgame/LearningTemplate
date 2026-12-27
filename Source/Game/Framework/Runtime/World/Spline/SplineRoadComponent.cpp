@@ -36,7 +36,7 @@ namespace sw
 
     const SplineRoadSection* SplineRoadShape::findSection( hashed_string id ) const
     {
-        return VectorUtil::findBy<&SplineRoadSection::_id>( _listSection, id );
+        return VectorUtil::findBy<&SplineRoadSection::_id>( _sections, id );
     }
 
     SplineRoadComponent::SplineRoadComponent( GameObject& owner )

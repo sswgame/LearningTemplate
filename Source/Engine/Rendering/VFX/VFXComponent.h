@@ -46,16 +46,16 @@ namespace sw
         /** @brief @p batch 의 칸을 모두 숨기고 표를 비웁니다. 배치를 새로 만든 뒤 등록 전에 부릅니다. */
         void reset( MeshInstanceBatch& batch );
         /**
-         * @brief 보일 칸을 @p listSlot 으로 바꿉니다 — 지난번 보였고 이번에 없는 칸은 숨기고, 이번 칸은 보입니다. 칸은 배치 항목 수보다 작고 서로 달라야 합니다.
+         * @brief 보일 칸을 @p slots 으로 바꿉니다 — 지난번 보였고 이번에 없는 칸은 숨기고, 이번 칸은 보입니다. 칸은 배치 항목 수보다 작고 서로 달라야 합니다.
          * @details 값(행렬 · 바운드 · 색)은 부르는 쪽이 이번 칸마다 쓴다.
          */
-        void update( MeshInstanceBatch& batch, const vector<uint32>& listSlot );
+        void update( MeshInstanceBatch& batch, const vector<uint32>& slots );
         /** @brief 지금 보이는 칸입니다(마지막 `update` 의 목록). */
-        const vector<uint32>& getVisibleSlots() const { return _listVisibleSlot; }
+        const vector<uint32>& getVisibleSlots() const { return _visibleSlots; }
 
     private:
-        vector<uint32> _listVisibleSlot; ///< 지난번 보인 칸
-        vector<uint8>  _listSlotMark;    ///< 칸마다 이번에 보이면 1(배치 항목 수 길이, 지난 · 이번 칸만 고쳐 쓴다)
+        vector<uint32> _visibleSlots; ///< 지난번 보인 칸
+        vector<uint8>  _slotMarks;    ///< 칸마다 이번에 보이면 1(배치 항목 수 길이, 지난 · 이번 칸만 고쳐 쓴다)
     };
 
     /**
@@ -99,7 +99,7 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 읽어 들인 `_effectPath` 로 효과를 다시 만듭니다. */
         void onPostLoad() override;
-        /** @brief `_effectPath` · `_seed` 가 바뀌면 효과를 다시 만들고, `_listUserParameter` 가 바뀌면 값만 다시 풉니다. */
+        /** @brief `_effectPath` · `_seed` 가 바뀌면 효과를 다시 만들고, `_userParameters` 가 바뀌면 값만 다시 풉니다. */
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 처음부터 다시 재생합니다(입자를 지우고 방출기 시간을 0 으로). 효과가 없으면 재생하지 않습니다. */
@@ -138,11 +138,11 @@ namespace sw
         bool isEmitterEnabled( uint32 emitterIndex ) const;
 
         /** @brief 효과의 방출기 수입니다. 효과를 읽지 못했으면 0 입니다. */
-        uint32 getEmitterCount() const { return static_cast<uint32>( _listSimulation.size() ); }
+        uint32 getEmitterCount() const { return static_cast<uint32>( _simulations.size() ); }
         /** @brief 방출기 @p emitterIndex 의 데이터입니다. 번호는 `getEmitterCount` 보다 작아야 합니다. */
         const VFXEmitterDef& getEmitterDef( uint32 emitterIndex ) const;
         /** @brief 방출기 @p emitterIndex 의 텍스처 경로입니다. 효과를 읽을 때 한 번 intern 한다(수집이 방출기마다 프레임마다 묻는다). */
-        const hashed_string& getEmitterTexturePath( uint32 emitterIndex ) const { return _listEmitterTexturePath[emitterIndex]; }
+        const hashed_string& getEmitterTexturePath( uint32 emitterIndex ) const { return _emitterTexturePaths[emitterIndex]; }
         /** @brief 방출기 @p emitterIndex 를 시뮬레이션하는 곳입니다(효과를 읽을 때 정했다). 번호는 `getEmitterCount` 보다 작아야 합니다. */
         ProcessorKind getEmitterSimulationTarget( uint32 emitterIndex ) const;
         /**
@@ -184,7 +184,7 @@ namespace sw
         /** @brief 방출기 시뮬레이션 하나의 데이터입니다(CPU · GPU 변형이 같은 시계에서 읽는다). 방출기 번호로 읽는 `getEmitterDef` 도 이것을 쓴다. */
         static const VFXEmitterDef& getSimulationDef( const EmitterSimulation& simulation );
 
-        /** @brief 덮은 값(`_listUserParameter`)과 효과의 기본값으로 방출기마다 사용자 값을 풀어 시뮬레이션에 넘깁니다. 효과에 없는 덮기는 오류를 남기고 무시합니다. */
+        /** @brief 덮은 값(`_userParameters`)과 효과의 기본값으로 방출기마다 사용자 값을 풀어 시뮬레이션에 넘깁니다. 효과에 없는 덮기는 오류를 남기고 무시합니다. */
         void applyUserParameters();
 
         /** @brief 메시 방출기 하나의 인스턴스 배치와 그 머티리얼입니다. 메시 방출기가 아니면 둘 다 비어 있습니다. */
@@ -194,7 +194,7 @@ namespace sw
             unique_ptr<EnvironmentMaterial> _material;
             float32                         _meshRadius{ 0.0f }; ///< 메시 원점에서 가장 먼 꼭짓점까지(크기 1 기준) — 항목 바운드에 곱한다
             VFXMeshSlotVisibility           _visibility;         ///< 살아 있는 입자의 칸만 보이게 둔다(CPU 메시 방출기)
-            vector<uint32>                  _listSlotScratch;    ///< 이번 틱 살아 있는 입자의 칸(`VFXCPUSimulation::writeInstanceSlots`) — 틱마다 다시 쓴다
+            vector<uint32>                  _slotScratchList;    ///< 이번 틱 살아 있는 입자의 칸(`VFXCPUSimulation::writeInstanceSlots`) — 틱마다 다시 쓴다
         };
 
         /** @brief `_effectPath` 를 읽어 시뮬레이션을 다시 만듭니다. 재생은 멈춥니다. 경로가 비었거나 읽지 못하면 방출기가 없습니다. */
@@ -224,35 +224,35 @@ namespace sw
         /** @brief 메시 방출기의 배치를 레지스트리에서 내리고 머티리얼을 놓습니다. */
         void releaseMeshEmitters();
         /**
-         * @brief 메시 방출기 @p emitterIndex 의 항목을 @p pListParticle 로 고칩니다. 입자마다 그 입자의 인스턴스 칸에 쓰고 보이며, 이번에 죽은 칸은 숨깁니다.
-         * @details @p pListParticle 이 nullptr 이면 모두 숨깁니다. 아니면 시뮬레이션의 지금 입자와 같은 배열이어야 합니다(낸 직후 · 배치를 다시 만들 때).
+         * @brief 메시 방출기 @p emitterIndex 의 항목을 @p pParticles 로 고칩니다. 입자마다 그 입자의 인스턴스 칸에 쓰고 보이며, 이번에 죽은 칸은 숨깁니다.
+         * @details @p pParticles 이 nullptr 이면 모두 숨깁니다. 아니면 시뮬레이션의 지금 입자와 같은 배열이어야 합니다(낸 직후 · 배치를 다시 만들 때).
          */
-        void writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pListParticle );
+        void writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pParticles );
 
     private:
         PROPERTY( Category = "VFX", DisplayName = "Effect", Tooltip = "Particle effect (.vfx.xml)" )
         AssetRef<VFXEffectDef> _effectPath;
         PROPERTY( Transient )
-        vector<EmitterSimulation> _listSimulation;
+        vector<EmitterSimulation> _simulations;
         PROPERTY( Transient )
-        vector<shared_ptr<const vector<GPUParticle>>> _listPublished; ///< CPU 방출기마다 마지막 틱의 입자(GPU 방출기는 늘 nullptr)
+        vector<shared_ptr<const vector<GPUParticle>>> _publishedList; ///< CPU 방출기마다 마지막 틱의 입자(GPU 방출기는 늘 nullptr)
         PROPERTY( Transient )
-        vector<SharedVectorPool<GPUParticle>> _listParticlePool; ///< CPU 방출기마다 입자 배열(패킷이 다 놓은 배열을 다시 쓴다)
+        vector<SharedVectorPool<GPUParticle>> _particlePools; ///< CPU 방출기마다 입자 배열(패킷이 다 놓은 배열을 다시 쓴다)
         PROPERTY( Transient )
-        vector<hashed_string> _listEmitterTexturePath; ///< 방출기마다 텍스처 경로
+        vector<hashed_string> _emitterTexturePaths; ///< 방출기마다 텍스처 경로
         PROPERTY( Transient )
-        vector<VFXGPUEmitterRequest> _listGPURequest; ///< GPU 방출기마다 이번 요청(재생 중이 아니거나 CPU 방출기면 `_pDef` 가 nullptr)
+        vector<VFXGPUEmitterRequest> _gpuRequests; ///< GPU 방출기마다 이번 요청(재생 중이 아니거나 CPU 방출기면 `_pDef` 가 nullptr)
         PROPERTY( Transient )
-        vector<MeshEmitter> _listMeshEmitter; ///< 방출기마다 하나(`_listSimulation` 과 길이가 같다)
+        vector<MeshEmitter> _meshEmitters; ///< 방출기마다 하나(`_simulations` 과 길이가 같다)
         PROPERTY( Transient )
-        vector<MeshHandle> _listMeshLoad; ///< 방출기마다 메시 로드(`_listSimulation` 과 길이가 같다, 메시 방출기가 아니거나 내장 도형이면 빈 핸들)
+        vector<MeshHandle> _meshLoads; ///< 방출기마다 메시 로드(`_simulations` 과 길이가 같다, 메시 방출기가 아니거나 내장 도형이면 빈 핸들)
         PROPERTY( Transient )
         VFXForceEnvironment _forceEnvironment; ///< 이번 틱에 읽은 바람 · 힘장(방출기 모두가 나눠 받는다. 목록의 용량을 틱마다 다시 쓴다)
         PROPERTY( Transient )
-        vector<uint8>                  _listEmitterEnabled; ///< 방출기마다 켜짐(1) · 꺼짐(0)(`_listSimulation` 과 길이가 같다, 효과를 읽으면 모두 1)
+        vector<uint8>                  _emitterEnabledList; ///< 방출기마다 켜짐(1) · 꺼짐(0)(`_simulations` 과 길이가 같다, 효과를 읽으면 모두 1)
         shared_ptr<const VFXEffectDef> _pEffect;            ///< 읽은 효과(공유 캐시의 한 벌 — 사용자 파라미터의 기본값과 방출기 정의를 든다). 읽지 못했으면 nullptr
         PROPERTY( Category = "VFX", DisplayName = "User Parameters", Tooltip = "Overrides of the effect's user parameters by name" )
-        vector<VFXUserParameterDef> _listUserParameter{};
+        vector<VFXUserParameterDef> _userParameters{};
         PROPERTY( Transient )
         float4x4           _worldSpaceFrame;    ///< 월드 공간 입자의 기준 틀(재생 시작의 배율 · 자리) — 원점 이동을 따라간다
         PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 씬의 프리미티브 레지스트리(빌림). 등록 전이면 nullptr

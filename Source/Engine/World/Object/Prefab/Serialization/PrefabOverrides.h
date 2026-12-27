@@ -94,18 +94,18 @@ namespace sw
          * @brief @p inoutOverrideXML 에 부품 항목(`<Part>`)들을 더합니다. @p inoutOverrideXML 이 비었으면 루트를 만듭니다. 더할 것이 없으면 그대로입니다.
          * @return 어느 글이든 `<PrefabOverrides>` XML 로 읽지 못하면 false 이고 @p inoutOverrideXML 은 그대로입니다.
          */
-        [[nodiscard]] static bool appendPartOverrides( string& inoutOverrideXML, const vector<PrefabPartOverride>& listPartOverride );
+        [[nodiscard]] static bool appendPartOverrides( string& inoutOverrideXML, const vector<PrefabPartOverride>& partOverrides );
 
         /**
          * @brief @p overrideXML 의 부품 항목(`<Part>`)을 문서 순서대로 모읍니다(비우고 채웁니다). 비었으면 빈 목록입니다.
          * @return 읽지 못하거나 경로 · 본문이 빈 항목이 있으면 오류를 알리고 false 입니다.
          */
-        [[nodiscard]] static bool collectPartOverrides( string_view overrideXML, vector<PrefabPartOverride>& outListPartOverride );
+        [[nodiscard]] static bool collectPartOverrides( string_view overrideXML, vector<PrefabPartOverride>& outPartOverrides );
 
         /**
-         * @brief 직렬화한 글 @p stateText(오브젝트 상태 · 덮어쓴 것, 형식은 @p format — XML 또는 JSON) 안에서 프리팹 경로로 보이는 값(`.prefab` 이 든 글)을 @p inoutListPath 끝에 더합니다.
+         * @brief 직렬화한 글 @p stateText(오브젝트 상태 · 덮어쓴 것, 형식은 @p format — XML 또는 JSON) 안에서 프리팹 경로로 보이는 값(`.prefab` 이 든 글)을 @p inoutPaths 끝에 더합니다.
          * @details 값이 어느 칸인지 묻지 않고 문서의 모든 속성 값 · 원소 글 · JSON 글을 본다 — 상태는 직렬화기가 쓴 글이라 칸 구조체가 없다. 비었거나 읽지 못하는 글은 건너뜁니다.
          */
-        static void collectPrefabPaths( string_view stateText, SerializeFormat format, vector<string>& inoutListPath );
+        static void collectPrefabPaths( string_view stateText, SerializeFormat format, vector<string>& inoutPaths );
     };
 } // namespace sw

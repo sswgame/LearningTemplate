@@ -95,10 +95,10 @@ namespace sw
         /** @brief 멈추고 비웁니다. */
         void stop() { (void)play( nullptr, LoopMode::Once ); }
         /**
-         * @brief 시간을 흘립니다(속도 배율 적용). 지나간 알림은 @p pOutListFired 에 덧붙입니다(선택).
+         * @brief 시간을 흘립니다(속도 배율 적용). 지나간 알림은 @p pOutFiredList 에 덧붙입니다(선택).
          * @details 페이드 중이면 두 슬롯이 함께 흐르고, 각자 자기 가중치로 알림을 낸다.
          */
-        void update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutListFired );
+        void update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutFiredList );
 
         /** @brief 재생 속도 배율입니다(음수는 0 으로 막습니다). */
         void    setSpeed( float32 speed ) { _speed = speed > 0.0f ? speed : 0.0f; }
@@ -112,18 +112,18 @@ namespace sw
         /** @brief 마지막 `inertialize` 의 반감기입니다. */
         Duration getInertializationHalfLife() const { return _inertializationHalfLife; }
 
-        const IAnimationPlayable* getCurrentPlayable() const { return _arrSlot[0]._pPlayable; }
-        const IAnimationPlayable* getNextPlayable() const { return _arrSlot[1]._pPlayable; }
-        LoopMode                  getCurrentLoopMode() const { return _arrSlot[0]._loopMode; }
-        LoopMode                  getNextLoopMode() const { return _arrSlot[1]._loopMode; }
-        bool                      isCrossfading() const { return _arrSlot[1]._pPlayable != nullptr; }
+        const IAnimationPlayable* getCurrentPlayable() const { return _slots[0]._pPlayable; }
+        const IAnimationPlayable* getNextPlayable() const { return _slots[1]._pPlayable; }
+        LoopMode                  getCurrentLoopMode() const { return _slots[0]._loopMode; }
+        LoopMode                  getNextLoopMode() const { return _slots[1]._loopMode; }
+        bool                      isCrossfading() const { return _slots[1]._pPlayable != nullptr; }
         /** @brief 현재 슬롯이 반복 없이 끝까지 갔으면 true 입니다(재생할 것이 없어도 true). */
         bool hasFinished() const;
         /** @brief 다음 슬롯의 섞임 가중치(0..1)입니다. 페이드 중이 아니면 0 입니다. */
         float32 getBlendAlpha() const;
 
-        float32 getCurrentTime() const { return _arrSlot[0]._cursor.getTime(); }
-        float32 getNextTime() const { return _arrSlot[1]._cursor.getTime(); }
+        float32 getCurrentTime() const { return _slots[0]._cursor.getTime(); }
+        float32 getNextTime() const { return _slots[1]._cursor.getTime(); }
         /** @brief 현재 슬롯의 반복 방식을 바꿉니다(재생 중에도 가능합니다). `PingPong` 은 거절합니다. */
         bool setCurrentLoopMode( LoopMode loopMode );
         /** @brief 현재 슬롯의 시각을 옮깁니다(프레임 지정, 핫 리로드 복원). */
@@ -139,9 +139,9 @@ namespace sw
          */
         static int32 synchronize( AnimationPlayer* const* ppPlayer, const float32* pWeight, uint32 count );
         /** @brief 마지막 갱신에서 현재 슬롯이 지나간 구간을 반환합니다(루트 모션). */
-        const AnimationTimeStep& getCurrentStep() const { return _arrSlot[0]._lastStep; }
+        const AnimationTimeStep& getCurrentStep() const { return _slots[0]._lastStep; }
         /** @brief 마지막 갱신에서 다음 슬롯이 지나간 구간을 반환합니다. */
-        const AnimationTimeStep& getNextStep() const { return _arrSlot[1]._lastStep; }
+        const AnimationTimeStep& getNextStep() const { return _slots[1]._lastStep; }
 
     private:
         /** @brief 슬롯 하나입니다. 재생할 것, 위치, 반복, 마지막 이동 구간을 담습니다. */
@@ -154,7 +154,7 @@ namespace sw
             LoopMode                  _loopMode{ LoopMode::Once };
         };
 
-        Slot     _arrSlot[2];
+        Slot     _slots[2];
         Duration _fadeDuration;
         float32  _fadeElapsed;
         float32  _speed;
@@ -191,7 +191,7 @@ namespace sw
     using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterKind::Bool>;
     using AnimationTriggerParameter = AnimationParameterKey<AnimationParameterKind::Trigger>;
 
-    /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_listParameter`)에서는 값이 기본값입니다. */
+    /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_parameterList`)에서는 값이 기본값입니다. */
     REFLECT()
     struct SW_API AnimationParameterEntry
     {
@@ -222,15 +222,15 @@ namespace sw
         AnimationParameterSet() = default;
 
         /**
-         * @brief 키 목록을 @p listDeclared 로 바꿉니다. 이미 있던 같은 이름 · 종류의 값은 남기고(되살린 값) 새 키는 선언의 기본값입니다.
+         * @brief 키 목록을 @p declaredList 로 바꿉니다. 이미 있던 같은 이름 · 종류의 값은 남기고(되살린 값) 새 키는 선언의 기본값입니다.
          * @return 같은 이름이 다른 종류로 두 번 나오면 오류를 남기고 false 입니다(앞의 선언이 남는다).
          */
-        [[nodiscard]] bool declare( const vector<AnimationParameterEntry>& listDeclared );
+        [[nodiscard]] bool declare( const vector<AnimationParameterEntry>& declaredList );
         /** @brief 값을 모두 선언의 기본값으로 되돌립니다(풀 반환). 선언은 남습니다. */
         void resetToDefaults()
         {
-            _listEntry = _listDeclared;
-            _listPendingByName.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
+            _entryList = _declaredList;
+            _pendingByNames.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
         }
 
         void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterKind::Float, value ); }
@@ -253,7 +253,7 @@ namespace sw
          */
         [[nodiscard]] bool setNumberByName( const hashed_string& name, float32 value );
         /** @brief 선언한 키 목록입니다(값은 지금 값). 디버거가 읽는다. */
-        const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
+        const vector<AnimationParameterEntry>& getEntries() const { return _entryList; }
 
     private:
         optional<uint32>         findIndex( NameHash hash, AnimationParameterKind kind ) const;
@@ -263,11 +263,11 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<AnimationParameterEntry> _listEntry; ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
+        vector<AnimationParameterEntry> _entryList; ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
         PROPERTY( Transient )
-        vector<AnimationParameterEntry> _listDeclared; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
+        vector<AnimationParameterEntry> _declaredList; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
         PROPERTY( Transient )
-        vector<AnimationParameterEntry> _listPendingByName; ///< 선언 전에 이름으로 쓴 수치(`setNumberByName`) — `declare` 가 적용하고 비운다
+        vector<AnimationParameterEntry> _pendingByNames; ///< 선언 전에 이름으로 쓴 수치(`setNumberByName`) — `declare` 가 적용하고 비운다
         /// 그래프가 선언을 마쳤는지(`declare`). 그래프는 시작에서 비동기로 읽혀 그 전의 틱도 값을 쓴다 — 그때 쓴 값은 버리고 오류로 보지 않는다(언리얼 AnimInstance 가 초기화 전 변수 쓰기를 무시하는 자리)
         PROPERTY( Transient )
         uint8 _bDeclared{ SW_FALSE };

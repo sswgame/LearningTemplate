@@ -173,7 +173,7 @@ namespace sw
         static constexpr int32 kSecretSize = Secret32::kSize;
 
         PROPERTY( Min = 0, Max = 255 )
-        uint8 _arrToken[kTokenSize]{};
+        uint8 _tokens[kTokenSize]{};
         PROPERTY()
         Secret32 _secret{};
         PROPERTY( Name = "_expiresAtMs" )
@@ -243,7 +243,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LoginConstant::kMaxProviderCount )
-        vector<AccountLinkedProvider> _listProvider{}; ///< 연동한 외부 제공자이다. 이름 순으로 정렬한다
+        vector<AccountLinkedProvider> _providers{}; ///< 연동한 외부 제공자이다. 이름 순으로 정렬한다
         PROPERTY( Name = "_deletionDueMs" )
         UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이면 예약이 없다
         PROPERTY( Min = 0, Max = 1 )

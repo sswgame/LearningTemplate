@@ -1,6 +1,6 @@
 // EXPECT-ERROR: ListPlaceOnSetOrMapType::_setTag' - the field must be a list. Write ChildElement for one struct
 // EXPECT-ERROR: ListPlaceOnSetOrMapType::_setMark' - the field must be a list. Write Required for one value
-// EXPECT-ERROR: ListPlaceOnSetOrMapType::_mapValue' - a set, a map or a nested container has no rows
+// EXPECT-ERROR: ListPlaceOnSetOrMapType::_valueMap' - a set, a map or a nested container has no rows
 #pragma once
 #include "Core/Container/set.h"
 #include "Core/Container/string.h"
@@ -20,6 +20,6 @@ namespace sw::fixture
         PROPERTY( NonEmpty )
         set<string> _setMark;
         PROPERTY( ChildElement )
-        unordered_map<string, string> _mapValue;
+        unordered_map<string, string> _valueMap;
     };
 } // namespace sw::fixture

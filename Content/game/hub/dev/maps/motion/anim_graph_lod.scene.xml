@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.0,-3.4"
 					                 _localRotation="0.05,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -36,12 +36,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Knight">
 			<GameObject _schemaVersion="0" _name="Knight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="0,0,0"
@@ -70,11 +70,11 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true">
-						<_listLinkedLayer>
+						<_linkedLayers>
 							<AnimationLinkedLayerBinding _slot="Weapon" _graphPath="guid:ec74c215f7168ef90c987c8551b7bd64" />
-						</_listLinkedLayer>
+						</_linkedLayers>
 					</SkeletalAnimatorComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

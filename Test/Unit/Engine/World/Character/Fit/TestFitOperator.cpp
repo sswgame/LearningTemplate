@@ -55,8 +55,8 @@ namespace
         {
             _innerInput = FitPartInput{ hashed_string( "Inner" ), &_innerGeometry, &_innerFit };
             _outerInput = FitPartInput{ hashed_string( "Outer" ), &_outerGeometry, &_outerFit };
-            _state._listPart.resize( 2 );
-            _state._listLayerSurface.resize( 2 );
+            _state._parts.resize( 2 );
+            _state._layerSurfaces.resize( 2 );
             buildPart( 0, _innerGeometry, _innerInput, _innerProfile );
             buildPart( 1, _outerGeometry, _outerInput, _outerProfile );
             _state._pReport     = &_report;
@@ -71,7 +71,7 @@ namespace
             FitArgument argument;
             argument._name  = hashed_string( pName );
             argument._value = value;
-            _interaction._listArgument.push_back( argument );
+            _interaction._arguments.push_back( argument );
         }
 
         void run( const utf8* pOperatorName )
@@ -84,31 +84,31 @@ namespace
         /** @brief 쌓인 변위를 위치에 적용하고 비웁니다(풀이의 야코비 반복 한 번과 같습니다). */
         void applyDisplacementToInner()
         {
-            FitPartState& inner = _state._listPart[0];
-            for ( size_t vertex = 0; vertex < inner._listPosition.size(); ++vertex )
+            FitPartState& inner = _state._parts[0];
+            for ( size_t vertex = 0; vertex < inner._positionList.size(); ++vertex )
             {
-                inner._listPosition[vertex] += inner._listDisplacement[vertex];
-                inner._listDisplacement[vertex]      = float3::Zero;
-                inner._listDisplacementCount[vertex] = 0;
+                inner._positionList[vertex] += inner._displacements[vertex];
+                inner._displacements[vertex]      = float3::Zero;
+                inner._displacementCounts[vertex] = 0;
             }
         }
 
     private:
         void buildPart( uint32 partIndex, const AppearanceGeometry& geometry, const FitPartInput& input, const FitProfileDef& profile )
         {
-            FitPartState& part     = _state._listPart[partIndex];
-            part._listBindPosition = geometry._listPosition;
-            part._listPosition     = geometry._listPosition;
-            part._listNormal       = geometry._listNormal;
-            part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
-            part._listDisplacementCount.assign( geometry.getVertexCount(), 0u );
-            part._listCovered.assign( geometry.getTriangleCount(), static_cast<uint8>( SW_FALSE ) );
-            part._listFalloffAxis.assign( geometry.getVertexCount(), float3::Zero );
+            FitPartState& part     = _state._parts[partIndex];
+            part._bindPositions = geometry._positionList;
+            part._positionList     = geometry._positionList;
+            part._normalList       = geometry._normalList;
+            part._displacements.assign( geometry.getVertexCount(), float3::Zero );
+            part._displacementCounts.assign( geometry.getVertexCount(), 0u );
+            part._coveredList.assign( geometry.getTriangleCount(), static_cast<uint8>( SW_FALSE ) );
+            part._falloffAxes.assign( geometry.getVertexCount(), float3::Zero );
             part._pInput        = &input;
             part._pProfile      = &profile;
             part._layerIndex    = partIndex;
-            SurfaceBVH& surface = _state._listLayerSurface[partIndex];
-            part._surfaceIndex  = surface.addSurface( static_cast<uint16>( partIndex ), part._listPosition, geometry._listIndex );
+            SurfaceBVH& surface = _state._layerSurfaces[partIndex];
+            part._surfaceIndex  = surface.addSurface( static_cast<uint16>( partIndex ), part._positionList, geometry._indexList );
             surface.build();
         }
     };
@@ -118,13 +118,13 @@ namespace
         static constexpr float32 kTolerance = 1.0e-5f;
 
         /** @brief 주어진 위치의 정점들입니다(법선 +z, 삼각형 없음). */
-        static AppearanceGeometry makePoints( std::initializer_list<float3> listPosition )
+        static AppearanceGeometry makePoints( std::initializer_list<float3> positions )
         {
             AppearanceGeometry geometry;
-            for ( const float3& position : listPosition )
+            for ( const float3& position : positions )
             {
-                geometry._listPosition.push_back( position );
-                geometry._listNormal.push_back( float3::UnitZ );
+                geometry._positionList.push_back( position );
+                geometry._normalList.push_back( float3::UnitZ );
             }
             return geometry;
         }
@@ -133,25 +133,25 @@ namespace
         static void addQuad( AppearanceGeometry& inoutGeometry, float32 minimum, float32 maximum, float32 z )
         {
             const uint32 base = inoutGeometry.getVertexCount();
-            inoutGeometry._listPosition.insert( inoutGeometry._listPosition.end(), {
+            inoutGeometry._positionList.insert( inoutGeometry._positionList.end(), {
                                                                                        float3{minimum, minimum, z},
                                                                                        float3{maximum, minimum, z},
                                                                                        float3{maximum, maximum, z},
                                                                                        float3{minimum, maximum, z}
             } );
-            inoutGeometry._listNormal.insert( inoutGeometry._listNormal.end(), 4, float3::UnitZ );
-            inoutGeometry._listIndex.insert( inoutGeometry._listIndex.end(), { base, base + 1u, base + 2u, base, base + 2u, base + 3u } );
+            inoutGeometry._normalList.insert( inoutGeometry._normalList.end(), 4, float3::UnitZ );
+            inoutGeometry._indexList.insert( inoutGeometry._indexList.end(), { base, base + 1u, base + 2u, base, base + 2u, base + 3u } );
         }
 
         /** @brief 안쪽 부품 정점 @p vertex 에 변위가 쌓이지 않았는지 봅니다. */
-        static void expectUntouched( const FitPartState& part, uint32 vertex ) { SW_EXPECT_EQUAL( 0u, part._listDisplacementCount[vertex] ); }
+        static void expectUntouched( const FitPartState& part, uint32 vertex ) { SW_EXPECT_EQUAL( 0u, part._displacementCounts[vertex] ); }
 
         static void expectDisplacement( const FitPartState& part, uint32 vertex, const float3& expected )
         {
-            SW_EXPECT_EQUAL( 1u, part._listDisplacementCount[vertex] );
-            SW_EXPECT_NEAR( expected._x, part._listDisplacement[vertex]._x, kTolerance );
-            SW_EXPECT_NEAR( expected._y, part._listDisplacement[vertex]._y, kTolerance );
-            SW_EXPECT_NEAR( expected._z, part._listDisplacement[vertex]._z, kTolerance );
+            SW_EXPECT_EQUAL( 1u, part._displacementCounts[vertex] );
+            SW_EXPECT_NEAR( expected._x, part._displacements[vertex]._x, kTolerance );
+            SW_EXPECT_NEAR( expected._y, part._displacements[vertex]._y, kTolerance );
+            SW_EXPECT_NEAR( expected._z, part._displacements[vertex]._z, kTolerance );
         }
 
         /** @brief 축 Y, 원점, 반지름 0.1, 폭 0.02 의 고리입니다. */
@@ -249,7 +249,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingPullsToTargetRadiusWithFalloff )
     scene.build();
     scene.run( "Shrink" );
 
-    const FitPartState& inner = scene._state._listPart[0];
+    const FitPartState& inner = scene._state._parts[0];
     Util::expectDisplacement( inner, 0, float3{ -0.022f, 0.0f, 0.0f } );
     Util::expectUntouched( inner, 1 );
     Util::expectUntouched( inner, 2 );
@@ -271,11 +271,11 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingIsIdempotentAcrossIterations )
     scene.build();
 
     scene.run( "Shrink" );
-    SW_EXPECT_EQUAL( 1u, scene._state._listPart[0]._listDisplacementCount[0] );
+    SW_EXPECT_EQUAL( 1u, scene._state._parts[0]._displacementCounts[0] );
     scene.applyDisplacementToInner();
     scene.run( "Shrink" );
-    Util::expectUntouched( scene._state._listPart[0], 0 );
-    SW_EXPECT_NEAR( 0.098f, scene._state._listPart[0]._listPosition[0]._x, Util::kTolerance );
+    Util::expectUntouched( scene._state._parts[0], 0 );
+    SW_EXPECT_NEAR( 0.098f, scene._state._parts[0]._positionList[0]._x, Util::kTolerance );
 }
 
 /**
@@ -293,7 +293,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         scene._outerFit.addRing( Util::makeRing() );
         scene.build();
         scene.run( "Shrink" );
-        Util::expectDisplacement( scene._state._listPart[0], 0, float3{ -0.011f, 0.0f, 0.0f } ); // 0.022 의 절반
+        Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.011f, 0.0f, 0.0f } ); // 0.022 의 절반
     }
     {
         FitOperatorTestScene scene;
@@ -304,7 +304,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         scene._outerFit.addRing( Util::makeRing() );
         scene.build();
         scene.run( "Shrink" );
-        Util::expectUntouched( scene._state._listPart[0], 0 );
+        Util::expectUntouched( scene._state._parts[0], 0 );
     }
     {
         FitOperatorTestScene scene;
@@ -316,7 +316,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         scene.addArgument( "strength", 0.5f );
         scene.build();
         scene.run( "Shrink" );
-        Util::expectDisplacement( scene._state._listPart[0], 0, float3{ -0.015f, 0.0f, 0.0f } ); // 0.12 → 0.09 의 절반
+        Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.015f, 0.0f, 0.0f } ); // 0.12 → 0.09 의 절반
     }
 }
 
@@ -340,8 +340,8 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingFollowsBone )
     scene.build();
     scene._state._pBindBones = &bones;
     scene.run( "Shrink" );
-    Util::expectDisplacement( scene._state._listPart[0], 0, float3{ -0.022f, 0.0f, 0.0f } );
-    Util::expectUntouched( scene._state._listPart[0], 1 );
+    Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.022f, 0.0f, 0.0f } );
+    Util::expectUntouched( scene._state._parts[0], 1 );
 }
 
 /**
@@ -358,7 +358,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceUsesDeepestHit )
     Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, -0.01f ); // 더 깊은 안면
     scene.build();
     scene.run( "Shrink" );
-    Util::expectDisplacement( scene._state._listPart[0], 0, float3{ 0.0f, 0.0f, -0.032f } ); // 0.03 + 여유 0.002
+    Util::expectDisplacement( scene._state._parts[0], 0, float3{ 0.0f, 0.0f, -0.032f } ); // 0.03 + 여유 0.002
 }
 
 /**
@@ -379,8 +379,8 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
         scene.addArgument( "falloffWidth", 0.0f );
         scene.build();
         scene.run( "Shrink" );
-        Util::expectDisplacement( scene._state._listPart[0], 0, float3{ 0.0f, 0.0f, -0.012f } );
-        Util::expectUntouched( scene._state._listPart[0], 1 );
+        Util::expectDisplacement( scene._state._parts[0], 0, float3{ 0.0f, 0.0f, -0.012f } );
+        Util::expectUntouched( scene._state._parts[0], 1 );
     }
     {
         FitOperatorTestScene scene;
@@ -388,16 +388,16 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
         scene.build();
         scene.run( "Shrink" );
-        Util::expectDisplacement( scene._state._listPart[0], 1, float3{ 0.0f, 0.0f, -0.006f } ); // 가중치 0.5
+        Util::expectDisplacement( scene._state._parts[0], 1, float3{ 0.0f, 0.0f, -0.006f } ); // 가중치 0.5
     }
     {
         FitOperatorTestScene scene;
         scene._innerGeometry = points;
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
         scene.build();
-        scene._state._listPart[0]._listFalloffAxis[1] = float3::UnitZ; // 축 방향 거리는 0 이라 감쇠가 없다
+        scene._state._parts[0]._falloffAxes[1] = float3::UnitZ; // 축 방향 거리는 0 이라 감쇠가 없다
         scene.run( "Shrink" );
-        Util::expectDisplacement( scene._state._listPart[0], 1, float3{ 0.0f, 0.0f, -0.012f } );
+        Util::expectDisplacement( scene._state._parts[0], 1, float3{ 0.0f, 0.0f, -0.012f } );
     }
 }
 
@@ -409,8 +409,8 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
     using Util         = FitOperatorTestUtil;
     const auto addPoint = []( AppearanceGeometry& geometry, float32 x, float32 y, float32 z )
     {
-        geometry._listPosition.push_back( float3{ x, y, z } );
-        geometry._listNormal.push_back( float3::UnitZ );
+        geometry._positionList.push_back( float3{ x, y, z } );
+        geometry._normalList.push_back( float3::UnitZ );
     };
     const auto expectSpread = []( const AppearanceGeometry& points, uint32 constrainedCount )
     {
@@ -422,22 +422,22 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, kQuadZ );
         scene.build();
         scene.run( "Shrink" );
-        const FitPartState& inner = scene._state._listPart[0];
+        const FitPartState& inner = scene._state._parts[0];
         for ( uint32 vertex = constrainedCount; vertex < points.getVertexCount(); ++vertex )
         {
             uint32  nearest         = 0;
-            float32 nearestDistance = float3::getDistanceSquared( points._listPosition[vertex], points._listPosition[0] );
+            float32 nearestDistance = float3::getDistanceSquared( points._positionList[vertex], points._positionList[0] );
             for ( uint32 constrained = 1; constrained < constrainedCount; ++constrained )
             {
-                const float32 distance = float3::getDistanceSquared( points._listPosition[vertex], points._listPosition[constrained] );
+                const float32 distance = float3::getDistanceSquared( points._positionList[vertex], points._positionList[constrained] );
                 if ( distance < nearestDistance )
                 {
                     nearestDistance = distance;
                     nearest         = constrained;
                 }
             }
-            const float32 amount = points._listPosition[nearest]._z - kQuadZ + kMargin;
-            const float32 gap    = ( points._listPosition[vertex] - points._listPosition[nearest] ).getLength();
+            const float32 amount = points._positionList[nearest]._z - kQuadZ + kMargin;
+            const float32 gap    = ( points._positionList[vertex] - points._positionList[nearest] ).getLength();
             const float32 spread = amount * CharacterGeometryUtil::computeFalloff( gap / kFalloffWidth );
             if ( spread > 0.0f )
                 Util::expectDisplacement( inner, vertex, float3{ 0.0f, 0.0f, -spread } );
@@ -487,7 +487,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene.addArgument( "falloffWidth", 0.0f );
         scene.build();
         scene.run( "Push" );
-        const FitPartState& outer = scene._state._listPart[1];
+        const FitPartState& outer = scene._state._parts[1];
         Util::expectDisplacement( outer, 0, float3{ 0.0f, 0.0f, 0.014f } ); // 0.01 + 기본 거리 0.004
         Util::expectDisplacement( outer, 1, float3{ 0.0f, 0.0f, 0.003f } );
         Util::expectUntouched( outer, 2 );
@@ -501,7 +501,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene.addArgument( "strength", 0.5f );
         scene.build();
         scene.run( "Push" );
-        Util::expectDisplacement( scene._state._listPart[1], 0, float3{ 0.0f, 0.0f, 0.008f } ); // ( 0.01 + 0.006 ) × 0.5
+        Util::expectDisplacement( scene._state._parts[1], 0, float3{ 0.0f, 0.0f, 0.008f } ); // ( 0.01 + 0.006 ) × 0.5
     }
     {
         FitOperatorTestScene scene;
@@ -510,7 +510,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene._outerProfile._rigidity = 1.0f;
         scene.build();
         scene.run( "Push" );
-        Util::expectUntouched( scene._state._listPart[1], 0 );
+        Util::expectUntouched( scene._state._parts[1], 0 );
     }
 }
 
@@ -528,14 +528,14 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         {
             for ( uint32 row = 0; row <= 1u; ++row )
             {
-                geometry._listPosition.push_back( float3{ 0.1f * static_cast<float32>( column ), 0.1f * static_cast<float32>( row ), 0.0f } );
-                geometry._listNormal.push_back( float3::UnitZ );
+                geometry._positionList.push_back( float3{ 0.1f * static_cast<float32>( column ), 0.1f * static_cast<float32>( row ), 0.0f } );
+                geometry._normalList.push_back( float3::UnitZ );
             }
         }
         for ( uint32 quad = 0; quad < 2u; ++quad )
         {
             const uint32 corner = quad * 2u;
-            geometry._listIndex.insert( geometry._listIndex.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
+            geometry._indexList.insert( geometry._indexList.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
         }
         return geometry;
     };
@@ -545,11 +545,11 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.01f );
         scene.build();
         scene.run( "Cut" );
-        const FitPartState& inner = scene._state._listPart[0];
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._listCovered[0] ) );
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._listCovered[1] ) );
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( inner._listCovered[2] ) ); // 열 0.2 의 정점은 덮이지 않았다
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( inner._listCovered[3] ) );
+        const FitPartState& inner = scene._state._parts[0];
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._coveredList[0] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._coveredList[1] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( inner._coveredList[2] ) ); // 열 0.2 의 정점은 덮이지 않았다
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( inner._coveredList[3] ) );
     }
     {
         FitOperatorTestScene scene;
@@ -557,7 +557,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.05f ); // 프로필의 덮임 거리 0.02 밖
         scene.build();
         scene.run( "Cut" );
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( scene._state._listPart[0]._listCovered[0] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( scene._state._parts[0]._coveredList[0] ) );
     }
     {
         FitOperatorTestScene scene;
@@ -566,7 +566,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         scene.addArgument( "distance", 0.1f );
         scene.build();
         scene.run( "Cut" );
-        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( scene._state._listPart[0]._listCovered[0] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( scene._state._parts[0]._coveredList[0] ) );
     }
 }
 
@@ -583,22 +583,22 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
         float3{0.01f,  0.0f, -0.005f},
         float3{ 0.0f, 0.01f, -0.005f},
     } );
-    scene._innerGeometry._listIndex = { 0u, 1u, 2u };
+    scene._innerGeometry._indexList = { 0u, 1u, 2u };
     Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
     scene.build();
     scene.run( "Report" );
 
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( scene._report._listPenetration.size() ) );
-    const FitPenetration& penetration = scene._report._listPenetration[0];
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( scene._report._penetrations.size() ) );
+    const FitPenetration& penetration = scene._report._penetrations[0];
     SW_EXPECT_EQUAL( 0u, penetration._partA );
     SW_EXPECT_EQUAL( 1u, penetration._partB );
     SW_EXPECT_EQUAL( 3u, penetration._vertexCount );
     SW_EXPECT_NEAR( 0.005f, penetration._maxDepth, Util::kTolerance );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( penetration._listPoint.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( penetration._pointList.size() ) );
     SW_EXPECT_EQUAL( 1u, scene._report.countWithID( "Character.FitRigidPenetration" ) );
     for ( uint32 vertex = 0; vertex < 3u; ++vertex )
     {
-        Util::expectUntouched( scene._state._listPart[0], vertex );
+        Util::expectUntouched( scene._state._parts[0], vertex );
     }
 }
 
@@ -616,8 +616,8 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
         Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
         scene.build();
         scene.run( "Report" );
-        SW_EXPECT_TRUE( scene._report._listPenetration.empty() );
-        SW_EXPECT_TRUE( scene._report._listMessage.empty() );
+        SW_EXPECT_TRUE( scene._report._penetrations.empty() );
+        SW_EXPECT_TRUE( scene._report._messages.empty() );
     }
     {
         FitOperatorTestScene scene;
@@ -628,7 +628,7 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
         scene.addArgument( "tolerance", 0.01f );
         scene.build();
         scene.run( "Report" );
-        SW_EXPECT_TRUE( scene._report._listPenetration.empty() );
+        SW_EXPECT_TRUE( scene._report._penetrations.empty() );
     }
     {
         FitOperatorTestScene scene;
@@ -639,7 +639,7 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
         scene.build();
         scene._state._pReport = nullptr;
         scene.run( "Report" );
-        SW_EXPECT_TRUE( scene._report._listPenetration.empty() );
+        SW_EXPECT_TRUE( scene._report._penetrations.empty() );
     }
 }
 

@@ -128,7 +128,7 @@ SW_TEST_CASE( TransientTextureLeasesTest, MemorylessAttachmentHasNoShaderView )
     SW_EXPECT_TRUE( attachment._srv == kInvalidDescriptorIndex );
     SW_EXPECT_EQUAL( 32u, attachment._width ); // 크기는 보통 첨부와 같은 규칙(나눗수)이다
     pool.release( &device );
-    for ( const utf8* pStep : device._listReleaseStep )
+    for ( const utf8* pStep : device._releaseSteps )
     {
         SW_EXPECT_TRUE( string_view( pStep ) != "srv" ); // 놓을 SRV 가 없다
     }

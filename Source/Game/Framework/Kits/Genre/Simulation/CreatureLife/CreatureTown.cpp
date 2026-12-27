@@ -65,8 +65,8 @@ namespace sw
     } // namespace
 
     CreatureTown::CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
-        : _listObject{}
-        , _listHabitat{}
+        : _objects{}
+        , _habitats{}
         , _eventBuffer{}
         , _settings{ catalog.getRules() }
         , _pCatalog{ &catalog }
@@ -77,7 +77,7 @@ namespace sw
         , _land{}
         , _appealTier{ constant::invalid_index::kInt32 }
     {
-        _listObject.assign( static_cast<size_t>( _topology.getCellCount() ), hashed_string{} );
+        _objects.assign( static_cast<size_t>( _topology.getCellCount() ), hashed_string{} );
         updateAppealTier();
         _eventBuffer.clear(); // 처음 단계는 알리지 않는다
     }
@@ -105,12 +105,12 @@ namespace sw
         for ( int32 index = 0; index < _topology.getCellCount(); ++index )
         {
             const int2 cell = _topology.toCell( index );
-            if ( _listObject[static_cast<size_t>( index )].empty() == false && binding.isUsable( cell._x, cell._y ) == false )
+            if ( _objects[static_cast<size_t>( index )].empty() == false && binding.isUsable( cell._x, cell._y ) == false )
                 return false;
         }
         for ( int32 index = 0; index < _topology.getCellCount(); ++index )
         {
-            const hashed_string& object = _listObject[static_cast<size_t>( index )];
+            const hashed_string& object = _objects[static_cast<size_t>( index )];
             const int2           cell   = _topology.toCell( index );
             if ( object.empty() == false )
                 (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandTraversal::Blocking : LandTraversal::Walkable );
@@ -127,16 +127,16 @@ namespace sw
         return result != PlaceResult::Refused;
     }
 
-    void CreatureTown::setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused )
+    void CreatureTown::setObjects( const vector<CreatureObjectCell>& cells, vector<size_t>& outRefusedList )
     {
-        outListRefused.clear();
+        outRefusedList.clear();
         bool bChanged = false;
-        for ( size_t cellIndex = 0; cellIndex < listCell.size(); ++cellIndex )
+        for ( size_t cellIndex = 0; cellIndex < cells.size(); ++cellIndex )
         {
-            const CreatureObjectCell& cell   = listCell[cellIndex];
+            const CreatureObjectCell& cell   = cells[cellIndex];
             const PlaceResult         result = placeObject( cell._x, cell._y, cell._object );
             if ( result == PlaceResult::Refused )
-                outListRefused.push_back( cellIndex );
+                outRefusedList.push_back( cellIndex );
             bChanged = bChanged || result == PlaceResult::Changed;
         }
         if ( bChanged )
@@ -148,7 +148,7 @@ namespace sw
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         if ( tileIndex.has_value() == false || canSetObject( x, y, object ) == false )
             return PlaceResult::Refused;
-        hashed_string& tileObject = _listObject[*tileIndex];
+        hashed_string& tileObject = _objects[*tileIndex];
         if ( tileObject == object )
             return PlaceResult::Unchanged;
         if ( object.empty() )
@@ -167,7 +167,7 @@ namespace sw
 
     bool CreatureTown::isBlockingObject( const hashed_string& object ) const
     {
-        return VectorUtil::contains( _settings._listBlockingObject, object );
+        return VectorUtil::contains( _settings._blockingObjects, object );
     }
 
     int32 CreatureTown::attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID )
@@ -178,12 +178,12 @@ namespace sw
         _lastAttractKey = attractKey;
 
         int32                             arrivedCount = 0;
-        const vector<CreatureSpeciesDef>& listSpecies  = _pCatalog->getSpecies();
-        for ( const HabitatInstance& instance : _listHabitat )
+        const vector<CreatureSpeciesDef>& speciesList  = _pCatalog->getSpecies();
+        for ( const HabitatInstance& instance : _habitats )
         {
-            for ( int32 speciesIndex = 0; speciesIndex < static_cast<int32>( listSpecies.size() ) && hasRoom( instance ); ++speciesIndex )
+            for ( int32 speciesIndex = 0; speciesIndex < static_cast<int32>( speciesList.size() ) && hasRoom( instance ); ++speciesIndex )
             {
-                const CreatureSpeciesDef& species      = listSpecies[static_cast<size_t>( speciesIndex )];
+                const CreatureSpeciesDef& species      = speciesList[static_cast<size_t>( speciesIndex )];
                 const bool                bSkipSpecies = findCreatureIndex( species._id ).has_value() || species.isFavoriteHabitat( instance._habitatID ) == false || species.canAppearIn( phase, weatherID ) == false;
                 if ( bSkipSpecies )
                     continue;
@@ -197,8 +197,8 @@ namespace sw
                 creature._speciesID  = species._id;
                 creature._habitat    = instance._id;
                 creature._arrivalDay = getDay();
-                creature._listAbilityUse.assign( species._listAbility.size(), 0 );
-                _listCreature.push_back( creature );
+                creature._abilityUses.assign( species._abilityList.size(), 0 );
+                _creatures.push_back( creature );
                 _eventBuffer.push( CreatureTownEvent{ species._id, {}, 0, CreatureTownEvent::Kind::CreatureArrived, instance._id } );
                 (void)_pReputation->changeValue( CreatureTownInternal::makeFactionID( species._id ), 0 ); // 세력 항목을 만들어 둔다(시작값)
                 ++arrivedCount;
@@ -251,8 +251,8 @@ namespace sw
             return CreatureRequestResult::AlreadyActive;
         if ( startResult != QuestStartResult::Ok )
             return CreatureRequestResult::Unavailable;
-        if ( VectorUtil::contains( _listOpenRequest, questID ) == false ) // 실패하고 아직 거두기 전에 다시 받은 부탁은 이미 있다
-            _listOpenRequest.push_back( questID );
+        if ( VectorUtil::contains( _openRequests, questID ) == false ) // 실패하고 아직 거두기 전에 다시 받은 부탁은 이미 있다
+            _openRequests.push_back( questID );
         notifyHabitatObjectives(); // 이미 있는 서식지도 센다
         collectCompletedRequests();
         return CreatureRequestResult::Ok;
@@ -266,7 +266,7 @@ namespace sw
         // 하나씩 이 마을의 부탁에 건넨다. 물건 하나는 부탁 하나만 세고, 목표가 세지 않은 나머지는 가방에 남는다.
         const hashed_string deliverKind{ "Deliver" };
         int32               givenCount = 0;
-        for ( const hashed_string questID : _listOpenRequest )
+        for ( const hashed_string questID : _openRequests )
         {
             while ( givenCount < count && _pQuestLog->notifyQuest( questID, deliverKind, itemID, 1 ) > 0 )
             {
@@ -288,19 +288,19 @@ namespace sw
         const CreatureAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pSpecies == nullptr || pAbility == nullptr )
             return CreatureAbilityResult::NotKnown;
-        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_abilityList, abilityID );
         if ( abilitySlot.has_value() == false )
             return CreatureAbilityResult::NotKnown;
-        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
-        if ( creature._listAbilityUse.size() < pSpecies->_listAbility.size() )
-            creature._listAbilityUse.resize( pSpecies->_listAbility.size(), 0 );
-        int32& usedCount = creature._listAbilityUse[*abilitySlot];
+        TownCreature& creature = _creatures[static_cast<size_t>( *foundCreature )];
+        if ( creature._abilityUses.size() < pSpecies->_abilityList.size() )
+            creature._abilityUses.resize( pSpecies->_abilityList.size(), 0 );
+        int32& usedCount = creature._abilityUses[*abilitySlot];
         if ( usedCount >= pAbility->_usesPerDay )
             return CreatureAbilityResult::NoUsesLeft;
         const optional<int32> tileIndex = _topology.findIndex( x, y );
         if ( tileIndex.has_value() == false )
             return CreatureAbilityResult::OutOfBounds;
-        const CreatureTileRule* pRule = pAbility->findRule( _listObject[static_cast<size_t>( *tileIndex )] );
+        const CreatureTileRule* pRule = pAbility->findRule( _objects[static_cast<size_t>( *tileIndex )] );
         if ( pRule == nullptr )
             return CreatureAbilityResult::NoRule;
         if ( _land.isUsable( x, y ) == false )
@@ -326,9 +326,9 @@ namespace sw
         CreatureHouse house;
         house._tile     = int2{ x, y };
         house._capacity = MathUtil::max( 1, capacity );
-        _listHouse.push_back( house );
+        _houses.push_back( house );
         (void)setObject( x, y, _settings._houseObject );
-        return static_cast<int32>( _listHouse.size() ) - 1;
+        return static_cast<int32>( _houses.size() ) - 1;
     }
 
     CreatureHouseResult CreatureTown::assignHouse( const hashed_string& speciesID, int32 houseIndex )
@@ -336,21 +336,21 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureHouseResult::UnknownCreature;
-        CreatureHouse* const pHouse = VectorUtil::findAt( _listHouse, houseIndex );
+        CreatureHouse* const pHouse = VectorUtil::findAt( _houses, houseIndex );
         if ( pHouse == nullptr )
             return CreatureHouseResult::UnknownHouse;
-        TownCreature&  creature = _listCreature[static_cast<size_t>( *foundCreature )];
+        TownCreature&  creature = _creatures[static_cast<size_t>( *foundCreature )];
         CreatureHouse& house    = *pHouse;
         if ( creature._house == houseIndex )
             return CreatureHouseResult::Ok;
-        if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )
+        if ( static_cast<int32>( house._residentList.size() ) >= house._capacity )
             return CreatureHouseResult::HouseFull;
         if ( creature._house >= 0 )
         {
-            vector<hashed_string>& listOldResident = _listHouse[static_cast<size_t>( creature._house )]._listResident;
-            VectorUtil::removeValue( listOldResident, speciesID );
+            vector<hashed_string>& oldResidentList = _houses[static_cast<size_t>( creature._house )]._residentList;
+            VectorUtil::removeValue( oldResidentList, speciesID );
         }
-        house._listResident.push_back( speciesID );
+        house._residentList.push_back( speciesID );
         creature._house = houseIndex;
         return CreatureHouseResult::Ok;
     }
@@ -358,17 +358,17 @@ namespace sw
     int32 CreatureTown::assignHomeless()
     {
         int32 assignedCount = 0;
-        for ( TownCreature& creature : _listCreature )
+        for ( TownCreature& creature : _creatures )
         {
             if ( creature._house >= 0 )
                 continue;
             const int2 anchor       = computeCreatureAnchor( creature );
             int32      bestHouse    = constant::invalid_index::kInt32;
             int32      bestDistance = 0;
-            for ( int32 houseIndex = 0; houseIndex < static_cast<int32>( _listHouse.size() ); ++houseIndex )
+            for ( int32 houseIndex = 0; houseIndex < static_cast<int32>( _houses.size() ); ++houseIndex )
             {
-                const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
-                if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )
+                const CreatureHouse& house = _houses[static_cast<size_t>( houseIndex )];
+                if ( static_cast<int32>( house._residentList.size() ) >= house._capacity )
                     continue;
                 const int32 distance = GridTopology::getManhattanDistance( house._tile, anchor );
                 if ( bestHouse < 0 || distance < bestDistance )
@@ -385,43 +385,43 @@ namespace sw
 
     void CreatureTown::advanceDay()
     {
-        for ( TownCreature& creature : _listCreature )
+        for ( TownCreature& creature : _creatures )
         {
-            std::fill( creature._listAbilityUse.begin(), creature._listAbilityUse.end(), 0 );
+            std::fill( creature._abilityUses.begin(), creature._abilityUses.end(), 0 );
         }
         updateAppealTier(); // 공유 평판의 감쇠는 주인이 날이 넘어갈 때 이미 처리했으므로, 매력도만 다시 본다
     }
 
-    void CreatureTown::pollEvents( vector<CreatureTownEvent>& outListEvent )
+    void CreatureTown::pollEvents( vector<CreatureTownEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     const hashed_string* CreatureTown::findObject( int32 x, int32 y ) const
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
-        return tileIndex.has_value() ? &_listObject[*tileIndex] : nullptr;
+        return tileIndex.has_value() ? &_objects[*tileIndex] : nullptr;
     }
 
     const TownCreature* CreatureTown::findCreature( const hashed_string& speciesID ) const
     {
         const optional<int32> creatureIndex = findCreatureIndex( speciesID );
-        return creatureIndex.has_value() ? &_listCreature[static_cast<size_t>( *creatureIndex )] : nullptr;
+        return creatureIndex.has_value() ? &_creatures[static_cast<size_t>( *creatureIndex )] : nullptr;
     }
 
     const HabitatInstance* CreatureTown::findHabitat( uint32 habitatInstanceID ) const
     {
-        return VectorUtil::findBy<&HabitatInstance::_id>( _listHabitat, habitatInstanceID );
+        return VectorUtil::findBy<&HabitatInstance::_id>( _habitats, habitatInstanceID );
     }
 
     int32 CreatureTown::countHabitats( const hashed_string& habitatID ) const
     {
-        return VectorUtil::countBy<&HabitatInstance::_habitatID>( _listHabitat, habitatID );
+        return VectorUtil::countBy<&HabitatInstance::_habitatID>( _habitats, habitatID );
     }
 
     int32 CreatureTown::countResidents( uint32 habitatInstanceID ) const
     {
-        return VectorUtil::countBy<&TownCreature::_habitat>( _listCreature, habitatInstanceID );
+        return VectorUtil::countBy<&TownCreature::_habitat>( _creatures, habitatInstanceID );
     }
 
     int32 CreatureTown::countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const
@@ -432,23 +432,23 @@ namespace sw
         const bool                bAbilityDataMissing = pCreature == nullptr || pSpecies == nullptr || pAbility == nullptr;
         if ( bAbilityDataMissing )
             return 0;
-        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_abilityList, abilityID );
         if ( slot.has_value() == false )
             return 0;
-        const int32 usedCount = *slot < pCreature->_listAbilityUse.size() ? pCreature->_listAbilityUse[*slot] : 0;
+        const int32 usedCount = *slot < pCreature->_abilityUses.size() ? pCreature->_abilityUses[*slot] : 0;
         return MathUtil::max( 0, pAbility->_usesPerDay - usedCount );
     }
 
     float32 CreatureTown::computeAverageFriendship() const
     {
-        if ( _listCreature.empty() )
+        if ( _creatures.empty() )
             return 0.0f;
         int64 total = 0;
-        for ( const TownCreature& creature : _listCreature )
+        for ( const TownCreature& creature : _creatures )
         {
             total += getFriendship( creature._speciesID );
         }
-        return static_cast<float32>( total ) / static_cast<float32>( _listCreature.size() );
+        return static_cast<float32>( total ) / static_cast<float32>( _creatures.size() );
     }
 
     float32 CreatureTown::computeAppealScore() const
@@ -460,7 +460,7 @@ namespace sw
                 ++diversity;
         }
         const TownAppealDef& appeal = _pCatalog->getAppeal();
-        return static_cast<float32>( diversity ) * appeal._diversityWeight + static_cast<float32>( _listCreature.size() ) * appeal._creatureWeight +
+        return static_cast<float32>( diversity ) * appeal._diversityWeight + static_cast<float32>( _creatures.size() ) * appeal._creatureWeight +
                computeAverageFriendship() * appeal._friendshipWeight;
     }
 
@@ -468,14 +468,14 @@ namespace sw
     {
         if ( _appealTier < 0 )
             return {};
-        return _pCatalog->getAppeal()._listTier[static_cast<size_t>( _appealTier )]._name;
+        return _pCatalog->getAppeal()._tiers[static_cast<size_t>( _appealTier )]._name;
     }
 
     void CreatureTown::refreshHabitats()
     {
-        vector<uint8>           listClaimed( _listObject.size(), SW_FALSE );
-        vector<HabitatInstance> listMatch;
-        vector<int32>           listTile;
+        vector<uint8>           claimedList( _objects.size(), SW_FALSE );
+        vector<HabitatInstance> matches;
+        vector<int32>           tiles;
         for ( const int32 habitatIndex : _pCatalog->getHabitatMatchOrder() )
         {
             const HabitatDef& habitat = _pCatalog->getHabitats()[static_cast<size_t>( habitatIndex )];
@@ -485,19 +485,19 @@ namespace sw
                 {
                     for ( int32 rotation = 0; rotation < CreatureTownInternal::kRotationCount; ++rotation )
                     {
-                        if ( matchesAt( habitat, rotation, originX, originY, listClaimed, listTile ) == false )
+                        if ( matchesAt( habitat, rotation, originX, originY, claimedList, tiles ) == false )
                             continue;
-                        for ( const int32 tileIndex : listTile )
+                        for ( const int32 tileIndex : tiles )
                         {
-                            listClaimed[static_cast<size_t>( tileIndex )] = SW_TRUE;
+                            claimedList[static_cast<size_t>( tileIndex )] = SW_TRUE;
                         }
                         HabitatInstance instance;
                         instance._habitatID = habitat._id;
-                        instance._listTile  = listTile;
+                        instance._tiles     = tiles;
                         instance._origin    = int2{ originX, originY };
                         instance._rotation  = rotation;
                         instance._id        = HabitatInstance::kNoHabitat;
-                        listMatch.push_back( instance );
+                        matches.push_back( instance );
                         break; // 이 서식지의 셀은 이제 차지됐다
                     }
                 }
@@ -505,35 +505,35 @@ namespace sw
         }
 
         // 전과 같은 서식지는 번호를 이어받는다.
-        vector<uint8> listKept( _listHabitat.size(), SW_FALSE );
-        for ( HabitatInstance& match : listMatch )
+        vector<uint8> keptList( _habitats.size(), SW_FALSE );
+        for ( HabitatInstance& match : matches )
         {
-            for ( size_t oldIndex = 0; oldIndex < _listHabitat.size(); ++oldIndex )
+            for ( size_t oldIndex = 0; oldIndex < _habitats.size(); ++oldIndex )
             {
-                const HabitatInstance& old                = _listHabitat[oldIndex];
-                const bool             bMatchesOldHabitat = listKept[oldIndex] == SW_FALSE && old._habitatID == match._habitatID && old._rotation == match._rotation && old._origin._x == match._origin._x &&
+                const HabitatInstance& old                = _habitats[oldIndex];
+                const bool             bMatchesOldHabitat = keptList[oldIndex] == SW_FALSE && old._habitatID == match._habitatID && old._rotation == match._rotation && old._origin._x == match._origin._x &&
                                                             old._origin._y == match._origin._y;
                 if ( bMatchesOldHabitat )
                 {
                     match._id          = old._id;
-                    listKept[oldIndex] = SW_TRUE;
+                    keptList[oldIndex] = SW_TRUE;
                     break;
                 }
             }
         }
-        for ( size_t oldIndex = 0; oldIndex < _listHabitat.size(); ++oldIndex )
+        for ( size_t oldIndex = 0; oldIndex < _habitats.size(); ++oldIndex )
         {
-            if ( listKept[oldIndex] != SW_FALSE )
+            if ( keptList[oldIndex] != SW_FALSE )
                 continue;
-            const HabitatInstance& old = _listHabitat[oldIndex];
+            const HabitatInstance& old = _habitats[oldIndex];
             _eventBuffer.push( CreatureTownEvent{ old._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatLost, old._id } );
-            for ( TownCreature& creature : _listCreature )
+            for ( TownCreature& creature : _creatures )
             {
                 if ( creature._habitat == old._id )
                     creature._habitat = HabitatInstance::kNoHabitat;
             }
         }
-        for ( HabitatInstance& match : listMatch )
+        for ( HabitatInstance& match : matches )
         {
             if ( match._id != HabitatInstance::kNoHabitat )
                 continue;
@@ -541,15 +541,15 @@ namespace sw
             match._id = _nextHabitatID++;
             _eventBuffer.push( CreatureTownEvent{ match._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatFormed, match._id } );
         }
-        _listHabitat = std::move( listMatch );
+        _habitats = std::move( matches );
 
         // 서식지를 잃은 생물은 좋아하는 서식지의 빈자리로 옮긴다.
-        for ( TownCreature& creature : _listCreature )
+        for ( TownCreature& creature : _creatures )
         {
             if ( creature._habitat != HabitatInstance::kNoHabitat )
                 continue;
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
-            for ( const HabitatInstance& instance : _listHabitat )
+            for ( const HabitatInstance& instance : _habitats )
             {
                 const bool bHabitatHasRoom = pSpecies != nullptr && pSpecies->isFavoriteHabitat( instance._habitatID ) && hasRoom( instance );
                 if ( bHabitatHasRoom )
@@ -564,10 +564,10 @@ namespace sw
         updateAppealTier();
     }
 
-    bool CreatureTown::matchesAt( const HabitatDef& habitat, int32 rotation, int32 originX, int32 originY, const vector<uint8>& listClaimed,
-                                  vector<int32>& outListTile ) const
+    bool CreatureTown::matchesAt( const HabitatDef& habitat, int32 rotation, int32 originX, int32 originY, const vector<uint8>& claimedList,
+                                  vector<int32>& outTiles ) const
     {
-        outListTile.clear();
+        outTiles.clear();
         const int2 size = CreatureTownInternal::computeRotatedSize( habitat, rotation );
         if ( _topology.isRectInside( int2{ originX, originY }, size ) == false )
             return false;
@@ -579,17 +579,17 @@ namespace sw
                 if ( cell._bAny != SW_FALSE )
                     continue;
                 const int32 tileIndex = _topology.toIndex( originX + rotatedX, originY + rotatedY );
-                if ( listClaimed[static_cast<size_t>( tileIndex )] != SW_FALSE || ( _listObject[static_cast<size_t>( tileIndex )] == cell._object ) == false )
+                if ( claimedList[static_cast<size_t>( tileIndex )] != SW_FALSE || ( _objects[static_cast<size_t>( tileIndex )] == cell._object ) == false )
                     return false;
-                outListTile.push_back( tileIndex );
+                outTiles.push_back( tileIndex );
             }
         }
-        return outListTile.empty() == false;
+        return outTiles.empty() == false;
     }
 
     optional<int32> CreatureTown::findCreatureIndex( const hashed_string& speciesID ) const
     {
-        return VectorUtil::findIndexBy<&TownCreature::_speciesID, int32>( _listCreature, speciesID );
+        return VectorUtil::findIndexBy<&TownCreature::_speciesID, int32>( _creatures, speciesID );
     }
 
     bool CreatureTown::hasRoom( const HabitatInstance& instance ) const
@@ -621,15 +621,15 @@ namespace sw
 
     void CreatureTown::collectCompletedRequests()
     {
-        if ( _listOpenRequest.empty() )
+        if ( _openRequests.empty() )
             return;
         size_t keptCount = 0;
-        for ( const hashed_string questID : _listOpenRequest )
+        for ( const hashed_string questID : _openRequests )
         {
             const QuestStatus status = _pQuestLog->getStatus( questID );
             if ( status == QuestStatus::Active )
             {
-                _listOpenRequest[keptCount] = questID;
+                _openRequests[keptCount] = questID;
                 ++keptCount;
                 continue;
             }
@@ -637,12 +637,12 @@ namespace sw
             if ( status == QuestStatus::Completed )
                 (void)rewardRequest( questID );
         }
-        _listOpenRequest.resize( keptCount );
+        _openRequests.resize( keptCount );
     }
 
     bool CreatureTown::rewardRequest( const hashed_string& questID )
     {
-        for ( const TownCreature& creature : _listCreature )
+        for ( const TownCreature& creature : _creatures )
         {
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
             if ( pSpecies == nullptr || pSpecies->canOfferRequest( questID ) == false )
@@ -656,12 +656,12 @@ namespace sw
 
     void CreatureTown::updateAppealTier()
     {
-        const vector<TownAppealTier>& listTier = _pCatalog->getAppeal()._listTier;
-        const float32                 score    = computeAppealScore();
-        int32                         tier     = constant::invalid_index::kInt32;
-        for ( int32 tierIndex = 0; tierIndex < static_cast<int32>( listTier.size() ); ++tierIndex )
+        const vector<TownAppealTier>& tiers = _pCatalog->getAppeal()._tiers;
+        const float32                 score = computeAppealScore();
+        int32                         tier  = constant::invalid_index::kInt32;
+        for ( int32 tierIndex = 0; tierIndex < static_cast<int32>( tiers.size() ); ++tierIndex )
         {
-            if ( score >= listTier[static_cast<size_t>( tierIndex )]._minScore )
+            if ( score >= tiers[static_cast<size_t>( tierIndex )]._minScore )
                 tier = tierIndex;
         }
         if ( tier == _appealTier )
@@ -673,9 +673,9 @@ namespace sw
     int2 CreatureTown::computeCreatureAnchor( const TownCreature& creature ) const
     {
         const HabitatInstance* pHabitat = findHabitat( creature._habitat );
-        if ( pHabitat == nullptr || pHabitat->_listTile.empty() )
+        if ( pHabitat == nullptr || pHabitat->_tiles.empty() )
             return int2{ 0, 0 };
-        return _topology.toCell( pHabitat->_listTile.front() );
+        return _topology.toCell( pHabitat->_tiles.front() );
     }
 
     void CreatureTown::serializeState( StateIO& io )
@@ -687,18 +687,18 @@ namespace sw
         const int32 tileCount = savedTopology.getCellCount();
         // 칸마다 물건 이름(4)
         GridTopologyIO::serializeCells(
-            io, _topology, savedTopology, _listObject, sizeof( uint32 ), []( StateIO& tileIO, hashed_string& object )
+            io, _topology, savedTopology, _objects, sizeof( uint32 ), []( StateIO& tileIO, hashed_string& object )
         { tileIO.value( object ); },
             []( const hashed_string& object )
         { return object.empty(); } );
         // 서식지마다 이름(4) + 위치(8) + 번호(4) + 회전(4) + 셀 수(4) 이상
-        io.list( _listHabitat, 24, [&]( HabitatInstance& habitat )
+        io.list( _habitats, 24, [&]( HabitatInstance& habitat )
         {
             io.value( habitat._habitatID );
             io.value( habitat._origin );
             io.value( habitat._id );
             io.value( habitat._rotation );
-            io.list( habitat._listTile, 4, [&]( int32& tileIndex )
+            io.list( habitat._tiles, 4, [&]( int32& tileIndex )
             {
                 io.value( tileIndex );
                 const bool bTileInRange = 0 <= tileIndex && tileIndex < tileCount;
@@ -711,14 +711,14 @@ namespace sw
             } );
             // 서식지는 적어도 한 셀을 차지하고 번호는 1 부터이다(`matchesAt`, `_nextHabitatID`). 회전은 해시와 맞춤에 그대로 쓴다.
             // 자리(패턴의 왼쪽 아래)는 차지한 셀보다 앞이라 셀이 마을 안이면 자리도 안이다. 방문 굴림이 자리를 셀 번호로 섞으므로(`attractVisitorsAt`) 밖이면 거절한다.
-            io.validate( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
+            io.validate( habitat._tiles.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
                          _topology.isInside( habitat._origin ) );
         } );
         // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min )`). 서식지는 크기 맞춤이 든 손 본문이다.
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        for ( const CreatureHouse& house : _listHouse )
+        for ( const CreatureHouse& house : _houses )
         {
             io.validate( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
         }
@@ -731,48 +731,48 @@ namespace sw
     bool CreatureTown::isEveryLinkValid() const
     {
         // 서식지: 카탈로그에 있고, 번호가 겹치지 않고, 셀은 한 서식지에만 속한다.
-        vector<uint8> listClaimed( _listObject.size(), SW_FALSE );
-        for ( const HabitatInstance& habitat : _listHabitat )
+        vector<uint8> claimedList( _objects.size(), SW_FALSE );
+        for ( const HabitatInstance& habitat : _habitats )
         {
             const bool bKnownPlace = _pCatalog->findHabitat( habitat._habitatID ) != nullptr && _topology.isInside( habitat._origin._x, habitat._origin._y );
             if ( bKnownPlace == false || habitat._id >= _nextHabitatID )
                 return false;
-            for ( const int32 tileIndex : habitat._listTile )
+            for ( const int32 tileIndex : habitat._tiles )
             {
-                uint8& bClaimed = listClaimed[static_cast<size_t>( tileIndex )];
+                uint8& bClaimed = claimedList[static_cast<size_t>( tileIndex )];
                 if ( bClaimed != SW_FALSE )
                     return false;
                 bClaimed = SW_TRUE;
             }
         }
-        if ( VectorUtil::findDuplicateBy<&HabitatInstance::_id>( _listHabitat ) != nullptr )
+        if ( VectorUtil::findDuplicateBy<&HabitatInstance::_id>( _habitats ) != nullptr )
             return false;
 
         // 생물: 종마다 하나이고(찾기는 앞의 것만 돌려준다), 서식지와 집은 실제로 있으며, 집은 그 생물을 입주자로 적었다.
-        const bool bUnknownSpecies = ContainerUtil::containsIf( _listCreature, [this]( const TownCreature& creature )
+        const bool bUnknownSpecies = ContainerUtil::containsIf( _creatures, [this]( const TownCreature& creature )
         { return _pCatalog->findSpecies( creature._speciesID ) == nullptr; } );
-        if ( bUnknownSpecies || VectorUtil::findDuplicateBy<&TownCreature::_speciesID>( _listCreature ) != nullptr )
+        if ( bUnknownSpecies || VectorUtil::findDuplicateBy<&TownCreature::_speciesID>( _creatures ) != nullptr )
             return false;
-        const int32 houseCount = static_cast<int32>( _listHouse.size() );
-        for ( const TownCreature& creature : _listCreature )
+        const int32 houseCount = static_cast<int32>( _houses.size() );
+        for ( const TownCreature& creature : _creatures )
         {
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
-            if ( creature._listAbilityUse.size() > pSpecies->_listAbility.size() )
+            if ( creature._abilityUses.size() > pSpecies->_abilityList.size() )
                 return false;
-            for ( size_t slot = 0; slot < creature._listAbilityUse.size(); ++slot )
+            for ( size_t slot = 0; slot < creature._abilityUses.size(); ++slot )
             {
-                const CreatureAbilityDef* pAbility = _pCatalog->findAbility( pSpecies->_listAbility[slot] );
-                if ( pAbility != nullptr && creature._listAbilityUse[slot] > pAbility->_usesPerDay )
+                const CreatureAbilityDef* pAbility = _pCatalog->findAbility( pSpecies->_abilityList[slot] );
+                if ( pAbility != nullptr && creature._abilityUses[slot] > pAbility->_usesPerDay )
                     return false;
             }
             const bool bHabitatValid = creature._habitat == HabitatInstance::kNoHabitat || findHabitat( creature._habitat ) != nullptr;
             const bool bHouseValid   = constant::invalid_index::kInt32 <= creature._house && creature._house < houseCount;
             if ( bHabitatValid == false || bHouseValid == false )
                 return false;
-            if ( creature._house >= 0 && VectorUtil::contains( _listHouse[static_cast<size_t>( creature._house )]._listResident, creature._speciesID ) == false )
+            if ( creature._house >= 0 && VectorUtil::contains( _houses[static_cast<size_t>( creature._house )]._residentList, creature._speciesID ) == false )
                 return false;
         }
-        const bool bOverCapacity = ContainerUtil::containsIf( _listHabitat, [this]( const HabitatInstance& habitat )
+        const bool bOverCapacity = ContainerUtil::containsIf( _habitats, [this]( const HabitatInstance& habitat )
         { return countResidents( habitat._id ) > _pCatalog->findHabitat( habitat._habitatID )->_capacity; } );
         if ( bOverCapacity )
             return false;
@@ -780,10 +780,10 @@ namespace sw
         // 집: 정원 안이고, 입주자는 겹치지 않으며 이 집을 자기 집으로 적은 생물이다.
         for ( int32 houseIndex = 0; houseIndex < houseCount; ++houseIndex )
         {
-            const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
-            if ( static_cast<int32>( house._listResident.size() ) > house._capacity || VectorUtil::findDuplicate( house._listResident ) != nullptr )
+            const CreatureHouse& house = _houses[static_cast<size_t>( houseIndex )];
+            if ( static_cast<int32>( house._residentList.size() ) > house._capacity || VectorUtil::findDuplicate( house._residentList ) != nullptr )
                 return false;
-            const bool bForeignResident = ContainerUtil::containsIf( house._listResident, [this, houseIndex]( const hashed_string& resident )
+            const bool bForeignResident = ContainerUtil::containsIf( house._residentList, [this, houseIndex]( const hashed_string& resident )
             {
                 const TownCreature* pCreature = findCreature( resident );
                 return pCreature == nullptr || pCreature->_house != houseIndex;
@@ -792,9 +792,9 @@ namespace sw
                 return false;
         }
 
-        const bool bEmptyRequest = ContainerUtil::containsIf( _listOpenRequest, []( const hashed_string& questID )
+        const bool bEmptyRequest = ContainerUtil::containsIf( _openRequests, []( const hashed_string& questID )
         { return questID.empty(); } );
-        return bEmptyRequest == false && VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
+        return bEmptyRequest == false && VectorUtil::findDuplicate( _openRequests ) == nullptr;
     }
 
     int32 CreatureTown::getDay() const

@@ -47,11 +47,11 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /**
          * @brief 읽은 태그를 모두 등록 표에 선언합니다. 해시가 부딪히면 오류(`TagCatalog.DeclareFailed`)를 남기고 false 입니다(앞에서 선언한 것은 남는다).
-         * @param pOutListAdded 있으면 이 표가 새로 더한 태그(다른 표가 이미 선언한 것은 빼고)를 선언한 차례로 뒤에 붙인다. 세션 중에 붙는 팩이 내릴 때 뺄 목록이다.
+         * @param pOutAddedList 있으면 이 표가 새로 더한 태그(다른 표가 이미 선언한 것은 빼고)를 선언한 차례로 뒤에 붙인다. 세션 중에 붙는 팩이 내릴 때 뺄 목록이다.
          */
-        [[nodiscard]] bool declareAll( string_view sourceName, vector<TagID>* pOutListAdded = nullptr ) const;
+        [[nodiscard]] bool declareAll( string_view sourceName, vector<TagID>* pOutAddedList = nullptr ) const;
 
-        size_t getCount() const { return _listRow.size(); }
+        size_t getCount() const { return _rows.size(); }
 
     private:
         static constexpr uint32 kNoParent = 0xFFFFFFFFu;
@@ -69,6 +69,6 @@ namespace sw
         void readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context );
 
     private:
-        vector<Row> _listRow;
+        vector<Row> _rows;
     };
 } // namespace sw

@@ -52,43 +52,43 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
     pPad->setVirtualConnected( true );
 
     sw::VirtualCursor             cursor = TestVirtualCursorInternal::makeCursor();
-    sw::vector<sw::RawInputEvent> listEvent;
+    sw::vector<sw::RawInputEvent> events;
 
     // 데드존 안(0.1)은 움직이지 않는다.
     pPad->setAxis( sw::GamepadDevice::Axis::RightX,0.1f );
-    cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, events );
+    SW_EXPECT_TRUE( events.empty() );
     SW_EXPECT_FALSE( cursor.hasEmittedLastFrame() );
 
     // 오른쪽 끝까지 민다: 1000 px/s × 0.01 s = 10 px
     pPad->setAxis( sw::GamepadDevice::Axis::RightX,1.0f );
-    cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::RawInputEventKind::MouseMove );
-    SW_EXPECT_EQUAL( 110, listEvent[0]._payload._mouseData._x );
-    SW_EXPECT_EQUAL( 100, listEvent[0]._payload._mouseData._y );
+    cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, events );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( events.size() ) );
+    SW_EXPECT_TRUE( events[0]._type == sw::RawInputEventKind::MouseMove );
+    SW_EXPECT_EQUAL( 110, events[0]._payload._mouseData._x );
+    SW_EXPECT_EQUAL( 100, events[0]._payload._mouseData._y );
     SW_EXPECT_TRUE( cursor.hasEmittedLastFrame() );
 
     // 이어서 위로 민다: 스틱 위(+y)는 화면 위(-y)다. 지난 프레임에 낸 위치(110, 100)에서 이어 움직인다.
-    listEvent.clear();
+    events.clear();
     pPad->setAxis( sw::GamepadDevice::Axis::RightX,0.0f );
     pPad->setAxis( sw::GamepadDevice::Axis::RightY,1.0f );
-    cursor.emitFrame( pPad, sw::int2{ 110, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
-    SW_EXPECT_EQUAL( 110, listEvent[0]._payload._mouseData._x );
-    SW_EXPECT_EQUAL( 90, listEvent[0]._payload._mouseData._y );
+    cursor.emitFrame( pPad, sw::int2{ 110, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, events );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( events.size() ) );
+    SW_EXPECT_EQUAL( 110, events[0]._payload._mouseData._x );
+    SW_EXPECT_EQUAL( 90, events[0]._payload._mouseData._y );
 
     // 실제 마우스가 다른 곳으로 움직였으면 거기서 이어 움직인다.
-    listEvent.clear();
-    cursor.emitFrame( pPad, sw::int2{ 400, 300 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
-    SW_EXPECT_EQUAL( 400, listEvent[0]._payload._mouseData._x );
-    SW_EXPECT_EQUAL( 290, listEvent[0]._payload._mouseData._y );
+    events.clear();
+    cursor.emitFrame( pPad, sw::int2{ 400, 300 }, TestVirtualCursorInternal::kClientSize, 0.01f, events );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( events.size() ) );
+    SW_EXPECT_EQUAL( 400, events[0]._payload._mouseData._x );
+    SW_EXPECT_EQUAL( 290, events[0]._payload._mouseData._y );
 
     // 클라이언트 영역 밖으로 나가지 않는다.
-    listEvent.clear();
-    cursor.emitFrame( pPad, sw::int2{ 400, 0 }, TestVirtualCursorInternal::kClientSize, 1.0f, listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() ); // 이미 맨 위라 움직일 곳이 없다
+    events.clear();
+    cursor.emitFrame( pPad, sw::int2{ 400, 0 }, TestVirtualCursorInternal::kClientSize, 1.0f, events );
+    SW_EXPECT_TRUE( events.empty() ); // 이미 맨 위라 움직일 곳이 없다
 
     pPad->setVirtualSession( false );
     input.shutdown();
@@ -111,35 +111,35 @@ SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
     pPad->setVirtualConnected( true );
 
     sw::VirtualCursor             cursor = TestVirtualCursorInternal::makeCursor();
-    sw::vector<sw::RawInputEvent> listEvent;
+    sw::vector<sw::RawInputEvent> events;
     const sw::int2                position{ 200, 150 };
 
     pPad->setButtonDown( sw::GamepadButton::A, true );
-    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, listEvent );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::RawInputEventKind::MouseButtonDown );
-    SW_EXPECT_TRUE( listEvent[0]._payload._mouseData._button == sw::MouseButton::Left );
-    SW_EXPECT_EQUAL( 200, listEvent[0]._payload._mouseData._x );
+    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, events );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( events.size() ) );
+    SW_EXPECT_TRUE( events[0]._type == sw::RawInputEventKind::MouseButtonDown );
+    SW_EXPECT_TRUE( events[0]._payload._mouseData._button == sw::MouseButton::Left );
+    SW_EXPECT_EQUAL( 200, events[0]._payload._mouseData._x );
 
     // 누르고 있는 동안은 다시 내지 않는다.
-    listEvent.clear();
-    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    events.clear();
+    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, events );
+    SW_EXPECT_TRUE( events.empty() );
 
     pPad->setButtonDown( sw::GamepadButton::A, false );
     pPad->setButtonDown( sw::GamepadButton::B, true );
-    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, listEvent );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listEvent.size() ) );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::RawInputEventKind::MouseButtonUp );
-    SW_EXPECT_TRUE( listEvent[0]._payload._mouseData._button == sw::MouseButton::Left );
-    SW_EXPECT_TRUE( listEvent[1]._type == sw::RawInputEventKind::MouseButtonDown );
-    SW_EXPECT_TRUE( listEvent[1]._payload._mouseData._button == sw::MouseButton::Right );
+    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, events );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( events.size() ) );
+    SW_EXPECT_TRUE( events[0]._type == sw::RawInputEventKind::MouseButtonUp );
+    SW_EXPECT_TRUE( events[0]._payload._mouseData._button == sw::MouseButton::Left );
+    SW_EXPECT_TRUE( events[1]._type == sw::RawInputEventKind::MouseButtonDown );
+    SW_EXPECT_TRUE( events[1]._payload._mouseData._button == sw::MouseButton::Right );
 
     // 꺼 두면 아무것도 내지 않는다.
     cursor.setEnabled( false );
-    listEvent.clear();
-    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, listEvent );
-    SW_EXPECT_TRUE( listEvent.empty() );
+    events.clear();
+    cursor.emitFrame( pPad, position, TestVirtualCursorInternal::kClientSize, 0.016f, events );
+    SW_EXPECT_TRUE( events.empty() );
 
     pPad->setVirtualSession( false );
     input.shutdown();
@@ -211,30 +211,30 @@ SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
     pPad->setAxis( sw::GamepadDevice::Axis::RightX,1.0f );
 
     // 0.12 초를 한 프레임, 여섯 프레임(0.02 초), 열두 프레임(0.01 초)으로 간다. 이벤트의 마우스 위치를 따라가며 마지막 위치를 견준다.
-    const float32 arrFrameSeconds[] = { 0.12f, 0.02f, 0.01f };
-    float32       arrFinalX[3]{};
+    const float32 frameSecondsArray[] = { 0.12f, 0.02f, 0.01f };
+    float32       finalXs[3]{};
     for ( int32 caseIndex = 0; caseIndex < 3; ++caseIndex )
     {
         sw::VirtualCursor             cursor = TestVirtualCursorInternal::makeCursor();
-        sw::vector<sw::RawInputEvent> listEvent;
+        sw::vector<sw::RawInputEvent> events;
         sw::int2                      mouse{ 100, 100 };
-        const int32                   frameCount = sw::MathUtil::roundToInt<int32>( 0.12f / arrFrameSeconds[caseIndex] );
+        const int32                   frameCount = sw::MathUtil::roundToInt<int32>( 0.12f / frameSecondsArray[caseIndex] );
         for ( int32 frame = 0; frame < frameCount; ++frame )
         {
-            listEvent.clear();
-            cursor.emitFrame( pPad, mouse, TestVirtualCursorInternal::kClientSize, arrFrameSeconds[caseIndex], listEvent );
-            for ( const sw::RawInputEvent& event : listEvent )
+            events.clear();
+            cursor.emitFrame( pPad, mouse, TestVirtualCursorInternal::kClientSize, frameSecondsArray[caseIndex], events );
+            for ( const sw::RawInputEvent& event : events )
             {
                 if ( event._type == sw::RawInputEventKind::MouseMove )
                     mouse = sw::int2{ event._payload._mouseData._x, event._payload._mouseData._y };
             }
         }
-        arrFinalX[caseIndex] = static_cast<float32>( mouse._x );
+        finalXs[caseIndex] = static_cast<float32>( mouse._x );
     }
     // 1000 px/s × 0.12 s = 120 px. 프레임마다 정수 픽셀로 반올림되므로 프레임 수만큼의 오차는 허용한다.
-    SW_EXPECT_NEAR( 220.0f, arrFinalX[0], 1.0f );
-    SW_EXPECT_NEAR( 220.0f, arrFinalX[1], 6.0f );
-    SW_EXPECT_NEAR( 220.0f, arrFinalX[2], 12.0f );
+    SW_EXPECT_NEAR( 220.0f, finalXs[0], 1.0f );
+    SW_EXPECT_NEAR( 220.0f, finalXs[1], 6.0f );
+    SW_EXPECT_NEAR( 220.0f, finalXs[2], 12.0f );
     pPad->setVirtualSession( false );
     input.shutdown();
 }

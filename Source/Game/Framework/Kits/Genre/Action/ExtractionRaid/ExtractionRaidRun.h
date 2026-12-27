@@ -146,9 +146,9 @@ namespace sw
         const ExtractionRaidSettlement&       getSettlement() const { return _settlement; }
         const ExtractionRaidStash&            getStash() const { return _stash; }
         const ExtractionRaidBody&             getPlayer() const { return _player; }
-        const vector<ExtractionRaidBotState>& getBots() const { return _listBot; }
+        const vector<ExtractionRaidBotState>& getBots() const { return _bots; }
         /** @brief 상자 @p index 에 남은 개수입니다. */
-        int32         getCrateLeft( size_t index ) const { return _listCrateLeft[index]; }
+        int32         getCrateLeft( size_t index ) const { return _crateLeftList[index]; }
         const float2& getPosition() const { return _position; }
         const float2& getFacing() const { return _facing; }
         int32         getCursor() const { return _cursor; }
@@ -213,9 +213,9 @@ namespace sw
         PROPERTY( RuntimeState )
         ExtractionRaidBody _player{};
         PROPERTY( RuntimeState )
-        vector<ExtractionRaidBotState> _listBot{};
+        vector<ExtractionRaidBotState> _bots{};
         PROPERTY( RuntimeState )
-        vector<int32> _listCrateLeft{}; ///< 상자마다 남은 개수(카탈로그 순서)
+        vector<int32> _crateLeftList{}; ///< 상자마다 남은 개수(카탈로그 순서)
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

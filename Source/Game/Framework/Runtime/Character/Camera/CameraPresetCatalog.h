@@ -289,7 +289,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time constant of easing back out once the way is clear", Units = s )
         Duration _recoverTime{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Name = "layers", Tooltip = "Physics layers that block the arm (required, like the SpringArm probe channel)" )
-        vector<hashed_string> _listLayer{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
+        vector<hashed_string> _layers{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
         PROPERTY( Tooltip = "Sweep the arm against the scene" )
         bool _bEnabled{ SW_FALSE };
     };
@@ -308,7 +308,7 @@ namespace sw
         PROPERTY( Tooltip = "How occluders between the target and the camera are shown (Fade: whole mesh, Hole: a screen circle around the target)" )
         CameraOcclusionMode _mode{ CameraOcclusionMode::None };
         PROPERTY( Name = "layers", Tooltip = "Physics layers whose objects fade instead of blocking (required, like the Collision layers)" )
-        vector<hashed_string> _listLayer{};
+        vector<hashed_string> _layers{};
         PROPERTY( Min = 0.0, Tooltip = "Radius of the probe sphere", Units = m )
         float32 _radius{ 0.1f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pixels kept of an occluder once faded (Hole: at the circle centre)" )
@@ -418,7 +418,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Rail control points (world)", Units = m )
-        vector<float3> _listPoint{};
+        vector<float3> _pointList{};
         PROPERTY( Tooltip = "Distance along the rail added to the point nearest the target", Units = m )
         float32 _pathOffset{ 0.0f };
         PROPERTY( Tooltip = "How the control points are joined" )
@@ -509,7 +509,7 @@ namespace sw
         hashed_string            _name{};
         hashed_string            _action{};
         int32                    _priority{ 0 };
-        vector<CameraContextMap> _listMap{};
+        vector<CameraContextMap> _maps{};
     };
 
     /**
@@ -574,14 +574,14 @@ namespace sw
         void                 setDefaultBlend( const BlendCurveDef& blend ) { _defaultBlend = blend; }
 
         /** @brief 상황 표입니다(적은 순서). */
-        const vector<CameraContextDef>& getContextList() const { return _listContext; }
+        const vector<CameraContextDef>& getContextList() const { return _contexts; }
         /** @brief 이름이 @p name 인 상황입니다. 없으면 nullptr 입니다. */
         const CameraContextDef* findContext( const hashed_string& name ) const;
         /**
-         * @brief 선택 프리셋 @p selected 에 켜진 상황 @p listActive 를 적용한 프리셋입니다. 맞는 줄이 없으면 @p selected 그대로입니다.
+         * @brief 선택 프리셋 @p selected 에 켜진 상황 @p activeList 를 적용한 프리셋입니다. 맞는 줄이 없으면 @p selected 그대로입니다.
          * @details 켜진 상황 가운데 @p selected(또는 `*`)의 줄이 있는 것 중 우선순위가 가장 큰 것이 이긴다. 같으면 먼저 적은 상황이다.
          */
-        hashed_string resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const;
+        hashed_string resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& activeList ) const;
         /** @brief @p id 가 어느 상황의 바꿀 프리셋(`to`)이면 true 입니다. 순환(`CameraDirectorComponent::activateNextPreset`)이 건너뜁니다 — 상황이 켜고 끄는 프리셋이다. */
         bool isContextPreset( const hashed_string& id ) const;
 
@@ -599,8 +599,8 @@ namespace sw
         [[nodiscard]] bool validateContextList( ValidationContext& issues ) const;
 
     private:
-        vector<CameraBlendRule>  _listBlendRule;
-        vector<CameraContextDef> _listContext;
+        vector<CameraBlendRule>  _blendRules;
+        vector<CameraContextDef> _contexts;
         BlendCurveDef            _defaultBlend;
     };
 

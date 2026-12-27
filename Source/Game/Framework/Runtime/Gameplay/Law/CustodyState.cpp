@@ -23,12 +23,12 @@ namespace sw
 
     void CustodyState::validateRead( ValidationContext& context ) const
     {
-        for ( const CustodyRecord& record : _listRecord )
+        for ( const CustodyRecord& record : _records )
         {
             if ( _pCatalog->findRegion( record._regionID ) == nullptr || record._stage == CustodyPhase::Free )
                 context.addError( "custody record names an unknown region or holds no one" );
         }
-        if ( VectorUtil::findDuplicateBy<&CustodyRecord::_prisonerID>( _listRecord ) != nullptr )
+        if ( VectorUtil::findDuplicateBy<&CustodyRecord::_prisonerID>( _records ) != nullptr )
             context.addError( "custody has two records for one prisoner" );
     }
 
@@ -43,7 +43,7 @@ namespace sw
         record._prisonerID   = prisonerID;
         record._regionID     = regionID;
         record._sentenceDays = MathUtil::min( pRegion->_maxJailDays, ( bounty + pRegion->_bountyPerJailDay - 1 ) / pRegion->_bountyPerJailDay );
-        _listRecord.push_back( record );
+        _records.push_back( record );
         inoutLaw.clearRecord( regionID );
         return record._sentenceDays;
     }
@@ -56,7 +56,7 @@ namespace sw
         record._prisonerID = prisonerID;
         record._regionID   = regionID;
         record._stage      = CustodyPhase::Jailed;
-        _listRecord.push_back( record );
+        _records.push_back( record );
         return true;
     }
 
@@ -112,7 +112,7 @@ namespace sw
 
     bool CustodyState::release( uint64 prisonerID )
     {
-        return VectorUtil::removeIf( _listRecord, [prisonerID]( const CustodyRecord& record )
+        return VectorUtil::removeIf( _records, [prisonerID]( const CustodyRecord& record )
         { return record._prisonerID == prisonerID; } ) != 0;
     }
 
@@ -154,25 +154,25 @@ namespace sw
         io.reflected( *this ); // 카탈로그 검사는 `validateRead` 가 한다
         if ( io.isOk() == false )
             return;
-        for ( CustodyRecord& record : _listRecord )
+        for ( CustodyRecord& record : _records )
         {
             io.remapObjectID( record._prisonerID );
         }
         // 표에 짝이 없는 상대는 0 이 된다. 남겨 두면 둘째부터 같은 상대로 겹쳐 다음 저장본을 `validateRead` 가 거절한다
         if ( io.isReading() )
         {
-            (void)VectorUtil::removeIf( _listRecord, []( const CustodyRecord& record )
+            (void)VectorUtil::removeIf( _records, []( const CustodyRecord& record )
             { return record._prisonerID == 0; } );
         }
     }
 
     CustodyRecord* CustodyState::findRecordMutable( uint64 prisonerID )
     {
-        return VectorUtil::findBy<&CustodyRecord::_prisonerID>( _listRecord, prisonerID );
+        return VectorUtil::findBy<&CustodyRecord::_prisonerID>( _records, prisonerID );
     }
 
     const CustodyRecord* CustodyState::findRecord( uint64 prisonerID ) const
     {
-        return VectorUtil::findBy<&CustodyRecord::_prisonerID>( _listRecord, prisonerID );
+        return VectorUtil::findBy<&CustodyRecord::_prisonerID>( _records, prisonerID );
     }
 } // namespace sw

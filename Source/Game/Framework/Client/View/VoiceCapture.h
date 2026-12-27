@@ -25,16 +25,16 @@ namespace sw
         VoiceCapture& operator=( const VoiceCapture& ) = delete;
 
         /**
-         * @brief @p bTalking 이고 마이크를 쓸 수 있으면 지난 호출 뒤에 말한 프레임을 패킷으로 @p outListPacket 끝에 붙입니다. 아니면 마이크를 닫습니다(프레임마다).
+         * @brief @p bTalking 이고 마이크를 쓸 수 있으면 지난 호출 뒤에 말한 프레임을 패킷으로 @p outPackets 끝에 붙입니다. 아니면 마이크를 닫습니다(프레임마다).
          */
-        void update( const GameObjectManager* pManager, bool bTalking, vector<vector<uint8>>& outListPacket );
+        void update( const GameObjectManager* pManager, bool bTalking, vector<vector<uint8>>& outPackets );
         /** @brief 마이크를 닫고 남은 표본을 버립니다. */
         void close();
 
     private:
         MicrophoneDevice _microphone;
         VoiceChatEncoder _encoder;
-        vector<int16>    _listSample;    ///< 프레임이 차기 전의 표본
+        vector<int16>    _samples;       ///< 프레임이 차기 전의 표본
         uint32           _holdFrameLeft; ///< 말이 끊긴 뒤에도 보낼 프레임 수
     };
 } // namespace sw

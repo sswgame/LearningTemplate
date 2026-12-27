@@ -53,10 +53,10 @@ namespace
         sw::XMLElementReadResult loadRoot( const sw::XMLCatalogRoot& root, sw::ValidationContext& context )
         {
             using Element                          = sw::XMLCatalogElement<AIPatternTestCatalog>;
-            static constexpr Element kArrElement[] = {
+            static constexpr Element kElements[] = {
                 Element::of<&AIPatternTestCatalog::loadPattern>( "Pattern" ),
             };
-            return sw::XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+            return sw::XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         }
 
     private:
@@ -229,7 +229,7 @@ SW_TEST_CASE( AIPatternBrainTest, InitializeRejectsMissingStartWithoutFallback )
     wrongStart._start = sw::hashed_string( "ghost" );
     sw::AIPatternStateDef state;
     state._id = sw::hashed_string( "only" );
-    wrongStart._listState.push_back( state );
+    wrongStart._states.push_back( state );
 
     SW_EXPECT_FALSE( brain.initialize( wrongStart ) );
     SW_EXPECT_TRUE( brain.getStateID().empty() );

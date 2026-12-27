@@ -30,30 +30,30 @@ namespace
 SW_TEST_CASE( PostProcessMaterialChainTest, LaterDrawsAtTheSameLocationReadThePreviousResult )
 {
     using Util                                                      = PostProcessMaterialChainTestUtil;
-    const vector<FrameViewTarget::PostProcessMaterialPass> listDraw = {
+    const vector<FrameViewTarget::PostProcessMaterialPass> draws = {
         Util::makeDraw( PostProcessBlendableLocation::BeforeTonemap, RHIPipelineStateHandle{ 11 } ),
         Util::makeDraw( PostProcessBlendableLocation::AfterTonemap, RHIPipelineStateHandle{ 12 } ),
         Util::makeDraw( PostProcessBlendableLocation::BeforeTonemap, RHIPipelineStateHandle{ 13 } ),
         Util::makeDraw( PostProcessBlendableLocation::BeforeTonemap, RHIPipelineStateHandle{ 14 } ),
     };
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 0 ) );
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 1 ) );
-    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( listDraw, 2 ) );
-    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( listDraw, 3 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( draws, 0 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( draws, 1 ) );
+    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( draws, 2 ) );
+    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( draws, 3 ) );
 }
 
 /** @brief [PostProcessMaterialChainTest] 앞 그리기가 PSO 를 못 만들었으면(그리지 않는다) 다음 그리기는 원본을 읽고, 톤맵 대체 자리는 잇지 않는다 */
 SW_TEST_CASE( PostProcessMaterialChainTest, SkippedDrawsAndReplacingTonemapDoNotChain )
 {
     using Util                                                      = PostProcessMaterialChainTestUtil;
-    const vector<FrameViewTarget::PostProcessMaterialPass> listDraw = {
+    const vector<FrameViewTarget::PostProcessMaterialPass> draws = {
         Util::makeDraw( PostProcessBlendableLocation::AfterTonemap, RHIPipelineStateHandle{ 0 } ),
         Util::makeDraw( PostProcessBlendableLocation::AfterTonemap, RHIPipelineStateHandle{ 21 } ),
         Util::makeDraw( PostProcessBlendableLocation::ReplacingTonemap, RHIPipelineStateHandle{ 22 } ),
         Util::makeDraw( PostProcessBlendableLocation::ReplacingTonemap, RHIPipelineStateHandle{ 23 } ),
     };
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 1 ) );
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 3 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( draws, 1 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( draws, 3 ) );
 }
 
 SW_TEST_FILE_END()

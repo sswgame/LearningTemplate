@@ -17,27 +17,27 @@ namespace sw
     /** @brief `MeshVertexFormat::Packed` 의 속성 스트림 원소입니다(슬롯 2). */
     struct RHIPackedMeshAttributes
     {
-        int8    _arrNormal[4]{};  ///< snorm8 — w 는 0
-        int8    _arrTangent[4]{}; ///< snorm8. w 는 바이탄젠트 부호 × 이음매 크기(±127, 이음매는 1 + 변 묶음, MeshVertex::makeSeamTangentW)
-        float32 _arrUV[2]{};      ///< 물이 월드 좌표를 싣는다 — half 로 줄이지 않는다
+        int8    _normalArray[4]{}; ///< snorm8 — w 는 0
+        int8    _tangents[4]{};    ///< snorm8. w 는 바이탄젠트 부호 × 이음매 크기(±127, 이음매는 1 + 변 묶음, MeshVertex::makeSeamTangentW)
+        float32 _uvArray[2]{};     ///< 물이 월드 좌표를 싣는다 — half 로 줄이지 않는다
         /// half — 감사 R-15(float4 16 B → 8 B). 8 비트 unorm(언리얼 `FColor`)이 아닌 까닭: 물이 정점 색에 깊이(1 넘음)와 부호 있는 흐름을 싣는다. 색은 half 의 11 비트 가수로 충분하다
-        half _arrColor[4];
+        half _colorArray[4];
     };
     // 보폭은 `sizeof` 다(다섯 백엔드의 입력 레이아웃이 받는다). 칸 크기의 합과 같아야 패딩이 없다 — 오프셋을 칸 합으로 읽는 셰이더 쪽 배치와 어긋나지 않는다.
-    static_assert( sizeof( RHIPackedMeshAttributes ) == sizeof( RHIPackedMeshAttributes::_arrNormal ) + sizeof( RHIPackedMeshAttributes::_arrTangent ) + sizeof( RHIPackedMeshAttributes::_arrUV ) +
-                                                            sizeof( RHIPackedMeshAttributes::_arrColor ),
+    static_assert( sizeof( RHIPackedMeshAttributes ) == sizeof( RHIPackedMeshAttributes::_normalArray ) + sizeof( RHIPackedMeshAttributes::_tangents ) + sizeof( RHIPackedMeshAttributes::_uvArray ) +
+                                                            sizeof( RHIPackedMeshAttributes::_colorArray ),
                    "packed mesh attributes must have no padding" );
 
     /** @brief `MeshVertexFormat::HighPrecision` 의 속성 스트림 원소입니다(슬롯 2). `MeshVertex` 에서 위치를 뺀 모양이다. */
     struct RHIHighPrecisionMeshAttributes
     {
-        float32 _arrNormal[3];
-        float32 _arrUV[2];
-        float32 _arrColor[4];
-        float32 _arrTangent[4];
+        float32 _normalArray[3];
+        float32 _uvArray[2];
+        float32 _colorArray[4];
+        float32 _tangents[4];
     };
-    static_assert( sizeof( RHIHighPrecisionMeshAttributes ) == sizeof( RHIHighPrecisionMeshAttributes::_arrNormal ) + sizeof( RHIHighPrecisionMeshAttributes::_arrUV ) +
-                                                                   sizeof( RHIHighPrecisionMeshAttributes::_arrColor ) + sizeof( RHIHighPrecisionMeshAttributes::_arrTangent ),
+    static_assert( sizeof( RHIHighPrecisionMeshAttributes ) == sizeof( RHIHighPrecisionMeshAttributes::_normalArray ) + sizeof( RHIHighPrecisionMeshAttributes::_uvArray ) +
+                                                                   sizeof( RHIHighPrecisionMeshAttributes::_colorArray ) + sizeof( RHIHighPrecisionMeshAttributes::_tangents ),
                    "full mesh attributes must have no padding" );
 
     /** @brief 정점 속성 하나의 메모리 형식입니다. 백엔드가 자기 포맷 enum 으로 옮긴다(DXGI · VkFormat · GL 크기 · 형 · 정규화). */
@@ -102,25 +102,25 @@ namespace sw
          *          드로우는 버린다(`RHIDrawDiagnostics::validateVertexSlotsBound`).
          * @note 오프셋은 손으로 적지 않는다. `SW_OFFSET_OF` 를 쓰므로 구조체를 바꾸면 자동으로 따라온다.
          */
-        inline constexpr RHIVertexAttribute arrPackedMeshVertexAttribute[] = {
+        inline constexpr RHIVertexAttribute packedMeshVertexAttributes[] = {
             { "POSITION", 0, RHIVertexAttributeFormat::Float3, 0, kMeshPositionSlot, SW_FALSE },
-            { "NORMAL", 1, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrNormal ), kMeshAttributeSlot, SW_FALSE },
-            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrUV ), kMeshAttributeSlot, SW_FALSE },
-            { "COLOR", 3, RHIVertexAttributeFormat::Half4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrColor ), kMeshAttributeSlot, SW_FALSE },
-            { "TANGENT", 4, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrTangent ), kMeshAttributeSlot, SW_FALSE },
+            { "NORMAL", 1, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _normalArray ), kMeshAttributeSlot, SW_FALSE },
+            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIPackedMeshAttributes, _uvArray ), kMeshAttributeSlot, SW_FALSE },
+            { "COLOR", 3, RHIVertexAttributeFormat::Half4, SW_OFFSET_OF( RHIPackedMeshAttributes, _colorArray ), kMeshAttributeSlot, SW_FALSE },
+            { "TANGENT", 4, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _tangents ), kMeshAttributeSlot, SW_FALSE },
             { "SW_INSTANCESLOT", 5, RHIVertexAttributeFormat::Uint1, 0, kInstanceSlotStreamSlot, SW_TRUE },
         };
-        inline constexpr RHIVertexAttribute arrHighPrecisionMeshVertexAttribute[] = {
+        inline constexpr RHIVertexAttribute highPrecisionMeshVertexAttributes[] = {
             { "POSITION", 0, RHIVertexAttributeFormat::Float3, 0, kMeshPositionSlot, SW_FALSE },
-            { "NORMAL", 1, RHIVertexAttributeFormat::Float3, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrNormal ), kMeshAttributeSlot, SW_FALSE },
-            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrUV ), kMeshAttributeSlot, SW_FALSE },
-            { "COLOR", 3, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrColor ), kMeshAttributeSlot, SW_FALSE },
-            { "TANGENT", 4, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrTangent ), kMeshAttributeSlot, SW_FALSE },
+            { "NORMAL", 1, RHIVertexAttributeFormat::Float3, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _normalArray ), kMeshAttributeSlot, SW_FALSE },
+            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _uvArray ), kMeshAttributeSlot, SW_FALSE },
+            { "COLOR", 3, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _colorArray ), kMeshAttributeSlot, SW_FALSE },
+            { "TANGENT", 4, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _tangents ), kMeshAttributeSlot, SW_FALSE },
             { "SW_INSTANCESLOT", 5, RHIVertexAttributeFormat::Uint1, 0, kInstanceSlotStreamSlot, SW_TRUE },
         };
         /// @brief 정점 속성 수입니다(두 표가 같다). 백엔드가 배열 크기를 직접 세지 않도록 함께 둡니다.
-        inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( sizeof( arrPackedMeshVertexAttribute ) / sizeof( arrPackedMeshVertexAttribute[0] ) );
-        static_assert( kVertexAttributeCount == sizeof( arrHighPrecisionMeshVertexAttribute ) / sizeof( arrHighPrecisionMeshVertexAttribute[0] ), "the two mesh vertex tables must list the same attributes" );
+        inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( sizeof( packedMeshVertexAttributes ) / sizeof( packedMeshVertexAttributes[0] ) );
+        static_assert( kVertexAttributeCount == sizeof( highPrecisionMeshVertexAttributes ) / sizeof( highPrecisionMeshVertexAttributes[0] ), "the two mesh vertex tables must list the same attributes" );
 
         /** @brief 메시 정점 형식마다의 속성 표 · 원소 크기를 줍니다. */
         struct MeshVertexTable
@@ -128,7 +128,7 @@ namespace sw
             /** @brief 메시 정점 형식의 속성 표입니다(`kVertexAttributeCount` 칸). */
             static constexpr const RHIVertexAttribute* getAttributes( MeshVertexFormat format )
             {
-                return format == MeshVertexFormat::HighPrecision ? arrHighPrecisionMeshVertexAttribute : arrPackedMeshVertexAttribute;
+                return format == MeshVertexFormat::HighPrecision ? highPrecisionMeshVertexAttributes : packedMeshVertexAttributes;
             }
 
             /** @brief 메시 정점 형식의 속성 스트림 원소 크기(바이트)입니다. */
@@ -147,8 +147,8 @@ namespace sw
             {
                 for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
                 {
-                    const RHIVertexAttribute& packed       = arrPackedMeshVertexAttribute[index];
-                    const RHIVertexAttribute& full         = arrHighPrecisionMeshVertexAttribute[index];
+                    const RHIVertexAttribute& packed       = packedMeshVertexAttributes[index];
+                    const RHIVertexAttribute& full         = highPrecisionMeshVertexAttributes[index];
                     const bool                bSameBinding = packed._location == full._location && packed._inputSlot == full._inputSlot && packed._bPerInstance == full._bPerInstance;
                     if ( bSameBinding == false || packed._location != index )
                         return false;

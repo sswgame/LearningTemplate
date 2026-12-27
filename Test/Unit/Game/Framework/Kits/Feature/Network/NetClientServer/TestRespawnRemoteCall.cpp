@@ -66,11 +66,11 @@ namespace
         RespawnFlow               _flow;
         RespawnRemoteCallWorld    _world;
         Wallet                    _wallet;
-        vector<RespawnSpawnPoint> _listPoint;
+        vector<RespawnSpawnPoint> _pointList;
         RespawnRemoteTarget       _serverTarget;
         RespawnRemoteTarget       _clientTarget;
         int32                     _connectionID{ -1 };
-        vector<Subscription>      _listRegistration;
+        vector<Subscription>      _registrations;
 
         RespawnRemoteCallRig()
         {
@@ -93,18 +93,18 @@ namespace
             inPlace._bRequestOnly = true;
             RespawnPolicyEntry town;
             town._kind = RespawnPolicyKind::NearestSpawnPoint;
-            rules._listPolicy.push_back( choice );
-            rules._listPolicy.push_back( inPlace );
-            rules._listPolicy.push_back( town );
+            rules._policies.push_back( choice );
+            rules._policies.push_back( inPlace );
+            rules._policies.push_back( town );
             SW_EXPECT_TRUE( _flow.initialize( rules ) );
             RespawnSpawnPoint townPoint;
             townPoint._id       = hashed_string( "town" );
             townPoint._position = float3{ 0.0f, 1.0f, 0.0f };
-            _listPoint.push_back( townPoint );
+            _pointList.push_back( townPoint );
             _wallet.add( kGold, 80 );
 
             _serverTarget._pFlow                 = &_flow;
-            _serverTarget._context._pSpawnPoints = &_listPoint;
+            _serverTarget._context._pSpawnPoints = &_pointList;
             _serverTarget._context._pWorld       = &_world;
             _serverTarget._context._pWallet      = &_wallet;
             // 판정은 그 연결의 클라이언트 대상으로 돌려보낸다(게임의 서버 링크 자리).
@@ -116,7 +116,7 @@ namespace
         [[nodiscard]] bool hold( Subscription registration )
         {
             const bool bActive = registration.isActive();
-            _listRegistration.push_back( std::move( registration ) );
+            _registrations.push_back( std::move( registration ) );
             return bActive;
         }
 
@@ -188,7 +188,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     call._sequence    = 1;
     call._targetID    = kPlayerID;
     call._functionID  = hashed_string::computeHash( "requestRespawn" );
-    call._listInteger = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyKind`
+    call._integers = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyKind`
     SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelKind::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
     (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered );

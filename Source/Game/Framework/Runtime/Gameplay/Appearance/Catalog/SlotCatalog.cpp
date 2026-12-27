@@ -45,24 +45,24 @@ namespace sw
             bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
                 const SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, _source, context )._value;
-                if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
+                if ( occupancy._id.empty() || occupancy._slots.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _source._path );
                 else
                     (void)GameDataXML::addUnique( occupancy, node, _source, context, _catalog._occupancyCatalog );
                 return true;
             }
         };
-        using Element                          = XMLCatalogElement<CatalogReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kElements[] = {
             Element::of<&CatalogReader::readSlot>( "Slot" ),
             Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
         };
         CatalogReader reader{ *this, source };
-        XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ).relayTo( context );
+        XMLElementReadResult::readChildren( reader, root, context, kElements, source ).relayTo( context );
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _occupancyCatalog.getAll() )
         {
-            for ( const hashed_string& slot : occupancy._listSlot )
+            for ( const hashed_string& slot : occupancy._slots )
             {
                 if ( hasSlot( slot ) == false )
                     context.addError( "Appearance.SlotUnknown", "%#: occupancy '%#' names unknown slot '%#'", source._path, occupancy._id.c_str(), slot.c_str() );

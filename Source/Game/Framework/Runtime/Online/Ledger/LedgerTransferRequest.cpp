@@ -33,7 +33,7 @@ namespace sw
             static constexpr utf8  kInstanceSeparator   = '-';
 
             // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = EnumArray<LedgerHolderKind, string_view>::makeKeyed( {
+            static constexpr EnumArray<LedgerHolderKind, string_view> kHolderKeyPrefixes = EnumArray<LedgerHolderKind, string_view>::makeKeyed( {
                 {LedgerHolderKind::Account,    "acct."},
                 { LedgerHolderKind::Escrow,     "esc."},
                 {   LedgerHolderKind::Mint, "sys.mint"},
@@ -41,7 +41,7 @@ namespace sw
             } );
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = EnumArray<LedgerAssetKind, string_view>::makeKeyed( {
+            static constexpr EnumArray<LedgerAssetKind, string_view> kAssetPrefixes = EnumArray<LedgerAssetKind, string_view>::makeKeyed( {
                 {    LedgerAssetKind::Currency,  "cur."},
                 {        LedgerAssetKind::Item, "item."},
                 {LedgerAssetKind::ItemInstance, "item."},
@@ -89,7 +89,7 @@ namespace sw
 
             static bool hasKind( string_view text, LedgerAssetKind kind )
             {
-                const string_view prefix = kArrAssetPrefix[kind];
+                const string_view prefix = kAssetPrefixes[kind];
                 if ( StringUtil::startsWith( text, prefix ) == false )
                     return false;
                 const string_view name = text.substr( prefix.size() );
@@ -172,14 +172,14 @@ namespace sw
                 const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( _escrowDomain, _escrowToken );
                 if ( body.has_value() == false )
                     return nullopt; // 도메인이 규칙 밖(`isValid` 가 false)이다
-                string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_kind] };
+                string key{ LedgerTransferRequestInternal::kHolderKeyPrefixes[_kind] };
                 key.append( body->view() );
                 return key;
             }
             case LedgerHolderKind::Mint:
             case LedgerHolderKind::Sink:
             {
-                return string{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_kind] };
+                return string{ LedgerTransferRequestInternal::kHolderKeyPrefixes[_kind] };
             }
             case LedgerHolderKind::Count:
             {
@@ -191,7 +191,7 @@ namespace sw
 
     string LedgerHolder::makeAccountKey( const uint64 accountID )
     {
-        string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[LedgerHolderKind::Account] };
+        string key{ LedgerTransferRequestInternal::kHolderKeyPrefixes[LedgerHolderKind::Account] };
         ServiceKeyUtil::appendHex64( key, accountID );
         return key;
     }
@@ -200,7 +200,7 @@ namespace sw
     {
         for ( const LedgerHolderKind kind : EnumRange<LedgerHolderKind>{} )
         {
-            const string_view prefix = LedgerTransferRequestInternal::kArrHolderKeyPrefix[kind];
+            const string_view prefix = LedgerTransferRequestInternal::kHolderKeyPrefixes[kind];
             if ( StringUtil::startsWith( key, prefix ) == false )
                 continue;
             LedgerHolder holder;
@@ -285,7 +285,7 @@ namespace sw
     {
         if ( kind == LedgerAssetKind::Count )
             return nullopt;
-        string text{ LedgerTransferRequestInternal::kArrAssetPrefix[kind] };
+        string text{ LedgerTransferRequestInternal::kAssetPrefixes[kind] };
         text.append( name );
         optional<LedgerAssetID> assetID = tryParse( text );
         if ( assetID.has_value() == false || assetID->getKind() != kind )
@@ -313,7 +313,7 @@ namespace sw
 
     string_view LedgerAssetID::getName() const
     {
-        return string_view( _text ).substr( LedgerTransferRequestInternal::kArrAssetPrefix[getKind()].size() );
+        return string_view( _text ).substr( LedgerTransferRequestInternal::kAssetPrefixes[getKind()].size() );
     }
 
     LedgerAssetID LedgerAssetID::getDefinitionID() const
@@ -323,7 +323,7 @@ namespace sw
         if ( defSize.has_value() == false )
             return *this;
         LedgerAssetID definition;
-        definition._text = string( LedgerTransferRequestInternal::kArrAssetPrefix[LedgerAssetKind::Item] );
+        definition._text = string( LedgerTransferRequestInternal::kAssetPrefixes[LedgerAssetKind::Item] );
         definition._text.append( name.substr( 0, *defSize ) );
         return definition;
     }
@@ -364,7 +364,7 @@ namespace sw
     }
 
     LedgerTransferRequest::LedgerTransferRequest( const ILedgerPolicy* pPolicy )
-        : _listPosting{}
+        : _postings{}
         , _journalKey{}
         , _reason{}
         , _memo{}
@@ -373,7 +373,7 @@ namespace sw
         , _instigatorKind{ LedgerInstigatorKind::System }
         , _bAllowDebt{ SW_FALSE }
         , _bOwnerStorage{ SW_FALSE }
-        , _listMintItem{}
+        , _mintItems{}
         , _previousFormID{}
         , _pPolicy{ pPolicy }
     {
@@ -386,19 +386,19 @@ namespace sw
 
     void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
     {
-        _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );
+        _postings.push_back( LedgerPosting{ from, to, assetID, amount } );
     }
 
     bool LedgerTransferRequest::issueInstances( const ILedgerPolicy& policy, const uint64 seed )
     {
-        vector<LedgerPosting> listPosting;
-        vector<LedgerItem>    listMintItem = _listMintItem;
-        uint64                issuedCount  = 0;
-        for ( const LedgerPosting& posting : _listPosting )
+        vector<LedgerPosting> postings;
+        vector<LedgerItem>    mintItems   = _mintItems;
+        uint64                issuedCount = 0;
+        for ( const LedgerPosting& posting : _postings )
         {
             if ( posting._from._kind != LedgerHolderKind::Mint || policy.needsInstance( posting._assetID.getText() ) == false )
             {
-                listPosting.push_back( posting );
+                postings.push_back( posting );
                 continue;
             }
             const bool bAmount = 1 <= posting._amount && posting._amount <= LedgerConstant::kMaxPostingCount;
@@ -409,22 +409,22 @@ namespace sw
                 optional<LedgerItem> item = policy.issueItem( posting._assetID.getText(), RandomMix::mix64( seed + ++issuedCount * RandomMix::kGoldenRatio64 ) );
                 if ( item.has_value() == false )
                     return false;
-                listPosting.push_back( LedgerPosting{ posting._from, posting._to, item->_assetID, 1 } );
-                listMintItem.push_back( std::move( *item ) );
+                postings.push_back( LedgerPosting{ posting._from, posting._to, item->_assetID, 1 } );
+                mintItems.push_back( std::move( *item ) );
             }
         }
-        if ( listPosting.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+        if ( postings.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
             return false;
-        _listPosting  = std::move( listPosting );
-        _listMintItem = std::move( listMintItem );
+        _postings  = std::move( postings );
+        _mintItems = std::move( mintItems );
         return true;
     }
 
-    int32 LedgerTransferRequest::computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset )
+    int32 LedgerTransferRequest::computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& assets )
     {
         constexpr int64 kOverLimit   = LedgerConstant::kMaxPostingCount + 1;
         int64           postingCount = 0;
-        for ( const LedgerAssetAmount& asset : listAsset )
+        for ( const LedgerAssetAmount& asset : assets )
         {
             postingCount += policy.needsInstance( asset._assetID.getText() ) ? MathUtil::clamp( asset._amount, static_cast<int64>( 1 ), kOverLimit ) : 1; // 0 이하 수량은 보내기 검사가 거절한다
             postingCount = MathUtil::min( postingCount, kOverLimit );
@@ -485,8 +485,8 @@ namespace sw
     bool LedgerItemState::isValid() const
     {
         const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
-        const bool bCounts = _listSocketed.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
-        const bool bLists  = _listOption.size() <= static_cast<size_t>( kMaxOptionLines ) && _listPastForm.size() <= static_cast<size_t>( kMaxPastForms );
+        const bool bCounts = _socketedList.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
+        const bool bLists  = _optionList.size() <= static_cast<size_t>( kMaxOptionLines ) && _pastForms.size() <= static_cast<size_t>( kMaxPastForms );
         const bool bWear   = 0.0f <= _durability && _durability <= kMaxDurability; // NaN 도 여기서 걸린다
         const bool bLimits = _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
         if ( bLevel == false || bCounts == false )
@@ -494,17 +494,17 @@ namespace sw
         const bool bExtraOk = bLists && bWear;
         if ( bExtraOk == false || bLimits == false )
             return false;
-        for ( const LedgerAssetID& socketed : _listSocketed )
+        for ( const LedgerAssetID& socketed : _socketedList )
         {
             if ( socketed.isEmpty() == false && socketed.getKind() != LedgerAssetKind::Item )
                 return false;
         }
-        for ( const LedgerItemOption& option : _listOption )
+        for ( const LedgerItemOption& option : _optionList )
         {
             if ( option._id.empty() || option._id.size() > static_cast<size_t>( LedgerItemOption::kMaxIDSize ) )
                 return false;
         }
-        for ( const LedgerAssetID& pastForm : _listPastForm )
+        for ( const LedgerAssetID& pastForm : _pastForms )
         {
             if ( pastForm.getKind() != LedgerAssetKind::Item )
                 return false;
@@ -514,22 +514,22 @@ namespace sw
 
     void LedgerItemState::write( BitWriter& outWriter, const LedgerItemState& state )
     {
-        outWriter.writeVarUint( state._listSocketed.size() );
-        for ( const LedgerAssetID& socketed : state._listSocketed )
+        outWriter.writeVarUint( state._socketedList.size() );
+        for ( const LedgerAssetID& socketed : state._socketedList )
         {
             ServiceKeyUtil::writeString( outWriter, socketed.getText() );
         }
         outWriter.writeVarInt( state._enhanceLevel );
         outWriter.writeVarInt( state._enhanceFailCount );
         outWriter.writeBool( state._bBound == SW_TRUE );
-        outWriter.writeVarUint( state._listOption.size() );
-        for ( const LedgerItemOption& option : state._listOption )
+        outWriter.writeVarUint( state._optionList.size() );
+        for ( const LedgerItemOption& option : state._optionList )
         {
             ServiceKeyUtil::writeString( outWriter, option._id );
             outWriter.writeVarInt( option._value );
         }
-        outWriter.writeVarUint( state._listPastForm.size() );
-        for ( const LedgerAssetID& pastForm : state._listPastForm )
+        outWriter.writeVarUint( state._pastForms.size() );
+        for ( const LedgerAssetID& pastForm : state._pastForms )
         {
             ServiceKeyUtil::writeString( outWriter, pastForm.getText() );
         }

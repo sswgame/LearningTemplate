@@ -39,7 +39,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
         /** @brief 마지막으로 그린 바인딩 · 기록 줄 수의 합입니다. */
-        size_t getRowCount() const { return _viewState._listBinding.size() + _viewState._listHistory.size(); }
+        size_t getRowCount() const { return _viewState._bindingList.size() + _viewState._histories.size(); }
 
     protected:
         void drawContent() override;
@@ -68,7 +68,7 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawContent()
     {
         gatherViewState( _viewModel, _viewState );
-        if ( _viewState._listPlayer.empty() )
+        if ( _viewState._players.empty() )
         {
             drawEmptyState( SW_LOCKEY( "EditorSequenceDebugger", "NoPlayersHint" ) );
             return;
@@ -89,9 +89,9 @@ namespace sw::editor
         EditorWidgets::progressBar( static_cast<float32>( _viewState._currentFrame - _viewState._frameMin ) / span, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, "" );
 
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequenceDebugger", "ActiveSection" ) );
-        if ( _viewState._listActiveItem.empty() )
+        if ( _viewState._activeItems.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoActiveItemsHint" ) );
-        for ( const string& item : _viewState._listActiveItem )
+        for ( const string& item : _viewState._activeItems )
         {
             ImGui::BulletText( "%s", item.c_str() );
         }
@@ -106,9 +106,9 @@ namespace sw::editor
         EditorWidth::fill().applyToNextItem();
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
         {
-            for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listPlayer.size() ); ++index )
+            for ( uint32 index = 0; index < static_cast<uint32>( _viewState._players.size() ); ++index )
             {
-                const SequenceDebuggerPlayerRow& row = _viewState._listPlayer[index];
+                const SequenceDebuggerPlayerRow& row = _viewState._players[index];
                 const ScopedEditorID             idScope( static_cast<int32>( row._objectID ) );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), index == _viewState._watchedIndex } ) )
                     _viewModel.selectPlayer( row._handle );
@@ -120,7 +120,7 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawBindingTable()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequenceDebugger", "BindingsSection" ) );
-        if ( _viewState._listBinding.empty() )
+        if ( _viewState._bindingList.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoBindingsHint" ) );
             return;
@@ -129,12 +129,12 @@ namespace sw::editor
         if ( table.isOpen() == false )
             return;
         // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘어난다 — 보이는 줄만 그린다
-        EditorVirtualList list( static_cast<int32>( _viewState._listBinding.size() ) );
+        EditorVirtualList list( static_cast<int32>( _viewState._bindingList.size() ) );
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const SequenceDebuggerBindingRow& row = _viewState._listBinding[static_cast<size_t>( rowIndex )];
+                const SequenceDebuggerBindingRow& row = _viewState._bindingList[static_cast<size_t>( rowIndex )];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::Text( "%u", row._id );
@@ -166,7 +166,7 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawHistoryTable()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequenceDebugger", "HistorySection" ) );
-        if ( _viewState._listHistory.empty() )
+        if ( _viewState._histories.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "EmptyHistoryHint" ) );
             return;
@@ -176,7 +176,7 @@ namespace sw::editor
                                                                              EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 10.0f ) } );
             if ( table.isOpen() == false )
                 return;
-            for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
+            for ( const SequenceDebuggerHistoryRow& row : _viewState._histories )
             {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
@@ -192,7 +192,7 @@ namespace sw::editor
 
     void SequenceDebuggerPanel::drawProviders()
     {
-        for ( const SequenceDebuggerProviderRow& row : _viewState._listProvider )
+        for ( const SequenceDebuggerProviderRow& row : _viewState._providers )
         {
             ImGui::SeparatorText( row._name.c_str() );
             ImGui::TextWrapped( "%s", row._text.c_str() );

@@ -56,7 +56,7 @@ namespace sw
         static constexpr utf8 kEnemyDamage[] = "enemyDamage";
         static constexpr utf8 kSpawnRate[]   = "spawnRate";
 
-        static constexpr const utf8* kArrName[] = { kDamage, kCooldown, kRange, kCount, kMight, kHaste, kMaxHP, kSpeed, kMagnet, kGoldBonus, kEnemyHealth, kEnemySpeed, kEnemyDamage, kSpawnRate };
+        static constexpr const utf8* kNames[] = { kDamage, kCooldown, kRange, kCount, kMight, kHaste, kMaxHP, kSpeed, kMagnet, kGoldBonus, kEnemyHealth, kEnemySpeed, kEnemyDamage, kSpawnRate };
     };
 
     /** @brief 판의 조절 값입니다. 값은 데이터(디렉터의 `_rules`)가 정하고 코드 기본값은 없다. */
@@ -197,14 +197,14 @@ namespace sw
         [[nodiscard]] bool spawnEnemy( const SurvivorsRules& rules, const float2& position, bool bElite );
 
         SurvivorsPhase                getPhase() const { return _phase; }
-        const vector<hashed_string>&  getChoices() const { return _listChoice; }
-        const vector<SurvivorsEnemy>& getEnemies() const { return _listEnemy; }
-        const vector<SurvivorsGem>&   getGems() const { return _listGem; }
+        const vector<hashed_string>&  getChoices() const { return _choiceList; }
+        const vector<SurvivorsEnemy>& getEnemies() const { return _enemies; }
+        const vector<SurvivorsGem>&   getGems() const { return _gems; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
         float32                       getPlayerHP() const { return _playerHP; }
         float32                       getPlayerMaxHP() const { return _playerMaxHP; }
-        int32                         getEnemyCount() const { return static_cast<int32>( _listEnemy.size() ); }
-        int32                         getGemCount() const { return static_cast<int32>( _listGem.size() ); }
+        int32                         getEnemyCount() const { return static_cast<int32>( _enemies.size() ); }
+        int32                         getGemCount() const { return static_cast<int32>( _gems.size() ); }
         int32                         getKillCount() const { return _killCount; }
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
@@ -279,13 +279,13 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        vector<SurvivorsEnemy> _listEnemy{};
+        vector<SurvivorsEnemy> _enemies{};
         PROPERTY( RuntimeState )
-        vector<SurvivorsGem> _listGem{};
+        vector<SurvivorsGem> _gems{};
         PROPERTY( RuntimeState )
-        vector<SurvivorsWeaponTimer> _listWeaponTimer{};
+        vector<SurvivorsWeaponTimer> _weaponTimers{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listChoice{};
+        vector<hashed_string> _choiceList{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{};
         PROPERTY( RuntimeState )

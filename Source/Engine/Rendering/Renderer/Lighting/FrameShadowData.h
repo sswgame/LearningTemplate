@@ -125,8 +125,8 @@ namespace sw
         /** @brief `FrameShadowData::populateLocalShadows` 의 임시 목록입니다. 아틀라스가 프레임을 넘어 들고 있어 프레임마다 다시 잡지 않는다(내용은 호출마다 비운다). */
         struct PlanScratch
         {
-            vector<PriorityEntry>      _listOrder;
-            vector<LocalShadowRequest> _listRequest;
+            vector<PriorityEntry>      _orders;
+            vector<LocalShadowRequest> _requests;
         };
 
         /** @brief `populateLocalShadows` 가 쓰는 임시 목록입니다. */
@@ -136,33 +136,33 @@ namespace sw
          * @brief 이번 프레임의 칸을 나눕니다.
          * @param atlasResolution   아틀라스 한 변의 텍셀 수. 지난 프레임과 다르면 자리를 지키지 않는다
          * @param minTileResolution 칸 한 변의 하한(`RenderSettings::_shadowLocalMinTileResolution`)
-         * @param listRequest       빛마다의 요청 — 우선순위 순서(앞이 먼저 칸을 받는다)
+         * @param requests       빛마다의 요청 — 우선순위 순서(앞이 먼저 칸을 받는다)
          */
-        void build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest );
+        void build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests );
 
         /** @brief 요청 @p requestIndex 의 첫 칸 번호(`getCell`)입니다. 면은 그 뒤에 이어진다. 칸을 받지 못했으면 `kNotPlaced` 입니다. */
-        uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _listFirstCell.size() ? _listFirstCell[requestIndex] : kNotPlaced; }
+        uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _firstCells.size() ? _firstCells[requestIndex] : kNotPlaced; }
         /** @brief 칸 @p cellIndex 입니다(`getFirstCell` + 면 번호). */
-        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _listCell[cellIndex]; }
+        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cellList[cellIndex]; }
         /** @brief 가장 작은 칸 한 변(이번 `build` 의 하한)입니다 — 칸이 모자랄 때의 로그에 쓴다. */
         uint32 getMinTileResolution() const { return _minTileResolution; }
 
     private:
-        /** @brief 이번 크기(`_listSize`)로 칸을 놓습니다. @p bKeep 이면 지난 프레임 자리를 먼저 지킨다. 모든 요청이 칸을 받았으면 true 입니다. */
-        bool place( const vector<LocalShadowRequest>& listRequest, bool bKeep );
+        /** @brief 이번 크기(`_sizes`)로 칸을 놓습니다. @p bKeep 이면 지난 프레임 자리를 먼저 지킨다. 모든 요청이 칸을 받았으면 true 입니다. */
+        bool place( const vector<LocalShadowRequest>& requests, bool bKeep );
         /** @brief 격자(@p unitX, @p unitY 부터 한 변 @p units 칸)가 비어 있는지입니다. */
         bool isFree( uint32 unitX, uint32 unitY, uint32 units ) const;
         /** @brief 격자를 채우거나(@p bOccupied) 비웁니다. */
         void mark( uint32 unitX, uint32 unitY, uint32 units, bool bOccupied );
 
     private:
-        unordered_map<uint64, ShadowAtlasCell> _mapLastCell;   ///< 지난 프레임 타일 키 → 칸
-        vector<ShadowAtlasCell>                _listCell;      ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
-        vector<uint32>                         _listFirstCell; ///< 요청마다 첫 칸 번호(`kNotPlaced`)
-        vector<uint32>                         _listOffset;    ///< 요청마다 `_listCell` 안의 자리(칸을 못 받아도 잡힌다)
-        vector<uint32>                         _listSize;      ///< 요청마다 이번 칸 한 변
-        vector<uint8>                          _listOccupied;  ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
-        PlanScratch                            _planScratch;   ///< `getMutablePlanScratch`
+        unordered_map<uint64, ShadowAtlasCell> _lastCellMap;  ///< 지난 프레임 타일 키 → 칸
+        vector<ShadowAtlasCell>                _cellList;     ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
+        vector<uint32>                         _firstCells;   ///< 요청마다 첫 칸 번호(`kNotPlaced`)
+        vector<uint32>                         _offsets;      ///< 요청마다 `_cellList` 안의 자리(칸을 못 받아도 잡힌다)
+        vector<uint32>                         _sizes;        ///< 요청마다 이번 칸 한 변
+        vector<uint8>                          _occupiedList; ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
+        PlanScratch                            _planScratch;  ///< `getMutablePlanScratch`
         uint32                                 _atlasResolution{ 0 };
         uint32                                 _minTileResolution{ 0 };
         uint32                                 _unit{ 1 };     ///< 격자 한 칸의 텍셀 수
@@ -176,13 +176,13 @@ namespace sw
      */
     struct ViewShadowData
     {
-        float4x4       _lightViewProj{};                                 ///< `g_LightViewProj`: 모든 캐스케이드를 덮는 기준 볼륨
-        float4x4       _cullViewProj{};                                  ///< 그림자 패스 컬링 절두체. 기준 볼륨에 점광과 스폿의 경계 구를 더한 상자(없으면 기준 볼륨)
-        float4         _shadowParams{};                                  ///< `g_ShadowParams`
-        float4         _cascadeLayout{};                                 ///< `g_ShadowCascadeLayout`: x 캐스케이드 수, y 슬롯 배율, z 경계 섞기 폭(캐스케이드 깊이 구간의 비율), w 거리 끝에서 옅어지기 시작하는 깊이(m, `DirectionalShadowProjection::_fadeStartDepth`)
-        float4         _arrCascade[shaderslot::kShadowCascadeMax]{};     ///< `g_ShadowCascade0..3` — (배율, 이동 x, 이동 y, 깊이 끝)
-        ShadowTileDraw _arrCascadeTile[shaderslot::kShadowCascadeMax]{}; ///< 캐스케이드마다 그릴 행렬과 슬롯
-        float32        _directionalPenumbraScale{ 0.0f };                ///< PCSS 반그림자 배율(`ShadowFilter::computeDirectionalPenumbraScale`) — PCSS 일 때 `g_ShadowFilter.y`
+        float4x4       _lightViewProj{};                               ///< `g_LightViewProj`: 모든 캐스케이드를 덮는 기준 볼륨
+        float4x4       _cullViewProj{};                                ///< 그림자 패스 컬링 절두체. 기준 볼륨에 점광과 스폿의 경계 구를 더한 상자(없으면 기준 볼륨)
+        float4         _shadowParams{};                                ///< `g_ShadowParams`
+        float4         _cascadeLayout{};                               ///< `g_ShadowCascadeLayout`: x 캐스케이드 수, y 슬롯 배율, z 경계 섞기 폭(캐스케이드 깊이 구간의 비율), w 거리 끝에서 옅어지기 시작하는 깊이(m, `DirectionalShadowProjection::_fadeStartDepth`)
+        float4         _cascades[shaderslot::kShadowCascadeMax]{};     ///< `g_ShadowCascade0..3` — (배율, 이동 x, 이동 y, 깊이 끝)
+        ShadowTileDraw _cascadeTiles[shaderslot::kShadowCascadeMax]{}; ///< 캐스케이드마다 그릴 행렬과 슬롯
+        float32        _directionalPenumbraScale{ 0.0f };              ///< PCSS 반그림자 배율(`ShadowFilter::computeDirectionalPenumbraScale`) — PCSS 일 때 `g_ShadowFilter.y`
         uint32         _cascadeCount{ 0 };
         uint8          _bValid{ SW_FALSE };
     };
@@ -199,23 +199,23 @@ namespace sw
 
         ShadowAtlasLayout      _layout{};
         ViewShadowData         _mainView{};
-        vector<GPULight>       _listTileElement{};                             ///< 라이트 버퍼의 빛 뒤에 붙는 타일 원소(타일마다 `shaderslot::kShadowTileElementCount` 개)
-        vector<ShadowTileDraw> _listLocalTile{};                               ///< 점광과 스폿 타일(점광 · 스폿 아틀라스 `LocalShadowMap` 의 칸). 모든 뷰의 그림자 패스가 자기 아틀라스에 같은 슬롯으로 그린다. 타일의 뷰-투영이 곧 그 타일의 컬링 절두체다
-        vector<float4>         _listLocalBound{};                              ///< 그림자를 드리우는 점광과 스폿의 경계 구(xyz 중심, w 반경). 그림자 컬링 상자에 더한다
+        vector<GPULight>       _tileElements{};                                ///< 라이트 버퍼의 빛 뒤에 붙는 타일 원소(타일마다 `shaderslot::kShadowTileElementCount` 개)
+        vector<ShadowTileDraw> _localTiles{};                                  ///< 점광과 스폿 타일(점광 · 스폿 아틀라스 `LocalShadowMap` 의 칸). 모든 뷰의 그림자 패스가 자기 아틀라스에 같은 슬롯으로 그린다. 타일의 뷰-투영이 곧 그 타일의 컬링 절두체다
+        vector<float4>         _localBounds{};                                 ///< 그림자를 드리우는 점광과 스폿의 경계 구(xyz 중심, w 반경). 그림자 컬링 상자에 더한다
         float4                 _contactShadowLights{ kNoContactShadowLights }; ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널) — `g_ContactShadowLights`
         /// @brief 접촉 그림자 채널마다 그 빛이 닿는 구(xyz 중심, w 반경 — 방향광은 -1 로 어디에나 닿는다)입니다. 빈 채널은 0 이다(`hasContactShadowsIn`).
-        float4 _arrContactShadowBound[kContactShadowChannelCount]{};
+        float4 _contactShadowBounds[kContactShadowChannelCount]{};
 
         /** @brief 값을 비웁니다. 저장소는 남깁니다. */
         void clear()
         {
             _layout   = ShadowAtlasLayout{};
             _mainView = ViewShadowData{};
-            _listTileElement.clear();
-            _listLocalTile.clear();
-            _listLocalBound.clear();
+            _tileElements.clear();
+            _localTiles.clear();
+            _localBounds.clear();
             _contactShadowLights = kNoContactShadowLights;
-            for ( float4& bound : _arrContactShadowBound )
+            for ( float4& bound : _contactShadowBounds )
             {
                 bound = float4{};
             }
@@ -238,32 +238,32 @@ namespace sw
          *          언리얼은 빛마다 그 빛의 조명 셰이더 안에서 걷는다 — 여기서는 패스 하나가 빛 넷을 한 번에 걸어 포워드 · 디퍼드가 같은 마스크를 읽는다.
          *          받지 못한 빛의 `_extra.z` 는 0 이다.
          */
-        static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
+        static void populateContactShadows( vector<GPULight>& inoutLights, FrameShadowData& outFrame );
 
         // 그림자 배치를 만드는 함수 묶음입니다. 패킷 경로(`RenderPacketBuilder`)와 씬 직접 경로(`FrameRenderer::execute`)가 같은 함수를 부릅니다.
         /// @brief 캐스케이드 경계를 섞는 폭입니다. 캐스케이드가 맡는 깊이 구간의 이 비율만큼 끝에서 다음 캐스케이드와 섞습니다(유니티 URP Cascade Blend).
         static constexpr float32 kCascadeBlendFraction = 0.1f;
 
         /**
-         * @brief 한 프레임의 그림자 배치를 만듭니다. @p inoutListLight 에서 그림자를 드리우는 점광과 스폿의 원소에 그림자 슬롯(`_params.x`, `_params.w`)을 씁니다.
+         * @brief 한 프레임의 그림자 배치를 만듭니다. @p inoutLights 에서 그림자를 드리우는 점광과 스폿의 원소에 그림자 슬롯(`_params.x`, `_params.w`)을 씁니다.
          * @param pShadowLight          그림자 맵의 방향광(`DirectionalLightComponent::findShadowCasting`). 없으면 주 시점은 그림자 없는 뷰(`makeUnshadowedView`)입니다.
          * @param pMainViewProj         주 시점 카메라의 뷰-투영. 없으면 고정 볼륨입니다.
          * @param renderConfig          렌더 정책(캐스케이드 분할 · 점광 · 스폿 깊이 바이어스 — `EngineConfig::_render`)
-         * @param listShadowLight       `GPULightBuffer::collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
+         * @param shadowLights       `GPULightBuffer::collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
          * @param inoutLocalAtlas       점광 · 스폿 아틀라스 할당기(부르는 쪽이 프레임 사이에 들고 있다 — 서 있는 빛의 칸을 지킨다)
          * @details 주 시점 그림자(`outFrame._mainView`)는 늘 유효합니다. 그림자 빛이 없을 때 키 라이트로 볼륨을 대신 만들지 않습니다.
          */
         static void populateFrame( const DirectionalLightComponent* pShadowLight, const float4x4* pMainViewProj, uint32 atlasResolution, const RenderSettings& renderConfig,
-                                   const vector<LocalShadowLight>& listShadowLight, LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
+                                   const vector<LocalShadowLight>& shadowLights, LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutLights, FrameShadowData& outFrame );
 
         /**
          * @brief 그림자 타일 표(binding.hlsli `g_SwShadowTiles`)를 점광 · 스폿 타일의 뷰-투영으로 새로 채웁니다. 타일 번호가 곧 원소 번호다.
          * @details 그림자 패스가 타일 여럿을 한 그리기 묶음으로 그릴 때 정점 셰이더가 인스턴스의 컬링 슬롯으로 원소를 고른다(`FrameRecorder::drawShadowTiles`).
          *          언리얼 VSM 이 뷰마다의 행렬을 버퍼 하나(FPackedView)에 두고 인스턴스가 뷰 번호로 읽는 자리다. 뒤에 뷰마다 캐스케이드가 붙는다(`appendCascadeTileViews`).
          */
-        static void collectLocalTileViews( const vector<ShadowTileDraw>& listLocalTile, vector<float4x4>& outListView );
+        static void collectLocalTileViews( const vector<ShadowTileDraw>& localTiles, vector<float4x4>& outViews );
         /** @brief 뷰 하나의 캐스케이드 `shaderslot::kShadowCascadeMax` 칸을 표 끝에 붙이고 그 첫 원소를 돌려줍니다(쓰지 않는 캐스케이드 칸도 자리를 잡는다). */
-        static uint32 appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutListView );
+        static uint32 appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutViews );
 
         /** @brief 추가 뷰 하나의 방향광 그림자입니다. 그림자 빛이 없으면 프레임의 주 시점 값을 그대로 씁니다. */
         static ViewShadowData makeViewShadowFor( const DirectionalLightComponent* pShadowLight, const float4x4& viewProj, const RenderSettings& renderConfig, const FrameShadowData& frame );
@@ -284,8 +284,8 @@ namespace sw
          *          슬롯 사각형과 바이어스 — 그 원소의 `_directionType` 은 PCSS 의 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)), 그릴 타일, 경계 구를 더합니다. 점광의 면은 +X −X +Y −Y +Z −Z 순서이고 시야각은 90°에 PCF 여유 텍셀을 더한 것입니다.
          * @param pPriorityViewProj 주 시점 카메라의 뷰-투영(우선순위의 기준). nullptr 이면 목록 순서입니다.
          */
-        static void populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& listShadowLight,
-                                          LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
+        static void populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& shadowLights,
+                                          LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutLights, FrameShadowData& outFrame );
 
         /**
          * @brief 점광과 스폿 그림자 하나의 아틀라스 우선순위입니다. 경계 구 반경 / 카메라 깊이(클립 w)이며, 클수록 먼저 슬롯을 받습니다.
@@ -303,7 +303,7 @@ namespace sw
          */
         static uint32 computeLocalShadowDesiredSize( float32 priority, const float4x4& viewProj, uint32 atlasResolution );
 
-        /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 캐스케이드 타일은 그 방향광의 조명 채널 @p lightingChannels 로 캐스터를 거른다. 컬링 절두체는 투영의 빛 공간 상자에 @p listLocalBound 를 더한 것입니다. */
-        static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound );
+        /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 캐스케이드 타일은 그 방향광의 조명 채널 @p lightingChannels 로 캐스터를 거른다. 컬링 절두체는 투영의 빛 공간 상자에 @p localBounds 를 더한 것입니다. */
+        static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& localBounds );
     };
 } // namespace sw

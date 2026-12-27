@@ -43,8 +43,8 @@ namespace sw
         void transform( AudioComplex* pData, bool bInverse ) const;
 
     private:
-        vector<AudioComplex> _listTwiddle;    /**< e^(−2πik/N), k < N/2 입니다. */
-        vector<uint32>       _listBitReverse; /**< 자리마다 비트를 뒤집은 자리입니다. */
+        vector<AudioComplex> _twiddles;       /**< e^(−2πik/N), k < N/2 입니다. */
+        vector<uint32>       _bitReverseList; /**< 자리마다 비트를 뒤집은 자리입니다. */
         uint32               _size;           /**< 변환 크기입니다. */
     };
 } // namespace sw

@@ -206,9 +206,9 @@ namespace sw
             {
                 utf8 _text[kNameCapacity]{};
             };
-            Name _arrName[kEnumCount<E>]{};
+            Name _nameArray[kEnumCount<E>]{};
 
-            constexpr const utf8* operator[]( E key ) const { return _arrName[static_cast<size_t>( key )]._text; }
+            constexpr const utf8* operator[]( E key ) const { return _nameArray[static_cast<size_t>( key )]._text; }
 
             /** @brief 열거자마다 @p pPrefix 뒤에 열거자 값(십진)을 붙여 채웁니다. */
             static constexpr NumberedNameTable make( const utf8* pPrefix )
@@ -216,7 +216,7 @@ namespace sw
                 NumberedNameTable table{};
                 for ( size_t index = 0; index < kEnumCount<E>; ++index )
                 {
-                    utf8*  pText  = table._arrName[index]._text;
+                    utf8*  pText  = table._nameArray[index]._text;
                     size_t length = 0;
                     for ( const utf8* pLetter = pPrefix; *pLetter != '\0'; ++pLetter )
                     {

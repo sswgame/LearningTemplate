@@ -17,8 +17,8 @@ namespace sw
     FarmVillagerComponent::FarmVillagerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _agent{}
-        , _listGoal{ float3{} }
-        , _listNeighbor{}
+        , _goals{ float3{} }
+        , _neighbors{}
         , _transform{}
         , _bPlaced{ SW_FALSE }
     {
@@ -59,10 +59,10 @@ namespace sw
         else
         {
             _agent.setSettings( pGameMode->makeBodySettings( _npcIndex ) );
-            _listGoal[0] = goal;
-            _agent.followPath( _listGoal );
-            pGameMode->collectNeighborPositions( _npcIndex, _listNeighbor );
-            _agent.update( pGameMode->getNavGrid(), _listNeighbor, deltaSeconds );
+            _goals[0] = goal;
+            _agent.followPath( _goals );
+            pGameMode->collectNeighborPositions( _npcIndex, _neighbors );
+            _agent.update( pGameMode->getNavGrid(), _neighbors, deltaSeconds );
         }
         _transform.setZeroOriginPosition( _agent.getPosition() + float3{ 0.0f, _heightOffset, 0.0f } );
     }

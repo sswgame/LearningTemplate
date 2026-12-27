@@ -42,11 +42,11 @@ namespace sw
         void setSenseActive( GameObjectManager& manager, bool bActive );
 
         FUNCTION( Watch = "Sense.Marked", Tooltip = "Interactables highlighted by the clue sense" )
-        int32 getMarkedCount() const { return static_cast<int32>( _listMarked.size() ); }
+        int32 getMarkedCount() const { return static_cast<int32>( _markedList.size() ); }
 
     private:
         PROPERTY( Transient )
-        vector<TComponentHandle<InteractableComponent>> _listMarked;
+        vector<TComponentHandle<InteractableComponent>> _markedList;
         PROPERTY( Transient )
         optional<int32> _senseIndex;
         PROPERTY( Category = "Sense", DisplayName = "Sense Button", Tooltip = "Pawn button held to sense" )

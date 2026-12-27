@@ -21,16 +21,16 @@
 
 namespace sw::editor
 {
-    /** @brief 드래그 하나의 시작 전 스냅샷(`_listObject` 와 같은 순서)과 드래그 동안 연 상호작용입니다. */
+    /** @brief 드래그 하나의 시작 전 스냅샷(`_objects` 와 같은 순서)과 드래그 동안 연 상호작용입니다. */
     struct EditorGizmoViewModelUndo
     {
-        vector<expected<ObjectSnapshot>> _listBefore{};
+        vector<expected<ObjectSnapshot>> _beforeList{};
         ScopedCommandStackInteraction    _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
     };
 
     EditorGizmoViewModel::EditorGizmoViewModel()
         : _pUndo{ make_unique<EditorGizmoViewModelUndo>() }
-        , _listObject{}
+        , _objects{}
         , _pTarget{ nullptr }
         , _bDragged{ SW_FALSE }
     {
@@ -51,19 +51,19 @@ namespace sw::editor
         if ( sceneDigest != 0 && sceneDigest == outState._sceneDigest )
             return;
         outState._sceneDigest = sceneDigest;
-        outState._listTarget.clear();
+        outState._targets.clear();
         float3              positionSum{};
-        vector<GameObject*> listSelected;
-        selection.getTopLevelObjects( listSelected );
-        for ( GameObject* pObject : listSelected )
+        vector<GameObject*> selectedList;
+        selection.getTopLevelObjects( selectedList );
+        for ( GameObject* pObject : selectedList )
         {
             SceneComponent* pScene = pObject->getPrimarySceneComponent();
             if ( pScene == nullptr )
                 continue;
-            outState._listTarget.push_back( EditorGizmoTarget{ pObject->getHandle(), pScene->getWorldMatrix() } );
-            positionSum = positionSum + outState._listTarget.back()._world.getTranslation();
+            outState._targets.push_back( EditorGizmoTarget{ pObject->getHandle(), pScene->getWorldMatrix() } );
+            positionSum = positionSum + outState._targets.back()._world.getTranslation();
         }
-        const float32 invCount = outState._listTarget.empty() ? 0.0f : 1.0f / static_cast<float32>( outState._listTarget.size() );
+        const float32 invCount = outState._targets.empty() ? 0.0f : 1.0f / static_cast<float32>( outState._targets.size() );
         outState._center       = float3{ positionSum._x * invCount, positionSum._y * invCount, positionSum._z * invCount };
     }
 
@@ -92,16 +92,16 @@ namespace sw::editor
             selection.clearObjectSelection();
     }
 
-    void EditorGizmoViewModel::apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& listCommand )
+    void EditorGizmoViewModel::apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& commands )
     {
-        if ( listCommand.empty() )
+        if ( commands.empty() )
             return;
         if ( _pTarget != &selection )
         {
             endDrag();
             _pTarget = &selection;
         }
-        for ( const EditorGizmoCommand& command : listCommand )
+        for ( const EditorGizmoCommand& command : commands )
         {
             switch ( command._kind )
             {
@@ -110,13 +110,13 @@ namespace sw::editor
                     endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
                     _pTarget                    = &selection;
                     GameObjectManager* pManager = selection.findObjectManager();
-                    for ( const EditorGizmoTarget& target : command._listTarget )
+                    for ( const EditorGizmoTarget& target : command._targets )
                     {
                         GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
                         if ( pObject == nullptr )
                             continue;
-                        _listObject.push_back( target._object );
-                        _pUndo->_listBefore.push_back( EditorTransaction::captureSnapshot( pObject ) );
+                        _objects.push_back( target._object );
+                        _pUndo->_beforeList.push_back( EditorTransaction::captureSnapshot( pObject ) );
                     }
                     break;
                 }
@@ -141,12 +141,12 @@ namespace sw::editor
         if ( _pTarget == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
         // 대상 하나는 엔진이 분해한다(엔진의 오일러 규칙 — ImGuizmo 의 XYZ 분해는 여러 축이 섞인 회전을 틀어지게 한다). 표면 붙이기는 월드 위치로 한다.
-        if ( command._listTarget.size() == 1 )
+        if ( command._targets.size() == 1 )
         {
-            GameObject* pObject = _pTarget->findObject( command._listTarget[0]._object );
+            GameObject* pObject = _pTarget->findObject( command._targets[0]._object );
             if ( pObject == nullptr )
                 return;
-            float4x4 world = command._listTarget[0]._world;
+            float4x4 world = command._targets[0]._world;
             if ( command._bSurfaceSnap )
             {
                 float3 translation = world.getTranslation();
@@ -157,7 +157,7 @@ namespace sw::editor
             return;
         }
         GameObjectManager* pManager = _pTarget->findObjectManager();
-        for ( const EditorGizmoTarget& target : command._listTarget )
+        for ( const EditorGizmoTarget& target : command._targets )
         {
             GameObject*     pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
             SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -186,84 +186,84 @@ namespace sw::editor
         {
             // 대상이 여럿이어도 거래는 하나다. 다중 선택 이동을 Ctrl+Z 한 번에 되돌린다(언리얼 `FScopedTransaction` 하나 안에서 대상마다 `Modify`).
             EditorTransaction  transaction( "Gizmo Transform" );
-            const uint32       count    = static_cast<uint32>( _listObject.size() );
+            const uint32       count    = static_cast<uint32>( _objects.size() );
             GameObjectManager* pManager = _pTarget->findObjectManager();
             for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )
             {
-                GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _listObject[objectIndex] );
+                GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _objects[objectIndex] );
                 if ( pObject == nullptr )
                     continue; // 끄는 중에 지워졌다
-                const expected<ObjectSnapshot>& before = _pUndo->_listBefore[objectIndex];
+                const expected<ObjectSnapshot>& before = _pUndo->_beforeList[objectIndex];
                 if ( _pTarget->isPreviewScope() )
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Gizmo Transform" ); // 거래가 오브젝트의 씬으로 창의 스택을 고른다
                 else
                     EditorSceneCommands::commitModify( transaction, pObject, before, "Gizmo Transform" );
             }
         }
-        _listObject.clear();
-        _pUndo->_listBefore.clear();
+        _objects.clear();
+        _pUndo->_beforeList.clear();
         _bDragged = SW_FALSE;
     }
 
     void EditorGizmoDragTracker::stepSingle( const EditorGizmoTarget& target, bool bPressed, bool bUsing, const float4x4* pMovedWorld, bool bSurfaceSnap,
-                                             vector<EditorGizmoCommand>& outListCommand )
+                                             vector<EditorGizmoCommand>& outCommands )
     {
         const bool bOtherTarget = ( _bTracking || _bCaptured ) && _tracked != target._object;
         if ( bOtherTarget )
         {
             // 끄는 중에 대상이 바뀌었다 — 앞 드래그를 닫고, 아직 끄는 중이면 새 대상을 잡아 이 끌기도 되돌리기에 남긴다.
             const bool bStillUsing = _bTracking && bUsing;
-            end( outListCommand );
+            end( outCommands );
             bPressed = bPressed || bStillUsing;
         }
         if ( _bTracking == false && bPressed )
         {
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, { target }, false } );
+            outCommands.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, { target }, false } );
             _bCaptured = true;
         }
         _tracked = target._object;
-        vector<EditorGizmoTarget> listMoved;
+        vector<EditorGizmoTarget> movedList;
         if ( pMovedWorld != nullptr )
-            listMoved.push_back( EditorGizmoTarget{ target._object, *pMovedWorld } );
-        updateDrag( bUsing, std::move( listMoved ), bSurfaceSnap, outListCommand );
+            movedList.push_back( EditorGizmoTarget{ target._object, *pMovedWorld } );
+        updateDrag( bUsing, std::move( movedList ), bSurfaceSnap, outCommands );
     }
 
-    void EditorGizmoDragTracker::captureGroup( const vector<EditorGizmoTarget>& listTarget, vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::captureGroup( const vector<EditorGizmoTarget>& targets, vector<EditorGizmoCommand>& outCommands )
     {
-        end( outListCommand );
-        outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, listTarget, false } );
+        end( outCommands );
+        outCommands.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, targets, false } );
         _bCaptured = true;
         _tracked   = GameObjectHandle{};
     }
 
-    void EditorGizmoDragTracker::stepGroup( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::stepGroup( bool bUsing, vector<EditorGizmoTarget>&& movedWorlds, vector<EditorGizmoCommand>& outCommands )
     {
         const bool bDragOpen = _bTracking || _bCaptured;
         if ( bDragOpen && _tracked.isValid() )
-            end( outListCommand ); // 대상 하나의 드래그였다
-        updateDrag( bUsing, std::move( listMovedWorld ), false, outListCommand );
+            end( outCommands ); // 대상 하나의 드래그였다
+        updateDrag( bUsing, std::move( movedWorlds ), false, outCommands );
     }
 
-    void EditorGizmoDragTracker::updateDrag( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::updateDrag( bool bUsing, vector<EditorGizmoTarget>&& movedWorlds, bool bSurfaceSnap, vector<EditorGizmoCommand>& outCommands )
     {
         if ( bUsing )
         {
             // 클릭 없이 시작된 드래그(잡기가 없다)는 Model 에 스냅샷이 없어 끝에서 기록하지 않는다.
             _bTracking = true;
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
+            outCommands.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( movedWorlds ), bSurfaceSnap } );
             return;
         }
-        if ( listMovedWorld.empty() == false )
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
+        if ( movedWorlds.empty() == false )
+            outCommands.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( movedWorlds ), bSurfaceSnap } );
         // 놓았거나, 눌렀지만 기즈모가 잡지 않았다 — 닫는다(끌기 없는 잡기는 Model 이 기록하지 않는다).
         if ( _bTracking || _bCaptured )
-            end( outListCommand );
+            end( outCommands );
     }
 
-    void EditorGizmoDragTracker::end( vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::end( vector<EditorGizmoCommand>& outCommands )
     {
         if ( _bTracking || _bCaptured )
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::End, {}, false } );
+            outCommands.push_back( EditorGizmoCommand{ EditorDragCommandKind::End, {}, false } );
         _bTracking = false;
         _bCaptured = false;
         _tracked   = GameObjectHandle{};

@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Name = "time" )
         string _time{};
         PROPERTY( Required, Name = "items" )
-        vector<SteamOrderItem> _listItem{};
+        vector<SteamOrderItem> _itemList{};
     };
 
     /** @brief GetReport 의 주문 한 줄입니다. 품목은 부분 환불일 때만 쓴다. */
@@ -89,7 +89,7 @@ namespace sw
         PROPERTY( Name = "time" )
         string _time{};
         PROPERTY( Name = "items" )
-        vector<SteamOrderItem> _listItem{};
+        vector<SteamOrderItem> _itemList{};
     };
 
     namespace
@@ -107,8 +107,8 @@ namespace sw
             /** @brief 답의 머리를 읽습니다. 뿌리 · `response` 가 객체가 아니거나 `result` 가 없으면 nullopt 입니다(오류 글은 `JSONFields` 가 남겼다). */
             static optional<SteamAnswerHead> readHead( const JSONValue& root )
             {
-                vector<string>                  listIgnoredKey;
-                PropertyReadResult<SteamAnswer> answer = JSONFields::readExternal<SteamAnswer>( root, "steam answer", listIgnoredKey );
+                vector<string>                  ignoredKeys;
+                PropertyReadResult<SteamAnswer> answer = JSONFields::readExternal<SteamAnswer>( root, "steam answer", ignoredKeys );
                 if ( answer._bValid == false )
                     return nullopt;
                 return std::move( answer._value._response );
@@ -160,22 +160,22 @@ namespace sw
         const bool bShapeOk = text.size() == 19 && text[4] == '-' && text[7] == '-' && text[10] == 'T' && text[13] == ':' && text[16] == ':';
         if ( bShapeOk == false )
             return false;
-        int64        arrField[6]{};
-        const size_t arrStart[6]{ 0, 5, 8, 11, 14, 17 };
-        const size_t arrSize[6]{ 4, 2, 2, 2, 2, 2 };
+        int64        fieldArray[6]{};
+        const size_t starts[6]{ 0, 5, 8, 11, 14, 17 };
+        const size_t sizes[6]{ 4, 2, 2, 2, 2, 2 };
         for ( int32 index = 0; index < 6; ++index )
         {
-            const string_view field = text.substr( arrStart[index], arrSize[index] );
-            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, arrField[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
+            const string_view field = text.substr( starts[index], sizes[index] );
+            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, fieldArray[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
         }
-        const bool bRangeOk = 1 <= arrField[1] && arrField[1] <= 12 && 1 <= arrField[2] && arrField[2] <= 31 && arrField[3] <= 23 && arrField[4] <= 59 && arrField[5] <= 60;
+        const bool bRangeOk = 1 <= fieldArray[1] && fieldArray[1] <= 12 && 1 <= fieldArray[2] && fieldArray[2] <= 31 && fieldArray[3] <= 23 && fieldArray[4] <= 59 && fieldArray[5] <= 60;
         if ( bRangeOk == false )
             return false;
-        const CalendarDate date{ arrField[0], static_cast<int32>( arrField[1] ), static_cast<int32>( arrField[2] ) };
+        const CalendarDate date{ fieldArray[0], static_cast<int32>( fieldArray[1] ), static_cast<int32>( fieldArray[2] ) };
         if ( date.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + arrField[3] * constant::time::kSecondsPerHour + arrField[4] * constant::time::kSecondsPerMinute + arrField[5] ) * constant::time::kMillisecondsPerSecond };
+        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + fieldArray[3] * constant::time::kSecondsPerHour + fieldArray[4] * constant::time::kSecondsPerMinute + fieldArray[5] ) * constant::time::kMillisecondsPerSecond };
         return true;
     }
 
@@ -230,7 +230,7 @@ namespace sw
         HTTPClientRequest request;
         request._url     = std::move( *sameOrigin );
         request._timeout = _settings._requestTimeout;
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;
     }
 
@@ -251,8 +251,8 @@ namespace sw
             outInfo._failureText = failureText.toString();
             return;
         }
-        vector<string>                             listIgnoredKey;
-        const PropertyReadResult<SteamOrderParams> params = JSONFields::readExternal<SteamOrderParams>( root.get( "response" ).get( "params" ), "steam order", listIgnoredKey );
+        vector<string>                             ignoredKeys;
+        const PropertyReadResult<SteamOrderParams> params = JSONFields::readExternal<SteamOrderParams>( root.get( "response" ).get( "params" ), "steam order", ignoredKeys );
         if ( params._bValid == false )
         {
             outInfo._failureText = Internal::kMalformedText;
@@ -267,9 +267,9 @@ namespace sw
         outInfo._transactionID = order._orderID;
         outInfo._storeBuyerID  = order._steamID;
         outInfo._bSandbox      = _settings._bSandbox;
-        for ( const SteamOrderItem& item : order._listItem )
+        for ( const SteamOrderItem& item : order._itemList )
         {
-            outInfo._listItem.push_back( ReceiptLineItem{ item._itemID, item._quantity } );
+            outInfo._itemList.push_back( ReceiptLineItem{ item._itemID, item._quantity } );
         }
         UnixMilliseconds purchaseTime{};
         if ( parseTime( order._time, purchaseTime ) ) // 틀린 시각은 판정에 쓰지 않는다 — 시각만 빈다
@@ -300,8 +300,8 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> rowName;
             rowName.appendFormat( "steam refund report[%#]", index );
-            vector<string>                             listIgnoredKey;
-            const PropertyReadResult<SteamReportOrder> row = JSONFields::readExternal<SteamReportOrder>( orders.at( index ), rowName.view(), listIgnoredKey );
+            vector<string>                             ignoredKeys;
+            const PropertyReadResult<SteamReportOrder> row = JSONFields::readExternal<SteamReportOrder>( orders.at( index ), rowName.view(), ignoredKeys );
             if ( row._bValid == false )
             {
                 outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄이 환불일 수 있다 — 구간을 옮기지 않는다
@@ -324,7 +324,7 @@ namespace sw
                 continue;
             }
             // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
-            for ( const SteamOrderItem& item : order._listItem )
+            for ( const SteamOrderItem& item : order._itemList )
             {
                 if ( isRefundedItemStatus( item._itemStatus ) )
                     addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), order._orderID, item._itemID, item._itemID, item._quantity, refunded ) );

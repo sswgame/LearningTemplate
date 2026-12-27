@@ -15,7 +15,7 @@ namespace sw::editor
      */
     struct EditorNotificationView
     {
-        /** @brief 떠 있는 알림 @p listNotification(쌓인 순서)을 메인 뷰포트 오른쪽 아래부터 쌓아 그립니다. 메인 뷰포트가 없으면 호출 시점이 틀린 것이라 멈춥니다. */
-        static void draw( const vector<NotificationItem>& listNotification );
+        /** @brief 떠 있는 알림 @p notifications(쌓인 순서)을 메인 뷰포트 오른쪽 아래부터 쌓아 그립니다. 메인 뷰포트가 없으면 호출 시점이 틀린 것이라 멈춥니다. */
+        static void draw( const vector<NotificationItem>& notifications );
     };
 } // namespace sw::editor

@@ -124,12 +124,12 @@ namespace sw
         uint32* const pPixels    = pBuffer->getPixels();
         const size_t  pixelCount = static_cast<size_t>( width ) * static_cast<size_t>( frame._height );
         // 배경 → 이미지(창 크기로 줄여 둔 BGRA, 알파는 쓰지 않는다 — 시작 전에 정해져 바뀌지 않는다) → 상태 글 → 진행 막대
-        if ( frame._listScaledPixel.size() >= pixelCount * 4u )
+        if ( frame._scaledPixels.size() >= pixelCount * 4u )
         {
             for ( size_t index = 0; index < pixelCount; ++index )
             {
                 uint32 pixel = 0;
-                Memory::copy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
+                Memory::copy( &pixel, frame._scaledPixels.data() + index * 4u, sizeof( pixel ) );
                 pPixels[index] = pixel & 0x00FFFFFFu;
             }
         }

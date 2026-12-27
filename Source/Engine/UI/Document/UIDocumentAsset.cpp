@@ -37,8 +37,8 @@ namespace sw
         struct UIDocumentAssetInternal
         {
             static constexpr utf8       kScreenDescElement[]     = "UIScreenDef";
-            static constexpr utf8       kStyleSheetListElement[] = "_listStyleSheet";
-            static constexpr utf8       kAnimationListElement[]  = "_listAnimation";
+            static constexpr utf8       kStyleSheetListElement[] = "_styleSheets";
+            static constexpr utf8       kAnimationListElement[]  = "_animations";
             static constexpr utf8       kFragmentProperty[]      = "_document";                 ///< `UserWidget::_document` 의 이름이다. 값은 리플렉션이 읽고, 여기는 위젯을 만들기 전에 조각 목록을 모으려고 글만 미리 본다
             static constexpr ReadLimits kFragmentLimits          = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
             /**
@@ -74,13 +74,13 @@ namespace sw
                     const auto [def, bRead]   = XMLFields::readProperties<UIDocumentElementDef>( source, _source, context );
                     if ( bRead == false )
                         return false;
-                    for ( const NamedText& attribute : def._listAttribute )
+                    for ( const NamedText& attribute : def._attributes )
                     {
                         if ( isBindingValue( attribute._value.c_str() ) )
                         {
                             StringBuilder<constant::buffer::kMax256> propertyPath;
                             propertyPath.appendFormat( "%#.%#", path, attribute._name );
-                            inoutNode._listBinding.push_back( UIBindingDef{ propertyPath.toString(), attribute._value, kInvalidWidgetID, findLine( source ) } );
+                            inoutNode._bindingList.push_back( UIBindingDef{ propertyPath.toString(), attribute._value, kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
                         destination.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
@@ -103,7 +103,7 @@ namespace sw
                 {
                     if ( reportIfTooDeep( element, depth, context ) )
                         return false;
-                    if ( kDocumentLimits.allowsCounted( _pAsset->_listNode.size() + 1 ) == false )
+                    if ( kDocumentLimits.allowsCounted( _pAsset->_nodes.size() + 1 ) == false )
                         return failFormat( context, element, "document has more than %# widgets", kDocumentLimits._maxCount );
                     const utf8*     pTag  = element.getName();
                     const TypeInfo* pType = findWidgetType( pTag );
@@ -121,7 +121,7 @@ namespace sw
                     if ( bRead == false )
                         return false;
                     string_view fragment; // `UserWidget::_document` 에 적은 글 — 위젯을 만들기 전에 조각 목록을 모으려고 본다
-                    for ( const NamedText& attribute : def._listAttribute )
+                    for ( const NamedText& attribute : def._attributes )
                     {
                         const utf8* pName = attribute._name.c_str();
                         if ( isKnownProperty( *pType, pName ) == false )
@@ -130,19 +130,19 @@ namespace sw
                             fragment = attribute._value;
                         if ( isBindingValue( attribute._value.c_str() ) )
                         {
-                            node._listBinding.push_back( UIBindingDef{ attribute._name, attribute._value, kInvalidWidgetID, node._sourceLine } );
+                            node._bindingList.push_back( UIBindingDef{ attribute._name, attribute._value, kInvalidWidgetID, node._sourceLine } );
                             continue;
                         }
                         propertyRoot.setAttribute( pName, string_view{ attribute._value } );
                     }
 
-                    vector<XMLNode> listChildWidget;
+                    vector<XMLNode> childWidgets;
                     for ( const XMLNode child : element.children() )
                     {
                         const utf8* pChildName = child.getName();
                         if ( findWidgetType( pChildName ) != nullptr )
                         {
-                            listChildWidget.push_back( child );
+                            childWidgets.push_back( child );
                             continue;
                         }
                         if ( isKnownProperty( *pType, pChildName ) == false )
@@ -153,31 +153,31 @@ namespace sw
 
                     if ( pType->isDerivedFrom( UserWidget::StaticType() ) )
                     {
-                        if ( listChildWidget.empty() == false )
-                            return failFormat( context, listChildWidget.front(), "'%#' cannot have child widgets - its content is the _document", pTag );
+                        if ( childWidgets.empty() == false )
+                            return failFormat( context, childWidgets.front(), "'%#' cannot have child widgets - its content is the _document", pTag );
                         if ( fragment.empty() || fragment.front() == '{' ) // 바인딩 식은 경로가 아니다
                             return failFormat( context, element, "'%#' needs a _document path", pTag );
                         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( fragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
                             return failFormat( context, element, "_document '%#': %#", fragment, target.error().message() );
-                        node._fragment               = normalizeDocumentPath( target->_path );
-                        vector<string>& listFragment = _pAsset->_listFragment;
-                        VectorUtil::addUnique( listFragment, node._fragment );
+                        node._fragment            = normalizeDocumentPath( target->_path );
+                        vector<string>& fragments = _pAsset->_fragments;
+                        VectorUtil::addUnique( fragments, node._fragment );
                     }
-                    else if ( listChildWidget.empty() == false && pType->isDerivedFrom( PanelWidget::StaticType() ) == false )
+                    else if ( childWidgets.empty() == false && pType->isDerivedFrom( PanelWidget::StaticType() ) == false )
                     {
-                        return failFormat( context, listChildWidget.front(), "'%#' cannot have children - it is not a panel", pTag );
+                        return failFormat( context, childWidgets.front(), "'%#' cannot have children - it is not a panel", pTag );
                     }
 
                     node._propertyXML = propertyDocument.saveToString();
-                    outIndex          = static_cast<uint32>( _pAsset->_listNode.size() );
-                    _pAsset->_listNode.push_back( std::move( node ) );
-                    for ( const XMLNode& child : listChildWidget )
+                    outIndex          = static_cast<uint32>( _pAsset->_nodes.size() );
+                    _pAsset->_nodes.push_back( std::move( node ) );
+                    for ( const XMLNode& child : childWidgets )
                     {
                         uint32 childIndex{ 0 };
                         if ( parseWidget( child, depth + 1, childIndex, context ) == false )
                             return false;
-                        _pAsset->_listNode[outIndex]._listChildIndex.push_back( childIndex );
+                        _pAsset->_nodes[outIndex]._childIndices.push_back( childIndex );
                     }
                     return true;
                 }
@@ -185,9 +185,9 @@ namespace sw
                 /** @brief 화면 서술 요소를 읽습니다. 모르는 속성이나 읽지 못한 값은 오류입니다. */
                 [[nodiscard]] bool parseScreenDesc( const XMLNode& element, ValidationContext& context ) const
                 {
-                    vector<SchemaOrphanValue> listOrphan;
-                    const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadParams::soft( listOrphan ) )._result;
-                    return validateSoftRead( element, "UIScreenDef", result, listOrphan, context );
+                    vector<SchemaOrphanValue> orphans;
+                    const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadParams::soft( orphans ) )._result;
+                    return validateSoftRead( element, "UIScreenDef", result, orphans, context );
                 }
 
                 /** @brief 루트 위젯 하나를 읽습니다. 문서의 첫 노드(0 번)가 된다. */
@@ -200,11 +200,11 @@ namespace sw
                 /** @brief 스타일 시트 목록(`<item>경로</item>`)을 읽습니다. */
                 [[nodiscard]] bool parseStyleSheetList( const XMLNode& element, ValidationContext& context ) const
                 {
-                    using Element                          = XMLElementRow<const ParseContext>;
-                    static constexpr Element kArrElement[] = {
+                    using Element                        = XMLElementRow<const ParseContext>;
+                    static constexpr Element kElements[] = {
                         Element::of<&ParseContext::readStyleSheetItem>( kXMLItemTag ),
                     };
-                    return XMLElementReadResult::readChildren( *this, element, context, kArrElement, _source ).isClean();
+                    return XMLElementReadResult::readChildren( *this, element, context, kElements, _source ).isClean();
                 }
 
                 /** @brief 스타일 시트 목록의 항목 하나를 읽습니다. */
@@ -214,11 +214,11 @@ namespace sw
                     if ( bRead == false )
                         return false;
                     if ( def._text.empty() )
-                        return fail( context, item, "_listStyleSheet has an empty item" );
+                        return fail( context, item, "_styleSheets has an empty item" );
                     const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( def._text );
                     if ( target.has_value() == false )
-                        return failFormat( context, item, "_listStyleSheet '%#': %#", def._text, target.error().message() );
-                    _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
+                        return failFormat( context, item, "_styleSheets '%#': %#", def._text, target.error().message() );
+                    _pAsset->_styleSheets.push_back( normalizeDocumentPath( target->_path ) );
                     return true;
                 }
 
@@ -226,32 +226,32 @@ namespace sw
                 [[nodiscard]] bool parseAnimationList( const XMLNode& element, ValidationContext& context ) const
                 {
                     UIAnimationList                           list{};
-                    vector<SchemaOrphanValue>                 listOrphan;
+                    vector<SchemaOrphanValue>                 orphans;
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
-                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
-                    if ( validateSoftRead( element, "_listAnimation", result, listOrphan, context ) == false )
+                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( orphans ) )._result;
+                    if ( validateSoftRead( element, "_animations", result, orphans, context ) == false )
                         return false;
-                    vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
-                    for ( UIAnimation& animation : list._listAnimation )
+                    vector<UIAnimation>& animations = _pAsset->_animations;
+                    for ( UIAnimation& animation : list._animations )
                     {
                         if ( animation._name.empty() )
-                            return fail( context, element, "_listAnimation has an animation without _name" );
-                        for ( const UIAnimation& other : listAnimation )
+                            return fail( context, element, "_animations has an animation without _name" );
+                        for ( const UIAnimation& other : animations )
                         {
                             if ( other._name == animation._name )
-                                return failFormat( context, element, "_listAnimation has two animations named '%#'", animation._name.c_str() );
+                                return failFormat( context, element, "_animations has two animations named '%#'", animation._name.c_str() );
                         }
-                        listAnimation.push_back( std::move( animation ) );
+                        animations.push_back( std::move( animation ) );
                     }
                     return true;
                 }
 
                 /** @brief 소프트 읽기에 문제가 없는지 봅니다. 있으면 모두 적은 실패입니다(`describeSoftReadProblem`). */
-                [[nodiscard]] bool validateSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan,
+                [[nodiscard]] bool validateSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& orphans,
                                                      ValidationContext& context ) const
                 {
-                    const string problem = describeSoftReadProblem( what, result, listOrphan );
+                    const string problem = describeSoftReadProblem( what, result, orphans );
                     if ( problem.empty() )
                         return true;
                     return fail( context, element, problem );
@@ -263,8 +263,8 @@ namespace sw
             {
                 UIDocumentCacheSubsystem* _pCache;
                 const AssetTagSet*        _pTagOverride; ///< 조각을 찾을 변형의 태그(문서와 같은 것)
-                vector<string>            _listFragmentStack;
-                vector<UIBindingDef>*     _pOutListBinding;
+                vector<string>            _fragmentStacks;
+                vector<UIBindingDef>*     _pOutBindings;
                 string*                   _pError;
 
                 unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentNode& node, string_view message ) const
@@ -289,7 +289,7 @@ namespace sw
                 unique_ptr<Widget> instantiateNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix, uint32 depth )
                 {
                     unique_ptr<Widget>    widget;
-                    const UIDocumentNode& node = document._listNode[nodeIndex];
+                    const UIDocumentNode& node = document._nodes[nodeIndex];
                     if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
                     {
                         widget = failInstantiateFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
@@ -315,11 +315,11 @@ namespace sw
                         return widget;
                     }
 
-                    vector<SchemaOrphanValue>               listOrphan;
-                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
+                    vector<SchemaOrphanValue>               orphans;
+                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( orphans ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
                     formatTruncated( what, "'%#'", node._typeName.c_str() );
-                    const string problem = describeSoftReadProblem( what, result, listOrphan );
+                    const string problem = describeSoftReadProblem( what, result, orphans );
                     if ( problem.empty() == false )
                     {
                         widget = failInstantiate( document, node, problem );
@@ -330,11 +330,11 @@ namespace sw
 
                     if ( namePrefix.empty() == false && widget->getName().empty() == false )
                         widget->setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( namePrefix, widget->getName().c_str() ) ) );
-                    for ( const UIBindingDef& binding : node._listBinding )
+                    for ( const UIBindingDef& binding : node._bindingList )
                     {
                         UIBindingDef instanceBinding = binding;
                         instanceBinding._widget      = widget->getID();
-                        _pOutListBinding->push_back( std::move( instanceBinding ) );
+                        _pOutBindings->push_back( std::move( instanceBinding ) );
                     }
 
                     PanelWidget* pPanel = castTo<PanelWidget>( widget.get() );
@@ -345,14 +345,14 @@ namespace sw
                             widget = failInstantiate( document, node, "a fragment needs a panel to hold it" );
                             return widget;
                         }
-                        vector<string>& listStack  = _listFragmentStack;
-                        const bool      bRecursive = VectorUtil::contains( listStack, node._fragment );
-                        const bool      bTooDeep   = listStack.size() >= kFragmentLimits._maxDepth;
+                        vector<string>& stacks     = _fragmentStacks;
+                        const bool      bRecursive = VectorUtil::contains( stacks, node._fragment );
+                        const bool      bTooDeep   = stacks.size() >= kFragmentLimits._maxDepth;
                         if ( bRecursive || bTooDeep )
                         {
                             StringBuilder<constant::buffer::kMax256> chain;
                             chain.append( bRecursive ? "fragment includes itself: " : "fragments nest too deep: " );
-                            for ( const string& path : listStack )
+                            for ( const string& path : stacks )
                             {
                                 chain.appendFormat( "%# -> ", path );
                             }
@@ -371,9 +371,9 @@ namespace sw
                         string childPrefix = namePrefix;
                         if ( widget->getName().empty() == false )
                             childPrefix = widget->getName().c_str();
-                        listStack.push_back( node._fragment );
+                        stacks.push_back( node._fragment );
                         unique_ptr<Widget> child = instantiateNode( *fragment, 0, childPrefix, depth + 1 );
-                        listStack.pop_back();
+                        stacks.pop_back();
                         if ( child == nullptr )
                         {
                             widget.reset();
@@ -383,7 +383,7 @@ namespace sw
                         return widget;
                     }
 
-                    for ( const uint32 childIndex : node._listChildIndex )
+                    for ( const uint32 childIndex : node._childIndices )
                     {
                         unique_ptr<Widget> child = instantiateNode( document, childIndex, namePrefix, depth + 1 );
                         if ( child == nullptr )
@@ -446,7 +446,7 @@ namespace sw
              * @brief 소프트 읽기 결과에서 문제를 모두 한 줄로 적습니다. 문제가 없으면 빈 글입니다.
              * @details 첫 문제에서 멈추지 않는다 — 범위 밖 값 하나가 같은 요소의 모르는 이름 · 읽지 못한 값을 삼키지 않게(C-60).
              */
-            static string describeSoftReadProblem( const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan )
+            static string describeSoftReadProblem( const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& orphans )
             {
                 StringBuilder<constant::buffer::kMax512> problem;
                 if ( result == SerializeReadResult::NotParsed )
@@ -454,7 +454,7 @@ namespace sw
                     problem.appendFormat( "%# cannot be read", what );
                     return problem.toString();
                 }
-                for ( const SchemaOrphanValue& orphan : listOrphan )
+                for ( const SchemaOrphanValue& orphan : orphans )
                 {
                     if ( problem.size() == 0 )
                         problem.appendFormat( "%# has unknown or unreadable '", what );
@@ -507,15 +507,15 @@ namespace sw
         (void)context.validateSchemaVersion( issues, root, UIDocumentAsset::kVersion );
 
         // 위젯 원소는 이름이 위젯 형식 이름이라 이름 대신 받는 함수 줄로 고른다. 루트 위젯은 하나다.
-        using Element                          = XMLElementRow<Internal::ParseContext>;
-        static constexpr Element kRootWidget   = Element::accepting<&Internal::ParseContext::parseRootWidget>( &Internal::isWidgetName ).once();
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLElementRow<Internal::ParseContext>;
+        static constexpr Element kRootWidget = Element::accepting<&Internal::ParseContext::parseRootWidget>( &Internal::isWidgetName ).once();
+        static constexpr Element kElements[] = {
             Element::of<&Internal::ParseContext::parseScreenDesc>( Internal::kScreenDescElement ).once(),
             Element::of<&Internal::ParseContext::parseStyleSheetList>( Internal::kStyleSheetListElement ),
             Element::of<&Internal::ParseContext::parseAnimationList>( Internal::kAnimationListElement ),
             kRootWidget,
         };
-        XMLElementReadResult::readChildren( context, root, issues, kArrElement, context._source ).relayTo( issues );
+        XMLElementReadResult::readChildren( context, root, issues, kElements, context._source ).relayTo( issues );
         if ( kRootWidget.findFrom( root.findChild() ).isValid() == false )
             context.fail( issues, root, "UIDocument has no root widget" );
         if ( issues.hasError() )
@@ -537,18 +537,18 @@ namespace sw
         return unique_ptr<Widget>( static_cast<Widget*>( instance.release() ) );
     }
 
-    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,
+    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outBindings,
                                                                uint32 parentDepth ) const
     {
-        if ( _listNode.empty() )
+        if ( _nodes.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
-        const size_t                                bindingStart = outListBinding.size();
+        const size_t                                bindingStart = outBindings.size();
         string                                      reason; // 위젯을 만드는 깊은 곳(조각 · 필드 읽기)이 `경로:줄: 까닭` 을 적는다
-        UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outListBinding, &reason };
+        UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outBindings, &reason };
         unique_ptr<Widget>                          root = context.instantiateNode( *this, 0, string{}, parentDepth + 1 );
         if ( root == nullptr )
         {
-            outListBinding.resize( bindingStart );
+            outBindings.resize( bindingStart );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", reason } );
         }
         return root;

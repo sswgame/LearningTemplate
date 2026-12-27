@@ -102,14 +102,14 @@ namespace sw
         /**
          * @brief 디코더 메모리를 우리 버퍼 한 덩어리에서 나눠 주며 stb_vorbis 를 엽니다. 모자라면(VORBIS_outofmem) 두 배로 다시 열고, 상한을 넘으면 실패합니다.
          * @details stb_vorbis 1.22 는 깨진 헤더의 오류 경로에서 `setup_temp_malloc` 으로 잡은 임시 버퍼를 해제하지 않았는데(변이한 Ogg 로 재현됐다), 우리 버퍼 안이면 함께 버려진다.
-         *          조작한 헤더가 수백 MB 를 요구하는 경우도 여기서 막힌다. 열린 디코더는 @p inoutListArena 를 닫을 때까지 써서 호출한 쪽이 디코더와 같이 쥐어야 한다.
+         *          조작한 헤더가 수백 MB 를 요구하는 경우도 여기서 막힌다. 열린 디코더는 @p inoutArenas 를 닫을 때까지 써서 호출한 쪽이 디코더와 같이 쥐어야 한다.
          */
         struct OGGOpenUtil
         {
             static constexpr size_t kInitialArenaBytes = size_t{ 256 } * 1024;
             static constexpr size_t kMaxArenaBytes     = 64 * constant::memory::kBytesPerMegabyte;
 
-            static stb_vorbis* openWithArena( const uint8* pBytes, size_t byteCount, size_t initialArenaBytes, vector<uint8>& inoutListArena )
+            static stb_vorbis* openWithArena( const uint8* pBytes, size_t byteCount, size_t initialArenaBytes, vector<uint8>& inoutArenas )
             {
                 const bool bInvalidOGGBytes = pBytes == nullptr || byteCount < 4 || byteCount > static_cast<size_t>( INT32_MAX ) || Memory::compare( pBytes, "OggS", 4 ) != 0;
                 if ( bInvalidOGGBytes )
@@ -119,8 +119,8 @@ namespace sw
                 stb_vorbis* pVorbis = nullptr;
                 for ( size_t arenaBytes = MathUtil::max( kInitialArenaBytes, initialArenaBytes ); arenaBytes <= kMaxArenaBytes; arenaBytes *= 2 )
                 {
-                    inoutListArena.resize( arenaBytes );
-                    stb_vorbis_alloc alloc{ reinterpret_cast<utf8*>( inoutListArena.data() ), static_cast<int32>( arenaBytes ) };
+                    inoutArenas.resize( arenaBytes );
+                    stb_vorbis_alloc alloc{ reinterpret_cast<utf8*>( inoutArenas.data() ), static_cast<int32>( arenaBytes ) };
                     int32            error = VORBIS__no_error;
                     pVorbis                = stb_vorbis_open_memory( pBytes, static_cast<int32>( byteCount ), &error, &alloc );
                     if ( pVorbis != nullptr || error != VORBIS_outofmem )
@@ -134,8 +134,8 @@ namespace sw
         class OGGStreamDecoder final : public IAudioStreamDecoder
         {
         public:
-            OGGStreamDecoder( stb_vorbis* pVorbis, vector<uint8>&& listArena, shared_ptr<const vector<uint8>> pKeepAlive, int32 channelCount, uint32 frameCount )
-                : _listArena{ std::move( listArena ) }
+            OGGStreamDecoder( stb_vorbis* pVorbis, vector<uint8>&& arenas, shared_ptr<const vector<uint8>> pKeepAlive, int32 channelCount, uint32 frameCount )
+                : _arenas{ std::move( arenas ) }
                 , _pKeepAlive{ std::move( pKeepAlive ) }
                 , _pVorbis{ pVorbis }
                 , _frameCount{ frameCount }
@@ -165,7 +165,7 @@ namespace sw
             }
 
         private:
-            vector<uint8>                   _listArena;  ///< stb_vorbis 의 메모리입니다. 디코더가 닫힐 때까지 살아 있어야 한다.
+            vector<uint8>                   _arenas;     ///< stb_vorbis 의 메모리입니다. 디코더가 닫힐 때까지 살아 있어야 한다.
             shared_ptr<const vector<uint8>> _pKeepAlive; ///< 압축 바이트입니다(stb_vorbis 가 복사하지 않고 읽는다). 탐색용이면 비어 있다
             stb_vorbis*                     _pVorbis;
             uint32                          _frameCount;
@@ -175,11 +175,11 @@ namespace sw
 
     unique_ptr<IAudioStreamDecoder> AudioVorbisDecoder::openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo, shared_ptr<const vector<uint8>> pKeepAlive )
     {
-        vector<uint8> listArena;
-        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, outInfo._decoderArenaBytes, listArena );
+        vector<uint8> arenas;
+        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, outInfo._decoderArenaBytes, arenas );
         if ( pVorbis == nullptr )
             return nullptr;
-        outInfo._decoderArenaBytes                     = listArena.size();
+        outInfo._decoderArenaBytes                     = arenas.size();
         const stb_vorbis_info info                     = stb_vorbis_get_info( pVorbis );
         const uint32          frameCount               = stb_vorbis_stream_length_in_samples( pVorbis );
         const bool            bUnsupportedVorbisStream = info.channels < 1 || static_cast<int32>( AudioDownmix::kMaxSourceChannelCount ) < info.channels || info.sample_rate == 0 || frameCount == 0;
@@ -191,14 +191,14 @@ namespace sw
         outInfo._sampleRate   = info.sample_rate;
         outInfo._frameCount   = frameCount;
         outInfo._channelCount = static_cast<uint16>( info.channels );
-        return sw::make_unique<OGGStreamDecoder>( pVorbis, std::move( listArena ), std::move( pKeepAlive ), info.channels, frameCount );
+        return sw::make_unique<OGGStreamDecoder>( pVorbis, std::move( arenas ), std::move( pKeepAlive ), info.channels, frameCount );
     }
 
     bool AudioVorbisDecoder::decode( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM )
     {
         // 디코더 메모리는 우리 버퍼 한 덩어리에서 나눠 준다(`OGGOpenUtil::openWithArena`).
-        vector<uint8> listArena;
-        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, 0, listArena ); // 한 번에 다 푸는 길은 기억해 둔 아레나 크기가 없다
+        vector<uint8> arenas;
+        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, 0, arenas ); // 한 번에 다 푸는 길은 기억해 둔 아레나 크기가 없다
         if ( pVorbis == nullptr )
             return false;
 
@@ -211,23 +211,23 @@ namespace sw
 
         // stb_vorbis_decode_memory 와 같은 경로다. 채널을 섞어 16 비트 정수로 끝까지 읽는다.
         constexpr int32 kChunkFrames = 4096;
-        vector<int16>   listSample;
-        vector<int16>   listChunk( static_cast<size_t>( kChunkFrames ) * static_cast<size_t>( info.channels ) );
+        vector<int16>   samples;
+        vector<int16>   chunks( static_cast<size_t>( kChunkFrames ) * static_cast<size_t>( info.channels ) );
         for ( ;; )
         {
-            const int32 frameCount = stb_vorbis_get_samples_short_interleaved( pVorbis, info.channels, listChunk.data(), static_cast<int32>( listChunk.size() ) );
+            const int32 frameCount = stb_vorbis_get_samples_short_interleaved( pVorbis, info.channels, chunks.data(), static_cast<int32>( chunks.size() ) );
             if ( frameCount <= 0 )
                 break;
             const size_t chunkSampleCount = static_cast<size_t>( frameCount ) * static_cast<size_t>( info.channels );
-            if ( AudioPCM::kDecodeLimits.allowsAppendedBytes( listSample.size() * sizeof( int16 ), chunkSampleCount * sizeof( int16 ) ) == false )
+            if ( AudioPCM::kDecodeLimits.allowsAppendedBytes( samples.size() * sizeof( int16 ), chunkSampleCount * sizeof( int16 ) ) == false )
             {
                 stb_vorbis_close( pVorbis );
                 return false;
             }
-            listSample.insert( listSample.end(), listChunk.begin(), listChunk.begin() + static_cast<ptrdiff_t>( frameCount ) * info.channels );
+            samples.insert( samples.end(), chunks.begin(), chunks.begin() + static_cast<ptrdiff_t>( frameCount ) * info.channels );
         }
         stb_vorbis_close( pVorbis );
-        if ( listSample.empty() )
+        if ( samples.empty() )
             return false;
 
         // PCM 의 약속은 WAV 채널 순서(마스크 비트 오름차순)다. Vorbis 순서(L C R …)의 3 채널 이상은 그 순서로 옮기고 마스크를 적는다.
@@ -235,34 +235,34 @@ namespace sw
         if ( info.channels > 2 )
         {
             const uint32 channelCount = static_cast<uint32>( info.channels );
-            uint32       arrSpeakerBit[AudioDownmix::kMaxSourceChannelCount]{};
-            if ( AudioDownmix::getVorbisSpeakers( channelCount, arrSpeakerBit ) == false )
+            uint32       speakerBits[AudioDownmix::kMaxSourceChannelCount]{};
+            if ( AudioDownmix::getVorbisSpeakers( channelCount, speakerBits ) == false )
                 return false;
-            uint32 arrSourceOfTarget[AudioDownmix::kMaxSourceChannelCount]{};
+            uint32 sourcesOfTarget[AudioDownmix::kMaxSourceChannelCount]{};
             for ( uint32 targetIndex = 0; targetIndex < channelCount; ++targetIndex )
             {
                 // 아직 고르지 않은 가장 낮은 비트의 소스 채널이 다음 목표 채널이다.
                 uint32 lowestSource = channelCount;
                 for ( uint32 sourceIndex = 0; sourceIndex < channelCount; ++sourceIndex )
                 {
-                    const bool bTaken = ( channelMask & arrSpeakerBit[sourceIndex] ) != 0;
-                    const bool bLower = lowestSource == channelCount || arrSpeakerBit[sourceIndex] < arrSpeakerBit[lowestSource];
+                    const bool bTaken = ( channelMask & speakerBits[sourceIndex] ) != 0;
+                    const bool bLower = lowestSource == channelCount || speakerBits[sourceIndex] < speakerBits[lowestSource];
                     if ( bTaken == false && bLower )
                         lowestSource = sourceIndex;
                 }
-                arrSourceOfTarget[targetIndex] = lowestSource;
-                channelMask |= arrSpeakerBit[lowestSource];
+                sourcesOfTarget[targetIndex] = lowestSource;
+                channelMask |= speakerBits[lowestSource];
             }
-            int16 arrFrame[AudioDownmix::kMaxSourceChannelCount]{};
-            for ( size_t frameStart = 0; frameStart + channelCount <= listSample.size(); frameStart += channelCount )
+            int16 frames[AudioDownmix::kMaxSourceChannelCount]{};
+            for ( size_t frameStart = 0; frameStart + channelCount <= samples.size(); frameStart += channelCount )
             {
                 for ( uint32 targetIndex = 0; targetIndex < channelCount; ++targetIndex )
                 {
-                    arrFrame[targetIndex] = listSample[frameStart + arrSourceOfTarget[targetIndex]];
+                    frames[targetIndex] = samples[frameStart + sourcesOfTarget[targetIndex]];
                 }
                 for ( uint32 targetIndex = 0; targetIndex < channelCount; ++targetIndex )
                 {
-                    listSample[frameStart + targetIndex] = arrFrame[targetIndex];
+                    samples[frameStart + targetIndex] = frames[targetIndex];
                 }
             }
         }
@@ -272,8 +272,8 @@ namespace sw
         pcm._channelCount   = static_cast<uint16>( info.channels );
         pcm._sampleRate     = info.sample_rate;
         pcm._bitsPerSample  = 16;
-        const uint8* pBegin = reinterpret_cast<const uint8*>( listSample.data() );
-        pcm._listData.assign( pBegin, pBegin + listSample.size() * sizeof( int16 ) );
+        const uint8* pBegin = reinterpret_cast<const uint8*>( samples.data() );
+        pcm._dataBytes.assign( pBegin, pBegin + samples.size() * sizeof( int16 ) );
         outPCM = std::move( pcm );
         return true;
     }

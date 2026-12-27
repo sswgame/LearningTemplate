@@ -52,7 +52,7 @@ namespace sw
         _topology = GridTopology( width, height );
         _tileSize = tileSize;
         _origin   = origin;
-        _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), PlatformTile::Empty );
+        _tiles.assign( static_cast<size_t>( _topology.getCellCount() ), PlatformTile::Empty );
         _revision = IdentityToken::make();
         return true;
     }
@@ -63,10 +63,10 @@ namespace sw
             _revision = IdentityToken::make();
     }
 
-    void PlatformTileMap::setTiles( const vector<int2>& listCell, PlatformTile tile )
+    void PlatformTileMap::setTiles( const vector<int2>& cells, PlatformTile tile )
     {
         bool bChanged = false;
-        for ( const int2& cell : listCell )
+        for ( const int2& cell : cells )
         {
             bChanged |= writeTile( cell._x, cell._y, tile );
         }
@@ -91,33 +91,33 @@ namespace sw
     bool PlatformTileMap::writeTile( int32 x, int32 y, PlatformTile tile )
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        if ( cellIndex.has_value() == false || _listTile[*cellIndex] == tile )
+        if ( cellIndex.has_value() == false || _tiles[*cellIndex] == tile )
             return false;
-        _listTile[*cellIndex] = tile;
+        _tiles[*cellIndex] = tile;
         return true;
     }
 
     bool PlatformTileMap::loadFromDetachedText( string_view text, float32 tileSize, const float2& origin )
     {
-        vector<string_view> listLine;
+        vector<string_view> lines;
         StringUtil::forEachLine( text, [&]( string_view line )
         {
             if ( line.empty() == false )
-                listLine.push_back( line );
+                lines.push_back( line );
         } );
         int32 width = 0;
-        for ( const string_view line : listLine )
+        for ( const string_view line : lines )
         {
             width = MathUtil::max( width, static_cast<int32>( line.size() ) );
         }
-        if ( initialize( width, static_cast<int32>( listLine.size() ), tileSize, origin ) == false )
+        if ( initialize( width, static_cast<int32>( lines.size() ), tileSize, origin ) == false )
             return false;
-        for ( size_t row = 0; row < listLine.size(); ++row )
+        for ( size_t row = 0; row < lines.size(); ++row )
         {
             const int32 y = _topology._height - 1 - static_cast<int32>( row );
-            for ( size_t column = 0; column < listLine[row].size(); ++column )
+            for ( size_t column = 0; column < lines[row].size(); ++column )
             {
-                const utf8   symbol = listLine[row][column];
+                const utf8   symbol = lines[row][column];
                 PlatformTile tile   = PlatformTile::Empty;
                 if ( symbol == '#' )
                     tile = PlatformTile::Solid;
@@ -141,7 +141,7 @@ namespace sw
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() )
-            return _listTile[*cellIndex];
+            return _tiles[*cellIndex];
         return y < 0 ? PlatformTile::Empty : PlatformTile::Solid; // 아래는 구덩이, 옆과 위는 벽
     }
 
@@ -292,11 +292,11 @@ namespace sw
     {
         // 상자 몸은 모서리로 빗변에 닿는다 — 왼쪽 끝 · 가운데 · 오른쪽 끝에서 빗변을 찾아 가장 높은 것에 붙인다. 가운데 한 점만 보면 경사 꼭대기에서 앞 모서리가
         // 끝 바닥 칸에 걸리고, 경사 바닥 · 칸 경계에서 몸이 빗변 위에 떠 공중 판정이 났다.
-        const float32 bottom       = _position._y - _settings._halfExtents._y;
-        const float32 edgeOffset   = _settings._halfExtents._x - PlatformerMotor2DInternal::kSkin;
-        const float32 arrSampleX[] = { _position._x - edgeOffset, _position._x, _position._x + edgeOffset };
-        bool          bFound       = false;
-        for ( const float32 sampleX : arrSampleX )
+        const float32 bottom     = _position._y - _settings._halfExtents._y;
+        const float32 edgeOffset = _settings._halfExtents._x - PlatformerMotor2DInternal::kSkin;
+        const float32 sampleXs[] = { _position._x - edgeOffset, _position._x, _position._x + edgeOffset };
+        bool          bFound     = false;
+        for ( const float32 sampleX : sampleXs )
         {
             const int32   tileX  = map.computeTileX( sampleX );
             const float32 localX = ( sampleX - map.getTileLeft( tileX ) ) / map.getTileSize();

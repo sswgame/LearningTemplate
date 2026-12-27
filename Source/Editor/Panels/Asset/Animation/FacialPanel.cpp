@@ -185,8 +185,8 @@ namespace sw::editor
 
     void FacialPanel::drawPoseTable()
     {
-        const vector<FacialPoseRow>& listPoseRow = _model.getPoseRows();
-        if ( listPoseRow.empty() )
+        const vector<FacialPoseRow>& poseRows = _model.getPoseRows();
+        if ( poseRows.empty() )
             return;
         const utf8* const pExpressionLabel = SW_LOCTEXT( "EdFacial", "KindExpression", "Expression" );
         const utf8* const pVisemeLabel     = SW_LOCTEXT( "EdFacial", "KindViseme", "Viseme" );
@@ -195,9 +195,9 @@ namespace sw::editor
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##facial.poses", { { "Pose" }, { "Kind" }, { "Targets" } }, kTableFlags,
                                                                               EditorSize{ EditorWidth::inherit(), EditorHeight::measured( kTableHeight.toScreen() ) } ) )
         {
-            for ( size_t rowIndex = 0; rowIndex < listPoseRow.size(); ++rowIndex )
+            for ( size_t rowIndex = 0; rowIndex < poseRows.size(); ++rowIndex )
             {
-                const FacialPoseRow& row = listPoseRow[rowIndex];
+                const FacialPoseRow& row = poseRows[rowIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
@@ -227,12 +227,12 @@ namespace sw::editor
         EditorAutomationTags::record( "facial.previewWeight" );
 
         // 타깃 줄은 편집마다 모델이 다시 채운다(수는 그대로) — 줄을 참조로 쥐지 않고 번호로 읽는다.
-        const vector<FacialTargetRow>& listTargetRow = _model.getTargetRows();
-        for ( size_t targetIndex = 0; targetIndex < listTargetRow.size(); ++targetIndex )
+        const vector<FacialTargetRow>& targetRows = _model.getTargetRows();
+        for ( size_t targetIndex = 0; targetIndex < targetRows.size(); ++targetIndex )
         {
             const ScopedEditorID idScope( static_cast<int>( targetIndex ) );
-            float32              weight = listTargetRow[targetIndex]._weight;
-            EditorWidgets::drawInlineLabel( listTargetRow[targetIndex]._target.c_str() );
+            float32              weight = targetRows[targetIndex]._weight;
+            EditorWidgets::drawInlineLabel( targetRows[targetIndex]._target.c_str() );
             EditorChrome::setNextItemWidthColumns( kWeightColumns );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##FacialTargetWeight" ), &weight, 0.0f, 1.0f, "%.2f" ) )
                 _model.setTargetWeight( static_cast<uint32>( targetIndex ), weight );

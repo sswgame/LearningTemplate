@@ -150,9 +150,9 @@ namespace sw
         PROPERTY( Transient )
         Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
         PROPERTY( Transient )
-        vector<uint64> _listRetiredComponent{};
+        vector<uint64> _retiredComponents{};
         PROPERTY( Transient )
-        vector<uint64> _listRetiredChild{};
+        vector<uint64> _retiredChildren{};
         PROPERTY( Transient )
         Duration _spentBudget{};
         PROPERTY( Transient )

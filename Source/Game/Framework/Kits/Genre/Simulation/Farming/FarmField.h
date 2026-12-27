@@ -53,7 +53,7 @@ namespace sw
     private:
         static constexpr int64 kPercentBase = 100; ///< `sellPercent` 의 분모
 
-        vector<InventorySlot> _listPiece{};
+        vector<InventorySlot> _pieces{};
     };
 
     struct CropDef;
@@ -193,7 +193,7 @@ namespace sw
         const CropDef* findCropDef( const FarmTile& tile ) const;
 
     private:
-        vector<FarmTile>   _listTile; ///< 타일마다의 상태이다(`_topology` 의 타일 번호)
+        vector<FarmTile>   _tiles; ///< 타일마다의 상태이다(`_topology` 의 타일 번호)
         const CropCatalog* _pCatalog;
         GridTopology       _topology;
         LandBinding        _land; ///< 빌린 공유 땅(없으면 단독 동작)

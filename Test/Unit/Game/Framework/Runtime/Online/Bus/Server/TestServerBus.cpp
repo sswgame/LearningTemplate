@@ -91,25 +91,25 @@ SW_TEST_CASE( ServerBusTest, LocalHubDeliversToSubscribersWithOriginAndSequence 
     busB.subscribe( "test.local" );
     busB.subscribe( "test.local" ); // 두 번 구독해도 한 번만 받는다
 
-    const uint8 arrPayload[] = { 1, 2, 3 };
-    busA.publish( "test.local", arrPayload, 3 );
-    busA.publish( "test.unsubscribed", arrPayload, 3 ); // 아무도 구독하지 않은 주제
+    const uint8 payloads[] = { 1, 2, 3 };
+    busA.publish( "test.local", payloads, 3 );
+    busA.publish( "test.unsubscribed", payloads, 3 ); // 아무도 구독하지 않은 주제
     busA.publish( "test.local", nullptr, 0 );           // 빈 본문도 된다
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 2, busB.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( sw::string( "test.local" ), listMessage[0].getTopic() );
-    SW_EXPECT_EQUAL( kServerA, listMessage[0].getOriginServerID() );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() );
-    SW_EXPECT_EQUAL( 3, listMessage[0].getByteCount() );
-    SW_EXPECT_EQUAL( uint64( 3 ), listMessage[1].getSequence() ); // 받는 이 없는 발행도 순번을 쓴다 — 빠짐 진단은 보낸 쪽 기준이다
-    SW_EXPECT_EQUAL( 0, listMessage[1].getByteCount() );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 2, busB.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( sw::string( "test.local" ), messages[0].getTopic() );
+    SW_EXPECT_EQUAL( kServerA, messages[0].getOriginServerID() );
+    SW_EXPECT_EQUAL( uint64( 1 ), messages[0].getSequence() );
+    SW_EXPECT_EQUAL( 3, messages[0].getByteCount() );
+    SW_EXPECT_EQUAL( uint64( 3 ), messages[1].getSequence() ); // 받는 이 없는 발행도 순번을 쓴다 — 빠짐 진단은 보낸 쪽 기준이다
+    SW_EXPECT_EQUAL( 0, messages[1].getByteCount() );
 
-    sw::vector<sw::ServerBusMessage> listSelf;
-    SW_EXPECT_EQUAL( 2, busA.pollMessages( listSelf ) ); // 자기가 보낸 것도 온다(`getOriginServerID` 로 거른다)
+    sw::vector<sw::ServerBusMessage> selves;
+    SW_EXPECT_EQUAL( 2, busA.pollMessages( selves ) ); // 자기가 보낸 것도 온다(`getOriginServerID` 로 거른다)
 
-    sw::vector<sw::ServerBusMessage> listAgain;
-    SW_EXPECT_EQUAL( 0, busB.pollMessages( listAgain ) ); // 꺼낸 것은 다시 오지 않는다
+    sw::vector<sw::ServerBusMessage> againList;
+    SW_EXPECT_EQUAL( 0, busB.pollMessages( againList ) ); // 꺼낸 것은 다시 오지 않는다
 }
 
 /**
@@ -133,9 +133,9 @@ SW_TEST_CASE( ServerBusTest, LocalHubStopsDeliveringAfterUnsubscribeOrDestroy )
     const sw::ServerBusMessage message( {}, "test.local", kServerA, 2 );
     SW_EXPECT_EQUAL( 0, deliverCopy( broker, message ) ); // busB 가 사라지며 구독자도 지워졌다
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 1, busA.pollMessages( listMessage ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
-    SW_EXPECT_EQUAL( 1u, listMessage[0].getSequence() );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 1, busA.pollMessages( messages ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
+    SW_EXPECT_EQUAL( 1u, messages[0].getSequence() );
 }
 
 /**
@@ -150,19 +150,19 @@ SW_TEST_CASE( ServerBusTest, LocalBusDropsInvalidPublishAndSubscription )
     bus.subscribe( "Bad Topic" );
     bus.subscribe( "test.ok" );
 
-    const uint8 arrPayload[] = { 7 };
-    bus.publish( "Bad Topic", arrPayload, 1 );
-    bus.publish( "test.ok", arrPayload, -1 );
+    const uint8 payloads[] = { 7 };
+    bus.publish( "Bad Topic", payloads, 1 );
+    bus.publish( "test.ok", payloads, -1 );
     bus.publish( "test.ok", nullptr, 1 ); // 크기가 있는데 바이트가 없다
-    sw::vector<uint8> listOversize( static_cast<size_t>( sw::IServerBusTransport::kMaxMessageSize ) + 1, 0 );
-    bus.publish( "test.ok", listOversize.data(), static_cast<int32>( listOversize.size() ) );
+    sw::vector<uint8> oversizeList( static_cast<size_t>( sw::IServerBusTransport::kMaxMessageSize ) + 1, 0 );
+    bus.publish( "test.ok", oversizeList.data(), static_cast<int32>( oversizeList.size() ) );
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_EXPECT_EQUAL( 0, bus.pollMessages( listMessage ) );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_EXPECT_EQUAL( 0, bus.pollMessages( messages ) );
 
-    bus.publish( "test.ok", arrPayload, 1 );
-    SW_REQUIRE_EQUAL( 1, bus.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 버린 발행은 순번을 쓰지 않았다
+    bus.publish( "test.ok", payloads, 1 );
+    SW_REQUIRE_EQUAL( 1, bus.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), messages[0].getSequence() ); // 버린 발행은 순번을 쓰지 않았다
 }
 
 /**
@@ -181,16 +181,16 @@ SW_TEST_CASE( ServerBusTest, TopicPublishReadRoundTripsAndIgnoresOtherTopic )
 
     SW_REQUIRE_TRUE( kTestTopic.publish( bus, makeChanged( 4242 ) ) );
     SW_REQUIRE_TRUE( kOtherTopic.publish( bus, makeChanged( 7 ) ) );
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 2, transport.pollMessages( listMessage ) );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 2, transport.pollMessages( messages ) );
 
-    SW_EXPECT_TRUE( kTestTopic.matches( listMessage[0] ) );
+    SW_EXPECT_TRUE( kTestTopic.matches( messages[0] ) );
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( kTestTopic.read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( kTestTopic.read( bus, messages[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 4242 ), read._accountID );
 
-    SW_EXPECT_FALSE( kTestTopic.matches( listMessage[1] ) );
-    SW_EXPECT_TRUE( kTestTopic.read( bus, listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
+    SW_EXPECT_FALSE( kTestTopic.matches( messages[1] ) );
+    SW_EXPECT_TRUE( kTestTopic.read( bus, messages[1], read ) == sw::ServerBusReadResult::OtherTopic );
     SW_EXPECT_EQUAL( uint64( 4242 ), read._accountID );
     SW_EXPECT_EQUAL( uint64( 0 ), getRejectedCount( registry ) ); // 다른 주제는 거절이 아니다
 }
@@ -206,9 +206,9 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
     sw::LocalServerBusBroker broker;
     sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
-    sw::vector<uint8>     listNewerBytes;
-    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion + 1, makeChanged( 99 ), listNewerBytes ) );
-    const sw::ServerBusMessage newer( listNewerBytes, kTestTopic.getName(), kServerB, 1 );
+    sw::vector<uint8>     newerBytes;
+    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion + 1, makeChanged( 99 ), newerBytes ) );
+    const sw::ServerBusMessage newer( newerBytes, kTestTopic.getName(), kServerB, 1 );
     const sw::ServerBusMessage broken( { 1, 0 }, kTestTopic.getName(), kServerB, 2 ); // 버전 머리(4 B)도 다 없다
 
     sw::ServiceSanctionChanged read = makeChanged( 5 );
@@ -219,9 +219,9 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
     SW_EXPECT_EQUAL( uint64( 3 ), getRejectedCount( registry ) ); // 로그 백엔드와 상관없이 레지스트리의 카운터가 센다
 
     // 같은 바이트를 맞는 버전으로 쓰면 읽힌다 — 거절은 버전 머리 때문이다
-    sw::vector<uint8> listCurrentBytes;
-    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 99 ), listCurrentBytes ) );
-    const sw::ServerBusMessage current( listCurrentBytes, kTestTopic.getName(), kServerB, 3 );
+    sw::vector<uint8> currentBytes;
+    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 99 ), currentBytes ) );
+    const sw::ServerBusMessage current( currentBytes, kTestTopic.getName(), kServerB, 3 );
     SW_REQUIRE_TRUE( kTestTopic.read( bus, current, read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 99 ), read._accountID );
 }
@@ -237,11 +237,11 @@ SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
     sw::LocalServerBusBroker broker;
     sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
-    sw::vector<uint8>     listBytes;
-    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 11 ), listBytes ) );
-    const sw::ServerBusMessage fromPeer( listBytes, kTestTopic.getName(), kServerB, 1 );
-    const sw::ServerBusMessage fromSelf( listBytes, kTestTopic.getName(), kServerA, 2 );
-    const sw::ServerBusMessage otherTopic( listBytes, kOtherTopic.getName(), kServerB, 3 );
+    sw::vector<uint8>     bytesList;
+    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 11 ), bytesList ) );
+    const sw::ServerBusMessage fromPeer( bytesList, kTestTopic.getName(), kServerB, 1 );
+    const sw::ServerBusMessage fromSelf( bytesList, kTestTopic.getName(), kServerA, 2 );
+    const sw::ServerBusMessage otherTopic( bytesList, kOtherTopic.getName(), kServerB, 3 );
     const sw::ServerBusMessage broken( { 1, 0 }, kTestTopic.getName(), kServerB, 4 );
 
     sw::ServiceSanctionChanged read = makeChanged( 0 );
@@ -276,15 +276,15 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
     SW_REQUIRE_TRUE( kTestFamily.publish( bus, "room1", makeChanged( 31 ) ) );
     SW_REQUIRE_TRUE( kTestTopic.publish( bus, makeChanged( 32 ) ) );
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 2, transport.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( sw::string_view( "room1" ), kTestFamily.findSuffix( listMessage[0] ) );
-    SW_EXPECT_TRUE( kTestFamily.findSuffix( listMessage[1] ).empty() );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 2, transport.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( sw::string_view( "room1" ), kTestFamily.findSuffix( messages[0] ) );
+    SW_EXPECT_TRUE( kTestFamily.findSuffix( messages[1] ).empty() );
 
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( kTestFamily.read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( kTestFamily.read( bus, messages[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 31 ), read._accountID );
-    SW_EXPECT_TRUE( kTestFamily.read( bus, listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
+    SW_EXPECT_TRUE( kTestFamily.read( bus, messages[1], read ) == sw::ServerBusReadResult::OtherTopic );
     SW_EXPECT_EQUAL( uint64( 31 ), read._accountID );
 }
 
@@ -305,9 +305,9 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyPublishRefusesAnInvalidSuffix )
     SW_EXPECT_FALSE( kTestFamily.publish( bus, sw::string( sw::IServerBusTransport::kMaxTopicSize, 'a' ), makeChanged( 31 ) ) ); // 접두사를 더하면 상한을 넘는다
     SW_REQUIRE_TRUE( kTestFamily.publish( bus, "room1", makeChanged( 32 ) ) );
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 1, transport.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 거절한 발행은 전송에 닿지 않아 순번을 쓰지 않았다
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 1, transport.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), messages[0].getSequence() ); // 거절한 발행은 전송에 닿지 않아 순번을 쓰지 않았다
 }
 
 /**
@@ -335,29 +335,29 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     SW_EXPECT_EQUAL( 0, routerA.getPendingCount() );
     (void)routerB.poll();
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 1, busB.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( sw::string( "test.cache" ), listMessage[0].getTopic() ); // 채널 접두 `bus:` 는 벗긴다
-    SW_EXPECT_EQUAL( kServerA, listMessage[0].getOriginServerID() );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() );
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 1, busB.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( sw::string( "test.cache" ), messages[0].getTopic() ); // 채널 접두 `bus:` 는 벗긴다
+    SW_EXPECT_EQUAL( kServerA, messages[0].getOriginServerID() );
+    SW_EXPECT_EQUAL( uint64( 1 ), messages[0].getSequence() );
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).read( bus, messages[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 77 ), read._accountID );
 
     // 같은 채널에 봉투가 아닌 바이트(짧다, 봉투 판이 다르다)가 오면 버린다
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "bus:test.cache", { 1, 2, 3 } ) );
-    sw::vector<uint8> listWrongVersion( 17, 0 );
-    listWrongVersion[0] = 2;
-    (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "bus:test.cache", listWrongVersion ) );
+    sw::vector<uint8> wrongVersions( 17, 0 );
+    wrongVersions[0] = 2;
+    (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "bus:test.cache", wrongVersions ) );
     (void)routerB.poll();
     SW_EXPECT_EQUAL( uint64( 2 ), CacheServerBusTestAccess::getDroppedCount( busB ) );
-    sw::vector<sw::ServerBusMessage> listAfterDrop;
-    SW_EXPECT_EQUAL( 0, busB.pollMessages( listAfterDrop ) );
+    sw::vector<sw::ServerBusMessage> afterDrops;
+    SW_EXPECT_EQUAL( 0, busB.pollMessages( afterDrops ) );
 
     busB.unsubscribe( "test.cache" );
     SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).publish( bus, makeChanged( 78 ) ) );
     (void)routerB.poll();
-    SW_EXPECT_EQUAL( 0, busB.pollMessages( listAfterDrop ) );
+    SW_EXPECT_EQUAL( 0, busB.pollMessages( afterDrops ) );
 }
 
 /**
@@ -375,18 +375,18 @@ SW_TEST_CASE( ServerBusTest, CacheBusBindsRouterOnlyBeforeSubscribing )
 
     sw::CacheServerBus bus( nullptr, kServerA );
     bus.subscribe( "test.late" );
-    const uint8 arrPayload[] = { 1 };
-    bus.publish( "test.late", arrPayload, 1 );
+    const uint8 payloads[] = { 1 };
+    bus.publish( "test.late", payloads, 1 );
 
     SW_REQUIRE_TRUE( bus.linkRouter( &router ) );
     bus.subscribe( "test.late" );
     SW_EXPECT_FALSE( bus.linkRouter( &otherRouter ) ); // 구독이 라우터에 걸려 있다
-    bus.publish( "test.late", arrPayload, 1 );
+    bus.publish( "test.late", payloads, 1 );
     (void)router.poll();
 
-    sw::vector<sw::ServerBusMessage> listMessage;
-    SW_REQUIRE_EQUAL( 1, bus.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 라우터 없이 버린 발행은 순번을 쓰지 않았다
+    sw::vector<sw::ServerBusMessage> messages;
+    SW_REQUIRE_EQUAL( 1, bus.pollMessages( messages ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), messages[0].getSequence() ); // 라우터 없이 버린 발행은 순번을 쓰지 않았다
 }
 
 SW_TEST_FILE_END()

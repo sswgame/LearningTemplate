@@ -26,7 +26,7 @@ namespace sw::editor
 {
     EditorInputActionSubsystem::EditorInputActionSubsystem()
         : _shortcuts{}
-        , _listQueuedCommand{}
+        , _queuedCommands{}
         , _keyForwarder{}
         , _contextMenu{}
         , _fileDrop{}
@@ -39,8 +39,8 @@ namespace sw::editor
 
     span<const utf8* const> EditorInputActionSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorCommandSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { EditorCommandSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemInitResult EditorInputActionSubsystem::initializeSubsystem()
@@ -60,10 +60,10 @@ namespace sw::editor
     void EditorInputActionSubsystem::processFrame( float32 deltaSeconds )
     {
         // 지난 프레임 메뉴에서 고른 명령부터 — 패널을 그리기 전이라 그리는 중인 목록이 없다. 실행이 다시 넣은 것은 다음 프레임이다.
-        vector<QueuedCommand> listRun;
-        listRun.swap( _listQueuedCommand );
+        vector<QueuedCommand> runs;
+        runs.swap( _queuedCommands );
         EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
-        for ( const QueuedCommand& queued : listRun )
+        for ( const QueuedCommand& queued : runs )
         {
             (void)registry.request( queued._commandID, queued._target ); // 그 사이 꺼졌으면 아무 일도 없다(메뉴의 회색과 같은 조건). 씬 편집은 게임 스레드가 실행한다
         }
@@ -80,9 +80,9 @@ namespace sw::editor
         if ( isEveryActionBlocked() )
             return;
         // 발화 판정은 Model 이 한다. 실행은 판정이 끝난 뒤 — 명령이 등록부를 다시 만들어도(모듈 리로드) 순회 중인 목록을 읽지 않는다.
-        vector<string> listCommandID;
-        _shortcuts.collectTriggeredCommands( registry.getCommands(), listCommandID );
-        for ( const string& commandID : listCommandID )
+        vector<string> commandIDs;
+        _shortcuts.collectTriggeredCommands( registry.getCommands(), commandIDs );
+        for ( const string& commandID : commandIDs )
         {
             (void)registry.request( commandID, EditorCommandTarget::none() ); // 꺼진 명령이면 아무 일도 없다(메뉴의 회색과 같은 조건). 씬 편집은 게임 스레드가 실행한다
         }
@@ -90,7 +90,7 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::queueCommand( string_view commandID, const EditorCommandTarget& target )
     {
-        _listQueuedCommand.push_back( QueuedCommand{ string( commandID ), target } );
+        _queuedCommands.push_back( QueuedCommand{ string( commandID ), target } );
     }
 
     bool EditorInputActionSubsystem::isEveryActionBlocked() const
@@ -129,10 +129,10 @@ namespace sw::editor
     void EditorInputActionSubsystem::forwardEditorKeyboard( bool bEditorOwnsKeyboard )
     {
         InputSubsystem&       input = editor::getSubsystem<InputSubsystem>();
-        vector<RawInputEvent> listEvent;
+        vector<RawInputEvent> events;
         if ( bEditorOwnsKeyboard )
-            ImGuiKeyForward::appendKeyChanges( listEvent );
-        _keyForwarder.forward( bEditorOwnsKeyboard, listEvent, [&input]( const RawInputEvent& event )
+            ImGuiKeyForward::appendKeyChanges( events );
+        _keyForwarder.forward( bEditorOwnsKeyboard, events, [&input]( const RawInputEvent& event )
         { return input.postEditorRawEvent( event ); } );
     }
 

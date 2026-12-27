@@ -1,6 +1,6 @@
 /**
  * @file SocialKitConfig.h
- * @brief 친구 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체).
+ * @brief 친구 키트의 서버 설정입니다(`_kitMap` 의 키트 설정 객체).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -22,7 +22,7 @@ namespace sw
         REFLECT_BODY();
         /** @brief 레벨 2 부터의 누적 경험치입니다(레벨 순서). 늘어나야 하며 없으면 모든 길드가 레벨 1 입니다. */
         PROPERTY()
-        vector<int64> _listGuildLevelExperience{};
+        vector<int64> _guildLevelExperiences{};
         /** @brief 만료된 길드 초대의 TTL 입니다. 만료 뒤 이 기간이 지나면 TTL 쓸기가 지웁니다. */
         PROPERTY( Required )
         ServiceTTLConfig _expiredInviteTTL{};

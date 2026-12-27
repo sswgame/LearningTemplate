@@ -16,16 +16,16 @@ using namespace sw;
 SW_TEST_CASE( ChatScreenStatusTest, EveryResultHasItsOwnText )
 {
     SW_EXPECT_TRUE( ChatScreen::makeStatusText( ChatServiceResult{ ChatResult::Ok }, Duration::zero() ).empty() );
-    vector<string> listText;
+    vector<string> texts;
     for ( uint32 index = static_cast<uint32>( ChatResult::NotMember ); index < kEnumCount<ChatResult>; ++index )
     {
         const string text = ChatScreen::makeStatusText( ChatServiceResult{ static_cast<ChatResult>( index ) }, Duration::fromMilliseconds( 1500 ) );
         SW_EXPECT_FALSE( text.empty() );
-        for ( const string& other : listText )
+        for ( const string& other : texts )
         {
             SW_EXPECT_FALSE( other == text );
         }
-        listText.push_back( text );
+        texts.push_back( text );
     }
     SW_EXPECT_TRUE( StringUtil::contains( ChatScreen::makeStatusText( ChatServiceResult{ ChatResult::Muted }, Duration::fromMilliseconds( 12000 ) ), "12" ) );
     SW_EXPECT_TRUE( StringUtil::contains( ChatScreen::makeStatusText( ChatServiceResult{ ChatResult::RateLimited }, Duration::fromMilliseconds( 250 ) ), "250" ) );

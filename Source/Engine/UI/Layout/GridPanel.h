@@ -56,12 +56,12 @@ namespace sw
         GridPanel();
         ~GridPanel() override;
 
-        const vector<UIGridTrack>& getColumns() const { return _listColumn; }
+        const vector<UIGridTrack>& getColumns() const { return _columns; }
         /** @brief 열 트랙을 바꿉니다. kLayout 입니다. */
-        void                       setColumns( const vector<UIGridTrack>& listColumn );
-        const vector<UIGridTrack>& getRows() const { return _listRow; }
+        void                       setColumns( const vector<UIGridTrack>& columns );
+        const vector<UIGridTrack>& getRows() const { return _rows; }
         /** @brief 행 트랙을 바꿉니다. kLayout 입니다. */
-        void          setRows( const vector<UIGridTrack>& listRow );
+        void          setRows( const vector<UIGridTrack>& rows );
         const float2& getCellSpacing() const { return _cellSpacing; }
         /** @brief 칸 사이 간격(열, 행, UI 단위)을 바꿉니다. kLayout 입니다. */
         void setCellSpacing( const float2& cellSpacing );
@@ -70,8 +70,8 @@ namespace sw
          * @details 자식 사각형으로 줄을 거꾸로 추정하면 걸친 칸(span)이 섞이고 자식 없는 줄을 고를 수 없어, 배치가 정한 값을 그대로 낸다.
          *          줄 시작은 왼쪽 위에서 앞 줄들의 합 + 간격이다(RTL 거울은 열 순서만 뒤집는다 — `PanelWidget::arrangeChild`).
          */
-        const vector<float32>& getArrangedColumnSizes() const { return _listArrangedColumnSize; }
-        const vector<float32>& getArrangedRowSizes() const { return _listArrangedRowSize; }
+        const vector<float32>& getArrangedColumnSizes() const { return _arrangedColumnSizes; }
+        const vector<float32>& getArrangedRowSizes() const { return _arrangedRowSizes; }
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;
@@ -79,14 +79,14 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Columns" )
-        vector<UIGridTrack> _listColumn{};
+        vector<UIGridTrack> _columns{};
         PROPERTY( DisplayName = "Rows" )
-        vector<UIGridTrack> _listRow{};
+        vector<UIGridTrack> _rows{};
         PROPERTY( DisplayName = "Cell Spacing", Meta = "Units=ui" )
         float2 _cellSpacing{};
 
-        vector<float32> _listArrangedColumnSize; ///< 마지막 arrange 의 열 너비입니다.
-        vector<float32> _listArrangedRowSize;    ///< 마지막 arrange 의 행 높이입니다.
+        vector<float32> _arrangedColumnSizes; ///< 마지막 arrange 의 열 너비입니다.
+        vector<float32> _arrangedRowSizes;    ///< 마지막 arrange 의 행 높이입니다.
 
         PROPERTY( Transient )
         mutable uint32 _outOfRangeCellCount;   ///< 마지막 measure 에서 트랙 밖에 있던 자식 수입니다(개발 구성 칸, 테스트가 읽는다).

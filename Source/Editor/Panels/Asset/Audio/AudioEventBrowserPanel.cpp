@@ -102,11 +102,11 @@ namespace sw::editor
 
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
         /** @brief 엔진에서 모은 이벤트 이름 수입니다(감시 값 `Editor.AudioEventCount`). */
-        uint32 getEventCount() const { return static_cast<uint32>( _listEventName.size() ); }
+        uint32 getEventCount() const { return static_cast<uint32>( _eventNames.size() ); }
         /** @brief 목록에서 이벤트를 골랐습니다(감시 값 `Editor.AudioEventSelected`). */
         bool hasSelectedEvent() const { return _selectedEvent.empty() == false; }
         /** @brief 고치는 라이브러리 사본의 이벤트 수입니다. 고치는 중이 아니면 0 입니다(감시 값 `Editor.AudioEventEditCount`). */
-        uint32 getEditEventCount() const { return _edit.isEditingAny() ? static_cast<uint32>( _edit.getLibrary()._listEvent.size() ) : 0u; }
+        uint32 getEditEventCount() const { return _edit.isEditingAny() ? static_cast<uint32>( _edit.getLibrary()._events.size() ) : 0u; }
 
     protected:
         /** @brief 이벤트 라이브러리 파일(`*.audioevents.xml`)만 받습니다. */
@@ -147,23 +147,23 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
-        AudioEventEditModel                     _edit;             ///< 고치기 상태
-        EditorPropertyGrid                      _grid;             ///< 사본 이벤트의 속성 그리드
-        EditorPropertyGrid                      _libraryGrid;      ///< 사본 라이브러리의 파라미터 · 감쇠 프리셋 그리드
-        vector<hashed_string>                   _listEventName;    ///< 엔진이 준 이벤트 이름(순서 없음)
-        vector<hashed_string>                   _listVisibleEvent; ///< 필터를 거친 사전순 이름
-        vector<AudioEventFieldRow>              _listFieldRow;
-        vector<AudioInstanceStatus>             _listInstanceStatus;
-        vector<AudioInstanceStatus>             _listInstanceRow;
+        AudioEventEditModel                     _edit;          ///< 고치기 상태
+        EditorPropertyGrid                      _grid;          ///< 사본 이벤트의 속성 그리드
+        EditorPropertyGrid                      _libraryGrid;   ///< 사본 라이브러리의 파라미터 · 감쇠 프리셋 그리드
+        vector<hashed_string>                   _eventNames;    ///< 엔진이 준 이벤트 이름(순서 없음)
+        vector<hashed_string>                   _visibleEvents; ///< 필터를 거친 사전순 이름
+        vector<AudioEventFieldRow>              _fieldRows;
+        vector<AudioInstanceStatus>             _instanceStatuses;
+        vector<AudioInstanceStatus>             _instanceRows;
         hashed_string                           _selectedEvent;
         hashed_string                           _selectedLibrary; ///< 고른 이벤트가 들어 있는 라이브러리(에셋 경로)
         fixed_string<constant::buffer::kMax128> _filter;
         uint8                                   _bOnlySelectedEvent;      ///< 재생 중 목록을 고른 이벤트로 거른다
         uint8                                   _bVisibleEventStale  : 1; ///< 이름 목록이 바뀌어 다시 걸러야 한다
         uint8                                   _bConfirmStopEditing : 1; ///< 저장하지 않은 사본을 버릴지 묻는 중이다
-        const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
-        uint32                                  _eventNameGeneration;     ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
-        string                                  _visibleEventFilter;      ///< `_listVisibleEvent` 를 거른 검색 글
+        const void*                             _pEventNameEngine;        ///< `_eventNames` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
+        uint32                                  _eventNameGeneration;     ///< `_eventNames` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
+        string                                  _visibleEventFilter;      ///< `_visibleEvents` 를 거른 검색 글
         hashed_string                           _detailEvent;             ///< `_detailDesc` 를 읽은 이벤트. 비면 다시 읽는다(고른 이벤트가 바뀌거나 라이브러리 세대가 바뀔 때 비운다)
         AudioEventDef                           _detailDesc;              ///< 고른 이벤트의 설명자 사본(클립 목록이 있어 프레임마다 복사하지 않는다)
         AudioAttenuationDef                     _detailAttenuation;
@@ -174,11 +174,11 @@ namespace sw::editor
         , _edit{ getDocumentEditRecorder() }
         , _grid{}
         , _libraryGrid{}
-        , _listEventName{}
-        , _listVisibleEvent{}
-        , _listFieldRow{}
-        , _listInstanceStatus{}
-        , _listInstanceRow{}
+        , _eventNames{}
+        , _visibleEvents{}
+        , _fieldRows{}
+        , _instanceStatuses{}
+        , _instanceRows{}
         , _selectedEvent{}
         , _selectedLibrary{}
         , _filter{}
@@ -259,13 +259,13 @@ namespace sw::editor
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
         {
-            const vector<AudioEventDef>& listEvent = _edit.getLibrary()._listEvent;
-            EditorVirtualList            virtualList( static_cast<int32>( listEvent.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
+            const vector<AudioEventDef>& events = _edit.getLibrary()._events;
+            EditorVirtualList            virtualList( static_cast<int32>( events.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    const AudioEventDef& candidate = listEvent[static_cast<size_t>( rowIndex )];
+                    const AudioEventDef& candidate = events[static_cast<size_t>( rowIndex )];
                     if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
                         _edit.selectEvent( candidate._name );
                 }
@@ -339,27 +339,27 @@ namespace sw::editor
         // 이름 목록이나 검색 글이 바뀐 프레임에만 거르고 정렬한다.
         if ( _bVisibleEventStale || _visibleEventFilter != _filter.c_str() )
         {
-            AudioEventEditModel::filterEventNames( _listEventName, string_view{ _filter.c_str() }, _listVisibleEvent );
+            AudioEventEditModel::filterEventNames( _eventNames, string_view{ _filter.c_str() }, _visibleEvents );
             _visibleEventFilter = _filter.c_str();
             _bVisibleEventStale = SW_FALSE;
         }
-        if ( _listEventName.empty() )
+        if ( _eventNames.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoLibrary" ) );
             return;
         }
-        if ( _listVisibleEvent.empty() )
+        if ( _visibleEvents.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( string_view{ _filter.c_str() } );
             return;
         }
         // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다. 보이는 줄만 그린다(시나리오는 검색 칸으로 거른 뒤 줄을 누른다).
-        EditorVirtualList virtualList( static_cast<int32>( _listVisibleEvent.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _visibleEvents.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const hashed_string& name = _listVisibleEvent[static_cast<size_t>( rowIndex )];
+                const hashed_string& name = _visibleEvents[static_cast<size_t>( rowIndex )];
                 if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
                     _selectedEvent = name;
                 EditorAutomationTags::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
@@ -385,7 +385,7 @@ namespace sw::editor
                 return;
             }
             _detailEvent = _selectedEvent;
-            AudioEventEditModel::makeEventFieldRows( _detailDesc, _detailAttenuation, _listFieldRow ); // 설명자와 같이 읽을 때만 글을 짓는다
+            AudioEventEditModel::makeEventFieldRows( _detailDesc, _detailAttenuation, _fieldRows ); // 설명자와 같이 읽을 때만 글을 짓는다
         }
         const AudioEventDef& eventDesc = _detailDesc;
 
@@ -429,7 +429,7 @@ namespace sw::editor
         },
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
-            for ( const AudioEventFieldRow& row : _listFieldRow )
+            for ( const AudioEventFieldRow& row : _fieldRows )
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
@@ -438,11 +438,11 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._value.c_str() );
             }
         }
-        if ( eventDesc._listClip.empty() )
+        if ( eventDesc._clips.empty() )
             return;
         if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
         {
-            for ( const AudioClipEntry& clip : eventDesc._listClip )
+            for ( const AudioClipEntry& clip : eventDesc._clips )
             {
                 ImGui::BulletText( "%s  (w %.2f, %.1f dB)", clip._path.c_str(), static_cast<float64>( clip._weight ), static_cast<float64>( clip._volumeDb ) );
             }
@@ -452,10 +452,10 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
         (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
-        AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
+        AudioEventEditModel::collectInstanceStatuses( _instanceStatuses ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
         const hashed_string eventFilter = _bOnlySelectedEvent == SW_TRUE ? _selectedEvent : hashed_string{};
-        AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
-        if ( _listInstanceRow.empty() )
+        AudioEventEditModel::makeInstanceRows( _instanceStatuses, eventFilter, _instanceRows );
+        if ( _instanceRows.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NothingPlaying" ) );
             return;
@@ -469,12 +469,12 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
                                                                               flags ) )
         {
-            EditorVirtualList virtualList( static_cast<int32>( _listInstanceRow.size() ) ); // 인스턴스 수는 보이스 한도까지 늘 수 있다 — 보이는 줄만 글을 짓는다
+            EditorVirtualList virtualList( static_cast<int32>( _instanceRows.size() ) ); // 인스턴스 수는 보이스 한도까지 늘 수 있다 — 보이는 줄만 글을 짓는다
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    const AudioInstanceStatus& row = _listInstanceRow[static_cast<size_t>( rowIndex )];
+                    const AudioInstanceStatus& row = _instanceRows[static_cast<size_t>( rowIndex )];
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     if ( row._bStopping )
@@ -521,7 +521,7 @@ namespace sw::editor
         // 오디오가 서지 않아도 고치던 라이브러리 사본은 파일에서 읽은 것이라 편집 · 저장할 수 있다. 엔진을 읽는 구역만 막는다.
         AudioEngineStats stats;
         const bool       bAudioRunning = AudioEventEditModel::tryGetStats( stats );
-        if ( bAudioRunning && AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
+        if ( bAudioRunning && AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _eventNames ) )
         {
             _bVisibleEventStale = SW_TRUE;
             _detailEvent        = hashed_string{}; // 라이브러리가 다시 읽혔다 — 고른 이벤트의 설명자도 다시 읽는다

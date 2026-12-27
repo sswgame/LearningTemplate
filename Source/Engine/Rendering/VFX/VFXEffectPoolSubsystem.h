@@ -69,7 +69,7 @@ namespace sw
         /** @brief 효과 하나의 풀입니다. */
         struct EffectPool
         {
-            vector<TComponentHandle<VFXComponent>> _listEffect{};  ///< 만든 순서
+            vector<TComponentHandle<VFXComponent>> _effectList{};  ///< 만든 순서
             uint32                                 _nextSlot{ 0 }; ///< 모두 재생 중일 때 다시 틀 칸(돌려 쓴다 — 만든 순서가 곧 튼 순서다)
             uint32                                 _playCount{ 0 };
         };
@@ -81,6 +81,6 @@ namespace sw
 
     private:
         GameObjectManager*                       _pManager;
-        unordered_map<hashed_string, EffectPool> _mapPool; ///< 효과 경로 → 풀
+        unordered_map<hashed_string, EffectPool> _poolMap; ///< 효과 경로 → 풀
     };
 } // namespace sw

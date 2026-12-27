@@ -97,34 +97,34 @@ namespace sw
         /** @brief 원본 · 목적 오프셋이 같은 두 조각 사이가 @p gapBytes 이하면 @p inoutLast 를 @p region 끝까지 늘리고 true 입니다. @p region 은 @p inoutLast 보다 앞서 시작하지 않는다. */
         static bool mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes );
         /** @brief 목적 오름차순으로 조각을 모을 때, 마지막 조각과 `kDirtyMergeGapBytes` 이하로 가까우면 붙입니다. 흩어진 대량 변경이 긴 목록이 되어 정렬되지 않게 만들 때 붙인다. */
-        static void appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
+        static void appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutRegions, const RHIBufferCopyRegion& region );
 
         /**
          * @brief 바뀐 조각을 올립니다. 가까운 조각 합침 · 전체 올림은 여기서 고른다(`coalesceDirtyRegions`). 결과는 `upload` 와 같다.
          * @param pMirror 버퍼 앞 @p byteSize 바이트의 최신 사본입니다. 사이 칸을 함께 올리므로 낡은 칸이 있으면 안 되고, 그 칸을 GPU 가 쓴다면 업로드 뒤 매 프레임 CPU 값과 무관하게 다시 써야 합니다.
-         * @param inoutListRegion 바뀐 조각입니다. 실제로 올린 조각으로 바뀝니다(업로드 계측).
+         * @param inoutRegions 바뀐 조각입니다. 실제로 올린 조각으로 바뀝니다(업로드 계측).
          */
-        [[nodiscard]] RHISubmitResult uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutListRegion ) const;
+        [[nodiscard]] RHISubmitResult uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutRegions ) const;
         /**
          * @brief 올릴 조각을 정리합니다. 목적 순으로 늘어놓고, 원본 · 목적 오프셋이 같은(사본을 그대로 올리는) 조각끼리만 `kDirtyMergeGapBytes` 이하 사이를 붙인다.
          * @details 모두 오프셋이 같고 붙인 바이트가 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 `[0, byteSize)` 한 조각입니다.
          */
-        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize );
+        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutRegions, uint32 byteSize );
 
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
          * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
-         * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
+         * @param outRegions 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
          */
-        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion );
+        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outRegions );
         /**
          * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadDirtyRegions`). 결과는 `uploadDirtyRegions` 와 같다.
          * @param pAlwaysRegion 두 배열이 같아도 올릴 조각입니다(GPU 가 덮어써 견줄 수 없는 칸). 없거나 0 바이트면 더하지 않는다.
-         * @param listScratchListRegion 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
+         * @param scratchListRegions 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
          * @param outUploadedBytes 올린 조각의 바이트 합입니다(업로드 계측).
          */
         [[nodiscard]] RHISubmitResult uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
-                                                            const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& listScratchListRegion, uint32& outUploadedBytes ) const;
+                                                            const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegions, uint32& outUploadedBytes ) const;
 
         /** @brief 뷰를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );

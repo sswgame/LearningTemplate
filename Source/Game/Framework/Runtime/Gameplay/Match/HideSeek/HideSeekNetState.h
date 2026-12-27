@@ -58,8 +58,8 @@ namespace sw
         static constexpr uint32          kMaxPlayers    = 16;
         static constexpr uint32          kMaxCloneTotal = 48;
 
-        vector<HideSeekNetBody> _listPlayer{};
-        vector<HideSeekNetBody> _listClone{};
+        vector<HideSeekNetBody> _players{};
+        vector<HideSeekNetBody> _clones{};
         float32                 _elapsed{ 0.0f };
         int32                   _round{ 0 };
         int32                   _winner{ kNoTeam };
@@ -72,15 +72,15 @@ namespace sw
             io.header( kFormat );
             const auto readBody = []( StateIO& entry, HideSeekNetBody& body )
             { body.serializeState( entry ); };
-            io.list( _listPlayer, readBody );
-            io.list( _listClone, readBody );
+            io.list( _players, readBody );
+            io.list( _clones, readBody );
             io.value( _elapsed );
             io.value( _round );
             io.value( _winner );
             io.value( _wrongPickCount );
             io.value( _serverTick );
             io.value( _inputAck );
-            io.validate( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
+            io.validate( _players.size() <= kMaxPlayers && _clones.size() <= kMaxCloneTotal );
             io.end();
         }
     };
@@ -90,14 +90,14 @@ namespace sw
     {
         static constexpr StateFormatDesc kFormat{ "HSPT" };
 
-        vector<PaintStroke> _listStroke{};
+        vector<PaintStroke> _strokes{};
         float3              _base{ 1.0f, 1.0f, 1.0f };
 
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
             io.value( _base );
-            io.list( _listStroke, []( StateIO& entry, PaintStroke& stroke )
+            io.list( _strokes, []( StateIO& entry, PaintStroke& stroke )
             {
                 entry.value( stroke._uv );
                 entry.value( stroke._radius );
@@ -105,7 +105,7 @@ namespace sw
                 const bool bColor = HideSeekNetBody::isValid( stroke._color, 1.0f );
                 entry.validate( PaintStroke::tryNormalize( stroke ) && bColor );
             } );
-            io.validate( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
+            io.validate( _strokes.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
             io.end();
         }
     };

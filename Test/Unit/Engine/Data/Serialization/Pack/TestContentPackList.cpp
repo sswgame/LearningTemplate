@@ -16,11 +16,11 @@ using namespace sw;
 namespace
 {
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
-    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest, const vector<string>& listDLCPackRoot = {} )
+    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& manifestList, const vector<string>& dlcPackRoots = {} )
     {
-        return ContentPackList::loadWith( gamePackRoot, listDLCPackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
+        return ContentPackList::loadWith( gamePackRoot, dlcPackRoots, [&manifestList]( string_view packRoot ) -> expected<ContentPackManifest>
         {
-            for ( const auto& [pack, text] : listManifest )
+            for ( const auto& [pack, text] : manifestList )
             {
                 if ( pack == packRoot )
                     return ContentPackManifest::parseText( text, pack );
@@ -38,59 +38,59 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json" ) ) );
-    const JSONValue listCase = document.getRoot().get( "_listCase" );
-    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    const JSONValue cases = document.getRoot().get( "_cases" );
+    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
     {
-        const JSONValue                   testCase = listCase.at( caseIndex );
+        const JSONValue                   testCase = cases.at( caseIndex );
         const string                      name     = testCase.get( "_name" ).asString();
-        const JSONValue                   manifests = testCase.get( "_listManifest" );
-        vector<pair<string, string>> listManifest;
+        const JSONValue                   manifests = testCase.get( "_manifests" );
+        vector<pair<string, string>> manifestList;
         for ( size_t index = 0; index < manifests.size(); ++index )
         {
-            listManifest.emplace_back( manifests.at( index ).get( "_pack" ).asString(), manifests.at( index ).get( "_text" ).asString() );
+            manifestList.emplace_back( manifests.at( index ).get( "_pack" ).asString(), manifests.at( index ).get( "_text" ).asString() );
         }
-        const expected<ContentPackList> list = loadFromTexts( testCase.get( "_game" ).asString(), listManifest );
+        const expected<ContentPackList> list = loadFromTexts( testCase.get( "_game" ).asString(), manifestList );
         if ( testCase.get( "_bError" ).read<bool>() == true )
         {
             SW_EXPECT_FALSE_MSG( list.has_value(), name.c_str() );
             continue;
         }
         SW_REQUIRE_TRUE_MSG( list.has_value(), name.c_str() );
-        const vector<string> listActual = list->collectPackRoots();
-        vector<string>       listActualAutomation;
+        const vector<string> actualList = list->collectPackRoots();
+        vector<string>       actualAutomations;
         for ( const ContentPackListEntry& pack : list->getPacks() )
         {
             if ( pack._manifest.isAutomationOnly() )
-                listActualAutomation.push_back( pack._packRoot );
+                actualAutomations.push_back( pack._packRoot );
         }
-        vector<string>  listExpected;
-        vector<string>  listExpectedAutomation;
-        const JSONValue expectedPacks      = testCase.get( "_listPack" );
-        const JSONValue expectedAutomation = testCase.get( "_listAutomationOnly" );
+        vector<string>  expectedList;
+        vector<string>  expectedAutomations;
+        const JSONValue expectedPacks      = testCase.get( "_packs" );
+        const JSONValue expectedAutomation = testCase.get( "_automationOnlyList" );
         for ( size_t index = 0; index < expectedPacks.size(); ++index )
         {
-            listExpected.push_back( expectedPacks.at( index ).asString() );
+            expectedList.push_back( expectedPacks.at( index ).asString() );
         }
         for ( size_t index = 0; index < expectedAutomation.size(); ++index )
         {
-            listExpectedAutomation.push_back( expectedAutomation.at( index ).asString() );
+            expectedAutomations.push_back( expectedAutomation.at( index ).asString() );
         }
-        SW_EXPECT_TRUE_MSG( listActual == listExpected, name.c_str() );
-        SW_EXPECT_TRUE_MSG( listActualAutomation == listExpectedAutomation, name.c_str() );
-        SW_EXPECT_EQUAL( listExpected.front(), list->getGamePackRoot() );
+        SW_EXPECT_TRUE_MSG( actualList == expectedList, name.c_str() );
+        SW_EXPECT_TRUE_MSG( actualAutomations == expectedAutomations, name.c_str() );
+        SW_EXPECT_EQUAL( expectedList.front(), list->getGamePackRoot() );
     }
 }
 
 /** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 공용 줄을 대신하고(다른 소유는 공용 줄 그대로), 두 팩이 같은 줄이면 오류 */
 SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 {
-    vector<pair<string, string>> listManifest;
-    listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
-    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
+    vector<pair<string, string>> manifestList;
+    manifestList.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
+    manifestList.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
                                          R"(<Data kind="items" owner="a" asset="0000000000000000000000000000a003"/></ContentPack>)" );
-    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="quests" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
-    const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
+    manifestList.emplace_back( "game/b", R"(<ContentPack><Data kind="quests" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game/hub", manifestList );
     SW_REQUIRE_TRUE( list.has_value() );
 
     const expected<ContentPackKindMatch> shared = list->findKind( "items", {} );
@@ -117,17 +117,17 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 /** @brief [ContentPackListTest] 붙은 DLC 팩은 본편 팩을 모두 담은 뒤에 이어지고 제 의존도 따라간다 — 본편 차례는 DLC 와 상관없이 같다 */
 SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
 {
-    vector<pair<string, string>> listManifest;
-    listManifest.emplace_back( "game", R"(<ContentPack><Depends pack="common"/></ContentPack>)" );
-    listManifest.emplace_back( "common", R"(<ContentPack><Depends pack="engine"/></ContentPack>)" );
-    listManifest.emplace_back( "engine", "<ContentPack/>" );
-    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="game"/><Depends pack="dev/dlc/summer" automationOnly="true"/></ContentPack>)" );
-    listManifest.emplace_back( "dev/dlc/summer", R"(<ContentPack automationOnly="true"/>)" );
-    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+    vector<pair<string, string>> manifestList;
+    manifestList.emplace_back( "game", R"(<ContentPack><Depends pack="common"/></ContentPack>)" );
+    manifestList.emplace_back( "common", R"(<ContentPack><Depends pack="engine"/></ContentPack>)" );
+    manifestList.emplace_back( "engine", "<ContentPack/>" );
+    manifestList.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="game"/><Depends pack="dev/dlc/summer" automationOnly="true"/></ContentPack>)" );
+    manifestList.emplace_back( "dev/dlc/summer", R"(<ContentPack automationOnly="true"/>)" );
+    manifestList.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
 
-    const vector<string> listDLC = ContentPackList::selectDLCPackRoots( { "dlc/winter", "game", "dev/dlc/summer", "dlc/summer" } );
-    SW_EXPECT_TRUE( ( listDLC == vector<string>{ "dlc/summer", "dlc/winter" } ) );
-    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, listDLC );
+    const vector<string> dlcs = ContentPackList::selectDLCPackRoots( { "dlc/winter", "game", "dev/dlc/summer", "dlc/summer" } );
+    SW_EXPECT_TRUE( ( dlcs == vector<string>{ "dlc/summer", "dlc/winter" } ) );
+    const expected<ContentPackList> list = loadFromTexts( "game", manifestList, dlcs );
     SW_REQUIRE_TRUE( list.has_value() );
     SW_EXPECT_TRUE( ( list->collectPackRoots() == vector<string>{ "game", "common", "engine", "dlc/summer", "dev/dlc/summer", "dlc/winter" } ) );
     SW_EXPECT_EQUAL( 20u, list->getPacks()[3]._manifest.getDLCAppID() );
@@ -136,11 +136,11 @@ SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
 /** @brief [ContentPackListTest] 두 DLC 가 같은 AppID 를 적으면 오류다 — 하나를 산 플레이어에게 둘 다 붙는다 */
 SW_TEST_CASE( ContentPackListTest, TwoDLCPacksCannotShareAnAppID )
 {
-    vector<pair<string, string>> listManifest;
-    listManifest.emplace_back( "game", "<ContentPack/>" );
-    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="10"/>)" );
-    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
-    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, { "dlc/summer", "dlc/winter" } );
+    vector<pair<string, string>> manifestList;
+    manifestList.emplace_back( "game", "<ContentPack/>" );
+    manifestList.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="10"/>)" );
+    manifestList.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game", manifestList, { "dlc/summer", "dlc/winter" } );
     SW_REQUIRE_FALSE( list.has_value() );
     SW_EXPECT_TRUE( list.error().kind() == ErrorKind::AlreadyExists );
 }
@@ -166,19 +166,19 @@ SW_TEST_CASE( ContentPackListTest, OnlyDLCPacksCarryAnAppID )
 /** @brief [ContentPackListTest] 팩마다 한 줄인 종류는 목록 차례로 모든 팩의 것을 준다 — 아무 팩도 적지 않았으면 빈 목록, 소유를 단 줄은 오류 */
 SW_TEST_CASE( ContentPackListTest, TypeInEveryPackFollowsThePackOrder )
 {
-    vector<pair<string, string>> listManifest;
-    listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="minigames" folder="data/m"/><Data kind="quests" folder="data/q"/></ContentPack>)" );
-    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" folder="data/q"/></ContentPack>)" );
-    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigames" folder="data/m"/></ContentPack>)" );
-    const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
+    vector<pair<string, string>> manifestList;
+    manifestList.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="minigames" folder="data/m"/><Data kind="quests" folder="data/q"/></ContentPack>)" );
+    manifestList.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" folder="data/q"/></ContentPack>)" );
+    manifestList.emplace_back( "game/b", R"(<ContentPack><Data kind="minigames" folder="data/m"/></ContentPack>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game/hub", manifestList );
     SW_REQUIRE_TRUE( list.has_value() );
 
-    const expected<vector<string>> listMinigame = list->resolveTypeInEveryPack( "minigames" );
-    SW_REQUIRE_TRUE( listMinigame.has_value() );
-    SW_EXPECT_TRUE( ( *listMinigame == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
-    const expected<vector<string>> listCrop = list->resolveTypeInEveryPack( "crops" );
-    SW_REQUIRE_TRUE( listCrop.has_value() );
-    SW_EXPECT_TRUE( listCrop->empty() );
+    const expected<vector<string>> minigames = list->resolveTypeInEveryPack( "minigames" );
+    SW_REQUIRE_TRUE( minigames.has_value() );
+    SW_EXPECT_TRUE( ( *minigames == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
+    const expected<vector<string>> crops = list->resolveTypeInEveryPack( "crops" );
+    SW_REQUIRE_TRUE( crops.has_value() );
+    SW_EXPECT_TRUE( crops->empty() );
     SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().kind() == ErrorKind::InvalidArgument );
 }
 

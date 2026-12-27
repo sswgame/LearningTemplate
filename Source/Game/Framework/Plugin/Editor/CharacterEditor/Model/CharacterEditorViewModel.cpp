@@ -45,7 +45,7 @@ namespace sw::editor
 
             static hashed_string findPartName( const FitResult& result, uint32 partIndex )
             {
-                return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
+                return partIndex < result._parts.size() ? result._parts[partIndex]._name : hashed_string{};
             }
         };
     } // namespace
@@ -57,7 +57,7 @@ namespace sw::editor
         , _bodyShapes{ stack, readInteraction }
         , _bodyProfiles{ stack, readInteraction }
         , _visuals{ stack, readInteraction }
-        , _arrBodyDataModel{ &_bodyShapes, &_bodyProfiles, &_visuals }
+        , _bodyDataModels{ &_bodyShapes, &_bodyProfiles, &_visuals }
         , _bodyShapesOpenedAsset{}
         , _bodyProfilesOpenedAsset{}
         , _visualsOpenedAsset{}
@@ -76,7 +76,7 @@ namespace sw::editor
         , _thumbnailRequest{}
         , _paths{}
         , _selectedSocket{}
-        , _listClipName{}
+        , _clipNames{}
         , _selectedClip{}
         , _preview{}
         , _previewReport{}
@@ -106,7 +106,7 @@ namespace sw::editor
     uint32 CharacterEditorViewModel::getBodyDataSerializeMicros() const
     {
         uint32 micros = 0;
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        for ( const BodyDataEditModel* pModel : _bodyDataModels )
         {
             micros = MathUtil::max( micros, pModel->getLastSerializeMicros() );
         }
@@ -115,7 +115,7 @@ namespace sw::editor
 
     bool CharacterEditorViewModel::isBodyDataUnsaved() const
     {
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        for ( const BodyDataEditModel* pModel : _bodyDataModels )
         {
             if ( pModel->isUnsaved() )
                 return true;
@@ -127,7 +127,7 @@ namespace sw::editor
     {
         _sockets.flushEdit();
         _appearance.flushEdit();
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        for ( BodyDataEditModel* pModel : _bodyDataModels )
         {
             pModel->flushEdit();
         }
@@ -308,7 +308,7 @@ namespace sw::editor
         string saveError;
         bool   bSaved  = true;
         bool   bReload = false;
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        for ( BodyDataEditModel* pModel : _bodyDataModels )
         {
             if ( pModel->isUnsaved() == false )
                 continue;
@@ -353,14 +353,14 @@ namespace sw::editor
         return bSaved;
     }
 
-    void CharacterEditorViewModel::collectFilesToSave( vector<string>& outListAssetID ) const
+    void CharacterEditorViewModel::collectFilesToSave( vector<string>& outAssetIDs ) const
     {
         if ( _sockets.isUnsaved() )
-            outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+            outAssetIDs.push_back( string( _paths._socketPath.c_str() ) );
+        for ( const BodyDataEditModel* pModel : _bodyDataModels )
         {
             if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
-                outListAssetID.push_back( pModel->getDiskPath().str() );
+                outAssetIDs.push_back( pModel->getDiskPath().str() );
         }
     }
 
@@ -368,7 +368,7 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        for ( BodyDataEditModel* pModel : _bodyDataModels )
         {
             if ( pModel->revertToSaved() == false )
                 SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pModel->getError().c_str() );
@@ -402,12 +402,12 @@ namespace sw::editor
         }
         _skeleton = *pLoaded;
         _status.clear();
-        vector<hashed_string> listBoneName;
+        vector<hashed_string> boneNames;
         for ( uint32 index = 0; index < _skeleton.getBoneCount(); ++index )
         {
-            listBoneName.push_back( _skeleton.getBone( index )._name );
+            boneNames.push_back( _skeleton.getBone( index )._name );
         }
-        _sockets.setBoneNames( listBoneName ); // 이제 소켓 부모 본 이름을 검증한다
+        _sockets.setBoneNames( boneNames ); // 이제 소켓 부모 본 이름을 검증한다
     }
 
     void CharacterEditorViewModel::addSocket( const hashed_string& name )
@@ -726,7 +726,7 @@ namespace sw::editor
     uint32 CharacterEditorViewModel::countEquippedSlots() const
     {
         uint32 equipped = 0;
-        for ( const AppearanceSlotRequest& request : _appearance.getSelection()._listSlot )
+        for ( const AppearanceSlotRequest& request : _appearance.getSelection()._slots )
         {
             if ( request._itemID.empty() == false )
                 ++equipped;
@@ -744,12 +744,12 @@ namespace sw::editor
     {
         if ( _bClipNamesLoaded == false )
             loadClipNames();
-        return _listClipName;
+        return _clipNames;
     }
 
     void CharacterEditorViewModel::loadClipNames()
     {
-        _listClipName.clear();
+        _clipNames.clear();
         _bClipNamesLoaded = SW_TRUE;
         if ( _paths._animationSet.empty() )
             return;
@@ -759,7 +759,7 @@ namespace sw::editor
             return;                                                          // 셋이 까닭을 남겼다
         for ( const AnimationSetEntry& entry : pAnimationSet->getEntries() ) // 표는 이름순이다
         {
-            _listClipName.push_back( hashed_string( string_view{ entry._name } ) );
+            _clipNames.push_back( hashed_string( string_view{ entry._name } ) );
         }
     }
 
@@ -771,14 +771,14 @@ namespace sw::editor
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
     {
         FitCheckSummary summary;
-        for ( const FitPartResult& part : result._listPart )
+        for ( const FitPartResult& part : result._parts )
         {
             FitPartSummary row;
             row._name             = part._name;
             row._triangleCount    = part._triangleCount;
             row._cutTriangleCount = part._cutTriangleCount;
             row._cutRatio         = part._triangleCount > 0 ? static_cast<float32>( part._cutTriangleCount ) / static_cast<float32>( part._triangleCount ) : 0.0f;
-            for ( const float3& delta : part._listVertexDelta )
+            for ( const float3& delta : part._vertexDeltas )
             {
                 const float32 distance = delta.getLength();
                 if ( distance <= 0.0f )
@@ -786,21 +786,21 @@ namespace sw::editor
                 ++row._movedVertexCount;
                 row._maxDelta = MathUtil::max( row._maxDelta, distance );
             }
-            summary._listPart.push_back( row );
+            summary._parts.push_back( row );
         }
-        for ( const FitPenetration& penetration : result._report._listPenetration )
+        for ( const FitPenetration& penetration : result._report._penetrations )
         {
             FitPenetrationSummary row;
             row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
             row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
             row._vertexCount = penetration._vertexCount;
             row._maxDepth    = penetration._maxDepth;
-            row._listPoint   = penetration._listPoint;
-            summary._listPenetration.push_back( row );
+            row._pointList   = penetration._pointList;
+            summary._penetrations.push_back( row );
             summary._penetrationVertexCount += penetration._vertexCount;
             summary._maxPenetrationDepth = MathUtil::max( summary._maxPenetrationDepth, penetration._maxDepth );
         }
-        summary._listMessage = result._report._listMessage;
+        summary._messages = result._report._messages;
         return summary;
     }
 } // namespace sw::editor

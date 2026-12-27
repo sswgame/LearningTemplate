@@ -39,10 +39,10 @@ namespace sw::editor
                 selected._thickness                               = 2.0f;
                 selected._colorRole                               = EditorVisualizerColorRole::SelectionOutline;
                 GameObjectManager*              pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
-                const vector<GameObjectHandle>& listDrawn         = drawState._sweep.getDrawnHandles();
-                for ( size_t index = 0; index < listDrawn.size(); ++index )
+                const vector<GameObjectHandle>& drawnList         = drawState._sweep.getDrawnHandles();
+                for ( size_t index = 0; index < drawnList.size(); ++index )
                 {
-                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, listDrawn[index] );
+                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, drawnList[index] );
                     if ( pObject == nullptr || pObject->isRenderHidden() )
                         continue;
                     outDrawList.addBox( drawState._sweep.getDrawnBoxes()[index], selected );
@@ -71,8 +71,8 @@ namespace sw::editor
 
     void SelectionBoundsCollector::update( const EditorSelectionSubsystem& selection, bool bScenePlaying )
     {
-        const vector<GameObjectHandle>& listHandle = selection.getSelectedHandles();
-        GameObjectManager*              pManager   = selection.findObjectManager();
+        const vector<GameObjectHandle>& handles  = selection.getSelectedHandles();
+        GameObjectManager*              pManager = selection.findObjectManager();
         // 되돌리기 기록 세대는 트랜스폼이 그대로인 편집 · 되돌리기(메시 · 콜라이더 크기)도 그 프레임에 모으게 한다. 씬이 없으면 요약이 0 이라 늘 처음부터다.
         const EditorUndoHistorySubsystem* const pHistory          = editor::findSubsystem<EditorUndoHistorySubsystem>();
         const uint64                            historyGeneration = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
@@ -87,20 +87,20 @@ namespace sw::editor
             _transformGeneration = transformGeneration;
             restart();
         }
-        const size_t count        = listHandle.size();
+        const size_t count        = handles.size();
         const size_t updateCursor = _cursor;
         const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, kObjectsPerUpdate );
         for ( ; _cursor < end; ++_cursor )
         {
-            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, listHandle[_cursor] );
+            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, handles[_cursor] );
             AABB              box{};
             const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
             if ( bNoObjectBox )
                 continue;
-            if ( _listPending.size() < EditorVisualizerDrawList::kMaxDrawnSelectionCount )
+            if ( _pendingList.size() < EditorVisualizerDrawList::kMaxDrawnSelectionCount )
             {
-                _listPending.push_back( listHandle[_cursor] );
-                _listPendingBox.push_back( box );
+                _pendingList.push_back( handles[_cursor] );
+                _pendingBoxes.push_back( box );
                 continue;
             }
             _pendingRestBox  = _bPendingHasRest ? _pendingRestBox.unionWith( box ) : box;
@@ -110,8 +110,8 @@ namespace sw::editor
         const bool bOneUpdate = bRoundDone && updateCursor == 0;
         if ( bRoundDone )
         {
-            _listDrawn.swap( _listPending );
-            _listDrawnBox.swap( _listPendingBox );
+            _drawnList.swap( _pendingList );
+            _drawnBoxes.swap( _pendingBoxes );
             _restBox  = _pendingRestBox;
             _bHasRest = _bPendingHasRest;
             restart();
@@ -123,18 +123,18 @@ namespace sw::editor
 
     void SelectionBoundsCollector::refreshDrawnBoxes( GameObjectManager* pManager )
     {
-        for ( size_t index = 0; index < _listDrawn.size(); ++index )
+        for ( size_t index = 0; index < _drawnList.size(); ++index )
         {
-            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _listDrawn[index] );
+            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _drawnList[index] );
             if ( pObject != nullptr )
-                (void)pObject->getWorldBox( _listDrawnBox[index] ); // 상자를 잃으면 앞 값을 두고 다음 바퀴가 목록에서 뺀다
+                (void)pObject->getWorldBox( _drawnBoxes[index] ); // 상자를 잃으면 앞 값을 두고 다음 바퀴가 목록에서 뺀다
         }
     }
 
     void SelectionBoundsCollector::restart()
     {
-        _listPending.clear();
-        _listPendingBox.clear();
+        _pendingList.clear();
+        _pendingBoxes.clear();
         _cursor          = 0;
         _bPendingHasRest = false;
     }

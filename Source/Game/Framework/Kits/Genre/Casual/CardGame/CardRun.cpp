@@ -20,7 +20,7 @@ namespace sw
             return nullopt;
         }
         const CardBattleDeckDef* pDeck = catalog.findDeck( CatalogKey<CardBattleDeckDef>{ pDef->_deckID } );
-        if ( pDeck == nullptr || pDeck->_listCard.empty() )
+        if ( pDeck == nullptr || pDeck->_cards.empty() )
         {
             SW_LOG_ERROR_ID( "CardRun.DeckMissing", "CardRun: run '%#' names a missing or empty deck '%#'", runKey.c_str(), pDef->_deckID.c_str() );
             return nullopt;
@@ -29,7 +29,7 @@ namespace sw
         if ( run._map.generate( pDef->makeMapRules(), seed ) == false )
             return nullopt;
         run._runID    = pDef->_id;
-        run._listDeck = pDeck->_listCard;
+        run._decks    = pDeck->_cards;
         run._playerHP = pDef->_maxHP;
         run._random   = DeterministicRandom32{ seed };
         run._step     = CardRunPhase::Map;
@@ -56,14 +56,14 @@ namespace sw
         _step                     = getNodePhase( *pDef, kind );
         if ( _step != CardRunPhase::Battle )
             return true;
-        vector<hashed_string> listEnemy;
-        for ( const CardRunEncounterDef& encounter : pDef->_listEncounter )
+        vector<hashed_string> enemies;
+        for ( const CardRunEncounterDef& encounter : pDef->_encounters )
         {
             if ( encounter._kind == kind )
-                listEnemy.push_back( encounter._enemy );
+                enemies.push_back( encounter._enemy );
         }
         // 카탈로그가 상대 없는 종류를 읽을 때 거절하고, 지도의 종류는 그 카탈로그의 규칙에서 나온다.
-        _enemyID = listEnemy[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listEnemy.size() ) - 1 ) )];
+        _enemyID = enemies[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( enemies.size() ) - 1 ) )];
         return true;
     }
 
@@ -78,14 +78,14 @@ namespace sw
             return nullopt;
         }
         CardBattleEnemy enemy;
-        enemy._listIntent     = pEnemy->_listIntent;
+        enemy._intents        = pEnemy->_intents;
         enemy._hp             = pEnemy->_hp;
         CardBattleRules rules = settings;
         rules._playerHP       = _playerHP; // 체력은 판이 이어 든다
         // 노드마다 섞기가 다르고 같은 판 · 같은 노드는 같다(난수는 사본에서 뽑는다).
         DeterministicRandom32 battleRandom = _random;
         const uint32          battleSeed   = static_cast<uint32>( battleRandom.nextInt( 1, MathUtil::kMaxInt32 ) );
-        return CardBattle::make( catalog, rules, _listDeck, enemy, battleSeed, _listImprint );
+        return CardBattle::make( catalog, rules, _decks, enemy, battleSeed, _imprints );
     }
 
     bool CardRun::finishBattle( const CardBattleCatalog& catalog, const CardBattle& battle )
@@ -108,25 +108,25 @@ namespace sw
             finish( MatchResult::Win );
             return true;
         }
-        vector<hashed_string> listPool = pDef->_listReward;
-        _listReward.clear();
-        while ( static_cast<int32>( _listReward.size() ) < kRewardChoiceCount && listPool.empty() == false )
+        vector<hashed_string> pools = pDef->_rewards;
+        _rewards.clear();
+        while ( static_cast<int32>( _rewards.size() ) < kRewardChoiceCount && pools.empty() == false )
         {
-            const int32 picked = _random.nextInt( 0, static_cast<int32>( listPool.size() ) - 1 );
-            _listReward.push_back( listPool[static_cast<size_t>( picked )] );
-            VectorUtil::removeAtSwap( listPool, static_cast<size_t>( picked ) );
+            const int32 picked = _random.nextInt( 0, static_cast<int32>( pools.size() ) - 1 );
+            _rewards.push_back( pools[static_cast<size_t>( picked )] );
+            VectorUtil::removeAtSwap( pools, static_cast<size_t>( picked ) );
         }
-        _step = _listReward.empty() ? CardRunPhase::Map : CardRunPhase::Reward;
+        _step = _rewards.empty() ? CardRunPhase::Map : CardRunPhase::Reward;
         return true;
     }
 
     bool CardRun::takeReward( int32 rewardIndex )
     {
-        if ( _step != CardRunPhase::Reward || rewardIndex >= static_cast<int32>( _listReward.size() ) )
+        if ( _step != CardRunPhase::Reward || rewardIndex >= static_cast<int32>( _rewards.size() ) )
             return false;
         if ( rewardIndex >= 0 )
-            _listDeck.push_back( _listReward[static_cast<size_t>( rewardIndex )] );
-        _listReward.clear();
+            _decks.push_back( _rewards[static_cast<size_t>( rewardIndex )] );
+        _rewards.clear();
         _step = CardRunPhase::Map;
         return true;
     }
@@ -158,28 +158,28 @@ namespace sw
         const bool bPair         = bDonorInDeck && bTargetInDeck && donorIndex != targetIndex;
         if ( _step != CardRunPhase::Altar || bPair == false )
             return false;
-        const CardBattleCardDef* pDonor = catalog.find( _listDeck[static_cast<size_t>( donorIndex )] );
+        const CardBattleCardDef* pDonor = catalog.find( _decks[static_cast<size_t>( donorIndex )] );
         if ( pDonor == nullptr )
             return false;
-        vector<CardBattleImprint> listMoved;
-        for ( const CardBattleEffect& effect : pDonor->_listEffect )
+        vector<CardBattleImprint> movedList;
+        for ( const CardBattleEffect& effect : pDonor->_effectList )
         {
             CardBattleImprint imprint;
             imprint._deckIndex = targetIndex;
             imprint._effect    = effect;
-            listMoved.push_back( imprint );
+            movedList.push_back( imprint );
         }
-        for ( const CardBattleImprint& imprint : _listImprint )
+        for ( const CardBattleImprint& imprint : _imprints )
         {
             if ( imprint._deckIndex != donorIndex )
                 continue;
             CardBattleImprint moved = imprint;
             moved._deckIndex        = targetIndex;
-            listMoved.push_back( moved );
+            movedList.push_back( moved );
         }
-        for ( const CardBattleImprint& imprint : listMoved )
+        for ( const CardBattleImprint& imprint : movedList )
         {
-            _listImprint.push_back( imprint );
+            _imprints.push_back( imprint );
         }
         removeDeckEntry( donorIndex ); // 바친 카드의 각인은 함께 빠지고 뒤 번호가 당겨진다
         _step = CardRunPhase::Map;
@@ -233,7 +233,7 @@ namespace sw
                 if ( _bSafeKey == false || _bSafeOpened )
                     return false;
                 _bSafeOpened = true;
-                _listDeck.push_back( pDef->_secretCardID );
+                _decks.push_back( pDef->_secretCardID );
                 return true;
             }
             case CardRoomSpot::Cartridge:
@@ -271,21 +271,21 @@ namespace sw
     void CardRun::validateRead( ValidationContext& context ) const
     {
         bool bImprintsInDeck = true;
-        for ( const CardBattleImprint& imprint : _listImprint )
+        for ( const CardBattleImprint& imprint : _imprints )
         {
             bImprintsInDeck = bImprintsInDeck && imprint._deckIndex < getDeckSize();
         }
-        const bool bDeckPresent = _step == CardRunPhase::Finished || _listDeck.empty() == false;
+        const bool bDeckPresent = _step == CardRunPhase::Finished || _decks.empty() == false;
         if ( bImprintsInDeck == false || bDeckPresent == false )
             context.addError( "CardRun.InconsistentState", "CardRun: an imprint points outside the deck or the deck is empty" );
     }
 
     void CardRun::removeDeckEntry( int32 deckIndex )
     {
-        _listDeck.erase( _listDeck.begin() + deckIndex );
-        VectorUtil::removeIf( _listImprint, [deckIndex]( const CardBattleImprint& imprint )
+        _decks.erase( _decks.begin() + deckIndex );
+        VectorUtil::removeIf( _imprints, [deckIndex]( const CardBattleImprint& imprint )
         { return imprint._deckIndex == deckIndex; } );
-        for ( CardBattleImprint& imprint : _listImprint )
+        for ( CardBattleImprint& imprint : _imprints )
         {
             if ( imprint._deckIndex > deckIndex )
                 --imprint._deckIndex;
@@ -296,6 +296,6 @@ namespace sw
     {
         _step   = CardRunPhase::Finished;
         _result = result;
-        _listReward.clear();
+        _rewards.clear();
     }
 } // namespace sw

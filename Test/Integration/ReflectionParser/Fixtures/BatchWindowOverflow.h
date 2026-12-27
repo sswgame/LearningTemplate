@@ -2,7 +2,7 @@
 // EXPECT-GEN: struct DescProvider<sw::fixture::BatchLongRecord>
 // EXPECT-GEN: ::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( "BatchLongRecord", "sw::fixture::BatchLongRecord", "sw::fixture::BatchOtherBase", "ParserFixture" )
 // EXPECT-GEN: "_flags"
-// EXPECT-GEN: "sw::fixture::BatchLongFlags", "ParserFixture", kArrEntry, {}, nullptr, nullptr, true, sizeof( E )
+// EXPECT-GEN: "sw::fixture::BatchLongFlags", "ParserFixture", kEntries, {}, nullptr, nullptr, true, sizeof( E )
 // EXPECT-META: TooltipEnd
 // EXPECT-META: \"인용\"
 // EXPECT-META: 512 바이트보다 멀게

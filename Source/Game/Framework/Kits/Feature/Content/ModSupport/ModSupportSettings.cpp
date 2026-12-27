@@ -48,11 +48,11 @@ namespace sw
         auto [settings, bSettingsRead] = XMLFields::readProperties<ModSupportSettings>( root, context );
         if ( bSettingsRead == false )
             return false;
-        using Element                          = XMLCatalogElement<ModSupportSettings>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<ModSupportSettings>;
+        static constexpr Element kElements[] = {
             Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
         };
-        if ( XMLCatalogLoader::readInDocumentOrder( settings, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
+        if ( XMLCatalogLoader::readInDocumentOrder( settings, XMLCatalogRoot{ document, root }, context, kElements ).isClean() == false )
             return false;
         outSettings = std::move( settings );
         return true;
@@ -75,7 +75,7 @@ namespace sw
                                   path );
                 return false;
             }
-            _listOverridablePath.emplace_back( path );
+            _overridablePaths.emplace_back( path );
             return true;
         }
         // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/definitions/hub` 가 `game/definitions/hubextra/…` 까지 열지 않게.
@@ -88,7 +88,7 @@ namespace sw
                               prefix );
             return false;
         }
-        _listOverridablePrefix.emplace_back( prefix );
+        _overridablePrefixes.emplace_back( prefix );
         return true;
     }
 
@@ -101,12 +101,12 @@ namespace sw
 
     bool ModSupportSettings::isOverridable( string_view assetID ) const
     {
-        for ( const string& prefix : _listOverridablePrefix )
+        for ( const string& prefix : _overridablePrefixes )
         {
             if ( StringUtil::startsWith( assetID, prefix ) )
                 return true;
         }
-        return VectorUtil::contains( _listOverridablePath, assetID );
+        return VectorUtil::contains( _overridablePaths, assetID );
     }
 
     /** @brief 모드 정책 데이터 종류입니다 — 게임 팩마다 `*.modsupport.xml`(`GamePackDataUtil::tryMakeKindPath`). 데이터 검사가 이 로더로 읽는다. */

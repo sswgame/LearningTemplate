@@ -81,9 +81,9 @@ namespace sw
 
             /**
              * @brief 여는 태그의 값을 읽어 기여를 채웁니다. 값이 틀리면(필요한데 없거나, 있으면 안 되는데 있거나, 읽지 못하면) false 입니다.
-             * @param inoutMapColorToken 색 이름 → 토큰 표입니다. 키는 표기 원문을 가리킨다. 목록을 앞에서부터 찾으면 이름이 많은 표기의 파싱이 이름 수의 제곱이 된다.
+             * @param inoutColorTokenMap 색 이름 → 토큰 표입니다. 키는 표기 원문을 가리킨다. 목록을 앞에서부터 찾으면 이름이 많은 표기의 파싱이 이름 수의 제곱이 된다.
              */
-            [[nodiscard]] static bool readOpenTag( const MarkupToken& token, vector<string>& inoutListColorName, unordered_map<string_view, uint16>& inoutMapColorToken, ActiveTag& outTag )
+            [[nodiscard]] static bool readOpenTag( const MarkupToken& token, vector<string>& inoutColorNames, unordered_map<string_view, uint16>& inoutColorTokenMap, ActiveTag& outTag )
             {
                 outTag       = ActiveTag{};
                 outTag._name = token._name;
@@ -101,18 +101,18 @@ namespace sw
                             return true;
                         if ( isColorName( token._value ) == false )
                             return false;
-                        const auto found = inoutMapColorToken.find( token._value );
-                        if ( found != inoutMapColorToken.end() )
+                        const auto found = inoutColorTokenMap.find( token._value );
+                        if ( found != inoutColorTokenMap.end() )
                         {
                             outTag._colorToken = found->second;
                             return true;
                         }
                         // 토큰은 uint16 이고 0 이 "이름 없음" 이다. 이름이 그보다 많으면 토큰이 돌아 앞 이름의 색으로 칠해지므로 태그를 거절한다.
-                        if ( inoutListColorName.size() >= std::numeric_limits<uint16>::max() )
+                        if ( inoutColorNames.size() >= std::numeric_limits<uint16>::max() )
                             return false;
-                        inoutListColorName.emplace_back( token._value );
-                        outTag._colorToken = static_cast<uint16>( inoutListColorName.size() );
-                        inoutMapColorToken.emplace( token._value, outTag._colorToken );
+                        inoutColorNames.emplace_back( token._value );
+                        outTag._colorToken = static_cast<uint16>( inoutColorNames.size() );
+                        inoutColorTokenMap.emplace( token._value, outTag._colorToken );
                         return true;
                     }
                     case TagKind::Size:
@@ -132,10 +132,10 @@ namespace sw
             }
 
             /** @brief 지금 열린 태그들의 합친 스타일로 구간의 틀을 채웁니다(바이트 필드는 비웁니다). 기본 스타일이면 false 입니다. */
-            static bool tryMakeStyle( const vector<ActiveTag>& listActive, RichTextSpan& outSpan )
+            static bool tryMakeStyle( const vector<ActiveTag>& activeList, RichTextSpan& outSpan )
             {
                 outSpan = RichTextSpan{};
-                for ( const ActiveTag& tag : listActive )
+                for ( const ActiveTag& tag : activeList )
                 {
                     switch ( tag._kind )
                     {
@@ -167,7 +167,7 @@ namespace sw
                         }
                     }
                 }
-                return listActive.empty() == false;
+                return activeList.empty() == false;
             }
 
             static bool hasSameStyle( const RichTextSpan& a, const RichTextSpan& b )
@@ -176,18 +176,18 @@ namespace sw
             }
 
             /** @brief 평문 뒤에 @p text 를 붙이고, 스타일이 있으면 구간을 잇거나 새로 엽니다. */
-            static void appendText( string_view text, const vector<ActiveTag>& listActive, RichTextParseResult& inoutResult )
+            static void appendText( string_view text, const vector<ActiveTag>& activeList, RichTextParseResult& inoutResult )
             {
                 if ( text.empty() )
                     return;
                 const uint32 firstByte = static_cast<uint32>( inoutResult._plainText.size() );
                 inoutResult._plainText.append( text.data(), text.size() );
                 RichTextSpan style{};
-                if ( tryMakeStyle( listActive, style ) == false )
+                if ( tryMakeStyle( activeList, style ) == false )
                     return;
-                if ( inoutResult._listSpan.empty() == false )
+                if ( inoutResult._spans.empty() == false )
                 {
-                    RichTextSpan& last         = inoutResult._listSpan.back();
+                    RichTextSpan& last         = inoutResult._spans.back();
                     const bool    bAdjacent    = last._firstByte + last._byteCount == firstByte;
                     const bool    bExtendsLast = bAdjacent && hasSameStyle( last, style );
                     if ( bExtendsLast )
@@ -198,7 +198,7 @@ namespace sw
                 }
                 style._firstByte = firstByte;
                 style._byteCount = static_cast<uint32>( text.size() );
-                inoutResult._listSpan.push_back( style );
+                inoutResult._spans.push_back( style );
             }
         };
     } // namespace
@@ -209,71 +209,71 @@ namespace sw
         outResult      = RichTextParseResult{};
 
         // 1) 토큰을 읽고 짝을 맞춘다. 아는 여는 태그(값이 맞는 것)와 같은 이름의 닫는 태그가 바르게 중첩될 때만 표기로 본다.
-        vector<MarkupToken> listToken;
+        vector<MarkupToken> tokens;
         size_t              offset = 0;
         MarkupToken         token{};
         while ( MarkupToken::read( markup, offset, token ) )
         {
-            listToken.push_back( token );
+            tokens.push_back( token );
         }
-        vector<uint8>                      listValid( listToken.size(), static_cast<uint8>( 0 ) );
-        vector<Internal::ActiveTag>        listOpenTag( listToken.size() );
-        vector<size_t>                     listOpenIndex;
-        unordered_map<string_view, uint16> mapColorToken;
-        for ( size_t index = 0; index < listToken.size(); ++index )
+        vector<uint8>                      validList( tokens.size(), static_cast<uint8>( 0 ) );
+        vector<Internal::ActiveTag>        openTags( tokens.size() );
+        vector<size_t>                     openIndices;
+        unordered_map<string_view, uint16> colorTokenMap;
+        for ( size_t index = 0; index < tokens.size(); ++index )
         {
-            const MarkupToken& current = listToken[index];
+            const MarkupToken& current = tokens[index];
             if ( current._kind == MarkupTokenKind::OpenTag )
             {
-                if ( Internal::readOpenTag( current, outResult._listColorName, mapColorToken, listOpenTag[index] ) )
-                    listOpenIndex.push_back( index );
+                if ( Internal::readOpenTag( current, outResult._colorNames, colorTokenMap, openTags[index] ) )
+                    openIndices.push_back( index );
                 continue;
             }
-            if ( current._kind != MarkupTokenKind::CloseTag || listOpenIndex.empty() )
+            if ( current._kind != MarkupTokenKind::CloseTag || openIndices.empty() )
                 continue;
-            const size_t openIndex = listOpenIndex.back();
-            if ( listToken[openIndex]._name == current._name )
+            const size_t openIndex = openIndices.back();
+            if ( tokens[openIndex]._name == current._name )
             {
-                listValid[openIndex] = 1;
-                listValid[index]     = 1;
-                listOpenIndex.pop_back();
+                validList[openIndex] = 1;
+                validList[index]     = 1;
+                openIndices.pop_back();
             }
         }
 
         // 2) 평문과 구간: 짝이 맞은 태그만 스타일을 바꾸고, 나머지 태그는 글자 그대로 남긴다.
-        vector<Internal::ActiveTag> listActive;
-        for ( size_t index = 0; index < listToken.size(); ++index )
+        vector<Internal::ActiveTag> activeList;
+        for ( size_t index = 0; index < tokens.size(); ++index )
         {
-            const MarkupToken& current = listToken[index];
+            const MarkupToken& current = tokens[index];
             switch ( current._kind )
             {
                 case MarkupTokenKind::Text:
                 {
-                    Internal::appendText( current._text, listActive, outResult );
+                    Internal::appendText( current._text, activeList, outResult );
                     break;
                 }
                 case MarkupTokenKind::EscapedBracket:
                 {
                     outResult._bHasMarkup = SW_TRUE;
-                    Internal::appendText( "[", listActive, outResult );
+                    Internal::appendText( "[", activeList, outResult );
                     break;
                 }
                 case MarkupTokenKind::OpenTag:
                 case MarkupTokenKind::CloseTag:
                 {
-                    if ( listValid[index] == 0 )
+                    if ( validList[index] == 0 )
                     {
                         ++outResult._problemCount;
                         SW_LOG_WARNING_ID( "Text.RichTextBadTag", "[Text] Rich text tag '%#' is unknown, unpaired or has a bad value - it is shown as plain text: \"%#\"", string( current._text ).c_str(),
                                            string( markup ).c_str() );
-                        Internal::appendText( current._text, listActive, outResult );
+                        Internal::appendText( current._text, activeList, outResult );
                         break;
                     }
                     outResult._bHasMarkup = SW_TRUE;
                     if ( current._kind == MarkupTokenKind::OpenTag )
-                        listActive.push_back( listOpenTag[index] );
+                        activeList.push_back( openTags[index] );
                     else
-                        listActive.pop_back();
+                        activeList.pop_back();
                     break;
                 }
             }

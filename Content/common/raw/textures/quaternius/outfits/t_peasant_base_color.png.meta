@@ -1,9 +1,9 @@
 <AssetMeta _guid="b7cba033dad884650771fb80a696d04f" _source="t_peasant_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="d3807008c6827c9e2d4dd1daa1ace6c0" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

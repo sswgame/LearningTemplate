@@ -6,7 +6,7 @@ namespace sw
 {
     const HeroDef* HeroRosterRules::findHero( const hashed_string& id ) const
     {
-        for ( const HeroDef& hero : _listHero )
+        for ( const HeroDef& hero : _heroes )
         {
             if ( hero._id == id )
                 return &hero;
@@ -18,7 +18,7 @@ namespace sw
     {
         HeroSeat seat;
         seat._team = team;
-        _listSeat.push_back( seat );
+        _seats.push_back( seat );
         return getSeatCount() - 1;
     }
 
@@ -29,7 +29,7 @@ namespace sw
         const HeroDef* pHero = rules.findHero( hero );
         if ( pHero == nullptr )
             return HeroPickResult::UnknownHero;
-        HeroSeat& seat = _listSeat[static_cast<size_t>( seatIndex )];
+        HeroSeat& seat = _seats[static_cast<size_t>( seatIndex )];
         if ( seat._hero == hero )
             return HeroPickResult::Ok;
         const bool bSwap = seat._hero.empty() == false;
@@ -39,7 +39,7 @@ namespace sw
         int32 sameRole = 0;
         for ( int32 otherIndex = 0; otherIndex < getSeatCount(); ++otherIndex )
         {
-            const HeroSeat& other = _listSeat[static_cast<size_t>( otherIndex )];
+            const HeroSeat& other = _seats[static_cast<size_t>( otherIndex )];
             if ( otherIndex == seatIndex || other._team != seat._team )
                 continue;
             if ( rules._bUniqueHero && other._hero == hero )
@@ -48,7 +48,7 @@ namespace sw
             if ( pOtherHero != nullptr && pOtherHero->_role == pHero->_role )
                 ++sameRole;
         }
-        for ( const HeroRoleLimit& limit : rules._listRoleLimit )
+        for ( const HeroRoleLimit& limit : rules._roleLimits )
         {
             if ( limit._role == pHero->_role && sameRole >= limit._max )
                 return HeroPickResult::RoleFull;
@@ -62,7 +62,7 @@ namespace sw
 
     void HeroRoster::update( const HeroRosterRules& rules, GameSeconds frameTime )
     {
-        for ( HeroSeat& seat : _listSeat )
+        for ( HeroSeat& seat : _seats )
         {
             const HeroDef* pHero = rules.findHero( seat._hero );
             if ( pHero == nullptr )
@@ -77,19 +77,19 @@ namespace sw
         const HeroSeat* pSeat = findSeat( seatIndex );
         const HeroDef*  pHero = pSeat != nullptr ? rules.findHero( pSeat->_hero ) : nullptr;
         if ( pHero != nullptr )
-            _listSeat[static_cast<size_t>( seatIndex )]._ultimate.addHits( pHero->_ultimate, hitCount );
+            _seats[static_cast<size_t>( seatIndex )]._ultimate.addHits( pHero->_ultimate, hitCount );
     }
 
     bool HeroRoster::tryUseUltimate( const HeroRosterRules& rules, int32 seatIndex )
     {
         const HeroSeat* pSeat = findSeat( seatIndex );
         const HeroDef*  pHero = pSeat != nullptr ? rules.findHero( pSeat->_hero ) : nullptr;
-        return pHero != nullptr && _listSeat[static_cast<size_t>( seatIndex )]._ultimate.tryActivate( pHero->_ultimate );
+        return pHero != nullptr && _seats[static_cast<size_t>( seatIndex )]._ultimate.tryActivate( pHero->_ultimate );
     }
 
     const HeroSeat* HeroRoster::findSeat( int32 seatIndex ) const
     {
-        return isValidSeat( seatIndex ) ? &_listSeat[static_cast<size_t>( seatIndex )] : nullptr;
+        return isValidSeat( seatIndex ) ? &_seats[static_cast<size_t>( seatIndex )] : nullptr;
     }
 
     float32 HeroRoster::getUltimateFill( const HeroRosterRules& rules, int32 seatIndex ) const

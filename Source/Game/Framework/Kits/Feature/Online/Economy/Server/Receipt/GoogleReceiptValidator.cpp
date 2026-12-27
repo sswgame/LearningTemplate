@@ -92,11 +92,11 @@ namespace sw
                 request._method  = method;
                 request._url     = url;
                 request._timeout = timeout;
-                request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( token ) );
-                request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+                request._headers.push_back( HTTPHeader::makeBearerAuthorization( token ) );
+                request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
                 if ( method == HTTPMethod::Post )
                 {
-                    request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
+                    request._headers.push_back( HTTPHeader{ "Content-Type", "application/json" } );
                     request._bodyBytes.append( "{}" );
                 }
                 return request;
@@ -220,8 +220,8 @@ namespace sw
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )
     {
-        vector<string>                                  listIgnoredKey;
-        const PropertyReadResult<GoogleProductPurchase> read = JSONFields::readExternal<GoogleProductPurchase>( root, "google purchase", listIgnoredKey );
+        vector<string>                                  ignoredKeys;
+        const PropertyReadResult<GoogleProductPurchase> read = JSONFields::readExternal<GoogleProductPurchase>( root, "google purchase", ignoredKeys );
         if ( read._bValid == false )
         {
             outInfo._status      = ReceiptStatus::Invalid; // 구글이 이런 답을 주지 않는다 — 읽을 수 없는 응답이다(오류는 JSONFields 가 키 이름과 함께 남겼다)
@@ -234,7 +234,7 @@ namespace sw
         outInfo._storeBuyerID                 = purchase._buyerToken;
         if ( purchase._purchaseTime > 0 )
             outInfo._purchaseTime = UnixMilliseconds{ purchase._purchaseTime };
-        outInfo._listItem.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
+        outInfo._itemList.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
         outInfo._status   = mapPurchaseState( purchase._purchaseState );
         outInfo._bSandbox = purchase._purchaseType == 0 ? SW_TRUE : SW_FALSE; // 라이선스 테스트 구매
         if ( outInfo._status != ReceiptStatus::Valid )
@@ -249,8 +249,8 @@ namespace sw
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
     {
-        vector<string>                             listIgnoredKey;
-        const PropertyReadResult<GoogleVoidedPage> page             = JSONFields::readExternal<GoogleVoidedPage>( root, "google voided page", listIgnoredKey, { "voidedPurchases" } );
+        vector<string>                             ignoredKeys;
+        const PropertyReadResult<GoogleVoidedPage> page             = JSONFields::readExternal<GoogleVoidedPage>( root, "google voided page", ignoredKeys, { "voidedPurchases" } );
         const JSONValue                            voided           = root.get( "voidedPurchases" );
         const bool                                 bVoidedMalformed = voided.isValid() && voided.isArray() == false;
         if ( page._bValid == false || bVoidedMalformed )
@@ -262,7 +262,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> rowName;
             rowName.appendFormat( "google voided purchase[%#]", index );
-            const PropertyReadResult<GoogleVoidedPurchase> row = JSONFields::readExternal<GoogleVoidedPurchase>( voided.at( index ), rowName.view(), listIgnoredKey );
+            const PropertyReadResult<GoogleVoidedPurchase> row = JSONFields::readExternal<GoogleVoidedPurchase>( voided.at( index ), rowName.view(), ignoredKeys );
             if ( row._bValid == false )
             {
                 outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄을 지나치면 그 환불을 영영 놓친다

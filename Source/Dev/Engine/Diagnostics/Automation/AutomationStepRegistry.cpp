@@ -49,15 +49,15 @@ namespace sw
         return text.size() == 0 ? string( "none" ) : text.toString();
     }
 
-    expected<void> AutomationBlocker::configureConditions( const map<string, float64>& mapThreshold )
+    expected<void> AutomationBlocker::configureConditions( const map<string, float64>& thresholdMap )
     {
         for ( const AutomationBlocker* pBlocker : AutomationBlocker::getEntries().getItems() )
         {
             if ( pBlocker->_pConfigure == nullptr )
                 continue;
-            const auto thresholdIt = mapThreshold.find( string_view( pBlocker->_pName ) );
-            if ( thresholdIt == mapThreshold.end() )
-                return unexpected( Error{ ErrorKind::NotFound, "Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold needs an entry for the registered condition", pBlocker->_pName } );
+            const auto thresholdIt = thresholdMap.find( string_view( pBlocker->_pName ) );
+            if ( thresholdIt == thresholdMap.end() )
+                return unexpected( Error{ ErrorKind::NotFound, "Config/Dev/DevConfig.json:_scenarioRun _conditionThresholdMap needs an entry for the registered condition", pBlocker->_pName } );
             expected<void> configured = pBlocker->_pConfigure( thresholdIt->second );
             if ( configured.has_value() == false )
                 return configured;

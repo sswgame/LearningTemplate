@@ -411,7 +411,7 @@ SW_ROOT_CONSTANTS_BEGIN
     uint     g_SwDrawTexture; // 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
     float    g_SwDrawWeight;  // 후처리 머티리얼의 블렌더블 무게(0..1, post_process_material_main.hlsli)
     uint     g_SwDrawSource;  // 원본(SourceColor) 역할의 텍스처 번호. C++ bindForDraw 가 레지스트리에서 그리기마다 채운다
-    // 확장 요소 상수(C++ ExtensionDrawElement::_arrConstant). 확장 셰이더는 이름이 아니라 번호로 읽는다(언리얼 Custom Primitive Data 자리). 다른 그리기는 읽지 않는다.
+    // 확장 요소 상수(C++ ExtensionDrawElement::_constants). 확장 셰이더는 이름이 아니라 번호로 읽는다(언리얼 Custom Primitive Data 자리). 다른 그리기는 읽지 않는다.
     float4 g_SwDrawConstants[2];
 };
 SW_ROOT_CONSTANTS_END
@@ -953,9 +953,9 @@ static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 cur
 /** @brief 화면 픽셀 @p pixelPosition(SV_POSITION.xy)의 디더 문턱(0 ~ 1)입니다. 4x4 Bayer 행렬 — 16 단계가 화면에 고르게 흩어진다. */
 static float Appearance::computeDitherThreshold( float2 pixelPosition )
 {
-    static const float arrBayer4x4[16] = { 0.0f, 8.0f, 2.0f, 10.0f, 12.0f, 4.0f, 14.0f, 6.0f, 3.0f, 11.0f, 1.0f, 9.0f, 15.0f, 7.0f, 13.0f, 5.0f };
-    const uint2        cell            = uint2( pixelPosition ) & 3u;
-    return ( arrBayer4x4[cell.y * 4u + cell.x] + 0.5f ) / 16.0f;
+    static const float bayer4x4Values[16] = { 0.0f, 8.0f, 2.0f, 10.0f, 12.0f, 4.0f, 14.0f, 6.0f, 3.0f, 11.0f, 1.0f, 9.0f, 15.0f, 7.0f, 13.0f, 5.0f };
+    const uint2        cell               = uint2( pixelPosition ) & 3u;
+    return ( bayer4x4Values[cell.y * 4u + cell.x] + 0.5f ) / 16.0f;
 }
 
 /**

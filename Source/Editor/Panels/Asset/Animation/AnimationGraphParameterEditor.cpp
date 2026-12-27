@@ -24,7 +24,7 @@ namespace sw::editor
     {
         struct AnimationGraphParameterEditorInternal
         {
-            static constexpr AnimationParameterKind kArrKind[] = { AnimationParameterKind::Float, AnimationParameterKind::Bool, AnimationParameterKind::Trigger };
+            static constexpr AnimationParameterKind kKinds[] = { AnimationParameterKind::Float, AnimationParameterKind::Bool, AnimationParameterKind::Trigger };
 
             /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
             static constexpr float32 kDefaultDragSpeed = 0.05f;
@@ -46,7 +46,7 @@ namespace sw::editor
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
-        for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
+        for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kKinds )
         {
             fixed_string<constant::buffer::kMax32> label;
             formatTruncated( label, "Add %#", getEnumName( kind ) );
@@ -59,7 +59,7 @@ namespace sw::editor
             }
             EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( kind ) );
         }
-        if ( inoutGraph._listParameter.empty() )
+        if ( inoutGraph._parameterList.empty() )
         {
             EditorWidgets::drawEmptyHint( "No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list." );
             return bEdited;
@@ -77,10 +77,10 @@ namespace sw::editor
         },
                                                                               ImGuiTableFlags_SizingStretchProp ) )
         {
-            for ( size_t index = 0; index < inoutGraph._listParameter.size(); ++index )
+            for ( size_t index = 0; index < inoutGraph._parameterList.size(); ++index )
             {
                 // 사본으로 읽는다 — 이름 바꾸기 · 종류 바꾸기가 이 칸을 고친다.
-                const AnimationParameterEntry entry = inoutGraph._listParameter[index];
+                const AnimationParameterEntry entry = inoutGraph._parameterList[index];
                 const ScopedEditorID          idScope( static_cast<int32>( index ) );
                 ImGui::TableNextRow();
 
@@ -97,7 +97,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._kind ) ) )
                 {
-                    for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
+                    for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kKinds )
                     {
                         if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == entry._kind } ) && kind != entry._kind )
                         {
@@ -114,7 +114,7 @@ namespace sw::editor
                 if ( entry._kind == AnimationParameterKind::Float )
                 {
                     EditorWidth::fill().applyToNextItem();
-                    float32& value = inoutGraph._listParameter[index]._value;
+                    float32& value = inoutGraph._parameterList[index]._value;
                     (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, AnimationGraphParameterEditorInternal::kDefaultDragSpeed );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                     {
@@ -198,7 +198,7 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "%#.none", pMark );
         }
         bool bAnyListed = false;
-        for ( const AnimationParameterEntry& entry : graph._listParameter )
+        for ( const AnimationParameterEntry& entry : graph._parameterList )
         {
             if ( AnimationGraphParameterEditorInternal::isAcceptedKind( entry._kind, kind, otherKind ) == false )
                 continue;

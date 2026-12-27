@@ -19,8 +19,8 @@ using namespace sw;
 SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
 {
     const AutomationRunResult      failed = AutomationRunResult::failed( AutomationFailureKind::Assertion, "frame 3: got 2", "<Expect> #1" );
-    const vector<string>           listFailure{ "frame 3: got 2" };
-    const vector<AutomationRecord> listRecord{
+    const vector<string>           failures{ "frame 3: got 2" };
+    const vector<AutomationRecord> records{
         {3, "Object.X(Player)", "1.5", false},
         {4,       "Frame.Time",    "",  true}
     };
@@ -29,8 +29,8 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     params._pResultName  = "Failed";
     params._exitCode     = 7;
     params._pRunResult   = &failed;
-    params._pListFailure = &listFailure;
-    params._pListRecord  = &listRecord;
+    params._pFailures = &failures;
+    params._pRecords  = &records;
     params._backendName  = "dx12";
 
     const AbsolutePath reportPath = test::makeScratchPath( "stage.report.json" );
@@ -41,19 +41,19 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     SW_EXPECT_EQUAL( string( "Assertion" ), read->_kind );
     SW_EXPECT_EQUAL( string( "frame 3: got 2" ), read->_reason );
     SW_EXPECT_EQUAL( 7, read->_exitCode );
-    SW_EXPECT_TRUE( read->_listRecord == listRecord );
+    SW_EXPECT_TRUE( read->_records == records );
 
     const AutomationRunResult passed = AutomationRunResult::passed();
     params._pResultName              = "Passed";
     params._exitCode                 = 0;
     params._pRunResult               = &passed;
-    params._pListFailure             = nullptr;
-    params._pListRecord              = nullptr;
+    params._pFailures             = nullptr;
+    params._pRecords              = nullptr;
     params.write( reportPath );
     const expected<AutomationStageReport> readPassed = AutomationStageReport::load( reportPath );
     SW_REQUIRE_TRUE( readPassed.has_value() );
     SW_EXPECT_TRUE( readPassed->_kind.empty() );
-    SW_EXPECT_TRUE( readPassed->_listRecord.empty() );
+    SW_EXPECT_TRUE( readPassed->_records.empty() );
 }
 
 /** @brief [AutomationReportTest] 없는 파일 · JSON 이 아닌 글 · 다른 종류나 칸이 빠진 옛 보고는 까닭과 함께 진다 — 통과로 읽지 않는다 */

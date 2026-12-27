@@ -67,9 +67,9 @@ namespace sw
     {
         if ( _hookedObjectID == 0 )
             return false;
-        vector<GameObject*> listChild;
-        getOwner().getChildren( listChild );
-        for ( GameObject* pChild : listChild )
+        vector<GameObject*> children;
+        getOwner().getChildren( children );
+        for ( GameObject* pChild : children )
         {
             if ( pChild->getObjectID() == _hookedObjectID )
                 pChild->detachFromParent( AttachRule::KeepWorld );

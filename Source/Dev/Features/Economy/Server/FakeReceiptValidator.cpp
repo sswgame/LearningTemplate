@@ -55,9 +55,9 @@ namespace sw
     {
     }
 
-    void FakeReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outListNotification )
+    void FakeReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outNotifications )
     {
-        _refundBuffer.takeAll( outListNotification );
+        _refundBuffer.takeAll( outNotifications );
     }
 
     void FakeReceiptValidator::pushRefund( string_view transactionID, UnixMilliseconds refunded )
@@ -73,22 +73,22 @@ namespace sw
         result._storeName                   = request._storeName;
         result._ticket                      = request._ticket;
         result._accountID                   = request._accountID;
-        const vector<string_view> listField = StringUtil::split( request._payload, "|" );
-        const bool                bSplit    = listField.size() == FakeReceiptValidatorInternal::kFieldCount;
-        const bool                bShapeOk  = bSplit && listField[0] == "fake" && listField[1].empty() == false && listField[2].empty() == false;
+        const vector<string_view> fieldList = StringUtil::split( request._payload, "|" );
+        const bool                bSplit    = fieldList.size() == FakeReceiptValidatorInternal::kFieldCount;
+        const bool                bShapeOk  = bSplit && fieldList[0] == "fake" && fieldList[1].empty() == false && fieldList[2].empty() == false;
         if ( bShapeOk == false )
         {
             result._status      = ReceiptStatus::Invalid;
             result._failureText = "fake receipt must be fake|product|transaction|status";
             return;
         }
-        result._listItem.push_back( ReceiptLineItem{ string( listField[1] ), 1 } );
-        result._transactionID = string( listField[2] );
-        result._status        = FakeReceiptValidatorInternal::parseStatus( listField[3], result._bSandbox );
+        result._itemList.push_back( ReceiptLineItem{ string( fieldList[1] ), 1 } );
+        result._transactionID = string( fieldList[2] );
+        result._status        = FakeReceiptValidatorInternal::parseStatus( fieldList[3], result._bSandbox );
     }
 
-    void FakeReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outListResult )
+    void FakeReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outResults )
     {
-        _completionBuffer.takeAll( outListResult );
+        _completionBuffer.takeAll( outResults );
     }
 } // namespace sw

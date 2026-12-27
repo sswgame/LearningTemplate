@@ -16,19 +16,19 @@ namespace sw
 
     uint32 UIResolutionPresetTable::findDefaultIndex() const
     {
-        const optional<uint32> index = VectorUtil::findIndexBy<&UIResolutionPreset::_name, uint32>( _listResolution, _defaultResolution );
+        const optional<uint32> index = VectorUtil::findIndexBy<&UIResolutionPreset::_name, uint32>( _resolutions, _defaultResolution );
         SW_ASSERT( index.has_value() ); // validate 가 막는 자리다
-        return index.value_or( static_cast<uint32>( _listResolution.size() ) );
+        return index.value_or( static_cast<uint32>( _resolutions.size() ) );
     }
 
     void UIResolutionPresetTable::validate( ValidationContext& context ) const
     {
-        if ( _listResolution.empty() )
+        if ( _resolutions.empty() )
         {
-            context.addError( "UIResolutionPresetTable.NoResolutionsListResolution", "no resolutions in <_listResolution>" );
+            context.addError( "UIResolutionPresetTable.NoResolutionsListResolution", "no resolutions in <_resolutions>" );
             return;
         }
-        if ( VectorUtil::containsBy<&UIResolutionPreset::_name>( _listResolution, _defaultResolution ) == false )
-            context.addError( "UIResolutionPresetTable.DefaultResolutionNotListed", "_defaultResolution '%#' names no row in <_listResolution>", _defaultResolution );
+        if ( VectorUtil::containsBy<&UIResolutionPreset::_name>( _resolutions, _defaultResolution ) == false )
+            context.addError( "UIResolutionPresetTable.DefaultResolutionNotListed", "_defaultResolution '%#' names no row in <_resolutions>", _defaultResolution );
     }
 } // namespace sw

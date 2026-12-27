@@ -132,18 +132,18 @@ namespace sw
             ScopedLock<SpinLock> lock{ _queueSpinLock };
             const int32          allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
 
-            void* pMemory = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
+            void* pMemory = _frameAllocators[allocIndex].allocate( sizeof( T ), alignof( T ) );
             if ( pMemory == nullptr )
             {
                 // 아레나와 같은 정렬을 지킨다. 할당 실패에 말없이 이벤트를 버리면 구독자는 왜 못 받았는지 알 수 없다.
                 MemoryBlock overflowBlock = MemoryBlock::allocateAligned( sizeof( T ), alignof( T ) );
                 pMemory                   = overflowBlock.get();
-                _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
+                _overflowAllocationLists[allocIndex].push_back( std::move( overflowBlock ) );
             }
 
             T* pQueuedEvent = sw_placement_new( pMemory ) T( std::move( eventCopy ) );
 
-            ChannelEventList& list = _mapChannelQueue[channel];
+            ChannelEventList& list = _channelQueueMap[channel];
             if ( list._pTail != nullptr )
                 list._pTail->_pNext = pQueuedEvent;
             else
@@ -250,8 +250,8 @@ namespace sw
          * @details 같은 키로 멀티캐스트를 가리키는 표를 따로 두지 말 것 — 항상 함께 쓰이고 함께 비워지는 같은 표를 두 벌 두면,
          *          한쪽만 고친 날 디스패치가 이미 사라진 멀티캐스트를 부르게 됩니다.
          */
-        unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
-        unordered_map<hashed_string, ChannelEventList> _mapChannelQueue                      SW_GUARDED_BY( _queueSpinLock );
+        unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _channelDispatchTable SW_GUARDED_BY( _busSpinLock );
+        unordered_map<hashed_string, ChannelEventList> _channelQueueMap                   SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
@@ -259,10 +259,10 @@ namespace sw
          */
         atomic<thread::id> _busThreadID;
         /// `processEvents` 가 꺼낸 채널마다의 사슬(버스 스레드만 만진다). 프레임마다 새로 할당하지 않게 칸을 남겨 둔다
-        vector<pair<hashed_string, EventBase*>> _listDispatchChannel;
+        vector<pair<hashed_string, EventBase*>> _dispatchChannels;
 
-        LinearAllocator     _arrFrameAllocator[2] SW_GUARDED_BY( _queueSpinLock );
-        vector<MemoryBlock> _arrListOverflowAllocation[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
+        LinearAllocator     _frameAllocators[2] SW_GUARDED_BY( _queueSpinLock );
+        vector<MemoryBlock> _overflowAllocationLists[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
         atomic<int32>       _activeAllocatorIndex;
         uint8               _bDispatching : 1; ///< `processEvents` 가 이벤트를 나눠 주는 중이다. 버스 스레드만 만진다(재진입 막기)
 

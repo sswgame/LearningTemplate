@@ -24,8 +24,8 @@ namespace sw::editor
     /**
      * @class EditorThumbnailCache
      * @brief 텍스처 에셋을 엔진 텍스처 캐시(`TextureCache`)에서 빌려 ImGui 에 등록하고, 최근에 그린 것만 남깁니다(언리얼 썸네일 풀과 같다).
-     * @details `findTexture` 는 이번 프레임에 그릴 id 를 돌려주고, 없으면 읽기를 예약합니다. 읽기는 세 단계입니다. 예약(`_listPendingID`) →
-     *          읽는 중(`_listLoading`, `TextureCache::request` 의 `Async` 핸들을 쥔다) → 등록(`_mapEntry`). 디스크 읽기와 DDS 디코드는 워커에서 하므로
+     * @details `findTexture` 는 이번 프레임에 그릴 id 를 돌려주고, 없으면 읽기를 예약합니다. 읽기는 세 단계입니다. 예약(`_pendingIDs`) →
+     *          읽는 중(`_loadingList`, `TextureCache::request` 의 `Async` 핸들을 쥔다) → 등록(`_entryMap`). 디스크 읽기와 DDS 디코드는 워커에서 하므로
      *          UI 스레드가 막히지 않고, 읽는 동안 `findTexture` 는 nullptr 을 돌려줘 호출한 패널이 종류 아이콘 같은 자리 표시를 그립니다.
      *          GPU 업로드는 UI 스레드가 `update` 에서 프레임마다 몇 개씩 합니다(렌더 스레드의 펌프는 주 시점이 있는 패킷에서만 돌아, 그것에 기대면 시점이 없는 동안
      *          썸네일이 영영 오지 않을 수 있다). 읽기에 실패한 경로는 기억해 두고 다시 읽지 않습니다.
@@ -54,9 +54,9 @@ namespace sw::editor
          */
         void* findTexture( string_view assetID, float32* pOutAspect = nullptr );
         /** @brief 지금 보관하고 있는 썸네일 수입니다. */
-        uint32 getCachedCount() const { return static_cast<uint32>( _mapEntry.size() ); }
+        uint32 getCachedCount() const { return static_cast<uint32>( _entryMap.size() ); }
         /** @brief 읽기를 기다리거나 읽는 중인 썸네일이 있으면 true 입니다. 그동안 패널은 연속 프레임을 청한다(워커가 끝내도 창 메시지는 오지 않는다). */
-        bool hasPendingLoads() const { return _listPendingID.empty() == false || _listLoading.empty() == false; }
+        bool hasPendingLoads() const { return _pendingIDs.empty() == false || _loadingList.empty() == false; }
 
     private:
         /** @brief 썸네일 하나입니다. */
@@ -96,11 +96,11 @@ namespace sw::editor
         void recordFailure( string assetID );
 
     private:
-        EditorThumbnailMap<Entry> _mapEntry;
-        deque<string>             _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
-        vector<Loading>           _listLoading;
-        deque<string>             _listFailedID;      ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
-        unordered_set<string>     _uniqueKnownID;     ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
+        EditorThumbnailMap<Entry> _entryMap;
+        deque<string>             _pendingIDs; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
+        vector<Loading>           _loadingList;
+        deque<string>             _failedIDs;         ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
+        unordered_set<string>     _knownIDSet;        ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
         uint64                    _textureGeneration; ///< 마지막으로 훑은 `TextureCache::getGeneration` — 같으면 `update` 가 항목의 텍스처를 다시 찾지 않는다
     };
 } // namespace sw::editor

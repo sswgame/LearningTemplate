@@ -2,7 +2,7 @@
     "_name": "Game_Client_MonsterCollector",
     "_kind": "Kit",
     "_description": "몬스터 수집 키트(클라이언트) — 걷기 · 전투 명령 입력을 디렉터 명령으로 바꾸고 풀밭 · 상대를 그리며 HUD 를 채운다. 규칙 · 디렉터는 Game_MonsterCollector",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_MonsterCollector"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

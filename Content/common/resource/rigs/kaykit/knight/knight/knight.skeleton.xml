@@ -1,5 +1,5 @@
 <Skeleton _bPartial="false">
-	<_listBone>
+	<_boneList>
 		<SkeletonBone _name="root" _parentIndex="-1">
 			<_referencePose _translation="-0,0,0" _rotation="0,-1.19209275e-07,-0,1" _scale="1,1,1" />
 		</SkeletonBone>
@@ -195,8 +195,8 @@
 			                _rotation="-0.50000006,-0.49999994,-0.5,0.50000006"
 			                _scale="1,1,1" />
 		</SkeletonBone>
-	</_listBone>
-	<_listAttachment>
+	</_boneList>
+	<_attachments>
 		<SkeletonAttachment _name="1H_Sword_Offhand"
 		                    _meshPath="guid:405cb9371c30ec553c89534c738c629f"
 		                    _parentBone="handslot.l">
@@ -246,6 +246,6 @@
 			                 _rotation="4.448479e-36,7.1054274e-15,6.260678e-22,1"
 			                 _scale="1,1,1" />
 		</SkeletonAttachment>
-	</_listAttachment>
-	<_listSocket />
+	</_attachments>
+	<_sockets />
 </Skeleton>

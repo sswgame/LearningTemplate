@@ -26,7 +26,7 @@ namespace sw::editor
     {
         EditorPanelSize _initialSize{};                               ///< 떠 있는 창으로 처음 열 때의 크기
         const utf8*     _pMarkPrefix = nullptr;                       ///< 툴바 단추 표식의 앞말(`<앞말>.save` · `.revert` · `.undo`)
-        EditorWidth     _listWidth   = EditorWidth::columns( 43.0f ); ///< 왼쪽 목록의 처음 폭(글자 칸 수)
+        EditorWidth     _widths      = EditorWidth::columns( 43.0f ); ///< 왼쪽 목록의 처음 폭(글자 칸 수)
     };
 
     /**
@@ -94,6 +94,6 @@ namespace sw::editor
     private:
         DataInheritanceAssetSource _inheritanceSource; ///< 항목 상속의 부모 파일을 읽는 곳
         const utf8*                _pMarkPrefix;
-        EditorWidth                _listWidth;
+        EditorWidth                _widths;
     };
 } // namespace sw::editor

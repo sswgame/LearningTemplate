@@ -29,7 +29,7 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxLoginNameSize )
         string _displayName{};
         PROPERTY( Min = 0, Max = 255 )
-        uint8 _arrSalt[LoginConstant::kSaltSize]{};
+        uint8 _salts[LoginConstant::kSaltSize]{};
         PROPERTY()
         Secret32 _passwordHash{};
         PROPERTY()
@@ -54,17 +54,17 @@ namespace sw
         {
             PasswordHashParams input;
             input._params = getHashParams();
-            Memory::copy( input._arrSalt, _arrSalt, LoginConstant::kSaltSize );
+            Memory::copy( input._salts, _salts, LoginConstant::kSaltSize );
             return input;
         }
         /** @brief 새로 계산한 해시의 입력(매개변수와 솔트)과 해시 값을 함께 적습니다(둘이 어긋난 레코드를 만들지 못하게 한 함수로 묶는다). */
-        void setPasswordHash( const PasswordHashParams& input, const uint8 ( &arrHash )[LoginConstant::kPasswordHashSize] )
+        void setPasswordHash( const PasswordHashParams& input, const uint8 ( &hashes )[LoginConstant::kPasswordHashSize] )
         {
             _hashMemoryKiB      = input._params._memoryKiB;
             _hashIterationCount = input._params._iterationCount;
             _hashParallelism    = input._params._parallelism;
-            Memory::copy( _arrSalt, input._arrSalt, LoginConstant::kSaltSize );
-            Memory::copy( _passwordHash.reveal(), arrHash, LoginConstant::kPasswordHashSize );
+            Memory::copy( _salts, input._salts, LoginConstant::kSaltSize );
+            Memory::copy( _passwordHash.reveal(), hashes, LoginConstant::kPasswordHashSize );
         }
     };
 

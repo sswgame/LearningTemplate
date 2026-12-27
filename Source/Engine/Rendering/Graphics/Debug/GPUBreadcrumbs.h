@@ -67,8 +67,8 @@ namespace sw
          */
         struct Report
         {
-            uint32 _lastCompletedID{ 0 };          ///< 끝 표지가 닿은 패스(0 = 없음) — 이 패스까지는 GPU 가 끝냈다
-            uint32 _arrInFlightID[kMaxReported]{}; ///< 시작 표지만 닿은 패스 — 소실 때 GPU 가 돌던 패스(원인 후보)
+            uint32 _lastCompletedID{ 0 };        ///< 끝 표지가 닿은 패스(0 = 없음) — 이 패스까지는 GPU 가 끝냈다
+            uint32 _inFlightIDs[kMaxReported]{}; ///< 시작 표지만 닿은 패스 — 소실 때 GPU 가 돌던 패스(원인 후보)
             uint32 _inFlightCount{ 0 };
         };
         /**
@@ -164,8 +164,8 @@ namespace sw
 
     private:
         mutex                                     _mutex;
-        uint64                                    _arrHash[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
-        fixed_string<GPUBreadcrumbs::kNameLength> _arrName[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
+        uint64                                    _hashes[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
+        fixed_string<GPUBreadcrumbs::kNameLength> _nameArray[GPUBreadcrumbs::kMaxName] SW_GUARDED_BY( _mutex ){};
         uint32 _count                             SW_GUARDED_BY( _mutex ){ 0 };
         atomic<uint32>                            _lastRecordedID{ 0 };
         atomic<uint32>                            _bLostReported{ 0 };

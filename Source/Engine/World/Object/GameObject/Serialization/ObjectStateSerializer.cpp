@@ -71,14 +71,14 @@ namespace sw
             template <typename TSerializer>
             static vector<string> collectMissingRequired( const TypeInfo& typeInfo, string_view stateText, string& outObjectName )
             {
-                vector<string> listMissing;
+                vector<string> missingList;
                 if constexpr ( std::is_same_v<TSerializer, JSONSerializer> )
                 {
                     JSONDocument document;
                     if ( document.tryParse( stateText ) == false || document.getRoot().isObject() == false )
-                        return listMissing;
+                        return missingList;
                     const JSONValue root = document.getRoot();
-                    JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    JSONSerializer::collectMissingRequired( root, typeInfo, missingList );
                     const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
@@ -86,13 +86,13 @@ namespace sw
                 {
                     XMLDocument document;
                     if ( document.parse( stateText ) == false )
-                        return listMissing;
+                        return missingList;
                     const XMLNode root = document.getRoot();
-                    XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    XMLSerializer::collectMissingRequired( root, typeInfo, missingList );
                     const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
-                return listMissing;
+                return missingList;
             }
 
             /**
@@ -103,9 +103,9 @@ namespace sw
             static bool reportMissingRequiredOnLoad( const TypeInfo& typeInfo, string_view stateText )
             {
                 string         objectName;
-                vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
+                vector<string> missingList = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
                 // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( missingList ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
             }
 
             /**
@@ -114,9 +114,9 @@ namespace sw
              *          만드는데, 씬 컴포넌트의 소멸자가 자식을 분리해서 다른 오브젝트의 자식들이 루트가 된다. 로드는 이 오브젝트 안의
              *          부착만 다시 붙이므로, 이 기록이 없으면 부모 속성 하나를 고치고 되돌릴 때 자식이 떨어진다.
              */
-            static void captureChildLinks( const GameObject* pGameObject, vector<ChildLink>& outListLink )
+            static void captureChildLinks( const GameObject* pGameObject, vector<ChildLink>& outLinks )
             {
-                outListLink.clear();
+                outLinks.clear();
                 for ( Component* pComp : pGameObject->getComponents() )
                 {
                     SceneComponent* pScene = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? castTo<SceneComponent>( pComp ) : nullptr;
@@ -127,8 +127,8 @@ namespace sw
                         const bool bForeignChild = pChild == nullptr || &pChild->getOwner() == pGameObject;
                         if ( bForeignChild )
                             continue;
-                        outListLink.push_back( ChildLink{ TComponentHandle<SceneComponent>{ pChild }, ComponentStableKey::makeKey( pScene ), pChild->getLocalPosition(),
-                                                          pChild->getLocalRotation(), pChild->getLocalScale() } );
+                        outLinks.push_back( ChildLink{ TComponentHandle<SceneComponent>{ pChild }, ComponentStableKey::makeKey( pScene ), pChild->getLocalPosition(),
+                                                       pChild->getLocalRotation(), pChild->getLocalScale() } );
                     }
                 }
             }
@@ -137,12 +137,12 @@ namespace sw
              * @brief 기록해 둔 자식을 새로 만든 같은 위치의 부모(안정 키)에 다시 붙입니다. 그 위치가 없으면 primary 에, 그것도 없으면 루트로 둡니다.
              * @details 자식의 로컬 트랜스폼은 그대로라 부모가 같은 값으로 돌아오면 월드도 그대로다. 붙이는 함수가 계층 활성도 맞춘다.
              */
-            static void restoreChildLinks( GameObject* pGameObject, const vector<ChildLink>& listLink )
+            static void restoreChildLinks( GameObject* pGameObject, const vector<ChildLink>& links )
             {
                 GameObjectManager* pManager = pGameObject->getMutableManager();
                 if ( pManager == nullptr )
                     return;
-                for ( const ChildLink& link : listLink )
+                for ( const ChildLink& link : links )
                 {
                     SceneComponent* pChild = pManager->resolveComponent( link._child );
                     if ( pChild == nullptr )
@@ -517,7 +517,7 @@ namespace sw
                 }
 
                 /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나, 16 바이트)로 씁니다. 파일 형태에서는 컴포넌트 자리에 키 해시가 들어갑니다. */
-                void writeComponentBinary( const void* pValue, vector<uint8>& outListBuffer ) const
+                void writeComponentBinary( const void* pValue, vector<uint8>& outBuffers ) const
                 {
                     ComponentHandle written = *static_cast<const ComponentHandle*>( pValue );
                     if ( writesFileForm() )
@@ -525,7 +525,7 @@ namespace sw
                         const ComponentReference reference = computeComponentReference( pValue );
                         written                            = reference._keyHash == 0 ? ComponentHandle{} : ComponentHandle::makeOwned( reference._objectID, reference._keyHash );
                     }
-                    ByteWriter{ outListBuffer }.writePod( written );
+                    ByteWriter{ outBuffers }.writePod( written );
                 }
 
                 uint64 computeSavedID( const void* pValue ) const
@@ -538,9 +538,9 @@ namespace sw
                 string write( const void* pValue ) const { return sw::to_string( computeSavedID( pValue ) ); }
 
                 /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나의 바이트)로 저장할 id 를 씁니다. 읽기는 기본 처리기를 그대로 씁니다. */
-                void writeBinary( const void* pValue, vector<uint8>& outListBuffer ) const
+                void writeBinary( const void* pValue, vector<uint8>& outBuffers ) const
                 {
-                    ByteWriter{ outListBuffer }.writePod( GameObjectHandle::fromValue( computeSavedID( pValue ) ) );
+                    ByteWriter{ outBuffers }.writePod( GameObjectHandle::fromValue( computeSavedID( pValue ) ) );
                 }
             };
 
@@ -618,7 +618,7 @@ namespace sw
             static shared_ptr<const unordered_set<string>> load()
             {
                 shared_ptr<unordered_set<string>> pSetName = make_shared<unordered_set<string>>();
-                for ( const char* const* ppName = clientonly::kArrTypeName; *ppName != nullptr; ++ppName )
+                for ( const char* const* ppName = clientonly::kTypeNames; *ppName != nullptr; ++ppName )
                 {
                     pSetName->insert( string( *ppName ) );
                 }
@@ -672,8 +672,8 @@ namespace sw
         }
 
         const hashed_string                              oldName = pGameObject->getName();
-        vector<ObjectStateSerializerInternal::ChildLink> listChildLink;
-        ObjectStateSerializerInternal::captureChildLinks( pGameObject, listChildLink );
+        vector<ObjectStateSerializerInternal::ChildLink> childLinks;
+        ObjectStateSerializerInternal::captureChildLinks( pGameObject, childLinks );
 
         // 읽기 전 상태를 기록해 둔다. 실패하면 그 상태로 되돌린다. 컴포넌트가 없는 오브젝트(새로 만든 것, 씬 로드, 복제)는 기록할 것이 없다.
         vector<uint8>  previousBytes;
@@ -687,10 +687,10 @@ namespace sw
         pGameObject->clearComponents();
 
         const GameObject::ScopedComponentIDRestore restoreScope( pGameObject, context._pIdentity );
-        ObjectStateBatch::ComponentKeyTextMap      mapKeyText; // 읽은 컴포넌트 핸들의 키 글이다. 배치가 풀지 못한 참조를 남길 때 쓴다
+        ObjectStateBatch::ComponentKeyTextMap      keyTextMap; // 읽은 컴포넌트 핸들의 키 글이다. 배치가 풀지 못한 참조를 남길 때 쓴다
         SerializeContext                           serializeContext = ObjectStateSerializerInternal::makeGameObjectContext(
             pGameObject, context.getPurpose(), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &ObjectStateSerializerInternal::ReferenceWriter::writeRuntimeComponentText ),
-            &mapKeyText );
+            &keyTextMap );
         serializeContext.setSchemaLayout( context.getPurpose() == SerializePurpose::Authoring ); // 쿠킹 상태는 저작 목적으로만 쓴다 — 세이브 · 스냅샷 바이트는 배치 스트림을 받지 않는다
         const bool bLoaded = deserializeState( serializeContext );
         if ( bLoaded )
@@ -702,14 +702,14 @@ namespace sw
             if ( context._pBatch != nullptr )
             {
                 context._pBatch->addLoadedState( pGameObject, savedID, savedName, context.getPurpose(), context._bExternalParentAllowed, context._savedIDScope );
-                context._pBatch->addComponentKeyTexts( std::move( mapKeyText ) );
+                context._pBatch->addComponentKeyTexts( std::move( keyTextMap ) );
             }
             else
             {
                 // 혼자 읽는 상태도 같은 규칙으로 연결한다. 같은 실행의 상태라 다른 오브젝트는 매니저의 런타임 id 로 찾는다.
                 ObjectStateBatch single( ObjectIDSpace::Live );
                 single.addLoadedState( pGameObject, savedID, savedName, context.getPurpose(), context._bExternalParentAllowed );
-                single.addComponentKeyTexts( std::move( mapKeyText ) );
+                single.addComponentKeyTexts( std::move( keyTextMap ) );
                 single.finishLive();
             }
         }
@@ -722,7 +722,7 @@ namespace sw
             if ( load( pGameObject, previousBytes.data(), previousBytes.size(), restoreContext ) == 0 )
                 SW_LOG_ERROR_ID( "ObjectStateSerializer.StateCouldNotRestored", "State of '%#' could not be restored either - the object is left empty", oldName.c_str() );
         }
-        ObjectStateSerializerInternal::restoreChildLinks( pGameObject, listChildLink );
+        ObjectStateSerializerInternal::restoreChildLinks( pGameObject, childLinks );
         return bLoaded;
     }
 
@@ -803,11 +803,11 @@ namespace sw
         return true;
     }
 
-    bool ObjectStateSerializer::collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outListReferencedID )
+    bool ObjectStateSerializer::collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outReferencedIDs )
     {
         ObjectSaveParams params{ SerializePurpose::Authoring };
-        params._pSavedIDMap          = pSavedIDMap;
-        params._pOutListReferencedID = &outListReferencedID;
+        params._pSavedIDMap       = pSavedIDMap;
+        params._pOutReferencedIDs = &outReferencedIDs;
         vector<uint8> stateBytes;
         return save( pGameObject, stateBytes, params );
     }
@@ -855,12 +855,12 @@ namespace sw
     void ObjectStateSerializer::captureIdentity( const GameObject* pGameObject, ObjectIdentity& outIdentity )
     {
         outIdentity._objectID = 0;
-        outIdentity._listComponent.clear(); // 용량은 남긴다 — 오브젝트를 돌며 같은 그릇에 뜨는 쪽(`GameStateSnapshot::serializeGameObjects`)이 오브젝트마다 목록을 잡지 않게
+        outIdentity._components.clear(); // 용량은 남긴다 — 오브젝트를 돌며 같은 그릇에 뜨는 쪽(`GameStateSnapshot::serializeGameObjects`)이 오브젝트마다 목록을 잡지 않게
         if ( pGameObject == nullptr )
             return;
 
         outIdentity._objectID = pGameObject->getObjectID();
-        outIdentity._listComponent.reserve( pGameObject->getComponents().size() );
+        outIdentity._components.reserve( pGameObject->getComponents().size() );
         for ( const Component* pComp : pGameObject->getComponents() )
         {
             if ( pComp == nullptr || pComp->isPartOfSavedState() == false )
@@ -869,8 +869,8 @@ namespace sw
             // 컴포넌트는 id 를 되찾지 못해 되돌리기 뒤 핸들이 끊기고, 짧은 타입 이름을 적으면 이름이 같은 다른 타입이 id 를 가져간다.
             // 타입 정보가 없으면(모듈이 내려감) 빈 값이고, 복원은 빈 값을 맞추지 않는다(그 컴포넌트는 새 id 를 받는다).
             const TypeInfo* pTypeInfo = pComp->getCachedTypeInfo();
-            outIdentity._listComponent.push_back( ObjectIdentity::ComponentEntry{ pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{}, pComp->getComponentID(),
-                                                                                  ComponentStableKey::makeKey( pComp ) } );
+            outIdentity._components.push_back( ObjectIdentity::ComponentEntry{ pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{}, pComp->getComponentID(),
+                                                                               ComponentStableKey::makeKey( pComp ) } );
         }
     }
 
@@ -878,8 +878,8 @@ namespace sw
     {
         ByteWriter writer( outBuffer );
         writer.writePod( identity._objectID );
-        writer.writePod( static_cast<uint32>( identity._listComponent.size() ) );
-        for ( const ObjectIdentity::ComponentEntry& entry : identity._listComponent )
+        writer.writePod( static_cast<uint32>( identity._components.size() ) );
+        for ( const ObjectIdentity::ComponentEntry& entry : identity._components )
         {
             writer.writeString( entry._typeFqn.c_str() );
             writer.writePod( entry._componentID );
@@ -907,7 +907,7 @@ namespace sw
         if ( reader.canHold( componentCount, kMinBytesPerEntry ) == false )
             return 0;
 
-        outIdentity._listComponent.reserve( componentCount );
+        outIdentity._components.reserve( componentCount );
         for ( uint32 entryIndex = 0; entryIndex < componentCount; ++entryIndex )
         {
             ObjectIdentity::ComponentEntry entry;
@@ -918,7 +918,7 @@ namespace sw
             if ( bEntryRead == false )
                 return 0;
             entry._typeFqn = hashed_string( typeName );
-            outIdentity._listComponent.push_back( std::move( entry ) );
+            outIdentity._components.push_back( std::move( entry ) );
         }
         return reader.getOffset();
     }
@@ -934,10 +934,10 @@ namespace sw
     // ======================================================================
 
     ObjectStateBatch::ObjectStateBatch( ObjectIDSpace idSpace )
-        : _listEntry{}
-        , _mapSavedIDToObject{}
-        , _mapSavedNameToEntry{}
-        , _mapComponentKeyText{}
+        : _entryList{}
+        , _savedIDToObject{}
+        , _savedNameToEntry{}
+        , _componentKeyTextMap{}
         , _externalResolver{}
         , _idSpace{ idSpace }
         , _bFinished{ SW_FALSE }
@@ -948,7 +948,7 @@ namespace sw
     ObjectStateBatch::~ObjectStateBatch()
     {
         // 기록만 하고 연결하지 않으면 그 오브젝트들은 루트로 남는다. 부른 쪽이 `finish` 를 빠뜨린 것이다.
-        SW_ASSERT( _listEntry.empty() || _bFinished );
+        SW_ASSERT( _entryList.empty() || _bFinished );
     }
 
     void ObjectStateBatch::addReferenceTarget( GameObject* pObject, uint64 savedID, hashed_string savedName )
@@ -961,12 +961,12 @@ namespace sw
         addEntry( pObject, savedID, savedName, bExternalParentAllowed, purpose, savedIDScope );
     }
 
-    void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap mapKeyText )
+    void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap keyTextMap )
     {
-        for ( auto& [keyHash, keyText] : mapKeyText )
+        for ( auto& [keyHash, keyText] : keyTextMap )
         {
-            if ( _mapComponentKeyText.find( keyHash ) == _mapComponentKeyText.end() )
-                _mapComponentKeyText.emplace( keyHash, std::move( keyText ) );
+            if ( _componentKeyTextMap.find( keyHash ) == _componentKeyTextMap.end() )
+                _componentKeyTextMap.emplace( keyHash, std::move( keyText ) );
         }
     }
 
@@ -977,13 +977,13 @@ namespace sw
             return;
         SW_ASSERT( _bFinished == false );
 
-        const uint32 entryIndex = static_cast<uint32>( _listEntry.size() );
-        _listEntry.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, std::move( loadedPurpose ), savedIDScope } );
+        const uint32 entryIndex = static_cast<uint32>( _entryList.size() );
+        _entryList.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, std::move( loadedPurpose ), savedIDScope } );
         // 같은 id 나 이름이 둘이면 먼저 기록된 것을 쓴다(문서에 이름이 겹친 씬 오브젝트가 있을 수 있다).
         if ( savedID != 0 )
-            _mapSavedIDToObject.emplace( savedID, pObject );
+            _savedIDToObject.emplace( savedID, pObject );
         if ( savedName.empty() == false )
-            _mapSavedNameToEntry.emplace( savedName, entryIndex );
+            _savedNameToEntry.emplace( savedName, entryIndex );
     }
 
     bool ObjectStateBatch::finish()
@@ -994,7 +994,7 @@ namespace sw
 
         // 1) 이름. 읽는 동안 다른 오브젝트가 잠시 차지하고 있던 저장된 이름이 이제 비었으면 되찾는다. 플레이 중 이름을 서로 바꾼 오브젝트를
         //    되돌리면 앞의 것이 뒤의 것 이름을 잠시 차지하고 있어서, 이 단계가 없으면 앞의 것이 영영 `Left_2` 로 남는다. 아직 차지한 오브젝트가 있으면 그대로 둔다.
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             GameObject* pObject = entry._pObject;
             // 상태 읽기는 형제 순서(`_siblingOrder` PROPERTY)를 세터 없이 쓴다(리플렉션 쓰기라 형식으로 막지 못한다). 구조 세대를 여기서 올린다.
@@ -1007,14 +1007,14 @@ namespace sw
         }
 
         // 2) 부착. 모든 오브젝트가 생긴 뒤라 자식이 부모보다 먼저 읽혔어도 부모를 찾는다.
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             if ( entry._loadedPurpose.has_value() ) // 가리킴 대상으로만 기록한 오브젝트는 읽은 배치가 이미 이었다
                 resolveEntry( entry );
         }
 
         // 3) 핸들 PROPERTY. 부착과 같은 규칙으로 저장된 id 를 이 실행의 오브젝트로 옮긴다. 가리키던 오브젝트가 나중에 읽혔어도 찾는다.
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             if ( entry._loadedPurpose.has_value() )
                 _bReferencesResolved = resolveObjectReferences( entry ) && _bReferencesResolved;
@@ -1022,7 +1022,7 @@ namespace sw
 
         // 4) 값을 다 읽고 연결했다. 컴포넌트가 값을 에셋으로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
         //    이 실행의 오브젝트다(언리얼의 `PostLoad` 도 패키지의 오브젝트를 모두 읽고 연결한 뒤에 온다). 상태를 읽지 않은 항목(가리킴 대상)은 건너뛴다.
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             if ( entry._loadedPurpose.has_value() == false || entry._pObject->isPendingDestroy() )
                 continue;
@@ -1041,7 +1041,7 @@ namespace sw
         // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
         //    씬 밖 매니저(복원 검증 · 프리팹 원형 · 기본값 견본)는 건너뛴다. 결과 표는 그 매니저와 함께 버려지고, 같은 상태를 받는 산 오브젝트의 배치가
         //    다시 검증한다 — 남기면 같은 경고가 두 번 찍히고 복원마다 검증을 두 번 돈다.
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             const GameObjectManager* pManager       = entry._pObject->getManager();
             const bool               bScratchObject = pManager != nullptr && pManager->isTransient();
@@ -1114,8 +1114,8 @@ namespace sw
                 MissingComponent* pMissing = pTargetObject->getComponent<MissingComponent>();
                 if ( pMissing != nullptr )
                 {
-                    const auto keyIt    = _mapComponentKeyText.find( savedHandle.getComponentID() );
-                    const bool bKeyText = keyIt != _mapComponentKeyText.end();
+                    const auto keyIt    = _componentKeyTextMap.find( savedHandle.getComponentID() );
+                    const bool bKeyText = keyIt != _componentKeyTextMap.end();
                     if ( bKeyText )
                         pMissing->addReferencedKey( keyIt->second );
                     SW_LOG_WARNING_ID( "Object.HandleKeptForMissingComponent", "Handle '%#' of '%#' keeps its reference to '%#' of '%#' - that object has a component of unknown type, saving writes the "
@@ -1176,17 +1176,17 @@ namespace sw
 
     GameObject* ObjectStateBatch::findBySavedID( uint64 savedID ) const
     {
-        const auto mapIt = _mapSavedIDToObject.find( savedID );
-        if ( mapIt != _mapSavedIDToObject.end() )
+        const auto mapIt = _savedIDToObject.find( savedID );
+        if ( mapIt != _savedIDToObject.end() )
             return mapIt->second;
         return savedID != 0 && _externalResolver.isBound() ? _externalResolver( savedID, hashed_string{} ) : nullptr;
     }
 
     GameObject* ObjectStateBatch::findBySavedName( hashed_string savedName ) const
     {
-        const auto mapIt = _mapSavedNameToEntry.find( savedName );
-        if ( mapIt != _mapSavedNameToEntry.end() )
-            return _listEntry[mapIt->second]._pObject;
+        const auto mapIt = _savedNameToEntry.find( savedName );
+        if ( mapIt != _savedNameToEntry.end() )
+            return _entryList[mapIt->second]._pObject;
         return savedName.empty() == false && _externalResolver.isBound() ? _externalResolver( 0, savedName ) : nullptr;
     }
 
@@ -1273,8 +1273,8 @@ namespace sw
         {
             if ( ObjectStateSerializerInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& uniqueName = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
-            return ContainerUtil::contains( uniqueName, typeName );
+            const unordered_set<string>& nameSet = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
+            return ContainerUtil::contains( nameSet, typeName );
         }
     }
 } // namespace sw

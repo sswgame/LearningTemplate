@@ -22,23 +22,23 @@ namespace sw
              *          보는 드라이버는 손으로 적은 이름 목록이 아니라 드라이버 등록 표(`SQLDriverRegistry`)의 이름과, 폴더의 방언 분기 파일이 가리키는 이름이다
              *          (등록 표에 아직 오르지 않은 드라이버의 방언 분기도 빠뜨리지 않는다).
              */
-            [[nodiscard]] static bool load( const AssetID& id, vector<string>& outListDriverName )
+            [[nodiscard]] static bool load( const AssetID& id, vector<string>& outDriverNames )
             {
                 const string&     assetID = id.str();
                 const string_view folder  = PathUtil::getFolderPart( assetID );
                 if ( folder.empty() )
                     return false;
-                SQLDriverRegistry::collectNames( outListDriverName );
-                const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outListDriverName );
+                SQLDriverRegistry::collectNames( outDriverNames );
+                const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outDriverNames );
                 if ( names.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList", "SQL migration list '%#': %#", assetID.c_str(), names.error() );
                     return false;
                 }
-                for ( const string& driverName : outListDriverName )
+                for ( const string& driverName : outDriverNames )
                 {
-                    vector<SQLMigration> listMigration;
-                    const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration );
+                    vector<SQLMigration> migrations;
+                    const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, migrations );
                     if ( loaded.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList2", "SQL migration list '%#' (%#): %#", assetID.c_str(), driverName.c_str(), loaded.error() );

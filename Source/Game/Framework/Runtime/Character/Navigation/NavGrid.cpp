@@ -7,7 +7,7 @@
 namespace sw
 {
     NavGrid::NavGrid()
-        : _listCost{}
+        : _costs{}
         , _origin{ 0.0f, 0.0f, 0.0f }
         , _cellSize{ 1.0f }
         , _topology{}
@@ -28,7 +28,7 @@ namespace sw
         _topology = GridTopology( width, height );
         _cellSize = cellSize;
         _origin   = origin;
-        _listCost.assign( static_cast<size_t>( _topology.getCellCount() ), kNavDefaultCost );
+        _costs.assign( static_cast<size_t>( _topology.getCellCount() ), kNavDefaultCost );
         ++_revision;
         return true;
     }
@@ -40,7 +40,7 @@ namespace sw
             return;
         // 0 은 휴리스틱을 깨뜨린다(공짜 칸). 바꾼 값으로 견줘야 같은 0 을 다시 넣을 때 리비전이 오르지 않는다(흐름장 · 경로 캐시를 버리지 않는다).
         const uint8 safeCost = cost == 0 ? 1 : cost;
-        uint8&      slot     = _listCost[*cellIndex];
+        uint8&      slot     = _costs[*cellIndex];
         if ( slot == safeCost )
             return;
         slot = safeCost;
@@ -55,7 +55,7 @@ namespace sw
         {
             for ( int32 x = MathUtil::max( 0, minX ); x <= MathUtil::min( _topology._width - 1, maxX ); ++x )
             {
-                uint8& slot = _listCost[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                uint8& slot = _costs[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 bChanged    = bChanged || slot != safeCost;
                 slot        = safeCost;
             }

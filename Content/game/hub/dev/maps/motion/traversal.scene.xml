@@ -8,186 +8,186 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,20,-30" _localRotation="0.55,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="80,0.5,80" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="160,1,160" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="LowWall">
 			<GameObject _schemaVersion="0" _name="LowWall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,0.5,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.5,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,1,0.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="TallWall">
 			<GameObject _schemaVersion="0" _name="TallWall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,2,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,2,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,4,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Perch">
 			<GameObject _schemaVersion="0" _name="Perch" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,3,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,3,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,6,5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Beam">
 			<GameObject _schemaVersion="0" _name="Beam" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,15,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,1,4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,2,8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="8" name="Rail">
 			<GameObject _schemaVersion="0" _name="Rail" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,0.25,23" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.05,0.25,17" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.1,0.5,34" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="18" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 보드가 굴러가다 멈추는 모래 띠 — 장비의 표면 마찰(`surfaces`)을 본다 -->
 		<node id="40" name="SandStrip">
 			<GameObject _schemaVersion="0" _name="SandStrip" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-45,0.01,28" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.01,12" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Sand">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.02,24" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="14" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
-		<!-- 모래 비탈(20 도) — 플레이어의 `_listSlipSurface` 가 단추 없는 미끄럼을 본다 -->
+		<!-- 모래 비탈(20 도) — 플레이어의 `_slipSurfaces` 가 단추 없는 미끄럼을 본다 -->
 		<node id="45" name="SandSlope">
 			<GameObject _schemaVersion="0" _name="SandSlope" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-72,2,0" _localRotation="0.35,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.2,8" _material="Sand" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.4,16" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="10" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="41" name="DragWinch">
 			<GameObject _schemaVersion="0" _name="DragWinch" _bActive="true">
-				<_listComponent>
+				<_components>
 					<JointComponent _localID="3002" _localPosition="55,1,0" _jointType="Pulley" _pulleyPointA="0,0,0" />
 					<WinchComponent _localID="3012" _reelSpeed="-1.5" _startLength="6" _minLength="2" _maxLength="8" _hookRange="8" _hookAction="Traversal.Winch" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="42" name="DragRope">
 			<GameObject _schemaVersion="0" _name="DragRope" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _attachOwner="DragWinch" _attachOwnerID="41" _attachComponent="#0000000000000bba" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
 					<RopeLineComponent _localID="3022" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="43" name="DragCrate">
 			<GameObject _schemaVersion="0" _name="DragCrate" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="55,0.4,5" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _material="Default" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="44" name="Skyline">
 			<GameObject _schemaVersion="0" _name="Skyline" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,3.17,10" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.05,0.1,10" _material="Default" />
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.1,0.2,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="11" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="9" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blend="0.2" _bExtractRootMotion="false" _bPlayOnBegin="true" />
 					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:b7d1e5c2a94f4c0e8e3a6f1d2c5b9a70" _bRigEnabled="true" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
-						<_listButton>
+						<_buttons>
 							<item>Jump</item>
 							<item>Sprint</item>
 							<item>Traversal.Rope</item>
@@ -195,22 +195,22 @@
 							<item>Traversal.Slide</item>
 							<item>Traversal.Ride</item>
 							<item>Traversal.Gear</item>
-						</_listButton>
-						<_listAnalog />
-						<_listInputLayer>
+						</_buttons>
+						<_analogList />
+						<_inputLayers>
 							<item>Movement</item>
 							<item>Traversal</item>
 							<item>TraversalModes</item>
-						</_listInputLayer>
+						</_inputLayers>
 					</PawnComponent>
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride" _gearButton="Traversal.Gear">
 						<_traversalDef _bParkour="true" _bParachute="true" _bSkyline="true">
 							<_skydive _autoOpenHeight="10" />
-							<_listSlipSurface><item surface="Sand" friction="0.5" /></_listSlipSurface>
+							<_slipSurfaces><item surface="Sand" friction="0.5" /></_slipSurfaces>
 							<_rideGear name="Skateboard" footLift="0.1">
 								<surfaces><item surface="Sand" friction="6" /><item surface="Ice" friction="0.6" /></surfaces>
 							</_rideGear>
-							<_listRideGear>
+							<_rideGears>
 								<item name="Snowboard" footLift="0.08" friction="3" slope="1.2" turnRate="1.8" grip="5" push="2" brake="6" maxSpeed="28" stanceLength="0.28">
 									<surfaces><item surface="Snow" friction="0.15" /><item surface="Ice" friction="0.1" /></surfaces>
 								</item>
@@ -220,42 +220,42 @@
 								<item name="IceSkate" footLift="0.05" friction="4" turnRate="3" grip="3" stanceLength="0" stanceWidth="0.12" grind="false">
 									<surfaces><item surface="Ice" friction="0.05" /></surfaces>
 								</item>
-							</_listRideGear>
+							</_rideGears>
 						</_traversalDef>
 					</CharacterMovementComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="11" name="PlayerRope">
 			<GameObject _schemaVersion="0" _name="PlayerRope" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Player" _attachOwnerID="9" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
 					<RopeLineComponent _localID="3030" _thickness="0.03" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 조수석 있는 탈것 — 앉은 캐릭터의 손 · 발 IK 를 본다(Mount 명령으로 태운다) -->
 		<node id="12" name="Cart">
 			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="30,0.2,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.15,0.9" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.3,1.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="2" />
 					<VehicleSeatComponent _localID="3031" _bDriverSeat="false" _enterDistance="80" _handGripPoint="0,1,0.4" _handGripSpread="0.25" _footRestPoint="0,0.1,0.5" _footRestSpread="0.2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="10" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

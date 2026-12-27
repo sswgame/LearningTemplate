@@ -1,9 +1,9 @@
 <AssetMeta _guid="a45146ba951afbe1d718e7011b81f425" _source="blaster_colormap.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="generateMips" _value="false" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="f2e47addd7264b67b9610de9eb3d5bdc" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

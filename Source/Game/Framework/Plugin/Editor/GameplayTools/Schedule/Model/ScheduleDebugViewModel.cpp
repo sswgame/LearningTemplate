@@ -19,7 +19,7 @@
 namespace sw::editor
 {
     ScheduleDebugViewModel::ScheduleDebugViewModel()
-        : _listActiveSystem{}
+        : _activeSystems{}
         , _selectedNPC{}
         , _systemIndex{ 0 }
         , _previewMinute{ 0 }
@@ -32,41 +32,41 @@ namespace sw::editor
 
     void ScheduleDebugViewModel::gather( ScheduleDebugViewState& outState )
     {
-        outState._listRow.clear();
+        outState._rows.clear();
         outState._explanation.clear();
         outState._rawTimeline.clear();
         outState._selectedNPC.reset();
         outState._bPlayStopped = EditorPlaySessionSubsystem::getUIState().isStopped() ? SW_TRUE : SW_FALSE;
         _published             = {};
 
-        vector<const ScheduleSimulation*> listSystem;
-        ScheduleSimulation::collectLiveSystems( listSystem );
-        _listActiveSystem.clear();
-        for ( const ScheduleSimulation* pSystem : listSystem )
+        vector<const ScheduleSimulation*> systems;
+        ScheduleSimulation::collectLiveSystems( systems );
+        _activeSystems.clear();
+        for ( const ScheduleSimulation* pSystem : systems )
         {
             if ( pSystem != nullptr && pSystem->getNPCCount() > 0 )
-                _listActiveSystem.push_back( pSystem );
+                _activeSystems.push_back( pSystem );
         }
-        outState._bHasSystem  = _listActiveSystem.empty() ? SW_FALSE : SW_TRUE;
-        outState._systemCount = static_cast<int32>( _listActiveSystem.size() );
-        if ( _listActiveSystem.empty() )
+        outState._bHasSystem  = _activeSystems.empty() ? SW_FALSE : SW_TRUE;
+        outState._systemCount = static_cast<int32>( _activeSystems.size() );
+        if ( _activeSystems.empty() )
         {
-            outState._listNPC.clear();
+            outState._npcs.clear();
             return;
         }
 
-        if ( VectorUtil::isValidIndex( _listActiveSystem, _systemIndex ) == false )
+        if ( VectorUtil::isValidIndex( _activeSystems, _systemIndex ) == false )
             _systemIndex = 0;
-        const ScheduleSimulation& system = *_listActiveSystem[static_cast<size_t>( _systemIndex )];
+        const ScheduleSimulation& system = *_activeSystems[static_cast<size_t>( _systemIndex )];
         outState._systemIndex            = _systemIndex;
         _published._npcCount             = static_cast<uint32>( system.getNPCCount() );
-        outState._listNPC.resize( static_cast<size_t>( system.getNPCCount() ) ); // 칸마다 대입해 지난 프레임의 글 저장 공간을 다시 쓴다
+        outState._npcs.resize( static_cast<size_t>( system.getNPCCount() ) ); // 칸마다 대입해 지난 프레임의 글 저장 공간을 다시 쓴다
         for ( int32 npcIndex = 0; npcIndex < system.getNPCCount(); ++npcIndex )
         {
             const hashed_string npcID = system.getNPCID( npcIndex );
             if ( npcID == _selectedNPC && _selectedNPC.empty() == false )
                 outState._selectedNPC = npcIndex;
-            outState._listNPC[static_cast<size_t>( npcIndex )] = npcID.c_str();
+            outState._npcs[static_cast<size_t>( npcIndex )] = npcID.c_str();
         }
 
         if ( _bFollowClock )
@@ -79,8 +79,8 @@ namespace sw::editor
             return;
 
         const int32 npcIndex = *outState._selectedNPC;
-        ScheduleTimelineRows::populate( system.getPlan( npcIndex ), _previewMinute, outState._listRow );
-        _published._timelineRowCount = static_cast<uint32>( outState._listRow.size() );
+        ScheduleTimelineRows::populate( system.getPlan( npcIndex ), _previewMinute, outState._rows );
+        _published._timelineRowCount = static_cast<uint32>( outState._rows.size() );
         // 설명 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다.
         if ( _bExplanationShown )
             ScheduleDebugText::describeNPC( system, npcIndex, outState._explanation );
@@ -116,25 +116,25 @@ namespace sw::editor
         formatTruncated( pOut, capacity, "%#", text.c_str() );
     }
 
-    optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay )
+    optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& segments, int32 minuteOfDay )
     {
-        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
+        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( segments.size() ); ++segmentIndex )
         {
-            const ScheduleSegment& segment = listSegment[static_cast<size_t>( segmentIndex )];
+            const ScheduleSegment& segment = segments[static_cast<size_t>( segmentIndex )];
             if ( segment._startMinute <= minuteOfDay && minuteOfDay < segment._endMinute )
                 return segmentIndex;
         }
         return nullopt;
     }
 
-    void ScheduleTimelineRows::populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow )
+    void ScheduleTimelineRows::populate( const vector<ScheduleSegment>& segments, int32 previewMinute, vector<ScheduleTimelineRow>& outRows )
     {
-        outListRow.clear();
-        outListRow.reserve( listSegment.size() );
-        const optional<int32> activeIndex = findSegmentAt( listSegment, previewMinute );
-        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
+        outRows.clear();
+        outRows.reserve( segments.size() );
+        const optional<int32> activeIndex = findSegmentAt( segments, previewMinute );
+        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( segments.size() ); ++segmentIndex )
         {
-            const ScheduleSegment&                  segment = listSegment[static_cast<size_t>( segmentIndex )];
+            const ScheduleSegment&                  segment = segments[static_cast<size_t>( segmentIndex )];
             ScheduleTimelineRow                     row;
             StringBuilder<constant::buffer::kMax32> time;
             time.appendFormat( "%#-%#", formatClock( segment._startMinute ).c_str(), formatClock( segment._endMinute ).c_str() );
@@ -167,7 +167,7 @@ namespace sw::editor
             row._endMinute    = segment._endMinute;
             row._bActive      = activeIndex == segmentIndex;
             row._bPast        = segment._bPast != SW_FALSE;
-            outListRow.push_back( std::move( row ) );
+            outRows.push_back( std::move( row ) );
         }
     }
 } // namespace sw::editor

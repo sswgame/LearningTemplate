@@ -35,12 +35,12 @@ namespace
         /** @brief 수면 배치를 지었는지입니다(개발 구성 칸). */
         static bool hasSurface( const WaterBodyComponent& water ) { return test::ReflectedFieldRead::readReference<unique_ptr<MeshInstanceBatch>>( water, kBatchField ) != nullptr; }
 
-        static void makeWaves( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] )
+        static void makeWaves( float4 ( &outWaves )[WaterWaveMath::kMaxWaveCount] )
         {
-            outArrWave[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 12.0f, 0.35f, 0.8f }.toVector();
-            outArrWave[1] = GerstnerWave{ Radians::fromRadians( 2.1f ), 5.0f, 0.12f, 0.6f }.toVector();
-            outArrWave[2] = GerstnerWave{ Radians::fromRadians( -1.0f ), 2.5f, 0.05f, 0.5f }.toVector();
-            outArrWave[3] = float4{ 0.0f, 1.0f, 0.0f, 0.0f }; // 빈 칸
+            outWaves[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 12.0f, 0.35f, 0.8f }.toVector();
+            outWaves[1] = GerstnerWave{ Radians::fromRadians( 2.1f ), 5.0f, 0.12f, 0.6f }.toVector();
+            outWaves[2] = GerstnerWave{ Radians::fromRadians( -1.0f ), 2.5f, 0.05f, 0.5f }.toVector();
+            outWaves[3] = float4{ 0.0f, 1.0f, 0.0f, 0.0f }; // 빈 칸
         }
     };
 } // namespace
@@ -50,23 +50,23 @@ namespace
  */
 SW_TEST_CASE( WaterTest, SingleSineWaveMatchesClosedForm )
 {
-    float4 arrWave[WaterWaveMath::kMaxWaveCount] = {};
-    for ( float4& wave : arrWave )
+    float4 waves[WaterWaveMath::kMaxWaveCount] = {};
+    for ( float4& wave : waves )
     {
         wave = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
     }
-    const float3 still = WaterWaveMath::computeDisplacement( float2{ 3.0f, 4.0f }, 2.0f, WaterTestUtil::kGravity, arrWave );
+    const float3 still = WaterWaveMath::computeDisplacement( float2{ 3.0f, 4.0f }, 2.0f, WaterTestUtil::kGravity, waves );
     SW_EXPECT_NEAR( 0.0f, still.getLength(), 1.0e-7f );
-    SW_EXPECT_NEAR( 1.0f, WaterWaveMath::computeNormal( float2{ 3.0f, 4.0f }, 2.0f, WaterTestUtil::kGravity, arrWave )._y, 1.0e-7f );
+    SW_EXPECT_NEAR( 1.0f, WaterWaveMath::computeNormal( float2{ 3.0f, 4.0f }, 2.0f, WaterTestUtil::kGravity, waves )._y, 1.0e-7f );
 
-    arrWave[0]                 = GerstnerWave{ Radians::fromRadians( 0.0f ), 10.0f, 0.5f, 0.0f }.toVector();
+    waves[0]                 = GerstnerWave{ Radians::fromRadians( 0.0f ), 10.0f, 0.5f, 0.0f }.toVector();
     const float32 waveNumber   = 6.28318530718f / 10.0f;
     const float32 angularSpeed = MathUtil::sqrt( WaterTestUtil::kGravity * waveNumber );
     for ( uint32 probe = 0; probe < 16; ++probe )
     {
         const float32 x            = static_cast<float32>( probe ) * 1.3f;
         const float32 time         = 0.7f + static_cast<float32>( probe ) * 0.1f;
-        const float3  displacement = WaterWaveMath::computeDisplacement( float2{ x, 5.0f }, time, WaterTestUtil::kGravity, arrWave );
+        const float3  displacement = WaterWaveMath::computeDisplacement( float2{ x, 5.0f }, time, WaterTestUtil::kGravity, waves );
         SW_EXPECT_NEAR( 0.5f * MathUtil::sin( waveNumber * x - angularSpeed * time ), displacement._y, 1.0e-5f );
         SW_EXPECT_NEAR( 0.0f, displacement._x, 1.0e-6f ); // 가파름 0 은 옆으로 옮기지 않는다
     }
@@ -77,8 +77,8 @@ SW_TEST_CASE( WaterTest, SingleSineWaveMatchesClosedForm )
  */
 SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
 {
-    float4 arrWave[WaterWaveMath::kMaxWaveCount];
-    WaterTestUtil::makeWaves( arrWave );
+    float4 waves[WaterWaveMath::kMaxWaveCount];
+    WaterTestUtil::makeWaves( waves );
     float32 worstMiss{ 0.0f };
     for ( uint32 probe = 0; probe < 64; ++probe )
     {
@@ -86,8 +86,8 @@ SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
         const float2  position{ -20.0f + static_cast<float32>( probe % 8 ) * 5.3f, -15.0f + static_cast<float32>( probeRow ) * 4.1f };
         const float32 time = 1.0f + static_cast<float32>( probe ) * 0.05f;
         float2        origin{};
-        const float32 height       = WaterWaveMath::computeSurfaceHeight( position, time, WaterTestUtil::kGravity, arrWave, 8u, &origin );
-        const float3  displacement = WaterWaveMath::computeDisplacement( origin, time, WaterTestUtil::kGravity, arrWave );
+        const float32 height       = WaterWaveMath::computeSurfaceHeight( position, time, WaterTestUtil::kGravity, waves, 8u, &origin );
+        const float3  displacement = WaterWaveMath::computeDisplacement( origin, time, WaterTestUtil::kGravity, waves );
         worstMiss                  = MathUtil::max( worstMiss, ( origin + float2{ displacement._x, displacement._z } - position ).getLength() );
         SW_EXPECT_NEAR( displacement._y, height, 1.0e-6f );
     }
@@ -99,8 +99,8 @@ SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
  */
 SW_TEST_CASE( WaterTest, NormalIsPerpendicularToTheDisplacedSurface )
 {
-    float4 arrWave[WaterWaveMath::kMaxWaveCount];
-    WaterTestUtil::makeWaves( arrWave );
+    float4 waves[WaterWaveMath::kMaxWaveCount];
+    WaterTestUtil::makeWaves( waves );
     constexpr float32 kStep = 1.0e-2f;
     float32           worstDot{ 0.0f };
     for ( uint32 probe = 0; probe < 32; ++probe )
@@ -109,12 +109,12 @@ SW_TEST_CASE( WaterTest, NormalIsPerpendicularToTheDisplacedSurface )
         const float32 time    = 3.0f;
         auto          surface = [&]( const float2& point )
         {
-            const float3 displacement = WaterWaveMath::computeDisplacement( point, time, WaterTestUtil::kGravity, arrWave );
+            const float3 displacement = WaterWaveMath::computeDisplacement( point, time, WaterTestUtil::kGravity, waves );
             return float3{ point._x + displacement._x, displacement._y, point._y + displacement._z };
         };
         const float3 tangentX = surface( origin + float2{ kStep, 0.0f } ) - surface( origin - float2{ kStep, 0.0f } );
         const float3 tangentZ = surface( origin + float2{ 0.0f, kStep } ) - surface( origin - float2{ 0.0f, kStep } );
-        const float3 normal   = WaterWaveMath::computeNormal( origin, time, WaterTestUtil::kGravity, arrWave );
+        const float3 normal   = WaterWaveMath::computeNormal( origin, time, WaterTestUtil::kGravity, waves );
         worstDot              = MathUtil::max( worstDot, MathUtil::max( MathUtil::abs( normal.dot( tangentX.normalized() ) ), MathUtil::abs( normal.dot( tangentZ.normalized() ) ) ) );
     }
     SW_EXPECT_TRUE( worstDot < 2.0e-3f );
@@ -144,9 +144,9 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_FALSE( pWater->containsPosition( 21.0f, -1.0f ) );
     float32 height{ 0.0f };
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 12.0f, -4.0f, height ) );
-    float4 arrWave[WaterWaveMath::kMaxWaveCount];
-    pWater->getWaveVectors( arrWave );
-    SW_EXPECT_NEAR( 3.0f + WaterWaveMath::computeSurfaceHeight( float2{ 12.0f, -4.0f }, 1.5f, WaterTestUtil::kGravity, arrWave ), height, 1.0e-5f );
+    float4 waves[WaterWaveMath::kMaxWaveCount];
+    pWater->getWaveVectors( waves );
+    SW_EXPECT_NEAR( 3.0f + WaterWaveMath::computeSurfaceHeight( float2{ 12.0f, -4.0f }, 1.5f, WaterTestUtil::kGravity, waves ), height, 1.0e-5f );
 
     float32 depth{ 0.0f };
     SW_EXPECT_TRUE( pWater->isUnderwater( float3{ 12.0f, 1.0f, -4.0f }, depth ) );
@@ -299,19 +299,19 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveTime( 0.7f );
 
     pWater->setWaveAmplitudeScale( 3.0f );
-    float4 arrWave[WaterWaveMath::kMaxWaveCount];
-    pWater->getWaveVectors( arrWave );
-    SW_EXPECT_NEAR( 0.6f, arrWave[0]._z, 1.0e-6f );
+    float4 waves[WaterWaveMath::kMaxWaveCount];
+    pWater->getWaveVectors( waves );
+    SW_EXPECT_NEAR( 0.6f, waves[0]._z, 1.0e-6f );
 
-    float4 arrExpected[WaterWaveMath::kMaxWaveCount];
-    for ( float4& wave : arrExpected )
+    float4 expectedArray[WaterWaveMath::kMaxWaveCount];
+    for ( float4& wave : expectedArray )
     {
         wave = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
     }
-    arrExpected[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 10.0f, 0.6f, 0.4f }.toVector();
+    expectedArray[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 10.0f, 0.6f, 0.4f }.toVector();
     float32 height{ 0.0f };
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
-    SW_EXPECT_NEAR( WaterWaveMath::computeSurfaceHeight( float2{ 3.0f, -2.0f }, 0.7f, WaterTestUtil::kGravity, arrExpected ), height, 1.0e-5f );
+    SW_EXPECT_NEAR( WaterWaveMath::computeSurfaceHeight( float2{ 3.0f, -2.0f }, 0.7f, WaterTestUtil::kGravity, expectedArray ), height, 1.0e-5f );
 
     pWater->setWaveAmplitudeScale( -1.0f );
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
@@ -385,9 +385,9 @@ SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
 namespace
 {
     /** @brief @p manager 에 한 변 @p count 개씩 20 m 간격으로 10 m 호수를 깝니다(파도 하나, 흐름 있음). 생성 순서로 담습니다. */
-    void makeLakeGrid( GameObjectManager& manager, uint32 count, vector<WaterBodyComponent*>& outListWater )
+    void makeLakeGrid( GameObjectManager& manager, uint32 count, vector<WaterBodyComponent*>& outWaterList )
     {
-        outListWater.clear();
+        outWaterList.clear();
         for ( uint32 index = 0; index < count * count; ++index )
         {
             WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
@@ -399,7 +399,7 @@ namespace
             pWater->setFlow( 1.5f, 0.3f );
             pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
             pWater->rebuildSurface(); // 색인 항목도 지금 자리 · 크기로 고친다
-            outListWater.push_back( pWater );
+            outWaterList.push_back( pWater );
         }
     }
 } // namespace
@@ -410,20 +410,20 @@ namespace
 SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
 {
     GameObjectManager           manager;
-    vector<WaterBodyComponent*> listWater;
-    makeLakeGrid( manager, 3, listWater );
-    for ( uint32 index = 0; index < listWater.size(); ++index )
+    vector<WaterBodyComponent*> waterList;
+    makeLakeGrid( manager, 3, waterList );
+    for ( uint32 index = 0; index < waterList.size(); ++index )
     {
         const float32 x = static_cast<float32>( index % 3 ) * 20.0f + 3.0f;
         const float32 z = static_cast<float32>( index / 3 ) * 20.0f - 2.0f;
-        SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, x, z ) == listWater[index] );
+        SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, x, z ) == waterList[index] );
         float32 height{ 0.0f };
         float3  flow{};
-        SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, x, z, height, flow ) == listWater[index] );
+        SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, x, z, height, flow ) == waterList[index] );
         float32 expectedHeight{ 0.0f };
         float3  expectedFlow{};
-        SW_REQUIRE_TRUE( listWater[index]->computeSurfaceHeight( x, z, expectedHeight ) );
-        SW_REQUIRE_TRUE( listWater[index]->computeFlowVelocity( x, z, expectedFlow ) );
+        SW_REQUIRE_TRUE( waterList[index]->computeSurfaceHeight( x, z, expectedHeight ) );
+        SW_REQUIRE_TRUE( waterList[index]->computeFlowVelocity( x, z, expectedFlow ) );
         SW_EXPECT_NEAR( expectedHeight, height, 1.0e-6f );
         SW_EXPECT_NEAR( 0.0f, ( expectedFlow - flow ).getLength(), 1.0e-6f );
     }
@@ -432,10 +432,10 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
     SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 40.0f, 0.0f, 40.0f }, fog ) );
 
     // 꺼진 물은 질의에 들지 않는다(꺼진 액터처럼 판정에서 빠진다).
-    listWater[4]->getOwner().setActive( false );
+    waterList[4]->getOwner().setActive( false );
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == nullptr );
-    listWater[4]->getOwner().setActive( true );
-    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == listWater[4] );
+    waterList[4]->getOwner().setActive( true );
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == waterList[4] );
 }
 
 /**
@@ -445,8 +445,8 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
 SW_TEST_CASE( WaterTest, FindWaterAtBench, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
 {
     GameObjectManager           manager;
-    vector<WaterBodyComponent*> listWater;
-    makeLakeGrid( manager, 16, listWater );
+    vector<WaterBodyComponent*> waterList;
+    makeLakeGrid( manager, 16, waterList );
     constexpr uint32 kQueryCount = 100000;
     uint32           found       = 0;
     const Stopwatch  watch;
@@ -458,7 +458,7 @@ SW_TEST_CASE( WaterTest, FindWaterAtBench, ._tags = "bench", ._disabledReason = 
     }
     const int64 nanos = watch.getElapsed().toNanoseconds();
     SW_EXPECT_TRUE( found > 0u );
-    SW_LOG_INFO_ID( "WaterTest.FindWaterAtBench", "findWaterAt over %# lakes: %# queries, %# hits, total %# ns", static_cast<uint32>( listWater.size() ), kQueryCount, found, nanos );
+    SW_LOG_INFO_ID( "WaterTest.FindWaterAtBench", "findWaterAt over %# lakes: %# queries, %# hits, total %# ns", static_cast<uint32>( waterList.size() ), kQueryCount, found, nanos );
 }
 
 /**
@@ -472,9 +472,9 @@ SW_TEST_CASE( WaterTest, EmptyMaterialIsAReadError )
     SW_REQUIRE_NOT_NULL( pObject );
 
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Lake" _bActive="true"><_listComponent>)"
+    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Lake" _bActive="true"><_components>)"
                                           R"(<WaterBodyComponent _componentName="WaterBodyComponent" _materialPath=""/>)"
-                                          R"(</_listComponent></GameObject>)";
+                                          R"(</_components></GameObject>)";
     SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, kEmpty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
 
     SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" );
@@ -500,12 +500,12 @@ SW_TEST_CASE( WaterTest, WakeSourceNeedsTheSurfaceNearby )
     SW_REQUIRE_NOT_NULL( pRoot );
     SW_REQUIRE_NOT_NULL( pWake );
 
-    vector<WaterWakeDrawData> listSource;
+    vector<WaterWakeDrawData> sources;
     pRoot->setLocalPosition( float3{ 1.0f, 5.3f, 1.0f } );
-    WaterWakeComponent::collectDrawData( manager, listSource );
+    WaterWakeComponent::collectDrawData( manager, sources );
     SW_EXPECT_TRUE( pWake->isOnWaterSurface() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
-    SW_EXPECT_NEAR( 5.3f, listSource[0]._position._y, 1.0e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sources.size() );
+    SW_EXPECT_NEAR( 5.3f, sources[0]._position._y, 1.0e-5f );
     pWake->setActive( false );
     SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
     pWake->setActive( true );
@@ -513,8 +513,8 @@ SW_TEST_CASE( WaterTest, WakeSourceNeedsTheSurfaceNearby )
     pRoot->setLocalPosition( float3{ 1.0f, 8.0f, 1.0f } ); // 수면에서 3 m 떴다
     SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
     pRoot->setLocalPosition( float3{ 50.0f, 5.0f, 1.0f } ); // 호수 밖
-    WaterWakeComponent::collectDrawData( manager, listSource );
-    SW_EXPECT_TRUE( listSource.empty() );
+    WaterWakeComponent::collectDrawData( manager, sources );
+    SW_EXPECT_TRUE( sources.empty() );
 }
 
 SW_TEST_FILE_END()

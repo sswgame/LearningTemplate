@@ -26,9 +26,9 @@ namespace sw
         return engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._kind == constant::path::kGameSettingsKind;
     }
 
-    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
+    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets )
     {
-        outListAsset.clear();
+        outAssets.clear();
         XMLDocument     doc;
         AssetReadOrigin origin;
         if ( doc.loadAsset( settingsAssetID, &origin ) == false )
@@ -45,20 +45,20 @@ namespace sw
             if ( bParamsRead == false || params._path.isSet() == false )
             {
                 SW_LOG_ERROR_ID( "InputMapSourceList.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
-                outListAsset.clear();
+                outAssets.clear();
                 return false;
             }
-            outListAsset.push_back( AssetID{ params._path.get() } );
+            outAssets.push_back( AssetID{ params._path.get() } );
         }
         return true;
     }
 
     bool InputMapSourceList::loadFromSettings( InputMap& map, const AssetID& settingsAssetID )
     {
-        vector<AssetID> listAsset;
-        if ( collectAssets( settingsAssetID, listAsset ) == false )
+        vector<AssetID> assets;
+        if ( collectAssets( settingsAssetID, assets ) == false )
             return false;
-        return listAsset.empty() || map.loadSources( listAsset );
+        return assets.empty() || map.loadSources( assets );
     }
 
     bool InputMapSourceList::validateSettings( const AssetID& settingsAssetID )

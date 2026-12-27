@@ -8,7 +8,7 @@ namespace sw::editor
 {
     EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
         : _scope{ scope }
-        , _listEntry{}
+        , _entryList{}
         , _syncedGeneration{ 0 }
     {
     }
@@ -27,14 +27,14 @@ namespace sw::editor
         _syncedGeneration = list.getGeneration();
 
         // 1) 등록 목록에서 사라진 항목의 인스턴스를 종료한다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
-        vector<Entry> listGone = VectorUtil::extractIf( _listEntry, []( const Entry& entry )
+        vector<Entry> goneList = VectorUtil::extractIf( _entryList, []( const Entry& entry )
         { return SubsystemRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
-        releaseBackToFront( listGone );
+        releaseBackToFront( goneList );
         // 2) 새 줄은 만들어 초기화한 뒤 범위에 건다(등록 순서대로 — 내릴 때는 역순)
         for ( uint32 index = 0; index < SubsystemRegistry::getCount(); ++index )
         {
             const EditorSubsystemRegistration& registration = SubsystemRegistry::getAt( index );
-            if ( VectorUtil::containsBy<&Entry::_pRegistration>( _listEntry, &registration ) )
+            if ( VectorUtil::containsBy<&Entry::_pRegistration>( _entryList, &registration ) )
                 continue;
 
             unique_ptr<EditorSubsystem> pSubsystem = registration._pCreate();
@@ -51,35 +51,35 @@ namespace sw::editor
                 pSubsystem->shutdownSubsystem();
                 continue;
             }
-            _listEntry.push_back( Entry{ &registration, std::move( pSubsystem ) } );
+            _entryList.push_back( Entry{ &registration, std::move( pSubsystem ) } );
         }
     }
 
     void EditorExtensionHostSubsystem::releaseAll()
     {
-        vector<Entry> listTaken = std::move( _listEntry );
-        _listEntry.clear();
-        releaseBackToFront( listTaken );
+        vector<Entry> takenList = std::move( _entryList );
+        _entryList.clear();
+        releaseBackToFront( takenList );
         _syncedGeneration = 0; // 다음 sync 가 다시 만든다
     }
 
     void EditorExtensionHostSubsystem::resetToFreshEditor()
     {
-        for ( size_t index = _listEntry.size(); index-- > 0; )
+        for ( size_t index = _entryList.size(); index-- > 0; )
         {
-            _listEntry[index]._pSubsystem->resetToFreshEditor();
+            _entryList[index]._pSubsystem->resetToFreshEditor();
         }
     }
 
-    void EditorExtensionHostSubsystem::releaseBackToFront( vector<Entry>& listEntry )
+    void EditorExtensionHostSubsystem::releaseBackToFront( vector<Entry>& entries )
     {
-        while ( listEntry.empty() == false )
+        while ( entries.empty() == false )
         {
-            const Entry& entry = listEntry.back();
+            const Entry& entry = entries.back();
             // 범위에서 먼저 풀어 종료 중인 서브시스템을 아무도 찾지 못하게 한다. 등록 항목의 함수는 아직 올라와 있는 모듈 안에 있다(언로드 직전에 부른다).
             entry._pRegistration->_pUnregister( _scope );
             entry._pSubsystem->shutdownSubsystem();
-            listEntry.pop_back();
+            entries.pop_back();
         }
     }
 

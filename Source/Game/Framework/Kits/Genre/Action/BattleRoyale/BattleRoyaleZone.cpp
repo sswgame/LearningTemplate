@@ -131,7 +131,7 @@ namespace sw
             return 0.0f;
         if ( const BattleRoyaleZonePhaseDef* pPhase = findPhase() )
             return pPhase->_damagePerSecond;
-        return _settings._listPhase.empty() ? 0.0f : _settings._listPhase.back()._damagePerSecond;
+        return _settings._phases.empty() ? 0.0f : _settings._phases.back()._damagePerSecond;
     }
 
     bool BattleRoyaleZone::pickPointInside( DeterministicRandom32& random, float2& outPosition ) const
@@ -154,9 +154,9 @@ namespace sw
         return false;
     }
 
-    void BattleRoyaleZone::pollEvents( vector<BattleRoyaleZoneEvent>& outListEvent )
+    void BattleRoyaleZone::pollEvents( vector<BattleRoyaleZoneEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     bool BattleRoyaleZone::applyState( const BattleRoyaleZoneState& state )
@@ -181,7 +181,7 @@ namespace sw
     void BattleRoyaleZone::beginPhase( int32 phaseIndex )
     {
         _state._phaseIndex = phaseIndex;
-        if ( phaseIndex >= static_cast<int32>( _settings._listPhase.size() ) )
+        if ( phaseIndex >= static_cast<int32>( _settings._phases.size() ) )
         {
             _state._stage = BattleRoyaleZonePhase::Final;
             _state._stageRemaining.clear();
@@ -190,7 +190,7 @@ namespace sw
             pushEvent( BattleRoyaleZoneEvent::Kind::FinalZone );
             return;
         }
-        const BattleRoyaleZonePhaseDef& phase = _settings._listPhase[static_cast<size_t>( phaseIndex )];
+        const BattleRoyaleZonePhaseDef& phase = _settings._phases[static_cast<size_t>( phaseIndex )];
         _state._nextRadius                    = _state._radius * phase._radiusRatio;
         (void)pickAllowedCenter( _random, _state._radius - _state._nextRadius, _state._nextRadius, _state._nextCenter ); // 못 찾으면 지금 중심에 머문다
         _state._stage = BattleRoyaleZonePhase::Waiting;
@@ -200,7 +200,7 @@ namespace sw
 
     bool BattleRoyaleZone::isPhaseValid() const
     {
-        const int32 phaseCount = static_cast<int32>( _settings._listPhase.size() );
+        const int32 phaseCount = static_cast<int32>( _settings._phases.size() );
         // 음수 남은 시간은 `update` 의 시간을 늘린다. NaN 은 두 비교에 모두 거짓이라 걸리고, 무한대는 위 경계에 걸린다.
         const float32 remaining       = _state._stageRemaining._remaining;
         const bool    bRemainingValid = 0.0f <= remaining && remaining <= BattleRoyaleZoneInternal::kMaxStageRemainingSeconds;
@@ -209,7 +209,7 @@ namespace sw
 
     const BattleRoyaleZonePhaseDef* BattleRoyaleZone::findPhase() const
     {
-        return VectorUtil::findAt( _settings._listPhase, _state._phaseIndex );
+        return VectorUtil::findAt( _settings._phases, _state._phaseIndex );
     }
 
     void BattleRoyaleZone::pushEvent( BattleRoyaleZoneEvent::Kind kind )

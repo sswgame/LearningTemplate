@@ -28,7 +28,7 @@ namespace sw
      */
     struct SW_API NavConvexVolume
     {
-        vector<float3> _listPoint; ///< Y 는 쓰지 않는다
+        vector<float3> _pointList; ///< Y 는 쓰지 않는다
         float32        _minY{ 0.0f };
         float32        _maxY{ 0.0f };
         uint8          _area{ NavigationConstant::kNotWalkableArea };
@@ -42,7 +42,7 @@ namespace sw
     /**
      * @brief 오프 메시 링크입니다. 걸을 면으로 연결되지 않은 두 점(사다리 · 점프 · 문)을 연결합니다. 언리얼 NavLink Proxy(`FNavigationLink`) · 유니티 `NavMeshLink` 에 해당합니다.
      * @details 링크는 시작점이 포함된 타일에 함께 베이크된다(Detour 규칙). 두 끝은 걸을 면에서 `_radius` 안에 있어야 연결되고, 아니면 그 끝은 버려진다.
-     *          `_userID` 는 링크를 가리키는 번호다. 경로(`NavPath::_listLinkCrossing`)와 군중 상태(`NavCrowdAgentState::_link`)가 이 번호로 알리고,
+     *          `_userID` 는 링크를 가리키는 번호다. 경로(`NavPath::_linkCrossings`)와 군중 상태(`NavCrowdAgentState::_link`)가 이 번호로 알리고,
      *          `INavMesh::setOffMeshLinkEnabled` 가 이 번호로 막는다(닫힌 문). 0 은 번호 없는 링크다.
      */
     struct SW_API NavOffMeshLink
@@ -82,12 +82,12 @@ namespace sw
          */
         [[nodiscard]] bool addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
         /**
-         * @brief 메시 정점 @p listVertex 의 위치로 번호 삼각형을 더합니다. 정점 구조체에서 위치만 건너 읽는다(메시마다 위치 사본을 만들지 않는다).
+         * @brief 메시 정점 @p vertices 의 위치로 번호 삼각형을 더합니다. 정점 구조체에서 위치만 건너 읽는다(메시마다 위치 사본을 만들지 않는다).
          * @details 첫 위치 주소는 여기서 한 번 구한다 — 부르는 쪽마다 빈 목록을 따로 거르던 식이 갈렸다. 빈 목록은 빈 입력이라 false 다.
          */
-        [[nodiscard]] bool addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
-        /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p listVertex 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
-        [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area );
+        [[nodiscard]] bool addTriangles( vector_reference<const MeshVertex> vertices, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
+        /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p vertices 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
+        [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> vertices, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */
         [[nodiscard]] bool addBox( const float3& halfExtents, const float4x4& world, uint8 area );
         /**
@@ -117,10 +117,10 @@ namespace sw
         /** @brief 타일 크기 @p tileWorldSize 의 격자를 굽는 색인 셀 크기입니다. 타일 하나가 몇 셀만 훑게 타일의 1/4 로 나누고, 1 m 아래로는 나누지 않는다. */
         static float32 computeIndexCellSize( float32 tileWorldSize );
         /**
-         * @brief XZ 상자 [@p min, @p max] 와 셀이 겹치는 삼각형 번호를 @p outListTriangle 에 채웁니다(겹친 셀의 삼각형을 한 번씩 담으며, 실제 겹침은 베이크하는 쪽이 다시 확인합니다).
+         * @brief XZ 상자 [@p min, @p max] 와 셀이 겹치는 삼각형 번호를 @p outTriangles 에 채웁니다(겹친 셀의 삼각형을 한 번씩 담으며, 실제 겹침은 베이크하는 쪽이 다시 확인합니다).
          * @details 색인이 없으면 모든 삼각형을 담는다. 여러 스레드가 같이 호출해도 된다(읽기만 한다).
          */
-        void collectTriangles( const float2& min, const float2& max, vector<uint32>& outListTriangle ) const;
+        void collectTriangles( const float2& min, const float2& max, vector<uint32>& outTriangles ) const;
 
         /** @brief 입력 전체의 해시를 반환합니다(점, 번호, 영역, 링크). 쿠킹본이 낡았는지 판정할 때 씁니다. */
         uint64 computeHash() const;
@@ -131,19 +131,19 @@ namespace sw
          */
         uint64 computeRegionHash( const AABB& region ) const;
 
-        const vector<float3>&         getVertices() const { return _listVertex; }
-        const vector<uint32>&         getIndices() const { return _listIndex; }
-        const vector<uint8>&          getTriangleAreas() const { return _listTriangleArea; }
-        const vector<NavOffMeshLink>& getOffMeshLinks() const { return _listLink; }
-        uint32                        getTriangleCount() const { return static_cast<uint32>( _listTriangleArea.size() ); }
+        const vector<float3>&         getVertices() const { return _vertexList; }
+        const vector<uint32>&         getIndices() const { return _indexList; }
+        const vector<uint8>&          getTriangleAreas() const { return _triangleAreas; }
+        const vector<NavOffMeshLink>& getOffMeshLinks() const { return _linkList; }
+        uint32                        getTriangleCount() const { return static_cast<uint32>( _triangleAreas.size() ); }
         /** @brief 모든 삼각형과 링크 끝을 덮는 상자를 반환합니다. 비었으면 `AABB::empty()` 입니다. */
         const AABB& getBounds() const { return _bounds; }
-        bool        isEmpty() const { return _listTriangleArea.empty(); }
+        bool        isEmpty() const { return _triangleAreas.empty(); }
 
     private:
         void expandBounds( const float3& point );
         /**
-         * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
+         * @brief `_vertexList` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
          * @details 비유한 점이 경계에 들어가면 색인 · 타일 격자의 칸 수가 정수로 바뀌는 자리에서 UB 다. 더하는 길(삼각형 · 목록 · 높이장)이 모두 이것을 지난다.
          */
         [[nodiscard]] bool commitVerticesFrom( size_t base, const utf8* pWhat );
@@ -151,13 +151,13 @@ namespace sw
         [[nodiscard]] bool appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat );
 
     private:
-        vector<float3>         _listVertex;
-        vector<uint32>         _listIndex;        ///< 삼각형마다 점 셋을 가진다.
-        vector<uint8>          _listTriangleArea; ///< 삼각형마다 하나를 가진다.
-        vector<NavOffMeshLink> _listLink;
-        WorldOrigin            _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
-        vector<uint32>         _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
-        vector<uint32>         _listCellTriangle;
+        vector<float3>         _vertexList;
+        vector<uint32>         _indexList;     ///< 삼각형마다 점 셋을 가진다.
+        vector<uint8>          _triangleAreas; ///< 삼각형마다 하나를 가진다.
+        vector<NavOffMeshLink> _linkList;
+        WorldOrigin            _worldOrigin; ///< 더하는 자리의 원점(`setWorldOrigin`)
+        vector<uint32>         _cellStarts;  ///< 셀마다 `_cellTriangles` 의 시작 위치다(셀 수 + 1).
+        vector<uint32>         _cellTriangles;
         AABB                   _bounds;
         float2                 _indexOrigin;
         float32                _indexCellSize;

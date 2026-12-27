@@ -40,7 +40,7 @@ namespace sw
     {
         RHIBufferSlice _passSlice{};
         /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers`.
-        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _arrIndex{
+        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _indexArray{
             EnumArray<EngineConstantBuffer, RHIBufferSRVIndex>::makeKeyed( {
                                                                             { EngineConstantBuffer::Pass, kInvalidDescriptorIndex },
                                                                             { EngineConstantBuffer::View, kInvalidDescriptorIndex },

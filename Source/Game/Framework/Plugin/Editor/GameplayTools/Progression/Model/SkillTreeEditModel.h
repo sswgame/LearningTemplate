@@ -19,7 +19,7 @@ namespace sw::editor
     /** @brief 선행 조건 하나입니다. */
     struct SkillRequirementRow
     {
-        uint32 _skill{ 0 }; ///< 같은 트리의 `_listSkill` 번호
+        uint32 _skill{ 0 }; ///< 같은 트리의 `_skillList` 번호
         int32  _rank{ 1 };
     };
 
@@ -37,7 +37,7 @@ namespace sw::editor
         string                      _name{}; ///< 원문의 `name`. 적지 않았으면 빈 글이다(런타임은 id 를 쓴다)
         string                      _group{};
         string                      _ability{};
-        vector<SkillRequirementRow> _listRequirement{};
+        vector<SkillRequirementRow> _requirements{};
         int32                       _maxRank{ 1 };
         int32                       _cost{ 1 };
         int32                       _requiredLevel{ 0 };
@@ -53,7 +53,7 @@ namespace sw::editor
     struct SkillTreeRow
     {
         string           _id{};
-        vector<SkillRow> _listSkill{};
+        vector<SkillRow> _skillList{};
         int32            _element{ 0 };
     };
 
@@ -75,18 +75,18 @@ namespace sw::editor
 
         explicit SkillTreeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<SkillTreeRow>& getTreeRows() const { return _listTree; }
+        const vector<SkillTreeRow>& getTreeRows() const { return _trees; }
         /** @brief 스킬 행입니다. 그런 트리 · 스킬이 없으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
         const SkillRow* findSkill( uint32 tree, uint32 skill ) const;
 
         /** @brief 선행이 없는 새 스킬을 트리 끝에 더하고 그 번호를 돌려줍니다. 넣지 못했으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> addSkill( uint32 tree );
         /** @brief 스킬들을 빼고 그것을 요구하던 선행 조건도 함께 뺍니다(되돌리기 한 단계). 조건을 남기면 영원히 배울 수 없는 스킬이 되어 로더가 거절한다. */
-        [[nodiscard]] bool removeSkills( uint32 tree, const vector<uint32>& listSkill );
+        [[nodiscard]] bool removeSkills( uint32 tree, const vector<uint32>& skills );
         /** @brief 스킬이 @p required 의 랭크 1 을 요구하게 합니다. 자기 자신 · 이미 있는 선행이면 false 이고, 순환이면 로더가 거절합니다. */
         [[nodiscard]] bool addRequirement( uint32 tree, uint32 skill, uint32 required );
-        /** @brief 선행 @p listLink 를 뺍니다(되돌리기 한 단계). 없는 선행이 섞여 있으면 아무것도 빼지 않고 false 입니다. */
-        [[nodiscard]] bool removeRequirements( uint32 tree, const vector<SkillRequirementLink>& listLink );
+        /** @brief 선행 @p links 를 뺍니다(되돌리기 한 단계). 없는 선행이 섞여 있으면 아무것도 빼지 않고 false 입니다. */
+        [[nodiscard]] bool removeRequirements( uint32 tree, const vector<SkillRequirementLink>& links );
         /** @brief 선행 @p required 에 요구하는 랭크를 적습니다. 그 스킬의 최대 랭크보다 높으면 로더가 거절합니다. */
         [[nodiscard]] bool setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank );
         /** @brief 스킬의 글 칸(`name` · `group` · `ability`)을 적습니다. 빈 글이면 칸을 뺀다. */
@@ -98,14 +98,14 @@ namespace sw::editor
         bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 선행 목록을 원문의 글(`basic:2,stance`)로 짓습니다. 랭크 1 은 적지 않는다. */
-        static string makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& listRequirement );
+        static string makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& requirements );
         /** @brief 스킬의 선행 목록을 통째로 적습니다. 비면 칸을 뺀다. */
-        [[nodiscard]] bool setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& listRequirement );
-        /** @brief 선행 @p listLink 와 원소 @p listRemovedElement 를 한 단계로 뺍니다. */
-        [[nodiscard]] bool removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& listLink, vector<int32> listRemovedElement );
+        [[nodiscard]] bool setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& requirements );
+        /** @brief 선행 @p links 와 원소 @p removedElements 를 한 단계로 뺍니다. */
+        [[nodiscard]] bool removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& links, vector<int32> removedElements );
 
     private:
-        SkillTreeCatalog     _catalog;  ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<SkillTreeRow> _listTree; ///< 트리(문서 순서)
+        SkillTreeCatalog     _catalog; ///< 지금 원문을 런타임 로더로 읽은 사본
+        vector<SkillTreeRow> _trees;   ///< 트리(문서 순서)
     };
 } // namespace sw::editor

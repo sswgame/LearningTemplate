@@ -43,13 +43,13 @@ namespace sw
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {
-            _listEvent.clear(); // 이벤트 대상이 계정마다 다르다
+            _events.clear(); // 이벤트 대상이 계정마다 다르다
             _bRequested = SW_FALSE;
             ++_revision;
         }
 
     private:
-        vector<LiveEventState> _listEvent;
+        vector<LiveEventState> _events;
         string                 _region;
         PROPERTY( Transient )
         uint64 _revision; ///< 받을 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)

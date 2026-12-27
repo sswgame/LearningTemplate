@@ -131,7 +131,7 @@ namespace sw
         GameObjectManager&    _manager;
         uint32                _localUser;
         // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.
-        mutable vector<Slot> _listSlot;
+        mutable vector<Slot> _slots;
         mutable uint8        _buttonCount;
         mutable uint8        _eventCount;
         mutable uint8        _valueCount;

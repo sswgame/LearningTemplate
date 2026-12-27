@@ -34,9 +34,9 @@ namespace sw
     /** @brief RESP2 값 하나입니다. */
     struct SW_KIT_SERVER_API RESPValue
     {
-        SecretBuffer      _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
-        vector<RESPValue> _listElement{}; ///< Array
-        int64             _integer{ 0 };  ///< Integer
+        SecretBuffer      _bytes{};      ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
+        vector<RESPValue> _elements{};   ///< Array
+        int64             _integer{ 0 }; ///< Integer
         RESPValueKind     _type{ RESPValueKind::Null };
 
         bool isNull() const { return _type == RESPValueKind::Null; }
@@ -112,7 +112,7 @@ namespace sw
 
         /**
          * @brief `_readOffset` 에서 항목 하나를 읽고 읽은 만큼 `_readOffset` 을 옮깁니다. 끝나지 않았으면 NeedMore 이고 `_readOffset` 은 그대로입니다.
-         * @details 원소가 있는 배열은 값을 만들지 않고 `_listFrame` 에 열어 @p bOutOpened 를 true 로 돌려준다. 나머지는 @p outItem 에 담는다.
+         * @details 원소가 있는 배열은 값을 만들지 않고 `_frames` 에 열어 @p bOutOpened 를 true 로 돌려준다. 나머지는 @p outItem 에 담는다.
          */
         StreamParseResult parseItem( RESPValue& outItem, bool& bOutOpened );
         /** @brief 끝난 값을 열린 배열의 원소로 넣고, 그 배열이 차면 위로 올려 끝난 맨 위 값을 @p outValue 에 담습니다. 맨 위 값이 끝났으면 true 입니다. */
@@ -123,7 +123,7 @@ namespace sw
 
     private:
         SecretBuffer  _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다
-        vector<Frame> _listFrame;
+        vector<Frame> _frames;
         const utf8*   _pFailureText;
         size_t        _openValueBytes; ///< 열린 배열이 이미 가져간 바이트 수. 버퍼 밖으로 나간 몫을 `kMaxPendingBytes` 에 센다
         size_t        _readOffset;

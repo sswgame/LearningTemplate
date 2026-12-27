@@ -164,7 +164,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const uint64      serial = _serials.issue();
-            _listEntry.push_back( Entry{ serial, std::move( probe ) } );
+            _entryList.push_back( Entry{ serial, std::move( probe ) } );
             return serial;
         }
 
@@ -177,11 +177,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             uint64            doneSerial{ 0 };
-            while ( _listEntry.empty() == false && isDone( _listEntry.front()._probe ) )
+            while ( _entryList.empty() == false && isDone( _entryList.front()._probe ) )
             {
-                doneSerial = _listEntry.front()._serial;
-                retire( _listEntry.front()._probe );
-                _listEntry.pop_front();
+                doneSerial = _entryList.front()._serial;
+                retire( _entryList.front()._probe );
+                _entryList.pop_front();
             }
             if ( doneSerial != 0 )
                 _serials.advanceWatermark( doneSerial );
@@ -200,7 +200,7 @@ namespace sw
         [[nodiscard]] uint32 getPendingCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<uint32>( _listEntry.size() );
+            return static_cast<uint32>( _entryList.size() );
         }
 
     private:
@@ -212,7 +212,7 @@ namespace sw
 
         RHITransferSerials&     _serials;
         mutable mutex           _mutex;
-        deque<Entry> _listEntry SW_GUARDED_BY( _mutex );
+        deque<Entry> _entryList SW_GUARDED_BY( _mutex );
     };
 
     /**
@@ -232,11 +232,11 @@ namespace sw
         [[nodiscard]] bool tryAcquire( bool bCopyQueue, Job& outJob )
         {
             ScopedLock<mutex> lock{ _mutex };
-            vector<Job>&      listFree = bCopyQueue ? _listFreeCopy : _listFree;
-            if ( listFree.empty() )
+            vector<Job>&      freeEntries = bCopyQueue ? _freeCopies : _freeList;
+            if ( freeEntries.empty() )
                 return false;
-            outJob = std::move( listFree.back() );
-            listFree.pop_back();
+            outJob = std::move( freeEntries.back() );
+            freeEntries.pop_back();
             return true;
         }
 
@@ -244,29 +244,29 @@ namespace sw
         void release( bool bCopyQueue, Job&& job )
         {
             ScopedLock<mutex> lock{ _mutex };
-            ( bCopyQueue ? _listFreeCopy : _listFree ).push_back( std::move( job ) );
+            ( bCopyQueue ? _freeCopies : _freeList ).push_back( std::move( job ) );
         }
 
         /** @brief 놀던 작업을 모두 @p outList 뒤로 옮깁니다(종료). 네이티브 해제가 잠금 밖에서 하도록 목록으로 돌려준다. */
         void takeAll( vector<Job>& outList )
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( Job& job : _listFree )
+            for ( Job& job : _freeList )
             {
                 outList.push_back( std::move( job ) );
             }
-            for ( Job& job : _listFreeCopy )
+            for ( Job& job : _freeCopies )
             {
                 outList.push_back( std::move( job ) );
             }
-            _listFree.clear();
-            _listFreeCopy.clear();
+            _freeList.clear();
+            _freeCopies.clear();
         }
 
     private:
-        mutex                     _mutex;
-        vector<Job> _listFree     SW_GUARDED_BY( _mutex );
-        vector<Job> _listFreeCopy SW_GUARDED_BY( _mutex ); ///< 복사 큐 작업
+        mutex                   _mutex;
+        vector<Job> _freeList   SW_GUARDED_BY( _mutex );
+        vector<Job> _freeCopies SW_GUARDED_BY( _mutex ); ///< 복사 큐 작업
     };
 
     /**
@@ -284,18 +284,18 @@ namespace sw
         void add( uint64 serial, Payload payload )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapPayload.insert_or_assign( serial, std::move( payload ) );
+            _payloadMap.insert_or_assign( serial, std::move( payload ) );
         }
 
         /** @brief 등록된 읽기를 꺼내며 지웁니다. 없으면(업로드 티켓, 이미 가져감, 버림) false 입니다. */
         [[nodiscard]] bool take( uint64 serial, Payload& outPayload )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        foundIt = _mapPayload.find( serial );
-            if ( foundIt == _mapPayload.end() )
+            const auto        foundIt = _payloadMap.find( serial );
+            if ( foundIt == _payloadMap.end() )
                 return false;
             outPayload = std::move( foundIt->second );
-            _mapPayload.erase( foundIt );
+            _payloadMap.erase( foundIt );
             return true;
         }
 
@@ -303,16 +303,16 @@ namespace sw
         void clear()
         {
             // 잠금 밖에서 부순다: 페이로드의 소멸이 GPU 객체를 놓으며 완료 콜백을 부르면(WebGPU 매핑 콜백이 `take` · `add` 로 다시 잠근다) 같은 스레드가 자기 잠금에 걸린다.
-            unordered_map<uint64, Payload> mapDropped;
+            unordered_map<uint64, Payload> droppedMap;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                mapDropped = std::move( _mapPayload );
-                _mapPayload.clear();
+                droppedMap = std::move( _payloadMap );
+                _payloadMap.clear();
             }
         }
 
     private:
         mutex                                      _mutex;
-        unordered_map<uint64, Payload> _mapPayload SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, Payload> _payloadMap SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

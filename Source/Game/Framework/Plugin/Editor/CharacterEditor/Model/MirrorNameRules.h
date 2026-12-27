@@ -55,10 +55,10 @@ namespace sw::editor
          */
         [[nodiscard]] bool tryGetMirrorName( string_view name, string& outMirrorName ) const;
 
-        const vector<MirrorTokenPair>& getPairs() const { return _listPair; }
+        const vector<MirrorTokenPair>& getPairs() const { return _pairs; }
 
     private:
-        vector<MirrorTokenPair> _listPair{};
+        vector<MirrorTokenPair> _pairs{};
     };
 
     /** @brief 포즈의 위치 · 회전을 평면 기준으로 뒤집습니다. */

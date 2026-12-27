@@ -8,7 +8,7 @@ namespace sw
 {
     void PublicEvent::start( const PublicEventRules& rules )
     {
-        _listContribution.clear();
+        _contributions.clear();
         _progress      = 0;
         _bonusProgress = 0;
         _bBonus        = false;
@@ -31,7 +31,7 @@ namespace sw
             return;
         _progress = MathUtil::min( rules._goal, _progress + amount );
         bool bFound{ false };
-        for ( PublicEventContribution& contribution : _listContribution )
+        for ( PublicEventContribution& contribution : _contributions )
         {
             if ( contribution._participant != participant )
                 continue;
@@ -40,7 +40,7 @@ namespace sw
             break;
         }
         if ( bFound == false )
-            _listContribution.push_back( PublicEventContribution{ participant, amount } );
+            _contributions.push_back( PublicEventContribution{ participant, amount } );
         if ( _progress >= rules._goal )
             _phase = PublicEventPhase::Succeeded;
     }
@@ -56,7 +56,7 @@ namespace sw
 
     int32 PublicEvent::getContribution( int32 participant ) const
     {
-        for ( const PublicEventContribution& contribution : _listContribution )
+        for ( const PublicEventContribution& contribution : _contributions )
         {
             if ( contribution._participant == participant )
                 return contribution._amount;
@@ -70,7 +70,7 @@ namespace sw
             return 0;
         const int32 amount = getContribution( participant );
         int32       tier   = 0;
-        for ( const int32 needed : rules._listTierContribution )
+        for ( const int32 needed : rules._tierContributions )
         {
             if ( amount >= needed )
                 ++tier;

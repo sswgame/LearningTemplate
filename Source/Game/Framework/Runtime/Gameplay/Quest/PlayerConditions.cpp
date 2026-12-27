@@ -159,17 +159,17 @@ namespace sw
             outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
     }
 
-    void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
+    void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outCalls )
     {
         for ( const string_view token : GameActionCall::splitCallList( text ) )
         {
             GameActionCall call;
             if ( GameActionCall::compileText( token, sourceName, call ) )
-                outListCall.push_back( std::move( call ) );
+                outCalls.push_back( std::move( call ) );
         }
     }
 
-    void PlayerConditions::invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall )
+    void PlayerConditions::invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& calls )
     {
         const ActionSource source{ hashed_string( player.getName().c_str() ), player.getHandle() };
         ActionContext      actionContext;
@@ -177,7 +177,7 @@ namespace sw
         actionContext._world.set<ActionTargetContextKey>( &player );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = &player;
-        for ( const GameActionCall& call : listCall )
+        for ( const GameActionCall& call : calls )
         {
             (void)call.invoke( actionContext ); // 실패는 동작 추적(`action.trace`)이 남긴다
         }

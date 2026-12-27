@@ -71,13 +71,13 @@ namespace sw::editor
                     line._to = eye + float3{ MathUtil::sin( edge ), 0.0f, MathUtil::cos( edge ) } * settings._sightRange;
                     outDrawList.addLine( line );
                 }
-                EditorVisualizerGeometryUtil::appendArc( outDrawList._listLine, eye, settings._sightRange, yaw - half, 2.0f * half, kArcSegmentCount, line );
+                EditorVisualizerGeometryUtil::appendArc( outDrawList._lines, eye, settings._sightRange, yaw - half, 2.0f * half, kArcSegmentCount, line );
                 if ( settings._loseSightRange > settings._sightRange )
                 {
                     const EditorVisualizerLine lose = makeLine( kLoseSightColor, EditorVisualizerStatSlot::AISense );
-                    EditorVisualizerGeometryUtil::appendArc( outDrawList._listLine, eye, settings._loseSightRange, yaw - half, 2.0f * half, kArcSegmentCount, lose );
+                    EditorVisualizerGeometryUtil::appendArc( outDrawList._lines, eye, settings._loseSightRange, yaw - half, 2.0f * half, kArcSegmentCount, lose );
                 }
-                EditorVisualizerGeometryUtil::appendArc( outDrawList._listLine, eye, settings._peripheralRange, 0.0f, MathUtil::kTwoPi, kCircleSegmentCount, line );
+                EditorVisualizerGeometryUtil::appendArc( outDrawList._lines, eye, settings._peripheralRange, 0.0f, MathUtil::kTwoPi, kCircleSegmentCount, line );
 
                 for ( const AIPerceivedTarget& target : sense._pPerception->getTargets() )
                 {
@@ -90,7 +90,7 @@ namespace sw::editor
                     memory._from                = eye;
                     memory._to                  = target._lastKnownPosition;
                     outDrawList.addLine( memory );
-                    EditorVisualizerGeometryUtil::appendCross( outDrawList._listLine, target._lastKnownPosition, kTargetCrossArm, memory );
+                    EditorVisualizerGeometryUtil::appendCross( outDrawList._lines, target._lastKnownPosition, kTargetCrossArm, memory );
                 }
             }
 
@@ -145,7 +145,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> label;
                     formatTruncated( label, "%#\n%# / %#", pPawn->getOwner().getName().c_str(), pController->describeStateName().c_str(), getEnumName( pController->getMoveStatus() ) );
                     text._text = label.c_str();
-                    outDrawList._listText.push_back( std::move( text ) );
+                    outDrawList._texts.push_back( std::move( text ) );
                 } );
                 manager.forEachComponentOfType<AIStimulusSourceComponent>( DevSceneIterationAccess::getKey(), [&]( const AIStimulusSourceComponent* pSource )
                 {
@@ -153,7 +153,7 @@ namespace sw::editor
                     const bool            bSilent = pSource->getNoiseRadius() <= 0.0f || pScene == nullptr;
                     if ( bSilent || EditorVisualizerDrawList::isDebugTarget( args, pSource->getOwner() ) == false )
                         return;
-                    EditorVisualizerGeometryUtil::appendArc( outDrawList._listLine, pScene->getWorldPosition(), pSource->getNoiseRadius(), 0.0f, MathUtil::kTwoPi, kCircleSegmentCount,
+                    EditorVisualizerGeometryUtil::appendArc( outDrawList._lines, pScene->getWorldPosition(), pSource->getNoiseRadius(), 0.0f, MathUtil::kTwoPi, kCircleSegmentCount,
                                                              makeLine( kNoiseColor, EditorVisualizerStatSlot::AISense ) );
                 } );
 

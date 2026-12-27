@@ -116,8 +116,8 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     SW_REQUIRE_NOT_NULL( pEmitter );
     manager.beginPlay();
 
-    vector<AIStimulus> listStimulus;
-    vector<Component*> listKey;
+    vector<AIStimulus> stimuli;
+    vector<Component*> keys;
     AbilityCatalog     catalog;
     AbilityCueDef      noiseCue;
     noiseCue._cueTag = "Noise"_tag;
@@ -131,14 +131,14 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     pEmitter->emit( 8.0f );                   // 틱 밖이라 색인을 바로 고친다
     SW_EXPECT_EQUAL( 1, sink._presentCount ); // 들리는 소리는 연출 신호 "Noise" 로 큐 표를 지난다
     SW_EXPECT_NEAR( 15.0f, sink._lastPosition._x, 1e-5f );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
-    SW_EXPECT_EQUAL( pFloor->getObjectID(), listStimulus[0].getID() );
-    SW_EXPECT_NEAR( 8.0f, listStimulus[0].getNoiseRadius(), 1e-5f );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, stimuli.size() );
+    SW_EXPECT_EQUAL( pFloor->getObjectID(), stimuli[0].getID() );
+    SW_EXPECT_NEAR( 8.0f, stimuli[0].getNoiseRadius(), 1e-5f );
 
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 다음 프레임 — 지난 소리를 거둔다
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
 }
 
 /** @brief [GimmickSignalTest] 틱 안에서 한 번 낸 소리를 틱 뒤 큐의 프레임 시스템 감각(감염체)도 듣고 다가온다 */

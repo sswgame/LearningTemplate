@@ -26,78 +26,78 @@ namespace
         return sw::editor::EditorGizmoTarget{ sw::GameObjectHandle::make( objectID, 0 ), sw::float4x4{} };
     }
 
-    bool isKind( const sw::vector<EditorGizmoCommand>& listCommand, size_t index, EditorDragCommandKind kind )
+    bool isKind( const sw::vector<EditorGizmoCommand>& commands, size_t index, EditorDragCommandKind kind )
     {
-        return index < listCommand.size() && listCommand[index]._kind == kind;
+        return index < commands.size() && commands[index]._kind == kind;
     }
 } // namespace
 
 SW_TEST_CASE( EditorGizmoDragTrackerTest, PressDragReleaseIsCaptureDragEnd )
 {
     sw::editor::EditorGizmoDragTracker tracker;
-    sw::vector<EditorGizmoCommand>     listCommand;
+    sw::vector<EditorGizmoCommand>     commands;
     const sw::float4x4                 moved{};
-    tracker.stepSingle( makeTarget( 1 ), true, true, &moved, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::Capture ) );
-    SW_EXPECT_TRUE( isKind( listCommand, 1, EditorDragCommandKind::Drag ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listCommand[1]._listTarget.size() );
+    tracker.stepSingle( makeTarget( 1 ), true, true, &moved, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::Capture ) );
+    SW_EXPECT_TRUE( isKind( commands, 1, EditorDragCommandKind::Drag ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, commands[1]._targets.size() );
     SW_EXPECT_TRUE( tracker.isTracking() );
 
-    listCommand.clear();
-    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
+    commands.clear();
+    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::End ) );
     SW_EXPECT_FALSE( tracker.isTracking() );
 }
 
 SW_TEST_CASE( EditorGizmoDragTrackerTest, TargetChangeWhileDraggingEndsAndRecaptures )
 {
     sw::editor::EditorGizmoDragTracker tracker;
-    sw::vector<EditorGizmoCommand>     listCommand;
-    tracker.stepSingle( makeTarget( 1 ), true, true, nullptr, false, listCommand );
-    listCommand.clear();
+    sw::vector<EditorGizmoCommand>     commands;
+    tracker.stepSingle( makeTarget( 1 ), true, true, nullptr, false, commands );
+    commands.clear();
 
     // 끄는 중에 대상이 2 로 바뀌었다 — 1 의 드래그를 닫고 2 를 잡아 이 끌기도 되돌리기에 남긴다.
     const sw::float4x4 moved{};
-    tracker.stepSingle( makeTarget( 2 ), false, true, &moved, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
-    SW_EXPECT_TRUE( isKind( listCommand, 1, EditorDragCommandKind::Capture ) );
-    SW_EXPECT_TRUE( listCommand[1]._listTarget[0]._object == sw::GameObjectHandle::make( 2, 0 ) );
-    SW_EXPECT_TRUE( isKind( listCommand, 2, EditorDragCommandKind::Drag ) );
+    tracker.stepSingle( makeTarget( 2 ), false, true, &moved, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::End ) );
+    SW_EXPECT_TRUE( isKind( commands, 1, EditorDragCommandKind::Capture ) );
+    SW_EXPECT_TRUE( commands[1]._targets[0]._object == sw::GameObjectHandle::make( 2, 0 ) );
+    SW_EXPECT_TRUE( isKind( commands, 2, EditorDragCommandKind::Drag ) );
     SW_EXPECT_TRUE( tracker.getTrackedObject() == sw::GameObjectHandle::make( 2, 0 ) );
 }
 
 SW_TEST_CASE( EditorGizmoDragTrackerTest, PressWithoutGrabCloses )
 {
     sw::editor::EditorGizmoDragTracker tracker;
-    sw::vector<EditorGizmoCommand>     listCommand;
+    sw::vector<EditorGizmoCommand>     commands;
     // 기즈모 위를 눌렀지만 ImGuizmo 가 잡지 않았다 — 잡기를 같은 프레임에 닫는다(Model 은 끌기 없는 잡기를 기록하지 않는다).
-    tracker.stepSingle( makeTarget( 1 ), true, false, nullptr, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::Capture ) );
-    SW_EXPECT_TRUE( isKind( listCommand, 1, EditorDragCommandKind::End ) );
+    tracker.stepSingle( makeTarget( 1 ), true, false, nullptr, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::Capture ) );
+    SW_EXPECT_TRUE( isKind( commands, 1, EditorDragCommandKind::End ) );
 
     // 잡기 없이 시작된 끌기는 끌기 · 놓기만 낸다.
-    listCommand.clear();
-    tracker.stepSingle( makeTarget( 1 ), false, true, nullptr, false, listCommand );
-    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::Drag ) );
-    SW_EXPECT_TRUE( isKind( listCommand, 1, EditorDragCommandKind::End ) );
+    commands.clear();
+    tracker.stepSingle( makeTarget( 1 ), false, true, nullptr, false, commands );
+    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::Drag ) );
+    SW_EXPECT_TRUE( isKind( commands, 1, EditorDragCommandKind::End ) );
 }
 
 SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupToSingleClosesGroupDrag )
 {
     sw::editor::EditorGizmoDragTracker tracker;
-    sw::vector<EditorGizmoCommand>     listCommand;
-    tracker.captureGroup( { makeTarget( 1 ), makeTarget( 2 ) }, listCommand );
-    tracker.stepGroup( true, {}, listCommand );
-    listCommand.clear();
-    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
+    sw::vector<EditorGizmoCommand>     commands;
+    tracker.captureGroup( { makeTarget( 1 ), makeTarget( 2 ) }, commands );
+    tracker.stepGroup( true, {}, commands );
+    commands.clear();
+    tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, commands );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isKind( commands, 0, EditorDragCommandKind::End ) );
 }
 
 /**
@@ -121,10 +121,10 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
         moved.setTranslation( sw::float3{ 1.0f, 2.0f, 3.0f } );
         EditorGizmoCommand capture{};
         capture._kind       = EditorDragCommandKind::Capture;
-        capture._listTarget = { { pFirst->getHandle(), sw::float4x4{} }, { pSecond->getHandle(), sw::float4x4{} } };
+        capture._targets = { { pFirst->getHandle(), sw::float4x4{} }, { pSecond->getHandle(), sw::float4x4{} } };
         EditorGizmoCommand drag{};
         drag._kind       = EditorDragCommandKind::Drag;
-        drag._listTarget = { { pFirst->getHandle(), moved }, { pSecond->getHandle(), moved } };
+        drag._targets = { { pFirst->getHandle(), moved }, { pSecond->getHandle(), moved } };
         EditorGizmoCommand end{};
         end._kind = EditorDragCommandKind::End;
         gizmo.apply( selection, { capture, drag, end } );
@@ -132,8 +132,8 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
         SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCommandCount() );
         const sw::CommandStack::Command& group = stack.getCommand( 0 );
         SW_EXPECT_TRUE( group._label == "Gizmo Transform" );
-        SW_REQUIRE_NOT_NULL( group._listChild.get() );
-        SW_EXPECT_EQUAL( size_t{ 2 }, group._listChild->size() );
+        SW_REQUIRE_NOT_NULL( group._children.get() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, group._children->size() );
     } );
 }
 
@@ -158,7 +158,7 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GatherRebuildsTargetsOnlyAfterAChange 
 
         sw::editor::EditorGizmoViewState state;
         sw::editor::EditorGizmoViewModel::gather( selection, state );
-        SW_REQUIRE_EQUAL( size_t{ 2 }, state._listTarget.size() );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, state._targets.size() );
 
         const sw::float3 kSentinel{ 100.0f, 0.0f, 0.0f };
         state._center = kSentinel;
@@ -172,7 +172,7 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GatherRebuildsTargetsOnlyAfterAChange 
 
         selection.selectObject( pSecond );
         sw::editor::EditorGizmoViewModel::gather( selection, state );
-        SW_EXPECT_EQUAL( size_t{ 1 }, state._listTarget.size() );
+        SW_EXPECT_EQUAL( size_t{ 1 }, state._targets.size() );
     } );
 }
 

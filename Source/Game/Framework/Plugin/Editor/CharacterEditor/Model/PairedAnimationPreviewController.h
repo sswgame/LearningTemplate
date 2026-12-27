@@ -44,8 +44,8 @@ namespace sw::editor
     {
     public:
         /** @brief 역할마다 한 칸입니다(창이 프리팹 경로를 고친다). */
-        vector<PairedAnimationRoleSlot>&       getMutableSlots() { return _listSlot; }
-        const vector<PairedAnimationRoleSlot>& getSlots() const { return _listSlot; }
+        vector<PairedAnimationRoleSlot>&       getMutableSlots() { return _slots; }
+        const vector<PairedAnimationRoleSlot>& getSlots() const { return _slots; }
         /** @brief 새 미리보기 씬이 섰다 — 놓은 오브젝트를 잊습니다(옛 씬과 함께 사라졌다). */
         void clearSpawned();
         /** @brief 놓은 오브젝트를 @p pScene 에서 지우고 잊습니다(파일을 다시 읽어 역할 수가 바뀌었을 수 있다). */
@@ -64,6 +64,6 @@ namespace sw::editor
         void poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const;
 
     private:
-        vector<PairedAnimationRoleSlot> _listSlot;
+        vector<PairedAnimationRoleSlot> _slots;
     };
 } // namespace sw::editor

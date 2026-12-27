@@ -142,10 +142,10 @@ class NewKitTest(unittest.TestCase):
 
     def test_manifests_name_the_kit_and_its_editor_extension(self) -> None:
         kit = json.loads(self._files["Game_ZzFishing.module.json"])
-        self.assertEqual((kit["_kind"], kit["_listTarget"]), ("Kit", ["Client", "Server"]))
+        self.assertEqual((kit["_kind"], kit["_targets"]), ("Kit", ["Client", "Server"]))
         extension = json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])
-        self.assertEqual(extension["_listConfiguration"], ["Dev"])
-        self.assertEqual([row["_name"] for row in extension["_listDependency"]], ["EditorModule", "Game_ZzFishing"])
+        self.assertEqual(extension["_configurations"], ["Dev"])
+        self.assertEqual([row["_name"] for row in extension["_dependencies"]], ["EditorModule", "Game_ZzFishing"])
         self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_kind`)
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
@@ -243,9 +243,9 @@ class NewOnlineKitTest(unittest.TestCase):
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
         shared = json.loads(self._files[f"Runtime/Game_{NAME}.module.json"])
         server = json.loads(self._files[f"Server/Game_Server_{NAME}.module.json"])
-        self.assertEqual((shared["_name"], shared["_kind"], shared["_listTarget"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
-        self.assertEqual((server["_name"], server["_kind"], server["_listTarget"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
-        self.assertEqual([row["_name"] for row in server["_listDependency"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
+        self.assertEqual((shared["_name"], shared["_kind"], shared["_targets"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
+        self.assertEqual((server["_name"], server["_kind"], server["_targets"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
+        self.assertEqual([row["_name"] for row in server["_dependencies"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),

@@ -111,7 +111,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         float32 _stopHealthRatio{ 0.0f }; ///< 체력 비율이 이보다 낮으면 중단한다. 0 이면 끔
         PROPERTY()
-        vector<GameMacroStep> _listStep{};
+        vector<GameMacroStep> _steps{};
 
         /** @brief 이름 · 단계 수 · 행동 종류가 @p policy 에 맞으면 true 입니다. */
         bool isValid( const GameMacroPolicy& policy ) const;
@@ -124,7 +124,7 @@ namespace sw
         /** @brief 지연을 @p delta 만큼 바꿉니다. 정책의 지연 하한 아래로는 내려가지 않습니다. */
         [[nodiscard]] bool adjustDelay( int32 index, float32 deltaSeconds, const GameMacroPolicy& policy );
         /** @brief @p index 번째 단계가 있으면 true 입니다. */
-        bool hasStep( int32 index ) const { return 0 <= index && index < static_cast<int32>( _listStep.size() ); }
+        bool hasStep( int32 index ) const { return 0 <= index && index < static_cast<int32>( _steps.size() ); }
 
         /** @brief 저장 · 공유용 한 줄 글입니다(공백 없음). */
         string toText() const;

@@ -79,7 +79,7 @@ namespace sw
         /** @brief 스탬프 @p markerPath 의 내용을 @p outToken 에 읽습니다. 없거나 읽지 못하면 false 입니다(아직 구성되지 않은 빌드 트리). */
         [[nodiscard]] static bool readBuildToken( const AbsolutePath& markerPath, string& outToken );
         /** @brief 모듈 폴더 감시의 사건을 받습니다(프레임 끝, 게임 스레드). 깨우기만 한다. */
-        void onModuleFolderChanged( const vector<FileChangeEvent>& listEvent );
+        void onModuleFolderChanged( const vector<FileChangeEvent>& events );
         /** @brief 빌드 끝을 처음 본 시각을 남깁니다(이미 있으면 그대로). */
         void recordBuildFinished();
 

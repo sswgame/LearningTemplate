@@ -36,7 +36,7 @@ namespace sw
         PROPERTY( Required )
         uint32 _version{ 0 };
         PROPERTY( Required, Name = "paths" )
-        vector<string> _listPath;
+        vector<string> _paths;
     };
 
     /** @brief 씬 프리로드 목록의 파일 형식과 수집입니다(전부 static). */
@@ -50,15 +50,15 @@ namespace sw
          */
         static string makeListPath( string_view scenePath );
 
-        /** @brief @p objects 의 모든 오브젝트 컴포넌트에서 에셋 경로를 모아 @p outListPath 에 오름차순 · 중복 없이 채웁니다(먼저 비운다). */
-        static void collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outListPath );
+        /** @brief @p objects 의 모든 오브젝트 컴포넌트에서 에셋 경로를 모아 @p outPaths 에 오름차순 · 중복 없이 채웁니다(먼저 비운다). */
+        static void collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outPaths );
 
         /** @brief 목록을 디스크 절대 경로 @p diskPath 에 씁니다(쿠킹 출력). */
-        [[nodiscard]] static bool write( const AbsolutePath& diskPath, const vector<string>& listPath );
+        [[nodiscard]] static bool write( const AbsolutePath& diskPath, const vector<string>& pathList );
         /**
-         * @brief 에셋 id @p listAssetID 의 목록을 읽습니다(팩 · 낱개 파일). 파일이 없거나 형식이 틀리면 오류를 남기고 false 입니다.
+         * @brief 에셋 id @p assetIDs 의 목록을 읽습니다(팩 · 낱개 파일). 파일이 없거나 형식이 틀리면 오류를 남기고 false 입니다.
          * @details 파일이 없는 씬(쿠킹 전 Dev 실행)은 부르는 쪽이 `AssetIO::hasAsset` 로 먼저 묻는다 — 없는 파일을 오류로 세지 않는다.
          */
-        [[nodiscard]] static bool read( const AssetID& assetID, vector<string>& outListPath );
+        [[nodiscard]] static bool read( const AssetID& assetID, vector<string>& outPaths );
     };
 } // namespace sw

@@ -82,7 +82,7 @@ namespace sw
         /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */
         optional<uint32> findChannelIndex( const hashed_string& name ) const;
         /** @brief 채널들입니다. */
-        const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }
+        const vector<SurfaceChannelDef>& getChannels() const { return _channelList; }
 
     private:
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
@@ -90,7 +90,7 @@ namespace sw
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<SurfaceChannelDef> _listChannel;
+        vector<SurfaceChannelDef> _channelList;
     };
 
     /**
@@ -119,7 +119,7 @@ namespace sw
         /** @brief 해상도입니다. 0 이면 마스크가 없습니다. */
         uint16 getResolution() const { return _resolution; }
         /** @brief 셀 값들을 반환합니다(행 우선, v 가 행). 칠한 적이 없으면 비어 있고 모든 셀이 0 입니다. */
-        const vector<float32>& getTexels() const { return _listTexel; }
+        const vector<float32>& getTexels() const { return _texels; }
         /** @brief `initialize` 뒤 칠한 셀을 모두 품는 사각형의 시작(포함)입니다. 마르거나 비워도 줄지 않아, 이 사각형만 다시 올리면 텍스처가 맞습니다. */
         const int2& getPaintedMin() const { return _paintedMin; }
         /** @brief 그 사각형의 끝(제외)입니다. 칠한 적이 없으면 (0, 0) 입니다. */
@@ -134,10 +134,10 @@ namespace sw
          * @brief @p geometry 에서 다 찢긴 삼각형(세 정점 UV 와 무게중심 UV 의 마스크 값이 모두 @p threshold 이상)을 표시합니다(비우고 채움).
          * @return 표시한 수입니다. 형상에 UV 가 없으면 0 입니다.
          */
-        uint32 markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outListTorn ) const;
+        uint32 markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outTornList ) const;
 
     private:
-        vector<float32> _listTexel;
+        vector<float32> _texels;
         int2            _paintedMin;
         int2            _paintedMax;
         uint32          _revision;
@@ -161,7 +161,7 @@ namespace sw
         /** @brief 영역의 채널 값입니다. 모르면 0 입니다. */
         float32 getRegionValue( uint32 region, const hashed_string& channel ) const;
         /** @brief 영역의 머티리얼 파라미터(채널 순서의 값들)를 채웁니다(비우고 채움). */
-        void getRegionParameters( uint32 region, vector<float32>& outListValue ) const;
+        void getRegionParameters( uint32 region, vector<float32>& outValues ) const;
 
         /**
          * @brief 맞은 위치에 스탬프를 찍습니다. 부품의 그 채널 UV 마스크에 원을 찍고, 영역 값도 @p value 만큼 올립니다(영역이 `kNoGroup` 이면 영역은 건너뜁니다).
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 영역 값이나 마스크 셀이 바뀔 때마다 오르는 번호입니다. 머티리얼에 다시 올릴지 이 값으로 가른다(바뀐 것이 없는 프레임은 올리지 않는다). */
         uint64 getRevision() const { return _revision; }
         /** @brief 채널 정의입니다(순서는 `getRegionParameters` 의 값 순서와 같다). */
-        const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }
+        const vector<SurfaceChannelDef>& getChannels() const { return _channelList; }
         /** @brief 영역 수입니다. */
         uint32 getRegionCount() const { return _regionCount; }
         /** @brief 부품 수입니다. */
@@ -202,9 +202,9 @@ namespace sw
         void decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond );
 
     private:
-        vector<SurfaceChannelDef> _listChannel;
-        vector<float32>           _listRegionValue; /**< 영역 × 채널(행 = 영역) */
-        vector<SurfaceMask>       _listMask;        /**< 부품 × 채널 마스크다(행은 부품). 마스크가 없는 채널은 해상도가 0 이다. */
+        vector<SurfaceChannelDef> _channelList;
+        vector<float32>           _regionValues; /**< 영역 × 채널(행 = 영역) */
+        vector<SurfaceMask>       _masks;        /**< 부품 × 채널 마스크다(행은 부품). 마스크가 없는 채널은 해상도가 0 이다. */
         uint32                    _regionCount{ 0 };
         uint32                    _partCount{ 0 };
         uint64                    _revision{ 0 };

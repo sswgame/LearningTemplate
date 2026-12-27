@@ -1,5 +1,5 @@
 <AssetMeta _guid="82a2d31f756586d94acad8747e9f1a01" _source="ride_tower.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="c58e914136a784dde2679b3ed1f5e718" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

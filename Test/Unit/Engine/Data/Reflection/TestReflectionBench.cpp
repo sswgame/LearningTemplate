@@ -41,7 +41,7 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._tags = "bench", ._di
     static constexpr const utf8*  kSmallModule     = "ReflectionBenchSmall";
     static constexpr PropertyDesc kProperties[]    = { { "first", "int32", 0u }, { "second", "int32", 4u }, { "third", "int32", 8u } };
 
-    vector<TypeInfo> listType;
+    vector<TypeInfo> types;
     for ( int32 index = 0; index < kTypeCount; ++index )
     {
         StringBuilder<constant::buffer::kMax64> name;
@@ -49,14 +49,14 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._tags = "bench", ._di
         StringBuilder<constant::buffer::kMax64> fqn;
         fqn.appendFormat( "swtest::BenchType%#", index );
         const TypeDesc desc{ name.c_str(), fqn.c_str(), "", index < kSmallModuleSize ? kSmallModule : kLargeModule, 16 };
-        listType.push_back( TypeInfo{ desc.withProperties( kProperties ) } );
+        types.push_back( TypeInfo{ desc.withProperties( kProperties ) } );
     }
 
     const test::ScopedTestModule scopedLarge( kLargeModule );
     const test::ScopedTestModule scopedSmall( kSmallModule );
     TypeRegistry&                registry = engine::getSubsystem<TypeRegistry>();
     const Stopwatch              registrationWatch;
-    for ( TypeInfo& type : listType )
+    for ( TypeInfo& type : types )
     {
         registry.registerClass( std::move( type ) );
     }
@@ -92,7 +92,7 @@ SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._tags = "bench", 
     static constexpr PropertyDesc kProperties3[] = { { "depth3", "int32", 12u } };
     static constexpr PropertyDesc kProperties4[] = { { "depth4", "int32", 16u } };
     static constexpr PropertyDesc kProperties5[] = { { "depth5", "int32", 20u } };
-    static constexpr TypeDesc     kArrDesc[]     = {
+    static constexpr TypeDesc     kDescs[]     = {
         TypeDesc{ "BenchDepth0", "swtest::BenchDepth0", "", kModule, 4 }.withProperties( kProperties0 ),
         TypeDesc{ "BenchDepth1", "swtest::BenchDepth1", "swtest::BenchDepth0", kModule, 8 }.withProperties( kProperties1 ),
         TypeDesc{ "BenchDepth2", "swtest::BenchDepth2", "swtest::BenchDepth1", kModule, 12 }.withProperties( kProperties2 ),
@@ -100,11 +100,11 @@ SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._tags = "bench", 
         TypeDesc{ "BenchDepth4", "swtest::BenchDepth4", "swtest::BenchDepth3", kModule, 20 }.withProperties( kProperties4 ),
         TypeDesc{ "BenchDepth5", "swtest::BenchDepth5", "swtest::BenchDepth4", kModule, 24 }.withProperties( kProperties5 ),
     };
-    static_assert( SW_COUNT_OF( kArrDesc ) == static_cast<size_t>( kDepthCount ) );
+    static_assert( SW_COUNT_OF( kDescs ) == static_cast<size_t>( kDepthCount ) );
 
     const test::ScopedTestModule scopedModule( kModule );
     TypeRegistry&                registry = engine::getSubsystem<TypeRegistry>();
-    for ( const TypeDesc& desc : kArrDesc )
+    for ( const TypeDesc& desc : kDescs )
     {
         registry.registerType( desc );
     }
@@ -144,21 +144,21 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._tags = "bench", ._disable
 
     InvokeDemoSubject    subject;
     ReflectedValue       result;
-    const vector<string> listAmount{ "1" };
+    const vector<string> amounts{ "1" };
     int32                successCount = 0;
     const Stopwatch      healWatch;
     for ( int32 index = 0; index < kCallCount; ++index )
     {
-        successCount += ReflectionInvoke::callWithText( *pHeal, &subject, listAmount, &result ) == ReflectCallResult::Ok ? 1 : 0;
+        successCount += ReflectionInvoke::callWithText( *pHeal, &subject, amounts, &result ) == ReflectCallResult::Ok ? 1 : 0;
     }
     const int64 healNanos = healWatch.getElapsed().toNanoseconds() / kCallCount;
     SW_EXPECT_EQUAL( 100 + kCallCount, subject._hp ); // 1 에 기본 배율 1.5 를 곱해 버림하면 1 이다
 
-    const vector<string> listPrefix{ "life" };
+    const vector<string> prefixes{ "life" };
     const Stopwatch      describeWatch;
     for ( int32 index = 0; index < kCallCount; ++index )
     {
-        successCount += ReflectionInvoke::callWithText( *pDescribe, &subject, listPrefix, &result ) == ReflectCallResult::Ok ? 1 : 0;
+        successCount += ReflectionInvoke::callWithText( *pDescribe, &subject, prefixes, &result ) == ReflectCallResult::Ok ? 1 : 0;
     }
     const int64 describeNanos = describeWatch.getElapsed().toNanoseconds() / kCallCount;
     SW_EXPECT_EQUAL( 2 * kCallCount, successCount );
@@ -171,17 +171,17 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._tags = "bench", ._disable
  */
 SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    static constexpr int32 kArrElementCount[] = { 1000, 10000 };
+    static constexpr int32 kElementCounts[] = { 1000, 10000 };
     const TypeInfo* const  pType              = NestedContainerSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    for ( const int32 elementCount : kArrElementCount )
+    for ( const int32 elementCount : kElementCounts )
     {
         NestedContainerSubject source;
         for ( int32 index = 0; index < elementCount; ++index )
         {
             NestedInner inner;
             inner._x = index;
-            source._listInner.push_back( inner );
+            source._innerList.push_back( inner );
         }
         const string xml = XMLSerializer::serialize( &source, *pType );
 
@@ -196,8 +196,8 @@ SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._tags = "bench", ._disabled
         const bool             bRead     = XMLSerializer::deserialize( &target, *pType, XMLSerializer::findDocumentRoot( document, *pType ) ).isRead();
         const int64            readNanos = readWatch.getElapsed().toNanoseconds() / elementCount;
         SW_REQUIRE_TRUE( bRead );
-        SW_REQUIRE_EQUAL( static_cast<size_t>( elementCount ), target._listInner.size() );
-        SW_EXPECT_EQUAL( elementCount - 1, target._listInner.back()._x );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( elementCount ), target._innerList.size() );
+        SW_EXPECT_EQUAL( elementCount - 1, target._innerList.back()._x );
         SW_LOG_INFO_ID( "ReflectionBenchTest.ReadXMLListCost", "%# elements (%# bytes): parse %# / read %# ns per element", elementCount, xml.size(), parseNanos, readNanos );
     }
 }

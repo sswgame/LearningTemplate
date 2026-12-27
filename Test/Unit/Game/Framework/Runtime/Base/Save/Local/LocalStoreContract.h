@@ -62,12 +62,12 @@ namespace sw::test
         /** @brief 요청 id 의 완료를 기다립니다(10 초 상한). 받았으면 true. */
         static bool waitCompletion( ILocalStore& store, uint64 requestID, LocalStoreCompletion& outCompletion )
         {
-            vector<LocalStoreCompletion> listCompletion;
+            vector<LocalStoreCompletion> completions;
             return waitUntil( [&]()
             {
-                listCompletion.clear();
-                (void)store.pollCompletions( listCompletion );
-                for ( LocalStoreCompletion& completion : listCompletion )
+                completions.clear();
+                (void)store.pollCompletions( completions );
+                for ( LocalStoreCompletion& completion : completions )
                 {
                     if ( completion._requestID != requestID )
                         continue;
@@ -131,11 +131,11 @@ namespace sw::test
             LocalStoreCompletion listed;
             SW_REQUIRE_TRUE( waitCompletion( fixture.getStore(), fixture.getStore().submitList( "save/" ), listed ) );
             SW_REQUIRE_TRUE( listed._result == LocalStoreResult::Ok );
-            SW_REQUIRE_EQUAL( size_t( 3 ), listed._listSlotEntry.size() );
-            SW_EXPECT_TRUE( listed._listSlotEntry[0]._slot == "save/a" && listed._listSlotEntry[2]._slot == "save/c" );
-            SW_EXPECT_TRUE( listed._listSlotEntry[0]._byteCount > 0 );
+            SW_REQUIRE_EQUAL( size_t( 3 ), listed._slotEntries.size() );
+            SW_EXPECT_TRUE( listed._slotEntries[0]._slot == "save/a" && listed._slotEntries[2]._slot == "save/c" );
+            SW_EXPECT_TRUE( listed._slotEntries[0]._byteCount > 0 );
             SW_REQUIRE_TRUE( waitCompletion( fixture.getStore(), fixture.getStore().submitList( "" ), listed ) );
-            SW_EXPECT_EQUAL( size_t( 4 ), listed._listSlotEntry.size() );
+            SW_EXPECT_EQUAL( size_t( 4 ), listed._slotEntries.size() );
             SW_EXPECT_TRUE( read( fixture.getStore(), "cfg/keys" )._bytes == makeText( "k" ) );
         }
 
@@ -273,24 +273,24 @@ namespace sw::test
         static void runCompletionsComeInSubmitOrder( FixtureType& fixture )
         {
             ILocalStore&   store = fixture.getStore();
-            vector<uint64> listRequestID;
+            vector<uint64> requestIDs;
             for ( int32 index = 0; index < 40; ++index )
             {
                 const uint8 value = static_cast<uint8>( index );
-                listRequestID.push_back( index % 2 == 0 ? store.submitWrite( "order", vector<uint8>{ value }, LocalStoreWriteParams{} ) : store.submitRead( "order", LocalStoreSeal::None ) );
+                requestIDs.push_back( index % 2 == 0 ? store.submitWrite( "order", vector<uint8>{ value }, LocalStoreWriteParams{} ) : store.submitRead( "order", LocalStoreSeal::None ) );
             }
-            vector<LocalStoreCompletion> listCompletion;
+            vector<LocalStoreCompletion> completions;
             (void)waitUntil( [&]()
             {
-                (void)store.pollCompletions( listCompletion );
-                return listCompletion.size() >= listRequestID.size();
+                (void)store.pollCompletions( completions );
+                return completions.size() >= requestIDs.size();
             } ); // 수는 아래에서 단언한다
-            SW_REQUIRE_EQUAL( listRequestID.size(), listCompletion.size() );
-            for ( size_t index = 0; index < listCompletion.size(); ++index )
+            SW_REQUIRE_EQUAL( requestIDs.size(), completions.size() );
+            for ( size_t index = 0; index < completions.size(); ++index )
             {
-                SW_EXPECT_EQUAL( listRequestID[index], listCompletion[index]._requestID );
+                SW_EXPECT_EQUAL( requestIDs[index], completions[index]._requestID );
                 if ( index % 2 == 1 )
-                    SW_EXPECT_TRUE( listCompletion[index]._bytes == vector<uint8>{ static_cast<uint8>( index - 1 ) } ); // 바로 앞 쓰기를 본다
+                    SW_EXPECT_TRUE( completions[index]._bytes == vector<uint8>{ static_cast<uint8>( index - 1 ) } ); // 바로 앞 쓰기를 본다
             }
             SW_EXPECT_EQUAL( 0, store.getPendingCount() );
         }
@@ -304,9 +304,9 @@ namespace sw::test
                 (void)store.submitWrite( "flush", vector<uint8>{ static_cast<uint8>( index ) }, LocalStoreWriteParams{} ); // 결과는 완료로 받는다
             }
             store.shutdown(); // 남은 쓰기를 끝까지
-            vector<LocalStoreCompletion> listCompletion;
-            (void)store.pollCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 20 ), listCompletion.size() );
+            vector<LocalStoreCompletion> completions;
+            (void)store.pollCompletions( completions );
+            SW_EXPECT_EQUAL( size_t( 20 ), completions.size() );
             LocalStoreCompletion afterShutdown;
             SW_REQUIRE_TRUE( waitCompletion( store, store.submitRead( "flush", LocalStoreSeal::None ), afterShutdown ) );
             SW_EXPECT_TRUE( afterShutdown._result == LocalStoreResult::IOError );

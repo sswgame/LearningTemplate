@@ -12,7 +12,7 @@
 namespace sw
 {
     OffscreenSceneRenderers::OffscreenSceneRenderers()
-        : _listEntry{}
+        : _entryList{}
         , _liveCount{ 0 }
         , _failedCount{ 0 }
         , _captureKeyIDs{}
@@ -56,7 +56,7 @@ namespace sw
         const RenderPipelineRequest& wanted        = ( pPipeline == nullptr || pPipeline->_path.empty() ) ? mainRenderer.getPipeline() : *pPipeline;
         const bool                   bMainPipeline = wanted.isSameAs( mainRenderer.getPipeline() );
         // 서지 못한 렌더러도 항목으로 남는다 — 같은 (씬, 판)은 다시 짓지 않고 그리지 않는다(프레임마다 파이프라인을 다시 짓고 오류를 남기지 않게). 씬이 사라지거나(`retire`) 파이프라인이 바뀌면(`shutdown`) 지운다.
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
             if ( entry._sceneKey == sceneKey && entry._renderer->getPipeline().isSameAs( wanted ) )
                 return entry._renderer->isReady() ? entry._renderer.get() : nullptr;
@@ -75,14 +75,14 @@ namespace sw
                              created._renderer->getPipelinePath().c_str(), created._renderer->getStatusMessage() );
         }
         FrameRenderer* const pRenderer = created._renderer.get();
-        _listEntry.push_back( std::move( created ) );
+        _entryList.push_back( std::move( created ) );
         publishCounts();
         return bStarted ? pRenderer : nullptr;
     }
 
     void OffscreenSceneRenderers::retire( SceneKey sceneKey )
     {
-        VectorUtil::removeIf( _listEntry, [sceneKey]( Entry& entry )
+        VectorUtil::removeIf( _entryList, [sceneKey]( Entry& entry )
         {
             if ( entry._sceneKey != sceneKey )
                 return false;
@@ -95,25 +95,25 @@ namespace sw
     void OffscreenSceneRenderers::publishCounts()
     {
         uint32 liveCount = 0;
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             liveCount += entry._renderer->isReady() ? 1u : 0u;
         }
         _liveCount.store( liveCount );
-        _failedCount.store( static_cast<uint32>( _listEntry.size() ) - liveCount );
+        _failedCount.store( static_cast<uint32>( _entryList.size() ) - liveCount );
     }
 
-    void OffscreenSceneRenderers::onShaderRecompiled( const vector<string>& listShaderPath )
+    void OffscreenSceneRenderers::onShaderRecompiled( const vector<string>& shaderPaths )
     {
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
-            entry._renderer->onShaderRecompiled( listShaderPath );
+            entry._renderer->onShaderRecompiled( shaderPaths );
         }
     }
 
     void OffscreenSceneRenderers::resetViewTargets()
     {
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
             entry._renderer->resetViewTargets();
         }
@@ -121,11 +121,11 @@ namespace sw
 
     void OffscreenSceneRenderers::shutdown()
     {
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
             entry._renderer->shutdown();
         }
-        _listEntry.clear();
+        _entryList.clear();
         publishCounts();
     }
 } // namespace sw

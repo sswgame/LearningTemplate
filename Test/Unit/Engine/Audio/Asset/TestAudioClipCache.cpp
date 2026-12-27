@@ -14,7 +14,7 @@ namespace
     shared_ptr<const AudioClipData> makeClip( uint32 frameCount )
     {
         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
-        pClip->_listSample.assign( frameCount, 0.0f );
+        pClip->_samples.assign( frameCount, 0.0f );
         pClip->_frameCount   = frameCount;
         pClip->_sampleRate   = 48000;
         pClip->_channelCount = 1;

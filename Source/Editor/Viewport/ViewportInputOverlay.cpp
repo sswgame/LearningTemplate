@@ -51,13 +51,13 @@ namespace sw::editor
                 drawTrigger( at( 80.0f, 100.0f ), at( 140.0f, 110.0f ), state._rightTrigger );
             }
 
-            /** @brief 페이스 버튼 다이아몬드(A · B · X · Y)를 그립니다(`kArrFaceButton`). */
+            /** @brief 페이스 버튼 다이아몬드(A · B · X · Y)를 그립니다(`kFaceButtons`). */
             void drawFaceButtons( const ViewportInputOverlayState& state ) const
             {
                 const ImVec2  faceCenter = at( 200.0f, 60.0f );
                 const float32 btnDist    = 18.0f * _scale;
                 const float32 btnRadius  = 7.0f * _scale;
-                for ( const FaceButton& face : kArrFaceButton )
+                for ( const FaceButton& face : kFaceButtons )
                 {
                     const bool   bDown    = state.isFaceButtonDown( face._button );
                     const ImVec2 position = ImVec2( faceCenter.x + face._offsetX * btnDist, faceCenter.y + face._offsetY * btnDist );
@@ -71,7 +71,7 @@ namespace sw::editor
             {
                 const float32 boxH    = kBoxHeight * _scale;
                 float32       offsetY = 100.0f * _scale;
-                for ( const string& text : state._listActiveAction )
+                for ( const string& text : state._activeActions )
                 {
                     _pDrawList->AddText( ImVec2( at( 150.0f, 0.0f ).x, _boxMin.y + offsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ActiveAction" ) ), text.c_str() );
                     offsetY += 14.0f;
@@ -92,7 +92,7 @@ namespace sw::editor
                 const utf8*               _pLabel{};
             };
 
-            static constexpr FaceButton kArrFaceButton[] = {
+            static constexpr FaceButton kFaceButtons[] = {
                 {ViewportOverlayFaceButton::A,  0.0f,  1.0f, SW_THEME_COLOR_KEY( "InputOverlay", "ButtonADown" ), SW_THEME_COLOR_KEY( "InputOverlay", "ButtonAUp" ), "A"}, // 아래
                 {ViewportOverlayFaceButton::B,  1.0f,  0.0f, SW_THEME_COLOR_KEY( "InputOverlay", "ButtonBDown" ), SW_THEME_COLOR_KEY( "InputOverlay", "ButtonBUp" ), "B"}, // 오른쪽
                 {ViewportOverlayFaceButton::X, -1.0f,  0.0f, SW_THEME_COLOR_KEY( "InputOverlay", "ButtonXDown" ), SW_THEME_COLOR_KEY( "InputOverlay", "ButtonXUp" ), "X"}, // 왼쪽

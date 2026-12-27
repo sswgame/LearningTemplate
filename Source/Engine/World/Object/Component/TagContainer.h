@@ -41,7 +41,7 @@ namespace sw
         void normalizeAndReport( const utf8* pOwnerName );
 
         /** @brief 용량을 예약합니다. */
-        void reserve( uint32 capacity ) { _listTag.reserve( capacity ); }
+        void reserve( uint32 capacity ) { _tagList.reserve( capacity ); }
 
         /** @brief 태그를 추가합니다. */
         void addTag( TagID tag );
@@ -65,16 +65,16 @@ namespace sw
         bool matchesTags( const TagContainer& required, const TagContainer& forbidden ) const;
 
         /** @brief 태그 개수를 반환합니다. */
-        uint32 getTagCount() const { return static_cast<uint32>( _listTag.size() ); }
+        uint32 getTagCount() const { return static_cast<uint32>( _tagList.size() ); }
 
         /** @brief 태그를 모두 지웁니다. */
-        void clear() { _listTag.clear(); }
+        void clear() { _tagList.clear(); }
 
         /** @brief 태그 목록을 반환합니다. */
-        const vector<TagID>& getTags() const { return _listTag; }
+        const vector<TagID>& getTags() const { return _tagList; }
 
     private:
         PROPERTY()
-        vector<TagID> _listTag{};
+        vector<TagID> _tagList{};
     };
 } // namespace sw

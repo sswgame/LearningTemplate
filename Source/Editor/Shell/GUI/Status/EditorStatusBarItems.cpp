@@ -68,8 +68,8 @@ namespace sw::editor
             static void drawAssetOverwrite()
             {
                 constexpr const utf8*                  kPopupID = "Overwrite files that are not import outputs?";
-                const vector<EditorAssetOverwriteRow>& listRow  = EditorStatusViewModel::gatherAssetOverwrite();
-                if ( listRow.empty() )
+                const vector<EditorAssetOverwriteRow>& rows     = EditorStatusViewModel::gatherAssetOverwrite();
+                if ( rows.empty() )
                     return;
                 // ImGui 는 같은 단에 다른 팝업을 열면 있던 팝업(저장 안 함 · 지우기 확인)을 닫는다. 그래서 아무 팝업도 없을 때만 연다. 열린 뒤에는 beginCenteredModal 이 이어 그린다.
                 if ( ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopup ) == false )
@@ -77,7 +77,7 @@ namespace sw::editor
                 const ScopedEditorPopup modal = EditorWidgets::beginCenteredModal( kPopupID );
                 if ( modal.isOpen() == false )
                     return;
-                for ( const EditorAssetOverwriteRow& row : listRow )
+                for ( const EditorAssetOverwriteRow& row : rows )
                 {
                     ImGui::Text( "%s -> %s", row._sourcePath.c_str(), row._targetPath.c_str() );
                 }

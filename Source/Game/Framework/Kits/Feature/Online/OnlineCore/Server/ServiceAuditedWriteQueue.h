@@ -50,17 +50,17 @@ namespace sw
             } );
         }
 
-        void takeCompletions( vector<Completion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void takeCompletions( vector<Completion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
 
         /**
          * @brief GM 창의 완료입니다. 변경은 Ok 아니면 공통 범주로 끝나므로 범주 코드만 넘깁니다.
          * @details 답할 호출이 없는 요청(`ServiceControlCompletion::kUntrackedRequest`)은 넘기지 않고, 졌으면 경고로 남긴다.
          */
-        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
+        void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions )
         {
-            vector<Completion> listCompletion;
-            _completionBuffer.takeAll( listCompletion );
-            for ( const Completion& completion : listCompletion )
+            vector<Completion> completions;
+            _completionBuffer.takeAll( completions );
+            for ( const Completion& completion : completions )
             {
                 if ( completion._requestTag == ServiceControlCompletion::kUntrackedRequest )
                 {
@@ -68,7 +68,7 @@ namespace sw
                         SW_LOG_WARNING_ID( "ServiceAuditedWriteQueue.UntrackedRequestFailed", "답을 기다리는 호출이 없는 운영 변경이 실패했다(오류 %#)", completion._result._errorCode );
                     continue;
                 }
-                outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } );
+                outCompletions.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } );
             }
         }
 

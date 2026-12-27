@@ -90,7 +90,7 @@ namespace sw
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
 
-            static constexpr auto kArrCornerName = EnumArray<UICorner, const utf8*>::makeKeyed( {
+            static constexpr auto kCornerNames = EnumArray<UICorner, const utf8*>::makeKeyed( {
                 {    UICorner::TopLeft,     "topLeft"},
                 {   UICorner::TopRight,    "topRight"},
                 { UICorner::BottomLeft,  "bottomLeft"},
@@ -162,13 +162,13 @@ namespace sw
                 return list;
             }
 
-            static DevCommandResult runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& listArgument )
+            static DevCommandResult runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& arguments )
             {
-                const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
+                const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( arguments[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
-                    return DevCommandFailure::makeFormat( "unknown section '%#' - sections: %#", listArgument[0], makeSectionList() );
+                    return DevCommandFailure::makeFormat( "unknown section '%#' - sections: %#", arguments[0], makeSectionList() );
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bShown ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 1, bShown ) == false )
                     return DevCommandFailure::invalidArguments();
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
@@ -176,18 +176,18 @@ namespace sw
                 return DevCommandReply::okFormat( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
             }
 
-            static DevCommandResult runCommand( const vector<string>& listArgument )
+            static DevCommandResult runCommand( const vector<string>& arguments )
             {
                 DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 if ( pHUD == nullptr )
                     return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
                 bool bShown = pHUD->isShown() == false;
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
                     pHUD->setShown( bShown );
                     return DevCommandReply::ok( bShown ? "debug HUD on" : "debug HUD off" );
                 }
-                const string& word = listArgument[0];
+                const string& word = arguments[0];
                 if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
                     return makeSectionList();
                 if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
@@ -199,7 +199,7 @@ namespace sw
                 if ( StringUtil::equals( word, "corner", TextCase::IgnoreCase ) )
                 {
                     UICorner corner = UICorner::TopLeft;
-                    if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
+                    if ( arguments.size() < 2 || DebugHUDSubsystem::tryParseCorner( arguments[1], corner ) == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setCorner( corner );
                     return DevCommandReply::okFormat( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
@@ -207,14 +207,14 @@ namespace sw
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
                     float32    opacity = 0.0f;
-                    const bool bRead   = listArgument.size() >= 2 &&
-                                         DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
+                    const bool bRead   = arguments.size() >= 2 &&
+                                         DevCommandRegistrySubsystem::readFloatArgument( arguments[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
                     if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     return DevCommandReply::okFormat( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
                 }
-                return runSectionCommand( *pHUD, listArgument );
+                return runSectionCommand( *pHUD, arguments );
             }
 
             /**
@@ -258,15 +258,15 @@ namespace sw
         public:
             DebugHUDGraphWidget()
                 : Widget{}
-                , _listValue{}
+                , _valueList{}
                 , _maxValue{ 1.0f }
             {
             }
 
             /** @brief 값을 바꿉니다(그리기만 다시). */
-            void setValues( const vector<float32>& listValue, float32 maxValue )
+            void setValues( const vector<float32>& values, float32 maxValue )
             {
-                _listValue = listValue;
+                _valueList = values;
                 _maxValue  = maxValue > 0.0f ? maxValue : 1.0f;
                 invalidate( WidgetDirty::kPaint );
             }
@@ -283,20 +283,20 @@ namespace sw
                 CanvasBrush   background{};
                 background._color = DebugHUDSubsystemInternal::kGraphBackground;
                 painter.fillRect( float2{}, size, background );
-                if ( _listValue.empty() )
+                if ( _valueList.empty() )
                     return;
                 CanvasBrush bar{};
                 bar._color             = DebugHUDSubsystemInternal::kGraphColor;
-                const float32 barWidth = size._x / static_cast<float32>( _listValue.size() );
-                for ( size_t index = 0; index < _listValue.size(); ++index )
+                const float32 barWidth = size._x / static_cast<float32>( _valueList.size() );
+                for ( size_t index = 0; index < _valueList.size(); ++index )
                 {
-                    const float32 height = size._y * MathUtil::saturate( _listValue[index] / _maxValue );
+                    const float32 height = size._y * MathUtil::saturate( _valueList[index] / _maxValue );
                     painter.fillRect( float2{ barWidth * static_cast<float32>( index ), size._y - height }, float2{ barWidth, height }, bar );
                 }
             }
 
         private:
-            vector<float32> _listValue;
+            vector<float32> _valueList;
             float32         _maxValue;
         };
 
@@ -312,8 +312,8 @@ namespace sw
             DebugHUDScreen( const UIScreenDef& desc, unique_ptr<Widget> root, WidgetID panel, WidgetID column )
                 : UIScreen{ desc, std::move( root ) }
                 , _writer{ DevSceneIterationAccess::getKey() }
-                , _listView{}
-                , _listShownScratch{}
+                , _viewList{}
+                , _shownScratchList{}
                 , _seenRevision{ constant::invalid_index::kUint64 }
                 , _panel{ std::move( panel ) }
                 , _column{ std::move( column ) }
@@ -369,7 +369,7 @@ namespace sw
             uint32 getSectionViewCount() const
             {
                 uint32 count = 0;
-                for ( const SectionView& view : _listView )
+                for ( const SectionView& view : _viewList )
                 {
                     count += view._bUserSection == SW_TRUE ? 1u : 0u;
                 }
@@ -378,7 +378,7 @@ namespace sw
             /** @brief 섹션 @p name 의 상자를 그리고 있으면 true 입니다(감시 값). */
             bool hasSectionView( string_view name ) const
             {
-                return ContainerUtil::containsIf( _listView, [&]( const SectionView& view )
+                return ContainerUtil::containsIf( _viewList, [&]( const SectionView& view )
                 { return StringUtil::equals( view._name, name, TextCase::IgnoreCase ); } );
             }
 
@@ -420,31 +420,31 @@ namespace sw
             void refreshSections()
             {
                 SW_PROFILE_SCOPE( "GT.DebugHUDSubsystem.Sections" );
-                _listShownScratch.clear();
+                _shownScratchList.clear();
                 const DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pHUD != nullptr && pHUD->shouldDrawSection( *pRegistration ) )
-                        _listShownScratch.push_back( pRegistration );
+                        _shownScratchList.push_back( pRegistration );
                 }
                 if ( matchesShownSections() == false )
                     rebuildSectionViews();
-                for ( size_t index = 0; index < _listShownScratch.size(); ++index )
+                for ( size_t index = 0; index < _shownScratchList.size(); ++index )
                 {
                     _writer.reset();
-                    DebugHUDSectionLines::write( *_listShownScratch[index], _writer );
-                    writeSectionView( _listView[index], *_listShownScratch[index] );
+                    DebugHUDSectionLines::write( *_shownScratchList[index], _writer );
+                    writeSectionView( _viewList[index], *_shownScratchList[index] );
                 }
-                _listShownScratch.clear(); // 등록 포인터는 이 호출 안에서만 쓴다. 다음 갱신 전에 모듈이 언로드될 수 있기 때문이다
+                _shownScratchList.clear(); // 등록 포인터는 이 호출 안에서만 쓴다. 다음 갱신 전에 모듈이 언로드될 수 있기 때문이다
             }
 
             bool matchesShownSections() const
             {
-                if ( _listView.size() != _listShownScratch.size() )
+                if ( _viewList.size() != _shownScratchList.size() )
                     return false;
-                for ( size_t index = 0; index < _listView.size(); ++index )
+                for ( size_t index = 0; index < _viewList.size(); ++index )
                 {
-                    if ( StringUtil::equals( _listView[index]._name, _listShownScratch[index]->_pName, TextCase::IgnoreCase ) == false )
+                    if ( StringUtil::equals( _viewList[index]._name, _shownScratchList[index]->_pName, TextCase::IgnoreCase ) == false )
                         return false;
                 }
                 return true;
@@ -456,15 +456,15 @@ namespace sw
                 if ( pColumn == nullptr )
                     return;
                 pColumn->clearChildren();
-                _listView.clear();
-                for ( const DebugHUDSectionRegistration* pRegistration : _listShownScratch )
+                _viewList.clear();
+                for ( const DebugHUDSectionRegistration* pRegistration : _shownScratchList )
                 {
                     unique_ptr<BoxPanel> box = make_unique<BoxPanel>();
                     box->setName( hashed_string( DebugHUDSubsystemInternal::makeSectionWidgetName( pRegistration->_pName ) ) );
                     box->setOrientation( UIOrientation::Vertical );
                     box->setSpacing( 2.0f );
                     (void)box->addChild( DebugHUDSubsystemInternal::makeText( pRegistration->_pTitle, DebugHUDSubsystemInternal::kTitleFontSize, DebugHUDSubsystemInternal::kTitleColor ) );
-                    _listView.push_back( SectionView{ string( pRegistration->_pName ), box->getID(), WidgetID{}, 0, static_cast<uint8>( pRegistration->isUserSection() ? SW_TRUE : SW_FALSE ) } );
+                    _viewList.push_back( SectionView{ string( pRegistration->_pName ), box->getID(), WidgetID{}, 0, static_cast<uint8>( pRegistration->isUserSection() ? SW_TRUE : SW_FALSE ) } );
                     (void)pColumn->addChild( std::move( box ) );
                 }
             }
@@ -529,8 +529,8 @@ namespace sw
 
         private:
             DebugHUDSectionWriter                      _writer;
-            vector<SectionView>                        _listView;
-            vector<const DebugHUDSectionRegistration*> _listShownScratch; ///< 이번 갱신에서 켜진 섹션입니다(호출 안에서만 쓰며, 모듈이 언로드되면 빠집니다).
+            vector<SectionView>                        _viewList;
+            vector<const DebugHUDSectionRegistration*> _shownScratchList; ///< 이번 갱신에서 켜진 섹션입니다(호출 안에서만 쓰며, 모듈이 언로드되면 빠집니다).
             uint64                                     _seenRevision;     ///< 마지막으로 본 레지스트리 버전입니다.
             WidgetID                                   _panel;
             WidgetID                                   _column;
@@ -551,9 +551,9 @@ namespace sw
         public:
             DebugHUDWindowScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
                 : UIScreen{ desc, std::move( root ) }
-                , _listSectionName{}
-                , _listCheckBox{}
-                , _listLastChecked{}
+                , _sectionNames{}
+                , _checkBoxes{}
+                , _lastCheckedList{}
                 , _seenRevision{ constant::invalid_index::kUint64 }
             {
             }
@@ -564,18 +564,18 @@ namespace sw
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();
                 DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
-                for ( size_t index = 0; index < _listSectionName.size(); ++index )
+                for ( size_t index = 0; index < _sectionNames.size(); ++index )
                 {
-                    const DebugHUDSectionRegistration* pRegistration = registry.findSection( _listSectionName[index] );
-                    CheckBoxWidget*                    pCheckBox     = castTo<CheckBoxWidget>( getTree().findWidgetByID( _listCheckBox[index] ) );
+                    const DebugHUDSectionRegistration* pRegistration = registry.findSection( _sectionNames[index] );
+                    CheckBoxWidget*                    pCheckBox     = castTo<CheckBoxWidget>( getTree().findWidgetByID( _checkBoxes[index] ) );
                     if ( pRegistration == nullptr || pCheckBox == nullptr )
                         continue;
                     const bool bChecked = pCheckBox->isChecked();
-                    if ( bChecked != ( _listLastChecked[index] == SW_TRUE ) && pHUD != nullptr )
-                        (void)pHUD->setSectionShown( _listSectionName[index], bChecked ); // 이름은 방금 레지스트리에서 찾은 것이다
+                    if ( bChecked != ( _lastCheckedList[index] == SW_TRUE ) && pHUD != nullptr )
+                        (void)pHUD->setSectionShown( _sectionNames[index], bChecked ); // 이름은 방금 레지스트리에서 찾은 것이다
                     else
                         pCheckBox->setChecked( DebugHUDSubsystem::isSectionShown( *pRegistration ) );
-                    _listLastChecked[index] = pCheckBox->isChecked() ? SW_TRUE : SW_FALSE;
+                    _lastCheckedList[index] = pCheckBox->isChecked() ? SW_TRUE : SW_FALSE;
                 }
             }
 
@@ -588,9 +588,9 @@ namespace sw
             {
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 _seenRevision                             = registry.getRevision();
-                _listSectionName.clear();
-                _listCheckBox.clear();
-                _listLastChecked.clear();
+                _sectionNames.clear();
+                _checkBoxes.clear();
+                _lastCheckedList.clear();
                 PanelWidget* pSections = getTree().findWidget<PanelWidget>( hashed_string( kSectionsName ) );
                 if ( pSections == nullptr )
                 {
@@ -609,17 +609,17 @@ namespace sw
                     fixed_string<constant::buffer::kMax256> label;
                     formatTruncated( label, "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
                     (void)checkBox->addChild( DebugHUDSubsystemInternal::makeText( label.view(), DebugHUDSubsystemInternal::kLineFontSize + 2.0f, DebugHUDSubsystemInternal::kValueColor ) );
-                    _listSectionName.push_back( string( pRegistration->_pName ) );
-                    _listCheckBox.push_back( checkBox->getID() );
-                    _listLastChecked.push_back( bShown ? SW_TRUE : SW_FALSE );
+                    _sectionNames.push_back( string( pRegistration->_pName ) );
+                    _checkBoxes.push_back( checkBox->getID() );
+                    _lastCheckedList.push_back( bShown ? SW_TRUE : SW_FALSE );
                     (void)pSections->addChild( std::move( checkBox ) );
                 }
             }
 
         private:
-            vector<string>   _listSectionName;
-            vector<WidgetID> _listCheckBox;
-            vector<uint8>    _listLastChecked; ///< 지난 틱의 체크 상태입니다. 다르면 사용자가 바꾼 것입니다.
+            vector<string>   _sectionNames;
+            vector<WidgetID> _checkBoxes;
+            vector<uint8>    _lastCheckedList; ///< 지난 틱의 체크 상태입니다. 다르면 사용자가 바꾼 것입니다.
             uint64           _seenRevision;
         };
     } // namespace
@@ -644,8 +644,8 @@ namespace sw
         , _window{}
         , _lastFrame{}
         , _seenSectionRevision{ ~uint64{ 0 } }
-        , _listShownSection{}
-        , _listHiddenSection{}
+        , _shownSections{}
+        , _hiddenSections{}
         , _profilerRequest{}
         , _seenSectionStateGeneration{ 0 }
         , _bSectionsNeedProfiler{ SW_FALSE }
@@ -663,8 +663,8 @@ namespace sw
     span<const utf8* const> DebugHUDSubsystem::getSubsystemDependencies() const
     {
         // UI 화면과 개발 화면을 열고 설정을 쓴다 — 셋보다 먼저 내려가야 화면을 닫을 수 있다.
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, DevOverlayScreensSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName, DevOverlayScreensSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     void DebugHUDSubsystem::shutdown()
@@ -848,7 +848,7 @@ namespace sw
         for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
+            if ( bDigit || StringUtil::equals( text, DebugHUDSubsystemInternal::kCornerNames[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
             {
                 outCorner = static_cast<UICorner>( index );
                 return true;
@@ -860,7 +860,7 @@ namespace sw
     const utf8* DebugHUDSubsystem::getCornerName( UICorner corner )
     {
         const uint32 index = static_cast<uint32>( DebugHUDSubsystemInternal::clampCorner( static_cast<int32>( corner ) ) );
-        return DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )];
+        return DebugHUDSubsystemInternal::kCornerNames[static_cast<UICorner>( index )];
     }
 
     void DebugHUDSubsystem::writeSetting( const SettingTarget& setting, string_view value )
@@ -896,8 +896,8 @@ namespace sw
         const uint32                     stateGeneration = gv_debugHUDSections.getGeneration();
         if ( revision == _seenSectionRevision && stateGeneration == _seenSectionStateGeneration )
             return;
-        _listShownSection.clear();
-        _listHiddenSection.clear();
+        _shownSections.clear();
+        _hiddenSections.clear();
         bool bNeedsProfiler = false;
         for ( const DebugHUDSectionRegistration* pRegistration : registry.getSections() )
         {
@@ -905,12 +905,12 @@ namespace sw
                 continue;
             if ( isSectionShown( *pRegistration ) )
             {
-                _listShownSection.push_back( pRegistration );
+                _shownSections.push_back( pRegistration );
                 bNeedsProfiler = bNeedsProfiler || pRegistration->hasFlag( DebugHUDSectionFlag::kUsesFrameProfiler );
             }
             else if ( pRegistration->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden ) )
             {
-                _listHiddenSection.push_back( pRegistration );
+                _hiddenSections.push_back( pRegistration );
             }
         }
         _bSectionsNeedProfiler      = bNeedsProfiler ? SW_TRUE : SW_FALSE;
@@ -929,7 +929,7 @@ namespace sw
             return;
         refreshSectionCache();
         const VisualLoggerSubsystem& visualLogger = engine::getSubsystem<VisualLoggerSubsystem>();
-        for ( const DebugHUDSectionRegistration* pSection : _listShownSection )
+        for ( const DebugHUDSectionRegistration* pSection : _shownSections )
         {
             const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden );
             if ( pSection->_pDrawFunc != nullptr && bDrawsNow )
@@ -937,7 +937,7 @@ namespace sw
             if ( bShown && visualLogger.isEnabled() )
                 (void)visualLogger.replayFrame( *pQueue, pScene->getObjectManager()->getWorldOrigin(), visualLogger.getFrame(), 0, hashed_string( pSection->_pName ) );
         }
-        for ( const DebugHUDSectionRegistration* pSection : _listHiddenSection )
+        for ( const DebugHUDSectionRegistration* pSection : _hiddenSections )
         {
             if ( pSection->_pDrawFunc != nullptr )
                 pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineDebugDrawQueue(), false } );

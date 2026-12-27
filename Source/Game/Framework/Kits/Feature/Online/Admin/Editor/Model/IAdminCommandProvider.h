@@ -57,7 +57,7 @@ namespace sw::editor
     struct FakeAdminAccount
     {
         string                _displayName{};
-        vector<LedgerBalance> _listBalance{};
+        vector<LedgerBalance> _balances{};
         ServiceSanctionState  _sanction{};
         AccountID             _accountID{ kInvalidAccountID };
     };
@@ -110,11 +110,11 @@ namespace sw::editor
         FakeAdminAccount*  findMutableAccount( AccountID accountID );
 
     private:
-        vector<FakeAdminAccount> _listAccount;
+        vector<FakeAdminAccount> _accounts;
         PROPERTY( Transient )
-        vector<ServiceAuditEntry> _listAudit;
+        vector<ServiceAuditEntry> _audits;
         PROPERTY( Transient )
-        vector<RecordedReply>  _listRecorded;
+        vector<RecordedReply>  _recordedList;
         UnixMilliseconds       _now;
         AdminRole              _actingRole;
         AdminSanctionRoleTable _sanctionRole; ///< 서버 설정이 없어 개발용 기본 표다

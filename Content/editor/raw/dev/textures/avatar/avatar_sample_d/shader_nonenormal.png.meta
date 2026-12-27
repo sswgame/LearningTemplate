@@ -1,8 +1,8 @@
 <AssetMeta _guid="7ef977f1a04373c7587631e952666c92" _source="shader_nonenormal.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="8a4d698ab84712f60ce1f0a45dc1a3a3" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

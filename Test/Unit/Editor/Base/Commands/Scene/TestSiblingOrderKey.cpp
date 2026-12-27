@@ -39,14 +39,14 @@ SW_TEST_CASE( SiblingOrderKeyTest, ExhaustedGapAsksRespace )
     SW_EXPECT_FALSE( Key::between( sw::nullopt, 0u ).has_value() );
     SW_EXPECT_FALSE( Key::between( std::numeric_limits<uint32>::max(), sw::nullopt ).has_value() );
 
-    sw::vector<uint32> listKey;
-    Key::spread( 5u, listKey );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( listKey.size() ), 5u );
-    for ( size_t index = 1; index < listKey.size(); ++index )
+    sw::vector<uint32> keys;
+    Key::spread( 5u, keys );
+    SW_REQUIRE_EQUAL( static_cast<uint32>( keys.size() ), 5u );
+    for ( size_t index = 1; index < keys.size(); ++index )
     {
-        SW_EXPECT_TRUE( listKey[index] - listKey[index - 1] >= 2u ); // 다시 편 뒤에는 이웃 사이마다 틈이 있다
+        SW_EXPECT_TRUE( keys[index] - keys[index - 1] >= 2u ); // 다시 편 뒤에는 이웃 사이마다 틈이 있다
     }
-    SW_EXPECT_TRUE( listKey.front() > 0u ); // 맨 앞에도 넣을 틈이 있다
+    SW_EXPECT_TRUE( keys.front() > 0u ); // 맨 앞에도 넣을 틈이 있다
 }
 
 /**

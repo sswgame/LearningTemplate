@@ -31,12 +31,12 @@ namespace sw
             /** @brief 필수 커브입니다. 키가 하나도 없거나 키 시각이 0..1 밖이면 오류를 적습니다. */
             static void validateRequiredCurve( const FloatCurve& curve, ValidationContext& context, string_view emitterName, const utf8* pCurveName )
             {
-                if ( curve._listKey.empty() )
+                if ( curve._keys.empty() )
                 {
                     context.addError( "VFXEffectDef.VFXEmitterNeedsKeys", "emitter '%#' needs keys in %#", emitterName, pCurveName );
                     return;
                 }
-                for ( const FloatCurveKey& key : curve._listKey )
+                for ( const FloatCurveKey& key : curve._keys )
                 {
                     const bool bInRange = kLifeRatioMin <= key._time && key._time <= kLifeRatioMax;
                     if ( bInRange == false )
@@ -76,7 +76,7 @@ namespace sw
             static VFXSimulationTargetSet boidsTargets( const VFXEmitterDef& def ) { return def._boids.getSupportedTargets(); }
 
             /** @brief 방출기의 모든 칸입니다. 칸을 더하면 여기에 줄을 더한다(`VFXEffectDefTest.EveryEmitterFieldDeclaresItsTargets`). */
-            static constexpr ModuleRow kArrModuleRow[] = {
+            static constexpr ModuleRow kModuleRows[] = {
                 {         "_name",      &everyTarget, false},
                 {   "_renderMode",      &everyTarget, false},
                 {  "_texturePath",      &everyTarget, false},
@@ -88,7 +88,7 @@ namespace sw
                 { "_maxParticles",      &everyTarget, false},
                 {     "_duration",      &everyTarget, false},
                 {    "_spawnRate",      &everyTarget, false},
-                {    "_listBurst",      &everyTarget, false},
+                {       "_bursts",      &everyTarget, false},
                 {  "_lifetimeMin",      &everyTarget, false},
                 {  "_lifetimeMax",      &everyTarget, false},
                 {        "_shape",     &shapeTargets, false},
@@ -172,7 +172,7 @@ namespace sw
     VFXSimulationTargetSet VFXEmitterDef::computeSupportedTargets() const
     {
         VFXSimulationTargetSet supported = VFXSimulationTargetSet::makeAll();
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
+        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kModuleRows )
         {
             supported = supported.intersect( row._pComputeTargets( *this ) );
         }
@@ -181,7 +181,7 @@ namespace sw
 
     const utf8* VFXEmitterDef::findModuleExcluding( ProcessorKind target ) const
     {
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
+        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kModuleRows )
         {
             if ( row._pComputeTargets( *this ).has( target ) == false )
                 return row._pFieldName;
@@ -191,7 +191,7 @@ namespace sw
 
     bool VFXEmitterDef::isLifetimeBoundedByMax() const
     {
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
+        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kModuleRows )
         {
             if ( row._bMayExtendLifetime )
                 return false;
@@ -201,7 +201,7 @@ namespace sw
 
     bool VFXEmitterDef::hasModuleRow( string_view fieldName )
     {
-        return ContainerUtil::containsIf( VFXEffectDefInternal::kArrModuleRow, [fieldName]( const VFXEffectDefInternal::ModuleRow& row )
+        return ContainerUtil::containsIf( VFXEffectDefInternal::kModuleRows, [fieldName]( const VFXEffectDefInternal::ModuleRow& row )
         { return fieldName == row._pFieldName; } );
     }
 
@@ -251,7 +251,7 @@ namespace sw
         Check::expect( _duration > Duration::zero(), context, _name, "_duration must be above 0" );
         Check::expect( _lifetimeMin > Duration::zero(), context, _name, "_lifetimeMin must be above 0" );
         Check::expect( _lifetimeMin <= _lifetimeMax, context, _name, "_lifetimeMax must not be below _lifetimeMin" );
-        const bool bEmits = _spawnRate > 0.0f || _listBurst.empty() == false;
+        const bool bEmits = _spawnRate > 0.0f || _bursts.empty() == false;
         Check::expect( bEmits, context, _name, "needs _spawnRate above 0 or a burst" );
 
         // 모양마다 쓰는 칸이 다르다. 쓰지 않는 칸에 값이 있으면 데이터가 뜻한 모양이 아니므로 오류다(렌더 모양 칸과 같은 규칙).
@@ -276,7 +276,7 @@ namespace sw
         const bool bVelocityOrdered = _velocityMin._x <= _velocityMax._x && _velocityMin._y <= _velocityMax._y && _velocityMin._z <= _velocityMax._z;
         Check::expect( bVelocityOrdered, context, _name, "_velocityMax must not be below _velocityMin on any axis" );
 
-        for ( const VFXBurstDef& burst : _listBurst )
+        for ( const VFXBurstDef& burst : _bursts )
         {
             Check::expect( burst._count >= 1, context, _name, "a burst needs _count of 1 or more" );
             Check::expect( burst._time <= _duration.toSecondsFloat32(), context, _name, "a burst _time must be inside _duration" );
@@ -313,11 +313,11 @@ namespace sw
     bool VFXEffectDef::postLoad( string_view sourceLabel )
     {
         // 검사는 키 시각의 범위만 보므로 정렬이 검사 뒤에 와도 결과가 같다.
-        for ( VFXEmitterDef& emitter : _listEmitter )
+        for ( VFXEmitterDef& emitter : _emitters )
         {
             emitter.sortCurves();
         }
-        for ( const VFXEmitterDef& emitter : _listEmitter )
+        for ( const VFXEmitterDef& emitter : _emitters )
         {
             // 시뮬레이션 대상은 데이터가 정한다 — 한 곳에서만 도는 방출기는 그 까닭(모듈 칸)을 남긴다(둘 다 되면 `VFXComponent` 가 고른다).
             const VFXSimulationTargetSet supported = emitter.computeSupportedTargets();
@@ -328,7 +328,7 @@ namespace sw
             // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다. CPU 는 차는 순간에도 경고하고,
             // GPU 는 버린 수를 간접 인자 버퍼에 센다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
             float32 worstAlive = emitter._spawnRate * emitter._lifetimeMax.toSecondsFloat32();
-            for ( const VFXBurstDef& burst : emitter._listBurst )
+            for ( const VFXBurstDef& burst : emitter._bursts )
             {
                 worstAlive += static_cast<float32>( burst._count );
             }
@@ -343,16 +343,16 @@ namespace sw
 
     void VFXEffectDef::validate( ValidationContext& context ) const
     {
-        if ( _listEmitter.empty() )
+        if ( _emitters.empty() )
         {
-            context.addError( "VFXEffectDef.VFXNoEmittersListEmitter", "no emitters in <_listEmitter>" );
+            context.addError( "VFXEffectDef.VFXNoEmittersListEmitter", "no emitters in <_emitters>" );
             return;
         }
-        unordered_set<string_view> uniqueEmitterName; // 이름마다 목록을 찾으면 방출기 수의 제곱이다
-        for ( const VFXEmitterDef& emitter : _listEmitter )
+        unordered_set<string_view> emitterNameSet; // 이름마다 목록을 찾으면 방출기 수의 제곱이다
+        for ( const VFXEmitterDef& emitter : _emitters )
         {
             emitter.validate( context );
-            if ( uniqueEmitterName.insert( string_view{ emitter._name } ).second == false )
+            if ( emitterNameSet.insert( string_view{ emitter._name } ).second == false )
                 context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", emitter._name );
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
             if ( emitter._tintParameter.empty() == false && findUserParameter( emitter._tintParameter ) == nullptr )
@@ -360,11 +360,11 @@ namespace sw
             if ( emitter._sizeParameter.empty() == false && findUserParameter( emitter._sizeParameter ) == nullptr )
                 context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._sizeParameter );
         }
-        unordered_set<string_view> uniqueParameterName;
-        for ( size_t parameterIndex = 0; parameterIndex < _listUserParameter.size(); ++parameterIndex )
+        unordered_set<string_view> parameterNameSet;
+        for ( size_t parameterIndex = 0; parameterIndex < _userParameters.size(); ++parameterIndex )
         {
-            const string& name      = _listUserParameter[parameterIndex]._name;
-            const bool    bRepeated = uniqueParameterName.insert( string_view{ name } ).second == false;
+            const string& name      = _userParameters[parameterIndex]._name;
+            const bool    bRepeated = parameterNameSet.insert( string_view{ name } ).second == false;
             if ( name.empty() || bRepeated )
                 context.addError( "VFXEffectDef.VFXUserParameterName", "user parameter %# has an empty or repeated name '%#'", parameterIndex, name );
         }
@@ -372,7 +372,7 @@ namespace sw
 
     const VFXUserParameterDef* VFXEffectDef::findUserParameter( string_view name ) const
     {
-        return VectorUtil::findIf( _listUserParameter, [name]( const VFXUserParameterDef& parameter )
+        return VectorUtil::findIf( _userParameters, [name]( const VFXUserParameterDef& parameter )
         { return string_view( parameter._name ) == name; } );
     }
 } // namespace sw

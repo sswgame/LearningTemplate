@@ -52,7 +52,7 @@ namespace sw
             return result;
         const uint32 readable = newCount < SW_GPU_MESSAGE_RING_CAPACITY ? newCount : static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY );
         result._dropped       = newCount - readable;
-        result._listRecord.reserve( readable );
+        result._records.reserve( readable );
         const uint32 firstSequence = counter - readable;
         for ( uint32 offset = 0; offset < readable; ++offset )
         {
@@ -70,9 +70,9 @@ namespace sw
             record._y  = pRecord[SW_GPU_MESSAGE_RECORD_Y];
             for ( uint32 argumentIndex = 0; argumentIndex < SW_GPU_MESSAGE_ARG_COUNT; ++argumentIndex )
             {
-                record._arrArgument[argumentIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARG0 + argumentIndex];
+                record._arguments[argumentIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARG0 + argumentIndex];
             }
-            result._listRecord.push_back( record );
+            result._records.push_back( record );
         }
         return result;
     }
@@ -81,13 +81,13 @@ namespace sw
         : _pDevice{ nullptr }
         , _buffer{}
         , _readback{}
-        , _listPollByte{}
-        , _listPollWord{}
+        , _pollBytes{}
+        , _pollWords{}
         , _frameSerial{ 0 }
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
-        , _mapText{}
-        , _listPending{}
+        , _textMap{}
+        , _pendingList{}
         , _pfnRingBarrier{ nullptr }
     {
     }
@@ -166,14 +166,14 @@ namespace sw
         if ( isActive() == false )
             return;
         // 머리 [1..7] 과 예산 칸 — 예산 칸은 0 으로 되돌려 이번 프레임의 SW_GPU_LOG 가 다시 센다.
-        uint32 arrControl[SW_GPU_MESSAGE_CONTROL_UINTS]{};
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]         = selection._pixelX;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]         = selection._pixelY;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1]    = selection._thread;
-        arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]       = logBudget;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_VERTEX - 1]    = selection._vertex;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE - 1] = selection._primitive;
-        (void)_buffer.upload( phase, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
+        uint32 controls[SW_GPU_MESSAGE_CONTROL_UINTS]{};
+        controls[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]         = selection._pixelX;
+        controls[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]         = selection._pixelY;
+        controls[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1]    = selection._thread;
+        controls[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]       = logBudget;
+        controls[SW_GPU_MESSAGE_HEADER_SELECT_VERTEX - 1]    = selection._vertex;
+        controls[SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE - 1] = selection._primitive;
+        (void)_buffer.upload( phase, controls, sizeof( controls ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
     }
 
     void GPUMessageChannel::transitionForWrite( IRHIDevice& device, IRHICommandList& commands ) const
@@ -208,7 +208,7 @@ namespace sw
 
     void GPUMessageChannel::collectArrived()
     {
-        vector<uint8>& bytes = _listPollByte;
+        vector<uint8>& bytes = _pollBytes;
         uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
             return;
@@ -217,36 +217,36 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUMessage.ReadbackSmaller", "GPU message readback is smaller than the ring (%# bytes)", static_cast<uint32>( bytes.size() ) );
             return;
         }
-        _listPollWord.resize( SW_GPU_MESSAGE_BUFFER_UINTS );
-        Memory::copy( _listPollWord.data(), bytes.data(), _listPollWord.size() * sizeof( uint32 ) );
+        _pollWords.resize( SW_GPU_MESSAGE_BUFFER_UINTS );
+        Memory::copy( _pollWords.data(), bytes.data(), _pollWords.size() * sizeof( uint32 ) );
 
-        const GPUMessageRingRead ring = GPUMessageRingRead::read( _listPollWord.data(), static_cast<uint32>( _listPollWord.size() ), _processedCounter );
+        const GPUMessageRingRead ring = GPUMessageRingRead::read( _pollWords.data(), static_cast<uint32>( _pollWords.size() ), _processedCounter );
         _processedCounter             = ring._counter;
         uint64 dropped                = ring._dropped;
 
-        vector<Group> listGroup;
-        for ( const GPUMessageRecord& record : ring._listRecord )
+        vector<Group> groups;
+        for ( const GPUMessageRecord& record : ring._records )
         {
-            Group* pGroup = VectorUtil::findIf( listGroup, [&record]( const Group& group )
+            Group* pGroup = VectorUtil::findIf( groups, [&record]( const Group& group )
             { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
-                if ( listGroup.size() >= GPUMessageChannelInternal::kMaxDistinctPerPoll )
+                if ( groups.size() >= GPUMessageChannelInternal::kMaxDistinctPerPoll )
                 {
                     ++dropped;
                     continue;
                 }
-                listGroup.push_back( Group{ record, frame, 0 } );
-                pGroup = &listGroup.back();
+                groups.push_back( Group{ record, frame, 0 } );
+                pGroup = &groups.back();
             }
             ++pGroup->_count;
         }
-        for ( const Group& group : listGroup )
+        for ( const Group& group : groups )
         {
-            const auto [iter, bFirst] = _mapText.try_emplace( group._first._id );
+            const auto [iter, bFirst] = _textMap.try_emplace( group._first._id );
             if ( bFirst )
                 iter->second = launchTextRead( group._first._id );
-            _listPending.push_back( group );
+            _pendingList.push_back( group );
         }
         if ( dropped > 0 )
         {
@@ -272,9 +272,9 @@ namespace sw
 
     void GPUMessageChannel::reportPending()
     {
-        VectorUtil::removeIf( _listPending, [this]( const Group& group )
+        VectorUtil::removeIf( _pendingList, [this]( const Group& group )
         {
-            const TextRead& text = *_mapText.find( group._first._id )->second; // 묶음을 넣을 때 함께 넣었다
+            const TextRead& text = *_textMap.find( group._first._id )->second; // 묶음을 넣을 때 함께 넣었다
             if ( text.getState() == AsyncLoadState::Pending )
                 return false;
             reportGroup( group, text );
@@ -291,27 +291,27 @@ namespace sw
             return;
         }
         const ShaderMessageText& text = textRead.getValue();
-        utf8                     arrText[constant::buffer::kMax256];
-        text.format( group._first._arrArgument, arrText, sizeof( arrText ) );
-        utf8 arrWhere[constant::buffer::kMax64];
-        group._first.formatLocation( arrWhere, sizeof( arrWhere ) );
+        utf8                     texts[constant::buffer::kMax256];
+        text.format( group._first._arguments, texts, sizeof( texts ) );
+        utf8 whereArray[constant::buffer::kMax64];
+        group._first.formatLocation( whereArray, sizeof( whereArray ) );
         switch ( ShaderMessageText::getSeverity( id ) )
         {
             case LogLevel::Info:
             case LogLevel::Trace:
             case LogLevel::Count:
             {
-                SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, whereArray, texts );
                 break;
             }
             case LogLevel::Warning:
             {
-                SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, whereArray, texts );
                 break;
             }
             case LogLevel::Error:
             {
-                SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, whereArray, texts );
                 break;
             }
         }

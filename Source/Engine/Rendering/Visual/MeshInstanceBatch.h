@@ -61,7 +61,7 @@ namespace sw
         MeshInstanceBatch& operator=( const MeshInstanceBatch& ) = delete;
 
         /** @brief 항목 하나입니다. 빌더가 후보를 채울 때 읽습니다. */
-        const Entry& getEntry( uint32 index ) const { return _listEntry[index]; }
+        const Entry& getEntry( uint32 index ) const { return _entryList[index]; }
 
         /** @brief 항목의 월드 행렬을 적고 더티로 표시합니다. 프레임마다 움직이는 자리라 비교하지 않습니다. */
         void setWorld( uint32 index, const float4x4& world );
@@ -89,7 +89,7 @@ namespace sw
          */
         void setEntryVisible( uint32 index, bool bVisible );
         /** @brief 항목이 보이면 true 입니다(배치 전체의 `isVisible` 과 따로입니다). 범위 밖이면 false 입니다. */
-        bool isEntryVisible( uint32 index ) const { return index < _listEntry.size() && _listEntry[index]._bVisible != SW_FALSE; }
+        bool isEntryVisible( uint32 index ) const { return index < _entryList.size() && _entryList[index]._bVisible != SW_FALSE; }
         /** @brief 배치 전체를 보이거나 숨깁니다. 항목 모두가 더티가 됩니다. */
         void setVisible( bool bVisible );
         /** @brief 보이면 true 입니다. */
@@ -144,7 +144,7 @@ namespace sw
         [[nodiscard]] bool canAcceptCPUWrite() const;
 
     private:
-        vector<Entry>                _listEntry;
+        vector<Entry>                _entryList;
         shared_ptr<Mesh>             _mesh;
         Material*                    _pMaterial;
         shared_ptr<MaterialInstance> _instance;

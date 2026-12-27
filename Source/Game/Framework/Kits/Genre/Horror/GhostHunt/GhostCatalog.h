@@ -51,9 +51,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "stages", Min = 0 )
-        vector<float32> _listStagePower{ 10.0f }; ///< 강화 단계마다의 초당 피해이다(0단계부터 · `stages="10 16 24"`)
+        vector<float32> _stagePowers{ 10.0f }; ///< 강화 단계마다의 초당 피해이다(0단계부터 · `stages="10 16 24"`)
         PROPERTY( Name = "stageCosts", Min = 0 )
-        vector<int32> _listStageCost{}; ///< 작업대에서 다음 단계를 사는 값(카탈로그 통화)이다. 0단계에서 1단계로 가는 값부터 적고, 비우면 강화를 팔지 않는다
+        vector<int32> _stageCosts{}; ///< 작업대에서 다음 단계를 사는 값(카탈로그 통화)이다. 0단계에서 1단계로 가는 값부터 적고, 비우면 강화를 팔지 않는다
         PROPERTY( Min = 0.1 )
         float32 _range{ 4.0f }; ///< 기절한 유령을 빨아들이기 시작할 수 있는 거리
         PROPERTY( Min = -1.0, Max = 1.0 )
@@ -113,7 +113,7 @@ namespace sw
         PROPERTY( Required )
         FlagName _lightFlag{}; ///< 불이 켜지면 1 이 되는 플래그(`lightFlag`, 필수)
         PROPERTY( Name = "ghosts" )
-        vector<hashed_string> _listGhost{};
+        vector<hashed_string> _ghosts{};
     };
 
     /** @brief 가구를 뒤지는 방법입니다(`<Furniture search="Vacuum,Shake">` 의 이름이기도 하다). */
@@ -137,11 +137,11 @@ namespace sw
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{};
         PROPERTY( Name = "search" )
-        vector<GhostSearchMode> _listSearch{ GhostSearchMode::Vacuum, GhostSearchMode::Shake }; ///< 뒤질 수 있는 방법이다. 적지 않으면 둘 다 된다
+        vector<GhostSearchMode> _searches{ GhostSearchMode::Vacuum, GhostSearchMode::Shake }; ///< 뒤질 수 있는 방법이다. 적지 않으면 둘 다 된다
         PROPERTY( Name = "workbench" )
         bool _bWorkbench{ false }; ///< 뒤지는 가구가 아니라 청소기 강화를 사는 작업대이다. 부가 숨지 않는다
 
-        bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _listSearch, mode ); }
+        bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _searches, mode ); }
     };
 
     /** @brief 부(Boo) 하나입니다. 가구에 숨어 있다가 들키면 `_escapeTime` 안에 잡지 못할 때 다른 방으로 달아납니다. */
@@ -188,12 +188,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.ghosts.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "ghosts";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<GhostCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".ghosts.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GhostCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.ghosts.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         GhostCatalog();
 

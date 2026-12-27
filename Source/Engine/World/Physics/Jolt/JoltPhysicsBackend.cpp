@@ -41,13 +41,13 @@ namespace sw
             static void
             trace( const utf8* pFormat, ... ) // NOLINT(cert-dcl50-cpp,modernize-avoid-variadic-functions): Jolt 의 추적 콜백 서명(`JPH::TraceFunction`)이 가변 인자다
             {
-                utf8    arrMessage[constant::buffer::kMax1024];
+                utf8    messages[constant::buffer::kMax1024];
                 va_list arguments{};
                 va_start( arguments, pFormat );
-                if ( ::vsnprintf( arrMessage, sizeof( arrMessage ), pFormat, arguments ) < 0 )
-                    arrMessage[0] = '\0'; // 형식 오류면 버퍼 내용이 정해지지 않는다
+                if ( ::vsnprintf( messages, sizeof( messages ), pFormat, arguments ) < 0 )
+                    messages[0] = '\0'; // 형식 오류면 버퍼 내용이 정해지지 않는다
                 va_end( arguments );
-                SW_LOG_INFO_ID( "PhysicsBackend.Trace", "%#", arrMessage );
+                SW_LOG_INFO_ID( "PhysicsBackend.Trace", "%#", messages );
             }
 
 #ifdef JPH_ENABLE_ASSERTS
@@ -65,7 +65,7 @@ namespace sw
 #endif
 
             /** @brief 타입 팩토리 슬롯입니다. 정적 객체로 두면 프로세스 끝에 엔진 할당자가 해제된 뒤 소멸하므로, 초기화할 때 만들고 종료할 때 없앱니다. */
-            alignas( JPH::Factory ) static uint8 s_arrFactoryStorage[sizeof( JPH::Factory )];
+            alignas( JPH::Factory ) static uint8 s_factoryStorages[sizeof( JPH::Factory )];
             /**
              * @brief 라이브러리가 받아들이는 버전 ID 를 찾습니다(`JPH::VerifyJoltVersionIDInternal`). 없으면 false 를 반환합니다.
              * @details vcpkg 포트는 공유 라이브러리 설치본의 `Core.h` 에 `JPH_FLOATING_POINT_EXCEPTIONS_ENABLED` 를 박아 넣지만, 라이브러리는 그것 없이
@@ -75,8 +75,8 @@ namespace sw
             [[nodiscard]] static bool tryGetLibraryVersionID( uint64& outVersionID )
             {
                 constexpr uint64 kFloatingPointExceptionBit = static_cast<uint64>( 1 ) << ( 24 + 2 );
-                const uint64     arrCandidate[2]            = { JPH_VERSION_ID, JPH_VERSION_ID ^ kFloatingPointExceptionBit };
-                for ( const uint64 candidate : arrCandidate )
+                const uint64     candidates[2]              = { JPH_VERSION_ID, JPH_VERSION_ID ^ kFloatingPointExceptionBit };
+                for ( const uint64 candidate : candidates )
                 {
                     if ( JPH::VerifyJoltVersionIDInternal( candidate ) )
                     {
@@ -96,7 +96,7 @@ namespace sw
             static atomic<bool> s_bInitialized;
         };
 
-        alignas( JPH::Factory ) uint8 JoltPhysicsBackendInternal::s_arrFactoryStorage[sizeof( JPH::Factory )]{};
+        alignas( JPH::Factory ) uint8 JoltPhysicsBackendInternal::s_factoryStorages[sizeof( JPH::Factory )]{};
         JPH::Factory*   JoltPhysicsBackendInternal::s_pFactory{ nullptr };
         JoltJobManager* JoltPhysicsBackendInternal::s_pJobSystem{ nullptr };
         atomic<bool>    JoltPhysicsBackendInternal::s_bInitialized{ false };
@@ -123,7 +123,7 @@ namespace sw
             return false;
         }
 
-        JoltPhysicsBackendInternal::s_pFactory = sw_placement_new( JoltPhysicsBackendInternal::s_arrFactoryStorage ) JPH::Factory();
+        JoltPhysicsBackendInternal::s_pFactory = sw_placement_new( JoltPhysicsBackendInternal::s_factoryStorages ) JPH::Factory();
         JPH::Factory::sInstance                = JoltPhysicsBackendInternal::s_pFactory;
         // `JPH::RegisterTypes()` 는 헤더의 버전 ID 를 넘겨서 다르면 abort 한다. 위에서 맞춘 라이브러리의 ID 로 직접 호출한다.
         JPH::RegisterTypesInternal( libraryVersionID );

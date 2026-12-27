@@ -63,7 +63,7 @@ namespace
     RHIFormat findTargetFormat( const test::FakeRHIDevice& device, RHIPipelineStateHandle pso )
     {
         const test::FakeRHIDevice::FakePipelineState* const pState = device.findPipelineState( pso );
-        return pState != nullptr && pState->_numRenderTargets > 0 ? pState->_arrRTVFormat[0] : RHIFormat::Unknown;
+        return pState != nullptr && pState->_numRenderTargets > 0 ? pState->_rtvFormats[0] : RHIFormat::Unknown;
     }
 } // namespace
 

@@ -58,17 +58,17 @@ namespace AnimationVisibilityTickTestInternal
                 const float32 previous = _time;
                 _time += context._deltaSeconds;
                 _rootDelta = 1.5f * context._deltaSeconds;
-                _listPendingNotify.clear();
+                _pendingNotifies.clear();
                 const struct
                 {
                     const utf8* _pName;
                     float32     _time;
-                } arrEvent[] = {
+                } events[] = {
                     { "FootL", 0.1f},
                     {"Impact", 0.3f},
                     { "FootR", 0.6f}
                 };
-                for ( const auto& event : arrEvent )
+                for ( const auto& event : events )
                 {
                     const float32 loopStart = MathUtil::floor( previous );
                     for ( int32 loopIndex = 0; loopStart + static_cast<float32>( loopIndex ) <= _time; ++loopIndex )
@@ -76,7 +76,7 @@ namespace AnimationVisibilityTickTestInternal
                         const float32 loop      = loopStart + static_cast<float32>( loopIndex );
                         const float32 eventTime = loop + event._time;
                         if ( previous < eventTime && eventTime <= _time )
-                            _listPendingNotify.push_back( hashed_string( event._pName ) );
+                            _pendingNotifies.push_back( hashed_string( event._pName ) );
                     }
                 }
                 _frameIndex = context._frameIndex;
@@ -91,21 +91,21 @@ namespace AnimationVisibilityTickTestInternal
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
         {
             _rootTravel += _rootDelta;
-            for ( const hashed_string& notify : _listPendingNotify )
+            for ( const hashed_string& notify : _pendingNotifies )
             {
                 const float3 tipModel = skeletalMesh.getModelSpaceTransforms()[kTipBone].getTranslation();
-                _listRecord.push_back( HitRecord{
+                _records.push_back( HitRecord{
                     _frameIndex, notify, float3{ tipModel._x, tipModel._y, tipModel._z + _rootTravel }
                 } );
             }
         }
 
         float32                  getRootTravel() const { return _rootTravel; }
-        const vector<HitRecord>& getRecords() const { return _listRecord; }
+        const vector<HitRecord>& getRecords() const { return _records; }
 
     private:
-        vector<hashed_string> _listPendingNotify;
-        vector<HitRecord>     _listRecord;
+        vector<hashed_string> _pendingNotifies;
+        vector<HitRecord>     _records;
         uint64                _frameIndex{ 0 };
         float32               _time{ 0.0f };
         float32               _rootDelta{ 0.0f };
@@ -141,7 +141,7 @@ namespace AnimationVisibilityTickTestInternal
     class PrepareRecordTask final
     {
     public:
-        vector<const SkeletalMeshComponent*>* _pListPrepared{ nullptr };
+        vector<const SkeletalMeshComponent*>* _pPreparedList{ nullptr };
 
         static const AnimationPhaseTaskTable& getPhaseTaskTable()
         {
@@ -154,7 +154,7 @@ namespace AnimationVisibilityTickTestInternal
         bool                isAnimationActive() const { return true; }
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& ) {}
-        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& ) { _pListPrepared->push_back( &skeletalMesh ); }
+        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& ) { _pPreparedList->push_back( &skeletalMesh ); }
     };
 
     /** @brief 단계 함수 없이 캡처만 하는 작업입니다. */
@@ -228,19 +228,19 @@ namespace AnimationVisibilityTickTestInternal
             float32 _minScreenSize;
             uint32  _divisor;
             bool    _bInterpolate;
-        } arrLevel[] = {
+        } levels[] = {
             {0.25f, 1, false},
             {0.10f, 2,  true},
             {0.04f, 4,  true},
             { 0.0f, 8, false}
         };
-        for ( const auto& row : arrLevel )
+        for ( const auto& row : levels )
         {
             AnimationLODRateLevel level;
             level._minScreenSize     = row._minScreenSize;
             level._updateRateDivisor = row._divisor;
             level._bInterpolate      = row._bInterpolate;
-            settings._listRateLevel.push_back( level );
+            settings._rateLevels.push_back( level );
         }
         settings._offscreenUpdateRateDivisor = 1;
         return settings;
@@ -320,19 +320,19 @@ namespace AnimationVisibilityTickTestInternal
         // (a) 루트 모션 — 다가오는 거리 · 시간이 같다.
         SW_EXPECT_NEAR( visibleTask.getRootTravel(), offscreenTask.getRootTravel(), 1e-5f );
         // (c) 알림: 같은 프레임에 같은 순서로, 빠짐 · 겹침 없이(2.5 초에 FootL · Impact · FootR 가 세 번씩, 마지막 FootR 은 2.6 초라 두 번).
-        const vector<HitRecord>& listVisible   = visibleTask.getRecords();
-        const vector<HitRecord>& listOffscreen = offscreenTask.getRecords();
-        SW_EXPECT_EQUAL( size_t( 8 ), listVisible.size() );
-        SW_EXPECT_EQUAL( listVisible.size(), listOffscreen.size() );
-        if ( listVisible.size() != listOffscreen.size() )
+        const vector<HitRecord>& visibleList   = visibleTask.getRecords();
+        const vector<HitRecord>& offscreenList = offscreenTask.getRecords();
+        SW_EXPECT_EQUAL( size_t( 8 ), visibleList.size() );
+        SW_EXPECT_EQUAL( visibleList.size(), offscreenList.size() );
+        if ( visibleList.size() != offscreenList.size() )
             return false;
         bool bSocketsMatch = true;
-        for ( size_t recordIndex = 0; recordIndex < listVisible.size(); ++recordIndex )
+        for ( size_t recordIndex = 0; recordIndex < visibleList.size(); ++recordIndex )
         {
-            SW_EXPECT_EQUAL( listVisible[recordIndex]._frameIndex, listOffscreen[recordIndex]._frameIndex );
-            SW_EXPECT_TRUE( listVisible[recordIndex]._notify == listOffscreen[recordIndex]._notify );
+            SW_EXPECT_EQUAL( visibleList[recordIndex]._frameIndex, offscreenList[recordIndex]._frameIndex );
+            SW_EXPECT_TRUE( visibleList[recordIndex]._notify == offscreenList[recordIndex]._notify );
             // (b) 판정 시점의 소켓 — 디스패치 순간의 칼끝 월드 위치.
-            bSocketsMatch = bSocketsMatch && ( listVisible[recordIndex]._socketWorld - listOffscreen[recordIndex]._socketWorld ).getLength() < 1e-4f;
+            bSocketsMatch = bSocketsMatch && ( visibleList[recordIndex]._socketWorld - offscreenList[recordIndex]._socketWorld ).getLength() < 1e-4f;
         }
         return bSocketsMatch;
     }
@@ -416,7 +416,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FasterClockAnimatesInOneTimesSteps )
     ScriptedSwingTask fastTask;
     GameObjectManager oneTimes;
     GameObjectManager fast;
-    Subscription      arrRegistration[2];
+    Subscription      registrations[2];
     const uint16      fastClock = fast.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
     SW_EXPECT_TRUE( fast.getTimeClocks().setScale( fastClock, 4.0f ) );
     for ( uint32 index = 0; index < 2; ++index )
@@ -426,7 +426,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FasterClockAnimatesInOneTimesSteps )
         SkeletalMeshComponent* pMesh   = pObject->addComponent<SkeletalMeshComponent>();
         SW_REQUIRE_NOT_NULL( pMesh );
         pMesh->setSkeleton( makeArmSkeleton() );
-        arrRegistration[index] = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), index == 0 ? oneTimesTask : fastTask );
+        registrations[index] = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), index == 0 ? oneTimesTask : fastTask );
         if ( index == 1 )
             pObject->setTimeClock( fastClock );
         manager.beginPlay();
@@ -455,9 +455,9 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
 {
     using namespace AnimationVisibilityTickTestInternal;
     constexpr uint32                     kUnitCount = 8;
-    vector<const SkeletalMeshComponent*> listPrepared;
-    PrepareRecordTask                    arrTask[kUnitCount];
-    Subscription                         arrRegistration[kUnitCount];
+    vector<const SkeletalMeshComponent*> preparedList;
+    PrepareRecordTask                    tasks[kUnitCount];
+    Subscription                         registrations[kUnitCount];
     GameObjectManager                    manager;
     SkeletalMeshComponent*               pFirst = nullptr;
     for ( uint32 unitIndex = 0; unitIndex < kUnitCount; ++unitIndex )
@@ -467,21 +467,21 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
         SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
         SW_REQUIRE_NOT_NULL( pMesh );
         pMesh->setSkeleton( makeArmSkeleton() );
-        arrTask[unitIndex]._pListPrepared = &listPrepared;
-        arrRegistration[unitIndex]        = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), arrTask[unitIndex] );
+        tasks[unitIndex]._pPreparedList = &preparedList;
+        registrations[unitIndex]        = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), tasks[unitIndex] );
         pFirst                            = pFirst != nullptr ? pFirst : pMesh;
     }
     SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1, 1 ) );
-    SW_EXPECT_TRUE( listPrepared.empty() );
+    SW_EXPECT_TRUE( preparedList.empty() );
 
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_REQUIRE_EQUAL( kUnitCount, static_cast<uint32>( listPrepared.size() ) );
-    const vector<const SkeletalMeshComponent*> listFirstFrame = listPrepared;
-    listPrepared.clear();
+    SW_REQUIRE_EQUAL( kUnitCount, static_cast<uint32>( preparedList.size() ) );
+    const vector<const SkeletalMeshComponent*> firstFrames = preparedList;
+    preparedList.clear();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( listPrepared == listFirstFrame );
-    for ( Subscription& registration : arrRegistration )
+    SW_EXPECT_TRUE( preparedList == firstFrames );
+    for ( Subscription& registration : registrations )
     {
         registration.reset();
     }
@@ -579,25 +579,25 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FollowerOfSameSkeletonTakesLeaderFina
     constexpr uint32           kUnitCount = 4;
     const shared_ptr<Skeleton> skeleton   = makeArmSkeleton();
     GameObjectManager          manager;
-    SkeletalMeshComponent*     arrMesh[kUnitCount]{};
-    const utf8* const          arrName[kUnitCount]{ "Body", "Part", "RaisedPart", "VariantPart" };
+    SkeletalMeshComponent*     meshes[kUnitCount]{};
+    const utf8* const          names[kUnitCount]{ "Body", "Part", "RaisedPart", "VariantPart" };
     for ( uint32 index = 0; index < kUnitCount; ++index )
     {
-        GameObject* pObject = manager.createGameObject( hashed_string( arrName[index] ) );
+        GameObject* pObject = manager.createGameObject( hashed_string( names[index] ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        arrMesh[index] = pObject->addComponent<SkeletalMeshComponent>();
-        SW_REQUIRE_NOT_NULL( arrMesh[index] );
-        arrMesh[index]->setSkeleton( index == 3 ? makeArmSkeleton() : skeleton ); // 마지막은 본 이름만 같고 내용 토큰이 다르다
+        meshes[index] = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( meshes[index] );
+        meshes[index]->setSkeleton( index == 3 ? makeArmSkeleton() : skeleton ); // 마지막은 본 이름만 같고 내용 토큰이 다르다
     }
     ScriptedSwingTask  swingTask; // 몸: `BasePose` 에서 팔을 돌린다
     TipLiftTask        liftTask;  // 몸: `PostProcess` 에서 칼끝을 올린다 — 따르는 유닛은 이 최종 포즈를 받는다
     RootRaiseTask      raiseTask; // 따르는 유닛 하나는 받은 포즈 위에 제 포즈를 쓴다
-    const Subscription swingRegistration = arrMesh[0]->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), swingTask );
-    const Subscription liftRegistration  = arrMesh[0]->registerAnimationPhaseTask( TipLiftTask::getPhaseTaskTable(), liftTask );
-    const Subscription raiseRegistration = arrMesh[2]->registerAnimationPhaseTask( RootRaiseTask::getPhaseTaskTable(), raiseTask );
+    const Subscription swingRegistration = meshes[0]->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), swingTask );
+    const Subscription liftRegistration  = meshes[0]->registerAnimationPhaseTask( TipLiftTask::getPhaseTaskTable(), liftTask );
+    const Subscription raiseRegistration = meshes[2]->registerAnimationPhaseTask( RootRaiseTask::getPhaseTaskTable(), raiseTask );
     for ( uint32 index = 1; index < kUnitCount; ++index )
     {
-        arrMesh[index]->setLeaderPose( arrMesh[0] );
+        meshes[index]->setLeaderPose( meshes[0] );
     }
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 3; ++frame )
@@ -605,24 +605,24 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FollowerOfSameSkeletonTakesLeaderFina
         manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
 
-    const vector<float4x4>& listBody = arrMesh[0]->getModelSpaceTransforms();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listBody.size() );
-    const float3 bodyTip = listBody[ScriptedSwingTask::kTipBone].getTranslation();
+    const vector<float4x4>& bodies = meshes[0]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( size_t( 3 ), bodies.size() );
+    const float3 bodyTip = bodies[ScriptedSwingTask::kTipBone].getTranslation();
     SW_EXPECT_TRUE( MathUtil::abs( bodyTip._x ) > 1e-3f ); // 팔이 돌았다 — 레퍼런스 포즈와 구별된다
-    const uint32 arrPlainFollower[]{ 1u, 3u };
-    for ( const uint32 index : arrPlainFollower )
+    const uint32 plainFollowers[]{ 1u, 3u };
+    for ( const uint32 index : plainFollowers )
     {
-        const vector<float4x4>& listPart = arrMesh[index]->getModelSpaceTransforms();
-        SW_REQUIRE_EQUAL( listBody.size(), listPart.size() );
-        for ( size_t boneIndex = 0; boneIndex < listBody.size(); ++boneIndex )
+        const vector<float4x4>& parts = meshes[index]->getModelSpaceTransforms();
+        SW_REQUIRE_EQUAL( bodies.size(), parts.size() );
+        for ( size_t boneIndex = 0; boneIndex < bodies.size(); ++boneIndex )
         {
-            SW_EXPECT_TRUE( ( listBody[boneIndex].getTranslation() - listPart[boneIndex].getTranslation() ).getLength() < 1e-5f );
+            SW_EXPECT_TRUE( ( bodies[boneIndex].getTranslation() - parts[boneIndex].getTranslation() ).getLength() < 1e-5f );
         }
     }
-    const vector<float4x4>& listRaised = arrMesh[2]->getModelSpaceTransforms();
-    SW_REQUIRE_EQUAL( listBody.size(), listRaised.size() );
-    SW_EXPECT_NEAR( listBody[0].getTranslation()._y + RootRaiseTask::kRaise, listRaised[0].getTranslation()._y, 1e-4f );
-    SW_EXPECT_NEAR( bodyTip._y + RootRaiseTask::kRaise, listRaised[ScriptedSwingTask::kTipBone].getTranslation()._y, 1e-4f );
+    const vector<float4x4>& raisedList = meshes[2]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( bodies.size(), raisedList.size() );
+    SW_EXPECT_NEAR( bodies[0].getTranslation()._y + RootRaiseTask::kRaise, raisedList[0].getTranslation()._y, 1e-4f );
+    SW_EXPECT_NEAR( bodyTip._y + RootRaiseTask::kRaise, raisedList[ScriptedSwingTask::kTipBone].getTranslation()._y, 1e-4f );
 }
 
 /**
@@ -689,7 +689,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, LastSkippedFrameShowsEvaluatedModelSp
     pSkippedMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.05f, true, nullptr ) ); // 4 프레임 주기 · 보간
 
     const float32            deltaSeconds = 1.0f / 60.0f;
-    vector<vector<float4x4>> listFrameModel; // [프레임 - 1] = 그 프레임에 평가한 포즈의 모델 공간
+    vector<vector<float4x4>> frameModels; // [프레임 - 1] = 그 프레임에 평가한 포즈의 모델 공간
     uint64                   evaluatedFrame = 0;
     uint32                   reachedCount   = 0;
     uint32                   blendingCount  = 0;
@@ -697,14 +697,14 @@ SW_TEST_CASE( AnimationVisibilityTickTest, LastSkippedFrameShowsEvaluatedModelSp
     {
         runFrame( *pEveryFrameMesh, deltaSeconds, frameIndex );
         runFrame( *pSkippedMesh, deltaSeconds, frameIndex );
-        listFrameModel.push_back( pEveryFrameMesh->getModelSpaceTransforms() );
+        frameModels.push_back( pEveryFrameMesh->getModelSpaceTransforms() );
         if ( pSkippedMesh->isPoseNeededThisFrame() )
         {
             evaluatedFrame = frameIndex;
             continue;
         }
         SW_REQUIRE_TRUE( evaluatedFrame > 0 ); // 첫 프레임은 `_bPoseDirty` 라 평가한다
-        const bool bShowsEvaluated = isSameBits( pSkippedMesh->getModelSpaceTransforms(), listFrameModel[evaluatedFrame - 1] );
+        const bool bShowsEvaluated = isSameBits( pSkippedMesh->getModelSpaceTransforms(), frameModels[evaluatedFrame - 1] );
         if ( frameIndex - evaluatedFrame == kDivisor - 1 )
         {
             SW_EXPECT_TRUE( bShowsEvaluated );

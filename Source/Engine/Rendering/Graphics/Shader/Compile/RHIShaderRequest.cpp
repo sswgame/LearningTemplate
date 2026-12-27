@@ -73,17 +73,17 @@ namespace sw
 
     vector<ShaderCompileDesc*> RHIGraphicsShaderRequest::collectStages()
     {
-        vector<ShaderCompileDesc*> listStage{ &_vertex };
+        vector<ShaderCompileDesc*> stages{ &_vertex };
         if ( _bHasPixelShader != SW_FALSE )
-            listStage.push_back( &_pixel );
+            stages.push_back( &_pixel );
         if ( _bHasGeometryShader != SW_FALSE )
-            listStage.push_back( &_geometry );
+            stages.push_back( &_geometry );
         if ( _bHasTessellation != SW_FALSE )
         {
-            listStage.push_back( &_hull );
-            listStage.push_back( &_domain );
+            stages.push_back( &_hull );
+            stages.push_back( &_domain );
         }
-        return listStage;
+        return stages;
     }
 
     RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities )
@@ -132,7 +132,7 @@ namespace sw
         // define 은 모든 스테이지에 같이 붙는다. 퍼뮤테이션은 파이프라인 단위다.
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
-            ShaderMacroDefine::appendParsed( desc._listShaderDefine, pStage->_listDefine );
+            ShaderMacroDefine::appendParsed( desc._shaderDefines, pStage->_defines );
             applyDeviceDefines( *pStage, capabilities );
         }
         return request;
@@ -147,33 +147,33 @@ namespace sw
         const bool bCannotWrite = inoutStage._stage != ShaderStage::Pixel && capabilities._bVertexPipelineShaderWrites == SW_FALSE;
         if ( bCannotWrite )
         {
-            (void)VectorUtil::removeIf( inoutStage._listDefine, []( const ShaderMacroDefine& define )
+            (void)VectorUtil::removeIf( inoutStage._defines, []( const ShaderMacroDefine& define )
             { return define._name == kGPUMessagesDefine; } );
         }
         // 이 능력이 참인 D3D11 장치(11_1 이상)는 UAV 도 64 칸이다. 거는 쪽(`D3D11RHICommandContext::setGraphicsUnorderedAccess`)이 같은 장치 질의로 같은 레지스터를 고른다.
         const bool bBehindTargets = inoutStage._targetFormat == RHIBackend::DirectX11 && capabilities._bVertexPipelineShaderWrites != SW_FALSE &&
-                                    VectorUtil::findBy<&ShaderMacroDefine::_name>( inoutStage._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr;
+                                    VectorUtil::findBy<&ShaderMacroDefine::_name>( inoutStage._defines, string_view( kGPUMessagesDefine ) ) != nullptr;
         if ( bBehindTargets )
-            inoutStage._listDefine.push_back( ShaderMacroDefine::parse( kGPUMessagesBehindTargetsDefine ) );
+            inoutStage._defines.push_back( ShaderMacroDefine::parse( kGPUMessagesBehindTargetsDefine ) );
     }
 
-    ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat )
+    ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat )
     {
         ShaderCompileDesc desc{};
         desc._source       = ShaderSourceID{ shaderPath };
         desc._entryPoint   = string( ShaderStageInfo::resolveEntryPoint( entryPoint, ShaderStage::Compute ) );
         desc._stage        = ShaderStage::Compute;
         desc._targetFormat = targetFormat;
-        ShaderMacroDefine::appendParsed( listDefine, desc._listDefine );
+        ShaderMacroDefine::appendParsed( defines, desc._defines );
         return desc;
     }
 
-    void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
+    void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutShaders )
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat, capabilities );
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
-            inoutListShader.push_back( std::move( *pStage ) );
+            inoutShaders.push_back( std::move( *pStage ) );
         }
     }
 
@@ -230,15 +230,15 @@ namespace sw
         }
         if ( desc._computeShaderPath.empty() == false )
         {
-            if ( populateComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._listShaderDefine, targetFormat, outStages._compute ) == false )
+            if ( populateComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._shaderDefines, targetFormat, outStages._compute ) == false )
                 return false;
         }
         return true;
     }
 
-    bool RHIShaderRequest::populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
+    bool RHIShaderRequest::populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
-        const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
+        const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, defines, targetFormat );
         const shared_ptr<const ShaderCompileResult> pCSResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( csDesc );
         if ( pCSResult->_bSuccess == false || pCSResult->_bytecode.empty() )
         {
@@ -265,11 +265,11 @@ namespace sw
         uint32 mask{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
-            for ( const ShaderVertexInputInfo& input : vertexReflection._listVertexInput )
+            for ( const ShaderVertexInputInfo& input : vertexReflection._vertexInputs )
             {
                 // 시맨틱 이름으로 대조한다 — DX 리플렉션의 location(시그니처 레지스터)은 선언 순서라 위치만 받는 셰이더(VertexPositionInput)에서 표의 칸과 다르다.
                 // 두 형식 표의 시맨틱은 같다. 시맨틱 인덱스는 표에 하나뿐이라(TEXCOORD0) 보지 않는다.
-                if ( StringUtil::equals( input._semantic, constant::render::arrPackedMeshVertexAttribute[attributeIndex]._pSemanticName, TextCase::IgnoreCase ) == false )
+                if ( StringUtil::equals( input._semantic, constant::render::packedMeshVertexAttributes[attributeIndex]._pSemanticName, TextCase::IgnoreCase ) == false )
                     continue;
                 mask |= ( 1u << attributeIndex );
                 break;
@@ -284,7 +284,7 @@ namespace sw
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             if ( ( attributeMask & ( 1u << attributeIndex ) ) != 0 )
-                slotMask |= 1u << constant::render::arrPackedMeshVertexAttribute[attributeIndex]._inputSlot;
+                slotMask |= 1u << constant::render::packedMeshVertexAttributes[attributeIndex]._inputSlot;
         }
         return slotMask;
     }

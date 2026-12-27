@@ -46,7 +46,7 @@ namespace sw
 
     private:
         GameObjectManager*      _pManager;
-        vector<ComponentHandle> _listHandleScratch; ///< 도는 동안의 핸들 사본(재사용 버퍼)
+        vector<ComponentHandle> _handleScratchList; ///< 도는 동안의 핸들 사본(재사용 버퍼)
     };
 
     // 사본이 새로 켜지고 포즈가 고정되며(구조 · 자리 쓰기) 읽는 것은 원본 포즈뿐이다. 워커에 넘기는 일이 없어 다른 서비스의 프레임 일과 겹치지 않는다.
@@ -54,7 +54,7 @@ namespace sw
 
     PoseAfterimageSubsystem::PoseAfterimageSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
-        , _listHandleScratch{}
+        , _handleScratchList{}
     {
     }
 
@@ -62,7 +62,7 @@ namespace sw
     {
         // 시간은 컴포넌트 틱이 쌓은 것을 쓴다 — 틱이 돌지 않은(편집 모드 · 꺼진) 컴포넌트는 바뀌지 않는다.
         GameObjectManager& manager = *_pManager;
-        manager.forEachActiveRegistered<PoseAfterimageComponent>( _listHandleScratch, [&manager]( PoseAfterimageComponent& afterimage )
+        manager.forEachActiveRegistered<PoseAfterimageComponent>( _handleScratchList, [&manager]( PoseAfterimageComponent& afterimage )
         { afterimage.advanceGhosts( manager ); } );
     }
 } // namespace sw

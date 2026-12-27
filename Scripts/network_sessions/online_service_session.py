@@ -22,7 +22,7 @@
   py -3 -m Scripts online-service-session stranger_road                          # 서버 종류 road 서버 하나 · 클라이언트 둘: 서버가 둘을 짝지어 동행 에너지 · 신호를 옮긴다
   py -3 -m Scripts online-service-session room                                  # 서버 하나 · 클라이언트 하나: 허브의 방 설정 초안 → 방 만들기 → 매치 서버가 설정을 적용
 
-설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`Game_Server_SQLStore` · `Game_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_listModuleOverride`).
+설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`Game_Server_SQLStore` · `Game_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_moduleOverrides`).
 `Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
 서버는 매치 서버다(`gv_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
 (`_publicAddress` 로 디렉터리에 등록한 게임 서버)로 배정되고, 접속 티켓으로 그 게임 포트(암호화 UDP)에 붙은 뒤 매치에 들어간다. 나오면 서버가 순위표 `arena_kills` 에 점수를 내고, 클라이언트가 내는 점수는 거절된다.
@@ -117,13 +117,13 @@ CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _RESUME_ITEM, _CHANNEL_QUEUE_
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "",
                         store: dict | None = None, cache: dict | None = None,
                         server_fields: Mapping[str, object] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[Path, int]:
-    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 · GM 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p store · @p cache 를 주면 사본의 저장소 · 캐시 줄을 모두 그것으로 바꾼다. @p server_fields 는 서버 설정 사본에 덮는 칸이고 @p edit_kits 는 키트 설정(`_mapKit`) 사본을 고친다. (사본 경로, 서비스 포트)."""
+    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 · GM 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p store · @p cache 를 주면 사본의 저장소 · 캐시 줄을 모두 그것으로 바꾼다. @p server_fields 는 서버 설정 사본에 덮는 칸이고 @p edit_kits 는 키트 설정(`_kitMap`) 사본을 고친다. (사본 경로, 서비스 포트)."""
     field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
     config = require_config_copy(server_config)
     config[field._gamePort] = free_port(socket.SOCK_DGRAM)
     config[field._servicePort] = free_port(socket.SOCK_STREAM)
     config[field._adminServicePort] = free_port(socket.SOCK_STREAM)   # `_base` 에만 적힌 칸은 여기서 보이지 않으므로 조건 없이 덮는다
-    for map_field, entry in ((field._mapStore, store), (field._mapCache, cache)):
+    for map_field, entry in ((field._storeMap, store), (field._cacheMap, cache)):
         if entry is not None:
             config[map_field] = dict.fromkeys(config[map_field], entry)
     config.update(server_fields or {})
@@ -134,12 +134,12 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     if server_kind:
         kits[online_field._serverKind] = server_kind
     if extra_accounts:
-        kits[online_field._mapKit]["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
+        kits[online_field._kitMap]["account"][account_field._seedTestAccounts].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
     if request_burst:
         kits[online_field._requestBurstPerRemote] = request_burst
-        kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
-    if edit_kits:   # 이 실행만의 키트 설정(`_mapKit`)
-        edit_kits(kits[online_field._mapKit])
+        kits[online_field._kitMap]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
+    if edit_kits:   # 이 실행만의 키트 설정(`_kitMap`)
+        edit_kits(kits[online_field._kitMap])
     (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     return copied, config[field._servicePort]
 
@@ -593,9 +593,9 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
 
     def seed_admin(kits: dict) -> None:
         _allow_fast_chat(kits)
-        kits["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: password, seed_field._accountID: account_id}
+        kits["account"][account_field._seedTestAccounts].extend({seed_field._loginName: name, seed_field._password: password, seed_field._accountID: account_id}
                                                                    for name, account_id in ((_ADMIN_ACCOUNT, _ADMIN_ACCOUNT_ID), (_ADMIN_TARGET_ACCOUNT, _ADMIN_TARGET_ID)))
-        kits["admin"][admin_field._listSeedAdmin] = [{admin_seed_field._accountID: _ADMIN_ACCOUNT_ID, admin_seed_field._role: "Super"}]
+        kits["admin"][admin_field._seedAdmins] = [{admin_seed_field._accountID: _ADMIN_ACCOUNT_ID, admin_seed_field._role: "Super"}]
 
     with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/admin_live", budget_seconds=_ADMIN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")

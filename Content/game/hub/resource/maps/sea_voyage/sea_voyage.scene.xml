@@ -6,46 +6,46 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,9,-16" _localRotation="0.45,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="800" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.448254,-2.221679,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="40" _shadowDistance="80" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:9c1e5a7b2d4f4e8a9b3c6d5e7f801234" _startWeather="calm" _seed="23" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WindComponent _localID="486898894148715097" _direction="0">
 						<_settings _strength="0.3" _gustStrength="0.2" _gustFrequency="0.25" _swayFrequency="1.2" _speed="8" />
 					</WindComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Ocean" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="640,640" _cellSize="2" _riverWidth="6" _flowSpeed="0" _flowDirection="0" _shallowColor="0.349,0.701,0.701,0.35" _deepColor="0.1,0.313,0.437,0.92" _skyColor="0.55,0.7,0.85,1" _deepDepth="4" _foamWidth="0.8" _rippleStrength="0.35" _bUnderwaterFog="true" _fogColor="0.05,0.2,0.25,1" _fogDensity="0.15">
-						<_listWave>
+						<_waves>
 							<GerstnerWave _direction="17.188735" _wavelength="14" _amplitude="0.15" _steepness="0.5" />
 							<GerstnerWave _direction="108.86198" _wavelength="9" _amplitude="0.08" _steepness="0.4" />
-						</_listWave>
+						</_waves>
 					</WaterBodyComponent>
 					<WeatherWaveComponent _localID="6309414266344956226" _weatherValue="wind" _stormScale="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="PlayerShip" prefab="guid:7e2b9c4d51a04f8e93d6a0c7b1f25e48">
@@ -64,11 +64,11 @@
 		</node>
 		<node id="8" name="SeaVoyageGameMode">
 			<GameObject _schemaVersion="0" _name="SeaVoyageGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<NetSeaVoyageGameModeComponent _localID="11840725591330984021" _playerShip="6" _enemyShip="7" _playerShipKind="brig" _enemyShipKind="raider" _resultHold="5" _winReward="60" />
 					<SeaVoyageViewComponent _localID="3052718846619750137" _helmAction="SeaVoyage.Helm" _fireAction="SeaVoyage.Fire" _attackAction="SeaVoyage.Attack" _anchorAction="SeaVoyage.Anchor" _dockAction="SeaVoyage.Dock" _diveAction="SeaVoyage.Dive" _trimAction="SeaVoyage.Trim" _fishAction="SeaVoyage.Fish" _upgradeAction="SeaVoyage.Upgrade" _islandColor="0.8,0.72,0.5,1" _camera="1" _boxPrefab="guid:d2d9056c68a15eabd00a04317606c0de" _playerBody="guid:1a5c9e3f7b2d4a86b0e4c7d19f3a5c21" _crewBody="guid:2b6daf408c3e5b97c1f5d8e2a04b6d32" _enemyBody="guid:3c7eb0519d4f6ca8d206e9f3b15c7e43" _ballColor="0.1,0.1,0.1,1" _portColor="0.2,0.7,0.3,1" _wreckColor="0.6,0.45,0.2,1" />
 					<HUDControllerComponent _localID="6035712984471520913" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -24,29 +24,29 @@ namespace sw
     } // namespace
 
     RigPoseBuffer::RigPoseBuffer()
-        : _listParent{}
-        , _listLocalTranslation{}
-        , _listLocalRotation{}
-        , _listLocalScale{}
-        , _listModelPosition{}
-        , _listModelRotation{}
-        , _listModelScale{}
-        , _listDirty{}
+        : _parents{}
+        , _localTranslations{}
+        , _localRotations{}
+        , _localScales{}
+        , _modelPositions{}
+        , _modelRotations{}
+        , _modelScales{}
+        , _dirtyList{}
         , _firstDirty{ 0 }
     {
     }
 
-    void RigPoseBuffer::initialize( const Pose& localPose, const vector<int32>& listParent )
+    void RigPoseBuffer::initialize( const Pose& localPose, const vector<int32>& parents )
     {
-        const uint32 boneCount = MathUtil::min( localPose.getBoneCount(), static_cast<uint32>( listParent.size() ) );
-        _listParent.assign( listParent.begin(), listParent.begin() + boneCount );
-        _listLocalTranslation.assign( localPose.getTranslations().begin(), localPose.getTranslations().begin() + boneCount );
-        _listLocalRotation.assign( localPose.getRotations().begin(), localPose.getRotations().begin() + boneCount );
-        _listLocalScale.assign( localPose.getScales().begin(), localPose.getScales().begin() + boneCount );
-        _listModelPosition.resize( boneCount );
-        _listModelRotation.resize( boneCount );
-        _listModelScale.resize( boneCount );
-        _listDirty.assign( boneCount, SW_TRUE );
+        const uint32 boneCount = MathUtil::min( localPose.getBoneCount(), static_cast<uint32>( parents.size() ) );
+        _parents.assign( parents.begin(), parents.begin() + boneCount );
+        _localTranslations.assign( localPose.getTranslations().begin(), localPose.getTranslations().begin() + boneCount );
+        _localRotations.assign( localPose.getRotations().begin(), localPose.getRotations().begin() + boneCount );
+        _localScales.assign( localPose.getScales().begin(), localPose.getScales().begin() + boneCount );
+        _modelPositions.resize( boneCount );
+        _modelRotations.resize( boneCount );
+        _modelScales.resize( boneCount );
+        _dirtyList.assign( boneCount, SW_TRUE );
         _firstDirty = 0;
     }
 
@@ -58,9 +58,9 @@ namespace sw
         float3*      pScale       = outPose.getScaleData();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            pTranslation[boneIndex] = _listLocalTranslation[boneIndex];
-            pRotation[boneIndex]    = _listLocalRotation[boneIndex];
-            pScale[boneIndex]       = _listLocalScale[boneIndex];
+            pTranslation[boneIndex] = _localTranslations[boneIndex];
+            pRotation[boneIndex]    = _localRotations[boneIndex];
+            pScale[boneIndex]       = _localScales[boneIndex];
         }
     }
 
@@ -73,7 +73,7 @@ namespace sw
         {
             if ( current == ancestorIndex )
                 return true;
-            current = _listParent[static_cast<uint32>( current )];
+            current = _parents[static_cast<uint32>( current )];
         }
         return false;
     }
@@ -81,29 +81,29 @@ namespace sw
     BoneTransform RigPoseBuffer::getLocal( uint32 boneIndex ) const
     {
         BoneTransform transform{};
-        transform._translation = _listLocalTranslation[boneIndex];
-        transform._rotation    = _listLocalRotation[boneIndex];
-        transform._scale       = _listLocalScale[boneIndex];
+        transform._translation = _localTranslations[boneIndex];
+        transform._rotation    = _localRotations[boneIndex];
+        transform._scale       = _localScales[boneIndex];
         return transform;
     }
 
     void RigPoseBuffer::setLocal( uint32 boneIndex, const BoneTransform& transform )
     {
-        _listLocalTranslation[boneIndex] = transform._translation;
-        _listLocalRotation[boneIndex]    = transform._rotation;
-        _listLocalScale[boneIndex]       = transform._scale;
+        _localTranslations[boneIndex] = transform._translation;
+        _localRotations[boneIndex]    = transform._rotation;
+        _localScales[boneIndex]       = transform._scale;
         markDirty( boneIndex );
     }
 
     void RigPoseBuffer::setLocalRotation( uint32 boneIndex, const quaternion& rotation )
     {
-        _listLocalRotation[boneIndex] = rotation;
+        _localRotations[boneIndex] = rotation;
         markDirty( boneIndex );
     }
 
     void RigPoseBuffer::markDirty( uint32 boneIndex )
     {
-        _listDirty[boneIndex] = SW_TRUE;
+        _dirtyList[boneIndex] = SW_TRUE;
         _firstDirty           = MathUtil::min( boneIndex, _firstDirty );
     }
 
@@ -114,28 +114,28 @@ namespace sw
             return;
         for ( uint32 boneIndex = _firstDirty; boneIndex < boneCount; ++boneIndex )
         {
-            const int32 parentIndex  = _listParent[boneIndex];
-            const bool  bParentDirty = parentIndex >= 0 && _listDirty[static_cast<uint32>( parentIndex )] == SW_TRUE;
-            if ( _listDirty[boneIndex] == SW_FALSE && bParentDirty == false )
+            const int32 parentIndex  = _parents[boneIndex];
+            const bool  bParentDirty = parentIndex >= 0 && _dirtyList[static_cast<uint32>( parentIndex )] == SW_TRUE;
+            if ( _dirtyList[boneIndex] == SW_FALSE && bParentDirty == false )
                 continue;
-            _listDirty[boneIndex] = SW_TRUE; // 자손에게 전한다
+            _dirtyList[boneIndex] = SW_TRUE; // 자손에게 전한다
             if ( parentIndex < 0 )
             {
-                _listModelPosition[boneIndex] = _listLocalTranslation[boneIndex];
-                _listModelRotation[boneIndex] = _listLocalRotation[boneIndex];
-                _listModelScale[boneIndex]    = _listLocalScale[boneIndex];
+                _modelPositions[boneIndex] = _localTranslations[boneIndex];
+                _modelRotations[boneIndex] = _localRotations[boneIndex];
+                _modelScales[boneIndex]    = _localScales[boneIndex];
                 continue;
             }
             const uint32      parent         = static_cast<uint32>( parentIndex );
-            const quaternion& parentRotation = _listModelRotation[parent];
-            const float3      scaled         = float3::multiply( _listLocalTranslation[boneIndex], _listModelScale[parent] );
-            _listModelPosition[boneIndex]    = _listModelPosition[parent] + float3::transform( scaled, parentRotation );
-            _listModelRotation[boneIndex]    = ( parentRotation * _listLocalRotation[boneIndex] ).normalized();
-            _listModelScale[boneIndex]       = float3::multiply( _listLocalScale[boneIndex], _listModelScale[parent] );
+            const quaternion& parentRotation = _modelRotations[parent];
+            const float3      scaled         = float3::multiply( _localTranslations[boneIndex], _modelScales[parent] );
+            _modelPositions[boneIndex]       = _modelPositions[parent] + float3::transform( scaled, parentRotation );
+            _modelRotations[boneIndex]       = ( parentRotation * _localRotations[boneIndex] ).normalized();
+            _modelScales[boneIndex]          = float3::multiply( _localScales[boneIndex], _modelScales[parent] );
         }
         for ( uint32 boneIndex = _firstDirty; boneIndex < boneCount; ++boneIndex )
         {
-            _listDirty[boneIndex] = SW_FALSE;
+            _dirtyList[boneIndex] = SW_FALSE;
         }
         _firstDirty = boneCount;
     }
@@ -143,30 +143,30 @@ namespace sw
     float3 RigPoseBuffer::getModelPosition( uint32 boneIndex )
     {
         refreshModel();
-        return _listModelPosition[boneIndex];
+        return _modelPositions[boneIndex];
     }
 
     quaternion RigPoseBuffer::getModelRotation( uint32 boneIndex )
     {
         refreshModel();
-        return _listModelRotation[boneIndex];
+        return _modelRotations[boneIndex];
     }
 
     float3 RigPoseBuffer::getModelScale( uint32 boneIndex )
     {
         refreshModel();
-        return _listModelScale[boneIndex];
+        return _modelScales[boneIndex];
     }
 
     float4x4 RigPoseBuffer::getModelMatrix( uint32 boneIndex )
     {
         refreshModel();
-        return float4x4::makeTrs( _listModelPosition[boneIndex], _listModelRotation[boneIndex], _listModelScale[boneIndex] );
+        return float4x4::makeTrs( _modelPositions[boneIndex], _modelRotations[boneIndex], _modelScales[boneIndex] );
     }
 
     void RigPoseBuffer::setModelRotation( uint32 boneIndex, const quaternion& rotation )
     {
-        const int32 parentIndex = _listParent[boneIndex];
+        const int32 parentIndex = _parents[boneIndex];
         if ( parentIndex < 0 )
         {
             setLocalRotation( boneIndex, rotation.normalized() );
@@ -178,18 +178,18 @@ namespace sw
 
     void RigPoseBuffer::setModelPosition( uint32 boneIndex, const float3& position )
     {
-        const int32 parentIndex = _listParent[boneIndex];
+        const int32 parentIndex = _parents[boneIndex];
         if ( parentIndex < 0 )
         {
-            _listLocalTranslation[boneIndex] = position;
+            _localTranslations[boneIndex] = position;
             markDirty( boneIndex );
             return;
         }
-        const uint32     parent          = static_cast<uint32>( parentIndex );
-        const float3     parentPosition  = getModelPosition( parent );
-        const quaternion parentRotation  = getModelRotation( parent );
-        const float3     unrotated       = float3::transform( position - parentPosition, parentRotation.inverse() );
-        _listLocalTranslation[boneIndex] = RigPoseBufferInternal::removeParentScale( unrotated, _listModelScale[parent] );
+        const uint32     parent         = static_cast<uint32>( parentIndex );
+        const float3     parentPosition = getModelPosition( parent );
+        const quaternion parentRotation = getModelRotation( parent );
+        const float3     unrotated      = float3::transform( position - parentPosition, parentRotation.inverse() );
+        _localTranslations[boneIndex]   = RigPoseBufferInternal::removeParentScale( unrotated, _modelScales[parent] );
         markDirty( boneIndex );
     }
 

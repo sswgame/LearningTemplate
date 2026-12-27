@@ -197,9 +197,9 @@ namespace sw
     {
         const string         fileName     = formatSharedLibraryName( baseName );
         const AbsolutePath   moduleFolder = getModuleFolder();
-        vector<AbsolutePath> listGroupFolder;
-        (void)FileUtil::collectFolders( moduleFolder, listGroupFolder, ScanDepth::TopOnly ); // 폴더가 없으면 빈 목록이고, 아래 경로로 "없다"를 알린다
-        for ( const AbsolutePath& groupFolder : listGroupFolder )
+        vector<AbsolutePath> groupFolders;
+        (void)FileUtil::collectFolders( moduleFolder, groupFolders, ScanDepth::TopOnly ); // 폴더가 없으면 빈 목록이고, 아래 경로로 "없다"를 알린다
+        for ( const AbsolutePath& groupFolder : groupFolders )
         {
             AbsolutePath found = groupFolder.join( fileName );
             if ( FileUtil::exists( found ) )

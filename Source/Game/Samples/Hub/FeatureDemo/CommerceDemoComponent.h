@@ -44,7 +44,7 @@ namespace sw
 
     /**
      * @brief 시연 명령 하나입니다 — 부를 명령 함수(`CommerceDemoComponent` 의 `FUNCTION`)의 이름과 그 인자이고, 리플레이 바이트도 이 꼴입니다.
-     * @details 인자는 함수의 선언 차례로 채운다: 이름 인자(`hashed_string`, 하나까지)는 `_name`, 정수 인자(`int32`, `kMaxNumbers` 개까지)는 `_arrNumber` 의 앞에서부터다.
+     * @details 인자는 함수의 선언 차례로 채운다: 이름 인자(`hashed_string`, 하나까지)는 `_name`, 정수 인자(`int32`, `kMaxNumbers` 개까지)는 `_numbers` 의 앞에서부터다.
      *          번호가 아니라 함수 이름을 실어, 명령을 더하거나 끼워 넣어도 옛 기록이 다른 명령을 돌지 않는다.
      */
     struct CommerceCommand
@@ -53,7 +53,7 @@ namespace sw
 
         hashed_string _function{};
         hashed_string _name{};
-        int32         _arrNumber[kMaxNumbers]{};
+        int32         _numbers[kMaxNumbers]{};
 
         /** @brief 함수 @p pFunction 을 @p args 로 부르는 명령입니다. 인자가 꼴(이름 하나 · 정수 셋)을 넘으면 컴파일되지 않습니다. */
         template <typename... TArgs>
@@ -69,7 +69,7 @@ namespace sw
         }
 
         void add( const hashed_string& name, int32& /*ioNumberCount*/ ) { _name = name; }
-        void add( int32 number, int32& ioNumberCount ) { _arrNumber[ioNumberCount++] = number; }
+        void add( int32 number, int32& ioNumberCount ) { _numbers[ioNumberCount++] = number; }
     };
 
     /**
@@ -147,12 +147,12 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& kind, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
-        void collectKioskRows( vector<CommerceKioskRow>& outListRow );
+        void collectKioskRows( vector<CommerceKioskRow>& outRows );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
 
         FUNCTION( Watch = "Commerce.PanelRows", Tooltip = "Rows of the commerce panel as last built" )
-        int32 countPanelRows() const { return static_cast<int32>( _listCounterRow.size() ); }
+        int32 countPanelRows() const { return static_cast<int32>( _counterRows.size() ); }
         FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )
         string describePanelRow( int32 row ) const;
         FUNCTION( Watch = "Commerce.CargoShown", Tooltip = "Whether the carrier shows the delivery cargo" )
@@ -232,8 +232,8 @@ namespace sw
         template <typename... TArgs>
         void addCommandRow( string label, const utf8* pFunction, const TArgs&... args )
         {
-            _listCounterRow.push_back( CommerceKioskRow{ std::move( label ), true } );
-            _listCounterCommand.push_back( CommerceCommand::make( pFunction, args... ) );
+            _counterRows.push_back( CommerceKioskRow{ std::move( label ), true } );
+            _counterCommands.push_back( CommerceCommand::make( pFunction, args... ) );
         }
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
@@ -388,9 +388,9 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _lastResult;
         PROPERTY( Transient )
-        vector<CommerceKioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
+        vector<CommerceKioskRow> _counterRows; ///< 마지막에 만든 창구 줄
         PROPERTY( Transient )
-        vector<CommerceCommand> _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
+        vector<CommerceCommand> _counterCommands; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
         PROPERTY( Transient )
         hashed_string _counterKind;
         PROPERTY( Transient )

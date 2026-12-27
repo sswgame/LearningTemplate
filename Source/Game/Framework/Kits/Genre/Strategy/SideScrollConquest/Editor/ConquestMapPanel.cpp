@@ -74,7 +74,7 @@ namespace sw::editor
 
     private:
         ConquestMapEditModel   _model;
-        EditorPlaneCanvasState _mapState;     ///< 전선 지도의 끄는 손잡이
+        EditorPlaneCanvasState _stateMap;     ///< 전선 지도의 끄는 손잡이
         uint32                 _selectedSite; ///< 고른 거점의 번호
     };
 
@@ -109,7 +109,7 @@ namespace sw::editor
     ConquestMapPanel::ConquestMapPanel()
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "conquestMap", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
-        , _mapState{}
+        , _stateMap{}
         , _selectedSite{ 0 }
     {
     }
@@ -154,11 +154,11 @@ namespace sw::editor
 
     void ConquestMapPanel::drawFrontMap()
     {
-        const vector<ConquestSiteDef>& listSite = _model.getCatalog().getSites();
+        const vector<ConquestSiteDef>& sites    = _model.getCatalog().getSites();
         const float2                   front    = _model.computeFrontRange();
         const float32                  pad      = MathUtil::max( front._y - front._x, kMapMinExtent ) * kMapPadRatio;
         float32                        halfView = pad; // 지도의 세로는 점령 반경의 원이 들어갈 만큼만 보인다
-        for ( const ConquestSiteDef& site : listSite )
+        for ( const ConquestSiteDef& site : sites )
         {
             halfView = MathUtil::max( halfView, site._captureRadius + pad );
         }
@@ -166,12 +166,12 @@ namespace sw::editor
         optional<uint32> movedSite;
         float32          movedX = 0.0f;
         {
-            EditorPlaneCanvas canvas( "##conquestFront", EditorHeight::lines( kMapLines ), float2{ front._x - pad, -halfView }, float2{ front._y + pad, halfView }, _mapState );
+            EditorPlaneCanvas canvas( "##conquestFront", EditorHeight::lines( kMapLines ), float2{ front._x - pad, -halfView }, float2{ front._y + pad, halfView }, _stateMap );
             canvas.drawGrid( "conquestMap.map" );
             canvas.drawLine( float2{ front._x - pad, 0.0f }, float2{ front._y + pad, 0.0f }, ImGui::GetColorU32( ImGuiCol_PlotLines ), kFrontLineSize );
-            for ( uint32 site = 0; site < static_cast<uint32>( listSite.size() ); ++site )
+            for ( uint32 site = 0; site < static_cast<uint32>( sites.size() ); ++site )
             {
-                const ConquestSiteDef&        def    = listSite[site];
+                const ConquestSiteDef&        def    = sites[site];
                 const EditorPlaneHandleResult handle = canvas.drawHandle( static_cast<int32>( site ), float2{ def._x, 0.0f }, site == _selectedSite );
                 EditorAutomationTags::recordFormat( "conquestMap.site.%#", def._id.c_str() ); // 시나리오가 거점을 끈다
                 EditorWidgets::drawTooltip( def._id.c_str() );

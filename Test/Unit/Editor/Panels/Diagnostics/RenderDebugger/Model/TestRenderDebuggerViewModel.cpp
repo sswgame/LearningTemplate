@@ -37,19 +37,19 @@ namespace
 SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
 {
     const RenderGraphSnapshot snapshot = makeThreePassSnapshot();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, snapshot._listPass.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, snapshot._passList.size() );
     const RenderGraphLayout layout = RenderGraphLayout::make( snapshot );
-    SW_EXPECT_EQUAL( snapshot._listPass.size(), layout._listNode.size() );
+    SW_EXPECT_EQUAL( snapshot._passList.size(), layout._nodes.size() );
     SW_EXPECT_EQUAL( snapshot._levelCount, layout._columnCount );
-    SW_EXPECT_EQUAL( 0u, layout._listNode[0]._column );
-    SW_EXPECT_EQUAL( 1u, layout._listNode[1]._column );
-    SW_EXPECT_EQUAL( 1u, layout._listNode[2]._row ); // B 와 C 는 같은 레벨의 두 행
-    SW_EXPECT_NEAR( RenderGraphLayout::kColumnSpacing, layout._listNode[1]._position._x, 1.0e-4f );
+    SW_EXPECT_EQUAL( 0u, layout._nodes[0]._column );
+    SW_EXPECT_EQUAL( 1u, layout._nodes[1]._column );
+    SW_EXPECT_EQUAL( 1u, layout._nodes[2]._row ); // B 와 C 는 같은 레벨의 두 행
+    SW_EXPECT_NEAR( RenderGraphLayout::kColumnSpacing, layout._nodes[1]._position._x, 1.0e-4f );
     // 쓴 A → 읽은 B · C, 두 링크
-    SW_REQUIRE_EQUAL( size_t{ 2 }, layout._listLink.size() );
-    SW_EXPECT_EQUAL( 0u, layout._listLink[0]._fromPass );
-    SW_EXPECT_EQUAL( 1u, layout._listLink[0]._toPass );
-    SW_EXPECT_EQUAL( 2u, layout._listLink[1]._toPass );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, layout._linkList.size() );
+    SW_EXPECT_EQUAL( 0u, layout._linkList[0]._fromPass );
+    SW_EXPECT_EQUAL( 1u, layout._linkList[0]._toPass );
+    SW_EXPECT_EQUAL( 2u, layout._linkList[1]._toPass );
     // id 는 노드 · 핀 · 링크가 겹치지 않는다
     SW_EXPECT_TRUE( RenderGraphLayout::makeOutputPinID( 0 ) != RenderGraphLayout::makeInputPinID( 1 ) );
     SW_EXPECT_TRUE( RenderGraphLayout::makeLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
@@ -58,65 +58,65 @@ SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
 SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
 {
     // float2 원소 둘(HZB 최소 · 최대 깊이 꼴): (0.25, 1), (0.5, 0.75)
-    const float32 arrValue[4]{ 0.25f, 1.0f, 0.5f, 0.75f };
-    vector<uint8> byte( sizeof( arrValue ) );
-    Memory::copy( byte.data(), arrValue, sizeof( arrValue ) );
+    const float32 values[4]{ 0.25f, 1.0f, 0.5f, 0.75f };
+    vector<uint8> byte( sizeof( values ) );
+    Memory::copy( byte.data(), values, sizeof( values ) );
 
     BufferViewLayout layout = BufferViewLayout::make( 8, BufferViewScalar::Float );
     SW_EXPECT_EQUAL( 2u, layout._columnCount );
     SW_EXPECT_EQUAL( 2u, layout.getRowCount( byte.size() ) );
-    vector<string> listCell;
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 1, listCell ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listCell.size() );
-    SW_EXPECT_EQUAL( string( "0.5" ), listCell[0] );
-    SW_EXPECT_EQUAL( string( "0.75" ), listCell[1] );
-    SW_EXPECT_FALSE( layout.formatRow( byte, 2, listCell ) ); // 바이트 밖
+    vector<string> cells;
+    SW_REQUIRE_TRUE( layout.formatRow( byte, 1, cells ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, cells.size() );
+    SW_EXPECT_EQUAL( string( "0.5" ), cells[0] );
+    SW_EXPECT_EQUAL( string( "0.75" ), cells[1] );
+    SW_EXPECT_FALSE( layout.formatRow( byte, 2, cells ) ); // 바이트 밖
 
     layout = BufferViewLayout::make( 8, BufferViewScalar::Hex );
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, listCell ) );
-    SW_EXPECT_EQUAL( string( "0x3F800000" ), listCell[1] ); // 1.0f
+    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, cells ) );
+    SW_EXPECT_EQUAL( string( "0x3F800000" ), cells[1] ); // 1.0f
     SW_EXPECT_EQUAL( 0u, BufferViewLayout::make( 0, BufferViewScalar::Uint ).getRowCount( byte.size() ) );
     SW_EXPECT_EQUAL( BufferViewLayout::kMaxColumnCount, BufferViewLayout::make( 256, BufferViewScalar::Uint )._columnCount );
 }
 
 SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 {
-    const vector<RenderBufferEntry::Member> listMember{
+    const vector<RenderBufferEntry::Member> members{
         RenderBufferEntry::Member{"_center", ShaderScalarKind::Float,  0, 12},
         RenderBufferEntry::Member{ "_count",  ShaderScalarKind::Uint, 12,  4},
     };
-    const BufferViewLayout layout = BufferViewLayout::make( 20, BufferViewScalar::Shader, listMember );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, layout._listColumnName.size() );
-    SW_EXPECT_EQUAL( string( "_center[1]" ), layout._listColumnName[1] );
-    SW_EXPECT_EQUAL( string( "_count" ), layout._listColumnName[3] );
-    SW_EXPECT_EQUAL( string( "+16" ), layout._listColumnName[4] ); // 셰이더가 선언하지 않은 칸은 오프셋과 16 진수다
+    const BufferViewLayout layout = BufferViewLayout::make( 20, BufferViewScalar::Shader, members );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, layout._columnNames.size() );
+    SW_EXPECT_EQUAL( string( "_center[1]" ), layout._columnNames[1] );
+    SW_EXPECT_EQUAL( string( "_count" ), layout._columnNames[3] );
+    SW_EXPECT_EQUAL( string( "+16" ), layout._columnNames[4] ); // 셰이더가 선언하지 않은 칸은 오프셋과 16 진수다
 
     vector<uint8> byte( 20 );
     const float32 center = 0.5f;
     const uint32  count  = 7;
     Memory::copy( byte.data() + 4, &center, sizeof( center ) );
     Memory::copy( byte.data() + 12, &count, sizeof( count ) );
-    vector<string> listCell;
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, listCell ) );
-    SW_EXPECT_EQUAL( string( "0.5" ), listCell[1] );
-    SW_EXPECT_EQUAL( string( "7" ), listCell[3] );
-    SW_EXPECT_EQUAL( string( "0x00000000" ), listCell[4] );
+    vector<string> cells;
+    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, cells ) );
+    SW_EXPECT_EQUAL( string( "0.5" ), cells[1] );
+    SW_EXPECT_EQUAL( string( "7" ), cells[3] );
+    SW_EXPECT_EQUAL( string( "0x00000000" ), cells[4] );
 }
 
 // 칸 해석은 리플렉션의 수 종류에서 온다. 4 바이트로 못 읽는 성분(double · 16 비트)은 16 진수, bool 은 부호 없는 정수다.
 SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarKindPicksTheColumnScalar )
 {
-    const vector<RenderBufferEntry::Member> listMember{
+    const vector<RenderBufferEntry::Member> members{
         RenderBufferEntry::Member{   "_offset",     ShaderScalarKind::Int, 0, 4},
         RenderBufferEntry::Member{  "_visible",    ShaderScalarKind::Bool, 4, 4},
         RenderBufferEntry::Member{   "_weight", ShaderScalarKind::Unknown, 8, 8},
     };
-    const BufferViewLayout layout = BufferViewLayout::make( 16, BufferViewScalar::Shader, listMember );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, layout._listColumnScalar.size() );
-    SW_EXPECT_TRUE( layout._listColumnScalar[0] == BufferViewScalar::Int );
-    SW_EXPECT_TRUE( layout._listColumnScalar[1] == BufferViewScalar::Uint );
-    SW_EXPECT_TRUE( layout._listColumnScalar[2] == BufferViewScalar::Hex );
-    SW_EXPECT_TRUE( layout._listColumnScalar[3] == BufferViewScalar::Hex );
+    const BufferViewLayout layout = BufferViewLayout::make( 16, BufferViewScalar::Shader, members );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, layout._columnScalars.size() );
+    SW_EXPECT_TRUE( layout._columnScalars[0] == BufferViewScalar::Int );
+    SW_EXPECT_TRUE( layout._columnScalars[1] == BufferViewScalar::Uint );
+    SW_EXPECT_TRUE( layout._columnScalars[2] == BufferViewScalar::Hex );
+    SW_EXPECT_TRUE( layout._columnScalars[3] == BufferViewScalar::Hex );
 }
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraws )
@@ -141,7 +141,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
     };
     renderFrame();
     const RenderDebuggerState& state = viewModel.gather( sources );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, state._listEvent.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, state._events.size() );
     SW_EXPECT_FALSE( state._stopEvent.has_value() ); // 전체 프레임
 
     // 세 번 넘기면 마지막 드로우에 선다(첫 넘김이 첫 드로우).
@@ -159,7 +159,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
     (void)viewModel.gather( sources );
     SW_REQUIRE_TRUE( state._stopEvent.has_value() );
     SW_EXPECT_EQUAL( 0u, *state._stopEvent );
-    SW_EXPECT_TRUE( state._listEvent[1]._bSkipped != SW_FALSE ); // 멈춤 뒤는 건너뛴다
+    SW_EXPECT_TRUE( state._events[1]._bSkipped != SW_FALSE ); // 멈춤 뒤는 건너뛴다
 
     viewModel.setFrameDebuggerEnabled( false );
     SW_EXPECT_TRUE( registry.getFrameDebugger()._bEnabled == SW_FALSE );
@@ -195,9 +195,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     SW_REQUIRE_TRUE( registry.getGraphCaptureRequest().take() );
     registry.publishGraphs( { makeThreePassSnapshot() } );
     const RenderDebuggerState& state = viewModel.gather( sources );
-    SW_EXPECT_EQUAL( size_t{ 3 }, state._graphLayout._listNode.size() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, state._listPassMilliseconds.size() ); // 프로파일러가 없으면 음수(재지 않음)
-    SW_EXPECT_TRUE( state._listPassMilliseconds[0] < 0.0f );
+    SW_EXPECT_EQUAL( size_t{ 3 }, state._graphLayout._nodes.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, state._passMillisecondsList.size() ); // 프로파일러가 없으면 음수(재지 않음)
+    SW_EXPECT_TRUE( state._passMillisecondsList[0] < 0.0f );
 
     viewModel.selectTab( RenderDebuggerTab::Buffers );
     SW_REQUIRE_TRUE( registry.getBufferListRequest().take() );
@@ -205,7 +205,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
         RenderBufferEntry{ "OcclusionTiles", 0, 4, 2, {} }
     } );
     (void)viewModel.gather( sources );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listBuffer.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._buffers.size() );
     viewModel.selectBuffer( 0 );
     (void)viewModel.gather( sources );
     SW_EXPECT_TRUE( state._bBufferReading != SW_FALSE );
@@ -215,9 +215,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     uint32 serial = 0;
     SW_REQUIRE_TRUE( registry.takeBufferReadRequest( name, slot, serial ) );
     SW_EXPECT_EQUAL( string( "OcclusionTiles" ), name );
-    const float32 arrDepth[2]{ 0.5f, 1.0f };
-    vector<uint8> byte( sizeof( arrDepth ) );
-    Memory::copy( byte.data(), arrDepth, sizeof( arrDepth ) );
+    const float32 depths[2]{ 0.5f, 1.0f };
+    vector<uint8> byte( sizeof( depths ) );
+    Memory::copy( byte.data(), depths, sizeof( depths ) );
     registry.publishBufferContent( RenderBufferContent{
         RenderBufferEntry{ name, slot, 4, 2, {} },
         byte, serial
@@ -234,10 +234,10 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown
     RenderDebuggerViewModel      viewModel;
     RenderDebuggerSources        sources{};
     sources._pRegistry = &registry;
-    sources._listCullView.push_back( RenderViewCullStats{ RenderCullViewKind::SunCascade, 2, 7, 4, 0 } );
+    sources._cullViews.push_back( RenderViewCullStats{ RenderCullViewKind::SunCascade, 2, 7, 4, 0 } );
     const RenderDebuggerState& state = viewModel.gather( sources );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCullView.size() );
-    SW_EXPECT_EQUAL( 7u, state._listCullView[0]._visibleInstances );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cullViews.size() );
+    SW_EXPECT_EQUAL( 7u, state._cullViews[0]._visibleInstances );
 
     const hashed_string gbuffer( "GBuffer" );
     registry.beginFrame( { gbuffer } );
@@ -252,10 +252,10 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown
     registry.recordBatch( 11, "wall.mesh", "Brick", 2 );
     registry.endFrame();
     (void)viewModel.gather( sources );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._listMesh.size() );
-    SW_EXPECT_EQUAL( string( "wall.mesh" ), state._stats._listMesh[0]._name );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._listMaterial.size() );
-    SW_EXPECT_EQUAL( string( "Brick" ), state._stats._listMaterial[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._meshes.size() );
+    SW_EXPECT_EQUAL( string( "wall.mesh" ), state._stats._meshes[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._materials.size() );
+    SW_EXPECT_EQUAL( string( "Brick" ), state._stats._materials[0]._name );
 }
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, MaterialChangesTabListsTheRecordedValues )
@@ -278,14 +278,14 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, MaterialChangesTabListsTheRecordedVal
 
     viewModel.selectTab( RenderDebuggerTab::MaterialChanges );
     const RenderDebuggerState& state = viewModel.gather( sources );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listMaterialChange.size() );
-    SW_EXPECT_EQUAL( string( "Brick  _roughness" ), state._listMaterialChange[0]._target );
-    SW_EXPECT_EQUAL( string( "1" ), state._listMaterialChange[0]._previous );
-    SW_EXPECT_EQUAL( string( "0.5" ), state._listMaterialChange[0]._current );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._materialChanges.size() );
+    SW_EXPECT_EQUAL( string( "Brick  _roughness" ), state._materialChanges[0]._target );
+    SW_EXPECT_EQUAL( string( "1" ), state._materialChanges[0]._previous );
+    SW_EXPECT_EQUAL( string( "0.5" ), state._materialChanges[0]._current );
 
     viewModel.clearMaterialChanges();
     (void)viewModel.gather( sources );
-    SW_EXPECT_TRUE( state._listMaterialChange.empty() );
+    SW_EXPECT_TRUE( state._materialChanges.empty() );
 }
 
 SW_TEST_FILE_END()

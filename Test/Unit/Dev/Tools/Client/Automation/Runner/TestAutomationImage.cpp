@@ -21,23 +21,23 @@ namespace
     {
         static vector<uint8> makePpmBytes( string_view header, size_t pixelByteCount )
         {
-            vector<uint8> listByte( header.begin(), header.end() );
+            vector<uint8> byteList( header.begin(), header.end() );
             for ( size_t byteIndex = 0; byteIndex < pixelByteCount; ++byteIndex )
             {
-                listByte.push_back( static_cast<uint8>( byteIndex ) );
+                byteList.push_back( static_cast<uint8>( byteIndex ) );
             }
-            return listByte;
+            return byteList;
         }
 
         /** @brief 테스트의 측정 문턱 — 정책 데이터의 기본(`Config/Dev/DevConfig.json:_goldenImage`)과 같은 값이다. */
         static constexpr AutomationImageThreshold kMeasure{ 12, 96 };
 
-        static uint8* getPixel( AutomationImage& image, uint32 x, uint32 y ) { return &image._listRGB[( static_cast<size_t>( y ) * image._width + x ) * 3u]; }
+        static uint8* getPixel( AutomationImage& image, uint32 x, uint32 y ) { return &image._rgbs[( static_cast<size_t>( y ) * image._width + x ) * 3u]; }
 
         /** @brief 틀린 PPM 은 이유가 있는 오류입니다. */
-        static void expectParseFails( const vector<uint8>& listByte )
+        static void expectParseFails( const vector<uint8>& byteList )
         {
-            const expected<AutomationImage> image = AutomationImage::parsePpm( listByte.data(), listByte.size() );
+            const expected<AutomationImage> image = AutomationImage::parsePpm( byteList.data(), byteList.size() );
             SW_REQUIRE_FALSE( image.has_value() );
             SW_EXPECT_FALSE( image.error().message().empty() );
         }
@@ -49,21 +49,21 @@ namespace
 SW_TEST_CASE( AutomationImageMetricTest, PpmRoundTrip )
 {
     AutomationImage source = test::AutomationTestImage::makeFilled( 2, 3, 0 );
-    for ( size_t byteIndex = 0; byteIndex < source._listRGB.size(); ++byteIndex )
+    for ( size_t byteIndex = 0; byteIndex < source._rgbs.size(); ++byteIndex )
     {
-        source._listRGB[byteIndex] = static_cast<uint8>( byteIndex * 10u );
+        source._rgbs[byteIndex] = static_cast<uint8>( byteIndex * 10u );
     }
-    vector<uint8> listByte;
-    AutomationImage::encodePpm( source, listByte );
+    vector<uint8> byteList;
+    AutomationImage::encodePpm( source, byteList );
     const string_view expectedHeader = "P6\n2 3\n255\n";
-    SW_REQUIRE_EQUAL( expectedHeader.size() + source._listRGB.size(), listByte.size() );
-    SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( listByte.data() ), expectedHeader.size() ) == expectedHeader );
+    SW_REQUIRE_EQUAL( expectedHeader.size() + source._rgbs.size(), byteList.size() );
+    SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( byteList.data() ), expectedHeader.size() ) == expectedHeader );
 
-    const expected<AutomationImage> image = AutomationImage::parsePpm( listByte.data(), listByte.size() );
+    const expected<AutomationImage> image = AutomationImage::parsePpm( byteList.data(), byteList.size() );
     SW_REQUIRE_TRUE( image.has_value() );
     SW_EXPECT_EQUAL( 2u, image->_width );
     SW_EXPECT_EQUAL( 3u, image->_height );
-    SW_EXPECT_TRUE( image->_listRGB == source._listRGB );
+    SW_EXPECT_TRUE( image->_rgbs == source._rgbs );
 }
 
 /**
@@ -91,18 +91,18 @@ SW_TEST_CASE( AutomationImageMetricTest, UnrotateRestoresTheLogicalImage )
     {
         SW_EXPECT_EQUAL( 2u, pImage->_width );
         SW_EXPECT_EQUAL( 1u, pImage->_height );
-        SW_EXPECT_TRUE( pImage->_listRGB == logical._listRGB );
+        SW_EXPECT_TRUE( pImage->_rgbs == logical._rgbs );
     }
 }
 
 /** @brief [AutomationImageMetricTest] PPM 은 신뢰 경계다 — 어느 길이로 잘려도 이유가 있는 오류다 */
 SW_TEST_CASE( AutomationImageMetricTest, EveryTruncatedLengthIsRejected )
 {
-    vector<uint8> listByte;
-    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 2, 2, 7 ), listByte );
-    for ( size_t length = 0; length < listByte.size(); ++length )
+    vector<uint8> byteList;
+    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 2, 2, 7 ), byteList );
+    for ( size_t length = 0; length < byteList.size(); ++length )
     {
-        Util::expectParseFails( vector<uint8>( listByte.begin(), listByte.begin() + static_cast<ptrdiff_t>( length ) ) );
+        Util::expectParseFails( vector<uint8>( byteList.begin(), byteList.begin() + static_cast<ptrdiff_t>( length ) ) );
     }
 }
 
@@ -131,18 +131,18 @@ SW_TEST_CASE( AutomationImageMetricTest, BrokenHeaderNumbersAreRejected )
 SW_TEST_CASE( AutomationImageMetricTest, HeaderMustEndWithWhitespace )
 {
     Util::expectParseFails( Util::makePpmBytes( "P6\n1 1\n255X", 3 ) );
-    const uint8 arrTerminator[] = { ' ', '\t', '\r', '\n' };
-    for ( const uint8 terminator : arrTerminator )
+    const uint8 terminators[] = { ' ', '\t', '\r', '\n' };
+    for ( const uint8 terminator : terminators )
     {
-        vector<uint8> listByte = Util::makePpmBytes( "P6\n1 1\n255", 0 );
-        listByte.push_back( terminator );
-        listByte.push_back( 1 );
-        listByte.push_back( 2 );
-        listByte.push_back( 3 );
-        const expected<AutomationImage> image = AutomationImage::parsePpm( listByte.data(), listByte.size() );
+        vector<uint8> byteList = Util::makePpmBytes( "P6\n1 1\n255", 0 );
+        byteList.push_back( terminator );
+        byteList.push_back( 1 );
+        byteList.push_back( 2 );
+        byteList.push_back( 3 );
+        const expected<AutomationImage> image = AutomationImage::parsePpm( byteList.data(), byteList.size() );
         SW_REQUIRE_TRUE( image.has_value() );
-        SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( image->_listRGB.size() ) );
-        SW_EXPECT_EQUAL( 1u, static_cast<uint32>( image->_listRGB[0] ) );
+        SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( image->_rgbs.size() ) );
+        SW_EXPECT_EQUAL( 1u, static_cast<uint32>( image->_rgbs[0] ) );
     }
 }
 
@@ -152,22 +152,22 @@ SW_TEST_CASE( AutomationImageMetricTest, PixelLengthFollowsTheHeader )
     Util::expectParseFails( Util::makePpmBytes( "P6\n2 2\n255\n", 11 ) );
     Util::expectParseFails( Util::makePpmBytes( "P6\n999999999 999999999\n255\n", 3 ) );
 
-    const vector<uint8>             listLong = Util::makePpmBytes( "P6\n1 1\n255\n", 7 );
-    const expected<AutomationImage> image    = AutomationImage::parsePpm( listLong.data(), listLong.size() );
+    const vector<uint8>             longList = Util::makePpmBytes( "P6\n1 1\n255\n", 7 );
+    const expected<AutomationImage> image    = AutomationImage::parsePpm( longList.data(), longList.size() );
     SW_REQUIRE_TRUE( image.has_value() );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( image->_listRGB.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( image->_rgbs.size() ) );
 }
 
 /** @brief [AutomationImageMetricTest] 머리말의 주석과 여러 공백은 건너뛴다. 주석이 끝나지 않고 파일이 끝나면 틀린 머리말이다 */
 SW_TEST_CASE( AutomationImageMetricTest, HeaderCommentsAndWhitespace )
 {
-    const vector<uint8>             listByte = Util::makePpmBytes( "P6 # made by a tool\n# second line\n\t2  \r\n1 # height\n255\n", 6 );
-    const expected<AutomationImage> image    = AutomationImage::parsePpm( listByte.data(), listByte.size() );
+    const vector<uint8>             byteList = Util::makePpmBytes( "P6 # made by a tool\n# second line\n\t2  \r\n1 # height\n255\n", 6 );
+    const expected<AutomationImage> image    = AutomationImage::parsePpm( byteList.data(), byteList.size() );
     SW_REQUIRE_TRUE( image.has_value() );
     SW_EXPECT_EQUAL( 2u, image->_width );
     SW_EXPECT_EQUAL( 1u, image->_height );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( image->_listRGB[0] ) );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( image->_listRGB[5] ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( image->_rgbs[0] ) );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( image->_rgbs[5] ) );
 
     Util::expectParseFails( Util::makePpmBytes( "P6\n1 1\n# comment without an end", 0 ) );
 }
@@ -176,24 +176,24 @@ SW_TEST_CASE( AutomationImageMetricTest, HeaderCommentsAndWhitespace )
 SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
 {
     SW_EXPECT_LOG( "File.NotFound" );
-    vector<uint8> listByte;
-    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 1, 1, 9 ), listByte );
+    vector<uint8> byteList;
+    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 1, 1, 9 ), byteList );
     const AbsolutePath path = test::makeScratchPath( "image.ppm" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, listByte.data(), listByte.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, byteList.data(), byteList.size() ).has_value() );
 
     const expected<AutomationImage> image = AutomationImage::loadPpm( path );
     SW_REQUIRE_TRUE( image.has_value() );
-    SW_EXPECT_EQUAL( 9u, static_cast<uint32>( image->_listRGB[2] ) );
+    SW_EXPECT_EQUAL( 9u, static_cast<uint32>( image->_rgbs[2] ) );
 
     // 파일에서 읽을 때는 읽은 버퍼를 화소 칸으로 넘긴다 — 머리말을 떼고 뒤에 남는 바이트는 자른다(parsePpm 과 같은 결과).
-    const vector<uint8> listLong = Util::makePpmBytes( "P6\n1 1\n255\n", 7 );
+    const vector<uint8> longList = Util::makePpmBytes( "P6\n1 1\n255\n", 7 );
     const AbsolutePath  longPath = test::makeScratchPath( "long.ppm" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( longPath, listLong.data(), listLong.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( longPath, longList.data(), longList.size() ).has_value() );
     const expected<AutomationImage> longImage = AutomationImage::loadPpm( longPath );
     SW_REQUIRE_TRUE( longImage.has_value() );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( longImage->_listRGB.size() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( longImage->_listRGB[0] ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( longImage->_listRGB[2] ) );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( longImage->_rgbs.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( longImage->_rgbs[0] ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( longImage->_rgbs[2] ) );
 
     const AbsolutePath              missing  = test::makeScratchPath( "missing.ppm" );
     const expected<AutomationImage> notThere = AutomationImage::loadPpm( missing );
@@ -211,7 +211,7 @@ SW_TEST_CASE( AutomationImageMetricTest, RegionParsing )
     SW_EXPECT_NEAR( 1.0f, region._x1, 0.0f );
     SW_EXPECT_NEAR( 0.75f, region._y1, 0.0f );
 
-    const utf8* const arrBad[] = {
+    const utf8* const badArray[] = {
         "",
         "0,0,1",
         "0,0,1,1,1",
@@ -224,7 +224,7 @@ SW_TEST_CASE( AutomationImageMetricTest, RegionParsing )
         "nan,0,1,1",
         "0,0,inf,1",
     };
-    for ( const utf8* pText : arrBad )
+    for ( const utf8* pText : badArray )
     {
         AutomationImageRegion untouched;
         untouched._x0 = 0.125f;
@@ -247,8 +247,8 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceSmallRegionKeepsPixels )
     SW_REQUIRE_TRUE( reduced.has_value() );
     SW_REQUIRE_EQUAL( 2u, reduced->_width );
     SW_REQUIRE_EQUAL( 1u, reduced->_height );
-    SW_EXPECT_EQUAL( 100u, static_cast<uint32>( reduced->_listRGB[0] ) );
-    SW_EXPECT_EQUAL( 200u, static_cast<uint32>( reduced->_listRGB[4] ) );
+    SW_EXPECT_EQUAL( 100u, static_cast<uint32>( reduced->_rgbs[0] ) );
+    SW_EXPECT_EQUAL( 200u, static_cast<uint32>( reduced->_rgbs[4] ) );
 }
 
 /** @brief [AutomationImageMetricTest] 넓은 영역은 가로를 골든 폭으로 상자 평균해 줄인다(반올림) — 세로는 비율대로 */
@@ -273,8 +273,8 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceWideRegionAverages )
     SW_REQUIRE_TRUE( reduced.has_value() );
     SW_REQUIRE_EQUAL( AutomationImage::kGoldenMaxWidth, reduced->_width );
     SW_REQUIRE_EQUAL( 2u, reduced->_height );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reduced->_listRGB[0] ) );
-    SW_EXPECT_EQUAL( 100u, static_cast<uint32>( reduced->_listRGB[4] ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reduced->_rgbs[0] ) );
+    SW_EXPECT_EQUAL( 100u, static_cast<uint32>( reduced->_rgbs[4] ) );
 }
 
 /** @brief [AutomationImageMetricTest] 아주 납작한 영역도 세로는 한 줄 남는다(0 줄로 나누지 않는다) */
@@ -285,7 +285,7 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceKeepsAtLeastOneRow )
     SW_REQUIRE_TRUE( reduced.has_value() );
     SW_EXPECT_EQUAL( AutomationImage::kGoldenMaxWidth, reduced->_width );
     SW_EXPECT_EQUAL( 1u, reduced->_height );
-    SW_EXPECT_EQUAL( 50u, static_cast<uint32>( reduced->_listRGB[0] ) );
+    SW_EXPECT_EQUAL( 50u, static_cast<uint32>( reduced->_rgbs[0] ) );
 }
 
 /** @brief [AutomationImageMetricTest] 화소마다 번갈아 밝기가 다른 무늬(빗방울 링 같은 고주파)는 골든 크기로 줄이면 평균이 같아 사라지고, 원본 폭으로는 남는다(`fullResolution`) */
@@ -303,13 +303,13 @@ SW_TEST_CASE( AutomationImageMetricTest, FullResolutionKeepsHighFrequencyDetail 
     const expected<AutomationImage> flatReduced    = AutomationImage::reduce( flat, AutomationImageRegion{}, AutomationImage::kGoldenMaxWidth );
     const expected<AutomationImage> patternReduced = AutomationImage::reduce( pattern, AutomationImageRegion{}, AutomationImage::kGoldenMaxWidth );
     SW_REQUIRE_TRUE( flatReduced.has_value() && patternReduced.has_value() );
-    SW_EXPECT_TRUE( flatReduced->_listRGB == patternReduced->_listRGB );
+    SW_EXPECT_TRUE( flatReduced->_rgbs == patternReduced->_rgbs );
 
     const expected<AutomationImage> flatFull    = AutomationImage::reduce( flat, AutomationImageRegion{}, flat._width );
     const expected<AutomationImage> patternFull = AutomationImage::reduce( pattern, AutomationImageRegion{}, pattern._width );
     SW_REQUIRE_TRUE( flatFull.has_value() && patternFull.has_value() );
     SW_EXPECT_EQUAL( 640u, patternFull->_width );
-    SW_EXPECT_FALSE( flatFull->_listRGB == patternFull->_listRGB );
+    SW_EXPECT_FALSE( flatFull->_rgbs == patternFull->_rgbs );
 }
 
 /** @brief [AutomationImageMetricTest] 화소 하나도 덮지 않는 영역과 빈 그림은 이유와 함께 거절한다 */
@@ -360,7 +360,7 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareDifferingThreshold )
     const uint32          limit  = Util::kMeasure._differingMinDistance;
 
     AutomationImage below                                     = golden;
-    below._listRGB[0]                                         = static_cast<uint8>( 100u + ( limit - 1u ) );
+    below._rgbs[0]                                         = static_cast<uint8>( 100u + ( limit - 1u ) );
     const expected<AutomationImageDifference> belowDifference = AutomationImage::compare( below, golden, Util::kMeasure );
     SW_REQUIRE_TRUE( belowDifference.has_value() );
     SW_EXPECT_NEAR( 0.0, belowDifference->_differingFraction, 0.0 );
@@ -368,9 +368,9 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareDifferingThreshold )
 
     // 채널 셋에 나눠도 합이 같으면 같고, 부호는 보지 않는다.
     AutomationImage spread                                     = golden;
-    spread._listRGB[3]                                         = static_cast<uint8>( 100u - 4u );
-    spread._listRGB[4]                                         = static_cast<uint8>( 100u + 4u );
-    spread._listRGB[5]                                         = static_cast<uint8>( 100u - ( limit - 8u ) );
+    spread._rgbs[3]                                         = static_cast<uint8>( 100u - 4u );
+    spread._rgbs[4]                                         = static_cast<uint8>( 100u + 4u );
+    spread._rgbs[5]                                         = static_cast<uint8>( 100u - ( limit - 8u ) );
     const expected<AutomationImageDifference> spreadDifference = AutomationImage::compare( spread, golden, Util::kMeasure );
     SW_REQUIRE_TRUE( spreadDifference.has_value() );
     SW_EXPECT_NEAR( 0.5, spreadDifference->_differingFraction, 0.0 );

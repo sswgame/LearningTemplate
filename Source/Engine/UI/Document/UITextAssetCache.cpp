@@ -15,7 +15,7 @@ namespace sw
     UITextAssetCache::UITextAssetCache( const utf8* pAssetKindName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
         : AssetCacheBase{ CacheTracking::counted( pAssetKindName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
         , _table{ kMemoryTag }
-        , _mapPathToMemoryText{}
+        , _pathToMemoryText{}
         , _onReloaded{}
         , _pAssetKindName{ pAssetKindName }
         , _pAssetLabel{ pAssetLabel }
@@ -76,7 +76,7 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string          key = AssetIndex::toCacheKey( path );
-        _mapPathToMemoryText[key] = string( text );
+        _pathToMemoryText[key]    = string( text );
         (void)_table.eraseIf( [&key]( const string& /*entryKey*/, const Entry& entry )
         { return entry._path == key; } );
     }
@@ -93,15 +93,15 @@ namespace sw
     void UITextAssetCache::clear()
     {
         _table.clear();
-        _mapPathToMemoryText.clear();
+        _pathToMemoryText.clear();
         getCacheStats().recordClear();
     }
 
     size_t UITextAssetCache::evictDomain( string_view domain )
     {
-        for ( auto it = _mapPathToMemoryText.begin(); it != _mapPathToMemoryText.end(); )
+        for ( auto it = _pathToMemoryText.begin(); it != _pathToMemoryText.end(); )
         {
-            it = AssetPaths::isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
+            it = AssetPaths::isUnderDomain( it->first, domain ) ? _pathToMemoryText.erase( it ) : std::next( it );
         }
         return _table.eraseIf( [domain]( const string& /*entryKey*/, const Entry& entry )
         { return AssetPaths::isUnderDomain( entry._path, domain ); } );
@@ -109,8 +109,8 @@ namespace sw
 
     bool UITextAssetCache::readText( const string& key, const AssetID& assetID, string& outText ) const
     {
-        const auto memory = _mapPathToMemoryText.find( key );
-        if ( memory != _mapPathToMemoryText.end() )
+        const auto memory = _pathToMemoryText.find( key );
+        if ( memory != _pathToMemoryText.end() )
         {
             outText = memory->second;
             return true;
@@ -131,16 +131,16 @@ namespace sw
             return ReloadResult::Failed;
         }
         // 그 경로의 엔진 판과 변형을 모두 다시 읽는다(글은 하나다). 들고 있지 않으면 엔진 판을 읽어 둔다 — 예전 규칙 그대로다.
-        vector<AssetTagSet> listTagOverride;
-        _table.forEachLive( [&key, &listTagOverride]( const string& /*entryKey*/, const Entry& entry, uint32 /*referenceCount*/ )
+        vector<AssetTagSet> tagOverrides;
+        _table.forEachLive( [&key, &tagOverrides]( const string& /*entryKey*/, const Entry& entry, uint32 /*referenceCount*/ )
         {
             if ( entry._path == key )
-                listTagOverride.push_back( entry._tagOverride );
+                tagOverrides.push_back( entry._tagOverride );
         } );
-        if ( listTagOverride.empty() )
-            listTagOverride.emplace_back();
+        if ( tagOverrides.empty() )
+            tagOverrides.emplace_back();
         bool bReplaced = false;
-        for ( const AssetTagSet& tagOverride : listTagOverride )
+        for ( const AssetTagSet& tagOverride : tagOverrides )
         {
             const expected<shared_ptr<const void>> asset = parseText( text, relativePath, tagOverride );
             if ( asset.has_value() == false )

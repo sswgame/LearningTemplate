@@ -288,8 +288,8 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "lanebattle";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kDataKind        = "lanebattle";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };
         /** @name 규칙이 이름으로 만드는 유닛(`<Unit id>`). 읽을 때 모두 있는지 본다 */
@@ -300,7 +300,7 @@ namespace sw
         static constexpr utf8 kWardUnit[]   = "ward";
         ///@}
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         LaneBattleCatalog();
 

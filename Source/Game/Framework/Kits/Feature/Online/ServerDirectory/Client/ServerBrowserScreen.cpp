@@ -118,11 +118,11 @@ namespace sw
             if ( const ServerList* const pBound = _model.get() ) // 줄은 다음 배치에서 이어진다 — 그 사이 모델이 사라졌을 수 있다
                 bindRow( row, pBound->getEntries()[itemIndex] );
         } ) );
-        const vector<ServerListEntry>& listEntry = pModel->getEntries();
-        pServers->setItemCount( static_cast<uint32>( listEntry.size() ) );
+        const vector<ServerListEntry>& entries = pModel->getEntries();
+        pServers->setItemCount( static_cast<uint32>( entries.size() ) );
         const UIListStatusKeys keys{ SW_LOCKEYREF( "ServerPicker", "Idle" ), SW_LOCKEYREF( "ServerPicker", "Loading" ), SW_LOCKEYREF( "ServerPicker", "None" ), SW_LOCKEYREF( "ServerPicker", "Pick" ),
                                      SW_LOCKEYREF( "ServerPicker", "LoadFailed" ) };
-        getStatusViewModel().setStatus( makeListStatus( pModel->getState(), listEntry.empty(), static_cast<int64>( pModel->getErrorCode() ), keys ) );
+        getStatusViewModel().setStatus( makeListStatus( pModel->getState(), entries.empty(), static_cast<int64>( pModel->getErrorCode() ), keys ) );
         markShown( pModel->getRevision() );
     }
 } // namespace sw

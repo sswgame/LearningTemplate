@@ -126,14 +126,14 @@ namespace sw
         dtCrowd*              _pCrowd;
         dtNavMeshQuery*       _pQuery;   ///< 군중 밖 질의(목적지 붙이기, 위치 맞추기)에 쓴다. 요청을 넣는 스레드(게임 스레드)만 쓴다 — `update`(워커)는 쓰지 않는다.
         const RecastNavMesh*  _pNavMesh; ///< 이 군중을 만든 내비메시(링크 찾기 · 경로 줄 다시 열기 · 판 견주기)
-        vector<StepScratch>   _listStepScratch;
-        vector<uint8>         _listFailed;                    ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
-        vector<float3>        _listTarget;                    ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
-        vector<LinkTraversal> _listLink;                      ///< 에이전트마다 기록한다.
-        vector<float3>        _listPushedPosition;            ///< 에이전트마다 기록한다. 바깥이 옮긴 자리(`syncAgentPosition`) — `_listPushed` 가 선 칸만 뜻이 있다
-        vector<uint8>         _listPushed;                    ///< 에이전트마다 기록한다. 바깥이 옮긴 자리를 다음 갱신의 준비 단계가 받아야 한다
-        uint32                _pushedCount;                   ///< `_listPushed` 가 선 칸 수 — 준비 단계를 얼마나 잘게 나눌지 정한다
-        uint32                _maxAgentCount;                 ///< 데이터의 상한. 지금 칸 수는 `_listLink.size()` 다
+        vector<StepScratch>   _stepScratchList;
+        vector<uint8>         _failedList;                    ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
+        vector<float3>        _targets;                       ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
+        vector<LinkTraversal> _linkList;                      ///< 에이전트마다 기록한다.
+        vector<float3>        _pushedPositions;               ///< 에이전트마다 기록한다. 바깥이 옮긴 자리(`syncAgentPosition`) — `_pushedList` 가 선 칸만 뜻이 있다
+        vector<uint8>         _pushedList;                    ///< 에이전트마다 기록한다. 바깥이 옮긴 자리를 다음 갱신의 준비 단계가 받아야 한다
+        uint32                _pushedCount;                   ///< `_pushedList` 가 선 칸 수 — 준비 단계를 얼마나 잘게 나눌지 정한다
+        uint32                _maxAgentCount;                 ///< 데이터의 상한. 지금 칸 수는 `_linkList.size()` 다
         uint32                _activeAgentCount;              ///< 쓰는 중인 에이전트 수. 넣고 뺄 때 센다 — 묻는 쪽(갱신마다 `SceneNavigationSubsystem::launchCrowdUpdates`)이 칸을 훑지 않는다
         int32                 _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
         uint32                _searchedRevision;              ///< 줄의 탐색이 도는 내비메시의 판(`RecastNavMesh::getRevision`). 갱신이 견줘 달라졌으면 기다리는 탐색을 다시 세운다

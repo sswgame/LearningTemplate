@@ -50,20 +50,20 @@ namespace
 SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
 {
     const test::ScopedScratchDomain           domain;
-    const string_view                         surfaceObject = "<GameObject _schemaVersion=\"0\" _name=\"Surface\" _bActive=\"true\"><_listComponent>"
-                                                              "<NavMeshSurfaceComponent _geometrySource=\"Both\" _boundsHalfExtents=\"0,0,0\"><_listAgentType><item>Humanoid</item></_listAgentType>"
-                                                              "<_listExcludeTag /></NavMeshSurfaceComponent></_listComponent></GameObject>";
+    const string_view                         surfaceObject = "<GameObject _schemaVersion=\"0\" _name=\"Surface\" _bActive=\"true\"><_components>"
+                                                              "<NavMeshSurfaceComponent _geometrySource=\"Both\" _boundsHalfExtents=\"0,0,0\"><_agentTypes><item>Humanoid</item></_agentTypes>"
+                                                              "<_excludeTags /></NavMeshSurfaceComponent></_components></GameObject>";
     StringBuilder<constant::buffer::kMax1024> prefab;
     prefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Surface\">%#</Prefab>", surfaceObject );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
     scene.appendFormat( "<gameObjects>"
-                        "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
+                        "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_components>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
-                        "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
-                        "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>"
-                        "</_listComponent></GameObject></node>"
+                        "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
+                        "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>"
+                        "</_components></GameObject></node>"
                         "<node id=\"2\" name=\"Surface\" prefab=\"%#\" /></gameObjects>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
     const string sceneXML = test::SceneXMLTestUtil::makeMinimal( "NavPrefab", scene.view() );

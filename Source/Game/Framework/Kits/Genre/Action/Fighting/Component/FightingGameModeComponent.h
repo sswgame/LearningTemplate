@@ -37,7 +37,7 @@ namespace sw
 {
     struct AbsolutePosition;
 
-    /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_arrAIState`) 원소로 실린다. */
+    /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_aiStates`) 원소로 실린다. */
     REFLECT()
     struct FightingAIState
     {
@@ -156,9 +156,9 @@ namespace sw
             if ( _match.has_value() == false )
                 return nullopt;
             const FighterInstance& fighter = _match->getFighter( kPlayer );
-            if ( fighter._pDef == nullptr || fighter._pDef->_listWeapon.empty() )
+            if ( fighter._pDef == nullptr || fighter._pDef->_weaponList.empty() )
                 return nullopt;
-            return fighter._pDef->_listWeapon[static_cast<size_t>( fighter._weaponIndex )]._id;
+            return fighter._pDef->_weaponList[static_cast<size_t>( fighter._weaponIndex )]._id;
         }
         FUNCTION( Watch = "Fighting.Distance", Tooltip = "Ground distance between the two fighters in metres" )
         optional<float32> findDistance() const { return _match.transform( &FightingMatch::computeDistance ); }
@@ -220,8 +220,8 @@ namespace sw
         virtual bool isSetupExternal() const { return false; }
         /** @brief 격투 프레임 하나의 시간입니다. */
         float32 getStepSeconds() const { return _timer.getStep().count(); }
-        /** @brief `settle` 이 처리할 알림을 @p outListEvent 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
-        virtual void pollMatchEvents( vector<FightingEvent>& outListEvent );
+        /** @brief `settle` 이 처리할 알림을 @p outEvents 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
+        virtual void pollMatchEvents( vector<FightingEvent>& outEvents );
 
         FightingMatch& requireMatch();
         /** @brief 무대 투표 · 밴픽의 상태입니다. 롤백 넷 세션이 입력으로 진행하고 되감습니다. */
@@ -263,7 +263,7 @@ namespace sw
         PROPERTY( Category = "Computer", DisplayName = "Seed", Tooltip = "Seed of the computer decisions (not 0)", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "FightingEventKind Sounds", Tooltip = "Sound event per FightingEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<FightingEventKind, hashed_string> _arrEventSound;
+        EnumArray<FightingEventKind, hashed_string> _eventSounds;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         PROPERTY( CustomState )
@@ -273,9 +273,9 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        FightingAIState _arrAIState[FightingMatch::kPlayerCount]{};
+        FightingAIState _aiStates[FightingMatch::kPlayerCount]{};
         PROPERTY( Transient )
-        vector<FightingEvent> _listEvent;
+        vector<FightingEvent> _events;
         PROPERTY( Transient )
         uint16 _queuedButtons; ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )

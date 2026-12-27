@@ -118,9 +118,9 @@ namespace sw
                     framesBuilder.appendFormat( "interval %# frames, hold %# frames", intervalFrames, holdFrames );
                     return unexpected( Error{ ErrorKind::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
-                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
-                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_slots[0] );
+                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_slots[0], holdFrames, params._count, intervalFrames ) == false )
+                    return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_slots[0] ) } );
                 return {};
             }
 
@@ -133,10 +133,10 @@ namespace sw
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding = *binding;
-                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
-                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
+                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_slots[0] );
+                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_slots[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_slots[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */
@@ -182,20 +182,20 @@ namespace sw
                     {
                         // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽. 떼기는 구간의 끝이다(조건 대기가 시계를 멈춰도 제 프레임에 뗀다).
                         if ( valueY > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[0], holdFrames );
+                            bOk = bOk && script.addTap( first, pBinding->_slots[0], holdFrames );
                         if ( valueY < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[1], holdFrames );
+                            bOk = bOk && script.addTap( first, pBinding->_slots[1], holdFrames );
                         if ( valueX < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[2], holdFrames );
+                            bOk = bOk && script.addTap( first, pBinding->_slots[2], holdFrames );
                         if ( valueX > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[3], holdFrames );
+                            bOk = bOk && script.addTap( first, pBinding->_slots[3], holdFrames );
                         break;
                     }
                     case BindingKind::Axis1DComposite:
                     {
                         // 슬롯: 0 음 · 1 양
                         if ( valueX != 0.0f )
-                            bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], holdFrames );
+                            bOk = script.addTap( first, pBinding->_slots[valueX < 0.0f ? 0 : 1], holdFrames );
                         break;
                     }
                     case BindingKind::GamepadGyro2D:
@@ -210,7 +210,7 @@ namespace sw
                             // 바인딩을 찾은 맵이라 입력 관리자는 있다
                             const InputMap&            inputMap = runner.findInputManager()->getInputMap();
                             const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceKind::Gamepad );
-                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], holdFrames );
+                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_slots[0], holdFrames );
                         }
                         break;
                     }

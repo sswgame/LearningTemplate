@@ -1,8 +1,8 @@
 <AssetMeta _guid="9a4f6c2f382c4a1487719549fef6dc03" _source="sand_01_diff_2k.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="353b3d9c60324fb3afd5652af9551c44" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

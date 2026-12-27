@@ -36,14 +36,14 @@ using namespace sw;
  */
 SW_TEST_CASE( StringTest, UTF16ChunkKeepsSurrogatePairsWhole )
 {
-    const utf16 arrUnit[] = { static_cast<utf16>( 'a' ), static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ) }; // a, U+1F600
-    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( arrUnit, 2 ) );                                 // 쌍의 앞 절반에서 잘렸다 — 그 하나를 뺀다
-    SW_EXPECT_EQUAL( size_t{ 3 }, StringUtil::findUTF16CompleteLength( arrUnit, 3 ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( arrUnit, 1 ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, StringUtil::findUTF16CompleteLength( arrUnit, 0 ) );
+    const utf16 units[] = { static_cast<utf16>( 'a' ), static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ) }; // a, U+1F600
+    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( units, 2 ) );                                 // 쌍의 앞 절반에서 잘렸다 — 그 하나를 뺀다
+    SW_EXPECT_EQUAL( size_t{ 3 }, StringUtil::findUTF16CompleteLength( units, 3 ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( units, 1 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, StringUtil::findUTF16CompleteLength( units, 0 ) );
 
-    const utf16  arrJoined[] = { static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ), 0 };
-    const string joined      = StringUtil::utf16ToUTF8( arrJoined );
+    const utf16  joinedArray[] = { static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ), 0 };
+    const string joined      = StringUtil::utf16ToUTF8( joinedArray );
     SW_EXPECT_EQUAL( size_t{ 4 }, joined.size() ); // U+1F600 은 UTF-8 4 바이트다
 }
 
@@ -136,13 +136,13 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf16*>( L"Scene" ), L"SCENE", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf16*>( L"ab" ), L"abc" ) < 0 );
 
-    const sw::vector<sw::string_view> listPart = sw::StringUtil::split( "apple,banana,orange", "," );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listPart.size() );
-    if ( listPart.size() == 3 )
+    const sw::vector<sw::string_view> parts = sw::StringUtil::split( "apple,banana,orange", "," );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), parts.size() );
+    if ( parts.size() == 3 )
     {
-        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( listPart[0] ) );
-        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( listPart[1] ) );
-        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( listPart[2] ) );
+        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( parts[0] ) );
+        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( parts[1] ) );
+        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( parts[2] ) );
     }
 }
 
@@ -226,18 +226,18 @@ SW_TEST_CASE( StringTest, HashedStringFollowsFNameRules )
     SW_EXPECT_EQUAL( sw::string_view( "FNameRuleHero" ), sw::string_view( sw::hashed_string::findInterned( "FNAMERULEHERO" ).c_str() ) ); // 두 번째 조회도 같다(첫 조회가 철자를 넣어 뒤에 보였을 틈)
 
     // 해시 맵 키 — 철자가 달라도 같은 칸
-    sw::unordered_map<sw::hashed_string, int32> mapNameToValue;
-    mapNameToValue[upper] = 1;
-    mapNameToValue[lower] = 2;
-    SW_EXPECT_EQUAL( size_t( 1 ), mapNameToValue.size() );
+    sw::unordered_map<sw::hashed_string, int32> nameToValue;
+    nameToValue[upper] = 1;
+    nameToValue[lower] = 2;
+    SW_EXPECT_EQUAL( size_t( 1 ), nameToValue.size() );
 
     // 순서는 고른다 — 사전순(대소문자 무시)은 실행과 무관하고, 같은 이름은 어느 쪽도 앞이 아니다
-    sw::vector<sw::hashed_string> listName{ sw::hashed_string( "FNameRuleCharlie" ), sw::hashed_string( "fnameRuleAlpha" ),
+    sw::vector<sw::hashed_string> names{ sw::hashed_string( "FNameRuleCharlie" ), sw::hashed_string( "fnameRuleAlpha" ),
                                             sw::hashed_string( "FNAMERULEBRAVO" ) };
-    VectorUtil::sort( listName, sw::HashedStringLexicalLess{} );
-    SW_EXPECT_EQUAL( sw::string_view( "fnameRuleAlpha" ), sw::string_view( listName[0].c_str() ) );
-    SW_EXPECT_EQUAL( sw::string_view( "FNAMERULEBRAVO" ), sw::string_view( listName[1].c_str() ) );
-    SW_EXPECT_EQUAL( sw::string_view( "FNameRuleCharlie" ), sw::string_view( listName[2].c_str() ) );
+    VectorUtil::sort( names, sw::HashedStringLexicalLess{} );
+    SW_EXPECT_EQUAL( sw::string_view( "fnameRuleAlpha" ), sw::string_view( names[0].c_str() ) );
+    SW_EXPECT_EQUAL( sw::string_view( "FNAMERULEBRAVO" ), sw::string_view( names[1].c_str() ) );
+    SW_EXPECT_EQUAL( sw::string_view( "FNameRuleCharlie" ), sw::string_view( names[2].c_str() ) );
     SW_EXPECT_FALSE( upper.lexicalLess( lower ) );
     SW_EXPECT_FALSE( lower.lexicalLess( upper ) );
     SW_EXPECT_FALSE( upper.fastLess( lower ) );
@@ -303,7 +303,7 @@ SW_TEST_CASE( StringTest, FixedStringFullCoverage )
 
 /**
  * @brief [StringTest] 넘치는 글은 잘라 담는 이름(`assignTruncated` · `appendTruncated`)이나 실패하는 이름(`try_*`)으로만 들어가고, 기본 대입 · 이어 붙이기는 꼭 찬 데까지 담는다
- * @details 기본 대입 · 이어 붙이기가 넘치면 멈추므로(`requireCapacity`) 넘침은 이 테스트가 부르지 않는다. 버퍼 밖 쓰기는 `_arrData` 뒤(`_canary`)로 잡는다.
+ * @details 기본 대입 · 이어 붙이기가 넘치면 멈추므로(`requireCapacity`) 넘침은 이 테스트가 부르지 않는다. 버퍼 밖 쓰기는 `_dataArray` 뒤(`_canary`)로 잡는다.
  */
 SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
 {
@@ -380,7 +380,7 @@ SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
         guarded._text = guarded._text; // 같은 타입 대입: this != &rhs 가드
         SW_EXPECT_EQUAL( sw::string( "abcd" ), sw::string( guarded._text.c_str() ) );
 
-        guarded._text = guarded._text.c_str(); // 포인터 별칭 대입: pStr == _arrData 가드
+        guarded._text = guarded._text.c_str(); // 포인터 별칭 대입: pStr == _dataArray 가드
         SW_EXPECT_EQUAL( sw::string( "abcd" ), sw::string( guarded._text.c_str() ) );
         SW_EXPECT_EQUAL( 4u, guarded._text.size() );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
@@ -990,23 +990,23 @@ SW_TEST_CASE( StringTest, FixedWStringOperations )
 SW_TEST_CASE( StringTest, FixedStringUnorderedContainers )
 {
     // 1) std::unordered_set
-    std::unordered_set<sw::fixed_string<32>> uniqueSet;
-    uniqueSet.insert( sw::fixed_string<32>( "Entity_A" ) );
-    uniqueSet.insert( sw::fixed_string<32>( "Entity_B" ) );
-    uniqueSet.insert( sw::fixed_string<32>( "Entity_A" ) ); // 중복
+    std::unordered_set<sw::fixed_string<32>> testSet;
+    testSet.insert( sw::fixed_string<32>( "Entity_A" ) );
+    testSet.insert( sw::fixed_string<32>( "Entity_B" ) );
+    testSet.insert( sw::fixed_string<32>( "Entity_A" ) ); // 중복
 
-    SW_EXPECT_EQUAL( 2u, uniqueSet.size() );
-    SW_EXPECT_TRUE( uniqueSet.find( sw::fixed_string<32>( "Entity_A" ) ) != uniqueSet.end() );
-    SW_EXPECT_TRUE( uniqueSet.find( sw::fixed_string<32>( "Entity_C" ) ) == uniqueSet.end() );
+    SW_EXPECT_EQUAL( 2u, testSet.size() );
+    SW_EXPECT_TRUE( testSet.find( sw::fixed_string<32>( "Entity_A" ) ) != testSet.end() );
+    SW_EXPECT_TRUE( testSet.find( sw::fixed_string<32>( "Entity_C" ) ) == testSet.end() );
 
     // 2) std::unordered_map
-    std::unordered_map<sw::fixed_string<32>, int32> mapScore;
-    mapScore[sw::fixed_string<32>( "Player1" )] = 100;
-    mapScore[sw::fixed_string<32>( "Player2" )] = 250;
+    std::unordered_map<sw::fixed_string<32>, int32> scoreMap;
+    scoreMap[sw::fixed_string<32>( "Player1" )] = 100;
+    scoreMap[sw::fixed_string<32>( "Player2" )] = 250;
 
-    SW_EXPECT_EQUAL( 2u, mapScore.size() );
-    SW_EXPECT_EQUAL( 100, mapScore[sw::fixed_string<32>( "Player1" )] );
-    SW_EXPECT_EQUAL( 250, mapScore[sw::fixed_string<32>( "Player2" )] );
+    SW_EXPECT_EQUAL( 2u, scoreMap.size() );
+    SW_EXPECT_EQUAL( 100, scoreMap[sw::fixed_string<32>( "Player1" )] );
+    SW_EXPECT_EQUAL( 250, scoreMap[sw::fixed_string<32>( "Player2" )] );
 }
 
 /**
@@ -1164,9 +1164,9 @@ SW_TEST_CASE( StringTest, PlaceholderNeverTakesSpecifiers )
     SW_EXPECT_EQUAL( sw::string_view( "100% done, %q=1, %=2, tail%" ), sw::string_view( buffer ) );
 
     // 앞 구간이 넘치면 `%%` 를 하나로 쓴 뒤 바이트 단위로 자른다(앞 구간은 '%' 사이를 통째로 옮긴다).
-    utf8 arrSmall[6]{};
-    SW_EXPECT_TRUE( sw::formatInto( arrSmall, static_cast<uint32>( sizeof( arrSmall ) ), "ab%%cdef %#", 1 ).isTruncated() );
-    SW_EXPECT_EQUAL( sw::string_view( "ab%cd" ), sw::string_view( arrSmall ) );
+    utf8 smallArray[6]{};
+    SW_EXPECT_TRUE( sw::formatInto( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "ab%%cdef %#", 1 ).isTruncated() );
+    SW_EXPECT_EQUAL( sw::string_view( "ab%cd" ), sw::string_view( smallArray ) );
 
     // 인자 수 불일치는 Debug 에서 포맷을 훑는 자리의 단언(디버그 브레이크)이 잡는다 — 그래서 여기서 재현할 수 없다.
     // 세는 규칙만 고정한다: `%#`·printf 서식은 1, `%%`·모르는 `%…` 는 0. 리터럴은 컴파일 시점에도 셀 수 있다.
@@ -1335,9 +1335,9 @@ SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
 
     // utf16 판도 같은 규약이다
     {
-        utf16 arrBuffer[5] = { L'X', L'X', L'X', L'X', L'X' };
-        sw::StringUtil::strncpy( arrBuffer, L"HeroPlayer", 5 );
-        SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( arrBuffer ).size() );
+        utf16 buffers[5] = { L'X', L'X', L'X', L'X', L'X' };
+        sw::StringUtil::strncpy( buffers, L"HeroPlayer", 5 );
+        SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( buffers ).size() );
     }
 }
 
@@ -1346,7 +1346,7 @@ SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
  * @details 판정을 `pos + length >= currentSize` 로 하면 `npos` 가 아닌 큰 길이가 들어올 때
  *          (끝-시작 이 뒤집힌 계산 같은 것) 그 합이 `uint32` 안에서 접혀 작은 수가 되고,
  *          "끝까지 지운다" 가 아니라 범위 이동 쪽으로 빠진다 — 거기서
- *          `_arrData + pos + length` 라는 엉뚱한 주소를 읽는다. 뺄셈 형태(`currentSize - pos`)로 판정해야 한다.
+ *          `_dataArray + pos + length` 라는 엉뚱한 주소를 읽는다. 뺄셈 형태(`currentSize - pos`)로 판정해야 한다.
  */
 SW_TEST_CASE( StringTest, FixedStringEraseWithHugeLengthDoesNotWrap )
 {
@@ -1412,23 +1412,23 @@ SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
     SW_EXPECT_EQUAL( sw::string_view( "id=42 ok" ), text.view() );
 
     // 종료 문자를 뺀 칸에 꼭 맞으면 잘림이 아니다.
-    utf8                   arrExact[4]{};
-    const sw::FormatResult exactResult = sw::formatInto( arrExact, 4, "%#", "abc" );
+    utf8                   exactArray[4]{};
+    const sw::FormatResult exactResult = sw::formatInto( exactArray, 4, "%#", "abc" );
     SW_EXPECT_FALSE( exactResult.isTruncated() );
     SW_EXPECT_EQUAL( 3u, exactResult.getLength() );
 
-    const sw::FormatResult emptyResult = sw::formatInto( arrExact, 4, "" );
+    const sw::FormatResult emptyResult = sw::formatInto( exactArray, 4, "" );
     SW_EXPECT_FALSE( emptyResult.isTruncated() );
     SW_EXPECT_EQUAL( 0u, emptyResult.getLength() );
-    SW_EXPECT_EQUAL( utf8{ 0 }, arrExact[0] );
+    SW_EXPECT_EQUAL( utf8{ 0 }, exactArray[0] );
 
     // "가"(3 바이트) 가 끝에 걸려 빠지고, 남은 두 바이트에 뒤의 "x" 가 들어가면 안 된다.
-    utf8                   arrSmall[5]{};
-    const sw::FormatResult cutResult = sw::formatInto( arrSmall, 5, "ab%#%#%5d", "가", "x", 7 );
+    utf8                   smallArray[5]{};
+    const sw::FormatResult cutResult = sw::formatInto( smallArray, 5, "ab%#%#%5d", "가", "x", 7 );
     SW_EXPECT_TRUE( cutResult.isTruncated() );
     SW_EXPECT_EQUAL( 2u, cutResult.getLength() );
     SW_EXPECT_EQUAL( 11u, cutResult.getRequiredLength() );
-    SW_EXPECT_EQUAL( sw::string_view( "ab" ), sw::string_view( arrSmall ) );
+    SW_EXPECT_EQUAL( sw::string_view( "ab" ), sw::string_view( smallArray ) );
 
     sw::vector<utf8>       retryBuffer( cutResult.getRequiredLength() + 1, utf8{ 0 } );
     const sw::FormatResult retryResult = sw::formatInto( retryBuffer.data(), static_cast<uint32>( retryBuffer.size() ), "ab%#%#%5d", "가", "x", 7 );
@@ -1493,9 +1493,9 @@ SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
     SW_EXPECT_TRUE( text.empty() );
 
     // 맨 버퍼와 서식 없는 대입 · 이어 붙이기의 표시 글도 같은 정책이다.
-    utf8 arrSmall[9]{};
-    SW_EXPECT_EQUAL( 8u, sw::formatTruncated( arrSmall, static_cast<uint32>( sizeof( arrSmall ) ), "%#/%#", 7, "abcdefgh" ) );
-    SW_EXPECT_EQUAL( sw::string_view( "7/abc..." ), sw::string_view( arrSmall ) );
+    utf8 smallArray[9]{};
+    SW_EXPECT_EQUAL( 8u, sw::formatTruncated( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "%#/%#", 7, "abcdefgh" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "7/abc..." ), sw::string_view( smallArray ) );
     sw::fixed_string<8> cut;
     cut.assignTruncated( "가나다" ); // 9 바이트 — 표지 자리를 비우면 "가" 까지만 든다
     SW_EXPECT_EQUAL( sw::string_view( "가..." ), cut.view() );
@@ -1762,10 +1762,10 @@ SW_TEST_CASE( StringTest, FormatSignPaddingSignedEnumAndUTF8Truncation )
     SW_EXPECT_EQUAL( sw::string_view( "-1" ), sw::string_view( text.c_str() ) );
 
     // 버퍼 5 바이트(글자 4 바이트 + 종료) 에 "가나"(6 바이트) — "가" 3 바이트만 남아야 한다.
-    utf8 arrSmall[5]{};
-    SW_EXPECT_TRUE( sw::formatInto( arrSmall, 5, "%#", "가나" ).isTruncated() );
-    SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( arrSmall ) );
-    SW_EXPECT_EQUAL( sw::string_view( "가" ), sw::string_view( arrSmall ) );
+    utf8 smallArray[5]{};
+    SW_EXPECT_TRUE( sw::formatInto( smallArray, 5, "%#", "가나" ).isTruncated() );
+    SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( smallArray ) );
+    SW_EXPECT_EQUAL( sw::string_view( "가" ), sw::string_view( smallArray ) );
 }
 
 /**
@@ -1877,13 +1877,13 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesOnCharacterBoundary )
     assigned10.assignTruncated( longKorean );
     appended.appendTruncated( longKorean );
 
-    const sw::string_view arrText[]     = { assigned8.view(), assigned9.view(), assigned10.view(), appended.view() };
-    const size_t          arrCapacity[] = { 8, 9, 10, 9 };
+    const sw::string_view texts[]     = { assigned8.view(), assigned9.view(), assigned10.view(), appended.view() };
+    const size_t          capacities[] = { 8, 9, 10, 9 };
     for ( size_t index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( arrText[index].size() <= arrCapacity[index] );
-        SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( sw::string( arrText[index] ).c_str() ) );
-        SW_EXPECT_TRUE( sw::StringUtil::endsWith( arrText[index], FormatString::kEllipsis ) );
+        SW_EXPECT_TRUE( texts[index].size() <= capacities[index] );
+        SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( sw::string( texts[index] ).c_str() ) );
+        SW_EXPECT_TRUE( sw::StringUtil::endsWith( texts[index], FormatString::kEllipsis ) );
     }
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( appended.view(), "x" ) );
 
@@ -1931,7 +1931,7 @@ SW_TEST_CASE( StringTest, FixedStringSizeAfterWritingThroughData )
 {
     sw::fixed_string<8> text;
 
-    // 널 없이 N 자 — 끝 칸(_arrData[N])은 늘 널이다.
+    // 널 없이 N 자 — 끝 칸(_dataArray[N])은 늘 널이다.
     sw::Memory::copy( text.data(), "abcdefgh", 8 );
     SW_EXPECT_EQUAL( 8u, text.size() );
     SW_EXPECT_EQUAL( sw::string_view( "abcdefgh" ), sw::string_view( text.c_str() ) );
@@ -2002,26 +2002,26 @@ SW_TEST_CASE( StringTest, FixedStringConcurrentSizeReadsWriteNothing )
     const sw::fixed_string<64> shared( "concurrent readers" );
     constexpr uint32           kReadCount = 20000;
 
-    uint32     arrMismatch[2] = { 0, 0 };
-    sw::thread first( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
+    uint32     mismatches[2] = { 0, 0 };
+    sw::thread first( ThreadTestAccess::getKey(), "TestWorker", [&shared, &mismatches]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {
-            arrMismatch[0] += ( shared.size() == 18u ) ? 0u : 1u;
+            mismatches[0] += ( shared.size() == 18u ) ? 0u : 1u;
         }
     } );
-    sw::thread second( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
+    sw::thread second( ThreadTestAccess::getKey(), "TestWorker", [&shared, &mismatches]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {
-            arrMismatch[1] += ( shared.view().size() == 18u ) ? 0u : 1u;
+            mismatches[1] += ( shared.view().size() == 18u ) ? 0u : 1u;
         }
     } );
     first.join();
     second.join();
 
-    SW_EXPECT_EQUAL( 0u, arrMismatch[0] );
-    SW_EXPECT_EQUAL( 0u, arrMismatch[1] );
+    SW_EXPECT_EQUAL( 0u, mismatches[0] );
+    SW_EXPECT_EQUAL( 0u, mismatches[1] );
 }
 
 /**
@@ -2101,20 +2101,20 @@ SW_TEST_CASE( StringTest, UTF8DecodeAndAppendRoundTrip )
  */
 SW_TEST_CASE( StringTest, BoolTextIsReadByOneTable )
 {
-    const utf8* const arrTrue[]    = { "true", "TRUE", "True", "1", "yes", "Yes", "on", "ON", "  true  " };
-    const utf8* const arrFalse[]   = { "false", "FALSE", "0", "no", "No", "off", "OFF", " 0 " };
-    const utf8* const arrUnknown[] = { "", "ture", "2", "-1", "y", "n", "enabled", "truex" };
-    for ( const utf8* pText : arrTrue )
+    const utf8* const trueArray[]    = { "true", "TRUE", "True", "1", "yes", "Yes", "on", "ON", "  true  " };
+    const utf8* const falseArray[]   = { "false", "FALSE", "0", "no", "No", "off", "OFF", " 0 " };
+    const utf8* const unknownArray[] = { "", "ture", "2", "-1", "y", "n", "enabled", "truex" };
+    for ( const utf8* pText : trueArray )
     {
         bool bValue{ false };
         SW_EXPECT_TRUE_MSG( sw::StringUtil::tryParseBool( pText, bValue ) && bValue, pText );
     }
-    for ( const utf8* pText : arrFalse )
+    for ( const utf8* pText : falseArray )
     {
         bool bValue{ true };
         SW_EXPECT_TRUE_MSG( sw::StringUtil::tryParseBool( pText, bValue ) && bValue == false, pText );
     }
-    for ( const utf8* pText : arrUnknown )
+    for ( const utf8* pText : unknownArray )
     {
         bool bValue{ true };
         SW_EXPECT_FALSE_MSG( sw::StringUtil::tryParseBool( pText, bValue ), pText );
@@ -2222,8 +2222,8 @@ SW_TEST_CASE( StringTest, SmallBufferBoundary )
  */
 SW_TEST_CASE( StringTest, SelfAliasedEditsKeepTheSource )
 {
-    const sw::string arrBase[] = { sw::string( "abcdef" ), sw::string( "abcdefghijklmnopqrstuvwxyz0123456789" ) };
-    for ( const sw::string& base : arrBase )
+    const sw::string bases[] = { sw::string( "abcdef" ), sw::string( "abcdefghijklmnopqrstuvwxyz0123456789" ) };
+    for ( const sw::string& base : bases )
     {
         for ( const size_t extra : { size_t( 0 ), size_t( 64 ) } )
         {
@@ -2254,11 +2254,11 @@ SW_TEST_CASE( StringTest, SelfAliasedEditsKeepTheSource )
             SW_EXPECT_TRUE( replaced.substr( 4 ) == base.substr( 2 ) );
         }
     }
-    sw::string swapped = arrBase[0];
-    sw::string other   = arrBase[1];
+    sw::string swapped = bases[0];
+    sw::string other   = bases[1];
     swapped.swap( other );
     swapped.swap( swapped );
-    SW_EXPECT_TRUE( swapped == arrBase[1] && other == arrBase[0] );
+    SW_EXPECT_TRUE( swapped == bases[1] && other == bases[0] );
 }
 
 /**
@@ -2303,8 +2303,8 @@ SW_TEST_CASE( StringTest, EditsMatchTheStandardString )
     std::istringstream stream( "streamed" );
     text.assign( std::istreambuf_iterator<utf8>( stream ), std::istreambuf_iterator<utf8>() );
     SW_EXPECT_TRUE( text == "streamed" );
-    const vector<uint8> listByte{ 'b', 'y', 't', 'e' };
-    text.insert( text.begin() + 2, listByte.begin(), listByte.end() );
+    const vector<uint8> byteList{ 'b', 'y', 't', 'e' };
+    text.insert( text.begin() + 2, byteList.begin(), byteList.end() );
     SW_EXPECT_TRUE( text == "stbytereamed" );
 
     SW_EXPECT_TRUE( "abc" == sw::string( "abc" ) && sw::string_view( "abc" ) == sw::string( "abc" ) && sw::string( "abc" ) == sw::string_view( "abc" ) );

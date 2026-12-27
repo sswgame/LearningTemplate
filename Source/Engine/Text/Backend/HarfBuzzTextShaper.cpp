@@ -28,13 +28,13 @@ namespace sw
             HarfBuzzTextShaper() = default;
             ~HarfBuzzTextShaper() override
             {
-                for ( [[maybe_unused]] auto& [face, entry] : _mapFont )
+                for ( [[maybe_unused]] auto& [face, entry] : _fontMap )
                 {
                     hb_font_destroy( entry._pFont );
                 }
             }
 
-            void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override
+            void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutGlyphs ) const override
             {
                 const FontEntry* pEntry = getOrCreateFont( rasterizer, run._face );
                 if ( pEntry == nullptr || run._text.empty() )
@@ -59,12 +59,12 @@ namespace sw
                         continue;
                     if ( script != HB_SCRIPT_COMMON )
                     {
-                        shapeSegment( *pEntry, run, segmentStart, start, script, language, inoutListGlyph );
+                        shapeSegment( *pEntry, run, segmentStart, start, script, language, inoutGlyphs );
                         segmentStart = start;
                     }
                     script = charScript;
                 }
-                shapeSegment( *pEntry, run, segmentStart, run._text.size(), script, language, inoutListGlyph );
+                shapeSegment( *pEntry, run, segmentStart, run._text.size(), script, language, inoutGlyphs );
             }
 
         private:
@@ -78,7 +78,7 @@ namespace sw
 
             /** @brief 런의 [@p segmentStart, @p segmentEnd) 바이트를 문자 체계 @p script 로 셰이핑해 논리 순서로 붙입니다. 앞뒤 글은 문맥(아랍 문자 잇기)으로 준다. */
             static void shapeSegment( const FontEntry& entry, const ShapingRun& run, size_t segmentStart, size_t segmentEnd, hb_script_t script, hb_language_t language,
-                                      vector<ShapedGlyph>& inoutListGlyph )
+                                      vector<ShapedGlyph>& inoutGlyphs )
             {
                 hb_buffer_t* pBuffer = hb_buffer_create();
                 // 클러스터는 넘긴 글 머리부터의 바이트 위치다 — 조각을 잘라 넘기지 않고 런 전체와 조각 범위를 넘겨 런 기준을 지킨다.
@@ -104,7 +104,7 @@ namespace sw
                     glyph._codepoint  = cursor < run._text.size() ? StringUtil::decodeUTF8( run._text, cursor ) : 0u;
                     glyph._advance    = static_cast<float32>( pPosition[source].x_advance ) * invUpem;
                     glyph._offset     = float2{ static_cast<float32>( pPosition[source].x_offset ) * invUpem, static_cast<float32>( pPosition[source].y_offset ) * invUpem };
-                    inoutListGlyph.push_back( glyph );
+                    inoutGlyphs.push_back( glyph );
                 }
                 hb_buffer_destroy( pBuffer );
             }
@@ -118,14 +118,14 @@ namespace sw
                     return nullptr;
                 }
                 const span<const uint8> bytes      = pSource->getBytes();
-                const auto              it         = _mapFont.find( face );
-                const bool              bSameBytes = it != _mapFont.end() && it->second._pBytes == bytes.data() && it->second._byteCount == bytes.size();
+                const auto              it         = _fontMap.find( face );
+                const bool              bSameBytes = it != _fontMap.end() && it->second._pBytes == bytes.data() && it->second._byteCount == bytes.size();
                 if ( bSameBytes )
                     return &it->second;
-                if ( it != _mapFont.end() )
+                if ( it != _fontMap.end() )
                 {
                     hb_font_destroy( it->second._pFont );
-                    _mapFont.erase( it );
+                    _fontMap.erase( it );
                 }
                 // 바이트는 래스터라이저가 면이 사는 동안 들고 있다 — 읽기 전용으로 빌린다(복사하지 않는다).
                 hb_blob_t* pBlob = hb_blob_create( reinterpret_cast<const utf8*>( bytes.data() ), static_cast<uint32>( bytes.size() ), HB_MEMORY_MODE_READONLY,
@@ -147,11 +147,11 @@ namespace sw
                 hb_font_set_scale( entry._pFont, static_cast<int32>( entry._upem ), static_cast<int32>( entry._upem ) );
                 entry._pBytes    = bytes.data();
                 entry._byteCount = bytes.size();
-                return &_mapFont.emplace( face, entry ).first->second;
+                return &_fontMap.emplace( face, entry ).first->second;
             }
 
         private:
-            mutable unordered_map<FontFaceID, FontEntry> _mapFont;
+            mutable unordered_map<FontFaceID, FontEntry> _fontMap;
         };
     } // namespace
 

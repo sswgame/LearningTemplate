@@ -1,16 +1,16 @@
 /**
  * @file SurfaceKindCatalog.h
  * @brief 표면 종류 표입니다. 바닥이 무엇인지(눈 · 모래 · 돌 · 물)와 그 표면이 하는 일(사건 반응 · 이동 계수 · 구름 저항 · 그립 · 지역 프로필)을 한 곳에 둡니다.
- * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physics_settings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
+ * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physics_settings.xml` 의 `_materials`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
  *          (`TerrainLayer::_physicsMaterial`)을, 물은 표의 `_waterKind` 를 낸다(`SurfaceSample`). 언리얼 `UPhysicalMaterial::SurfaceType` · 랜드스케이프 레이어의
  *          물리 재질과 같은 자리다 — 형식(콜라이더 · 높이장 · 물)마다 데이터를 합치지 않고, 각 형식이 재질 이름 하나를 내는 어댑터가 된다.
  *          물리 마찰(`PhysicsMaterialDef::_friction`)과 게임 이동 계수(`_moveScale`)는 같은 값이라고 가정하지 않는다 — 얼음은 미끄럽지만 걷는 속도는 그대로다.
  *          지역 효과(빙판 · 용암 · 바다 · 가시덩굴)는 종류의 `_zoneProfile` 이 가리키는 지역 프로필(`*.zone.xml`, GameFramework `ZoneProfile`)이다 — 지형 레이어 · 아무 메시든
  *          콜라이더 재질이 곧 프로필을 부른다(전용 컴포넌트 없음, 언리얼 Physical Material · 유니티 PhysicMaterial 자리). 엔진은 경로만 들고 프로필을 읽지 않는다(층 방향).
- *          종류 이름이 목록의 열쇠라 게임이 덮어쓰기 층(`_listAssetLayer`)으로 종류 하나의 칸만 얹을 수 있다(Hub 가 `_zoneProfile` 을 단다).
+ *          종류 이름이 목록의 열쇠라 게임이 덮어쓰기 층(`_assetLayers`)으로 종류 하나의 칸만 얹을 수 있다(Hub 가 `_zoneProfile` 을 단다).
  *          모든 물리 재질은 표에 종류가 있어야 한다(테스트 `SurfaceKindTest.ShippedTableCoversPhysicsMaterials`) — 모르는 재질을 다른 종류로 대신하지 않는다.
  *
- *          반응 표(`_listReaction`)는 종류마다 하나다. 줄마다 사건(발걸음 · 탄 맞음 · 강체 충돌 · 끌림 · 구름)과 조건(젖은 땅 · 부른 쪽 태그)을 적고, 소리(오디오 이벤트) ·
+ *          반응 표(`_reactions`)는 종류마다 하나다. 줄마다 사건(발걸음 · 탄 맞음 · 강체 충돌 · 끌림 · 구름)과 조건(젖은 땅 · 부른 쪽 태그)을 적고, 소리(오디오 이벤트) ·
  *          효과(`*.vfx.xml`: 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙, 색 · 크기) · 발자국 도장(표면 변형 층) · 발 적시기를 낸다. 언리얼 Physical Material 의 Surface Type 에
  *          거는 반응 표 자리이고, 표면 데이터가 표면 종류 · 탄 맞음 표 · 발걸음 반응 세 곳에 흩어지지 않게 한 곳에 둔다(같은 사건은 처음 맞는 줄 하나).
  *          젖음은 줄의 조건이다 — 같은 흙이라도 땅이 젖었으면(`SurfaceSample::_wetness` ≥ `_wetThreshold`) 젖은 줄(`_bWet`)이 맞는다.
@@ -21,13 +21,13 @@
  *          @code
  *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/nature/weather.matparams.xml"
  *                            _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
- *            <_listKind>
+ *            <_kinds>
  *              <SurfaceKindDef _name="Snow" _moveScale="0.85">
- *                <_listReaction>
+ *                <_reactions>
  *                  <SurfaceReactionDef _name="step" _event="Footstep" _effect="engine/vfx/footstep/snow.vfx.xml"><_footprint _shape="Print" _size="0.14,0.28" _depth="0.06" _fillSpeed="0.0025"/></SurfaceReactionDef>
- *                </_listReaction>
+ *                </_reactions>
  *              </SurfaceKindDef>
- *            </_listKind>
+ *            </_kinds>
  *          </SurfaceKindCatalog>
  *          @endcode
  *          발자국은 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 눈 전용 오브젝트가 없고, 어느 종류든 반응에 `_footprint` 를 적으면 자국이 남는다.
@@ -64,7 +64,7 @@ namespace sw
 {
     class MaterialParameterCollection;
 
-    /** @brief 표면이 받는 사건의 종류입니다. 반응 표(`SurfaceKindDef::_listReaction`)의 줄이 하나를 고른다. */
+    /** @brief 표면이 받는 사건의 종류입니다. 반응 표(`SurfaceKindDef::_reactions`)의 줄이 하나를 고른다. */
     ENUM()
     enum class SurfaceEvent : uint8
     {
@@ -101,7 +101,7 @@ namespace sw
 
     /**
      * @brief 반응 표의 한 줄입니다 — 사건 하나가 이 표면에서 내는 소리 · 효과 · 발자국 도장 · 발 적시기와 탄의 결과.
-     * @details 줄은 위에서 아래로 처음 맞는 하나가 이긴다(`SurfaceKindDef::findReaction`): 사건이 같고, 젖은 줄(`_bWet`)은 땅이 젖었을 때만, 태그 조건(`_listRequiredTag`)은
+     * @details 줄은 위에서 아래로 처음 맞는 하나가 이긴다(`SurfaceKindDef::findReaction`): 사건이 같고, 젖은 줄(`_bWet`)은 땅이 젖었을 때만, 태그 조건(`_requiredTags`)은
      *          부른 쪽(탄)의 태그를 모두 가질 때만 맞는다. 탄 맞음 줄은 입사각 · 속도 범위와 확률(`_chance`)도 통과해야 하고, 통과하지 못하면 다음 줄을 본다.
      *          그래서 특정한 줄(젖음 · 태그 · 조건)을 일반 줄보다 위에 적는다. 줄 이름이 열쇠라 게임 덮어쓰기 층이 한 줄의 칸만 얹는다.
      *          도장 · 발 적시기는 발걸음만 읽고, 효과 색 · 크기는 효과를 그리는 쪽이 읽는다. 언리얼은 Physical Material 별 처리 코드, 여기서는 표의 칸이다.
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY( Tooltip = "Only while the ground is wet (wetness at or above the table's _wetThreshold); put wet rows above dry ones" )
         bool _bWet{ false };
         PROPERTY( Tooltip = "Tags the instigator must all have (projectile tags such as Ammo.Incendiary); empty matches any. Put tagged rows above untagged ones" )
-        vector<TagID> _listRequiredTag;
+        vector<TagID> _requiredTags;
         PROPERTY( Tooltip = "Audio event posted at the point (empty: silent). Event libraries belong to games, so games fill this through an override layer" )
         hashed_string _sound{};
         PROPERTY( Tooltip = "Particle effect (.vfx.xml) played once at the point: dust, sand, snow powder, splash, mud (empty: none)" )
@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Side grip scale for vehicles without a physics body (ice below 1)" )
         float32 _gripScale{ 1.0f };
         PROPERTY( Tooltip = "Reactions by event (footstep, projectile hit, impact, slide, roll); the first matching row wins" )
-        vector<SurfaceReactionDef> _listReaction;
+        vector<SurfaceReactionDef> _reactions;
         /** @brief 지역 프로필 참조입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). `DataPath` 였을 때는 볼륨의 `AssetRef<ZoneProfile>` `_zoneProfile` 과 이름이 같아 GUID 이전 도구가 칸 꼴을 가르지 못했다. */
         PROPERTY( Tooltip = "Zone profile (*.zone.xml) applied to what stands on, touches or is submerged in this surface (empty: none)" )
         AssetRef<ZoneProfileAssetType> _zoneProfile;
@@ -237,7 +237,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Copies of one footstep effect a scene plays at once (VFXEffectPoolSubsystem); when all play, the oldest restarts at the new step" )
         uint32 _stepEffectPoolSize{ 0 };
         PROPERTY( Tooltip = "Surface kinds; one per physics material" )
-        vector<SurfaceKindDef> _listKind;
+        vector<SurfaceKindDef> _kinds;
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 이름 색인을 짓고 칸 사이 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view path );
@@ -262,7 +262,7 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         using ReflectedXMLAsset<SurfaceKindCatalog>::loadFromAsset;
 
-        unordered_map<hashed_string, uint32>            _mapKindIndex{};       ///< 종류 이름 → `_listKind` 칸(`postLoad` 가 짓는다). 접촉마다 묻는 `findKind` 가 해시 한 번이다
+        unordered_map<hashed_string, uint32>            _kindIndexMap{};       ///< 종류 이름 → `_kinds` 칸(`postLoad` 가 짓는다). 접촉마다 묻는 `findKind` 가 해시 한 번이다
         mutable shared_ptr<MaterialParameterCollection> _pWetnessCollection{}; ///< `readGroundWetness` 가 처음 받은 묶음(게임 스레드만 만진다)
         mutable bool                                    _bWetnessRequested{ false };
     };

@@ -54,22 +54,22 @@ namespace sw
 
     InventoryEquipSlotWidget::~InventoryEquipSlotWidget() = default;
 
-    const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& listSlot ) const
+    const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& slots ) const
     {
-        return VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, _equipSlot );
+        return VectorUtil::findBy<&EquipmentSlot::_name>( slots, _equipSlot );
     }
 
-    vector<InventoryEquipSlotWidget::SlotMatch> InventoryEquipSlotWidget::matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& listSlot )
+    vector<InventoryEquipSlotWidget::SlotMatch> InventoryEquipSlotWidget::matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& slots )
     {
-        vector<SlotMatch> listMatch;
+        vector<SlotMatch> matches;
         for ( uint32 index = 0; index < panel.getChildCount(); ++index )
         {
             InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( panel.getChild( index ) );
-            const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
+            const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( slots ) : nullptr;
             if ( pSlot != nullptr )
-                listMatch.push_back( SlotMatch{ pButton, pSlot } );
+                matches.push_back( SlotMatch{ pButton, pSlot } );
         }
-        return listMatch;
+        return matches;
     }
 
     void InventoryEquipSlotWidget::handleClick()

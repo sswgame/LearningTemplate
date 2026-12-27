@@ -64,7 +64,7 @@ namespace sw
                 : _tree{ tree }
                 , _source{ source }
                 , _context{ context }
-                , _listChain{}
+                , _chains{}
             {
             }
 
@@ -81,12 +81,12 @@ namespace sw
             BehaviorTree&          _tree;
             DataInheritanceSource& _source;
             ValidationContext&     _context;
-            vector<string>         _listChain; ///< 펼치는 중인 하위 트리 파일(순환 검사)
+            vector<string>         _chains; ///< 펼치는 중인 하위 트리 파일(순환 검사)
         };
 
         bool BehaviorTreeReader::expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth )
         {
-            for ( const string& active : _listChain )
+            for ( const string& active : _chains )
             {
                 if ( active == treePath )
                 {
@@ -116,9 +116,9 @@ namespace sw
                 _context.addError( "BehaviorTreeAsset.SubTreeNeedsOneRoot", "<SubTree tree=\"%#\"> needs a <BehaviorTree> with exactly one root node", treePath.c_str() );
                 return false;
             }
-            _listChain.push_back( treePath );
+            _chains.push_back( treePath );
             const bool bValid = readNode( first, parent, depth );
-            _listChain.pop_back();
+            _chains.pop_back();
             return bValid;
         }
 
@@ -263,7 +263,7 @@ namespace sw
         const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
-        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+        StringUtil::appendJoined( text, pInfo->_enumerators, ", ", []( const EnumeratorInfo& enumerator )
         { return enumerator._name.view(); } );
         return text;
     }
@@ -273,7 +273,7 @@ namespace sw
         inoutData._type         = type;
         inoutData._params       = InstancedStruct( BehaviorTreeAssetInternal::findPropertiesOps( type ) );
         inoutData._actionParams = InstancedStruct{};
-        inoutData._listRawParam.clear();
+        inoutData._rawParams.clear();
     }
 
     bool BehaviorTreeXML::readNodeProperties( const XMLNode& node, BehaviorNodeKind type, ValidationContext& context, BehaviorTreeNodeData& inoutData )
@@ -296,8 +296,8 @@ namespace sw
             return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute ) &&
                    bValid;
         }
-        auto [rawParams, bRaw]  = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
-        inoutData._listRawParam = rawParams._listParam;
+        auto [rawParams, bRaw] = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
+        inoutData._rawParams   = rawParams._paramList;
         return bValid && bRaw;
     }
 
@@ -314,7 +314,7 @@ namespace sw
             const InstancedStruct defaultParams( *data._actionParams.getOps() );
             XMLFields::writeProperties( node, data._actionParams.getInstance(), defaultParams.getInstance(), *data._actionParams.getType() );
         }
-        XMLFields::writeProperties( node, BehaviorRawActionParams{ data._listRawParam } );
+        XMLFields::writeProperties( node, BehaviorRawActionParams{ data._rawParams } );
     }
 
     void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )
@@ -323,7 +323,7 @@ namespace sw
         if ( pParams == nullptr )
             return;
         pParams->_task = string( task );
-        inoutData._listRawParam.clear();
+        inoutData._rawParams.clear();
         const ActionEntry* const pEntry = ActionRegistry::find( task );
         inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
     }

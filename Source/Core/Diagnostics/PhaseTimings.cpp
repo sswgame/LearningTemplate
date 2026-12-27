@@ -25,7 +25,7 @@ namespace sw
     uint32 PhaseTimings::findIndex( const utf8* pPhaseName ) const
     {
         uint32 index = 0;
-        while ( index < _phaseCount && StringUtil::equals( _arrPhaseName[index], pPhaseName ) == false )
+        while ( index < _phaseCount && StringUtil::equals( _phaseNames[index], pPhaseName ) == false )
         {
             ++index;
         }
@@ -37,21 +37,21 @@ namespace sw
         const uint32 foundIndex = findIndex( pPhaseName );
         if ( foundIndex < _phaseCount )
         {
-            _arrPhaseDuration[foundIndex] += elapsed;
+            _phaseDurations[foundIndex] += elapsed;
             return;
         }
         SW_ASSERT( _phaseCount < kMaxPhaseCount && "단계 수가 상한을 넘었다 - kMaxPhaseCount 를 올린다" );
         if ( _phaseCount >= kMaxPhaseCount )
             return;
-        _arrPhaseName[_phaseCount]     = pPhaseName;
-        _arrPhaseDuration[_phaseCount] = elapsed;
+        _phaseNames[_phaseCount]     = pPhaseName;
+        _phaseDurations[_phaseCount] = elapsed;
         ++_phaseCount;
     }
 
     Duration PhaseTimings::findDuration( const utf8* pPhaseName ) const
     {
         const uint32 foundIndex = findIndex( pPhaseName );
-        return foundIndex < _phaseCount ? _arrPhaseDuration[foundIndex] : Duration::zero();
+        return foundIndex < _phaseCount ? _phaseDurations[foundIndex] : Duration::zero();
     }
 
     string PhaseTimings::describe() const
@@ -60,7 +60,7 @@ namespace sw
         StringBuilder              text;
         for ( uint32 index = 0; index < _phaseCount; ++index )
         {
-            text.appendFormat( "%# %# ms, ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
+            text.appendFormat( "%# %# ms, ", _phaseNames[index], _phaseDurations[index].toMilliseconds() );
         }
         text.appendFormat( "rest %# ms (total %# ms)", ( end - _lastMark ).toMilliseconds(), ( end - _start ).toMilliseconds() );
         return text.toString();

@@ -117,7 +117,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
 {
     const ScopedScratchDomain domain;
     const sw::AbsolutePath    folder = domain.getFolder();
-    sw::vector<sw::string>    listID;
+    sw::vector<sw::string>    ids;
     for ( const utf8* pName : { "first", "second" } )
     {
         const sw::AbsolutePath moduleFolder = folder.join( pName );
@@ -129,7 +129,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
         sw::StringBuilder<sw::constant::buffer::kMax256> tableText;
         tableText.appendFormat( R"(<SourceStringTable culture="en"><entries><entry key="%#.key" source="%#" /></entries></SourceStringTable>)", pName, pName );
         SW_REQUIRE_TRUE( sw::FileUtil::writeFile( moduleFolder.join( "m.strings.xml" ), tableText.view() ).has_value() );
-        listID.push_back( ScopedScratchDomain::toIDText( projectPath ) );
+        ids.push_back( ScopedScratchDomain::toIDText( projectPath ) );
     }
 
     sw::LocalizationSubsystem loc;
@@ -138,8 +138,8 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
     const sw::Subscription subscription = loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
     { ++notifiedCount; } );
 
-    const sw::LocalizationModuleProject             first{ listID[0].c_str() };
-    const sw::LocalizationModuleProject             second{ listID[1].c_str() };
+    const sw::LocalizationModuleProject             first{ ids[0].c_str() };
+    const sw::LocalizationModuleProject             second{ ids[1].c_str() };
     const sw::LocalizationModuleProjectAutoRegister registerFirst{ &first };
     const sw::LocalizationModuleProjectAutoRegister registerSecond{ &second };
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
@@ -192,10 +192,10 @@ SW_TEST_CASE( LocalizationManagerTest, ProjectCultureChainSkipsStaleAndReviewTra
     SW_EXPECT_EQUAL( sw::string( "en" ), loc.getCurrentLanguage() ); // 처음 올린 프로젝트의 원문 문화권
 
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "ko-KR" ) );
-    const sw::vector<sw::string> listChain = loc.getLookupChain();
-    SW_REQUIRE_TRUE( listChain.size() >= 3u );
-    SW_EXPECT_EQUAL( sw::string( "ko_kr" ), listChain[0] );
-    SW_EXPECT_EQUAL( sw::string( "ko" ), listChain[1] );
+    const sw::vector<sw::string> chains = loc.getLookupChain();
+    SW_REQUIRE_TRUE( chains.size() >= 3u );
+    SW_EXPECT_EQUAL( sw::string( "ko_kr" ), chains[0] );
+    SW_EXPECT_EQUAL( sw::string( "ko" ), chains[1] );
 
     SW_EXPECT_EQUAL( sw::string( "종료(한국)" ), Internal::text( loc.getString( sw::hashed_string( "ui.quit" ) ) ) );  // ko_kr
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), Internal::text( loc.getString( sw::hashed_string( "ui.title" ) ) ) );  // ko
@@ -220,9 +220,9 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
-    const sw::vector<sw::string> listMissing = loc.getMissingKeys();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
-    SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), listMissing[0] );
+    const sw::vector<sw::string> missingList = loc.getMissingKeys();
+    SW_REQUIRE_EQUAL( size_t( 1 ), missingList.size() );
+    SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), missingList[0] );
 
     // 없음을 스스로 다루는 길(`findString`)과 키가 아닐 수도 있는 글로 묻는 길(대사 원문)은 기록하지 않는다.
     SW_EXPECT_NULL( loc.findString( sw::hashed_string( "ui.unknown2" ) ) );
@@ -261,7 +261,7 @@ SW_TEST_CASE( LocalizationManagerTest, SourceTableRoundTripsItsOrigins )
     entry._source              = "Mystery <Island>";
     entry._comment             = "제목";
     entry._maxLength           = 20;
-    entry._listOrigin          = { "Source/Game/Title.cpp", "game/ui/title.ui.xml" };
+    entry._origins          = { "Source/Game/Title.cpp", "game/ui/title.ui.xml" };
 
     sw::SourceStringTable    read;
     const sw::expected<void> loaded = read.loadFromDetachedText( written.saveToString(), "test" );
@@ -271,7 +271,7 @@ SW_TEST_CASE( LocalizationManagerTest, SourceTableRoundTripsItsOrigins )
     SW_EXPECT_EQUAL( entry._source, pRead->_source );
     SW_EXPECT_EQUAL( entry._comment, pRead->_comment );
     SW_EXPECT_EQUAL( 20u, pRead->_maxLength );
-    SW_EXPECT_TRUE( entry._listOrigin == pRead->_listOrigin );
+    SW_EXPECT_TRUE( entry._origins == pRead->_origins );
 }
 
 /**
@@ -638,9 +638,9 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey 
     // 표에 없는 키는 빠진 키로 알리고 원문을 보인다 — `Second` 는 DisplayName 도 없어 열거자 이름이다.
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( string( "Second" ), string( LocalizedText::findEnum( TestMetaEnum::Second ) ) );
-    const vector<string> listMissing = _loc.getMissingKeys();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
-    SW_EXPECT_EQUAL( string( "Enum.TestMetaEnum.Second" ), listMissing[0] );
+    const vector<string> missingList = _loc.getMissingKeys();
+    SW_REQUIRE_EQUAL( size_t( 1 ), missingList.size() );
+    SW_EXPECT_EQUAL( string( "Enum.TestMetaEnum.Second" ), missingList[0] );
     SW_EXPECT_EQUAL( string( "QA unknown" ), string( LocalizedText::findEnum( static_cast<TestMetaEnum>( 7 ) ) ) ); // 범위 밖 값은 공통 키
     SW_EXPECT_EQUAL( string( "Enum.Unknown" ), LocalizedText::makeEnumKey( static_cast<TestMetaEnum>( 7 ) ) );
 }
@@ -688,12 +688,12 @@ SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */
 SW_TEST_CASE( LocalizationManagerTest, SeparateManagerLeavesTheEngineLocaleTag )
 {
-    const vector<string>  listTag = engine::getSubsystem<AssetTags>().capture().getTags();
+    const vector<string>  tags = engine::getSubsystem<AssetTags>().capture().getTags();
     LocalizationSubsystem separate;
     separate.setString( "ja_jp", hashed_string( "Probe" ), "probe" );
     SW_REQUIRE_TRUE( separate.setCurrentLanguage( "ja_jp" ) );
     SW_EXPECT_EQUAL( string( "ja_jp" ), separate.getCurrentLanguage() );
-    SW_EXPECT_TRUE( listTag == engine::getSubsystem<AssetTags>().capture().getTags() );
+    SW_EXPECT_TRUE( tags == engine::getSubsystem<AssetTags>().capture().getTags() );
 }
 
 /** @brief [LocalizationManagerEngineTest] 엔진의 에셋 조건은 늘 엔진의 지금 언어다 — 프로젝트를 올리며 정해진 처음 언어도 바꾼 언어도 되돌린 언어도 */

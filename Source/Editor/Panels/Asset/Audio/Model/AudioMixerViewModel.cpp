@@ -34,9 +34,9 @@ namespace sw::editor
     } // namespace
 
     AudioMixerViewModel::AudioMixerViewModel()
-        : _listBusStatus{}
-        , _listHeldPeak{}
-        , _listEventName{}
+        : _busStatuses{}
+        , _heldPeaks{}
+        , _eventNames{}
         , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
         , _selectedEvent{}
@@ -47,22 +47,22 @@ namespace sw::editor
 
     bool AudioMixerViewModel::refreshBuses( AudioEngine& engine )
     {
-        engine.getBusStatuses( _listBusStatus );
-        if ( _listBusStatus.empty() )
+        engine.getBusStatuses( _busStatuses );
+        if ( _busStatuses.empty() )
         {
             _watchValues = AudioMixerWatchValues{}; // 지난 버스 값이 감시에 남지 않는다
             return false;
         }
-        if ( _listHeldPeak.size() != _listBusStatus.size() )
-            _listHeldPeak.assign( _listBusStatus.size(), 0.0f );
+        if ( _heldPeaks.size() != _busStatuses.size() )
+            _heldPeaks.assign( _busStatuses.size(), 0.0f );
 
         _watchValues           = AudioMixerWatchValues{};
-        _watchValues._busCount = static_cast<uint32>( _listBusStatus.size() );
+        _watchValues._busCount = static_cast<uint32>( _busStatuses.size() );
         const hashed_string watchedBus{ gv_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
-        for ( size_t busIndex = 0; busIndex < _listBusStatus.size(); ++busIndex )
+        for ( size_t busIndex = 0; busIndex < _busStatuses.size(); ++busIndex )
         {
-            const AudioBusStatus& status = _listBusStatus[busIndex];
-            _listHeldPeak[busIndex]      = MathUtil::max( status._peak, _listHeldPeak[busIndex] * AudioMixerViewModelInternal::kPeakDecayPerFrame );
+            const AudioBusStatus& status = _busStatuses[busIndex];
+            _heldPeaks[busIndex]         = MathUtil::max( status._peak, _heldPeaks[busIndex] * AudioMixerViewModelInternal::kPeakDecayPerFrame );
             _watchValues._mutedCount += status._bMuted ? 1u : 0u;
             _watchValues._soloCount += status._bSolo ? 1u : 0u;
             if ( status._name == watchedBus )
@@ -73,7 +73,7 @@ namespace sw::editor
 
     float32 AudioMixerViewModel::getHeldPeakDecibel( uint32 busIndex ) const
     {
-        return AudioMixerViewModelInternal::toDecibel( _listHeldPeak[busIndex] );
+        return AudioMixerViewModelInternal::toDecibel( _heldPeaks[busIndex] );
     }
 
     float32 AudioMixerViewModel::computeMeterFill( float32 decibel )
@@ -84,9 +84,9 @@ namespace sw::editor
     void AudioMixerViewModel::refreshEventNames()
     {
         // 엔진 · 라이브러리 세대를 보고 다시 모으는 규칙은 오디오 이벤트 창과 하나다. 라이브러리 로드 순서는 정해져 있지 않으므로 사전순으로 보인다.
-        if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
-            VectorUtil::sort( _listEventName, HashedStringLexicalLess{} );
-        if ( _selectedEvent.isActiveInRange( _listEventName.size() ) == false )
+        if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _eventNames ) )
+            VectorUtil::sort( _eventNames, HashedStringLexicalLess{} );
+        if ( _selectedEvent.isActiveInRange( _eventNames.size() ) == false )
             _selectedEvent.select( 0 );
     }
 
@@ -103,9 +103,9 @@ namespace sw::editor
 
     void AudioMixerViewModel::postSelectedEvent() const
     {
-        if ( _selectedEvent.isActiveInRange( _listEventName.size() ) == false )
+        if ( _selectedEvent.isActiveInRange( _eventNames.size() ) == false )
             return;
-        (void)getAudioSubsystem().getEngine().postEvent( _listEventName[static_cast<size_t>( _selectedEvent.get() )] ); // 재생 id 는 쓰지 않는다 — 끝나면 저절로 멈춘다
+        (void)getAudioSubsystem().getEngine().postEvent( _eventNames[static_cast<size_t>( _selectedEvent.get() )] ); // 재생 id 는 쓰지 않는다 — 끝나면 저절로 멈춘다
     }
 
     bool AudioMixerViewModel::playClip( string_view clipPath ) const
@@ -115,20 +115,20 @@ namespace sw::editor
 
     void AudioMixerViewModel::setBusVolume( uint32 busIndex, float32 volume ) const
     {
-        if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().setToolBusVolume( _listBusStatus[busIndex]._name, volume );
+        if ( busIndex < _busStatuses.size() )
+            getAudioSubsystem().setToolBusVolume( _busStatuses[busIndex]._name, volume );
     }
 
     void AudioMixerViewModel::setBusMuted( uint32 busIndex, bool bMuted ) const
     {
-        if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().setToolBusMuted( _listBusStatus[busIndex]._name, bMuted );
+        if ( busIndex < _busStatuses.size() )
+            getAudioSubsystem().setToolBusMuted( _busStatuses[busIndex]._name, bMuted );
     }
 
     void AudioMixerViewModel::setBusSolo( uint32 busIndex, bool bSolo ) const
     {
-        if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().setToolBusSolo( _listBusStatus[busIndex]._name, bSolo );
+        if ( busIndex < _busStatuses.size() )
+            getAudioSubsystem().setToolBusSolo( _busStatuses[busIndex]._name, bSolo );
     }
 
     AudioSubsystem& AudioMixerViewModel::getAudioSubsystem()

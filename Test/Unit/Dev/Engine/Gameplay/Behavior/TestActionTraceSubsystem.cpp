@@ -44,11 +44,11 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     pTrace->clear();
     ActionContext context;
     SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
-    vector<ActionTraceEntry> listEntry;
-    pTrace->collect( listEntry );
+    vector<ActionTraceEntry> entries;
+    pTrace->collect( entries );
     pTrace->clear();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( string( "test.traceProbe" ), string( listEntry.front()._name.c_str() ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_EQUAL( string( "test.traceProbe" ), string( entries.front()._name.c_str() ) );
 }
 
 /**
@@ -68,9 +68,9 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
     IActionCallListener& listener = trace.getActionCallListener();
 
     listener.onActionCalled( entry, context, ActionResult::Succeeded );
-    vector<ActionTraceEntry> listEntry;
-    trace.collect( listEntry );
-    SW_EXPECT_TRUE( listEntry.empty() );
+    vector<ActionTraceEntry> entries;
+    trace.collect( entries );
+    SW_EXPECT_TRUE( entries.empty() );
 
     trace.setEnabled( true );
     context._bJustStarted = SW_TRUE;
@@ -79,17 +79,17 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
         listener.onActionCalled( entry, context, ActionResult::Succeeded );
     }
     trace.setEnabled( false );
-    trace.collect( listEntry );
-    SW_REQUIRE_EQUAL( size_t( ActionTraceSubsystem::kCapacity ), listEntry.size() );
-    SW_EXPECT_EQUAL( string( "test.count" ), string( listEntry.back()._name.c_str() ) );
-    SW_EXPECT_TRUE( listEntry.back()._result == ActionResult::Succeeded );
-    SW_EXPECT_TRUE( listEntry.back()._bJustStarted == SW_TRUE );
-    SW_EXPECT_EQUAL( uint64( ActionTraceSubsystem::kCapacity + 3 ), listEntry.back()._sequence );
-    SW_EXPECT_EQUAL( uint64( 4 ), listEntry.front()._sequence );
+    trace.collect( entries );
+    SW_REQUIRE_EQUAL( size_t( ActionTraceSubsystem::kCapacity ), entries.size() );
+    SW_EXPECT_EQUAL( string( "test.count" ), string( entries.back()._name.c_str() ) );
+    SW_EXPECT_TRUE( entries.back()._result == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( entries.back()._bJustStarted == SW_TRUE );
+    SW_EXPECT_EQUAL( uint64( ActionTraceSubsystem::kCapacity + 3 ), entries.back()._sequence );
+    SW_EXPECT_EQUAL( uint64( 4 ), entries.front()._sequence );
 
     trace.resetGameInstanceState( GameInstanceBoundary::Starting ); // 새 게임이 기록을 비운다
-    trace.collect( listEntry );
-    SW_EXPECT_TRUE( listEntry.empty() );
+    trace.collect( entries );
+    SW_EXPECT_TRUE( entries.empty() );
 }
 
 SW_TEST_FILE_END()

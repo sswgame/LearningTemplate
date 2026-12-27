@@ -23,8 +23,8 @@ namespace sw
     public:
         static constexpr int32 kTeamCount = 2;
 
-        hashed_string _pickedStage{};             ///< 투표로 정한 무대. 비어 있으면 씬의 규칙
-        hashed_string _arrPickedID[kTeamCount]{}; ///< 밴픽으로 고른 캐릭터. 비어 있으면 씬의 캐릭터
+        hashed_string _pickedStage{};           ///< 투표로 정한 무대. 비어 있으면 씬의 규칙
+        hashed_string _pickedIDs[kTeamCount]{}; ///< 밴픽으로 고른 캐릭터. 비어 있으면 씬의 캐릭터
 
         /**
          * @brief 처음부터 엽니다. 차례 글이 비면 그 단계는 없고, 차례 글이 틀렸거나 후보가 모자라면 오류를 남기고 false 입니다.
@@ -45,7 +45,7 @@ namespace sw
         /** @brief 지금 열린 단계입니다. 준비가 끝났으면 nullptr 입니다. */
         const DraftState* findDraft() const;
         /** @brief 지금 단계의 후보 id 입니다. */
-        const vector<hashed_string>& getChoices() const { return _stageDraft.has_value() ? _listStageID : _listFighterID; }
+        const vector<hashed_string>& getChoices() const { return _stageDraft.has_value() ? _stageIDs : _fighterIDs; }
         /** @brief 지금 차례에 @p team 이 @p choice 를 금지하거나 고를 수 있으면 true 입니다. */
         bool        isAvailable( int32 team, const hashed_string& choice ) const;
         DraftResult submit( int32 team, const hashed_string& choice );
@@ -55,11 +55,11 @@ namespace sw
     private:
         const FighterCatalog* _pCatalog{ nullptr };
         FightingRules         _rules{};
-        hashed_string         _arrDefaultID[kTeamCount]{};
+        hashed_string         _defaultIDs[kTeamCount]{};
         optional<DraftState>  _stageDraft{};
         optional<DraftState>  _fighterDraft{};
-        vector<hashed_string> _listStageID{};
-        vector<hashed_string> _listFighterID{};
+        vector<hashed_string> _stageIDs{};
+        vector<hashed_string> _fighterIDs{};
         uint32                _seed{ 1 };
     };
 } // namespace sw

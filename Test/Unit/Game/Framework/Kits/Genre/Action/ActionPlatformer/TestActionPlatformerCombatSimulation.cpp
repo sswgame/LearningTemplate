@@ -142,16 +142,16 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
     SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
     SW_EXPECT_EQUAL( -1, ActionCombatSimulationTestUtil::getComboIndex( rig ) );
 
-    sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
-    rig.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::ActionPlatformerCombatEventKind::MoveStarted );
-    SW_EXPECT_EQUAL( kSlash1, listEvent[0]._id );
-    SW_EXPECT_EQUAL( 0, listEvent[0]._value );
-    SW_EXPECT_EQUAL( kSlash2, listEvent[1]._id );
-    SW_EXPECT_EQUAL( 1, listEvent[1]._value );
-    SW_EXPECT_TRUE( listEvent[2]._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
-    SW_EXPECT_EQUAL( 2, listEvent[2]._value );
+    sw::vector<sw::ActionPlatformerCombatEvent> events;
+    rig.pollEvents( events );
+    SW_REQUIRE_EQUAL( size_t( 3 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._type == sw::ActionPlatformerCombatEventKind::MoveStarted );
+    SW_EXPECT_EQUAL( kSlash1, events[0]._id );
+    SW_EXPECT_EQUAL( 0, events[0]._value );
+    SW_EXPECT_EQUAL( kSlash2, events[1]._id );
+    SW_EXPECT_EQUAL( 1, events[1]._value );
+    SW_EXPECT_TRUE( events[2]._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
+    SW_EXPECT_EQUAL( 2, events[2]._value );
 }
 
 /**
@@ -181,11 +181,11 @@ SW_TEST_CASE( ActionCombatSimulationTest, SwitchComboEntersThroughTheCancelWindo
     {
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     }
-    sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
-    rig.pollEvents( listEvent );
-    SW_REQUIRE_FALSE( listEvent.empty() );
-    SW_EXPECT_TRUE( listEvent.back()._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
-    SW_EXPECT_EQUAL( 2, listEvent.back()._value );
+    sw::vector<sw::ActionPlatformerCombatEvent> events;
+    rig.pollEvents( events );
+    SW_REQUIRE_FALSE( events.empty() );
+    SW_EXPECT_TRUE( events.back()._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
+    SW_EXPECT_EQUAL( 2, events.back()._value );
     SW_EXPECT_TRUE( rig.switchCombo( kSword ) ); // 쉬는 중이고 쿨다운이 지났다
 }
 
@@ -320,27 +320,27 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     rig.pressGuard();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
 
-    const sw::vector<sw::ProjectileState>& listShot = rig.getProjectiles();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listShot.size() );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( listShot[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
-    SW_EXPECT_TRUE( listShot[0]._bReflected == SW_TRUE );
-    SW_EXPECT_NEAR( 12.0f, listShot[0]._velocity._x, kRigTolerance );
-    SW_EXPECT_NEAR( 15.0f, listShot[0]._damage, kRigTolerance );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( listShot[1], sw::ActionPlatformerCombatSimulation::kEnemyTeam ) );
-    SW_EXPECT_TRUE( listShot[1]._bReflected == SW_FALSE );
-    SW_EXPECT_TRUE( listShot[2]._bReflected == SW_FALSE );
-    SW_EXPECT_NEAR( 5.0f, listShot[2]._damage, kRigTolerance );
+    const sw::vector<sw::ProjectileState>& shots = rig.getProjectiles();
+    SW_REQUIRE_EQUAL( size_t( 3 ), shots.size() );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_TRUE( shots[0]._bReflected == SW_TRUE );
+    SW_EXPECT_NEAR( 12.0f, shots[0]._velocity._x, kRigTolerance );
+    SW_EXPECT_NEAR( 15.0f, shots[0]._damage, kRigTolerance );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[1], sw::ActionPlatformerCombatSimulation::kEnemyTeam ) );
+    SW_EXPECT_TRUE( shots[1]._bReflected == SW_FALSE );
+    SW_EXPECT_TRUE( shots[2]._bReflected == SW_FALSE );
+    SW_EXPECT_NEAR( 5.0f, shots[2]._damage, kRigTolerance );
 
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
     rig.onMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
-    sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
-    rig.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::ParryStarted ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::ProjectileReflected ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::HitstopStarted ) );
-    for ( const sw::ActionPlatformerCombatEvent& event : listEvent )
+    sw::vector<sw::ActionPlatformerCombatEvent> events;
+    rig.pollEvents( events );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( events, sw::ActionPlatformerCombatEventKind::ParryStarted ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( events, sw::ActionPlatformerCombatEventKind::ProjectileReflected ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( events, sw::ActionPlatformerCombatEventKind::HitstopStarted ) );
+    for ( const sw::ActionPlatformerCombatEvent& event : events )
     {
         if ( event._type == sw::ActionPlatformerCombatEventKind::ProjectileReflected )
             SW_EXPECT_EQUAL( static_cast<int32>( edgeID ), event._value );
@@ -448,11 +448,11 @@ SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
     sw::MoveCatalog             moves;
     SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
-    sw::vector<sw::ProjectileState>      listHit;
+    sw::vector<sw::ProjectileState>      hits;
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 5.0f, 0.0f }, sw::float2{ -600.0f, 0.0f } ) ); // 한 프레임에 5 → -5
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, listHit ) );
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, hits ) );
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
 
     sw::PlatformTileMap map;
@@ -461,8 +461,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 1.5f }, sw::float2{ 300.0f, 0.0f } ) ); // 한 프레임에 0.5 → 벽(4)
     rig.advanceFrame( map, kRigPlayer );
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, hits ) );
 }
 
 /**
@@ -502,19 +502,19 @@ SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 6.0f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 6
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kPlayerTeam ) ); // 다른 편
 
-    sw::vector<sw::ProjectileState> listHit;
-    listHit.push_back( sw::ProjectileState{} );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, -10.0f, listHit ) );
-    SW_EXPECT_TRUE( listHit.empty() );
+    sw::vector<sw::ProjectileState> hits;
+    hits.push_back( sw::ProjectileState{} );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, -10.0f, hits ) );
+    SW_EXPECT_TRUE( hits.empty() );
     SW_EXPECT_EQUAL( size_t( 3 ), rig.getProjectiles().size() );
 
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 5.0f, listHit ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listHit.size() );
-    SW_EXPECT_NEAR( 3.0f, listHit[0]._position._x, kRigTolerance );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 5.0f, hits ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), hits.size() );
+    SW_EXPECT_NEAR( 3.0f, hits[0]._position._x, kRigTolerance );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.getProjectiles().size() );
 
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kPlayerTeam, sw::float2{ 1.0f, 0.0f }, 0.0f, listHit ) ); // 반경 0 은 정확히 그 자리
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( listHit[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kPlayerTeam, sw::float2{ 1.0f, 0.0f }, 0.0f, hits ) ); // 반경 0 은 정확히 그 자리
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( hits[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
 }
 
 /**
@@ -536,26 +536,26 @@ SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot 
 
     SW_REQUIRE_TRUE( rig.equipGun( ActionCombatSimulationTestUtil::makeShotgun(), ActionCombatSimulationTestUtil::makePellet(), 0, sw::WorldSeed::makeFixed( 1u ) ) );
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{ 1.0f, 2.0f }, sw::float2{ 0.0f, 5.0f }, true ) == sw::WeaponFireResult::Fired );
-    const sw::vector<sw::ProjectileState>& listShot = rig.getProjectiles();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listShot.size() );
-    SW_EXPECT_NEAR( 1.0f, listShot[0]._position._x, kRigTolerance );
-    SW_EXPECT_NEAR( 0.0f, listShot[0]._velocity._x, kRigTolerance );
-    SW_EXPECT_NEAR( 30.0f, listShot[0]._velocity._y, kRigTolerance );
-    SW_EXPECT_NEAR( 7.0f, listShot[0]._damage, kRigTolerance );
-    SW_EXPECT_NEAR( 60.0f, listShot[0]._range, kRigTolerance );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( listShot[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
-    SW_EXPECT_NOT_EQUAL( listShot[0]._id, listShot[1]._id );
+    const sw::vector<sw::ProjectileState>& shots = rig.getProjectiles();
+    SW_REQUIRE_EQUAL( size_t( 3 ), shots.size() );
+    SW_EXPECT_NEAR( 1.0f, shots[0]._position._x, kRigTolerance );
+    SW_EXPECT_NEAR( 0.0f, shots[0]._velocity._x, kRigTolerance );
+    SW_EXPECT_NEAR( 30.0f, shots[0]._velocity._y, kRigTolerance );
+    SW_EXPECT_NEAR( 7.0f, shots[0]._damage, kRigTolerance );
+    SW_EXPECT_NEAR( 60.0f, shots[0]._range, kRigTolerance );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_NOT_EQUAL( shots[0]._id, shots[1]._id );
 
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{}, sw::float2{ 1.0f, 0.0f }, true ) == sw::WeaponFireResult::Cooling );
-    SW_EXPECT_EQUAL( size_t( 3 ), listShot.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), shots.size() );
 
     for ( int32 frame = 0; frame < 7; ++frame ) // 간격 0.1 초 = 6 프레임 + 여유
     {
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     }
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{}, sw::float2{ 0.0f, 0.0f }, true ) == sw::WeaponFireResult::Fired );
-    SW_REQUIRE_EQUAL( size_t( 6 ), listShot.size() );
-    SW_EXPECT_NEAR( 30.0f, listShot[5]._velocity._x, kRigTolerance );
+    SW_REQUIRE_EQUAL( size_t( 6 ), shots.size() );
+    SW_EXPECT_NEAR( 30.0f, shots[5]._velocity._x, kRigTolerance );
 
     for ( int32 frame = 0; frame < 7; ++frame )
     {
@@ -563,9 +563,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot 
     }
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{}, sw::float2{ 1.0f, 0.0f }, true ) == sw::WeaponFireResult::OutOfAmmo ); // 탄창 2 를 다 썼고 예비가 없다
 
-    sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
-    rig.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::GunFired ) );
+    sw::vector<sw::ActionPlatformerCombatEvent> events;
+    rig.pollEvents( events );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( events, sw::ActionPlatformerCombatEventKind::GunFired ) );
 }
 
 /**
@@ -658,9 +658,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     SW_REQUIRE_TRUE( target.initialize( kSword ) );
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
-        sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        sw::Memory::copy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
-        sw::Archive reading( listByte.data(), listByte.size() );
+        sw::vector<uint8> byteList( written.getData(), written.getData() + size );
+        sw::Memory::copy( byteList.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
+        sw::Archive reading( byteList.data(), byteList.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getProjectiles().empty() );
     };
@@ -723,8 +723,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
             (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.5f, 0.0f }, sw::float2{ -3.0f, 0.0f } ) );
         if ( stepIndex % 7 == 3 )
         {
-            sw::vector<sw::ProjectileState> listHit;
-            (void)rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, listHit );
+            sw::vector<sw::ProjectileState> hits;
+            (void)rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, hits );
         }
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     };

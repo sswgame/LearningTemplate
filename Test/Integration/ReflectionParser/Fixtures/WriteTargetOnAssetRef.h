@@ -9,10 +9,10 @@ namespace sw::fixture
     /** @brief 쓰는 자리 대상 종류입니다. */
     struct WriteTargetAsset
     {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".writetarget.xml", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDesc kAssetType{ "WriteTargetAsset", kArrAssetSuffix, 1, {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "WriteTargetAsset", kAssetSuffixes, 1, {}, 0, {} };
     };
 
     /** @brief `AssetRef<T>` 는 있는 에셋을 가리키므로 쓰는 자리가 될 수 없다. `WriteTarget` 은 `DataPath` 칸에만 붙는다. */

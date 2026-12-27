@@ -23,7 +23,7 @@ namespace sw::editor
             static constexpr float32  kGridAlpha           = 0.25f;                   ///< 격자선의 불투명도(흐린 글자색 기준)
             static constexpr float32  kMinSpan             = MathUtil::kLooseEpsilon; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
             static constexpr float32  kStepBase            = 10.0f;                   ///< 격자 걸음의 자릿수 밑
-            static constexpr float32  kArrStepMultiple[]   = { 1.0f, 2.0f, 5.0f, kStepBase };
+            static constexpr float32  kStepMultipleArray[] = { 1.0f, 2.0f, 5.0f, kStepBase };
             static constexpr int32    kCircleSegmentCount  = 48; ///< 원 테두리를 그리는 선분 수
 
             /** @brief 폭 @p span 을 `kMaxGridLineCount` 줄 이하로 나누는 가장 작은 1 · 2 · 5 × 10^n 걸음입니다. 화면 크기를 보지 않아 창이 달라도 같은 걸음이다. */
@@ -39,7 +39,7 @@ namespace sw::editor
                 {
                     magnitude *= kStepBase;
                 }
-                for ( const float32 multiple : kArrStepMultiple )
+                for ( const float32 multiple : kStepMultipleArray )
                 {
                     if ( magnitude * multiple >= minStep )
                         return magnitude * multiple;
@@ -165,7 +165,7 @@ namespace sw::editor
             const EditorPointerState pointer = EditorInputGUI::getPointerState();
             if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
             {
-                const float2& drag = pointer._arrDragDelta[static_cast<size_t>( EditorMouseButton::Left )];
+                const float2& drag = pointer._dragDeltas[static_cast<size_t>( EditorMouseButton::Left )];
                 _state._dragOffset = float2{ drag._x / _scale, -drag._y / _scale };
             }
             const bool bDragged = _state._dragOffset._x != 0.0f || _state._dragOffset._y != 0.0f;

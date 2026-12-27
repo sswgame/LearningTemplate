@@ -48,8 +48,8 @@ namespace sw
         static constexpr utf8 kBoostRegen[] = "boostRegen";
         static constexpr utf8 kSpeed[]      = "speed";
 
-        static constexpr const utf8* kArrClassName[] = { kMelee, kShot, kDown };
-        static constexpr const utf8* kArrSkillName[] = { kAttack, kDefense, kDownResist, kBoostRegen, kSpeed };
+        static constexpr const utf8* kClassNames[] = { kMelee, kShot, kDown };
+        static constexpr const utf8* kSkillNames[] = { kAttack, kDefense, kDownResist, kBoostRegen, kSpeed };
     };
 
     /** @brief 기체의 거리 분류입니다(캡슐파이터의 근거리, 중거리, 원거리). 분류마다 보정(`MechCatalog::getClassModifier`)이 붙습니다. */
@@ -124,7 +124,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string             _id{};
-        vector<MechWeaponSlotDef> _listWeapon{};
+        vector<MechWeaponSlotDef> _weaponList{};
         PROPERTY( Min = 0.0 )
         float32 _speed{ 8.0f };
         PROPERTY( Min = 0.0 )
@@ -143,7 +143,7 @@ namespace sw
         string _name{};
         PROPERTY()
         hashed_string       _rank{}; ///< "S", "A", "B", "C" 같은 랭크 표기(게임이 정한다)
-        vector<MechModeDef> _listMode{};
+        vector<MechModeDef> _modes{};
         PROPERTY( Name = "speed", Min = 0.0 )
         optional<float32> _singleModeSpeed{}; ///< `<Mode>` 없이 무기를 바로 단 기체의 속도(`<Mech speed>`). 형태가 있으면 적지 않는다
         PROPERTY( Name = "hp", Min = 1.0 )
@@ -205,7 +205,7 @@ namespace sw
         const MechWeaponSlotDef* findSlot( int32 slotIndex ) const;
     };
 
-    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 이름(`MechModifierName::kArrSkillName`)과 배율(곱)을 짝지은 것입니다. */
+    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 이름(`MechModifierName::kSkillNames`)과 배율(곱)을 짝지은 것입니다. */
     REFLECT()
     struct MechSkillDef
     {
@@ -242,7 +242,7 @@ namespace sw
         AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
     };
 
-    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 `MechModifierName::kArrClassName` 이다. */
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 `MechModifierName::kClassNames` 이다. */
     REFLECT()
     struct MechClassDef
     {
@@ -280,12 +280,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.mechs.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "mechs";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MechCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".mechs.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MechCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.mechs.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         MechCatalog();
 
@@ -296,7 +296,7 @@ namespace sw
         const LiveryDef*              findLivery( const hashed_string& id ) const { return _catalogLivery.find( id ); }
         const vector<LiveryDef>&      getLiveries() const { return _catalogLivery.getAll(); }
         /** @brief 분류 보정을 반환합니다(없는 이름은 1로 읽습니다). */
-        const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
+        const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _classModifiers[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */
         int32 getDeckCostLimit() const { return _deckCostLimit; }
 
@@ -312,7 +312,7 @@ namespace sw
         GameCatalog<MechDef>                 _catalogMech;
         GameCatalog<MechSkillDef>            _catalogSkill;
         GameCatalog<LiveryDef>               _catalogLivery;
-        EnumArray<MechRangeClass, StatBlock> _arrClassModifier;
+        EnumArray<MechRangeClass, StatBlock> _classModifiers;
         int32                                _deckCostLimit;
     };
 

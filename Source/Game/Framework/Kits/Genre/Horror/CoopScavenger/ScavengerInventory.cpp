@@ -21,14 +21,14 @@ namespace sw
     void ScavengerInventory::initialize( const ScavengerInventoryDef& settings )
     {
         _settings = settings;
-        _listScrap.clear();
+        _scraps.clear();
     }
 
     ScavengerPickupResult ScavengerInventory::evaluatePickup() const
     {
         if ( isHoldingTwoHanded() )
             return ScavengerPickupResult::HandsFull;
-        if ( static_cast<int32>( _listScrap.size() ) >= _settings._slotCount )
+        if ( static_cast<int32>( _scraps.size() ) >= _settings._slotCount )
             return ScavengerPickupResult::SlotsFull;
         return ScavengerPickupResult::Ok;
     }
@@ -37,29 +37,29 @@ namespace sw
     {
         const ScavengerPickupResult result = evaluatePickup();
         if ( result == ScavengerPickupResult::Ok )
-            _listScrap.push_back( scrap );
+            _scraps.push_back( scrap );
         return result;
     }
 
     bool ScavengerInventory::tryRemove( uint32 uid, ScavengerScrap& outScrap )
     {
-        optional<ScavengerScrap> scrap = VectorUtil::extractBy<&ScavengerScrap::_uid>( _listScrap, uid );
+        optional<ScavengerScrap> scrap = VectorUtil::extractBy<&ScavengerScrap::_uid>( _scraps, uid );
         if ( scrap.has_value() == false )
             return false;
         outScrap = *scrap;
         return true;
     }
 
-    void ScavengerInventory::takeAll( vector<ScavengerScrap>& outListScrap )
+    void ScavengerInventory::takeAll( vector<ScavengerScrap>& outScraps )
     {
-        outListScrap.insert( outListScrap.end(), _listScrap.begin(), _listScrap.end() );
-        _listScrap.clear();
+        outScraps.insert( outScraps.end(), _scraps.begin(), _scraps.end() );
+        _scraps.clear();
     }
 
     float32 ScavengerInventory::computeWeight() const
     {
         float32 total = 0.0f;
-        for ( const ScavengerScrap& scrap : _listScrap )
+        for ( const ScavengerScrap& scrap : _scraps )
         {
             total += scrap._weight;
         }
@@ -74,7 +74,7 @@ namespace sw
     int32 ScavengerInventory::computeValue() const
     {
         int32 total = 0;
-        for ( const ScavengerScrap& scrap : _listScrap )
+        for ( const ScavengerScrap& scrap : _scraps )
         {
             total += scrap._value;
         }
@@ -83,14 +83,14 @@ namespace sw
 
     bool ScavengerInventory::isHoldingTwoHanded() const
     {
-        return VectorUtil::containsBy<&ScavengerScrap::_bTwoHanded>( _listScrap, SW_TRUE );
+        return VectorUtil::containsBy<&ScavengerScrap::_bTwoHanded>( _scraps, SW_TRUE );
     }
 
     void ScavengerInventory::validateRead( ValidationContext& context ) const
     {
         // 고철마다의 범위는 `ScavengerScrap` 칸의 `PROPERTY( Min · Max )` 다.
-        if ( static_cast<int32>( _listScrap.size() ) > _settings._slotCount )
-            context.addError( "ScavengerInventory.TooManyScraps", "carrying %# scraps in %# slots", _listScrap.size(), _settings._slotCount );
+        if ( static_cast<int32>( _scraps.size() ) > _settings._slotCount )
+            context.addError( "ScavengerInventory.TooManyScraps", "carrying %# scraps in %# slots", _scraps.size(), _settings._slotCount );
     }
 
 } // namespace sw

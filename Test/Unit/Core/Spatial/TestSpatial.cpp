@@ -16,9 +16,9 @@ using namespace sw;
 namespace
 {
     /** @brief 질의 결과에 이 핸들이 있는지. */
-    bool containsHandle( const vector<SlotHandle>& listHandle, SlotHandle handle )
+    bool containsHandle( const vector<SlotHandle>& handles, SlotHandle handle )
     {
-        for ( const SlotHandle candidate : listHandle )
+        for ( const SlotHandle candidate : handles )
         {
             if ( candidate == handle )
                 return true;
@@ -72,19 +72,19 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DAABBCircleAndRayQueries )
     grid.insert( eTarget2, 40.0f, 40.0f, 60.0f, 60.0f );
     grid.insert( eFarAway, 500.0f, 500.0f, 520.0f, 520.0f );
 
-    sw::vector<sw::SlotHandle> listAABB;
-    grid.queryAABB( 0.0f, 0.0f, 70.0f, 70.0f, listAABB );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listAABB.size() ) );
+    sw::vector<sw::SlotHandle> aabbs;
+    grid.queryAABB( 0.0f, 0.0f, 70.0f, 70.0f, aabbs );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( aabbs.size() ) );
 
-    sw::vector<sw::SlotHandle> listCircle;
-    grid.queryCircle( 20.0f, 20.0f, 20.0f, listCircle );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listCircle.size() ) );
-    if ( listCircle.empty() == false )
-        SW_EXPECT_EQUAL( eTarget1, listCircle[0] );
+    sw::vector<sw::SlotHandle> circles;
+    grid.queryCircle( 20.0f, 20.0f, 20.0f, circles );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( circles.size() ) );
+    if ( circles.empty() == false )
+        SW_EXPECT_EQUAL( eTarget1, circles[0] );
 
-    sw::vector<sw::SlotHandle> listRay;
-    grid.queryRay( 0.0f, 0.0f, 1.0f, 1.0f, 120.0f, listRay );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listRay.size() ) );
+    sw::vector<sw::SlotHandle> rays;
+    grid.queryRay( 0.0f, 0.0f, 1.0f, 1.0f, 120.0f, rays );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( rays.size() ) );
 }
 
 /**
@@ -104,21 +104,21 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayIgnoresBoxesItNeverTouches )
     grid.insert( eOnRay, 10.0f, 0.0f, 20.0f, 4.0f );    // y = 2 를 지나는 광선이 맞는다
     grid.insert( eOffRay, 10.0f, 50.0f, 20.0f, 60.0f ); // 같은 셀이지만 한참 위라 안 맞는다
 
-    sw::vector<sw::SlotHandle> listRay;
-    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 100.0f, listRay );
+    sw::vector<sw::SlotHandle> rays;
+    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 100.0f, rays );
 
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRay.size() ) );
-    SW_EXPECT_TRUE_MSG( listRay[0] == eOnRay, "광선이 스치지도 않은 상자가 결과에 들어왔습니다" );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( rays.size() ) );
+    SW_EXPECT_TRUE_MSG( rays[0] == eOnRay, "광선이 스치지도 않은 상자가 결과에 들어왔습니다" );
 
     // 사거리가 짧으면 앞에 있어도 안 닿는다 — t 구간을 실제로 보고 있다는 뜻이다.
-    sw::vector<sw::SlotHandle> listShort;
-    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 5.0f, listShort );
-    SW_EXPECT_TRUE_MSG( listShort.empty(), "사거리 밖의 상자가 결과에 들어왔습니다" );
+    sw::vector<sw::SlotHandle> shortList;
+    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 5.0f, shortList );
+    SW_EXPECT_TRUE_MSG( shortList.empty(), "사거리 밖의 상자가 결과에 들어왔습니다" );
 
     // 반대 방향으로 쏘면 아무것도 없다 — 음수 t 를 걸러야 한다.
-    sw::vector<sw::SlotHandle> listBack;
-    grid.queryRay( 0.0f, 2.0f, -1.0f, 0.0f, 100.0f, listBack );
-    SW_EXPECT_TRUE_MSG( listBack.empty(), "광선 뒤쪽의 상자가 결과에 들어왔습니다" );
+    sw::vector<sw::SlotHandle> backList;
+    grid.queryRay( 0.0f, 2.0f, -1.0f, 0.0f, 100.0f, backList );
+    SW_EXPECT_TRUE_MSG( backList.empty(), "광선 뒤쪽의 상자가 결과에 들어왔습니다" );
 }
 
 /** @brief 걸음 상한(`kMaxQueryCellCount`)보다 먼 상자도 광선 결과에 든다. 상한에 닿으면 멈추지 않고 등록된 핸들 전부를 좁힌다. */
@@ -134,12 +134,12 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayBeyondTheStepLimitStillHits )
     grid.insert( eFar, farX, 0.0f, farX + 1.0f, 1.0f );
     grid.insert( eOff, farX, 50.0f, farX + 1.0f, 51.0f );
 
-    sw::vector<sw::SlotHandle> listRay;
-    grid.queryRay( 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, listRay );
+    sw::vector<sw::SlotHandle> rays;
+    grid.queryRay( 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, rays );
 
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRay.size() ) );
-    SW_EXPECT_TRUE_MSG( containsHandle( listRay, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
-    SW_EXPECT_TRUE( containsHandle( listRay, eNear ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( rays.size() ) );
+    SW_EXPECT_TRUE_MSG( containsHandle( rays, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
+    SW_EXPECT_TRUE( containsHandle( rays, eNear ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -228,31 +228,31 @@ SW_TEST_CASE( SpatialTest, BVHTree3DAABBRaySphereQueries )
     bvh.insert( eFar, boxFar );
     bvh.insert( eBeyondRange, boxBeyondRange );
 
-    sw::vector<sw::SlotHandle> listAABB;
+    sw::vector<sw::SlotHandle> aabbs;
     const sw::AABB             testBox{
                     {-1.0f, -1.0f,  0.0f},
                     { 6.0f,  5.0f, 15.0f}
     };
-    bvh.queryAABB( testBox, listAABB );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listAABB.size() ) );
+    bvh.queryAABB( testBox, aabbs );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( aabbs.size() ) );
 
-    sw::vector<sw::SlotHandle> listRay;
-    bvh.queryRay( sw::float3{ 1.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f }, 20.0f, listRay );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listRay.size() ) );
-    if ( listRay.empty() == false )
-        SW_EXPECT_EQUAL( eNear1, listRay[0] );
+    sw::vector<sw::SlotHandle> rays;
+    bvh.queryRay( sw::float3{ 1.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f }, 20.0f, rays );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rays.size() ) );
+    if ( rays.empty() == false )
+        SW_EXPECT_EQUAL( eNear1, rays[0] );
 
     // 방향이 단위 길이가 아니어도 사거리의 뜻은 같아야 한다 — 슬랩 판정이 maxDist 를 방향 벡터의 배수로 쓰면
     // 길이 4 짜리 방향이 사거리를 네 배로 늘린다.
-    sw::vector<sw::SlotHandle> listLongRay;
-    bvh.queryRay( sw::float3{ 1.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 4.0f }, 20.0f, listLongRay );
-    SW_EXPECT_EQUAL( listRay.size(), listLongRay.size() );
+    sw::vector<sw::SlotHandle> longRays;
+    bvh.queryRay( sw::float3{ 1.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 4.0f }, 20.0f, longRays );
+    SW_EXPECT_EQUAL( rays.size(), longRays.size() );
 
-    sw::vector<sw::SlotHandle> listSphere;
-    bvh.querySphere( sw::float3{ 1.0f, 1.0f, 6.0f }, 3.0f, listSphere );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listSphere.size() ) );
-    if ( listSphere.empty() == false )
-        SW_EXPECT_EQUAL( eNear1, listSphere[0] );
+    sw::vector<sw::SlotHandle> spheres;
+    bvh.querySphere( sw::float3{ 1.0f, 1.0f, 6.0f }, 3.0f, spheres );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( spheres.size() ) );
+    if ( spheres.empty() == false )
+        SW_EXPECT_EQUAL( eNear1, spheres[0] );
 }
 
 /**
@@ -264,7 +264,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
 {
     BVHTree3D            built;
     BVHTree3D            inserted;
-    vector<BVHBuildItem> listItem;
+    vector<BVHBuildItem> items;
     for ( uint32 index = 0; index < 200; ++index )
     {
         const float32 x = static_cast<float32>( index % 10 ) * 4.0f;
@@ -275,47 +275,47 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
             {x + 2.0f, y + 2.0f, z + 2.0f}
         };
         const SlotHandle handle = SlotHandle::make( index, 1 );
-        listItem.push_back( BVHBuildItem{ handle, box } );
+        items.push_back( BVHBuildItem{ handle, box } );
         inserted.insert( handle, box );
     }
-    built.build( listItem );
+    built.build( items );
     SW_EXPECT_EQUAL( inserted.getHandleCount(), built.getHandleCount() );
     SW_EXPECT_TRUE( built.getTreeHeight() <= 10 );
 
-    const auto expectSameSet = []( const vector<SlotHandle>& listBuilt, const vector<SlotHandle>& listInserted )
+    const auto expectSameSet = []( const vector<SlotHandle>& builtList, const vector<SlotHandle>& insertedList )
     {
-        SW_EXPECT_TRUE( listBuilt.empty() == false );
-        SW_EXPECT_EQUAL( listInserted.size(), listBuilt.size() );
-        for ( const SlotHandle handle : listInserted )
+        SW_EXPECT_TRUE( builtList.empty() == false );
+        SW_EXPECT_EQUAL( insertedList.size(), builtList.size() );
+        for ( const SlotHandle handle : insertedList )
         {
-            SW_EXPECT_TRUE( containsHandle( listBuilt, handle ) );
+            SW_EXPECT_TRUE( containsHandle( builtList, handle ) );
         }
     };
-    vector<SlotHandle> listBuilt;
-    vector<SlotHandle> listInserted;
+    vector<SlotHandle> builtList;
+    vector<SlotHandle> insertedList;
 
     const AABB probe{
         { 5.0f, 3.0f, 1.0f},
         {19.0f, 9.0f, 9.0f}
     };
-    built.queryAABB( probe, listBuilt );
-    inserted.queryAABB( probe, listInserted );
-    expectSameSet( listBuilt, listInserted );
+    built.queryAABB( probe, builtList );
+    inserted.queryAABB( probe, insertedList );
+    expectSameSet( builtList, insertedList );
 
-    built.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, listBuilt );
-    inserted.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, listInserted );
-    expectSameSet( listBuilt, listInserted );
+    built.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, builtList );
+    inserted.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, insertedList );
+    expectSameSet( builtList, insertedList );
 
-    built.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, listBuilt );
-    inserted.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, listInserted );
-    expectSameSet( listBuilt, listInserted );
+    built.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, builtList );
+    inserted.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, insertedList );
+    expectSameSet( builtList, insertedList );
 
     // 핸들 표는 `build` 가 미루고 첫 고침이 채운다 — 지은 트리에서 빼기 · 옮기기가 맞는 잎을 찾는다.
     const SlotHandle firstHandle = SlotHandle::make( 0, 1 );
     built.remove( firstHandle );
     SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
-    built.queryAABB( listItem[0]._bounds, listBuilt );
-    SW_EXPECT_FALSE( containsHandle( listBuilt, firstHandle ) );
+    built.queryAABB( items[0]._bounds, builtList );
+    SW_EXPECT_FALSE( containsHandle( builtList, firstHandle ) );
     const SlotHandle movedHandle = SlotHandle::make( 1, 1 );
     const AABB       movedBox{
         {100.0f, 100.0f, 100.0f},
@@ -323,16 +323,16 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
     };
     built.insert( movedHandle, movedBox );
     SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
-    built.queryAABB( listItem[1]._bounds, listBuilt );
-    SW_EXPECT_FALSE( containsHandle( listBuilt, movedHandle ) );
-    built.queryAABB( movedBox, listBuilt );
-    SW_EXPECT_TRUE( containsHandle( listBuilt, movedHandle ) );
+    built.queryAABB( items[1]._bounds, builtList );
+    SW_EXPECT_FALSE( containsHandle( builtList, movedHandle ) );
+    built.queryAABB( movedBox, builtList );
+    SW_EXPECT_TRUE( containsHandle( builtList, movedHandle ) );
 
     // 빈 목록으로 다시 짓기: 지난 잎이 남지 않는다.
     built.build( vector<BVHBuildItem>{} );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( built.getHandleCount() ) );
-    built.queryAABB( probe, listBuilt );
-    SW_EXPECT_TRUE( listBuilt.empty() );
+    built.queryAABB( probe, builtList );
+    SW_EXPECT_TRUE( builtList.empty() );
 }
 
 /**
@@ -349,23 +349,23 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2D_SpanningMultiCellsDuplicateFilterin
     // h2는 (5,5)부터 (8,8)까지 1개 셀
     grid.insert( h2, 5.0f, 5.0f, 8.0f, 8.0f );
 
-    sw::vector<sw::SlotHandle> listResult;
-    grid.queryAABB( -5.0f, -5.0f, 30.0f, 30.0f, listResult );
+    sw::vector<sw::SlotHandle> results;
+    grid.queryAABB( -5.0f, -5.0f, 30.0f, 30.0f, results );
 
     // 중복 없이 h1, h2 총 2개만 반환되어야 함
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
-    SW_EXPECT_EQUAL( h1, listResult[0] );
-    SW_EXPECT_EQUAL( h2, listResult[1] );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( results.size() ) );
+    SW_EXPECT_EQUAL( h1, results[0] );
+    SW_EXPECT_EQUAL( h2, results[1] );
 
     // queryCircle 검증
-    listResult.clear();
-    grid.queryCircle( 12.5f, 12.5f, 15.0f, listResult );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
+    results.clear();
+    grid.queryCircle( 12.5f, 12.5f, 15.0f, results );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( results.size() ) );
 
     // queryRay 검증
-    listResult.clear();
-    grid.queryRay( -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, listResult );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
+    results.clear();
+    grid.queryRay( -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, results );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( results.size() ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -392,23 +392,23 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedBoundsStayQueryable )
     grid.insert( eSmall, 10.0f, 10.0f, 11.0f, 11.0f );
 
     // 셀에 없어도 세 질의 모두가 큰 핸들을 본다.
-    sw::vector<sw::SlotHandle> listHandle;
-    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eSmall ) );
+    sw::vector<sw::SlotHandle> handles;
+    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( handles, eSmall ) );
 
-    grid.queryCircle( 10.5f, 10.5f, 1.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
+    grid.queryCircle( 10.5f, 10.5f, 1.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
 
-    grid.queryRay( 10.0f, 10.0f, 1.0f, 0.0f, 4.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
+    grid.queryRay( 10.0f, 10.0f, 1.0f, 0.0f, 4.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
 
     // 제거도 같은 계산을 써야 한다 — 어긋나면 큰 핸들이 목록에 영영 남는다.
     grid.remove( eHuge );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
-    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, listHandle );
-    SW_EXPECT_FALSE( containsHandle( listHandle, eHuge ) );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eSmall ) );
+    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, handles );
+    SW_EXPECT_FALSE( containsHandle( handles, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( handles, eSmall ) );
 }
 
 /**
@@ -427,17 +427,17 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInfiniteBoundsTerminate )
 
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
 
-    sw::vector<sw::SlotHandle> listHandle;
-    grid.queryAABB( 0.0f, 0.0f, 1.0f, 1.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
+    sw::vector<sw::SlotHandle> handles;
+    grid.queryAABB( 0.0f, 0.0f, 1.0f, 1.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     // 질의 쪽 범위가 무한대여도 마찬가지다 — 셀을 도는 대신 등록된 핸들 전부를 훑는다.
-    grid.queryAABB( infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
+    grid.queryAABB( infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     // 사거리가 아주 긴 광선도 걸음 수 상한에 걸려 끝난다.
-    grid.queryRay( 0.0f, 0.0f, 1.0f, 0.0f, sw::MathUtil::kMaxFloat, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
+    grid.queryRay( 0.0f, 0.0f, 1.0f, 0.0f, sw::MathUtil::kMaxFloat, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     grid.remove( eInfinite );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
@@ -469,24 +469,24 @@ SW_TEST_CASE( SpatialTest, QueriesOverwriteTheOutListInsteadOfAppending )
         sw::BVHTree3D bvh;
         bvh.insert( sw::SlotHandle::make( 1, 1 ), box );
 
-        sw::vector<sw::SlotHandle> listHit;
-        bvh.queryAABB( probe, listHit );
-        SW_EXPECT_EQUAL( size_t( 1 ), listHit.size() );
+        sw::vector<sw::SlotHandle> hits;
+        bvh.queryAABB( probe, hits );
+        SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
 
         // 같은 벡터로 한 번 더 — 답은 여전히 하나다.
-        bvh.queryAABB( probe, listHit );
-        SW_EXPECT_EQUAL( size_t( 1 ), listHit.size() );
+        bvh.queryAABB( probe, hits );
+        SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
 
-        bvh.querySphere( sw::float3{ 1.5f, 1.5f, 1.5f }, 1.0f, listHit );
-        SW_EXPECT_EQUAL( size_t( 1 ), listHit.size() );
+        bvh.querySphere( sw::float3{ 1.5f, 1.5f, 1.5f }, 1.0f, hits );
+        SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
 
         // 빈 트리에 물으면 빈 답이어야 한다 — 이른 반환으로 벡터를 안 건드리면 안 된다.
         bvh.clear();
-        bvh.queryAABB( probe, listHit );
-        SW_EXPECT_TRUE( listHit.empty() );
+        bvh.queryAABB( probe, hits );
+        SW_EXPECT_TRUE( hits.empty() );
 
-        bvh.queryRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f }, 100.0f, listHit );
-        SW_EXPECT_TRUE( listHit.empty() );
+        bvh.queryRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f }, 100.0f, hits );
+        SW_EXPECT_TRUE( hits.empty() );
     }
 }
 
@@ -500,9 +500,9 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DObjectAtTheCellLimitDoesNotHang )
     sw::SpatialHashGrid2D grid{ 32.0f };
     grid.insert( gameObjectNode, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f );
 
-    sw::vector<sw::SlotHandle> listHit;
-    grid.queryAABB( 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, listHit );
-    SW_EXPECT_EQUAL( size_t( 1 ), listHit.size() );
+    sw::vector<sw::SlotHandle> hits;
+    grid.queryAABB( 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, hits );
+    SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
     grid.remove( gameObjectNode );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
 }
@@ -527,28 +527,28 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
     grid.update( eNeg, -3.0f, -3.0f, -3.0f, -3.0f ); // 음수 셀 (-1, -1)
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getHandleCount() ) );
 
-    sw::vector<sw::SlotHandle> listFound{ eFar }; // 지난 답이 남지 않는지도 본다
-    grid.queryCircle( 5.0f, 5.0f, 12.0f, listFound );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFound.size() ) ); // eNear · eSide · eNeg(11.3)
-    SW_EXPECT_FALSE( containsHandle( listFound, eFar ) );
+    sw::vector<sw::SlotHandle> foundList{ eFar }; // 지난 답이 남지 않는지도 본다
+    grid.queryCircle( 5.0f, 5.0f, 12.0f, foundList );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( foundList.size() ) ); // eNear · eSide · eNeg(11.3)
+    SW_EXPECT_FALSE( containsHandle( foundList, eFar ) );
 
     // 같은 셀 (0, 0) 안에서 반경 밖 자리로 — 셀 목록은 그대로, 판정은 새 자리로 한다.
-    grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
-    SW_EXPECT_TRUE( containsHandle( listFound, eNear ) ); // (5, 5) 는 7.07
+    grid.queryCircle( 0.0f, 0.0f, 8.0f, foundList );
+    SW_EXPECT_TRUE( containsHandle( foundList, eNear ) ); // (5, 5) 는 7.07
     grid.update( eNear, 9.0f, 9.0f, 9.0f, 9.0f );
-    grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
-    SW_EXPECT_FALSE( containsHandle( listFound, eNear ) ); // (9, 9) 는 12.7
-    SW_EXPECT_TRUE( containsHandle( listFound, eNeg ) );   // (-3, -3) 은 4.24
+    grid.queryCircle( 0.0f, 0.0f, 8.0f, foundList );
+    SW_EXPECT_FALSE( containsHandle( foundList, eNear ) ); // (9, 9) 는 12.7
+    SW_EXPECT_TRUE( containsHandle( foundList, eNeg ) );   // (-3, -3) 은 4.24
 
     // 셀을 넘는 update — 옛 셀 (1, 0) 에서 빠지고 새 셀 (9, 9) 에서 찾힌다.
     grid.update( eSide, 90.0f, 95.0f, 90.0f, 95.0f );
-    grid.queryCircle( 14.0f, 5.0f, 1.0f, listFound );
-    SW_EXPECT_FALSE( containsHandle( listFound, eSide ) );
-    grid.queryCircle( 95.0f, 95.0f, 10.0f, listFound );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listFound.size() ) ); // eSide(5) · eFar(7.07)
+    grid.queryCircle( 14.0f, 5.0f, 1.0f, foundList );
+    SW_EXPECT_FALSE( containsHandle( foundList, eSide ) );
+    grid.queryCircle( 95.0f, 95.0f, 10.0f, foundList );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( foundList.size() ) ); // eSide(5) · eFar(7.07)
     grid.remove( eFar );
-    grid.queryCircle( 95.0f, 95.0f, 10.0f, listFound );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFound.size() ) );
+    grid.queryCircle( 95.0f, 95.0f, 10.0f, foundList );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( foundList.size() ) );
 }
 
 /** @brief [SpatialTest] 1 이하 셀 크기(0.5 m 격자)도 그대로 쓴다 — 예전에는 말없이 기본값(64)으로 바꿨다 */
@@ -569,13 +569,13 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DCircleWithNonPositiveRadiusFindsNoth
     SpatialHashGrid2D grid{ 10.0f };
     grid.insert( eHere, 0.0f, 0.0f, 4.0f, 4.0f );
 
-    vector<SlotHandle> listHandle;
-    grid.queryCircle( 2.0f, 2.0f, 5.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eHere ) );
-    grid.queryCircle( 2.0f, 2.0f, -5.0f, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
-    grid.queryCircle( 2.0f, 2.0f, 0.0f, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
+    vector<SlotHandle> handles;
+    grid.queryCircle( 2.0f, 2.0f, 5.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eHere ) );
+    grid.queryCircle( 2.0f, 2.0f, -5.0f, handles );
+    SW_EXPECT_TRUE( handles.empty() );
+    grid.queryCircle( 2.0f, 2.0f, 0.0f, handles );
+    SW_EXPECT_TRUE( handles.empty() );
 
     const AABB box{
         {0.0f, 0.0f, 0.0f},
@@ -583,10 +583,10 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DCircleWithNonPositiveRadiusFindsNoth
     };
     BVHTree3D bvh;
     bvh.insert( eHere, box );
-    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, 5.0f, listHandle );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eHere ) );
-    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, -5.0f, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
+    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, 5.0f, handles );
+    SW_EXPECT_TRUE( containsHandle( handles, eHere ) );
+    bvh.querySphere( float3{ 2.0f, 2.0f, 2.0f }, -5.0f, handles );
+    SW_EXPECT_TRUE( handles.empty() );
 }
 
 /**
@@ -607,27 +607,27 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedHandlesKeepTheirPlaceThroug
     grid.remove( eFirst );
     grid.update( eLast, 0.5f, 0.5f, 200.5f, 200.5f ); // 덮는 셀은 그대로라 경계 사본만 고치는 길이다
 
-    vector<SlotHandle> listHandle;
-    grid.queryAABB( 0.1f, 0.1f, 0.2f, 0.2f, listHandle );
-    SW_EXPECT_EQUAL( size_t{ kHandleCount - 2 }, listHandle.size() );
-    SW_EXPECT_FALSE( containsHandle( listHandle, eFirst ) );
-    SW_EXPECT_FALSE( containsHandle( listHandle, eLast ) ); // 새 경계는 이 상자 밖이다
+    vector<SlotHandle> handles;
+    grid.queryAABB( 0.1f, 0.1f, 0.2f, 0.2f, handles );
+    SW_EXPECT_EQUAL( size_t{ kHandleCount - 2 }, handles.size() );
+    SW_EXPECT_FALSE( containsHandle( handles, eFirst ) );
+    SW_EXPECT_FALSE( containsHandle( handles, eLast ) ); // 새 경계는 이 상자 밖이다
 
-    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, listHandle );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listHandle.size() );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eLast ) );
+    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, handles );
+    SW_EXPECT_EQUAL( size_t{ 1 }, handles.size() );
+    SW_EXPECT_TRUE( containsHandle( handles, eLast ) );
 
     grid.remove( eLast );
-    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
+    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, handles );
+    SW_EXPECT_TRUE( handles.empty() );
 
     for ( uint32 index = 1; index + 1 < kHandleCount; ++index )
     {
         grid.remove( SlotHandle::make( index + 1, 1 ) );
     }
     SW_EXPECT_EQUAL( size_t{ 0 }, grid.getHandleCount() );
-    grid.queryAABB( 1.0f, 1.0f, 2.0f, 2.0f, listHandle );
-    SW_EXPECT_TRUE( listHandle.empty() );
+    grid.queryAABB( 1.0f, 1.0f, 2.0f, 2.0f, handles );
+    SW_EXPECT_TRUE( handles.empty() );
 }
 
 /**
@@ -648,10 +648,10 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles 
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
     }
     SW_EXPECT_EQUAL( size_t{ 1 }, bvh.getHandleCount() );
-    vector<SlotHandle> listHandle;
-    bvh.queryAABB( box, listHandle );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listHandle.size() );
-    SW_EXPECT_TRUE( containsHandle( listHandle, eValid ) );
+    vector<SlotHandle> handles;
+    bvh.queryAABB( box, handles );
+    SW_EXPECT_EQUAL( size_t{ 1 }, handles.size() );
+    SW_EXPECT_TRUE( containsHandle( handles, eValid ) );
 
     const test::ScopedAssertCapture capture;
     bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ eValid, box } } );

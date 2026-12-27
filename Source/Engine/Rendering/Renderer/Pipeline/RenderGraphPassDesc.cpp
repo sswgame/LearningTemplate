@@ -28,7 +28,7 @@ namespace sw
 
         // 네이티브 bindless 를 요구하는 패스는 없다. 컴퓨트 구현(`_implementation="Compute"`)은 에뮬 백엔드에서 같은 패스의 픽셀 구현이 돌고,
         // 이름 바인딩 패스(풀스크린 · 컴퓨트)는 에뮬에서 머티리얼 칸 띠를 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp)).
-        const RenderPassCapabilityRow kArrCapabilityRow[] = {
+        const RenderPassCapabilityRow kCapabilityRows[] = {
             {     RenderPassCapability::GeometryStage,      &RHICapabilities::_bGeometryStage, &RenderGraphPassDesc::_geometryEntryPoint},
             {RenderPassCapability::TessellationStages, &RHICapabilities::_bTessellationStages,     &RenderGraphPassDesc::_hullEntryPoint},
         };
@@ -50,27 +50,27 @@ namespace sw
 
     bool RenderGraphPassDesc::canDiscardAttachment( const hashed_string& name ) const
     {
-        return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
+        return name.empty() == false && VectorUtil::contains( _discardedAttachments, name );
     }
 
     bool RenderGraphPassDesc::usesAttachmentAsTarget( const hashed_string& name ) const
     {
-        return name.empty() == false && ( VectorUtil::contains( _listOutput, name ) || _depthAttachment == name );
+        return name.empty() == false && ( VectorUtil::contains( _outputs, name ) || _depthAttachment == name );
     }
 
-    uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
+    uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& attachments, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
     {
-        if ( _listOutput.empty() )
+        if ( _outputs.empty() )
             return fallbackCount;
 
         uint32 colorCount{ 0 };
-        for ( const hashed_string& outName : _listOutput )
+        for ( const hashed_string& outName : _outputs )
         {
             if ( colorCount >= capacity )
                 break;
             // 스왑체인은 대상마다 형식이 달라 Unknown 으로 둔다. 선언하지 않은 이름 · 깊이 첨부는 컬러 칸이 아니다.
             const bool                        bSwapchain  = outName == RenderGraphPassDesc::getSwapchainOutputName();
-            const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( listAttachment, outName );
+            const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( attachments, outName );
             const bool                        bColor      = pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format ) == false;
             if ( bSwapchain == false && bColor == false )
                 continue;
@@ -83,26 +83,26 @@ namespace sw
 
     const RenderGraphPassDesc::ResolvedAttachment* RenderGraphPassDesc::findInputByRole( EngineTextureRole role ) const
     {
-        return VectorUtil::findBy<&ResolvedAttachment::_role>( _listResolvedInput, role );
+        return VectorUtil::findBy<&ResolvedAttachment::_role>( _resolvedInputs, role );
     }
 
-    bool RenderGraphPassDesc::validateNamedPassCBParams( const vector<ShaderVariableInfo>& listPassCbMember ) const
+    bool RenderGraphPassDesc::validateNamedPassCBParams( const vector<ShaderVariableInfo>& passCbMembers ) const
     {
         // C++ 가 채우는 칸 — 차례는 `executeFullscreenPass`(NamedFullscreenPassExecutor.cpp) 와 같지만 이름으로 넣으니 차례는 보지 않는다.
-        vector<hashed_string> listFilled;
-        for ( const ResolvedAttachment& input : _listResolvedInput )
+        vector<hashed_string> filledList;
+        for ( const ResolvedAttachment& input : _resolvedInputs )
         {
-            listFilled.push_back( input._indexConstant );
+            filledList.push_back( input._indexConstant );
         }
-        if ( _listResolvedColorOutput.empty() == false && _listResolvedColorOutput[0]._historyResource.empty() == false )
-            listFilled.push_back( _listResolvedColorOutput[0]._indexConstant );
-        for ( const RenderPassValue& value : _listValue )
+        if ( _resolvedColorOutputs.empty() == false && _resolvedColorOutputs[0]._historyResource.empty() == false )
+            filledList.push_back( _resolvedColorOutputs[0]._indexConstant );
+        for ( const RenderPassValue& value : _valueList )
         {
-            listFilled.push_back( value._resolvedConstant );
+            filledList.push_back( value._resolvedConstant );
         }
 
         const ShaderVariableInfo* pMarker = nullptr;
-        for ( const ShaderVariableInfo& member : listPassCbMember )
+        for ( const ShaderVariableInfo& member : passCbMembers )
         {
             if ( member._name == shaderslot::kPassUserParamsBegin )
                 pMarker = &member;
@@ -111,26 +111,26 @@ namespace sw
         { return pMarker != nullptr && member._offset > pMarker->_offset; };
 
         // 멤버 이름은 한 번만 intern 한다(이름 표 잠금을 채운 칸 수 x 멤버 수만큼 치르지 않는다). 사용자 칸이 아닌 멤버는 빈 이름으로 둔다.
-        vector<hashed_string> listUserName( listPassCbMember.size() );
-        for ( size_t memberIndex = 0; memberIndex < listPassCbMember.size(); ++memberIndex )
+        vector<hashed_string> userNames( passCbMembers.size() );
+        for ( size_t memberIndex = 0; memberIndex < passCbMembers.size(); ++memberIndex )
         {
-            if ( isUserParam( listPassCbMember[memberIndex] ) )
-                listUserName[memberIndex] = hashed_string( listPassCbMember[memberIndex]._name.c_str() );
+            if ( isUserParam( passCbMembers[memberIndex] ) )
+                userNames[memberIndex] = hashed_string( passCbMembers[memberIndex]._name.c_str() );
         }
         bool bMatch = true;
-        for ( const hashed_string& name : listFilled )
+        for ( const hashed_string& name : filledList )
         {
-            if ( name.empty() == false && VectorUtil::contains( listUserName, name ) )
+            if ( name.empty() == false && VectorUtil::contains( userNames, name ) )
                 continue;
             SW_LOG_ERROR_ID( "RenderGraphPassDesc.NamedPassCBParamUndeclared",
                              "Fullscreen pass '%#' fills '%#' but its shader declares no such field after %# (SW_PASS_CB_USER_PARAMS) - the value is dropped", _name, name.c_str(),
                              shaderslot::kPassUserParamsBegin );
             bMatch = false;
         }
-        for ( size_t memberIndex = 0; memberIndex < listPassCbMember.size(); ++memberIndex )
+        for ( size_t memberIndex = 0; memberIndex < passCbMembers.size(); ++memberIndex )
         {
-            const ShaderVariableInfo& member = listPassCbMember[memberIndex];
-            if ( isUserParam( member ) == false || VectorUtil::contains( listFilled, listUserName[memberIndex] ) )
+            const ShaderVariableInfo& member = passCbMembers[memberIndex];
+            if ( isUserParam( member ) == false || VectorUtil::contains( filledList, userNames[memberIndex] ) )
                 continue;
             SW_LOG_ERROR_ID( "RenderGraphPassDesc.NamedPassCBParamUnfilled",
                              "Fullscreen pass '%#' does not fill shader field '%#' (SW_PASS_CB_USER_PARAMS) - it always reads 0; add the input, history or value to the pass", _name, member._name.c_str() );
@@ -143,7 +143,7 @@ namespace sw
     {
         RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
         const string              computeDefine{ kPassComputeImplementationDefine };
-        VectorUtil::addUnique( selection._listDefine, computeDefine );
+        VectorUtil::addUnique( selection._defines, computeDefine );
         return selection;
     }
 
@@ -154,7 +154,7 @@ namespace sw
         RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
         string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
         classDefine.push_back( static_cast<char>( '0' + tileClass ) );
-        selection._listDefine.push_back( std::move( classDefine ) );
+        selection._defines.push_back( std::move( classDefine ) );
         return selection;
     }
 
@@ -178,7 +178,7 @@ namespace sw
     bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
     {
         // "이름" 또는 "이름=값" — 이름 부분만 비교한다(post_chain.hlsl 은 `defined()` 로 본다).
-        return MaterialPermutation::hasDefineName( _listPermutation, define );
+        return MaterialPermutation::hasDefineName( _permutations, define );
     }
 
     bool RenderGraphPassDesc::usesComputeImplementation( bool bNativeBindless ) const
@@ -218,7 +218,7 @@ namespace sw
     RenderPassCapability RenderGraphPassDesc::computeRequiredCapabilities() const
     {
         uint32 bits = 0;
-        for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )
+        for ( const RenderPassCapabilityRow& row : kCapabilityRows )
         {
             if ( ( this->*row._pEntryPoint ).empty() == false )
                 bits |= static_cast<uint32>( row._capability );
@@ -229,7 +229,7 @@ namespace sw
     RenderPassCapability RenderGraphPassDesc::computeSupportedCapabilities( const RHICapabilities& caps )
     {
         uint32 bits = 0;
-        for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )
+        for ( const RenderPassCapabilityRow& row : kCapabilityRows )
         {
             if ( caps.*row._pDeviceFlag != SW_FALSE )
                 bits |= static_cast<uint32>( row._capability );
@@ -237,12 +237,12 @@ namespace sw
         return static_cast<RenderPassCapability>( bits );
     }
 
-    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless )
+    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& passes, const hashed_string& attachmentName, bool bNativeBindless )
     {
-        return ContainerUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( passes, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
         {
-            const bool bWritesUAV = pass.usesUAVOutputs( bNativeBindless ) && VectorUtil::contains( pass._listOutput, attachmentName );
-            const bool bReadsUAV  = pass.usesUAVInputs() && VectorUtil::contains( pass._listInput, attachmentName );
+            const bool bWritesUAV = pass.usesUAVOutputs( bNativeBindless ) && VectorUtil::contains( pass._outputs, attachmentName );
+            const bool bReadsUAV  = pass.usesUAVInputs() && VectorUtil::contains( pass._inputs, attachmentName );
             return bWritesUAV || bReadsUAV;
         } );
     }

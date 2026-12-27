@@ -66,7 +66,7 @@ namespace sw::editor
 
         /** @brief 런타임 로더가 읽은 채보입니다(마디선 · 판정 수 · 곡 길이). `getLaneCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const RhythmChart&           getChart() const { return _chart; }
-        const vector<RhythmNoteRow>& getNoteRows() const { return _listNote; }
+        const vector<RhythmNoteRow>& getNoteRows() const { return _notes; }
         /** @brief 레인 수입니다. 읽지 못한 문서는 0 입니다. */
         int32  getLaneCount() const { return isRuntimeLoaded() ? _chart.getLaneCount() : 0; }
         uint32 getLongNoteCount() const;
@@ -95,7 +95,7 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        RhythmChart           _chart;    ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<RhythmNoteRow> _listNote; ///< 노트(문서 순서)
+        RhythmChart           _chart; ///< 지금 원문을 런타임 로더로 읽은 사본
+        vector<RhythmNoteRow> _notes; ///< 노트(문서 순서)
     };
 } // namespace sw::editor

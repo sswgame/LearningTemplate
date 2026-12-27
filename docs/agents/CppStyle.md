@@ -134,7 +134,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
-- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만. 게임은 키트 공유 모듈(`Game_<키트>`)을 적지 않아도 모두 본다([FolderLayout](FolderLayout.md) 4 절의 매니페스트 줄).
+- 키트 · 에디터 확장 · 게임은 매니페스트 `_dependencies` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만. 게임은 키트 공유 모듈(`Game_<키트>`)을 적지 않아도 모두 본다([FolderLayout](FolderLayout.md) 4 절의 매니페스트 줄).
 - **전용 서버**는 `Engine/Rendering/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Rendering/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
 - 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_WASM32` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
@@ -186,7 +186,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 배포 호스트가 개발 DLL 함수를 부르는 자리(`createDevToolsModule`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.
 - 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다. 키트 TU 의 `SW_GAME_API` 는 가져오기라 클래스가 import 로 잡힌다.
 - 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.
-- 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_listTarget` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다(`cpp-style` 규칙 30 강제).
+- 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_targets` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다(`cpp-style` 규칙 30 강제).
 
 ## Existing facilities
 
@@ -221,7 +221,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 세이브에서 핸들을 빼지 않는다. 집합 · 맵은 RuntimeState 로 쓰지 않는다. private · protected 중첩 구조체 · 클래스는 바깥 형식이 `REFLECT` 일 때만 반사한다(컴포넌트는 public 만, 바깥이 `REFLECT( DevOnly )` 면 배포에 friend 가 없어 반사하지 않는다).
 - 리플렉션의 새 뜻은 새 매크로가 아니라 지정자로 한다. 매크로는 `REFLECT` · `ENUM` · `ENUMERATOR` · `PROPERTY` · `FUNCTION` · `REFLECT_BODY`(템플릿 컨테이너 표식 `REFLECT_CONTAINER` 는 파서 픽스처가 쓰는 동안)이고, 옵션은 괄호 안에 적는다(`REFLECT_BODY( DevOnly )` · `REFLECT_BODY( Override )` · `PROPERTY( Interface = I )`).
 - 값 멤버의 표지는 `PROPERTY( … )` 하나다. 새 뜻은 새 표지 매크로가 아니라 `PROPERTY` 의 키(`PredefinedAnnotationField.xxx`)로 더한다(파서가 표 하나를 읽어 키 오타 · 겹침을 한 곳에서 막는다). 컴포넌트와 상태 칸(`RuntimeState` · `SaveGame`)을 가진 형식의 값 멤버는 모두 `PROPERTY` 를 적는다(없으면 생성 오류).
-- **`Transient` · `CustomState` 하나뿐인 `PROPERTY`** 는 배포 구성에 리플렉션 칸이 없는 상태 선언이다(반사 표에 없는 형식 · 여러 비트 필드에도 적는다). 개발 구성에만 칸(`TypeInfo::_listDevProperty`)이 생겨 테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다(읽고 쓰는 법은 [Testing](Testing.md), 사용자 결정).
+- **`Transient` · `CustomState` 하나뿐인 `PROPERTY`** 는 배포 구성에 리플렉션 칸이 없는 상태 선언이다(반사 표에 없는 형식 · 여러 비트 필드에도 적는다). 개발 구성에만 칸(`TypeInfo::_devProperties`)이 생겨 테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다(읽고 쓰는 법은 [Testing](Testing.md), 사용자 결정).
   - 평범한 값(bool · 수 · `ENUM()` 열거 · 글 · 그 `vector`, 1 비트 비트 필드)은 값 칸이다. 그 밖(포인터 · `unique_ptr` · `DevCounter` · 원자 · 반사 안 된 구조체 · 맵)은 이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사가 없으니 `T` 는 선언 형식 그대로).
   - 참조 · `const` · C 배열 · 2 비트 이상 비트 필드 · 기반 멤버 이름은 칸이 없다. 개발 칸은 병합 목록(`getProperties`)에 들지 않아 직렬화 · 인스펙터 · 되돌리기는 배포와 같다.
   - 컴포넌트도 상태 칸 형식도 아닌 반사 형식에서는 칸이 되는 멤버의 `Transient` 하나만 받는다(칸이 될 수 없는 멤버의 `Transient` 하나 · `CustomState` 하나는 파서 오류).

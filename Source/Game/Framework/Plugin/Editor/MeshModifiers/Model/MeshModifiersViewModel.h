@@ -39,8 +39,8 @@ namespace sw::editor
          */
         MeshModifierStack& resolveNestedStack( GroupModifier& root );
         /** @brief 들어간 깊이(고른 묶음 자신의 하위 스택이 1)입니다. */
-        uint32 getNestedDepth() const { return static_cast<uint32>( _listNestedPath.size() ) + 1u; }
-        bool   canLeaveNested() const { return _listNestedPath.empty() == false; }
+        uint32 getNestedDepth() const { return static_cast<uint32>( _nestedPaths.size() ) + 1u; }
+        bool   canLeaveNested() const { return _nestedPaths.empty() == false; }
         int32  getNestedSelectedIndex() const { return _nestedSelectedIndex; }
         void   setNestedSelectedIndex( int32 index ) { _nestedSelectedIndex = index; }
         /** @brief 이번 프레임 끝(`applyNestedRequest`)에 한 단계 나오게 합니다. */
@@ -85,7 +85,7 @@ namespace sw::editor
         void clearNestedRequest();
 
     private:
-        vector<int32> _listNestedPath;      ///< 묶음의 하위 스택에서 들어간 묶음들의 번호 경로(비면 고른 묶음 자신의 하위 스택)
+        vector<int32> _nestedPaths;         ///< 묶음의 하위 스택에서 들어간 묶음들의 번호 경로(비면 고른 묶음 자신의 하위 스택)
         IdentityToken _nestedRootID;        ///< 하위 스택 편집을 연 묶음의 인스턴스 토큰(비면 없음)
         int32         _nestedSelectedIndex; ///< 보이는 하위 스택에서 고른 번호(-1 이면 없음)
         int32         _enterRequest;        ///< 이번 프레임 끝에 들어갈 묶음 번호(-1 이면 없음)

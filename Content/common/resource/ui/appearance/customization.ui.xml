@@ -1,9 +1,9 @@
 <UIDocument _schemaVersion="0">
 	<!-- 캐릭터 꾸미기 화면(`CustomizationScreen`). 줄은 착용한 외형의 꾸미기 스키마를 보고 코드가 `Rows` 에 짓는다. 창은 왼쪽에 두어 캐릭터가 보인다. -->
 	<UIScreenDef _bModal="true" _defaultFocus="Hair" />
-	<_listStyleSheet>
+	<_styleSheets>
 		<item>guid:a65c8a060a50b759804e7dcee40811e8</item>
-	</_listStyleSheet>
+	</_styleSheets>
 	<SafeZonePanel>
 		<CanvasPanel>
 			<BorderPanel _name="Window" _styleClass="window">

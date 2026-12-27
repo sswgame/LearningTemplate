@@ -43,9 +43,9 @@ namespace sw
         const float3  origin  = pScene->getWorldPosition();
         const float3  forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
         const float32 cosHalf = MathUtil::cos( _halfAngle.radians() );
-        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _range, _listTagged );
+        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _range, _taggedList );
         int32 moved = 0;
-        for ( GameObject* const pObject : _listTagged )
+        for ( GameObject* const pObject : _taggedList )
         {
             const SceneComponent* const pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr )

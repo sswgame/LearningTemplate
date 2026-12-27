@@ -29,7 +29,7 @@ struct BattleRulesTestUtil
         preset._id     = hashed_string( "assault" );
         preset._range  = 10.0f;
         preset._damage = 10.0f;
-        test::ReflectedFieldRead::edit<vector<LoadoutPreset>>( *pSoldier, "_listPreset" ).push_back( preset );
+        test::ReflectedFieldRead::edit<vector<LoadoutPreset>>( *pSoldier, "_presets" ).push_back( preset );
         test::ReflectedFieldRead::write<hashed_string>( *pSoldier, "_classID", preset._id );
         test::ReflectedFieldRead::write( *pSoldier, "_team", team );
         HealthRules rules;
@@ -62,18 +62,18 @@ SW_TEST_CASE( BattleRulesTest, StreakCountsUntilDeathAndBountyIsCapped )
 
 SW_TEST_CASE( BattleRulesTest, SpawnOnlyOnLivingUnengagedSquadMembers )
 {
-    vector<SquadSpawnMember> listSoldier;
-    listSoldier.push_back( SquadSpawnMember{ float3{ 0.0f, 0.0f, 0.0f }, 0, 0, false } );  // 죽은 자신
-    listSoldier.push_back( SquadSpawnMember{ float3{ 10.0f, 0.0f, 0.0f }, 0, 0, true } );  // 안전한 분대원
-    listSoldier.push_back( SquadSpawnMember{ float3{ 40.0f, 0.0f, 0.0f }, 0, 0, true } );  // 교전 중
-    listSoldier.push_back( SquadSpawnMember{ float3{ 42.0f, 0.0f, 0.0f }, 1, 0, true } );  // 적
-    listSoldier.push_back( SquadSpawnMember{ float3{ 12.0f, 0.0f, 0.0f }, 0, 1, true } );  // 다른 분대
-    listSoldier.push_back( SquadSpawnMember{ float3{ 14.0f, 0.0f, 0.0f }, 0, 0, false } ); // 죽은 분대원
+    vector<SquadSpawnMember> soldiers;
+    soldiers.push_back( SquadSpawnMember{ float3{ 0.0f, 0.0f, 0.0f }, 0, 0, false } );  // 죽은 자신
+    soldiers.push_back( SquadSpawnMember{ float3{ 10.0f, 0.0f, 0.0f }, 0, 0, true } );  // 안전한 분대원
+    soldiers.push_back( SquadSpawnMember{ float3{ 40.0f, 0.0f, 0.0f }, 0, 0, true } );  // 교전 중
+    soldiers.push_back( SquadSpawnMember{ float3{ 42.0f, 0.0f, 0.0f }, 1, 0, true } );  // 적
+    soldiers.push_back( SquadSpawnMember{ float3{ 12.0f, 0.0f, 0.0f }, 0, 1, true } );  // 다른 분대
+    soldiers.push_back( SquadSpawnMember{ float3{ 14.0f, 0.0f, 0.0f }, 0, 0, false } ); // 죽은 분대원
 
-    vector<int32> listCandidate;
-    SquadSpawnMember::collectSpawnCandidates( listSoldier, 0, 8.0f, listCandidate );
-    SW_EXPECT_EQUAL( static_cast<int32>( listCandidate.size() ), 1 );
-    SW_EXPECT_EQUAL( listCandidate[0], 1 );
+    vector<int32> candidates;
+    SquadSpawnMember::collectSpawnCandidates( soldiers, 0, 8.0f, candidates );
+    SW_EXPECT_EQUAL( static_cast<int32>( candidates.size() ), 1 );
+    SW_EXPECT_EQUAL( candidates[0], 1 );
 }
 
 SW_TEST_CASE( BattleRulesTest, DownedSoldierIsRevivedOnlyByANearbyTeammate )

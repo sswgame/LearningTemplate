@@ -25,13 +25,13 @@ namespace sw
         /** @brief 에셋 하나의 기록입니다. */
         struct AssetCompositionRecord
         {
-            vector<string> _listLoadTag;  ///< 결과가 기댄 로드 축 태그
+            vector<string> _loadTags;     ///< 결과가 기댄 로드 축 태그
             uint64         _hash;         ///< 합성 결과의 해시(대조)
             uint64         _revision;     ///< 결과가 마지막으로 바뀐 번호(`collectTagDependentChanges`)
             uint8          _bLayered : 1; ///< 덮어쓰기 층 파일을 얹었다
 
             AssetCompositionRecord()
-                : _listLoadTag{}
+                : _loadTags{}
                 , _hash{ 0 }
                 , _revision{ 0 }
                 , _bLayered{ SW_FALSE }
@@ -46,7 +46,7 @@ namespace sw
             {
                 if ( _bLayered == SW_TRUE )
                     return true;
-                return ContainerUtil::containsIf( _listLoadTag, []( const string& tag )
+                return ContainerUtil::containsIf( _loadTags, []( const string& tag )
                 {
                     const AssetTagAxis* pAxis = AssetTags::findAxisOfTag( tag );
                     return pAxis == nullptr || pAxis->_scope == AssetTagScope::Shared;
@@ -58,11 +58,11 @@ namespace sw
     struct AssetComposition::State
     {
         mutex                                         _mutex{};
-        vector<string>                                _listLayerRoot{};
-        unordered_map<string, AssetCompositionRecord> _mapRecord{};     ///< 에셋 id 로 합성한 에셋 모두
-        unordered_map<string, vector<string>>         _mapRemapTag{};   ///< 경로 교체가 물은 로드 축 태그(`recordRemap`)
-        unordered_map<string, vector<string>>         _mapVariantTag{}; ///< 바꿔 끼운 태그로 합친 변형이 물은 로드 축 태그(`recordVariant`)
-        vector<string>                                _listPendingReload{};
+        vector<string>                                _layerRoots{};
+        unordered_map<string, AssetCompositionRecord> _recordMap{};     ///< 에셋 id 로 합성한 에셋 모두
+        unordered_map<string, vector<string>>         _remapTagMap{};   ///< 경로 교체가 물은 로드 축 태그(`recordRemap`)
+        unordered_map<string, vector<string>>         _variantTagMap{}; ///< 바꿔 끼운 태그로 합친 변형이 물은 로드 축 태그(`recordVariant`)
+        vector<string>                                _pendingReloads{};
         uint64                                        _revision{ 0 };         ///< 기록의 결과가 바뀔 때마다 는다
         uint64                                        _generation{ 0 };       ///< 태그 · 층 · 교체 표 변경 알림마다 는다(`AssetReadGeneration`)
         optional<uint32>                              _inheritanceMaxDepth{}; ///< 데이터 상속 깊이 상한 사본(`setInheritanceMaxDepth`)
@@ -76,7 +76,7 @@ namespace sw
             /** @brief @p assetID 를 다시 읽을 목록에 올립니다(잠금 안에서 부른다). */
             static void addPending( AssetComposition::State& state, const string& assetID )
             {
-                VectorUtil::addUnique( state._listPendingReload, assetID );
+                VectorUtil::addUnique( state._pendingReloads, assetID );
             }
 
             /**
@@ -91,36 +91,36 @@ namespace sw
 
             /** @brief 경로 교체 · 변형이 물은 로드 축 태그를 @p pMapTag 표의 @p assetID 줄에 더합니다(태그가 바뀌면 다시 읽는다). */
             static void addLoadTags( AssetComposition::State& state, unordered_map<string, vector<string>> AssetComposition::State::* pMapTag, const uint64 readGeneration,
-                                     const string_view assetID, const vector<string>& listLoadTag )
+                                     const string_view assetID, const vector<string>& loadTags )
             {
                 const string      key{ assetID };
                 ScopedLock<mutex> lock{ state._mutex };
-                vector<string>&   listTag = ( state.*pMapTag )[key];
-                for ( const string& tag : listLoadTag )
+                vector<string>&   tags = ( state.*pMapTag )[key];
+                for ( const string& tag : loadTags )
                 {
-                    VectorUtil::addUnique( listTag, tag );
+                    VectorUtil::addUnique( tags, tag );
                 }
                 addPendingIfStale( state, readGeneration, key );
             }
 
             /** @brief 번호 @p inoutRevision 뒤에 바뀐 기록을 모읍니다. @p bVaryingOnly 면 로드 축 · 층에 기댄 것만입니다. */
-            static void collectChanges( AssetComposition::State& state, uint64& inoutRevision, bool bVaryingOnly, vector<AssetDigestEntry>& outListEntry )
+            static void collectChanges( AssetComposition::State& state, uint64& inoutRevision, bool bVaryingOnly, vector<AssetDigestEntry>& outEntries )
             {
-                outListEntry.clear();
+                outEntries.clear();
                 {
                     ScopedLock<mutex> lock{ state._mutex };
                     if ( state._revision == inoutRevision )
                         return; // 프레임마다 묻는 자리다 - 대개 여기서 끝난다
-                    for ( const auto& [assetID, record] : state._mapRecord )
+                    for ( const auto& [assetID, record] : state._recordMap )
                     {
                         if ( record._revision <= inoutRevision )
                             continue;
                         if ( bVaryingOnly == false || record.isComparedBetweenPeers() )
-                            outListEntry.push_back( AssetDigestEntry{ assetID, record._hash } );
+                            outEntries.push_back( AssetDigestEntry{ assetID, record._hash } );
                     }
                     inoutRevision = state._revision;
                 }
-                VectorUtil::sort( outListEntry, []( const AssetDigestEntry& lhs, const AssetDigestEntry& rhs )
+                VectorUtil::sort( outEntries, []( const AssetDigestEntry& lhs, const AssetDigestEntry& rhs )
                 { return lhs._assetID < rhs._assetID; } );
             }
         };
@@ -133,11 +133,11 @@ namespace sw
 
     AssetComposition::~AssetComposition() = default;
 
-    bool AssetComposition::setLayers( const vector<string>& listRoot )
+    bool AssetComposition::setLayers( const vector<string>& roots )
     {
-        for ( size_t index = 0; index < listRoot.size(); ++index )
+        for ( size_t index = 0; index < roots.size(); ++index )
         {
-            const string& root = listRoot[index];
+            const string& root = roots[index];
             if ( StringUtil::trim( root ).empty() || StringUtil::endsWith( root, "/" ) )
             {
                 SW_LOG_ERROR_ID( "AssetLayers.InvalidRoot", "Asset layer root '%#' is not an asset folder id (empty or ends with '/') - layers unchanged", root );
@@ -145,27 +145,27 @@ namespace sw
             }
             for ( size_t other = 0; other < index; ++other )
             {
-                if ( listRoot[other] == root )
+                if ( roots[other] == root )
                 {
                     SW_LOG_ERROR_ID( "AssetLayers.DuplicateRoot", "Asset layer root '%#' is listed twice - layers unchanged", root );
                     return false;
                 }
             }
         }
-        vector<string> listTouched;
+        vector<string> touchedList;
         {
             State&            state = *_pState;
             ScopedLock<mutex> lock{ state._mutex };
-            if ( state._listLayerRoot == listRoot )
+            if ( state._layerRoots == roots )
                 return true;
-            listTouched = state._listLayerRoot;
-            for ( const string& root : listRoot )
+            touchedList = state._layerRoots;
+            for ( const string& root : roots )
             {
-                VectorUtil::addUnique( listTouched, root );
+                VectorUtil::addUnique( touchedList, root );
             }
-            state._listLayerRoot = listRoot;
+            state._layerRoots = roots;
         }
-        notifyLayersChanged( listTouched );
+        notifyLayersChanged( touchedList );
         return true;
     }
 
@@ -173,7 +173,7 @@ namespace sw
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        return state._listLayerRoot;
+        return state._layerRoots;
     }
 
     void AssetComposition::setInheritanceMaxDepth( uint32 maxDepth )
@@ -226,159 +226,159 @@ namespace sw
         return AssetReadGeneration{ state._generation };
     }
 
-    void AssetComposition::record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
+    void AssetComposition::record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& loadTags, bool bLayered, string_view composedText )
     {
         State&            state = *_pState;
         const string      key{ assetID };
         const uint64      hash = Hash::compute( composedText, TextCase::Exact ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
         ScopedLock<mutex> lock{ state._mutex };
-        const auto [itRecord, bInserted] = state._mapRecord.try_emplace( key );
+        const auto [itRecord, bInserted] = state._recordMap.try_emplace( key );
         AssetCompositionRecord& record   = itRecord->second;
         if ( bInserted || record._hash != hash )
             record._revision = ++state._revision;
-        record._listLoadTag = listLoadTag;
-        record._hash        = hash;
-        record._bLayered    = bLayered ? SW_TRUE : SW_FALSE;
+        record._loadTags = loadTags;
+        record._hash     = hash;
+        record._bLayered = bLayered ? SW_TRUE : SW_FALSE;
         AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
     }
 
-    void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& loadTags )
     {
-        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapRemapTag, readGeneration._generation, assetID, listLoadTag );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_remapTagMap, readGeneration._generation, assetID, loadTags );
     }
 
-    void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& loadTags )
     {
-        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapVariantTag, readGeneration._generation, assetID, listLoadTag );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_variantTagMap, readGeneration._generation, assetID, loadTags );
     }
 
-    void AssetComposition::notifyTagsChanged( const vector<string>& listChangedTag )
+    void AssetComposition::notifyTagsChanged( const vector<string>& changedTags )
     {
         State&     state      = *_pState;
-        const auto isAffected = [&listChangedTag]( const vector<string>& listTag )
+        const auto isAffected = [&changedTags]( const vector<string>& tags )
         {
-            return ContainerUtil::containsIf( listTag, [&listChangedTag]( const string& tag )
-            { return VectorUtil::contains( listChangedTag, tag ); } );
+            return ContainerUtil::containsIf( tags, [&changedTags]( const string& tag )
+            { return VectorUtil::contains( changedTags, tag ); } );
         };
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;
-        for ( const auto& [assetID, record] : state._mapRecord )
+        for ( const auto& [assetID, record] : state._recordMap )
         {
-            if ( isAffected( record._listLoadTag ) )
+            if ( isAffected( record._loadTags ) )
                 AssetCompositionInternal::addPending( state, assetID );
         }
-        for ( const unordered_map<string, vector<string>>* pMapTag : { &state._mapRemapTag, &state._mapVariantTag } )
+        for ( const unordered_map<string, vector<string>>* pMapTag : { &state._remapTagMap, &state._variantTagMap } )
         {
-            for ( const auto& [assetID, listTag] : *pMapTag )
+            for ( const auto& [assetID, tags] : *pMapTag )
             {
-                if ( isAffected( listTag ) )
+                if ( isAffected( tags ) )
                     AssetCompositionInternal::addPending( state, assetID );
             }
         }
     }
 
-    void AssetComposition::notifyLayersChanged( const vector<string>& listRoot )
+    void AssetComposition::notifyLayersChanged( const vector<string>& roots )
     {
         // 층 파일이 있는지는 잠금 밖에서 본다(파일 · 팩 색인을 읽는다). 후보는 에셋 id 로 합성한 적이 있는 것 — 읽지 않은 에셋은 다음 읽기가 새 층을 본다.
-        vector<string> listCandidate;
+        vector<string> candidates;
         {
             State&            state = *_pState;
             ScopedLock<mutex> lock{ state._mutex };
             ++state._generation; // 이 뒤에 기록하는 읽기는 아래 후보에 없다 - 스스로 다시 읽을 목록에 오른다
-            for ( const auto& [assetID, record] : state._mapRecord )
+            for ( const auto& [assetID, record] : state._recordMap )
             {
                 if ( record._bLayered == SW_TRUE )
                     AssetCompositionInternal::addPending( state, assetID );
                 else
-                    listCandidate.push_back( assetID );
+                    candidates.push_back( assetID );
             }
         }
-        vector<string> listLayered;
-        for ( const string& assetID : listCandidate )
+        vector<string> layeredList;
+        for ( const string& assetID : candidates )
         {
-            for ( const string& root : listRoot )
+            for ( const string& root : roots )
             {
                 if ( AssetIO::hasAsset( AssetID{ AssetLayers::makeLayerAssetID( root, assetID ) } ) )
                 {
-                    listLayered.push_back( assetID );
+                    layeredList.push_back( assetID );
                     break;
                 }
             }
         }
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        for ( const string& assetID : listLayered )
+        for ( const string& assetID : layeredList )
         {
             AssetCompositionInternal::addPending( state, assetID );
         }
     }
 
-    void AssetComposition::notifyRemapChanged( const vector<string>& listAssetID )
+    void AssetComposition::notifyRemapChanged( const vector<string>& assetIDs )
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;
-        for ( const string& assetID : listAssetID )
+        for ( const string& assetID : assetIDs )
         {
-            (void)state._mapRemapTag.erase( assetID ); // 옛 표의 줄이 물은 태그다 - 다시 읽으며 새 표의 의존을 적는다
+            (void)state._remapTagMap.erase( assetID ); // 옛 표의 줄이 물은 태그다 - 다시 읽으며 새 표의 의존을 적는다
             AssetCompositionInternal::addPending( state, assetID );
         }
     }
 
-    void AssetComposition::takePendingReload( vector<string>& outListAssetID )
+    void AssetComposition::takePendingReload( vector<string>& outAssetIDs )
     {
         State& state = *_pState;
         {
             ScopedLock<mutex> lock{ state._mutex };
-            outListAssetID.swap( state._listPendingReload );
-            state._listPendingReload.clear();
+            outAssetIDs.swap( state._pendingReloads );
+            state._pendingReloads.clear();
         }
-        VectorUtil::sort( outListAssetID );
+        VectorUtil::sort( outAssetIDs );
     }
 
-    void AssetComposition::collectTagDependentChanges( uint64& inoutRevision, vector<AssetDigestEntry>& outListEntry ) const
+    void AssetComposition::collectTagDependentChanges( uint64& inoutRevision, vector<AssetDigestEntry>& outEntries ) const
     {
-        AssetCompositionInternal::collectChanges( *_pState, inoutRevision, true, outListEntry );
+        AssetCompositionInternal::collectChanges( *_pState, inoutRevision, true, outEntries );
     }
 
-    void AssetComposition::collectAllChanges( uint64& inoutRevision, vector<AssetDigestEntry>& outListEntry ) const
+    void AssetComposition::collectAllChanges( uint64& inoutRevision, vector<AssetDigestEntry>& outEntries ) const
     {
-        AssetCompositionInternal::collectChanges( *_pState, inoutRevision, false, outListEntry );
+        AssetCompositionInternal::collectChanges( *_pState, inoutRevision, false, outEntries );
     }
 
     bool AssetComposition::isDigestMismatch( const AssetDigestEntry& entry ) const
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        const auto        it = state._mapRecord.find( entry._assetID );
-        return it != state._mapRecord.end() && it->second._hash != entry._hash;
+        const auto        it = state._recordMap.find( entry._assetID );
+        return it != state._recordMap.end() && it->second._hash != entry._hash;
     }
 
     bool AssetComposition::isLayered( string_view assetID ) const
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        const auto        it = ContainerUtil::find( state._mapRecord, assetID );
-        return it != state._mapRecord.end() && it->second._bLayered == SW_TRUE;
+        const auto        it = ContainerUtil::find( state._recordMap, assetID );
+        return it != state._recordMap.end() && it->second._bLayered == SW_TRUE;
     }
 
     void AssetComposition::clear()
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        state._mapRecord.clear();
-        state._mapRemapTag.clear();
-        state._mapVariantTag.clear();
-        state._listPendingReload.clear();
+        state._recordMap.clear();
+        state._remapTagMap.clear();
+        state._variantTagMap.clear();
+        state._pendingReloads.clear();
         ++state._revision; // 이미 받은 번호가 새 기록을 가리지 않게 되돌리지 않는다
     }
 
     uint64 AssetComposition::countUnderDomain( string_view domain ) const
     {
-        const auto countUnder = [domain]( const auto& mapByID )
+        const auto countUnder = [domain]( const auto& byIDMap )
         {
             uint64 count = 0;
-            for ( const auto& entry : mapByID )
+            for ( const auto& entry : byIDMap )
             {
                 count += AssetPaths::isUnderDomain( entry.first, domain ) ? 1u : 0u;
             }
@@ -386,26 +386,26 @@ namespace sw
         };
         State&            state = *_pState; // 잠금은 const 안에서도 잡는다(collectChanges 와 같다)
         ScopedLock<mutex> lock{ state._mutex };
-        return countUnder( state._mapRecord ) + countUnder( state._mapRemapTag ) + countUnder( state._mapVariantTag );
+        return countUnder( state._recordMap ) + countUnder( state._remapTagMap ) + countUnder( state._variantTagMap );
     }
 
     void AssetComposition::removeDomain( string_view domain )
     {
         const auto isUnder = [domain]( const string& assetID )
         { return AssetPaths::isUnderDomain( assetID, domain ); };
-        const auto eraseUnder = [&isUnder]( auto& mapByID )
+        const auto eraseUnder = [&isUnder]( auto& byIDMap )
         {
-            for ( auto it = mapByID.begin(); it != mapByID.end(); )
+            for ( auto it = byIDMap.begin(); it != byIDMap.end(); )
             {
-                it = isUnder( it->first ) ? mapByID.erase( it ) : std::next( it );
+                it = isUnder( it->first ) ? byIDMap.erase( it ) : std::next( it );
             }
         };
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        eraseUnder( state._mapRecord );
-        eraseUnder( state._mapRemapTag );
-        eraseUnder( state._mapVariantTag );
-        (void)VectorUtil::removeIf( state._listPendingReload, isUnder );
+        eraseUnder( state._recordMap );
+        eraseUnder( state._remapTagMap );
+        eraseUnder( state._variantTagMap );
+        (void)VectorUtil::removeIf( state._pendingReloads, isUnder );
     }
 
     /** @brief 상대가 보낸 줄입니다. 에셋 id 는 서버 색인이 GUID 로 푼 것이라(`NetSessionSubsystem::receive`) 상대가 길이를 정하지 못한다. */
@@ -417,7 +417,7 @@ namespace sw
             optional<MonotonicNanoseconds> _suspectStartTime{}; ///< 어긋남을 처음 본 때. 비어 있으면 맞다
         };
 
-        unordered_map<int32, unordered_map<string, Line>> _mapPeer{};
+        unordered_map<int32, unordered_map<string, Line>> _peerMap{};
         bool                                              _bMaySuspect{ false }; ///< 어긋남을 본 줄이 있을 수 있다. 줄을 지우면 참으로 남을 수 있고(검사가 한 번 돌며 다시 정한다), 거짓이면 어긋난 줄이 없다
     };
 
@@ -432,13 +432,13 @@ namespace sw
 
     bool AssetDigestComparer::addPeerLine( int32 peer, const AssetDigestEntry& entry, MonotonicNanoseconds now )
     {
-        unordered_map<string, PeerTable::Line>& mapLine = _pTable->_mapPeer[peer];
-        auto                                    it      = mapLine.find( entry._assetID );
-        if ( it == mapLine.end() )
+        unordered_map<string, PeerTable::Line>& lineMap = _pTable->_peerMap[peer];
+        auto                                    it      = lineMap.find( entry._assetID );
+        if ( it == lineMap.end() )
         {
-            if ( mapLine.size() >= kMaxLinesPerPeer )
+            if ( lineMap.size() >= kMaxLinesPerPeer )
                 return false;
-            it = mapLine.try_emplace( entry._assetID ).first;
+            it = lineMap.try_emplace( entry._assetID ).first;
         }
         it->second._hash             = entry._hash;
         it->second._suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<MonotonicNanoseconds>{ now } : nullopt;
@@ -449,25 +449,25 @@ namespace sw
 
     void AssetDigestComparer::removePeer( int32 peer )
     {
-        (void)_pTable->_mapPeer.erase( peer );
+        (void)_pTable->_peerMap.erase( peer );
     }
 
-    void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch )
+    void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outMismatches )
     {
-        vector<AssetDigestEntry> listChanged;
-        _composition.collectAllChanges( _revision, listChanged ); // id 순이다 - 줄마다 이분 탐색한다
+        vector<AssetDigestEntry> changedList;
+        _composition.collectAllChanges( _revision, changedList ); // id 순이다 - 줄마다 이분 탐색한다
         // 프레임마다 도는 자리다 — 합성이 그대로이고 어긋난 줄도 없으면 모든 상대의 줄(상대마다 4096 까지)을 훑지 않는다.
-        if ( listChanged.empty() && _pTable->_bMaySuspect == false )
+        if ( changedList.empty() && _pTable->_bMaySuspect == false )
             return;
         bool       bAnySuspect = false;
-        const auto isChanged   = [&listChanged]( const string& assetID )
+        const auto isChanged   = [&changedList]( const string& assetID )
         {
-            return VectorUtil::findSortedBy<&AssetDigestEntry::_assetID>( listChanged, assetID ) != nullptr;
+            return VectorUtil::findSortedBy<&AssetDigestEntry::_assetID>( changedList, assetID ) != nullptr;
         };
-        const size_t firstNew = outListMismatch.size();
-        for ( auto& [peer, mapLine] : _pTable->_mapPeer )
+        const size_t firstNew = outMismatches.size();
+        for ( auto& [peer, lineMap] : _pTable->_peerMap )
         {
-            for ( auto& [assetID, line] : mapLine )
+            for ( auto& [assetID, line] : lineMap )
             {
                 if ( ( line._suspectStartTime.has_value() || isChanged( assetID ) ) == false )
                     continue;
@@ -480,7 +480,7 @@ namespace sw
                     line._suspectStartTime = now;
                 if ( now - *line._suspectStartTime >= grace )
                 {
-                    AssetDigestMismatch& mismatch = outListMismatch.emplace_back();
+                    AssetDigestMismatch& mismatch = outMismatches.emplace_back();
                     mismatch._peer                = peer;
                     mismatch._assetID             = assetID;
                     line._suspectStartTime        = nullopt;
@@ -490,12 +490,12 @@ namespace sw
         }
         _pTable->_bMaySuspect = bAnySuspect;
         // 해시 표 순서는 실행마다 다르다 - 끊는 순서 · 로그가 갈리지 않게 상대 · id 순으로 낸다.
-        VectorUtil::sortRange( outListMismatch.begin() + static_cast<ptrdiff_t>( firstNew ), outListMismatch.end(), []( const AssetDigestMismatch& lhs, const AssetDigestMismatch& rhs )
+        VectorUtil::sortRange( outMismatches.begin() + static_cast<ptrdiff_t>( firstNew ), outMismatches.end(), []( const AssetDigestMismatch& lhs, const AssetDigestMismatch& rhs )
         { return lhs._peer != rhs._peer ? lhs._peer < rhs._peer : lhs._assetID < rhs._assetID; } );
     }
 
     void AssetDigestComparer::clear()
     {
-        _pTable->_mapPeer.clear();
+        _pTable->_peerMap.clear();
     }
 } // namespace sw

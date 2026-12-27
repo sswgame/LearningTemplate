@@ -29,15 +29,15 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     constexpr uint16 kSwamp = 2;
     constexpr uint16 kGrass = 3;
     // 5 × 3, 가운데 열은 벽(아래 줄만 열림). 위 줄은 늪, 아래 줄은 풀.
-    const sw::vector<uint16> listBrush = { kSwamp, kSwamp, kWall, kSwamp, kSwamp, //
+    const sw::vector<uint16> brushes = { kSwamp, kSwamp, kWall, kSwamp, kSwamp, //
                                            0, 0, kWall, 0, 0,                     //
                                            kGrass, kGrass, kGrass, kGrass, kGrass };
-    sw::vector<uint8>        listCost;
-    sw::TileGridUtil::makeNavCosts( tileSet, listBrush, 10, listCost );
-    SW_EXPECT_EQUAL( 255, static_cast<int32>( listCost[2] ) );
-    SW_EXPECT_EQUAL( 40, static_cast<int32>( listCost[0] ) );
-    SW_EXPECT_EQUAL( 10, static_cast<int32>( listCost[5] ) );
-    SW_EXPECT_EQUAL( 5, static_cast<int32>( listCost[10] ) );
+    sw::vector<uint8>        costs;
+    sw::TileGridUtil::makeNavCosts( tileSet, brushes, 10, costs );
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( costs[2] ) );
+    SW_EXPECT_EQUAL( 40, static_cast<int32>( costs[0] ) );
+    SW_EXPECT_EQUAL( 10, static_cast<int32>( costs[5] ) );
+    SW_EXPECT_EQUAL( 5, static_cast<int32>( costs[10] ) );
 
     sw::NavGrid grid;
     SW_REQUIRE_TRUE( grid.initialize( 5, 3, 1.0f, sw::float3{ 0.0f, 0.0f, 0.0f } ) );
@@ -45,7 +45,7 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     {
         for ( int32 x = 0; x < 5; ++x )
         {
-            grid.setCost( x, y, listCost[sw::MathUtil::multiplySize( y, 5 ) + static_cast<size_t>( x )] );
+            grid.setCost( x, y, costs[sw::MathUtil::multiplySize( y, 5 ) + static_cast<size_t>( x )] );
         }
     }
     sw::GridPathfinder pathfinder;
@@ -53,11 +53,11 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     query._start   = sw::int2{ 0, 1 };
     query._goal    = sw::int2{ 4, 1 };
     query._bSmooth = SW_FALSE;
-    sw::vector<sw::int2> listCell;
-    SW_REQUIRE_TRUE( pathfinder.findPath( grid, query, listCell ) == sw::GridPathResult::Found );
+    sw::vector<sw::int2> cells;
+    SW_REQUIRE_TRUE( pathfinder.findPath( grid, query, cells ) == sw::GridPathResult::Found );
     bool bCrossesWall   = false;
     bool bUsesBottomRow = false;
-    for ( const sw::int2& cell : listCell )
+    for ( const sw::int2& cell : cells )
     {
         bCrossesWall   = bCrossesWall || ( cell._x == 2 && cell._y != 2 );
         bUsesBottomRow = bUsesBottomRow || ( cell._x == 2 && cell._y == 2 );

@@ -27,17 +27,17 @@ namespace sw
     const utf8* CookCodeDigest::getName( const CookerID cooker )
     {
 #define SW_COOKER_ID_NAME( Name ) #Name,
-        static constexpr const utf8* kArrName[] = { SW_COOKER_ID_TABLE( SW_COOKER_ID_NAME ) };
+        static constexpr const utf8* kNames[] = { SW_COOKER_ID_TABLE( SW_COOKER_ID_NAME ) };
 #undef SW_COOKER_ID_NAME
-        static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( CookerID::Count ), "열거자와 이름은 SW_COOKER_ID_TABLE 한 표에서 나온다" );
+        static_assert( SW_COUNT_OF( kNames ) == static_cast<size_t>( CookerID::Count ), "열거자와 이름은 SW_COOKER_ID_TABLE 한 표에서 나온다" );
         const size_t index = static_cast<size_t>( cooker );
-        return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "";
+        return index < SW_COUNT_OF( kNames ) ? kNames[index] : "";
     }
 
     uint64 CookCodeDigest::find( const CookerID cooker )
     {
         const string_view key = findDigestKey( cooker );
-        for ( const CookCodeDigestRow& row : cookcode::kArrRow )
+        for ( const CookCodeDigestRow& row : cookcode::kRows )
         {
             if ( key == row._pName )
                 return row._digest;

@@ -1,6 +1,6 @@
 /**
  * @file UserContentKitConfig.h
- * @brief 사용자 제작 콘텐츠 공유 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체). 코드 기본값이 없다.
+ * @brief 사용자 제작 콘텐츠 공유 키트의 서버 설정입니다(`_kitMap` 의 키트 설정 객체). 코드 기본값이 없다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -24,7 +24,7 @@ namespace sw
         REFLECT_BODY();
         /** @brief 받는 콘텐츠 종류입니다(`[0-9a-z_-]`, 저장소 키의 첫 칸). 목록에 없는 종류의 올리기는 `UnknownKind` 입니다. */
         PROPERTY( Required )
-        vector<string> _listKind{};
+        vector<string> _kinds{};
         /** @brief 콘텐츠 하나의 바이트 상한입니다. 넘는 올리기는 `TooLarge` 입니다. */
         PROPERTY( Required, Min = 1, Max = UserContentProtocol::kMaxContentBytes )
         int32 _maxContentBytes{ 0 };
@@ -46,7 +46,7 @@ namespace sw
         ServiceTTLConfig _reportedTTL{};
         /** @brief 올린 계정에 이 제재가 걸려 있는 동안 그 콘텐츠를 다른 계정에게 숨깁니다. 빈 목록이면 숨기지 않습니다. */
         PROPERTY( Required )
-        vector<ServiceSanctionKind> _listHiddenAuthorSanction{};
+        vector<ServiceSanctionKind> _hiddenAuthorSanctions{};
 
         /** @brief 올리기의 서버 전체 창입니다. */
         SharedWindowLimit getUploadLimit() const { return SharedWindowLimit::fromWindow( _uploadLimit, _uploadSpan ); }

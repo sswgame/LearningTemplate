@@ -1,5 +1,5 @@
 <AssetMeta _guid="d425aee5c462bf96f995e852412f3c0e" _source="cloud_mushroom.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="5eae63a3c7682c759d62214e7a8d02ba" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

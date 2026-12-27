@@ -130,10 +130,10 @@ namespace sw
                     return false;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
                 renderer.requestCullReasons();
-                vector<RenderViewCullStats> listView;
-                renderer.copyViewCullStats( listView );
-                outValue = static_cast<float64>( listView.size() );
-                return listView.empty() == false;
+                vector<RenderViewCullStats> views;
+                renderer.copyViewCullStats( views );
+                outValue = static_cast<float64>( views.size() );
+                return views.empty() == false;
             }
 
             [[nodiscard]] static bool tryGetFogVolumeState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )

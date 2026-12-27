@@ -62,9 +62,9 @@ namespace sw
         FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
         float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
         FUNCTION( Watch = "Mark.Team", Tooltip = "Team marks of the co-op group drawn by the target" )
-        int32 countTeamMarks() const { return static_cast<int32>( _listTeamMark.size() ); }
+        int32 countTeamMarks() const { return static_cast<int32>( _teamMarks.size() ); }
         FUNCTION( Watch = "Mark.Outlined", Tooltip = "Tagged targets outlined through walls by the target" )
-        int32 countOutlined() const { return static_cast<int32>( _listOutlined.size() ); }
+        int32 countOutlined() const { return static_cast<int32>( _outlinedList.size() ); }
 
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
@@ -118,11 +118,11 @@ namespace sw
         PROPERTY( Transient )
         PingBoard _sentBoard; ///< 협동 클라이언트가 서버에 청한 표식. 그리지 않는다 — 서버 보드를 같은 규칙으로 미리 돌려 다시 청해 거두지 않는다
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listMarker;
+        vector<GameObjectHandle> _markers;
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listOutlined;
+        vector<GameObjectHandle> _outlinedList;
         PROPERTY( Transient )
-        vector<CoopPing> _listTeamMark; ///< 지금 그린 팀 표식
+        vector<CoopPing> _teamMarks; ///< 지금 그린 팀 표식
         PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
         [[maybe_unused]] uint8 _reserved  : 7;

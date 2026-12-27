@@ -2,7 +2,7 @@
  * @file ActionRogueRun.h
  * @brief 방 갈림길을 도는 판(`<Rogue>`)의 진행입니다. 갈림길(`RunMap`), 대가가 붙는 축복 · 영구 강화(`RunBuild`), 판마다 뽑는 콤보 · 주문, 금화 · 체력 · 마나, 음식 · 배부름, 든 가면 둘을 듭니다.
  * @details 흐름은 준비(영구 강화를 사거나 시작) → 갈림길 → 방 → 축복 → 갈림길 … → 챕터의 마지막 방(보스) → 축복 → 다음 챕터의 갈림길 … → 마지막 챕터의 마지막 방을 지나면 클리어입니다. 쓰러지면 준비로 돌아가고 금화 · 영구 강화 · 구한 NPC 만 남습니다.
- *          가면 방(`ActionRogueDef::_listMaskRoom`)을 지나면 축복 앞에 가면 하나를 고르고, 두 칸이 차 있으면 셋 가운데 하나를 버립니다.
+ *          가면 방(`ActionRogueDef::_maskRooms`)을 지나면 축복 앞에 가면 하나를 고르고, 두 칸이 차 있으면 셋 가운데 하나를 버립니다.
  *          구한 NPC 는 준비 단계에 시설을 엽니다(`<Facility>`). 허브 월드 깃발로 넘기지 않고 이 판의 진행 파일에만 둔다(미니게임 하나로 닫힌 규칙).
  *          씬을 모르는 규칙이라 단위 테스트가 그대로 돌립니다. 방의 지형 · 적을 여는 일은 디렉터가 합니다.
  */
@@ -55,7 +55,7 @@ namespace sw
         static constexpr utf8 kMelee[]  = "melee";
         static constexpr utf8 kSpell[]  = "spell";
 
-        static constexpr const utf8* kArrName[] = { kHealth, kMana, kTaken, kGold, kMelee, kSpell };
+        static constexpr const utf8* kNames[] = { kHealth, kMana, kTaken, kGold, kMelee, kSpell };
     };
 
     /** @brief 갈림길 판 하나의 상태와 규칙입니다. 카탈로그는 소유하지 않고 부르는 쪽이 넘깁니다. */
@@ -115,7 +115,7 @@ namespace sw
         int32 getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
 
         /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). 글은 현지화 키 · 메시지라 그리는 쪽이 `LocalizedText::resolve` 로 풉니다. */
-        void describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const;
+        void describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outTexts ) const;
         /** @brief 지금 방의 종류입니다. 갈림길에서 아직 고르지 않았으면 빈 이름입니다. */
         hashed_string getRoomKind() const;
         /** @brief 같은 종류의 방 가운데 고르는 번호(층 + 열)입니다. */
@@ -125,8 +125,8 @@ namespace sw
         /** @brief 갈림길에서 고른 방에 서 있으면 true 입니다(준비 단계와 첫 갈림길은 false). */
         bool isInDungeon() const { return _phase != ActionRoguePhase::Prepare && getRoomKind().empty() == false; }
 
-        /** @brief 주문이 맞히는 적의 번호(@p listPosition 의 자리)를 담습니다. `Bolt` 는 겨눈 방향(@p aim, 길이 1)의 줄에서 옆으로 @p width 안의 가장 가까운 하나, `Nova` 는 범위 안 모두입니다. */
-        static void findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex );
+        /** @brief 주문이 맞히는 적의 번호(@p positions 의 자리)를 담습니다. `Bolt` 는 겨눈 방향(@p aim, 길이 1)의 줄에서 옆으로 @p width 안의 가장 가까운 하나, `Nova` 는 범위 안 모두입니다. */
+        static void findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& positions, vector<int32>& outIndices );
 
         ActionRoguePhase     getPhase() const { return _phase; }
         const RunMap&        getMap() const { return _map; }
@@ -135,11 +135,11 @@ namespace sw
         const hashed_string& getComboID() const { return _comboID; }
         const hashed_string& getSpellID() const { return _spellID; }
         /** @brief 구한 NPC 입니다(구한 순서). 판을 넘어 남습니다. */
-        const vector<hashed_string>& getRescued() const { return _listRescued; }
+        const vector<hashed_string>& getRescued() const { return _rescuedList; }
         /** @brief 가방의 음식입니다(받은 순서). 이번 판에서만 듭니다. */
-        const vector<hashed_string>& getFoods() const { return _listFood; }
+        const vector<hashed_string>& getFoods() const { return _foods; }
         /** @brief 든 가면과 그 랭크입니다(맨 앞이 쓴 것, `kMaskSlotCount` 까지). 이번 판에서만 듭니다. */
-        const vector<SkillRank>& getMasks() const { return _listMask; }
+        const vector<SkillRank>& getMasks() const { return _masks; }
         int32                    getSatiety() const { return _satiety; }
         int32                    getGold() const { return _gold; }
         int32                    getHealth() const { return _health; }
@@ -173,13 +173,13 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listChoice{}; ///< 준비 · 축복은 선택지 id, 갈림길은 노드 종류, 가면 · 버리기는 가면 id
+        vector<hashed_string> _choiceList{}; ///< 준비 · 축복은 선택지 id, 갈림길은 노드 종류, 가면 · 버리기는 가면 id
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listRescued{}; ///< 판을 넘는 구한 NPC
+        vector<hashed_string> _rescuedList{}; ///< 판을 넘는 구한 NPC
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listFood{}; ///< 이번 판의 가방
+        vector<hashed_string> _foods{}; ///< 이번 판의 가방
         PROPERTY( RuntimeState )
-        vector<SkillRank> _listMask{}; ///< 이번 판에 든 가면과 랭크(맨 앞이 쓴 것). 가면을 버리면 남은 든 가면의 랭크가 오른다
+        vector<SkillRank> _masks{}; ///< 이번 판에 든 가면과 랭크(맨 앞이 쓴 것). 가면을 버리면 남은 든 가면의 랭크가 오른다
         PROPERTY( RuntimeState )
         hashed_string _comboID{};
         PROPERTY( RuntimeState )

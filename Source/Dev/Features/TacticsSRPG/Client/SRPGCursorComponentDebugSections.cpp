@@ -54,10 +54,10 @@ namespace sw
                     return;
                 }
                 const SRPGCatalog* const pCatalog = pDirector->findCatalog();
-                const vector<SRPGUnit>&  listUnit = pDirector->getField().getUnits();
-                for ( size_t unitIndex = 0; unitIndex < listUnit.size(); ++unitIndex )
+                const vector<SRPGUnit>&  units    = pDirector->getField().getUnits();
+                for ( size_t unitIndex = 0; unitIndex < units.size(); ++unitIndex )
                 {
-                    const SRPGUnit&                          unit = listUnit[unitIndex];
+                    const SRPGUnit&                          unit = units[unitIndex];
                     StringBuilder<constant::buffer::kMax256> value;
                     value.append( unit._pDef != nullptr ? unit._pDef->_id.c_str() : "?" );
                     value.append( unit._bAlive == SW_TRUE ? "" : " (down)" );
@@ -71,7 +71,7 @@ namespace sw
                     formatstring( label, "unit %#", unitIndex );
                     writer.addLine( label.view(), value.view() );
                 }
-                const uint32 used = static_cast<uint32>( listUnit.size() );
+                const uint32 used = static_cast<uint32>( units.size() );
                 GrowthLogDebugLines::write( writer, pDirector->getGrowthLog(), GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
             }
         };

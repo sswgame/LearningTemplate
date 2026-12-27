@@ -38,17 +38,17 @@ namespace
             name.appendFormat( "Crate%#", static_cast<int64>( x ) );
             StringBuilder<constant::buffer::kMax32> position;
             position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-            cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+            cell._gameObjectNodes.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
             if ( x == 0 )
             {
                 SceneDocument::GameObjectNode proxy{};
                 proxy._fileID      = 100;
                 proxy._name        = "HLOD_0_0";
-                proxy._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"HLOD_0_0\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject>";
+                proxy._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"HLOD_0_0\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_components><SceneComponent /></_components></GameObject>";
                 cell._hlodFileID   = proxy._fileID;
-                doc._listGameObjectNode.push_back( std::move( proxy ) );
+                doc._gameObjectNodes.push_back( std::move( proxy ) );
             }
-            doc._listStreamingCell.push_back( std::move( cell ) );
+            doc._streamingCells.push_back( std::move( cell ) );
         }
         return doc;
     }
@@ -61,26 +61,26 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
     Scene                                    scene{ "Queue" };
     SW_REQUIRE_TRUE( scene.instantiate( makeDocument() ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-    const StreamingSource    arrSource[] = {
+    const StreamingSource    sources[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
 
-    vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
-    streaming.collectLoadQueue( listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
-    SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
-    SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
-    SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
+    vector<SceneStreamingSubsystem::LoadQueueEntry> entries;
+    streaming.collectLoadQueue( entries );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
+    SW_EXPECT_TRUE( entries[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( entries[0]._priority == Priority::Low );
+    SW_EXPECT_EQUAL( 0.0f, entries[0]._distance );
+    SW_EXPECT_TRUE( entries[0]._state == StreamingCellState::Ready );
     SW_EXPECT_EQUAL( 1u, streaming.getHLODCount() );
     SW_EXPECT_EQUAL( 1u, streaming.getShownHLODCount() );
 
     streaming.update( GameSeconds{ 0.0f } );
-    streaming.collectLoadQueue( listEntry );
-    SW_EXPECT_TRUE( listEntry.empty() );
+    streaming.collectLoadQueue( entries );
+    SW_EXPECT_TRUE( entries.empty() );
     SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );
 }
 

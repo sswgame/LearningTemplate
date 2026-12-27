@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<UIResolutionPreset> _listResolution;
+        vector<UIResolutionPreset> _resolutions;
 
         /// 처음 여는 견본의 `_name` 입니다. 목록에 없는 이름이면 읽기 오류다(목록 차례로 정하지 않는다).
         PROPERTY( Required, Meta = "NotLocalizable" )

@@ -45,7 +45,7 @@ namespace sw
                     return true;
                 if ( read == ReadResult::Invalid )
                     return false; // 읽기가 이유를 남겼다
-                vector<string_view> listOpen;
+                vector<string_view> openList;
                 size_t              lineStart = 0;
                 // 줄 바꿈으로 끝나지 않은 마지막 줄은 덧붙이다 끊긴 줄이다 — 그 임시는 줄을 다 쓴 뒤에 만드므로 아직 없다
                 for ( size_t lineEnd = text.find( '\n' ); lineEnd != string::npos; lineEnd = text.find( '\n', lineStart ) )
@@ -56,12 +56,12 @@ namespace sw
                         continue;
                     const string_view path = line.substr( 1 );
                     if ( line.front() == kBeginMark )
-                        listOpen.push_back( path );
+                        openList.push_back( path );
                     else if ( line.front() == kEndMark )
-                        (void)VectorUtil::removeValue( listOpen, path );
+                        (void)VectorUtil::removeValue( openList, path );
                 }
                 bool bAllRemoved = true;
-                for ( const string_view recordedPath : listOpen )
+                for ( const string_view recordedPath : openList )
                 {
                     const optional<AbsolutePath> tempPath = AbsolutePath::tryMake( recordedPath );
                     if ( tempPath.has_value() == false || FileUtil::isRegularFile( *tempPath ) == false )
@@ -118,7 +118,7 @@ namespace sw
         : _mutex{}
         , _folder{}
         , _id{ HexUtil::encodeUint64( SecureRandom::nextUint64() ) }
-        , _listOpenTemp{}
+        , _openTemps{}
         , _tempSerial{ 0 }
         , _lockHandle{ kInvalidNativeFileHandle }
         , _journalHandle{ kInvalidNativeFileHandle }
@@ -187,7 +187,7 @@ namespace sw
         PlatformFileUtil::closeNativeFile( _lockHandle );
         _journalHandle = kInvalidNativeFileHandle;
         _lockHandle    = kInvalidNativeFileHandle;
-        _listOpenTemp.clear();
+        _openTemps.clear();
     }
 
     bool FileSession::isOpen() const
@@ -213,7 +213,7 @@ namespace sw
                 return tempPath; // 기록 없이 도는 세션(`get` 이 열지 못했다)
             bRecorded = Internal::appendLine( _journalHandle, Internal::kBeginMark, tempPath.str() );
             if ( bRecorded )
-                _listOpenTemp.push_back( tempPath );
+                _openTemps.push_back( tempPath );
         }
         if ( bRecorded == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not record the temp file in the file session journal", tempPath.str() } );
@@ -224,10 +224,10 @@ namespace sw
     {
         using Internal = FileSessionInternal;
         ScopedLock<mutex> lock{ _mutex };
-        if ( VectorUtil::removeValue( _listOpenTemp, tempPath ) == 0 )
+        if ( VectorUtil::removeValue( _openTemps, tempPath ) == 0 )
             return;
         // 덧붙이기 · 비우기에 지면 줄이 남을 뿐이다 — 회수는 지금 있는 파일만 지우고, 바꿔 끼운 임시는 이미 없다
-        if ( _listOpenTemp.empty() )
+        if ( _openTemps.empty() )
             (void)PlatformFileUtil::truncateNativeFile( _journalHandle );
         else
             (void)Internal::appendLine( _journalHandle, Internal::kEndMark, tempPath.str() );
@@ -243,9 +243,9 @@ namespace sw
     {
         if constexpr ( kHasProcessFileLock == false )
             return; // 잠금이 늘 잡혀 살아 있는 세션(자기 것 포함)을 끝난 세션으로 거둔다
-        vector<AbsolutePath> listFolder;
-        (void)FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ); // 뿌리가 없으면 거둘 세션도 없다
-        for ( const AbsolutePath& folder : listFolder )
+        vector<AbsolutePath> folders;
+        (void)FileUtil::collectFolders( root, folders, ScanDepth::TopOnly ); // 뿌리가 없으면 거둘 세션도 없다
+        for ( const AbsolutePath& folder : folders )
         {
             const AbsolutePath lockPath = folder.join( kLockFileName );
             const int64        claim    = PlatformFileUtil::tryOpenExclusiveFile( lockPath );

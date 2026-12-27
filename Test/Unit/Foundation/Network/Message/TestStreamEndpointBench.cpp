@@ -28,7 +28,7 @@ namespace
 {
     struct StreamEndpointBenchInternal
     {
-        static constexpr int32 kArrConnectionCount[] = { 1000, 10000 };
+        static constexpr int32 kConnectionCounts[] = { 1000, 10000 };
     };
 
     /** @brief 보낸 바이트를 세고 버리는 전송입니다. 상대가 없어 콜백도 부르지 않습니다. */
@@ -73,16 +73,16 @@ namespace
         DiscardStreamTransport         _transport{};
         CountingListener               _listener{};
         StreamMessageEndpoint          _endpoint{};
-        vector<StreamConnectionHandle> _listHandle{};
+        vector<StreamConnectionHandle> _handles{};
 
         void openAll( int32 connectionCount )
         {
-            _listHandle.clear();
+            _handles.clear();
             for ( int32 index = 0; index < connectionCount; ++index )
             {
-                _listHandle.push_back( StreamConnectionHandle::make( static_cast<uint32>( index ), 1u ) );
+                _handles.push_back( StreamConnectionHandle::make( static_cast<uint32>( index ), 1u ) );
             }
-            for ( const StreamConnectionHandle handle : _listHandle )
+            for ( const StreamConnectionHandle handle : _handles )
             {
                 _endpoint.onStreamOpened( handle, NetAddress::makeLoopback( 5000 ), StreamOpenOrigin::Accepted );
             }
@@ -91,9 +91,9 @@ namespace
         /** @brief 나중에 연 것부터 모두 닫습니다(서버를 내리거나 망이 끊긴 때). */
         void closeAll()
         {
-            for ( size_t index = _listHandle.size(); index > 0; --index )
+            for ( size_t index = _handles.size(); index > 0; --index )
             {
-                _endpoint.onStreamClosed( _listHandle[index - 1], StreamCloseReason::Reset );
+                _endpoint.onStreamClosed( _handles[index - 1], StreamCloseReason::Reset );
             }
         }
     };
@@ -106,7 +106,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._dis
 {
     static constexpr int32 kIdlePollCount = 2000;
     static constexpr int32 kPingPollCount = 50;
-    for ( const int32 connectionCount : StreamEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : StreamEndpointBenchInternal::kConnectionCounts )
     {
         for ( const bool bPingEveryPoll : { false, true } )
         {
@@ -145,7 +145,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._dis
 SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kRoundCount = 5;
-    for ( const int32 connectionCount : StreamEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : StreamEndpointBenchInternal::kConnectionCounts )
     {
         StreamEndpointBenchRig rig;
         SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );
@@ -177,11 +177,11 @@ SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabl
  */
 SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    static constexpr int32  kArrInFlightCount[] = { 100, 1000, 10000, 100000 };
+    static constexpr int32  kInFlightCounts[] = { 100, 1000, 10000, 100000 };
     static constexpr int32  kUpdateCount        = 200;
     static constexpr int32  kInFlightPerClient  = 10;
     static constexpr uint16 kMethod             = 2;
-    for ( const int32 inFlightCount : kArrInFlightCount )
+    for ( const int32 inFlightCount : kInFlightCounts )
     {
         StreamEndpointBenchRig rig;
         SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );

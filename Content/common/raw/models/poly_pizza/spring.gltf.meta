@@ -1,5 +1,5 @@
 <AssetMeta _guid="95fa858dce7068e42d0c678a40f22ad6" _source="spring.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="22ddde75448565c7267446eb0bc54c4f" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

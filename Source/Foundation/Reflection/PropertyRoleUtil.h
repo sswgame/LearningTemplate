@@ -24,7 +24,7 @@ namespace sw
         // 1) 네트워크 — Replicated · RepNotify
         // ------------------------------------------------------------------------------
         /** @brief 상속분까지 `Replicated` 프로퍼티를 기반부터 모읍니다. */
-        static void collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty );
+        static void collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outProperties );
         /**
          * @brief 받은 값으로 프로퍼티를 바꾼 뒤에 부릅니다 — `RepNotify` 함수를 부릅니다(받는 쪽 콜백).
          * @param instance 프로퍼티를 가진 객체의 주소입니다.

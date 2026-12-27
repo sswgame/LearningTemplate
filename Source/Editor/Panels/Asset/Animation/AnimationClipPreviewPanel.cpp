@@ -71,7 +71,7 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Clip Preview"; }
 
         /** @brief 저장이 쓰는 파일은 연 클립이 아니라 원본 모델의 곁 데이터다. 고칠 수 없는 클립은 쓸 파일이 없다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
 
         /** @brief 몸이 지금 재생하는 클립의 길이(초)입니다. 몸이 없거나 클립을 읽지 못했으면 false 입니다(감시 값 `Editor.ClipPreviewDuration`). */
         [[nodiscard]] bool findPreviewClipDuration( float32& outSeconds ) const;
@@ -180,7 +180,7 @@ namespace sw::editor
         {
         }
 
-        int32   getRowCount() const override { return 1 + static_cast<int32>( _panel._tracks.getContent()._listCurve.size() ); }
+        int32   getRowCount() const override { return 1 + static_cast<int32>( _panel._tracks.getContent()._curves.size() ); }
         float32 getRowHeightLines( int32 row ) const override { return row == 0 ? 1.0f : kCurveRowLines; }
 
         void drawRowLabel( int32 row, float32 /*width*/ ) override
@@ -188,33 +188,33 @@ namespace sw::editor
             if ( row == 0 )
                 ImGui::TextUnformatted( SW_LOCTEXT( "EdClipTrack", "NotifiesRow", "Notifies" ) );
             else
-                ImGui::TextUnformatted( _panel._tracks.getContent()._listCurve[static_cast<size_t>( row - 1 )]._name.c_str() );
+                ImGui::TextUnformatted( _panel._tracks.getContent()._curves[static_cast<size_t>( row - 1 )]._name.c_str() );
         }
 
-        void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
+        void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) override
         {
             const ClipTrackContent& content = _panel._tracks.getContent();
             if ( row > 0 )
             {
                 const int32                          curveIndex  = row - 1;
-                const vector<AnimationClipCurveKey>& listKey     = content._listCurve[static_cast<size_t>( curveIndex )]._listKey;
+                const vector<AnimationClipCurveKey>& keys        = content._curves[static_cast<size_t>( curveIndex )]._keys;
                 const int32                          selectedKey = _panel._tracks.getSelectedCurve() == curveIndex ? _panel._tracks.getSelectedKey() : ClipTrackEditModel::kNoSelection;
-                for ( size_t keyIndex = 0; keyIndex < listKey.size(); ++keyIndex )
+                for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
                 {
-                    outListKey.emplace_back( static_cast<float64>( listKey[keyIndex]._time ), static_cast<int32>( keyIndex ) == selectedKey );
+                    outKeys.emplace_back( static_cast<float64>( keys[keyIndex]._time ), static_cast<int32>( keyIndex ) == selectedKey );
                 }
                 return;
             }
             const int32 selectedNotify = _panel._tracks.getSelectedNotify();
-            for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
+            for ( size_t notifyIndex = 0; notifyIndex < content._notifies.size(); ++notifyIndex )
             {
-                const AnimationNotifyEvent& notify    = content._listNotify[notifyIndex];
+                const AnimationNotifyEvent& notify    = content._notifies[notifyIndex];
                 const bool                  bSelected = static_cast<int32>( notifyIndex ) == selectedNotify;
                 const float64               begin     = static_cast<float64>( notify._time );
                 if ( notify._duration > Duration::zero() )
-                    outListSection.emplace_back( begin, begin + notify._duration.toSeconds(), ImGui::GetColorU32( ImGuiCol_Header ), notify._name.c_str(), bSelected );
+                    outSections.emplace_back( begin, begin + notify._duration.toSeconds(), ImGui::GetColorU32( ImGuiCol_Header ), notify._name.c_str(), bSelected );
                 else
-                    outListKey.emplace_back( begin, bSelected );
+                    outKeys.emplace_back( begin, bSelected );
             }
         }
 
@@ -224,9 +224,9 @@ namespace sw::editor
             const float32           reach   = kTrackMarkReach.toScreen();
             if ( row == 0 )
             {
-                for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
+                for ( size_t notifyIndex = 0; notifyIndex < content._notifies.size(); ++notifyIndex )
                 {
-                    const AnimationNotifyEvent& notify = content._listNotify[notifyIndex];
+                    const AnimationNotifyEvent& notify = content._notifies[notifyIndex];
                     const float32               beginX = area.computeX( static_cast<float64>( notify._time ) );
                     if ( notify._duration > Duration::zero() )
                     {
@@ -244,12 +244,12 @@ namespace sw::editor
             }
             // 곡선: 값의 범위를 행 높이에 맞춘 꺾은선(키 사이 선형 — 런타임 평가와 같다)과 키마다의 표식
             const size_t                         curveIndex = static_cast<size_t>( row - 1 );
-            const vector<AnimationClipCurveKey>& listKey    = content._listCurve[curveIndex]._listKey;
-            if ( listKey.empty() )
+            const vector<AnimationClipCurveKey>& keys       = content._curves[curveIndex]._keys;
+            if ( keys.empty() )
                 return;
-            float32 minValue = listKey[0]._value;
-            float32 maxValue = listKey[0]._value;
-            for ( const AnimationClipCurveKey& key : listKey )
+            float32 minValue = keys[0]._value;
+            float32 maxValue = keys[0]._value;
+            for ( const AnimationClipCurveKey& key : keys )
             {
                 minValue = MathUtil::min( minValue, key._value );
                 maxValue = MathUtil::max( maxValue, key._value );
@@ -260,10 +260,10 @@ namespace sw::editor
             const uint32  lineColor = ImGui::GetColorU32( ImGuiCol_PlotLines );
             ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
             ImVec2        previous{};
-            for ( size_t keyIndex = 0; keyIndex < listKey.size(); ++keyIndex )
+            for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
             {
-                const float32 x = area.computeX( static_cast<float64>( listKey[keyIndex]._time ) );
-                const float32 y = area._bottom - inset - ( listKey[keyIndex]._value - minValue ) / valueSpan * height;
+                const float32 x = area.computeX( static_cast<float64>( keys[keyIndex]._time ) );
+                const float32 y = area._bottom - inset - ( keys[keyIndex]._value - minValue ) / valueSpan * height;
                 if ( keyIndex > 0 )
                     pDrawList->AddLine( previous, ImVec2( x, y ), lineColor );
                 previous = ImVec2( x, y );
@@ -291,8 +291,8 @@ namespace sw::editor
             if ( notify != ClipTrackEditModel::kNoSelection )
             {
                 const uint32   notifyIndex = static_cast<uint32>( notify );
-                const Duration duration    = content._listNotify[notifyIndex]._duration;
-                const float32  time        = MathUtil::clamp( content._listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, clipLength - duration.toSecondsFloat32() );
+                const Duration duration    = content._notifies[notifyIndex]._duration;
+                const float32  time        = MathUtil::clamp( content._notifies[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, clipLength - duration.toSecondsFloat32() );
                 _panel.reportTrackEdit( _panel._tracks.setNotifySpan( notifyIndex, time, duration ) );
                 return;
             }
@@ -300,7 +300,7 @@ namespace sw::editor
             const int32 key   = _panel._tracks.getSelectedKey();
             if ( curve == ClipTrackEditModel::kNoSelection || key == ClipTrackEditModel::kNoSelection )
                 return;
-            const AnimationClipCurveKey& moved = content._listCurve[static_cast<size_t>( curve )]._listKey[static_cast<size_t>( key )];
+            const AnimationClipCurveKey& moved = content._curves[static_cast<size_t>( curve )]._keys[static_cast<size_t>( key )];
             const float32                time  = MathUtil::clamp( moved._time + static_cast<float32>( delta ), 0.0f, clipLength );
             _panel.reportTrackEdit( _panel._tracks.setCurveKey( static_cast<uint32>( curve ), static_cast<uint32>( key ), time, moved._value ) ); // 이웃 키를 넘는 끌기는 모델이 거절한다
         }
@@ -313,7 +313,7 @@ namespace sw::editor
             if ( notify == ClipTrackEditModel::kNoSelection )
                 return;
             const uint32                notifyIndex = static_cast<uint32>( notify );
-            const AnimationNotifyEvent& event       = _panel._tracks.getContent()._listNotify[notifyIndex];
+            const AnimationNotifyEvent& event       = _panel._tracks.getContent()._notifies[notifyIndex];
             const float32               clipLength  = _panel._tracks.getClipLength().toSecondsFloat32();
             const float32               length      = event._duration.toSecondsFloat32();
             const float32               shift       = static_cast<float32>( delta );
@@ -347,11 +347,11 @@ namespace sw::editor
         /** @brief 알림 행의 @p ordinal 번째 구간(@p bSection) 또는 키(`collectRow` 순서)가 가리키는 알림 번호입니다. 없으면 `kNoSelection` 입니다. */
         int32 findNotifyIndex( bool bSection, int32 ordinal ) const
         {
-            const vector<AnimationNotifyEvent>& listNotify = _panel._tracks.getContent()._listNotify;
-            int32                               seen       = 0;
-            for ( size_t notifyIndex = 0; notifyIndex < listNotify.size(); ++notifyIndex )
+            const vector<AnimationNotifyEvent>& notifies = _panel._tracks.getContent()._notifies;
+            int32                               seen     = 0;
+            for ( size_t notifyIndex = 0; notifyIndex < notifies.size(); ++notifyIndex )
             {
-                if ( ( listNotify[notifyIndex]._duration > Duration::zero() ) != bSection )
+                if ( ( notifies[notifyIndex]._duration > Duration::zero() ) != bSection )
                     continue;
                 if ( seen == ordinal )
                     return static_cast<int32>( notifyIndex );
@@ -375,11 +375,11 @@ namespace sw::editor
     {
     }
 
-    void AnimationClipPreviewPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void AnimationClipPreviewPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
         const AbsolutePath clipDataPath = _tracks.getClipDataPath();
         if ( clipDataPath.empty() == false )
-            outListPath.push_back( clipDataPath );
+            outPaths.push_back( clipDataPath );
     }
 
     void AnimationClipPreviewPanel::syncDocumentDirty()
@@ -552,7 +552,7 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "AddKey", "Add Key" ),
                                                                              SW_LOCTEXT( "EdClipTrack", "AddKeyTip", "Add a key to the selected curve at the playhead, with the value the curve has there" ) ) ) )
             {
-                const float32 value = _tracks.getContent()._listCurve[static_cast<size_t>( selectedCurve )].evaluate( _trackTime );
+                const float32 value = _tracks.getContent()._curves[static_cast<size_t>( selectedCurve )].evaluate( _trackTime );
                 reportTrackEdit( _tracks.addCurveKey( static_cast<uint32>( selectedCurve ), _trackTime, value ) );
             }
         }
@@ -575,11 +575,11 @@ namespace sw::editor
 
     void AnimationClipPreviewPanel::drawSelectedNotify( int32 selected )
     {
-        if ( VectorUtil::isValidIndex( _tracks.getContent()._listNotify, selected ) == false )
+        if ( VectorUtil::isValidIndex( _tracks.getContent()._notifies, selected ) == false )
             return;
         const ScopedEditorID       notifyID( selected ); // 알림마다 다른 칸이다 — ImGui 가 한 칸의 입력을 다음 알림으로 잇지 않는다
         const uint32               notifyIndex = static_cast<uint32>( selected );
-        const AnimationNotifyEvent notify      = _tracks.getContent()._listNotify[notifyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
+        const AnimationNotifyEvent notify      = _tracks.getContent()._notifies[notifyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
         const float32              clipLength  = _tracks.getClipLength().toSecondsFloat32();
         const float32              length      = notify._duration.toSecondsFloat32();
 
@@ -608,16 +608,16 @@ namespace sw::editor
 
     void AnimationClipPreviewPanel::drawSelectedCurveKey( int32 selectedCurve, int32 selectedKey )
     {
-        const vector<AnimationClipCurve>& listCurve = _tracks.getContent()._listCurve;
-        if ( VectorUtil::isValidIndex( listCurve, selectedCurve ) == false )
+        const vector<AnimationClipCurve>& curves = _tracks.getContent()._curves;
+        if ( VectorUtil::isValidIndex( curves, selectedCurve ) == false )
             return;
-        if ( VectorUtil::isValidIndex( listCurve[static_cast<size_t>( selectedCurve )]._listKey, selectedKey ) == false )
+        if ( VectorUtil::isValidIndex( curves[static_cast<size_t>( selectedCurve )]._keys, selectedKey ) == false )
             return;
         const ScopedEditorID        curveID( selectedCurve ); // 키마다 다른 칸이다(`drawSelectedNotify` 와 같은 까닭)
         const ScopedEditorID        keyID( selectedKey );
         const uint32                curveIndex = static_cast<uint32>( selectedCurve );
         const uint32                keyIndex   = static_cast<uint32>( selectedKey );
-        const AnimationClipCurveKey key        = _tracks.getContent()._listCurve[curveIndex]._listKey[keyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
+        const AnimationClipCurveKey key        = _tracks.getContent()._curves[curveIndex]._keys[keyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
 
         float32 time = key._time;
         EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EdClipTrack", "KeyTimeSeconds", "Key time (s)" ) );
@@ -663,7 +663,7 @@ namespace sw::editor
     {
         if ( _tracks.isEditable() == false )
             return false;
-        outCount = static_cast<uint32>( _tracks.getContent()._listNotify.size() );
+        outCount = static_cast<uint32>( _tracks.getContent()._notifies.size() );
         return true;
     }
 
@@ -672,7 +672,7 @@ namespace sw::editor
         const int32 selected = _tracks.getSelectedNotify();
         if ( selected == ClipTrackEditModel::kNoSelection )
             return false;
-        outSeconds = _tracks.getContent()._listNotify[static_cast<size_t>( selected )]._time;
+        outSeconds = _tracks.getContent()._notifies[static_cast<size_t>( selected )]._time;
         return true;
     }
 
@@ -681,7 +681,7 @@ namespace sw::editor
         const int32 selected = _tracks.getSelectedNotify();
         if ( selected == ClipTrackEditModel::kNoSelection )
             return false;
-        outSeconds = _tracks.getContent()._listNotify[static_cast<size_t>( selected )]._duration.toSecondsFloat32();
+        outSeconds = _tracks.getContent()._notifies[static_cast<size_t>( selected )]._duration.toSecondsFloat32();
         return true;
     }
 
@@ -689,7 +689,7 @@ namespace sw::editor
     {
         if ( _tracks.isEditable() == false )
             return false;
-        outCount = static_cast<uint32>( _tracks.getContent()._listCurve.size() );
+        outCount = static_cast<uint32>( _tracks.getContent()._curves.size() );
         return true;
     }
 
@@ -698,7 +698,7 @@ namespace sw::editor
         const int32 selected = _tracks.getSelectedCurve();
         if ( selected == ClipTrackEditModel::kNoSelection )
             return false;
-        outCount = static_cast<uint32>( _tracks.getContent()._listCurve[static_cast<size_t>( selected )]._listKey.size() );
+        outCount = static_cast<uint32>( _tracks.getContent()._curves[static_cast<size_t>( selected )]._keys.size() );
         return true;
     }
 

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Elevator">
 	<GameObject _schemaVersion="0" _name="Elevator" _bActive="true">
-		<_listComponent>
+		<_components>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -39,24 +39,24 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_listNode>
+				<_nodes>
 					<GimmickNodeDesc _id="call" _kind="Interaction" _params="" />
 					<GimmickNodeDesc _id="lift" _kind="Elevator" _params="floors=0 6; speed=2" />
-				</_listNode>
-				<_listNodeTarget>
+				</_nodes>
+				<_nodeTargets>
 					<item>0</item>
 					<item>0</item>
-				</_listNodeTarget>
-				<_listWire>
+				</_nodeTargets>
+				<_wires>
 					<GimmickWireDesc _from="call.Toggled" _to="lift.Call1" _bInvert="false" />
 					<GimmickWireDesc _from="call.Toggled" _to="lift.Call0" _bInvert="true" />
-				</_listWire>
+				</_wires>
 			</GimmickComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

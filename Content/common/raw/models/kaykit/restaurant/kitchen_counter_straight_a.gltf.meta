@@ -1,5 +1,5 @@
 <AssetMeta _guid="3655beefc1ac5e3d6a57d7b319f643f8" _source="kitchen_counter_straight_a.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="445d18888eb6f8c0786ac717dfcb6310" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

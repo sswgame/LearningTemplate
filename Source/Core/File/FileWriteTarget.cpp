@@ -33,14 +33,14 @@ namespace sw
             const bool bAtRoot  = parent.empty() || parent == folder;
             if ( bBlocked || bAtRoot )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
-            target._listMissing.insert( target._listMissing.begin(), string{ PathUtil::getFileNamePart( folder ) } );
+            target._missingList.insert( target._missingList.begin(), string{ PathUtil::getFileNamePart( folder ) } );
             folder = parent;
         }
 
         optional<AbsolutePath> realPath = AbsolutePath::tryMake( target._folder._realPath );
         if ( realPath.has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the opened folder has no absolute real path", target._folder._realPath } );
-        for ( const string& missing : target._listMissing )
+        for ( const string& missing : target._missingList )
         {
             realPath = realPath->join( missing );
         }
@@ -56,7 +56,7 @@ namespace sw
         : _path{ std::move( other._path ) }
         , _realPath{ std::move( other._realPath ) }
         , _folder{ std::move( other._folder ) }
-        , _listMissing{ std::move( other._listMissing ) }
+        , _missingList{ std::move( other._missingList ) }
         , _name{ std::move( other._name ) }
     {
         other._folder._handle = kInvalidNativeFileHandle;
@@ -70,7 +70,7 @@ namespace sw
             _path                 = std::move( other._path );
             _realPath             = std::move( other._realPath );
             _folder               = std::move( other._folder );
-            _listMissing          = std::move( other._listMissing );
+            _missingList          = std::move( other._missingList );
             _name                 = std::move( other._name );
             other._folder._handle = kInvalidNativeFileHandle;
         }
@@ -133,9 +133,9 @@ namespace sw
     expected<bool> FileWriteTarget::createMissingParents()
     {
         bool bCreated = false;
-        while ( _listMissing.empty() == false )
+        while ( _missingList.empty() == false )
         {
-            const string& missing = _listMissing.front();
+            const string& missing = _missingList.front();
             // 다른 스레드가 먼저 만든 것은 실패가 아니다(병렬 쿠킹 · 임포트). 링크 · 파일이면 아래 열기가 진다.
             bCreated = PlatformFileSystem::createChildFolder( _folder, missing ) || bCreated;
             HeldFolder child;
@@ -143,7 +143,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::ExternalFailure, "a missing parent folder could not be created as a plain folder", missing } );
             PlatformFileSystem::closeHeldFolder( _folder );
             _folder = std::move( child );
-            _listMissing.erase( _listMissing.begin() );
+            _missingList.erase( _missingList.begin() );
         }
         return bCreated;
     }

@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="85,18.5,-28"
@@ -21,12 +21,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -45,21 +45,21 @@
 					                           _shadowReceiverMaxHeight="45"
 					                           _shadowCascadeCount="4"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WindComponent _localID="486898894148715097" _componentName="WindComponent" _bActive="true" _direction="34.37747">
 						<_settings _strength="0.25" _gustStrength="0.25" _gustFrequency="0.25" _swayFrequency="1.2" />
 					</WindComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Terrain">
 			<GameObject _schemaVersion="0" _name="Terrain" _bActive="true">
-				<_listComponent>
+				<_components>
 					<TerrainComponent _localID="1728601763249011038" _componentName="TerrainComponent"
 					                  _bActive="true"
 					                  _localPosition="-128,0,-128"
@@ -78,19 +78,19 @@
 					                  _detailTiling="0.25"
 					                  _chunkCells="32"
 					                  _lodDistance="48">
-						<_listLayer>
+						<_layers>
 							<TerrainLayer _name="Grass" _color="0.484529,0.634253,0.34919,1" _detailStrength="0.45" _bTriplanar="false" />
 							<TerrainLayer _name="Dirt" _color="0.609712,0.527113,0.423583,1" _detailStrength="0.5" _bTriplanar="false" />
 							<TerrainLayer _name="Rock" _color="0.665185,0.657628,0.642167,1" _detailStrength="0.7" _bTriplanar="true" />
 							<TerrainLayer _name="Sand" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.4" _bTriplanar="false" />
-						</_listLayer>
+						</_layers>
 					</TerrainComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Lake">
 			<GameObject _schemaVersion="0" _name="Lake" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="38,8,22"
@@ -113,19 +113,19 @@
 					                    _bUnderwaterFog="true"
 					                    _fogColor="0.05,0.2,0.25,1"
 					                    _fogDensity="0.15">
-						<_listRiverPoint />
-						<_listWave>
+						<_riverPoints />
+						<_waves>
 							<GerstnerWave _direction="28.64789" _wavelength="14" _amplitude="0.12" _steepness="0.6" />
 							<GerstnerWave _direction="108.86198" _wavelength="6" _amplitude="0.06" _steepness="0.5" />
 							<GerstnerWave _direction="-40.107045" _wavelength="3.1" _amplitude="0.03" _steepness="0.4" />
-						</_listWave>
+						</_waves>
 					</WaterBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="River">
 			<GameObject _schemaVersion="0" _name="River" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="0,0,0"
@@ -149,22 +149,22 @@
 					                    _bUnderwaterFog="true"
 					                    _fogColor="0.05,0.2,0.25,1"
 					                    _fogDensity="0.15">
-						<_listRiverPoint>
+						<_riverPoints>
 							<item>-104,16,-88</item>
 							<item>-58,13,-50</item>
 							<item>-24,10.5,-16</item>
 							<item>4,8,8</item>
-						</_listRiverPoint>
-						<_listWave>
+						</_riverPoints>
+						<_waves>
 							<GerstnerWave _direction="45.836624" _wavelength="3" _amplitude="0.03" _steepness="0.4" />
-						</_listWave>
+						</_waves>
 					</WaterBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Foliage">
 			<GameObject _schemaVersion="0" _name="Foliage" _bActive="true">
-				<_listComponent>
+				<_components>
 					<FoliageComponent _localID="17998239760615883236" _componentName="FoliageComponent"
 					                  _bActive="true"
 					                  _localPosition="0,0,0"
@@ -175,7 +175,7 @@
 					                  _attachComponent="None"
 					                  _regionSize="0,0"
 					                  _cellSize="32">
-						<_listLayer>
+						<_layers>
 							<FoliageLayer _name="Grass"
 							              _materialPath="guid:1259c59255193befd5cea3a0fd0b9676"
 							              _tint="0.679976,0.854306,0.546854,1"
@@ -201,9 +201,9 @@
 								       _layerIndex="0"
 								       _densityLayerIndex="0"
 								       _seed="11" />
-								<_listMesh>
+								<_meshes>
 									<FoliageMesh _meshID="GrassClump" _weight="1" />
-								</_listMesh>
+								</_meshes>
 							</FoliageLayer>
 							<FoliageLayer _name="Flowers"
 							              _materialPath="guid:1259c59255193befd5cea3a0fd0b9676"
@@ -230,20 +230,20 @@
 								       _layerIndex="0"
 								       _densityLayerIndex="-1"
 								       _seed="12" />
-								<_listMesh>
+								<_meshes>
 									<FoliageMesh _meshID="guid:47047aa75c27ff63c8fba34c99db5404" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
 											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:0e5fb9ab48b8041b172fe5127ba3ea93" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
 											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
-								</_listMesh>
+								</_meshes>
 							</FoliageLayer>
 							<FoliageLayer _name="Bushes"
 							              _materialPath="guid:bc6a44a13b7726f9aa1efab57ea4478f"
@@ -270,15 +270,15 @@
 								       _layerIndex="0"
 								       _densityLayerIndex="-1"
 								       _seed="13" />
-								<_listMesh>
+								<_meshes>
 									<FoliageMesh _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
 											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:629eedaa8284f8ebef640ccd22252acc" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:36bfc48ea645f79c4ee1f9cbd562db6d" _weight="1" />
-								</_listMesh>
+								</_meshes>
 							</FoliageLayer>
 							<FoliageLayer _name="Trees"
 							              _materialPath="guid:64c6d0e9764de443927f7f27cd2b5964"
@@ -305,38 +305,38 @@
 								       _layerIndex="0"
 								       _densityLayerIndex="-1"
 								       _seed="14" />
-								<_listMesh>
+								<_meshes>
 									<FoliageMesh _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
 											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:ae149e071f6ac062c3df46adab584c11" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
 											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:418dac8941392d1e746f7db119a8cb81" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
 											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:db37905794be27aea29a047e1bf1324d" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
 											<MeshSectionMaterial _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:7a719406f104941f4337e6526550be73" _weight="1">
-										<_listSection>
+										<_sections>
 											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
 											<MeshSectionMaterial _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
-										</_listSection>
+										</_sections>
 									</FoliageMesh>
-								</_listMesh>
+								</_meshes>
 							</FoliageLayer>
 							<FoliageLayer _name="Rocks"
 							              _materialPath="guid:6449a416da982f524045e1f5ad02f396"
@@ -363,15 +363,15 @@
 								       _layerIndex="-1"
 								       _densityLayerIndex="-1"
 								       _seed="15" />
-								<_listMesh>
+								<_meshes>
 									<FoliageMesh _meshID="guid:92c0a8f3d03ec23789e6acf33b2f1dc3" _weight="1" />
 									<FoliageMesh _meshID="guid:d4b357c19593fe0ddc44d8cfaf1532d2" _weight="1" />
 									<FoliageMesh _meshID="guid:04ab0fc1b793c96e779fc0c0119b3cdb" _weight="1" />
-								</_listMesh>
+								</_meshes>
 							</FoliageLayer>
-						</_listLayer>
+						</_layers>
 					</FoliageComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

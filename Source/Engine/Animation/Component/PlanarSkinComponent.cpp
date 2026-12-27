@@ -46,16 +46,16 @@ namespace sw
         }
         shared_ptr<Skeleton>      skeleton = makeSkeleton( _size._y, _boneCount );
         shared_ptr<Mesh>          mesh     = makeMesh( _size, _boneCount, _segmentsPerBone );
-        shared_ptr<AnimationClip> clip     = skeleton != nullptr ? makeClip( *skeleton, _listKey, _boneDelay ) : nullptr;
+        shared_ptr<AnimationClip> clip     = skeleton != nullptr ? makeClip( *skeleton, _keys, _boneDelay ) : nullptr;
         if ( mesh == nullptr || clip == nullptr )
         {
             SW_LOG_ERROR_ID( "PlanarSkin.BuildFailed", "'%#': planar skin needs a positive size, 2..32 bones and at least two keys ending after time 0", getOwnerName().c_str() );
             return;
         }
-        shared_ptr<AnimationClip> reactionClip = _listReactionKey.empty() ? nullptr : makeClip( *skeleton, _listReactionKey, _boneDelay );
-        if ( _listReactionKey.empty() == false && reactionClip == nullptr )
+        shared_ptr<AnimationClip> reactionClip = _reactionKeys.empty() ? nullptr : makeClip( *skeleton, _reactionKeys, _boneDelay );
+        if ( _reactionKeys.empty() == false && reactionClip == nullptr )
             SW_LOG_ERROR_ID( "PlanarSkin.ReactionBuildFailed", "'%#': planar skin reaction needs at least two keys ending after time 0", getOwnerName().c_str() );
-        _reactionLength    = reactionClip != nullptr ? _listReactionKey.back()._time : 0.0f;
+        _reactionLength    = reactionClip != nullptr ? _reactionKeys.back()._time : 0.0f;
         _reactionRemaining = 0.0f;
         if ( reactionClip != nullptr )
             pAnimator->setClip( PlanarSkinComponentInternal::getReactionClipName(), std::move( reactionClip ) );
@@ -126,25 +126,25 @@ namespace sw
         const float32 rowHeight = size._y / static_cast<float32>( rowCount );
         const float3  normal{ 0.0f, 0.0f, -1.0f };
 
-        vector<MeshVertex>     listVertex;
-        vector<MeshSkinVertex> listSkin;
-        listVertex.reserve( static_cast<size_t>( rowCount ) * 6 );
-        listSkin.reserve( static_cast<size_t>( rowCount ) * 6 );
+        vector<MeshVertex>     vertices;
+        vector<MeshSkinVertex> skins;
+        vertices.reserve( static_cast<size_t>( rowCount ) * 6 );
+        skins.reserve( static_cast<size_t>( rowCount ) * 6 );
         const auto appendVertex = [&]( float32 side, uint32 row )
         {
             const float32 heightRatio = static_cast<float32>( row ) / static_cast<float32>( rowCount );
-            listVertex.push_back( MeshVertex::make( float3{ side * size._x * 0.5f, static_cast<float32>( row ) * rowHeight, 0.0f }, normal,
-                                                    float2{ side * 0.5f + 0.5f, 1.0f - heightRatio } ) );
+            vertices.push_back( MeshVertex::make( float3{ side * size._x * 0.5f, static_cast<float32>( row ) * rowHeight, 0.0f }, normal,
+                                                  float2{ side * 0.5f + 0.5f, 1.0f - heightRatio } ) );
             const uint32   lower       = MathUtil::min( row / segmentsPerBone, boneCount - 1 );
             const uint32   upper       = MathUtil::min( lower + 1, boneCount - 1 );
             const float32  blend       = static_cast<float32>( row ) / static_cast<float32>( segmentsPerBone ) - static_cast<float32>( lower );
             const float32  upperWeight = upper != lower ? blend : 0.0f;
             MeshSkinVertex skin;
-            skin._arrJoint[0]  = static_cast<uint16>( lower );
-            skin._arrJoint[1]  = static_cast<uint16>( upper );
-            skin._arrWeight[0] = 1.0f - upperWeight;
-            skin._arrWeight[1] = upperWeight;
-            listSkin.push_back( skin );
+            skin._jointArray[0] = static_cast<uint16>( lower );
+            skin._jointArray[1] = static_cast<uint16>( upper );
+            skin._weights[0]    = 1.0f - upperWeight;
+            skin._weights[1]    = upperWeight;
+            skins.push_back( skin );
         };
         for ( uint32 row = 0; row < rowCount; ++row )
         {
@@ -158,59 +158,59 @@ namespace sw
         }
 
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( listVertex ) );
+        mesh->setVertices( std::move( vertices ) );
         const float32   boneLength = size._y / static_cast<float32>( boneCount );
         MeshSkinBinding binding{};
-        binding._listInverseBind.reserve( boneCount );
+        binding._inverseBinds.reserve( boneCount );
         for ( uint32 bone = 0; bone < boneCount; ++bone )
         {
-            binding._listInverseBind.push_back( float4x4::makeTranslation( float3{ 0.0f, -boneLength * static_cast<float32>( bone ), 0.0f } ) );
+            binding._inverseBinds.push_back( float4x4::makeTranslation( float3{ 0.0f, -boneLength * static_cast<float32>( bone ), 0.0f } ) );
         }
-        return mesh->setSkin( std::move( listSkin ), std::move( binding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
+        return mesh->setSkin( std::move( skins ), std::move( binding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
     }
 
-    float32 PlanarSkinComponent::sampleSway( const vector<PlanarSkinKey>& listKey, float32 time )
+    float32 PlanarSkinComponent::sampleSway( const vector<PlanarSkinKey>& keys, float32 time )
     {
-        if ( listKey.empty() )
+        if ( keys.empty() )
             return 0.0f;
-        const float32 length = listKey.back()._time;
+        const float32 length = keys.back()._time;
         if ( length > 0.0f )
         {
             time = MathUtil::fmod( time, length );
             if ( time < 0.0f )
                 time += length;
         }
-        if ( time <= listKey.front()._time )
-            return listKey.front()._sway;
-        for ( size_t index = 1; index < listKey.size(); ++index )
+        if ( time <= keys.front()._time )
+            return keys.front()._sway;
+        for ( size_t index = 1; index < keys.size(); ++index )
         {
-            const PlanarSkinKey& next = listKey[index];
+            const PlanarSkinKey& next = keys[index];
             if ( time > next._time )
                 continue;
-            const PlanarSkinKey& previous = listKey[index - 1];
+            const PlanarSkinKey& previous = keys[index - 1];
             const float32        span     = next._time - previous._time;
             const float32        alpha    = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
             return previous._sway + ( next._sway - previous._sway ) * alpha;
         }
-        return listKey.back()._sway;
+        return keys.back()._sway;
     }
 
-    shared_ptr<AnimationClip> PlanarSkinComponent::makeClip( const Skeleton& skeleton, const vector<PlanarSkinKey>& listKey, Duration boneDelay )
+    shared_ptr<AnimationClip> PlanarSkinComponent::makeClip( const Skeleton& skeleton, const vector<PlanarSkinKey>& keys, Duration boneDelay )
     {
         const IAnimationCodec* const pCodec     = AnimationCodecRegistry::findCodec( AnimationCodecID::Raw );
-        const bool                   bKeysValid = listKey.size() >= 2 && listKey.back()._time > 0.0f;
+        const bool                   bKeysValid = keys.size() >= 2 && keys.back()._time > 0.0f;
         if ( bKeysValid == false || pCodec == nullptr )
             return nullptr;
         AnimationRawClip raw;
         raw._sampleRate        = PlanarSkinComponentInternal::kSampleRate;
-        raw._sampleCount       = MathUtil::roundToInt<uint32>( listKey.back()._time * raw._sampleRate ) + 1u;
+        raw._sampleCount       = MathUtil::roundToInt<uint32>( keys.back()._time * raw._sampleRate ) + 1u;
         const uint32 boneCount = skeleton.getBoneCount();
         for ( uint32 bone = 0; bone < boneCount; ++bone )
         {
-            raw._listTrackName.push_back( skeleton.getBone( bone )._name );
-            raw._listTrackParent.push_back( skeleton.getBone( bone )._parentIndex );
+            raw._trackNames.push_back( skeleton.getBone( bone )._name );
+            raw._trackParents.push_back( skeleton.getBone( bone )._parentIndex );
         }
-        raw._listSample.reserve( static_cast<size_t>( raw._sampleCount ) * boneCount );
+        raw._samples.reserve( static_cast<size_t>( raw._sampleCount ) * boneCount );
         for ( uint32 sample = 0; sample < raw._sampleCount; ++sample )
         {
             const float32 time = static_cast<float32>( sample ) / raw._sampleRate;
@@ -219,10 +219,10 @@ namespace sw
                 BoneTransform transform = skeleton.getBone( bone )._referencePose;
                 if ( bone > 0 )
                 {
-                    const float32 degrees = sampleSway( listKey, time - boneDelay.toSecondsFloat32() * static_cast<float32>( bone - 1 ) );
+                    const float32 degrees = sampleSway( keys, time - boneDelay.toSecondsFloat32() * static_cast<float32>( bone - 1 ) );
                     transform._rotation   = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::toRadian( degrees ) );
                 }
-                raw._listSample.push_back( transform );
+                raw._samples.push_back( transform );
             }
         }
         shared_ptr<AnimationClip> clip = sw::make_shared<AnimationClip>();

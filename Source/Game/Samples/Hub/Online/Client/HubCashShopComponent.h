@@ -61,7 +61,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool typeText( const string& text );
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
-        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 상품 · 등록 · 내역 키 · 자산 id 의 자리(`_listShownID`)다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
+        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 상품 · 등록 · 내역 키 · 자산 id 의 자리(`_shownIDs`)다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
         FUNCTION( Category = "Cash Shop Row", Tooltip = "Request the wallet and the lists of this counter again" )
         bool refresh( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Cash Shop Row", Tooltip = "Buy the shown offer (press twice to confirm)" )
@@ -87,7 +87,7 @@ namespace sw
 
     private:
         void   handleUsed( const GameObject& user );
-        void   populateRows( vector<PanelRow>& outListRow );
+        void   populateRows( vector<PanelRow>& outRows );
         void   handleRow( int32 row );
         uint64 computeRevision() const;
         void   populateShopRows( const EconomyClient& economy );
@@ -114,9 +114,9 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Preview Object", Tooltip = "Object whose Character Appearance shows the tried-on item" )
         string _previewObject{};
         PROPERTY( Transient )
-        vector<PanelRow> _listRow; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
+        vector<PanelRow> _rows; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
         PROPERTY( Transient )
-        vector<string> _listShownID; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
+        vector<string> _shownIDs; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )

@@ -15,27 +15,27 @@ using namespace sw;
 namespace
 {
     /** @brief 같은 버퍼 · 변형의 그릴 수 있는 배치 @p count 개입니다. */
-    void makeBatches( uint32 count, vector<GPUMeshBatch>& outListBatch, vector<GPUMeshBatchBinding>& outListBinding )
+    void makeBatches( uint32 count, vector<GPUMeshBatch>& outBatches, vector<GPUMeshBatchBinding>& outBindings )
     {
-        outListBatch.assign( count, GPUMeshBatch{} );
-        outListBinding.assign( count, GPUMeshBatchBinding{} );
-        for ( GPUMeshBatch& batch : outListBatch )
+        outBatches.assign( count, GPUMeshBatch{} );
+        outBindings.assign( count, GPUMeshBatchBinding{} );
+        for ( GPUMeshBatch& batch : outBatches )
         {
             batch._visibleCapacity   = 1;
             batch._shaderPermutation = 3;
         }
-        for ( GPUMeshBatchBinding& binding : outListBinding )
+        for ( GPUMeshBatchBinding& binding : outBindings )
         {
             binding._vertexBuffer = RHIBufferHandle{ 11 };
             binding._indexBuffer  = RHIBufferHandle{ 12 };
         }
     }
 
-    vector<uint32> collectSegments( const vector<GPUMeshBatch>& listBatch, const vector<GPUMeshBatchBinding>& listBinding, uint32 opaqueCount )
+    vector<uint32> collectSegments( const vector<GPUMeshBatch>& batches, const vector<GPUMeshBatchBinding>& bindings, uint32 opaqueCount )
     {
-        vector<uint32> listSegmentCount;
-        GPUScene::collectCompactSegments( vector_reference<const GPUMeshBatch>( listBatch ), vector_reference<const GPUMeshBatchBinding>( listBinding ), opaqueCount, listSegmentCount );
-        return listSegmentCount;
+        vector<uint32> segmentCounts;
+        GPUScene::collectCompactSegments( vector_reference<const GPUMeshBatch>( batches ), vector_reference<const GPUMeshBatchBinding>( bindings ), opaqueCount, segmentCounts );
+        return segmentCounts;
     }
 } // namespace
 
@@ -45,32 +45,32 @@ namespace
  */
 SW_TEST_CASE( GPUCompactSegmentTest, SegmentsJoinOnlyBatchesDrawnTogether )
 {
-    vector<GPUMeshBatch>        listBatch;
-    vector<GPUMeshBatchBinding> listBinding;
-    makeBatches( kMaxCompactSegment + 40u, listBatch, listBinding );
+    vector<GPUMeshBatch>        batches;
+    vector<GPUMeshBatchBinding> bindings;
+    makeBatches( kMaxCompactSegment + 40u, batches, bindings );
     const uint32   opaqueCount = kMaxCompactSegment + 20u;
-    vector<uint32> listSegment = collectSegments( listBatch, listBinding, opaqueCount );
-    SW_EXPECT_EQUAL( kMaxCompactSegment, listSegment[0] );
-    SW_EXPECT_EQUAL( 20u, listSegment[kMaxCompactSegment] ); // 불투명 끝에서 끊긴다
-    SW_EXPECT_EQUAL( 20u, listSegment[opaqueCount] );        // 투명
+    vector<uint32> segments = collectSegments( batches, bindings, opaqueCount );
+    SW_EXPECT_EQUAL( kMaxCompactSegment, segments[0] );
+    SW_EXPECT_EQUAL( 20u, segments[kMaxCompactSegment] ); // 불투명 끝에서 끊긴다
+    SW_EXPECT_EQUAL( 20u, segments[opaqueCount] );        // 투명
 
     // 다른 변형 · 다른 정점 버퍼 · 그릴 수 없는 배치가 구간을 끊는다.
-    makeBatches( 30, listBatch, listBinding );
-    listBatch[5]._shaderPermutation = 4;
+    makeBatches( 30, batches, bindings );
+    batches[5]._shaderPermutation = 4;
     for ( uint32 index = 12; index < 30; ++index )
     {
-        listBinding[index]._vertexBuffer = RHIBufferHandle{ 21 };
+        bindings[index]._vertexBuffer = RHIBufferHandle{ 21 };
     }
-    listBinding[20]._bDeformRefused = SW_TRUE;
-    listBatch[25]._visibleCapacity  = 0;
-    listSegment                     = collectSegments( listBatch, listBinding, 30 );
-    SW_EXPECT_EQUAL( 5u, listSegment[0] );
-    SW_EXPECT_EQUAL( 0u, listSegment[5] ); // 하나뿐이라 구간이 아니다
-    SW_EXPECT_EQUAL( 6u, listSegment[6] );
-    SW_EXPECT_EQUAL( 8u, listSegment[12] );
-    SW_EXPECT_EQUAL( 0u, listSegment[20] );
-    SW_EXPECT_EQUAL( 4u, listSegment[21] );
-    SW_EXPECT_EQUAL( 4u, listSegment[26] );
+    bindings[20]._bDeformRefused = SW_TRUE;
+    batches[25]._visibleCapacity  = 0;
+    segments                     = collectSegments( batches, bindings, 30 );
+    SW_EXPECT_EQUAL( 5u, segments[0] );
+    SW_EXPECT_EQUAL( 0u, segments[5] ); // 하나뿐이라 구간이 아니다
+    SW_EXPECT_EQUAL( 6u, segments[6] );
+    SW_EXPECT_EQUAL( 8u, segments[12] );
+    SW_EXPECT_EQUAL( 0u, segments[20] );
+    SW_EXPECT_EQUAL( 4u, segments[21] );
+    SW_EXPECT_EQUAL( 4u, segments[26] );
 }
 
 /**
@@ -79,37 +79,37 @@ SW_TEST_CASE( GPUCompactSegmentTest, SegmentsJoinOnlyBatchesDrawnTogether )
  */
 SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBindless )
 {
-    RHITextureSRVIndex arrTextureA[shaderslot::kMaterialTextureCount];
-    RHITextureSRVIndex arrTextureB[shaderslot::kMaterialTextureCount];
+    RHITextureSRVIndex textureAs[shaderslot::kMaterialTextureCount];
+    RHITextureSRVIndex textureBs[shaderslot::kMaterialTextureCount];
     for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
     {
-        arrTextureA[slot] = kInvalidDescriptorIndex;
-        arrTextureB[slot] = kInvalidDescriptorIndex;
+        textureAs[slot] = kInvalidDescriptorIndex;
+        textureBs[slot] = kInvalidDescriptorIndex;
     }
-    arrTextureA[0] = RHITextureSRVIndex{ 7 };
-    arrTextureB[0] = RHITextureSRVIndex{ 8 };
+    textureAs[0] = RHITextureSRVIndex{ 7 };
+    textureBs[0] = RHITextureSRVIndex{ 8 };
 
-    vector<GPUMeshBatch>        listBatch;
-    vector<GPUMeshBatchBinding> listBinding;
-    const bool                  arrNativeBindless[] = { true, false };
-    for ( const bool bNativeBindless : arrNativeBindless )
+    vector<GPUMeshBatch>        batches;
+    vector<GPUMeshBatchBinding> bindings;
+    const bool                  nativeBindlessArray[] = { true, false };
+    for ( const bool bNativeBindless : nativeBindlessArray )
     {
-        makeBatches( 8, listBatch, listBinding );
+        makeBatches( 8, batches, bindings );
         for ( uint32 index = 0; index < 8; ++index )
         {
-            listBinding[index]._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( index < 4 ? arrTextureA : arrTextureB, bNativeBindless );
+            bindings[index]._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( index < 4 ? textureAs : textureBs, bNativeBindless );
         }
-        const vector<uint32> listSegment = collectSegments( listBatch, listBinding, 8 );
+        const vector<uint32> segments = collectSegments( batches, bindings, 8 );
         const DrawGroupBreak expected = bNativeBindless ? DrawGroupBreak::None : DrawGroupBreak::MaterialTextures;
-        SW_EXPECT_TRUE( GPUMeshBatchBinding::findMaterialBindingBreak( listBinding[0], listBinding[4], false ) == expected );
+        SW_EXPECT_TRUE( GPUMeshBatchBinding::findMaterialBindingBreak( bindings[0], bindings[4], false ) == expected );
         if ( bNativeBindless )
         {
-            SW_EXPECT_EQUAL( 8u, listSegment[0] );
+            SW_EXPECT_EQUAL( 8u, segments[0] );
         }
         else
         {
-            SW_EXPECT_EQUAL( 4u, listSegment[0] );
-            SW_EXPECT_EQUAL( 4u, listSegment[4] );
+            SW_EXPECT_EQUAL( 4u, segments[0] );
+            SW_EXPECT_EQUAL( 4u, segments[4] );
         }
     }
 }
@@ -153,16 +153,16 @@ SW_TEST_CASE( GPUCompactSegmentTest, MaterialReadingShaderNeedsGroupBuffer )
  */
 SW_TEST_CASE( GPUCompactSegmentTest, GroupsMustCoverWholeSegments )
 {
-    vector<uint32> listSegment( 20, 0u );
-    listSegment[0] = 8;
-    listSegment[8] = 6;
-    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( listSegment, 0, 8 ) );
-    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( listSegment, 0, 14 ) );
-    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( listSegment, 8, 6 ) );
-    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 0, 10 ) ); // 구간 중간에서 끝난다
-    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 2, 6 ) );  // 머리가 아니다
-    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 8, 8 ) );  // 구간 뒤의 배치가 섞였다
-    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 0, 0 ) );
+    vector<uint32> segments( 20, 0u );
+    segments[0] = 8;
+    segments[8] = 6;
+    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( segments, 0, 8 ) );
+    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( segments, 0, 14 ) );
+    SW_EXPECT_TRUE( GPUScene::isCompactSegmentSpan( segments, 8, 6 ) );
+    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( segments, 0, 10 ) ); // 구간 중간에서 끝난다
+    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( segments, 2, 6 ) );  // 머리가 아니다
+    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( segments, 8, 8 ) );  // 구간 뒤의 배치가 섞였다
+    SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( segments, 0, 0 ) );
 }
 
 SW_TEST_FILE_END()

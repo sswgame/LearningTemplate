@@ -58,13 +58,13 @@ namespace
         /** @brief @p value 를 @p digitCount 자리 0 채움 10 진으로 덧붙입니다. */
         static void appendPadded( string& inoutText, uint32 value, uint32 digitCount )
         {
-            utf8 arrDigit[10];
+            utf8 digits[10];
             for ( uint32 digit = digitCount; digit > 0; --digit )
             {
-                arrDigit[digit - 1] = static_cast<utf8>( '0' + value % 10 );
+                digits[digit - 1] = static_cast<utf8>( '0' + value % 10 );
                 value /= 10;
             }
-            inoutText.append( arrDigit, digitCount );
+            inoutText.append( digits, digitCount );
         }
 
         /** @brief 결정적인 바이트 @p size 개입니다(절반은 같은 바이트가 이어져 압축되는 모양). */
@@ -80,27 +80,27 @@ namespace
         }
 
         /**
-         * @brief 항목 @p entryCount 개를 경로 해시 순으로 @p packPath 에 스트림으로 씁니다. 항목 i 의 바이트는 `makeEntryBytes( i, listSize[i] )` 다.
+         * @brief 항목 @p entryCount 개를 경로 해시 순으로 @p packPath 에 스트림으로 씁니다. 항목 i 의 바이트는 `makeEntryBytes( i, sizes[i] )` 다.
          * @details 스트림 쓰기는 경로 해시 오름차순만 받는다 — 번호를 해시로 세운 뒤 그 순서로 바이트를 만든다(팩 전체를 들지 않는다).
          */
-        [[nodiscard]] static optional<PackWriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& listSize, vector<uint64>& outListHash )
+        [[nodiscard]] static optional<PackWriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& sizes, vector<uint64>& outHashes )
         {
-            const uint32   entryCount = static_cast<uint32>( listSize.size() );
-            vector<uint32> listOrder( entryCount );
-            outListHash.resize( entryCount );
+            const uint32   entryCount = static_cast<uint32>( sizes.size() );
+            vector<uint32> orders( entryCount );
+            outHashes.resize( entryCount );
             for ( uint32 index = 0; index < entryCount; ++index )
             {
-                listOrder[index]   = index;
-                outListHash[index] = PackStreamWriter::makePathHash( makeEntryPath( index ) );
+                orders[index]   = index;
+                outHashes[index] = PackStreamWriter::makePathHash( makeEntryPath( index ) );
             }
-            VectorUtil::sort( listOrder, [&outListHash]( uint32 left, uint32 right )
-            { return outListHash[left] < outListHash[right]; } );
+            VectorUtil::sort( orders, [&outHashes]( uint32 left, uint32 right )
+            { return outHashes[left] < outHashes[right]; } );
             PackStreamWriter writer;
             expected<void>   step = writer.open( packPath, desc );
-            for ( size_t order = 0; order < listOrder.size() && step.has_value(); ++order )
+            for ( size_t order = 0; order < orders.size() && step.has_value(); ++order )
             {
-                const uint32 index = listOrder[order];
-                step               = writer.append( makeEntryPath( index ), PackEntryStorage::Blocks, makeEntryBytes( index, listSize[index] ) );
+                const uint32 index = orders[order];
+                step               = writer.append( makeEntryPath( index ), PackEntryStorage::Blocks, makeEntryBytes( index, sizes[index] ) );
             }
             if ( step.has_value() == false )
                 return nullopt;
@@ -108,16 +108,16 @@ namespace
             return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
         }
 
-        /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outListHash 에 담습니다. */
-        [[nodiscard]] static bool writeIndexPack( const AbsolutePath& packPath, vector<uint64>& outListHash )
+        /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outHashes 에 담습니다. */
+        [[nodiscard]] static bool writeIndexPack( const AbsolutePath& packPath, vector<uint64>& outHashes )
         {
             DeterministicRandom64 random{ 0x9E3779B97F4A7C15ull };
-            vector<size_t>        listSize( kIndexEntryCount );
-            for ( size_t& size : listSize )
+            vector<size_t>        sizes( kIndexEntryCount );
+            for ( size_t& size : sizes )
             {
                 size = 256 + random.nextUint64() % 769;
             }
-            return writeEntries( packPath, PackTestUtil::makeDesc( "game/scale" ), listSize, outListHash ).has_value();
+            return writeEntries( packPath, PackTestUtil::makeDesc( "game/scale" ), sizes, outHashes ).has_value();
         }
 
         /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
@@ -140,19 +140,19 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
 {
     using Internal              = PackScaleInternal;
     const AbsolutePath packPath = test::makeScratchPath( "index300k.pack" );
-    vector<uint64>     listHash;
-    SW_REQUIRE_TRUE( Internal::writeIndexPack( packPath, listHash ) );
+    vector<uint64>     hashes;
+    SW_REQUIRE_TRUE( Internal::writeIndexPack( packPath, hashes ) );
 
-    vector<int64> listMountNanos;
+    vector<int64> mountNanosList;
     for ( uint32 repeat = 0; repeat < Internal::kMountRepeatCount; ++repeat )
     {
         PackReader      reader;
         const Stopwatch watch;
         SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
-        listMountNanos.push_back( watch.getElapsed().toNanoseconds() );
+        mountNanosList.push_back( watch.getElapsed().toNanoseconds() );
     }
-    VectorUtil::sort( listMountNanos );
-    const int64 mountMedianNanos = listMountNanos[listMountNanos.size() / 2];
+    VectorUtil::sort( mountNanosList );
+    const int64 mountMedianNanos = mountNanosList[mountNanosList.size() / 2];
 
     const uint64 liveBefore = Internal::readLiveBytes();
     PackReader   reader;
@@ -161,17 +161,17 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
     SW_EXPECT_EQUAL( reader.getFileCount(), Internal::kIndexEntryCount );
 
     // 절반은 있는 해시, 절반은 없는 해시(있는 것에 1 을 더한 값 — 충돌은 사실상 없다).
-    vector<uint64> listQuery;
-    listQuery.reserve( Internal::kLookupCount );
+    vector<uint64> queries;
+    queries.reserve( Internal::kLookupCount );
     DeterministicRandom64 random{ 0xD1B54A32D192ED03ull };
     for ( uint32 index = 0; index < Internal::kLookupCount; ++index )
     {
-        const uint64 hash = listHash[random.nextUint64() % listHash.size()];
-        listQuery.push_back( ( index & 1u ) == 0 ? hash : hash + 1 );
+        const uint64 hash = hashes[random.nextUint64() % hashes.size()];
+        queries.push_back( ( index & 1u ) == 0 ? hash : hash + 1 );
     }
     uint32          hitCount = 0;
     const Stopwatch lookupWatch;
-    for ( const uint64 hash : listQuery )
+    for ( const uint64 hash : queries )
     {
         hitCount += reader.hasFile( hash ) ? 1u : 0u;
     }
@@ -198,8 +198,8 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
     PackWriterDesc              desc      = PackTestUtil::makeDesc( "" );
     desc._pDigestProvider                 = pProvider;
-    vector<uint64>                  listHash;
-    const optional<PackWriteResult> written = Internal::writeEntries( packPath, desc, vector<size_t>( Internal::kPatchEntryCount, Internal::kPatchEntryBytes ), listHash );
+    vector<uint64>                  hashes;
+    const optional<PackWriteResult> written = Internal::writeEntries( packPath, desc, vector<size_t>( Internal::kPatchEntryCount, Internal::kPatchEntryBytes ), hashes );
     SW_REQUIRE_TRUE( written.has_value() );
 
     const Stopwatch watch;

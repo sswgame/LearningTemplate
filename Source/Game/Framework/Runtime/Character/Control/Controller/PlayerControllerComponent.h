@@ -100,8 +100,8 @@ namespace sw
         hashed_string _mouseLockAction{ CommonInputActions::kToggleMouseLock };
 
         PROPERTY( Transient )
-        vector<Subscription> _listPawnLayer; ///< 빙의한 폰의 입력 레이어(`InputMap::pushLayer`)
-        Subscription         _mouseLock;     ///< 이 조종자가 쥔 마우스 잠금(`InputSubsystem::claimMouseLock`)
+        vector<Subscription> _pawnLayers; ///< 빙의한 폰의 입력 레이어(`InputMap::pushLayer`)
+        Subscription         _mouseLock;  ///< 이 조종자가 쥔 마우스 잠금(`InputSubsystem::claimMouseLock`)
         PROPERTY( Transient )
         GameObjectHandle _previousPawn; ///< 마지막으로 놓은 폰의 오브젝트(이벤트의 앞 폰)
         PROPERTY( Transient )

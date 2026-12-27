@@ -54,7 +54,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = VoteKickState::kMaxVoteCount )
-        vector<AccountID> _listAccountID{};
+        vector<AccountID> _accountIDs{};
     };
 
     /** @brief 세션 내보내기 메시지 표입니다(게임 영역의 셋째 구간 — 둘째는 `HubMatchNetMessage`). */
@@ -98,7 +98,7 @@ namespace sw
         /** @brief 떠난 연결을 뺍니다. 그 사람의 표도 지우고, 방이 비면 차단까지 지웁니다. */
         void leave( int32 connectionID );
 
-        int32 getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
+        int32 getMemberCount() const { return static_cast<int32>( _members.size() ); }
         bool  isBanned( AccountID accountID ) const { return _ballot.isBanned( accountID ); }
 
         NetHandleResult receive( HubKickMessage::Request, const NetMessageContext& context, const HubKickRequestBody& body );
@@ -118,8 +118,8 @@ namespace sw
 
     private:
         VoteKickState                          _ballot;
-        vector<Member>                         _listMember;        ///< 들어온 차례(명단의 차례)
-        unordered_map<AccountID, KickReason>   _mapBannedToReason; ///< 다시 들어온 사람에게 알릴 사유
+        vector<Member>                         _members;        ///< 들어온 차례(명단의 차례)
+        unordered_map<AccountID, KickReason>   _bannedToReason; ///< 다시 들어온 사람에게 알릴 사유
         NetMessageWriter                       _writer;
         Subscription                           _handlerSubscription;
         Delegate<bool( AccountID, AccountID )> _ownerCheck;
@@ -144,11 +144,11 @@ namespace sw
         void open( NetMessageRouter& router );
         void close() { _handlerSubscription.reset(); }
         /** @brief 연결이 없을 때 부릅니다 — 앞 세션의 명단을 다음 세션의 것으로 읽지 않는다. */
-        void clearRoster() { _listMemberID.clear(); }
+        void clearRoster() { _memberIDs.clear(); }
         /** @brief 명단의 @p memberIndex 번째를 내보내 달라고 청합니다. 그런 멤버가 없으면 false 입니다. */
         [[nodiscard]] bool request( INetPeers& peers, int32 memberIndex, KickReason reason );
 
-        int32      getMemberCount() const { return static_cast<int32>( _listMemberID.size() ); }
+        int32      getMemberCount() const { return static_cast<int32>( _memberIDs.size() ); }
         KickReason getRemovedReason() const { return _removedReason; }
         int32      getRemovedCount() const { return _removedCount; }
         /** @brief 아직 처리하지 않은 내보내기가 있으면 한 번 true 입니다. 내보내진 끊김은 다시 붙지 않는다. */
@@ -158,7 +158,7 @@ namespace sw
         NetHandleResult receive( HubKickMessage::Roster, const NetMessageContext& context, const HubSessionRosterBody& body );
 
     private:
-        vector<AccountID> _listMemberID;
+        vector<AccountID> _memberIDs;
         NetMessageWriter  _writer;
         Subscription      _handlerSubscription;
         int32             _removedCount;

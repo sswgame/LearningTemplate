@@ -60,8 +60,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     LoopbackNetwork::LoopbackNetwork()
         : _mutex{}
-        , _listEndpoint{}
-        , _listInFlight{}
+        , _endpoints{}
+        , _inFlightList{}
     {
     }
 
@@ -69,10 +69,10 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         const NetAddress  address = NetAddress::makeLoopback( port );
-        if ( VectorUtil::containsBy<&LoopbackTransport::getLocalAddress>( _listEndpoint, address ) )
+        if ( VectorUtil::containsBy<&LoopbackTransport::getLocalAddress>( _endpoints, address ) )
             return nullptr;
-        _listEndpoint.emplace_back( this, address );
-        return &_listEndpoint.back();
+        _endpoints.emplace_back( this, address );
+        return &_endpoints.back();
     }
 
     void LoopbackNetwork::enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size )
@@ -84,7 +84,7 @@ namespace sw
             packet._buffer.assign( pData, static_cast<size_t>( size ) );
             packet._from = from;
             packet._to   = to;
-            _listInFlight.push_back( std::move( packet ) );
+            _inFlightList.push_back( std::move( packet ) );
             pReceiver = findEndpointLocked( to );
         }
         // 받는 엔드포인트가 `waitForReceive` 에서 자고 있으면 깨워 배달하게 한다. 엔드포인트는 망이 사는 동안 자리를 옮기지 않아 잠금 밖에서 불러도 된다.
@@ -96,19 +96,19 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         // 보낸 순서대로 — 한 엔드포인트가 보낸 것은 순서가 지켜진다.
-        for ( InFlight& packet : _listInFlight )
+        for ( InFlight& packet : _inFlightList )
         {
             LoopbackTransport* const pReceiver = findEndpointLocked( packet._to );
             if ( pReceiver != nullptr )
                 pReceiver->deliver( packet._from, std::move( packet._buffer ) );
             // 받을 엔드포인트가 없으면(닫힌 포트) 버린다 — UDP 와 같다.
         }
-        _listInFlight.clear();
+        _inFlightList.clear();
     }
 
     LoopbackTransport* LoopbackNetwork::findEndpointLocked( const NetAddress& address )
     {
-        for ( LoopbackTransport& endpoint : _listEndpoint )
+        for ( LoopbackTransport& endpoint : _endpoints )
         {
             if ( endpoint.getLocalAddress() == address )
                 return &endpoint;
@@ -133,7 +133,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     LoopbackTransport::LoopbackTransport( LoopbackNetwork* pNetwork, const NetAddress& address )
         : _pNetwork{ pNetwork }
-        , _listInbox{}
+        , _inboxes{}
         , _address{ address }
         , _bWakeRequested{ false }
         , _activityEpoch{ 0 }
@@ -186,11 +186,11 @@ namespace sw
 
     bool LoopbackTransport::popInbox( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
-        if ( _listInbox.empty() )
+        if ( _inboxes.empty() )
             return false;
-        outFrom   = _listInbox.front()._from;
-        outBuffer = std::move( _listInbox.front()._buffer );
-        _listInbox.pop_front();
+        outFrom   = _inboxes.front()._from;
+        outBuffer = std::move( _inboxes.front()._buffer );
+        _inboxes.pop_front();
         return true;
     }
 
@@ -202,6 +202,6 @@ namespace sw
 
     void LoopbackTransport::deliver( const NetAddress& from, SecretBuffer&& buffer )
     {
-        _listInbox.push_back( NetReceivedDatagram{ std::move( buffer ), from } );
+        _inboxes.push_back( NetReceivedDatagram{ std::move( buffer ), from } );
     }
 } // namespace sw

@@ -31,10 +31,10 @@ namespace sw
         struct SkirmishGameModeComponentDevCommandsInternal
         {
             /** @brief @p first 자리의 `<x> <z>` 를 지면 위(y = 0) 점으로 읽습니다. */
-            [[nodiscard]] static bool readPoint( const vector<string>& listArgument, size_t first, float3& outPoint )
+            [[nodiscard]] static bool readPoint( const vector<string>& arguments, size_t first, float3& outPoint )
             {
                 outPoint = float3{};
-                return StringUtil::parseFloat( listArgument[first], outPoint._x ) && StringUtil::parseFloat( listArgument[first + 1], outPoint._z );
+                return StringUtil::parseFloat( arguments[first], outPoint._x ) && StringUtil::parseFloat( arguments[first + 1], outPoint._z );
             }
 
             [[nodiscard]] static expected<SkirmishGameModeComponent*, DevCommandFailure> findDirector()
@@ -46,10 +46,10 @@ namespace sw
                 return pDirector;
             }
 
-            static DevCommandResult runOrder( const vector<string>& listArgument )
+            static DevCommandResult runOrder( const vector<string>& arguments )
             {
                 float3 point{};
-                if ( readPoint( listArgument, 0, point ) == false )
+                if ( readPoint( arguments, 0, point ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
@@ -65,10 +65,10 @@ namespace sw
                 pDirector->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
                 {
                     const bool bArmy = unit._owner == player && unit.isMobile() && unit._pDef->_bWorker == SW_FALSE && unit._pDef->canAttack();
-                    if ( bArmy && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
-                        command._listUnit.push_back( unit._id );
+                    if ( bArmy && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
+                        command._unitList.push_back( unit._id );
                 } );
-                const uint32 unitCount = static_cast<uint32>( command._listUnit.size() );
+                const uint32 unitCount = static_cast<uint32>( command._unitList.size() );
                 const int32  applied   = pDirector->submitCommand( std::move( command ) );
                 return DevCommandReply::okFormat( "skirmish: player %# attack-moves %# units - %#", player, unitCount, applied < 0 ? "sent with the next lockstep input" : "applied" );
             }
@@ -84,10 +84,10 @@ namespace sw
 
             // 시나리오가 판을 꾸미는 개발 명령이다. 월드를 바로 고치므로 락스텝으로 보내지 않는다(네트워크 대전에서 쓰면 두 화면이 어긋난다).
             template <SkirmishSpawnSide kSide>
-            static DevCommandResult runSpawn( const vector<string>& listArgument )
+            static DevCommandResult runSpawn( const vector<string>& arguments )
             {
                 float3 point{};
-                if ( readPoint( listArgument, 1, point ) == false )
+                if ( readPoint( arguments, 1, point ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
@@ -100,42 +100,42 @@ namespace sw
                     owner   = localPlayer == 0 ? 1 : 0;
                     pPrefix = "enemy ";
                 }
-                const RTSUnitID unitID = ( *director )->getMutableMatch().getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), owner, point );
+                const RTSUnitID unitID = ( *director )->getMutableMatch().getWorld().spawnUnit( hashed_string( arguments[0].c_str() ), owner, point );
                 if ( unitID.isValid() == false )
                     return DevCommandFailure::make( "skirmish: cannot place that unit there" );
-                return DevCommandReply::okFormat( "skirmish: placed %#%# at (%#, %#)", pPrefix, listArgument[0].c_str(), point._x, point._z );
+                return DevCommandReply::okFormat( "skirmish: placed %#%# at (%#, %#)", pPrefix, arguments[0].c_str(), point._x, point._z );
             }
 
-            static DevCommandResult runGrant( const vector<string>& listArgument )
+            static DevCommandResult runGrant( const vector<string>& arguments )
             {
                 int32 amount = 0;
-                if ( StringUtil::parseInt( listArgument[1], amount ) == false || amount <= 0 )
+                if ( StringUtil::parseInt( arguments[1], amount ) == false || amount <= 0 )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                const hashed_string    currency( listArgument[0].c_str() );
+                const hashed_string    currency( arguments[0].c_str() );
                 const RTSPlayer* const pPlayer = ( *director )->getWorld().findPlayer( ( *director )->getLocalPlayer() );
                 if ( pPlayer == nullptr || ( *director )->getWorld().getSettings().hasResource( currency ) == false )
                     return DevCommandFailure::make( "skirmish: no such resource or player" );
                 pPlayer->_pWallet->add( currency, amount );
-                return DevCommandReply::okFormat( "skirmish: granted %# %#", amount, listArgument[0].c_str() );
+                return DevCommandReply::okFormat( "skirmish: granted %# %#", amount, arguments[0].c_str() );
             }
 
-            static DevCommandResult runResearch( const vector<string>& listArgument )
+            static DevCommandResult runResearch( const vector<string>& arguments )
             {
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                if ( ( *director )->getMutableMatch().getWorld().grantResearch( ( *director )->getLocalPlayer(), hashed_string( listArgument[0].c_str() ) ) == false )
+                if ( ( *director )->getMutableMatch().getWorld().grantResearch( ( *director )->getLocalPlayer(), hashed_string( arguments[0].c_str() ) ) == false )
                     return DevCommandFailure::make( "skirmish: not a research of the unit catalog" );
-                return DevCommandReply::okFormat( "skirmish: researched %#", listArgument[0].c_str() );
+                return DevCommandReply::okFormat( "skirmish: researched %#", arguments[0].c_str() );
             }
 
-            static DevCommandResult runLaunch( const vector<string>& listArgument )
+            static DevCommandResult runLaunch( const vector<string>& arguments )
             {
                 float3 point{};
-                if ( readPoint( listArgument, 0, point ) == false )
+                if ( readPoint( arguments, 0, point ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
@@ -147,14 +147,14 @@ namespace sw
                 ( *director )->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
                 {
                     const bool bSilo = unit._owner == player && unit._pDef->isSuperweapon();
-                    if ( bSilo && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
-                        command._listUnit.push_back( unit._id );
+                    if ( bSilo && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
+                        command._unitList.push_back( unit._id );
                 } );
                 const int32 applied = ( *director )->submitCommand( std::move( command ) );
                 return DevCommandReply::okFormat( "skirmish: launched %# superweapons", applied );
             }
 
-            static DevCommandResult runReplay( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runReplay( const vector<string>& /*arguments*/ )
             {
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
@@ -166,14 +166,14 @@ namespace sw
 
             /** @brief @p kSide 의 @p defID 유닛 전부에게 명령을 내립니다. 대상은 그 좌표의 유닛입니다. */
             template <SkirmishSpawnSide kSide>
-            static DevCommandResult runUnitCommand( const vector<string>& listArgument )
+            static DevCommandResult runUnitCommand( const vector<string>& arguments )
             {
                 float3     point{};
-                const bool bPointRead = readPoint( listArgument, 2, point );
-                const bool bSmart     = listArgument[0] == "smart";
-                const bool bUnload    = listArgument[0] == "unload";
-                const bool bTrade     = listArgument[0] == "trade";
-                const bool bKindKnown = bSmart || bUnload || bTrade || listArgument[0] == "gate";
+                const bool bPointRead = readPoint( arguments, 2, point );
+                const bool bSmart     = arguments[0] == "smart";
+                const bool bUnload    = arguments[0] == "unload";
+                const bool bTrade     = arguments[0] == "trade";
+                const bool bKindKnown = bSmart || bUnload || bTrade || arguments[0] == "gate";
                 if ( bPointRead == false || bKindKnown == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
@@ -181,7 +181,7 @@ namespace sw
                     return DevCommandFailure::make( director.error() );
                 const int32         localPlayer = ( *director )->getLocalPlayer();
                 const int32         player      = kSide == SkirmishSpawnSide::Own ? localPlayer : ( localPlayer == 0 ? 1 : 0 );
-                const hashed_string defID( listArgument[1].c_str() );
+                const hashed_string defID( arguments[1].c_str() );
                 RTSCommand          command;
                 command._kind = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
                 if ( bTrade )
@@ -195,11 +195,11 @@ namespace sw
                 ( *director )->getWorld().forEachUnit( [player, &defID, &command]( const RTSUnit& unit )
                 {
                     const bool bChosen = unit._owner == player && unit._pDef->_id == defID;
-                    if ( bChosen && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
-                        command._listUnit.push_back( unit._id );
+                    if ( bChosen && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
+                        command._unitList.push_back( unit._id );
                 } );
                 const int32 applied = kSide == SkirmishSpawnSide::Own ? ( *director )->submitCommand( std::move( command ) ) : ( *director )->getMutableMatch().applyCommand( player, command );
-                return DevCommandReply::okFormat( "skirmish: %# applied to %#", listArgument[0].c_str(), applied );
+                return DevCommandReply::okFormat( "skirmish: %# applied to %#", arguments[0].c_str(), applied );
             }
         };
     } // namespace

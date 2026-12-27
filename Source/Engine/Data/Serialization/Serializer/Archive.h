@@ -86,7 +86,7 @@ namespace sw
         [[nodiscard]] Archive makeReadView() const;
 
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
-        void writeData( vector<uint8>& outListDestination ) const;
+        void writeData( vector<uint8>& outDestinations ) const;
 
         /** @brief 데이터 포인터를 반환합니다. 빌린 바이트가 있으면 그것이고, 없으면 자기 버퍼입니다. */
         const uint8* getData() const { return _pBorrowed != nullptr ? _pBorrowed : _bytes.data(); }

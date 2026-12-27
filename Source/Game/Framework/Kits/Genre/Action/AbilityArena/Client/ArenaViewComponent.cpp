@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Finished projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize{ 0 };
         PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit kind's model (every key must be written)" )
-        EnumArray<ArenaUnitKind, SRGBColor> _arrUnitTint{};
+        EnumArray<ArenaUnitKind, SRGBColor> _unitTints{};
         PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
         SRGBColor _projectileTint{};
 
@@ -145,7 +145,7 @@ namespace sw
             GameObject* const    pBody = manager.resolveGameObject( unit._object );
             MeshComponent* const pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;
             if ( pMesh != nullptr )
-                (void)_tintCache.apply( *pMesh, _arrUnitTint[unit._kind] ); // 아직 머티리얼이 없으면 다음 프레임에 다시 건다
+                (void)_tintCache.apply( *pMesh, _unitTints[unit._kind] ); // 아직 머티리얼이 없으면 다음 프레임에 다시 건다
         }
     }
 

@@ -54,7 +54,7 @@ namespace sw
          * @brief 지금 라운드의 결과(사람 순서의 라운드 점수)를 받습니다. 순위 점수를 쌓고 우승 여부를 확인하며, 끝나지 않았으면 다음 라운드를 엽니다.
          * @return 받아들였으면 true 이다(사람 수가 다르거나 이미 끝났으면 false).
          */
-        [[nodiscard]] bool reportRound( const vector<int32>& listRoundScore );
+        [[nodiscard]] bool reportRound( const vector<int32>& roundScores );
 
         /**
          * @brief 점수표(총점 · 라운드 번호 · 우승자 · 단계)를 씁니다. 카탈로그는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
@@ -71,7 +71,7 @@ namespace sw
         int32                getPlayerCount() const { return _series.getParticipantCount(); }
         /** @brief 카탈로그의 우승 점수입니다. */
         int32 getWinScore() const { return _pCatalog->getWinScore(); }
-        void  pollEvents( vector<PartySeriesEvent>& outListEvent );
+        void  pollEvents( vector<PartySeriesEvent>& outEvents );
 
     private:
         explicit PartySeriesState( const PartyRoundSeries& catalog );

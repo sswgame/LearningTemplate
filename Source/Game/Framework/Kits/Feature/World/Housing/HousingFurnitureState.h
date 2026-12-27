@@ -79,7 +79,7 @@ namespace sw
         void syncLocks( HousingLayout& layout ) const;
 
     private:
-        vector<Chest> _listChest;
+        vector<Chest> _chests;
         uint32        _seatPlacementID;
         uint32        _openPlacementID;
         int32         _restedUntilDay;

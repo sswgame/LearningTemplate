@@ -15,11 +15,11 @@ namespace sw
 
     XMLElementReadResult DomainCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<DomainCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<DomainCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&DomainCatalog::_catalog>( "Entry" ),
         };
-        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         bool                       bAllValid = true;
         for ( const DomainDef& def : getEntries() )
         {

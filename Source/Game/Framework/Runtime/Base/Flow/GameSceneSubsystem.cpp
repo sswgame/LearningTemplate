@@ -27,10 +27,10 @@ namespace sw
         , _screenTransition{ screenTransition }
         , _pLoadingScreen{ pLoadingScreen }
         , _saveBlockList{ saveBlockList }
-        , _listPendingSceneLoad{}
+        , _pendingSceneLoads{}
         , _titleSaveBlock{}
         , _sceneLoadRequestedSubscription{}
-        , _listSessionCommandRegistration{}
+        , _sessionCommandRegistrations{}
         , _openSessionTravel{ kGameplayTravel }
         , _lastSessionTravel{ kGameplayTravel }
         , _bResumingWorld{ SW_FALSE }
@@ -41,8 +41,8 @@ namespace sw
 
     span<const utf8* const> GameSceneSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { ScreenTransitionSubsystem::kSubsystemName }; // 로딩 화면(클라이언트 전용)은 생성자에서 받고 갱신 때만 부른다
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { ScreenTransitionSubsystem::kSubsystemName }; // 로딩 화면(클라이언트 전용)은 생성자에서 받고 갱신 때만 부른다
+        return kDependencies;
     }
 
     SubsystemInitResult GameSceneSubsystem::initializeSubsystem()
@@ -64,7 +64,7 @@ namespace sw
     void GameSceneSubsystem::shutdownSubsystem()
     {
         _sceneLoadRequestedSubscription.reset();
-        _listPendingSceneLoad.clear();
+        _pendingSceneLoads.clear();
         _titleSaveBlock.reset();
         _openSessionTravel = kGameplayTravel;
     }
@@ -73,7 +73,7 @@ namespace sw
     {
         // 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중이다. 페이드를 먼저 진행하고, 로딩 화면이 닫히면 페이드 인을 건다.
         const SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        const bool            bLoading      = _listPendingSceneLoad.empty() == false || ( pSceneManager != nullptr && pSceneManager->isTransitioning() );
+        const bool            bLoading      = _pendingSceneLoads.empty() == false || ( pSceneManager != nullptr && pSceneManager->isTransitioning() );
         // 로드 진행은 씬 매니저의 프리로드가 안다(쿠킹이 구운 목록이 없으면 모른다 — 로딩 화면은 진행 막대를 접는다).
         optional<float32> loadProgress;
         float32           progressValue = 0.0f;
@@ -84,7 +84,7 @@ namespace sw
         _screenTransition.update( realDeltaTime );
         if ( _pLoadingScreen != nullptr )
             _pLoadingScreen->update( realDeltaTime, bLoading, loadProgress, _screenTransition );
-        if ( _listPendingSceneLoad.empty() == false )
+        if ( _pendingSceneLoads.empty() == false )
             publishFinishedSceneLoads();
     }
 
@@ -177,12 +177,12 @@ namespace sw
 
     void GameSceneSubsystem::holdSessionCommand( Subscription registration )
     {
-        _listSessionCommandRegistration.push_back( std::move( registration ) );
+        _sessionCommandRegistrations.push_back( std::move( registration ) );
     }
 
     void GameSceneSubsystem::unregisterSessionCommands()
     {
-        _listSessionCommandRegistration.clear(); // 핫 리로드의 새 인스턴스가 그 사이 교체했으면 그 등록은 지우지 않는다
+        _sessionCommandRegistrations.clear(); // 핫 리로드의 새 인스턴스가 그 사이 교체했으면 그 등록은 지우지 않는다
     }
 
     void GameSceneSubsystem::onReturnToTitleCommand( [[maybe_unused]] const hashed_string& command, [[maybe_unused]] Widget& source )
@@ -225,8 +225,8 @@ namespace sw
             return false;
         }
         // 받아들임 알림은 요청 안에서 동기로 돈다 — 방금 넣은 맨 뒤가 이 요청이다(알림이 걸리지 않은 범위는 로드를 따르지 않으니 여기서 닫는다).
-        if ( _listPendingSceneLoad.empty() == false && _listPendingSceneLoad.back()._scenePath == scenePath )
-            _listPendingSceneLoad.back()._sessionTravel = sessionTravel;
+        if ( _pendingSceneLoads.empty() == false && _pendingSceneLoads.back()._scenePath == scenePath )
+            _pendingSceneLoads.back()._sessionTravel = sessionTravel;
         else
             endSessionTravel( sessionTravel );
         return true;
@@ -237,7 +237,7 @@ namespace sw
         if ( kind != SceneLoadKind::Travel )
             return; // 도구가 연 씬(편집기 · 진단)은 게임 흐름이 아니다
         // 로드가 끝날 때까지 세이브를 막는다 — 언리얼 게임도 로딩 화면 동안 세이브를 받지 않는다(맵이 반쯤 섰다).
-        _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{} } );
+        _pendingSceneLoads.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{} } );
         if ( _pLoadingScreen != nullptr && _pLoadingScreen->hasLoadingScreenDocument() )
             (void)_pLoadingScreen->beginLoading();
     }
@@ -245,23 +245,23 @@ namespace sw
     void GameSceneSubsystem::publishFinishedSceneLoads()
     {
         // 끝난 것만 순서를 지키며 먼저 뺀다 — 알림을 받는 쪽(세이브 적용 · 다시 열기)이 새 로드를 요청하면 목록이 자란다. 대기열에서 밀린 요청은 nullptr 로 끝나므로 실패로 알린다.
-        vector<PendingSceneLoad> listFinished;
+        vector<PendingSceneLoad> finishedList;
         size_t                   keptCount = 0;
-        for ( size_t index = 0; index < _listPendingSceneLoad.size(); ++index )
+        for ( size_t index = 0; index < _pendingSceneLoads.size(); ++index )
         {
-            PendingSceneLoad& pending = _listPendingSceneLoad[index];
+            PendingSceneLoad& pending = _pendingSceneLoads[index];
             if ( pending._future.isReady() )
             {
-                listFinished.push_back( std::move( pending ) );
+                finishedList.push_back( std::move( pending ) );
                 continue;
             }
             if ( keptCount != index )
-                _listPendingSceneLoad[keptCount] = std::move( pending );
+                _pendingSceneLoads[keptCount] = std::move( pending );
             ++keptCount;
         }
-        _listPendingSceneLoad.resize( keptCount );
+        _pendingSceneLoads.resize( keptCount );
 
-        for ( const PendingSceneLoad& finished : listFinished )
+        for ( const PendingSceneLoad& finished : finishedList )
         {
             // 부르는 자리마다 푼다 — 앞 알림이 다른 씬을 열어 이 씬을 내렸으면 밀려난 것과 같다(nullptr).
             Scene* const pScene = game::getSubsystem<SceneSubsystem>().resolveScene( finished._future.get() );
@@ -282,12 +282,12 @@ namespace sw
         if ( requestLoadScene( scenePath, "requested", sessionTravel ) == false )
             return false;
         // 받아들임 알림은 요청 안에서 동기로 돈다 — 방금 넣은 맨 뒤가 이 요청이다. 아니면 알림이 걸리지 않은 범위라 끝을 받을 수 없다(멈춘다).
-        if ( _listPendingSceneLoad.empty() || _listPendingSceneLoad.back()._scenePath != scenePath )
+        if ( _pendingSceneLoads.empty() || _pendingSceneLoads.back()._scenePath != scenePath )
         {
             SW_LOG_ERROR_ID( "GameSceneSubsystem.SceneLoadNotTracked", "The scene '%#' was requested but the scene flow did not receive the load - its completion cannot be delivered", scenePath.c_str() );
             return false;
         }
-        _listPendingSceneLoad.back()._onLoaded = onLoaded;
+        _pendingSceneLoads.back()._onLoaded = onLoaded;
         return true;
     }
 } // namespace sw

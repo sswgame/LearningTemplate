@@ -76,7 +76,7 @@ namespace sw
         /** @brief 비밀(비밀번호 · 토큰)의 바이트를 0 으로 덮고 비웁니다. 드라이버에 넘긴 뒤의 임시 사본에 부릅니다. */
         static void wipeSecret( string& inoutSecret );
         /** @brief 낱말마다 `wipeSecret` 을 부르고 목록을 비웁니다(비밀 인자가 들 수 있는 명령 줄을 나눈 사본). */
-        static void wipeSecret( vector<string>& inoutListSecret );
+        static void wipeSecret( vector<string>& inoutSecrets );
         /** @brief UTF-8 문자열이 nullptr 이거나 비어 있는지 확인합니다. */
         static bool isNullOrEmpty( const utf8* pStr );
         /** @brief UTF-16 문자열이 nullptr 이거나 비어 있는지 확인합니다. */
@@ -157,7 +157,7 @@ namespace sw
          * @details `wchar_t` 너비와 상관없이 16 비트다. JNI `NewString`(Java 글은 UTF-16)은 `SurrogatePair` 로 받는다(`NewStringUTF` 는 수정 UTF-8 이라 4 바이트 글자를 잘못 읽는다).
          *          UCS-2 만 받는 경로(X11 코어 글꼴의 `XDrawString16`)는 `BasicPlaneOnly` 다. 평면 처리만 다른 두 입구를 하나로 접었다(Godot `String::utf16` 처럼 변환은 하나다).
          */
-        static void utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit, UTF16Plane plane );
+        static void utf8ToUTF16Units( string_view text, vector<uint16>& outUnits, UTF16Plane plane );
         /**
          * @brief UTF-16 코드 단위 @p count 개를 UTF-8 로 @p outText 에 담습니다. 서로게이트 쌍은 한 글자, 짝 없는 서로게이트는 U+FFFD 입니다.
          * @details JNI `GetStringChars`(Java 글)가 낸 단위를 받는다. `GetStringUTFChars` 는 수정 UTF-8 이라 평면 밖 글자를 3 바이트 두 개(CESU-8)로 깨뜨리므로 쓰지 않는다.
@@ -281,8 +281,8 @@ namespace sw
          *          마디 안의 `*` · `?` 는 마디를 넘지 않고, 마디 하나가 통째로 `**` 이면 0 개 이상의 마디에 맞습니다. 대소문자는 가리지 않습니다.
          */
         [[nodiscard]] static bool matchesPathPattern( string_view pattern, string_view path );
-        /** @brief @p listPattern 가운데 하나라도 @p path 에 맞으면 true 입니다(`matchesPathPattern`). 빈 목록은 아무것에도 맞지 않는다. */
-        [[nodiscard]] static bool matchesAnyPathPattern( const vector<string>& listPattern, string_view path );
+        /** @brief @p patterns 가운데 하나라도 @p path 에 맞으면 true 입니다(`matchesPathPattern`). 빈 목록은 아무것에도 맞지 않는다. */
+        [[nodiscard]] static bool matchesAnyPathPattern( const vector<string>& patterns, string_view path );
 
         /** @brief string_view 의 앞 공백을 제거한 뷰를 반환합니다. */
         static string_view trimStart( string_view input );
@@ -471,15 +471,15 @@ namespace sw
         }
 
         /**
-         * @brief @p listItem 의 원소를 @p projection 으로 글로 바꿔 @p separator 로 이어 @p inoutText 뒤에 붙입니다(언리얼 `FString::JoinBy`).
+         * @brief @p items 의 원소를 @p projection 으로 글로 바꿔 @p separator 로 이어 @p inoutText 뒤에 붙입니다(언리얼 `FString::JoinBy`).
          * @details @p inoutText 는 `string` 이나 `StringBuilder` 다(둘 다 `append( string_view )` 를 가진다). 투영은 거기에 붙일 수 있는 글(`string_view` · `string` · `const utf8*`)을 돌려준다.
          *          이음마다 `if ( index > 0 )` 구분자 손 처리를 두지 않는다.
          */
         template <typename TText, typename TRange, typename TProjection>
-        static void appendJoined( TText& inoutText, const TRange& listItem, string_view separator, TProjection&& projection )
+        static void appendJoined( TText& inoutText, const TRange& items, string_view separator, TProjection&& projection )
         {
             bool bFirst = true;
-            for ( const auto& item : listItem )
+            for ( const auto& item : items )
             {
                 if ( bFirst == false )
                     inoutText.append( separator );
@@ -487,19 +487,19 @@ namespace sw
                 inoutText.append( projection( item ) );
             }
         }
-        /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이어 @p inoutText 뒤에 붙입니다. */
+        /** @brief 글 원소 목록 @p items 을 @p separator 로 이어 @p inoutText 뒤에 붙입니다. */
         template <typename TText, typename TRange>
-        static void appendJoined( TText& inoutText, const TRange& listItem, string_view separator )
+        static void appendJoined( TText& inoutText, const TRange& items, string_view separator )
         {
-            appendJoined( inoutText, listItem, separator, []( const auto& item ) -> const auto&
+            appendJoined( inoutText, items, separator, []( const auto& item ) -> const auto&
             { return item; } );
         }
-        /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이은 글입니다(언리얼 `FString::Join`). */
+        /** @brief 글 원소 목록 @p items 을 @p separator 로 이은 글입니다(언리얼 `FString::Join`). */
         template <typename TRange>
-        [[nodiscard]] static string join( const TRange& listItem, string_view separator )
+        [[nodiscard]] static string join( const TRange& items, string_view separator )
         {
             string joined;
-            appendJoined( joined, listItem, separator );
+            appendJoined( joined, items, separator );
             return joined;
         }
 
@@ -533,10 +533,10 @@ namespace sw
         [[nodiscard]] static bool parseInt( string_view token, int32& outValue, int32 base = 10 );
 
         /**
-         * @brief @p separators 로 나뉜 32비트 정수(부호 허용) 목록을 @p outListValue 에 읽습니다.
+         * @brief @p separators 로 나뉜 32비트 정수(부호 허용) 목록을 @p outValues 에 읽습니다.
          * @details 먼저 비웁니다. 빈 글은 빈 목록으로 성공이고, 숫자가 아닌 토큰이 있으면 false 입니다(그때 목록은 거기까지 읽은 값입니다).
          */
-        [[nodiscard]] static bool parseIntList( string_view text, string_view separators, vector<int32>& outListValue );
+        [[nodiscard]] static bool parseIntList( string_view text, string_view separators, vector<int32>& outValues );
 
         /**
          * @brief string_view 토큰을 64비트 정수로 파싱합니다(할당 없음).
@@ -604,21 +604,21 @@ namespace sw
         template <typename T>
         static void appendNumber( string& inoutText, T value, int32 precisionOrBase = -1 )
         {
-            utf8         arrBuffer[constant::buffer::kMax64];
-            const uint32 length = formatNumber( arrBuffer, constant::buffer::kMax64, value, precisionOrBase );
-            inoutText.append( arrBuffer, length );
+            utf8         buffers[constant::buffer::kMax64];
+            const uint32 length = formatNumber( buffers, constant::buffer::kMax64, value, precisionOrBase );
+            inoutText.append( buffers, length );
         }
 
         /** @brief 음이 아닌 정수 @p value 를 @p minDigits 자리가 되도록 앞에 0 을 채워 붙입니다(`7`, 2 → `07`). 날짜 · 시각 · 시간대 · 고정 소수 글이 함께 쓴다. */
         static void appendPaddedNumber( string& inoutText, uint64 value, uint32 minDigits )
         {
-            utf8         arrBuffer[constant::buffer::kMax32];
-            const uint32 length = formatNumber( arrBuffer, constant::buffer::kMax32, value );
+            utf8         buffers[constant::buffer::kMax32];
+            const uint32 length = formatNumber( buffers, constant::buffer::kMax32, value );
             for ( uint32 count = length; count < minDigits; ++count )
             {
                 inoutText.push_back( '0' );
             }
-            inoutText.append( arrBuffer, length );
+            inoutText.append( buffers, length );
         }
 
         /** @brief 바이트 수를 사람이 읽는 글로 씁니다: 1 KiB 아래는 `512 B`, 그 위는 소수 둘째 자리의 `KB` · `MB` · `GB`(1024 배). 에디터 메모리 · 프로파일러 창이 함께 쓴다. */

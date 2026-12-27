@@ -28,12 +28,12 @@ namespace sw
         RigPoseBuffer();
 
         /** @brief 로컬 포즈와 부모 테이블을 복사해 시작합니다(본 수는 둘 중 작은 쪽입니다). */
-        void initialize( const Pose& localPose, const vector<int32>& listParent );
+        void initialize( const Pose& localPose, const vector<int32>& parents );
         /** @brief 로컬 포즈를 @p outPose 에 씁니다(본 수가 같아야 합니다). */
         void writeTo( Pose& outPose ) const;
 
-        uint32 getBoneCount() const { return static_cast<uint32>( _listParent.size() ); }
-        int32  getParent( uint32 boneIndex ) const { return _listParent[boneIndex]; }
+        uint32 getBoneCount() const { return static_cast<uint32>( _parents.size() ); }
+        int32  getParent( uint32 boneIndex ) const { return _parents[boneIndex]; }
         /** @brief @p ancestorIndex 가 @p boneIndex 의 조상(또는 자기)인지입니다. */
         bool isAncestorOf( int32 ancestorIndex, int32 boneIndex ) const;
 
@@ -43,8 +43,8 @@ namespace sw
         void setLocal( uint32 boneIndex, const BoneTransform& transform );
         /** @brief 로컬 회전만 바꿉니다. */
         void              setLocalRotation( uint32 boneIndex, const quaternion& rotation );
-        const quaternion& getLocalRotation( uint32 boneIndex ) const { return _listLocalRotation[boneIndex]; }
-        const float3&     getLocalTranslation( uint32 boneIndex ) const { return _listLocalTranslation[boneIndex]; }
+        const quaternion& getLocalRotation( uint32 boneIndex ) const { return _localRotations[boneIndex]; }
+        const float3&     getLocalTranslation( uint32 boneIndex ) const { return _localTranslations[boneIndex]; }
 
         /** @brief 모델 공간 위치입니다. */
         float3 getModelPosition( uint32 boneIndex );
@@ -73,14 +73,14 @@ namespace sw
         void markDirty( uint32 boneIndex );
 
     private:
-        vector<int32>      _listParent;
-        vector<float3>     _listLocalTranslation;
-        vector<quaternion> _listLocalRotation;
-        vector<float3>     _listLocalScale;
-        vector<float3>     _listModelPosition;
-        vector<quaternion> _listModelRotation;
-        vector<float3>     _listModelScale;
-        vector<uint8>      _listDirty;
+        vector<int32>      _parents;
+        vector<float3>     _localTranslations;
+        vector<quaternion> _localRotations;
+        vector<float3>     _localScales;
+        vector<float3>     _modelPositions;
+        vector<quaternion> _modelRotations;
+        vector<float3>     _modelScales;
+        vector<uint8>      _dirtyList;
         uint32             _firstDirty; ///< 더러운 첫 본(없으면 본 수)
     };
 } // namespace sw

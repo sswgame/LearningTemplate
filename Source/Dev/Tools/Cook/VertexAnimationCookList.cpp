@@ -64,7 +64,7 @@ namespace sw
         // 쿠킹 작업의 입력으로 기록되어야 하므로 공유 캐시가 아니라 이 자리에서 읽는다(`CookJob` — 캐시가 쥔 한 벌을 쓰면 입력이 빠진다).
         if ( _animationSet.loadCopyFromAsset( _animationSetPath.getAssetID() ) == false )
             return false; // 셋이 까닭을 남겼다
-        for ( const hashed_string& clipName : _listClip )
+        for ( const hashed_string& clipName : _clips )
         {
             const string clipPath = makeClipPath( clipName );
             if ( clipPath.empty() || AssetIO::hasAsset( AssetID{ clipPath } ) == false )

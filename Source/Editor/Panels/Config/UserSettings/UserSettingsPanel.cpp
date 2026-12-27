@@ -33,7 +33,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, UserSettingsPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
-        , _listChoice{}
+        , _choiceList{}
         , _selectedCategory{}
     {
         _selectedCategory.select( 0 ); // 탭을 그리기 전에도 첫 범주다
@@ -42,7 +42,7 @@ namespace sw::editor
     void UserSettingsPanel::drawContent()
     {
         gatherViewState( _viewModel, _viewState );
-        if ( _viewState._listCategory.empty() )
+        if ( _viewState._categories.empty() )
         {
             drawEmptyState( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
             return;
@@ -54,9 +54,9 @@ namespace sw::editor
         const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
         if ( tabBar.isOpen() == false )
             return;
-        for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( _viewState._listCategory.size() ); ++categoryIndex )
+        for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( _viewState._categories.size() ); ++categoryIndex )
         {
-            const UserSettingsCategoryRow& category = _viewState._listCategory[categoryIndex];
+            const UserSettingsCategoryRow& category = _viewState._categories[categoryIndex];
             // 이름은 게임 옵션 메뉴와 같은 데이터(스키마의 `text` 현지화 키)다. id 는 탭 ID 로 남는다.
             StringBuilder<constant::buffer::kMax256> tabLabel;
             tabLabel.appendFormat( "%####%#", category._label.c_str(), category._id.c_str() );
@@ -72,7 +72,7 @@ namespace sw::editor
             },
                                                                             ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
             {
-                for ( const UserSettingsRow& row : category._listRow )
+                for ( const UserSettingsRow& row : category._rows )
                 {
                     drawUserSettingsRow( row );
                 }
@@ -95,8 +95,8 @@ namespace sw::editor
             }
 
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
-                _viewModel.resetCategory( _viewState._listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._categories.size() ) )
+                _viewModel.resetCategory( _viewState._categories[static_cast<size_t>( _selectedCategory.get() )]._id );
             EditorAutomationTags::record( "userSettings.resetTab" );
 
             if ( _viewState._bRestartRequired )
@@ -173,8 +173,8 @@ namespace sw::editor
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                     {
                         if ( ImGui::IsWindowAppearing() )
-                            _viewModel.collectChoices( row._id, _listChoice );
-                        for ( const UserSettingsChoiceRow& choice : _listChoice )
+                            _viewModel.collectChoices( row._id, _choiceList );
+                        for ( const UserSettingsChoiceRow& choice : _choiceList )
                         {
                             const ScopedEditorID choiceScope( choice._value.c_str() );
                             if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._value == row._value } ) )

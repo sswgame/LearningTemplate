@@ -27,10 +27,10 @@ namespace sw
     {
         if ( pEnv == nullptr )
             return nullptr;
-        vector<uint16> listUnit;
-        StringUtil::utf8ToUTF16Units( text, listUnit, UTF16Plane::SurrogatePair );
+        vector<uint16> units;
+        StringUtil::utf8ToUTF16Units( text, units, UTF16Plane::SurrogatePair );
         static constexpr jchar kEmptyUnit = 0; // 빈 글에도 널이 아닌 포인터를 준다(CheckJNI 가 널을 거절한다)
-        const jchar* const     pUnit      = listUnit.empty() ? &kEmptyUnit : reinterpret_cast<const jchar*>( listUnit.data() );
-        return pEnv->NewString( pUnit, static_cast<jsize>( listUnit.size() ) );
+        const jchar* const     pUnit      = units.empty() ? &kEmptyUnit : reinterpret_cast<const jchar*>( units.data() );
+        return pEnv->NewString( pUnit, static_cast<jsize>( units.size() ) );
     }
 } // namespace sw

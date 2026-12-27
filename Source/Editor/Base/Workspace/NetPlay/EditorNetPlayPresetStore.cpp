@@ -58,9 +58,9 @@ namespace sw::editor
         const optional<uint32>  presetIndex = findPresetIndex( name );
         EditorNetPlayPresetFile changed     = _file;
         if ( presetIndex.has_value() == false )
-            changed._listPreset.push_back( EditorNetPlayPreset{ string( name ), playParams } );
+            changed._presets.push_back( EditorNetPlayPreset{ string( name ), playParams } );
         else
-            changed._listPreset[*presetIndex]._settings = playParams;
+            changed._presets[*presetIndex]._settings = playParams;
         changed._selectedPresetName = string( name );
         return commitFile( std::move( changed ) );
     }
@@ -86,7 +86,7 @@ namespace sw::editor
             return false;
         }
         EditorNetPlayPresetFile changed = _file;
-        VectorUtil::removeAt( changed._listPreset, *presetIndex );
+        VectorUtil::removeAt( changed._presets, *presetIndex );
         if ( changed._selectedPresetName == name )
             changed._selectedPresetName.clear();
         return commitFile( std::move( changed ) );
@@ -95,7 +95,7 @@ namespace sw::editor
     const EditorNetPlayParams* EditorNetPlayPresetStore::findPreset( string_view name ) const
     {
         const optional<uint32> presetIndex = findPresetIndex( name );
-        return presetIndex.has_value() == false ? nullptr : &_file._listPreset[*presetIndex]._settings;
+        return presetIndex.has_value() == false ? nullptr : &_file._presets[*presetIndex]._settings;
     }
 
     AbsolutePath EditorNetPlayPresetStore::getDefaultFilePath()
@@ -105,15 +105,15 @@ namespace sw::editor
 
     expected<void> EditorNetPlayPresetStore::validateConsistent( const EditorNetPlayPresetFile& file )
     {
-        for ( size_t presetIndex = 0; presetIndex < file._listPreset.size(); ++presetIndex )
+        for ( size_t presetIndex = 0; presetIndex < file._presets.size(); ++presetIndex )
         {
-            if ( file._listPreset[presetIndex]._name.empty() )
+            if ( file._presets[presetIndex]._name.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a preset has no name", to_string( presetIndex ) } );
         }
-        const EditorNetPlayPreset* pDuplicate = VectorUtil::findDuplicateBy<&EditorNetPlayPreset::_name>( file._listPreset );
+        const EditorNetPlayPreset* pDuplicate = VectorUtil::findDuplicateBy<&EditorNetPlayPreset::_name>( file._presets );
         if ( pDuplicate != nullptr )
             return unexpected( Error{ ErrorKind::AlreadyExists, "a preset name appears twice", pDuplicate->_name } );
-        const bool bSelectedFound = file._selectedPresetName.empty() || VectorUtil::containsBy<&EditorNetPlayPreset::_name>( file._listPreset, file._selectedPresetName );
+        const bool bSelectedFound = file._selectedPresetName.empty() || VectorUtil::containsBy<&EditorNetPlayPreset::_name>( file._presets, file._selectedPresetName );
         if ( bSelectedFound == false )
             return unexpected( Error{ ErrorKind::NotFound, "the selected preset is not in the list", file._selectedPresetName } );
         return {};
@@ -121,7 +121,7 @@ namespace sw::editor
 
     optional<uint32> EditorNetPlayPresetStore::findPresetIndex( string_view name ) const
     {
-        return VectorUtil::findIndexBy<&EditorNetPlayPreset::_name, uint32>( _file._listPreset, name );
+        return VectorUtil::findIndexBy<&EditorNetPlayPreset::_name, uint32>( _file._presets, name );
     }
 
     bool EditorNetPlayPresetStore::commitFile( EditorNetPlayPresetFile&& file )

@@ -45,7 +45,7 @@ namespace sw::editor
         /** @brief 고른 항목을 풉니다. 문서를 다시 읽거나 바꿀 때 부릅니다. */
         void clearSelection();
         /** @brief 계층 보기가 지난 그리기에 펼친 본 줄 수입니다(감시 값 `Editor.AnimationGraphMaskBoneRowCount`). 검증 스켈레톤이 없으면 0 입니다. */
-        uint32 getBoneRowCount() const { return static_cast<uint32>( _listBoneRow.size() ); }
+        uint32 getBoneRowCount() const { return static_cast<uint32>( _boneRows.size() ); }
 
     private:
         const utf8* drawLayers( AnimationGraphAsset& inoutGraph );
@@ -75,15 +75,15 @@ namespace sw::editor
         void drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex );
 
     private:
-        EditorTextFieldDraft     _textDraft;       ///< 이름 · 클립 · 슬롯 · 본 칸의 초안(`EditorWidgets::drawCommittedText`)
-        ListSelection            _selectedLayer;   ///< 고른 레이어 순번이다
-        ListSelection            _selectedMask;    ///< 고른 본 마스크 순번이다
-        string                   _skeletonPath;    ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
-        SharedAssetRef<Skeleton> _pSkeleton;       ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
-        vector<BoneMaskBoneRow>  _listBoneRow;     ///< 고른 마스크를 스켈레톤에 펼친 줄(스켈레톤 · 마스크 항목이 바뀔 때만 다시 만든다)
-        uint64                   _builtMaskKey;    ///< `_listBoneRow` 를 만든 스켈레톤 · 마스크 항목의 해시
-        vector<hashed_string>    _listMissingBone; ///< 마스크가 가리키지만 스켈레톤에 없는 본
-        hashed_string            _selectedBone;    ///< 계층 보기에서 고른 본이다. 비면 없다
-        float32                  _paintWeight;     ///< 칠할 가중치(0 ~ 1)
+        EditorTextFieldDraft     _textDraft;     ///< 이름 · 클립 · 슬롯 · 본 칸의 초안(`EditorWidgets::drawCommittedText`)
+        ListSelection            _selectedLayer; ///< 고른 레이어 순번이다
+        ListSelection            _selectedMask;  ///< 고른 본 마스크 순번이다
+        string                   _skeletonPath;  ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
+        SharedAssetRef<Skeleton> _pSkeleton;     ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
+        vector<BoneMaskBoneRow>  _boneRows;      ///< 고른 마스크를 스켈레톤에 펼친 줄(스켈레톤 · 마스크 항목이 바뀔 때만 다시 만든다)
+        uint64                   _builtMaskKey;  ///< `_boneRows` 를 만든 스켈레톤 · 마스크 항목의 해시
+        vector<hashed_string>    _missingBones;  ///< 마스크가 가리키지만 스켈레톤에 없는 본
+        hashed_string            _selectedBone;  ///< 계층 보기에서 고른 본이다. 비면 없다
+        float32                  _paintWeight;   ///< 칠할 가중치(0 ~ 1)
     };
 } // namespace sw::editor

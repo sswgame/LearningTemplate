@@ -64,7 +64,7 @@ namespace sw
         RespawnPolicyEntry entry;
         entry._kind = RespawnPolicyKind::NearestSpawnPoint;
         RespawnRules rules;
-        rules._listPolicy.push_back( entry );
+        rules._policies.push_back( entry );
         rules._delay            = _respawnDelay;
         rules._invulnerableTime = _spawnProtection;
         (void)_respawn.initialize( rules ); // 거절되면 initialize 가 까닭을 남긴다
@@ -203,28 +203,28 @@ namespace sw
     {
         ++_kills;
         const int32 streak = KillStreak::addKill( _streak );
-        for ( int32 index = 0; index < static_cast<int32>( _listReward.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _rewards.size() ); ++index )
         {
-            const KillStreakReward& reward = _listReward[static_cast<size_t>( index )];
+            const KillStreakReward& reward = _rewards[static_cast<size_t>( index )];
             if ( reward._kills != streak )
                 continue;
-            _listPendingReward.push_back( index );
-            _listPendingRewardPosition.push_back( reward._bAtTarget ? victimPosition : getPosition() );
+            _pendingRewards.push_back( index );
+            _pendingRewardPositions.push_back( reward._bAtTarget ? victimPosition : getPosition() );
         }
     }
 
     void BattleSoldierComponent::spawnRewards( GameObjectManager& manager )
     {
-        for ( size_t index = 0; index < _listPendingReward.size(); ++index )
+        for ( size_t index = 0; index < _pendingRewards.size(); ++index )
         {
-            const KillStreakReward& reward  = _listReward[static_cast<size_t>( _listPendingReward[index] )];
+            const KillStreakReward& reward  = _rewards[static_cast<size_t>( _pendingRewards[index] )];
             GameObject* const       pObject = PrefabCache::spawnInScene( manager, reward._prefab.path(), SpawnLifetime::Persistent );
             SceneComponent* const   pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr )
-                pScene->setWorldPosition( _listPendingRewardPosition[index] );
+                pScene->setWorldPosition( _pendingRewardPositions[index] );
         }
-        _listPendingReward.clear();
-        _listPendingRewardPosition.clear();
+        _pendingRewards.clear();
+        _pendingRewardPositions.clear();
     }
 
     void BattleSoldierComponent::respawn( GameObjectManager& manager )
@@ -235,42 +235,42 @@ namespace sw
             (void)_respawn.update( stepTime, RespawnContext{} ); // 대기만 흐른다 — 분대 자리는 나올 걸음에만 모은다
             return;
         }
-        vector<SquadSpawnMember> listSoldier;
+        vector<SquadSpawnMember> soldiers;
         int32                    selfIndex = 0;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &listSoldier, &selfIndex]( BattleSoldierComponent& other )
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _soldierScratchList, [this, &soldiers, &selfIndex]( BattleSoldierComponent& other )
         {
             if ( &other == this )
-                selfIndex = static_cast<int32>( listSoldier.size() );
+                selfIndex = static_cast<int32>( soldiers.size() );
             SquadSpawnMember state;
             state._position = other.getPosition();
             state._team     = other._team;
             state._squad    = other._squad;
             state._bAlive   = other.isAlive();
-            listSoldier.push_back( state );
+            soldiers.push_back( state );
         } );
 
-        vector<int32> listCandidate;
-        SquadSpawnMember::collectSpawnCandidates( listSoldier, selfIndex, _engagedRadius, listCandidate );
+        vector<int32> candidates;
+        SquadSpawnMember::collectSpawnCandidates( soldiers, selfIndex, _engagedRadius, candidates );
 
         // 분대원이 있으면 그 곁만, 없으면 시작 자리(본진)다
-        vector<RespawnSpawnPoint> listPoint;
-        for ( const int32 candidate : listCandidate )
+        vector<RespawnSpawnPoint> points;
+        for ( const int32 candidate : candidates )
         {
             RespawnSpawnPoint point;
-            point._position = listSoldier[static_cast<size_t>( candidate )]._position + float3{ kSquadSpawnOffset, 0.0f, 0.0f };
+            point._position = soldiers[static_cast<size_t>( candidate )]._position + float3{ kSquadSpawnOffset, 0.0f, 0.0f };
             point._team     = _team;
-            listPoint.push_back( point );
+            points.push_back( point );
         }
-        if ( listPoint.empty() )
+        if ( points.empty() )
         {
             RespawnSpawnPoint base;
             base._position = _basePosition;
             base._team     = _team;
-            listPoint.push_back( base );
+            points.push_back( base );
         }
 
         RespawnContext context;
-        context._pSpawnPoints               = &listPoint;
+        context._pSpawnPoints               = &points;
         context._pHealth                    = &_health;
         context._team                       = _team;
         const optional<RespawnResult> spawn = _respawn.update( stepTime, context );
@@ -279,7 +279,7 @@ namespace sw
         setPosition( spawn->_position );
         GimmickUtil::setBodyActive( getOwner(), true, this );
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
-        if ( listCandidate.empty() == false )
+        if ( candidates.empty() == false )
             ++_squadSpawns;
         const LoadoutPreset* const pPreset = findPreset( _classID );
         if ( pPreset != nullptr )
@@ -334,7 +334,7 @@ namespace sw
         InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
         if ( pBag == nullptr )
             return; // 가방이 없는 병사는 병과의 수치만 쓴다
-        for ( const LoadoutItem& item : preset._listItem )
+        for ( const LoadoutItem& item : preset._itemList )
         {
             if ( pBag->receiveItem( item._item, item._count ) != ItemGrantResult::Granted )
                 SW_LOG_WARNING_ID( "BattleSoldier.LoadoutRefused", "BattleSoldierComponent: the bag refused %# x %#", item._item.c_str(), item._count );
@@ -346,7 +346,7 @@ namespace sw
         InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
         if ( pBag == nullptr || pBag->isOpen() == false )
             return;
-        for ( const LoadoutItem& item : preset._listItem )
+        for ( const LoadoutItem& item : preset._itemList )
         {
             const int32 held = MathUtil::min( item._count, pBag->countItem( item._item ) );
             (void)pBag->requireInventory().consumeItem( item._item, held );
@@ -355,15 +355,15 @@ namespace sw
 
     const LoadoutPreset* BattleSoldierComponent::findPreset( const hashed_string& classID ) const
     {
-        return VectorUtil::findBy<&LoadoutPreset::_id>( _listPreset, classID );
+        return VectorUtil::findBy<&LoadoutPreset::_id>( _presets, classID );
     }
 
     BattleSoldierComponent* BattleSoldierComponent::findNearest( const GameObjectManager& manager, float32 radius, bool bSameTeam )
     {
         const float3                                              position = getPosition();
         NearestTracker<BattleSoldierComponent*, NearestTie::Last> nearest{ radius };
-        SpatialLayerUtil::collectNear( manager, kSoldierLayer, position, radius, _listNearScratch );
-        for ( Component* pKey : _listNearScratch )
+        SpatialLayerUtil::collectNear( manager, kSoldierLayer, position, radius, _nearScratchList );
+        for ( Component* pKey : _nearScratchList )
         {
             BattleSoldierComponent* pOther = static_cast<BattleSoldierComponent*>( pKey );
             const bool              bPick  = pOther != this && ( pOther->_team == _team ) == bSameTeam && pOther->isAlive();

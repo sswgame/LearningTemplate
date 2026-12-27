@@ -55,10 +55,10 @@ namespace sw
         FUNCTION( Watch = "Hub.OnlinePanelOpen", Tooltip = "Whether the online counter screen is open" )
         bool isPanelOpen() const { return _screen.find() != nullptr; }
         FUNCTION( Watch = "Hub.OnlinePanelRows", Tooltip = "Rows of the online counter as last built" )
-        int32 countPanelRows() const { return static_cast<int32>( _listRow.size() ); }
+        int32 countPanelRows() const { return static_cast<int32>( _rows.size() ); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
-        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 소포 · 받는 이 · 길드 대상의 자리(`_listShown*`)이거나 채널 번호다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
+        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 소포 · 받는 이 · 길드 대상의 자리(`_shownList*`)이거나 채널 번호다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
         FUNCTION( Category = "Online Counter Row", Tooltip = "Request the lists of this counter again" )
         bool refresh( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Claim the shown parcel of index argument" )
@@ -120,7 +120,7 @@ namespace sw
 
     private:
         void handleUsed( const GameObject& user );
-        void populateRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outRows );
         void handleRow( int32 row );
         void populatePostRows( OnlineSessionSubsystem& session );
         void populateStashRows( OnlineSessionSubsystem& session );
@@ -154,17 +154,17 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Grant Limit", Min = 1, Tooltip = "Amount one withdrawal grant of the Guild counter allows another member" )
         int32 _grantLimit{ 10 };
         PROPERTY( Category = "Counter", DisplayName = "Address Book", Tooltip = "Account display names parcels can be sent to" )
-        vector<string> _listRecipient{};
+        vector<string> _recipients{};
         PROPERTY( Transient )
-        vector<PanelRow> _listRow; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
+        vector<PanelRow> _rows; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
         PROPERTY( Transient )
-        vector<MailView> _listShownParcel; ///< 줄의 `_argument` 가 가리키는 소포
+        vector<MailView> _shownParcels; ///< 줄의 `_argument` 가 가리키는 소포
         PROPERTY( Transient )
-        vector<string> _listShownRecipient; ///< 줄의 `_argument` 가 가리키는 받는 이
+        vector<string> _shownRecipients; ///< 줄의 `_argument` 가 가리키는 받는 이
         PROPERTY( Transient )
-        vector<uint64> _listShownID; ///< 길드 줄의 `_argument` 가 가리키는 길드 · 계정
+        vector<uint64> _shownIDs; ///< 길드 줄의 `_argument` 가 가리키는 길드 · 계정
         PROPERTY( Transient )
-        vector<string> _listShownName; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
+        vector<string> _shownNames; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

@@ -61,12 +61,12 @@ namespace sw
         request._timeout = kUploadTimeout;
         StringBuilder<constant::buffer::kMax128> contentType;
         contentType.appendFormat( "multipart/form-data; boundary=%#", kBoundary );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", contentType.toString() } );
-        request._listHeader.push_back( HTTPHeader{ "X-Crash-Session", payload._sessionID } );
+        request._headers.push_back( HTTPHeader{ "Content-Type", contentType.toString() } );
+        request._headers.push_back( HTTPHeader{ "X-Crash-Session", payload._sessionID } );
         Internal::appendPartHeader( request._bodyBytes, "manifest", "", "application/json" );
         request._bodyBytes.append( payload._manifest );
         request._bodyBytes.append( "\r\n" );
-        for ( const AbsolutePath& path : payload._listFilePath )
+        for ( const AbsolutePath& path : payload._filePaths )
         {
             // 못 읽은 파일을 빼고 보내면 받는 쪽이 받아도 그 파일(덤프일 수 있다)은 가지 않았는데 묶음이 Sent 가 되어 덤프가 지워진다. 실패로 두고 다음에 다시 보낸다.
             vector<uint8> bytes;

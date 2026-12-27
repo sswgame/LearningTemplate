@@ -1,87 +1,87 @@
 <Scene formatVersion="0" name="ClassicJRPGTrail">
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_listDataLayer>
+		<_dataLayerList>
 			<SceneDataLayerDef _name="TiltShift" _bInitiallyActive="true" />
 			<SceneDataLayerDef _name="Painterly" _bInitiallyActive="true" />
 			<SceneDataLayerDef _name="Grading" _bInitiallyActive="true" />
-		</_listDataLayer>
+		</_dataLayerList>
 	</SceneSettings>
 	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(파티)을 비스듬히 위에서 따라간다. -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,10,-9" _localRotation="0.85,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                 _fovY="40.107045" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="2,10,-9" _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.448254,1.019914,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                           _color="1,0.94,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,0,0" _localRotation="0,0,0" _localScale="24,1,8" _attachOwner="None" _attachComponent="None"
 					               _meshID="Plane" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Trail">
 			<GameObject _schemaVersion="0" _name="Trail" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,0.01,0" _localRotation="0,0,0" _localScale="16,1,2" _attachOwner="None" _attachComponent="None"
 					               _meshID="Plane" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="LanternWest">
 			<GameObject _schemaVersion="0" _name="LanternWest" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,0.6,2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
 					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="LanternEast">
 			<GameObject _schemaVersion="0" _name="LanternEast" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0.6,-2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
 					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 걸음(1 m) 네 번마다 풀숲의 적을 만나고(카탈로그 rate 1 · grace 3) 길 끝(12, 0)에 보스가 있다. -->
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<JRPGGameModeComponent _localID="7507309250333822388"
 					                       _progressFile="classic_jrpg.story"
 					                       _area="lantern_trail"
@@ -105,7 +105,7 @@
 					                       _resultHold="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
 						<_walkSettings _moveSpeed="4" _min="-1,-2.5" _max="13,2.5" />
 						<_battleSettings _boostMax="3" _gaugeMax="100" _gaugePerHit="100" />
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="Attack"></entry>
 							<entry key="TimedHit">JRPGTimed</entry>
 							<entry key="Damage">JRPGHit</entry>
@@ -136,94 +136,94 @@
 							<entry key="Recovered"></entry>
 							<entry key="Shot">JRPGBlade</entry>
 							<entry key="Ultimate">JRPGCombo</entry>
-						</_arrEventSound>
-						<_listTimingWindow>
+						</_eventSounds>
+						<_timingWindows>
 							<TimingWindow _grade="Hit" early="0.2" late="0.2" />
-						</_listTimingWindow>
-						<_listStartItem>
+						</_timingWindows>
+						<_startItems>
 							<item>blade_lantern</item>
 							<item>robe_wick</item>
 							<item>tome_ember</item>
 							<item>charm_gale</item>
-						</_listStartItem>
-						<_listHero>
+						</_startItems>
+						<_heroes>
 							<item>lantern_guard</item>
 							<item>wick_mage</item>
-						</_listHero>
-						<_listBoss>
+						</_heroes>
+						<_bosses>
 							<item>hollow_stag</item>
-						</_listBoss>
+						</_bosses>
 						<!-- 주인공별 장: 길 끝의 보스는 조종하는 주인공의 다음 장이 정한다. 마친 장은 계정 진행 파일에 남는다. -->
 						<_storyRules>
-							<_listCharacter>
+							<_characterList>
 								<StoryCharacterDef _id="lantern_guard">
-									<_listChapter>
+									<_chapters>
 										<item>guard_stag</item>
 										<item>guard_moths</item>
-									</_listChapter>
+									</_chapters>
 								</StoryCharacterDef>
 								<StoryCharacterDef _id="wick_mage">
-									<_listChapter>
+									<_chapters>
 										<item>mage_moths</item>
-									</_listChapter>
+									</_chapters>
 								</StoryCharacterDef>
-							</_listCharacter>
-							<_listChat>
+							</_characterList>
+							<_chats>
 								<PartyChatDef _id="lantern_oath">
-									<_listMember>
+									<_members>
 										<item>lantern_guard</item>
 										<item>wick_mage</item>
-									</_listMember>
+									</_members>
 								</PartyChatDef>
 								<PartyChatDef _id="after_stag">
-									<_listMember>
+									<_members>
 										<item>lantern_guard</item>
 										<item>wick_mage</item>
-									</_listMember>
-									<_listChapter>
+									</_members>
+									<_chapters>
 										<item>guard_stag</item>
-									</_listChapter>
+									</_chapters>
 								</PartyChatDef>
-							</_listChat>
+							</_chats>
 						</_storyRules>
-						<_listChatLine>
+						<_chatLines>
 							<JRPGChatLineDef _id="lantern_oath" _line="Wick: Keep the lantern lit, and I will keep the fire."/>
 							<JRPGChatLineDef _id="after_stag" _line="Guard: The stag is down. The moths will not wait."/>
-						</_listChatLine>
+						</_chatLines>
 						<!-- 길가의 사람: 등불지기는 겨루고(sentry) 심지술사는 캐묻는다(keeper) -->
-						<_listNPC>
+						<_npcs>
 							<JRPGFieldNPCDef _id="sentry" _position="0.8,0" _duelEnemy="bramble_sprite" _line="Sentry: Well fought. The road is yours."/>
 							<JRPGFieldNPCDef _id="keeper" _position="0,0.8" _gold="5" _line="Keeper: Take these coins, the lantern oil is paid for."/>
-						</_listNPC>
-						<_listChapter>
+						</_npcs>
+						<_chapters>
 							<JRPGChapterDef _id="guard_stag">
-								<_listBoss>
+								<_bosses>
 									<item>hollow_stag</item>
-								</_listBoss>
+								</_bosses>
 							</JRPGChapterDef>
 							<JRPGChapterDef _id="guard_moths">
-								<_listBoss>
+								<_bosses>
 									<item>dusk_moth</item>
 									<item>dusk_moth</item>
 									<item>hollow_stag</item>
-								</_listBoss>
+								</_bosses>
 							</JRPGChapterDef>
 							<JRPGChapterDef _id="mage_moths">
-								<_listBoss>
+								<_bosses>
 									<item>dusk_moth</item>
 									<item>dusk_moth</item>
-								</_listBoss>
+								</_bosses>
 							</JRPGChapterDef>
-						</_listChapter>
+						</_chapters>
 						<!-- 던전 문(출발점 옆): 하루 한 번 -->
-						<_listDungeon>
+						<_dungeons>
 							<item>dusk_moth</item>
 							<item>dusk_moth</item>
-						</_listDungeon>
+						</_dungeons>
 						<_dungeonRules _resetHour="20">
-							<_listAllowance>
+							<_allowances>
 								<AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily" />
-							</_listAllowance>
+							</_allowances>
 						</_dungeonRules>
 					</JRPGGameModeComponent>
 					<JRPGViewComponent _localID="17968816519372616228"
@@ -260,49 +260,49 @@
 					                     _goalColor="0.75,0.2,0.75,1"
 					                     _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:4834f16d133578748f520d0d12a0b31f" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- HD-2D · 회화풍 — 모형처럼 흐리는 띠(틸트 시프트), 붓 자국(painterly), 색 보정. 시나리오가 하나씩 끄게 층을 나눈다. 후처리 머티리얼은 디퍼드 파이프라인이 그린다. -->
 		<node id="900" name="TiltShift" layers="TiltShift">
 			<GameObject _schemaVersion="0" _name="TiltShift" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PostProcessVolumeComponent _localID="6029915371520441807" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
-							<_listBlendable>
+							<_blendableList>
 								<PostProcessBlendable _materialPath="guid:921e71b42d61dcccce29c60c2b79ef9e" _weight="1" _location="BeforeTonemap" />
-							</_listBlendable>
+							</_blendableList>
 						</_values>
 						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="901" name="Painterly" layers="Painterly">
 			<GameObject _schemaVersion="0" _name="Painterly" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PostProcessVolumeComponent _localID="6029915371520441808" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
-							<_listBlendable>
+							<_blendableList>
 								<PostProcessBlendable _materialPath="guid:e050f3eafacbc94d2fadad96972d1fcb" _weight="1" _location="AfterTonemap" />
-							</_listBlendable>
+							</_blendableList>
 						</_values>
 						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="902" name="Grading" layers="Grading">
 			<GameObject _schemaVersion="0" _name="Grading" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PostProcessVolumeComponent _localID="6029915371520441809" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _saturation="1.15" _contrast="1.08" _vignetteIntensity="0.3" />
 						<_overrides _bSaturation="true" _bContrast="true" _bVignetteIntensity="true" />
 					</PostProcessVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

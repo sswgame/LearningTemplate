@@ -33,11 +33,11 @@ namespace sw::editor
     } // namespace
 
     EditorThumbnailCache::EditorThumbnailCache()
-        : _mapEntry{}
-        , _listPendingID{}
-        , _listLoading{}
-        , _listFailedID{}
-        , _uniqueKnownID{}
+        : _entryMap{}
+        , _pendingIDs{}
+        , _loadingList{}
+        , _failedIDs{}
+        , _knownIDSet{}
         , _textureGeneration{ 0 }
     {
     }
@@ -59,24 +59,24 @@ namespace sw::editor
 
     void EditorThumbnailCache::clear()
     {
-        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
+        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
         {
-            releaseEntry( _mapEntry.valueAt( it ) );
+            releaseEntry( _entryMap.valueAt( it ) );
         }
-        _mapEntry.clear();
-        _listPendingID.clear();
-        _listLoading.clear(); // 핸들만 놓는다 — 워커가 읽던 로드는 엔진이 끝내고, 참조를 쥐었다면 로드 작업이 사라질 때 스스로 놓는다
-        _listFailedID.clear();
-        _uniqueKnownID.clear();
+        _entryMap.clear();
+        _pendingIDs.clear();
+        _loadingList.clear(); // 핸들만 놓는다 — 워커가 읽던 로드는 엔진이 끝내고, 참조를 쥐었다면 로드 작업이 사라질 때 스스로 놓는다
+        _failedIDs.clear();
+        _knownIDSet.clear();
     }
 
     void EditorThumbnailCache::recordFailure( string assetID )
     {
-        _listFailedID.push_back( std::move( assetID ) );
-        while ( _listFailedID.size() > kMaxFailed )
+        _failedIDs.push_back( std::move( assetID ) );
+        while ( _failedIDs.size() > kMaxFailed )
         {
-            _uniqueKnownID.erase( _listFailedID.front() ); // 잊힌 경로는 다시 보이면 새로 예약된다
-            _listFailedID.pop_front();
+            _knownIDSet.erase( _failedIDs.front() ); // 잊힌 경로는 다시 보이면 새로 예약된다
+            _failedIDs.pop_front();
         }
     }
 
@@ -84,7 +84,7 @@ namespace sw::editor
     {
         if ( assetID.empty() )
             return nullptr; // 경로를 정하지 않은 칸 — 읽기를 예약하지 않는다(부르는 쪽이 비었는지 먼저 묻지 않는다)
-        const Entry* pEntry = _mapEntry.findVisible( assetID );
+        const Entry* pEntry = _entryMap.findVisible( assetID );
         if ( pEntry != nullptr )
         {
             if ( pOutAspect != nullptr )
@@ -92,17 +92,17 @@ namespace sw::editor
             return pEntry->_pTextureID;
         }
         // 예약 · 읽는 중 · 실패는 한 집합에 있다 — 프레임마다 보이는 모든 칸이 부르므로 목록을 훑지 않는다.
-        const string& key = _mapEntry.getLookupKey();
-        if ( ContainerUtil::contains( _uniqueKnownID, key ) )
+        const string& key = _entryMap.getLookupKey();
+        if ( ContainerUtil::contains( _knownIDSet, key ) )
             return nullptr; // 예약 · 읽는 중 · 실패 — 대부분의 프레임
-        _uniqueKnownID.insert( key );
-        _listPendingID.push_back( key );
+        _knownIDSet.insert( key );
+        _pendingIDs.push_back( key );
         return nullptr;
     }
 
     void EditorThumbnailCache::update()
     {
-        _mapEntry.beginFrame();
+        _entryMap.beginFrame();
         if ( EditorThumbnailCacheInternal::findRenderer() == nullptr )
             return;
 
@@ -112,7 +112,7 @@ namespace sw::editor
         if ( generation != _textureGeneration )
         {
             _textureGeneration = generation; // 훑는 동안 오른 세대는 다음 프레임이 다시 훑게 먼저 적는다
-            for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
+            for ( auto it = _entryMap.begin(); it != _entryMap.end(); )
             {
                 const Texture2D* pTexture = textures.find( it->_key );
                 const bool       bValid   = pTexture != nullptr && pTexture->isRHIValid() && pTexture->getHandle() == it->_value._textureHandle;
@@ -121,25 +121,25 @@ namespace sw::editor
                     ++it;
                     continue;
                 }
-                releaseEntry( _mapEntry.valueAt( it ) );
-                it = _mapEntry.erase( it );
+                releaseEntry( _entryMap.valueAt( it ) );
+                it = _entryMap.erase( it );
             }
         }
 
         startLoads();
         finishLoads();
-        _mapEntry.evictOverCapacity( &EditorThumbnailCache::releaseEntry );
+        _entryMap.evictOverCapacity( &EditorThumbnailCache::releaseEntry );
     }
 
     void EditorThumbnailCache::startLoads()
     {
-        if ( _listPendingID.empty() )
+        if ( _pendingIDs.empty() )
             return;
         TextureCache& textures = EditorThumbnailCacheInternal::requireTextureCache();
-        while ( _listPendingID.empty() == false && _listLoading.size() < kMaxLoading )
+        while ( _pendingIDs.empty() == false && _loadingList.size() < kMaxLoading )
         {
-            const string assetID = std::move( _listPendingID.front() );
-            _listPendingID.pop_front();
+            const string assetID = std::move( _pendingIDs.front() );
+            _pendingIDs.pop_front();
 
             // 디스크 읽기와 디코드는 워커에서 한다. 이미 올라가 있는 텍스처는 준비된 핸들이 바로 온다.
             const TextureHandle handle = textures.request( assetID, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
@@ -148,15 +148,15 @@ namespace sw::editor
                 recordFailure( assetID );
                 continue;
             }
-            _listLoading.push_back( Loading{ assetID, handle.getOperation() } );
+            _loadingList.push_back( Loading{ assetID, handle.getOperation() } );
         }
     }
 
     void EditorThumbnailCache::finishLoads()
     {
-        for ( size_t loadingIndex = 0; loadingIndex < _listLoading.size(); )
+        for ( size_t loadingIndex = 0; loadingIndex < _loadingList.size(); )
         {
-            const TextureLoadOperation& operation = *_listLoading[loadingIndex]._pOperation;
+            const TextureLoadOperation& operation = *_loadingList[loadingIndex]._pOperation;
             // 올리기는 렌더 쪽 로드 펌프가 한다 — 여기서는 끝났는지만 본다.
             const AsyncLoadState state = operation.getState();
             if ( state == AsyncLoadState::Pending )
@@ -164,13 +164,13 @@ namespace sw::editor
                 ++loadingIndex;
                 continue;
             }
-            const string assetID = _listLoading[loadingIndex]._assetID;
-            if ( state == AsyncLoadState::Failed || applyReady( assetID, _listLoading[loadingIndex]._pOperation ) == false )
+            const string assetID = _loadingList[loadingIndex]._assetID;
+            if ( state == AsyncLoadState::Failed || applyReady( assetID, _loadingList[loadingIndex]._pOperation ) == false )
                 recordFailure( assetID );
             else
-                _uniqueKnownID.erase( assetID ); // 항목이 생겼다 — 이후엔 항목 목록이 답한다. 쫓겨나면 다시 예약할 수 있게 비운다
+                _knownIDSet.erase( assetID ); // 항목이 생겼다 — 이후엔 항목 목록이 답한다. 쫓겨나면 다시 예약할 수 있게 비운다
             // 로드 목록에서 지워도 항목이 로드 작업을 쥐었으므로(`applyReady`) 참조는 남는다.
-            VectorUtil::removeAt( _listLoading, loadingIndex );
+            VectorUtil::removeAt( _loadingList, loadingIndex );
         }
     }
 
@@ -191,7 +191,7 @@ namespace sw::editor
         entry._aspect        = static_cast<float32>( pTexture->getWidth() ) / static_cast<float32>( pTexture->getHeight() ); // 위에서 RHI 가 산 텍스처만 받았다 — 크기가 있다
         if ( entry._pTextureID == nullptr )
             return false;
-        _mapEntry.insertVisible( assetID, std::move( entry ) );
+        _entryMap.insertVisible( assetID, std::move( entry ) );
         return true;
     }
 } // namespace sw::editor

@@ -70,7 +70,7 @@ namespace sw
         PROPERTY( Category = "Case View", DisplayName = "Zoom", Tooltip = "Orthographic height factor while watching for a tic", Min = 0.1, Max = 1 )
         float32 _perceiveZoom{ 0.5f };
         PROPERTY( Category = "Case View", DisplayName = "Models", Tooltip = "3D model of each examinable evidence" )
-        vector<CaseInspectModel> _listModel{};
+        vector<CaseInspectModel> _models{};
 
         explicit CaseViewComponent( GameObject& owner );
         ~CaseViewComponent() override = default;
@@ -157,9 +157,9 @@ namespace sw
         /** @brief 줄 명령 하나(함수 이름 @p command · id · 인자)를 명령 입구로 내고 그 함수를 부릅니다(라이브 · 재생이 같은 함수를 부른다). 재생 중이거나 규칙이 거절하면 false 입니다. */
         [[nodiscard]] bool submit( const hashed_string& command, const hashed_string& id, int32 argument );
 
-        void populateRows( vector<PanelRow>& outListRow );
-        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
-        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        void populateRows( vector<PanelRow>& outRows );
+        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const;
+        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const;
         void handleRow( int32 row );
         /** @brief 줄 목록이 달라졌는지 보는 수입니다. */
         uint64 pollRevision();

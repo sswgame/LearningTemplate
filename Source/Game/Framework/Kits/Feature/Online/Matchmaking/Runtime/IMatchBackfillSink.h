@@ -20,7 +20,7 @@ namespace sw
     /** @brief 게임 서버가 채울 빈 슬롯입니다. 서버 정보는 담지 않습니다. */
     struct MatchBackfillSlots
     {
-        vector<int32> _listOpenSlot{}; ///< 팀마다 빈 슬롯 수이다. 모드의 팀 수와 같아야 한다
+        vector<int32> _openSlots{}; ///< 팀마다 빈 슬롯 수이다. 모드의 팀 수와 같아야 한다
         string        _modeID{};
         uint64        _matchID{ 0 };
         int32         _averageRating{ 0 }; ///< 남은 사람들의 평균 실력이다

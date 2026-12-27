@@ -138,14 +138,14 @@ namespace
             io.value( *_outlaw );
         }
 
-        [[nodiscard]] bool doDeed( WesternInteractionKind kind, const utf8* pID = "", const vector<LawWitness>& listWitness = {} )
+        [[nodiscard]] bool doDeed( WesternInteractionKind kind, const utf8* pID = "", const vector<LawWitness>& witnesses = {} )
         {
             WesternInteraction deed;
             deed._kind   = kind;
             deed._id     = hashed_string( pID );
             deed._weapon = hashed_string( "rifle" );
             deed._zone   = hashed_string( "head" );
-            return _outlaw->performInteraction( deed, listWitness );
+            return _outlaw->performInteraction( deed, witnesses );
         }
 
         static LawWitness makeWitness( uint64 witnessID, bool bLawman )
@@ -169,26 +169,26 @@ SW_TEST_CASE( WesternOutlawTest, StateRemapsObjectIDs )
     SW_REQUIRE_TRUE( survival.activateSlowAim() );
     SW_REQUIRE_TRUE( survival.markTarget( 72 ) );
 
-    vector<uint64> listRecorded;
+    vector<uint64> recordedList;
     Archive        written;
-    written.setObjectIDRecord( &listRecorded );
+    written.setObjectIDRecord( &recordedList );
     rig._outlaw->writeState( written );
-    SW_EXPECT_TRUE( listRecorded == ( vector<uint64>{ 72, 71 } ) );
+    SW_EXPECT_TRUE( recordedList == ( vector<uint64>{ 72, 71 } ) );
 
     ObjectIDRemap remap;
-    remap._mapObjectID.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
-    remap._mapObjectID.insert_or_assign( uint64{ 72 }, uint64{ 172 } );
+    remap._objectIDMap.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
+    remap._objectIDMap.insert_or_assign( uint64{ 72 }, uint64{ 172 } );
     Archive reading( written.getData(), written.getSize() );
     reading.setObjectIDRemap( &remap );
     SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
     SW_EXPECT_TRUE( rig._outlaw->getSurvival().getMarks() == vector<uint64>{ 172 } );
 
     // 다시 쓰면 옮긴 id 가 실린다 — 목격자 id 도 옮겨졌다
-    vector<uint64> listAfter;
+    vector<uint64> afterList;
     Archive        again;
-    again.setObjectIDRecord( &listAfter );
+    again.setObjectIDRecord( &afterList );
     rig._outlaw->writeState( again );
-    SW_EXPECT_TRUE( listAfter == ( vector<uint64>{ 172, 171 } ) );
+    SW_EXPECT_TRUE( afterList == ( vector<uint64>{ 172, 171 } ) );
 }
 
 /** @brief [WesternOutlawTest] 시민이 본 범죄는 명예를 바로 깎고, 신고 시간 뒤에 현상금과 수배가 오른다 */
@@ -204,12 +204,12 @@ SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )
     SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
 
     // 로그를 남긴 알림을 디렉터가 다시 꺼낼 수 있다(소리).
-    vector<LawEvent> listEvent;
-    rig._outlaw->pollLawEvents( listEvent );
-    const auto countKind = [&listEvent]( LawEvent::Kind kind )
+    vector<LawEvent> events;
+    rig._outlaw->pollLawEvents( events );
+    const auto countKind = [&events]( LawEvent::Kind kind )
     {
         int32 count = 0;
-        for ( const LawEvent& event : listEvent )
+        for ( const LawEvent& event : events )
         {
             count += event._kind == kind ? 1 : 0;
         }
@@ -322,14 +322,14 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
 SW_TEST_CASE( WesternOutlawTest, LawSightKeepsTheWantedLevel )
 {
     OutlawRig                    rig;
-    const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
-    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    const vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ) };
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );
-    rig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    rig._outlaw->updateSeenByLaw( float3{}, laws );
     rig._outlaw->update( GameSeconds{ 5.0f } );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
-    rig._outlaw->updateSeenByLaw( float3{ 100.0f, 0.0f, 0.0f }, listLaw );
+    rig._outlaw->updateSeenByLaw( float3{ 100.0f, 0.0f, 0.0f }, laws );
     rig._outlaw->update( GameSeconds{ 2.5f } );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getWantedLevel() );
 }
@@ -474,8 +474,8 @@ SW_TEST_CASE( WesternOutlawTest, StateRoundTrip )
 
     OutlawRig untouched;
     SW_REQUIRE_TRUE( untouched.doDeed( WesternInteractionKind::Hunt, "deer" ) );
-    const uint8 arrBroken[4] = { 1, 2, 3, 4 };
-    Archive     broken( arrBroken, sizeof( arrBroken ) );
+    const uint8 brokenArray[4] = { 1, 2, 3, 4 };
+    Archive     broken( brokenArray, sizeof( brokenArray ) );
     SW_EXPECT_FALSE( untouched._outlaw->readState( broken ) );
     SW_EXPECT_EQUAL( 1, untouched._outlaw->getCarcassCount() );
 }
@@ -527,9 +527,9 @@ SW_TEST_CASE( WesternOutlawTest, OutlawDeterminism )
     { return true; }; // 판은 `OutlawRig` 의 생성자가 같은 카탈로그 · 시계로 연다
     const auto step = []( OutlawRig& rig, int32 stepIndex )
     {
-        const vector<LawWitness> listWitness{ OutlawRig::makeWitness( 10 + static_cast<uint64>( stepIndex ), stepIndex % 20 == 1 ) };
+        const vector<LawWitness> witnesses{ OutlawRig::makeWitness( 10 + static_cast<uint64>( stepIndex ), stepIndex % 20 == 1 ) };
         if ( stepIndex % 10 == 1 )
-            (void)rig.doDeed( WesternInteractionKind::Crime, "theft", listWitness );
+            (void)rig.doDeed( WesternInteractionKind::Crime, "theft", witnesses );
         if ( stepIndex % 9 == 4 )
             rig._outlaw->updateSeenByLaw( stepIndex % 18 == 4 ? float3{} : float3{ 100.0f, 0.0f, 0.0f }, { OutlawRig::makeWitness( 2, true ) } );
         if ( stepIndex % 7 == 3 )
@@ -570,12 +570,12 @@ SW_TEST_CASE( WesternOutlawTest, DeadWitnessIsNotCollected )
     (void)pLawman->addComponent<SceneComponent>();
     (void)pLawman->addComponent<LawWitnessComponent>();
     manager.beginPlay();
-    vector<LawWitness> listWitness;
-    LawWitnessComponent::collect( manager, listWitness );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listWitness.size() );
+    vector<LawWitness> witnesses;
+    LawWitnessComponent::collect( manager, witnesses );
+    SW_EXPECT_EQUAL( size_t{ 1 }, witnesses.size() );
     pLawman->addTag( TargetFilter::getDeadTag() );
-    LawWitnessComponent::collect( manager, listWitness );
-    SW_EXPECT_TRUE( listWitness.empty() );
+    LawWitnessComponent::collect( manager, witnesses );
+    SW_EXPECT_TRUE( witnesses.empty() );
 }
 
 /**
@@ -633,19 +633,19 @@ SW_TEST_CASE( WesternOutlawTest, SlowAimAsksTheLevelScaleAndMarksUpToTheLevel )
 /** @brief [WesternOutlawTest] 탄 기수가 쏘는 추적에 보이면 총알은 체력 코어 대신 말의 총상이 되고, 시계가 흐른 게임 시간은 말들에 넘길 수 있다 */
 SW_TEST_CASE( WesternOutlawTest, MountedRiderLetsTheHorseTakeTheShots )
 {
-    const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+    const vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ) };
     constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     const float32 before = rig._outlaw->getSurvival().getCore( WesternCore::Health );
-    rig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    rig._outlaw->updateSeenByLaw( float3{}, laws );
     rig._outlaw->update( GameSeconds{ 1.0f }, true );
     SW_EXPECT_NEAR( before, rig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
     SW_EXPECT_NEAR( 10.0f, rig._outlaw->getFrameMountDamage(), kTolerance );
-    rig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    rig._outlaw->updateSeenByLaw( float3{}, laws );
     rig._outlaw->update( GameSeconds{ 1.0f } ); // 내리면 기수가 맞는다
     SW_EXPECT_NEAR( 0.0f, rig._outlaw->getFrameMountDamage(), kTolerance );
     SW_EXPECT_NEAR( before - 10.0f, rig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
@@ -685,27 +685,27 @@ SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
     const float3 farAway{ 100.0f, 0.0f, 3.0f }; // 시야 거리 밖
     {
         OutlawRig              rig;
-        vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
+        vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
         for ( size_t index = 0; index < 2; ++index ) // 셋째보다 가깝지만 등지고 섰다
         {
-            listLaw[index]._position = float3{ 0.0f, 0.0f, 2.5f };
-            listLaw[index]._forward  = float3{ 0.0f, 0.0f, 1.0f };
+            laws[index]._position = float3{ 0.0f, 0.0f, 2.5f };
+            laws[index]._forward  = float3{ 0.0f, 0.0f, 1.0f };
         }
         SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
         rig._outlaw->update( GameSeconds{ 0.0f } );
         SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );
-        rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 셋째는 보지만 보낸 둘(`lawmen` 2)에 들지 않는다
+        rig._outlaw->updateSeenByLaw( float3{}, laws ); // 셋째는 보지만 보낸 둘(`lawmen` 2)에 들지 않는다
         rig._outlaw->update( GameSeconds{ 5.0f } );
         SW_EXPECT_EQUAL( 0, rig._outlaw->getWantedLevel() );
     }
     {
         OutlawRig              rig;
-        vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
-        listLaw[1]._position = farAway;
-        listLaw[2]._position = farAway;
+        vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
+        laws[1]._position = farAway;
+        laws[2]._position = farAway;
         SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
         rig._outlaw->update( GameSeconds{ 0.0f } );
-        rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 첫째가 본다
+        rig._outlaw->updateSeenByLaw( float3{}, laws ); // 첫째가 본다
         rig._outlaw->update( GameSeconds{ 5.0f } );
         SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
     }
@@ -714,31 +714,31 @@ SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
 /** @brief [WesternOutlawTest] 쏘는 추적 단계(2)에서 보안관이 보는 동안에만 체력 코어가 초당 `shotDamage`(기본 10) 만큼 준다 — 안 보면, 쏘지 않는 단계(1)면 줄지 않는다 */
 SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
 {
-    const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+    const vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ) };
     const float3                 farAway{ 100.0f, 0.0f, 0.0f };
     constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig shotRig;
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
     shotRig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
     const float32 before = shotRig._outlaw->getSurvival().getCore( WesternCore::Health );
     SW_REQUIRE_TRUE( before > 20.0f );
-    shotRig._outlaw->updateSeenByLaw( farAway, listLaw );
+    shotRig._outlaw->updateSeenByLaw( farAway, laws );
     shotRig._outlaw->update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( before, shotRig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance ); // 안 본다
-    shotRig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    shotRig._outlaw->updateSeenByLaw( float3{}, laws );
     shotRig._outlaw->update( GameSeconds{ 1.0f } );
     SW_EXPECT_NEAR( before - 10.0f, shotRig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
     SW_EXPECT_EQUAL( 2, shotRig._outlaw->getWantedLevel() ); // 보는 동안은 식지도 않는다
 
     OutlawRig search;
-    SW_REQUIRE_TRUE( search.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( search.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     SW_REQUIRE_EQUAL( 1, search._outlaw->getWantedLevel() );
     search._outlaw->update( GameSeconds{ 0.0f } );
     const float32 searchBefore = search._outlaw->getSurvival().getCore( WesternCore::Health );
-    search._outlaw->updateSeenByLaw( float3{}, listLaw );
+    search._outlaw->updateSeenByLaw( float3{}, laws );
     search._outlaw->update( GameSeconds{ 1.0f } );
     SW_EXPECT_NEAR( searchBefore, search._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance ); // 1 단계는 찾기만 한다
 }
@@ -746,11 +746,11 @@ SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
 /** @brief [WesternOutlawTest] 현상금 사냥꾼 단계(3)는 현상금이 남은 동안 숨어도 식지 않고 현상금을 내야 물러난다. 보통 단계(2)는 숨으면 식는다 */
 SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
 {
-    const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+    const vector<LawWitness> laws{ OutlawRig::makeWitness( 2, true ) };
 
     OutlawRig shotRig;
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
     shotRig._outlaw->update( GameSeconds{ 5.0f } ); // 식는 시간 2 초 — 두 단계가 내린다
     SW_EXPECT_EQUAL( 0, shotRig._outlaw->getWantedLevel() );
@@ -758,7 +758,7 @@ SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
     OutlawRig huntRig;
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_REQUIRE_TRUE( huntRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+        SW_REQUIRE_TRUE( huntRig.doDeed( WesternInteractionKind::Crime, "theft", laws ) );
     }
     SW_REQUIRE_EQUAL( 3, huntRig._outlaw->getWantedLevel() );
     SW_REQUIRE_EQUAL( 75, huntRig._outlaw->getBounty() );

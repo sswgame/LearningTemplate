@@ -34,24 +34,24 @@ namespace sw
             /** @brief 조각의 HLOD 대리 파일 id 들입니다. */
             static unordered_set<uint64> collectProxyFileIDs( const SceneDocument& doc )
             {
-                unordered_set<uint64> uniqueProxyID;
-                for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
+                unordered_set<uint64> proxyIDSet;
+                for ( const SceneDocument::StreamingCell& cell : doc._streamingCells )
                 {
                     if ( cell._hlodFileID != 0 )
-                        uniqueProxyID.insert( cell._hlodFileID );
+                        proxyIDSet.insert( cell._hlodFileID );
                 }
-                return uniqueProxyID;
+                return proxyIDSet;
             }
 
             /** @brief 합친 대리 컴포넌트 하나의 부품을 합쳐 구간 하나로 더합니다. */
             [[nodiscard]] static bool appendSection( const InstancedMeshComponent& component, const hashed_string& sectionName, string_view scenePath, MeshAssetData& inoutData )
             {
-                const uint32 firstIndex = static_cast<uint32>( inoutData._listIndex.size() );
+                const uint32 firstIndex = static_cast<uint32>( inoutData._indexList.size() );
                 for ( const HLODMeshPart& part : component.getParts() )
                 {
                     const string&          meshID = part._meshID.path();
                     const shared_ptr<Mesh> mesh   = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::Keep );
-                    if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._listVertex, inoutData._listIndex ) == false )
+                    if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._vertexList, inoutData._indexList ) == false )
                     {
                         SW_LOG_ERROR_ID( "SceneHLODMeshCooker.PartNotMerged", "Scene HLOD mesh cook: '%#' - part '%#' (section '%#') could not be merged", scenePath, meshID, part._sectionName.c_str() );
                         return false;
@@ -60,8 +60,8 @@ namespace sw
                 MeshSection section;
                 section._name       = sectionName;
                 section._firstIndex = firstIndex;
-                section._indexCount = static_cast<uint32>( inoutData._listIndex.size() ) - firstIndex;
-                inoutData._listSection.push_back( section );
+                section._indexCount = static_cast<uint32>( inoutData._indexList.size() ) - firstIndex;
+                inoutData._sections.push_back( section );
                 return true;
             }
         };
@@ -82,13 +82,13 @@ namespace sw
     optional<uint32> SceneHLODMeshCooker::replaceMergedProxies( SceneDocument& inoutDoc, string_view meshID )
     {
         using Internal                             = SceneHLODMeshCookerInternal;
-        const unordered_set<uint64>  uniqueProxyID = Internal::collectProxyFileIDs( inoutDoc );
+        const unordered_set<uint64>  proxyIDSet    = Internal::collectProxyFileIDs( inoutDoc );
         uint32                       replacedCount = 0;
-        vector<pair<size_t, string>> listState;
-        for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._listGameObjectNode.size(); ++nodeIndex )
+        vector<pair<size_t, string>> states;
+        for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._gameObjectNodes.size(); ++nodeIndex )
         {
-            const SceneDocument::GameObjectNode& node = inoutDoc._listGameObjectNode[nodeIndex];
-            if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( SceneMeshKeys::kPartList ) == string::npos ) // 부품은 합친 대리만 가진다(`InstancedMeshComponent::isMerged`)
+            const SceneDocument::GameObjectNode& node = inoutDoc._gameObjectNodes[nodeIndex];
+            if ( proxyIDSet.count( node._fileID ) == 0 || node._embeddedXML.find( SceneMeshKeys::kPartList ) == string::npos ) // 부품은 합친 대리만 가진다(`InstancedMeshComponent::isMerged`)
                 continue;
             XMLDocument state;
             if ( state.parse( node._embeddedXML ) == false )
@@ -96,11 +96,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "SceneHLODMeshCooker.ProxyUnreadable", "Scene HLOD mesh cook: the state of proxy '%#' could not be read back", node._name );
                 return nullopt;
             }
-            const XMLNode listComponent = state.getRoot().findChild( GameObject::kComponentListKey );
-            for ( const XMLNode component : listComponent.children( SceneMeshTypeNames::kInstancedMesh ) )
+            const XMLNode components = state.getRoot().findChild( GameObject::kComponentListKey );
+            for ( const XMLNode component : components.children( SceneMeshTypeNames::kInstancedMesh ) )
             {
-                const XMLNode listPart = component.findChild( SceneMeshKeys::kPartList );
-                if ( listPart.isValid() == false )
+                const XMLNode parts = component.findChild( SceneMeshKeys::kPartList );
+                if ( parts.isValid() == false )
                     continue; // 인스턴스로 둔 묶음이다
                 ValidationContext context( node._name );
                 optional<uint32>  localID;
@@ -111,32 +111,32 @@ namespace sw
                 }
                 component.setAttribute( SceneMeshKeys::kMeshID, meshID );
                 component.setAttribute( SceneMeshKeys::kSectionName, makeSectionName( node._fileID, *localID ).view() );
-                (void)component.removeChild( listPart );
+                (void)component.removeChild( parts );
                 ++replacedCount;
             }
-            listState.push_back( { nodeIndex, state.getRoot().toString() } );
+            states.push_back( { nodeIndex, state.getRoot().toString() } );
         }
-        for ( pair<size_t, string>& replaced : listState )
+        for ( pair<size_t, string>& replaced : states )
         {
-            inoutDoc._listGameObjectNode[replaced.first]._embeddedXML = std::move( replaced.second );
+            inoutDoc._gameObjectNodes[replaced.first]._embeddedXML = std::move( replaced.second );
         }
         return replacedCount;
     }
 
     bool SceneHLODMeshCooker::buildMesh( const SceneEngineSubsystems& services, const SceneDocument& doc, string_view scenePath, MeshAssetData& outData )
     {
-        using Internal                            = SceneHLODMeshCookerInternal;
-        outData                                   = MeshAssetData{};
-        const unordered_set<uint64> uniqueProxyID = Internal::collectProxyFileIDs( doc );
+        using Internal                         = SceneHLODMeshCookerInternal;
+        outData                                = MeshAssetData{};
+        const unordered_set<uint64> proxyIDSet = Internal::collectProxyFileIDs( doc );
         // 대리만 짓는다. 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 씬 오브젝트가 필요 없다. 합친 대리 컴포넌트는 지은 오브젝트에서 부품을 가진 인스턴스 메시로 고른다(글은 보지 않는다).
         SceneDocument proxyDoc{};
         proxyDoc._name = doc._name;
-        for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
+        for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
         {
-            if ( uniqueProxyID.count( node._fileID ) != 0 )
-                proxyDoc._listGameObjectNode.push_back( node );
+            if ( proxyIDSet.count( node._fileID ) != 0 )
+                proxyDoc._gameObjectNodes.push_back( node );
         }
-        if ( proxyDoc._listGameObjectNode.empty() )
+        if ( proxyDoc._gameObjectNodes.empty() )
             return true;
         Scene scene{ "SceneHLODMeshCooker", services };
         if ( scene.instantiateAllDataLayers( proxyDoc ) == false )
@@ -144,12 +144,12 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneHLODMeshCooker.ProxiesNotBuilt", "Scene HLOD mesh cook: the HLOD proxies of '%#' could not be built", scenePath );
             return false;
         }
-        unordered_map<uint64, GameObject*> mapObjectByFileID;
-        scene.collectObjectsByFileID( mapObjectByFileID );
-        for ( const SceneDocument::GameObjectNode& node : proxyDoc._listGameObjectNode )
+        unordered_map<uint64, GameObject*> objectByFileID;
+        scene.collectObjectsByFileID( objectByFileID );
+        for ( const SceneDocument::GameObjectNode& node : proxyDoc._gameObjectNodes )
         {
-            const auto objectIt = mapObjectByFileID.find( node._fileID );
-            if ( objectIt == mapObjectByFileID.end() )
+            const auto objectIt = objectByFileID.find( node._fileID );
+            if ( objectIt == objectByFileID.end() )
             {
                 SW_LOG_ERROR_ID( "SceneHLODMeshCooker.ProxyMissing", "Scene HLOD mesh cook: proxy '%#' of '%#' was not built", node._name, scenePath );
                 return false;

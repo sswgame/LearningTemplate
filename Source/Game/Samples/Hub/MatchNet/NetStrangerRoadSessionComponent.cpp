@@ -21,8 +21,8 @@ namespace sw
 {
     NetStrangerRoadServer::NetStrangerRoadServer()
         : _pairSet{}
-        , _listSent{}
-        , _listPing{}
+        , _sentList{}
+        , _pings{}
         , _writer{}
         , _pPeers{ nullptr }
     {
@@ -31,14 +31,14 @@ namespace sw
     void NetStrangerRoadServer::initialize( INetPeers* pPeers )
     {
         _pairSet = StrangerPairSet{};
-        _listSent.clear();
-        _listPing.clear();
+        _sentList.clear();
+        _pings.clear();
         _pPeers = pPeers;
     }
 
     NetHandleResult NetStrangerRoadServer::receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
     {
-        VectorUtil::addUnique( _listPing, context._connectionID ); // 한 갱신에 연결마다 한 번(연타 간격은 `StrangerPairSet` 이 본다)
+        VectorUtil::addUnique( _pings, context._connectionID ); // 한 갱신에 연결마다 한 번(연타 간격은 `StrangerPairSet` 이 본다)
         return NetHandleResult::Handled;
     }
 
@@ -54,26 +54,26 @@ namespace sw
 
     void NetStrangerRoadServer::removePeer( int32 connectionID )
     {
-        (void)VectorUtil::removeSingle( _listPing, connectionID );
-        (void)VectorUtil::removeSingleBy<&Sent::_connectionID>( _listSent, connectionID );
+        (void)VectorUtil::removeSingle( _pings, connectionID );
+        (void)VectorUtil::removeSingleBy<&Sent::_connectionID>( _sentList, connectionID );
     }
 
-    void NetStrangerRoadServer::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime )
+    void NetStrangerRoadServer::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& candidates, GameSeconds frameTime )
     {
         if ( _pPeers == nullptr )
             return;
-        _pairSet.update( rules, listCandidate, frameTime );
-        for ( const int32 connectionID : _listPing )
+        _pairSet.update( rules, candidates, frameTime );
+        for ( const int32 connectionID : _pings )
         {
             (void)_pairSet.ping( rules, connectionID ); // 짝 없는 · 연타 신호는 조용히 버린다
         }
-        _listPing.clear();
-        vector<int32> listConnection;
-        _pPeers->collectInWorld( listConnection );
-        for ( const int32 connectionID : listConnection )
+        _pings.clear();
+        vector<int32> connections;
+        _pPeers->collectInWorld( connections );
+        for ( const int32 connectionID : connections )
         {
             const StrangerPartnerView view  = _pairSet.describe( connectionID );
-            Sent*                     pSent = VectorUtil::findBy<&Sent::_connectionID>( _listSent, connectionID );
+            Sent*                     pSent = VectorUtil::findBy<&Sent::_connectionID>( _sentList, connectionID );
             if ( view == ( pSent != nullptr ? pSent->_view : StrangerPartnerView{} ) )
                 continue;
             const bool bWritten = _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::State>( view );
@@ -82,7 +82,7 @@ namespace sw
             if ( pSent != nullptr )
                 pSent->_view = view;
             else
-                _listSent.push_back( Sent{ view, connectionID } );
+                _sentList.push_back( Sent{ view, connectionID } );
         }
     }
 
@@ -156,7 +156,7 @@ namespace sw
         const GameSeconds frameTime{ static_cast<float32>( MathUtil::max( 0.0, serverTick - _lastServerTick ) ) * NetClock::kTickStep };
         _lastServerTick = serverTick;
 
-        vector<StrangerCandidate> listCandidate;
+        vector<StrangerCandidate> candidates;
         for ( const ShooterNetPawnComponent* const pPawnComponent : manager.getComponentRegistry().getAll<ShooterNetPawnComponent>() )
         {
             pPawnComponent->forEachConnectedPawn( [&]( int32 connectionID, GameObjectHandle body )
@@ -164,9 +164,9 @@ namespace sw
                 const GameObject* const     pBody = manager.resolveGameObject( body );
                 const SceneComponent* const pRoot = pBody != nullptr ? pBody->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
-                    listCandidate.push_back( StrangerCandidate{ pRoot->getWorldPosition(), connectionID } );
+                    candidates.push_back( StrangerCandidate{ pRoot->getWorldPosition(), connectionID } );
             } );
         }
-        _server.update( _rules, listCandidate, frameTime );
+        _server.update( _rules, candidates, frameTime );
     }
 } // namespace sw

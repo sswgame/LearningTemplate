@@ -89,13 +89,13 @@ namespace sw
          * @return 바뀌었으면 true 입니다. 탐색으로 바뀌었으면 부르는 쪽이 활성 화면의 포커스를 돌려줍니다.
          */
         bool setInputMode( UIInputMode mode );
-        /** @brief 마우스 상태를 포인터 이벤트로 바꿔 @p listScreen(그리기 순서)으로 보냅니다. 창 픽셀은 @p viewport 의 배율로 UI 단위로 바꿉니다. */
-        void processPointer( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport );
+        /** @brief 마우스 상태를 포인터 이벤트로 바꿔 @p screens(그리기 순서)으로 보냅니다. 창 픽셀은 @p viewport 의 배율로 UI 단위로 바꿉니다. */
+        void processPointer( const vector<unique_ptr<UIScreen>>& screens, const UIViewport& viewport );
         /**
          * @brief 첫 손가락(터치 장치의 포인터 0)을 UI 포인터로 보냅니다 — 닿음은 Down, 끌기는 Move, 뗌은 Up 이다. 조작을 비켜 짚으면 뷰포트의 터치 타깃 크기만큼 넓혀 고른다.
          * @details 여러 손가락 몸짓(집기 · 두 손가락 끌기)은 UI 가 받지 않는다 — 게임 입력 맵이 터치 장치를 직접 읽는다. 언리얼 Slate 도 첫 손가락만 커서로 다룬다(기억).
          */
-        void processTouch( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport );
+        void processTouch( const vector<unique_ptr<UIScreen>>& screens, const UIViewport& viewport );
         /** @brief 화면이 없을 때 `UI.Pause` 가 오면 소비하고 true 를 반환합니다(부르는 쪽이 일시정지 메뉴를 엽니다). @p bHasPauseMenu 가 false 면 보지 않습니다. */
         [[nodiscard]] bool pollPauseAction( bool bHasPauseMenu );
         /** @brief UI 액션을 활성 화면 @p pActive 로 보냅니다(탐색, 스틱, 스크롤, 확인, 탭, 지우기, 뒤로). 없거나 액션을 받지 않는 화면이면 스틱 상태만 지웁니다. */
@@ -123,7 +123,7 @@ namespace sw
         const UIFocusManager& getFocusManager() const { return _focus; }
         const UIPointerState& getPointerState() const { return _pointer; }
         /** @brief 이번 프레임(`update` 뒤)에 `processPointer` 가 보낸 포인터 이벤트입니다. 다음 `update` 가 비웁니다. */
-        const vector<UIRoutedPointerEvent>& getFramePointerEvents() const { return _listFramePointerEvent; }
+        const vector<UIRoutedPointerEvent>& getFramePointerEvents() const { return _framePointerEvents; }
         /** @brief 마지막으로 처리한 포인터 위치입니다(UI 단위, 뷰포트 원점 기준). 툴팁이 이 옆에 뜬다. */
         const float2&             getLastPointerPosition() const { return _lastPointerPosition; }
         UIInputConsumption&       getConsumption() { return _consumption; }
@@ -151,15 +151,15 @@ namespace sw
         /** @brief 글자 이벤트를 포커스 위젯 하나에 보냅니다. */
         void dispatchTextEvent( string_view text, bool bComposition );
         /** @brief 포인터 이벤트 하나를 받을 화면으로 보냅니다. 처리했으면 true 입니다. */
-        bool dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& listScreen, const UIPointerEvent& event );
+        bool dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& screens, const UIPointerEvent& event );
         /** @brief 점 아래의 맨 위 화면을 반환합니다(입력을 막는 화면 아래로는 내려가지 않습니다). 없으면 nullptr 입니다. 찾았으면 @p outPath 가 그 화면 안의 히트 테스트 경로입니다. */
-        static UIScreen* findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point, UIWidgetPath& outPath );
+        static UIScreen* findPointerScreen( const vector<unique_ptr<UIScreen>>& screens, const float2& point, UIWidgetPath& outPath );
 
     private:
         UIFocusManager               _focus;
         UIPointerState               _pointer;
-        UIWidgetPath                 _hitPath;               ///< `findPointerScreen` 의 경로 스크래치입니다(이벤트마다 벡터를 새로 잡지 않는다).
-        vector<UIRoutedPointerEvent> _listFramePointerEvent; ///< 이번 프레임에 보낸 포인터 이벤트입니다(`getFramePointerEvents`).
+        UIWidgetPath                 _hitPath;            ///< `findPointerScreen` 의 경로 스크래치입니다(이벤트마다 벡터를 새로 잡지 않는다).
+        vector<UIRoutedPointerEvent> _framePointerEvents; ///< 이번 프레임에 보낸 포인터 이벤트입니다(`getFramePointerEvents`).
         UIInputConsumption           _consumption;
         unique_ptr<InputMap>         _uiInputMap; ///< UI 액션 맵입니다(레이어 `UI` 는 활성 화면이 있을 때만 켭니다).
         InputSubsystem*              _pInput;

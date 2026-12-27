@@ -34,7 +34,7 @@ namespace sw
         hashed_string                _materialVariant{}; ///< 고른 머티리얼 변형(비어 있으면 기본)
         hashed_string                _asset{};           ///< 변형과 규칙을 반영한 메시, 프리팹, 스프라이트
         hashed_string                _material{};        ///< 변형과 규칙을 반영한 머티리얼(비어 있으면 에셋의 것)
-        vector<AppearanceSectionDef> _listSection{};     ///< 스킨드 부품의 구간마다 머티리얼. 부품의 것 위에 변형 · 머티리얼 변형 · 규칙(`SwapMaterial section`)을 반영했다
+        vector<AppearanceSectionDef> _sections{};        ///< 스킨드 부품의 구간마다 머티리얼. 부품의 것 위에 변형 · 머티리얼 변형 · 규칙(`SwapMaterial section`)을 반영했다
         hashed_string                _skeleton{};        ///< 비어 있으면 루트 본 하나짜리 암묵 스켈레톤
         hashed_string                _socketSet{};
         hashed_string                _rig{};             ///< 스킨드 부품의 자기 후처리 리그(있으면 몸을 리더로 따르지 않는다)
@@ -178,7 +178,7 @@ namespace sw
 
     /**
      * @brief 슬롯 하나에 낀 아이템입니다. 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 들고, 숨긴 아이템도 낀 것이다.
-     *        해석 결과(`ResolvedAppearance::_listSlotItem`)와 컴포넌트의 슬롯 덮어쓰기(`CharacterAppearanceComponent::setSlotItem`)가 함께 쓴다.
+     *        해석 결과(`ResolvedAppearance::_slotItems`)와 컴포넌트의 슬롯 덮어쓰기(`CharacterAppearanceComponent::setSlotItem`)가 함께 쓴다.
      */
     struct AppearanceSlotItem
     {
@@ -193,20 +193,20 @@ namespace sw
      */
     struct SW_GAME_API ResolvedAppearance
     {
-        vector<ResolvedPart>             _listPart{};
-        vector<ResolvedMorph>            _listMorph{};
-        vector<ResolvedMaterialValue>    _listMaterialValue{};
-        vector<ResolvedBoneProportion>   _listBoneProportion{};
-        vector<ResolvedAttachment>       _listAttachment{};
-        vector<ResolvedSocketSource>     _listSocketSource{};
-        vector<AppearanceSocketOverride> _listSocketOverride{};
-        vector<ResolvedDetachedPart>     _listDetachedPart{};
-        vector<ResolvedSkinLayer>        _listSkinLayer{}; ///< 그릴 피부 층(숨긴 층 · 모르는 층은 빠진다) — 굽기 순서
-        vector<hashed_string>            _listHiddenRegion{};
-        vector<ResolvedHiddenPart>       _listHiddenByRule{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
-        vector<AppearanceSlotItem>       _listSlotItem{};        ///< 슬롯 표 순서로 낀 아이템(장비 덮어쓰기 뒤). 부품에서 아이템을 찾으면 부품 없는 아이템이 빈 슬롯으로 보인다
-        vector<hashed_string>            _listMaterialChannel{}; ///< 나온 부품의 머티리얼이 받은 몸 채널(`<ChannelMaterial>`) — 체형 축 데이터가 모르는 채널이어도 오류가 아니다
-        vector<AppearanceTraceEntry>     _listTrace{};
+        vector<ResolvedPart>             _parts{};
+        vector<ResolvedMorph>            _morphs{};
+        vector<ResolvedMaterialValue>    _materialValues{};
+        vector<ResolvedBoneProportion>   _boneProportions{};
+        vector<ResolvedAttachment>       _attachments{};
+        vector<ResolvedSocketSource>     _socketSources{};
+        vector<AppearanceSocketOverride> _socketOverrides{};
+        vector<ResolvedDetachedPart>     _detachedParts{};
+        vector<ResolvedSkinLayer>        _skinLayerList{}; ///< 그릴 피부 층(숨긴 층 · 모르는 층은 빠진다) — 굽기 순서
+        vector<hashed_string>            _hiddenRegions{};
+        vector<ResolvedHiddenPart>       _hiddenByRules{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
+        vector<AppearanceSlotItem>       _slotItems{};        ///< 슬롯 표 순서로 낀 아이템(장비 덮어쓰기 뒤). 부품에서 아이템을 찾으면 부품 없는 아이템이 빈 슬롯으로 보인다
+        vector<hashed_string>            _materialChannels{}; ///< 나온 부품의 머티리얼이 받은 몸 채널(`<ChannelMaterial>`) — 체형 축 데이터가 모르는 채널이어도 오류가 아니다
+        vector<AppearanceTraceEntry>     _traces{};
         hashed_string                    _presetID{};
         hashed_string                    _bodyType{};
         hashed_string                    _bodyShape{};

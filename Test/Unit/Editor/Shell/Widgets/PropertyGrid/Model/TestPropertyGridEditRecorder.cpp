@@ -22,9 +22,9 @@ namespace
         static sw::editor::PropertyEditTransaction makeSpan( const utf8* pPath )
         {
             sw::editor::PropertyEditTransaction span;
-            span._listTarget.push_back( sw::editor::PropertyEditTarget{ 1, 0 } );
-            span._listPath.push_back( sw::string{ pPath } );
-            span._listBefore.push_back( sw::string{ "0" } );
+            span._targets.push_back( sw::editor::PropertyEditTarget{ 1, 0 } );
+            span._paths.push_back( sw::string{ pPath } );
+            span._beforeList.push_back( sw::string{ "0" } );
             span._label = "Edit Test";
             return span;
         }
@@ -45,9 +45,9 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, DeactivateWithoutEditDropsPending )
     sw::editor::PropertyEditTransactionSet spans;
     spans.touch( 7 ); // 누른 프레임 — 쓰기가 없으니 구간도 없다
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
-    spans.collectClosed( listClosed );
-    SW_EXPECT_TRUE( listClosed.empty() );
+    sw::vector<sw::editor::PropertyEditTransaction> closedList;
+    spans.collectClosed( closedList );
+    SW_EXPECT_TRUE( closedList.empty() );
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
 }
 
@@ -58,33 +58,33 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
 {
     using Internal = PropertyGridEditRecorderTestInternal;
     sw::GameObjectManager      manager;
-    sw::vector<sw::Component*> listComponent;
+    sw::vector<sw::Component*> components;
     for ( const utf8* pName : { "First", "Second", "Third" } )
     {
         sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pObject );
         sw::SceneComponent* pScene = pObject->addComponent<sw::SceneComponent>();
         SW_REQUIRE_NOT_NULL( pScene );
-        listComponent.push_back( pScene );
+        components.push_back( pScene );
     }
-    sw::SceneComponent*     pPrimary = static_cast<sw::SceneComponent*>( listComponent[0] );
+    sw::SceneComponent*     pPrimary = static_cast<sw::SceneComponent*>( components[0] );
     const sw::PropertyInfo* pProp    = Internal::findPositionProperty( *pPrimary );
     SW_REQUIRE_NOT_NULL( pProp );
     const sw::Delegate<void( sw::vector<sw::Component*>& )> collect =
-        SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [&listComponent]( sw::vector<sw::Component*>& outList )
-    { outList.insert( outList.end(), listComponent.begin(), listComponent.end() ); } );
+        SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [&components]( sw::vector<sw::Component*>& outList )
+    { outList.insert( outList.end(), components.begin(), components.end() ); } );
 
     sw::editor::PropertyEditTransaction span = sw::editor::PropertyEditTransaction::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
-    SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 3 } );
-    SW_REQUIRE_EQUAL( span._listBefore.size(), size_t{ 3 } );
-    SW_REQUIRE_EQUAL( span._listPath.size(), size_t{ 3 } );
-    for ( size_t index = 0; index < listComponent.size(); ++index )
+    SW_REQUIRE_EQUAL( span._targets.size(), size_t{ 3 } );
+    SW_REQUIRE_EQUAL( span._beforeList.size(), size_t{ 3 } );
+    SW_REQUIRE_EQUAL( span._paths.size(), size_t{ 3 } );
+    for ( size_t index = 0; index < components.size(); ++index )
     {
-        const sw::editor::PropertyEditTarget& target = span._listTarget[index];
-        SW_EXPECT_EQUAL( target._objectID, listComponent[index]->getOwner().getObjectID() );
+        const sw::editor::PropertyEditTarget& target = span._targets[index];
+        SW_EXPECT_EQUAL( target._objectID, components[index]->getOwner().getObjectID() );
         SW_EXPECT_NOT_EQUAL( target._componentLocalID, uint64{ 0 } );
-        SW_EXPECT_TRUE( span._listPath[index] == "_localPosition" );
-        SW_EXPECT_FALSE( span._listBefore[index].empty() );
+        SW_EXPECT_TRUE( span._paths[index] == "_localPosition" );
+        SW_EXPECT_FALSE( span._beforeList[index].empty() );
     }
 
     // 끌기: 첫 쓰기가 연 행(키 5)의 구간을 행이 활성인 프레임들이 잇고, 활성이 아닌(놓은) 프레임의 마감이 닫는다.
@@ -93,19 +93,19 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
     spans.open( 5, std::move( span ) ); // 첫 쓰기
     spans.touch( 5 );                   // 그 행을 그리는 동안 위젯이 활성이었다
     SW_EXPECT_TRUE( spans.isHeld( 5 ) );
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
-    spans.collectClosed( listClosed );
-    SW_EXPECT_TRUE( listClosed.empty() );
+    sw::vector<sw::editor::PropertyEditTransaction> closedList;
+    spans.collectClosed( closedList );
+    SW_EXPECT_TRUE( closedList.empty() );
     SW_EXPECT_TRUE( spans.isHeld( 5 ) ); // 끄는 프레임의 쓰기는 같은 구간을 잇는다
     spans.touch( 5 );
-    spans.collectClosed( listClosed );
-    SW_EXPECT_TRUE( listClosed.empty() );
+    spans.collectClosed( closedList );
+    SW_EXPECT_TRUE( closedList.empty() );
     spans.touch( 5 ); // 멈춰 쥐고 있는 프레임 — 쓰기는 없지만 행이 활성이다
-    spans.collectClosed( listClosed );
-    SW_EXPECT_TRUE( listClosed.empty() );
-    spans.collectClosed( listClosed ); // 놓은 프레임
-    SW_REQUIRE_EQUAL( listClosed.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( listClosed[0]._listTarget.size(), size_t{ 3 } );
+    spans.collectClosed( closedList );
+    SW_EXPECT_TRUE( closedList.empty() );
+    spans.collectClosed( closedList ); // 놓은 프레임
+    SW_REQUIRE_EQUAL( closedList.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( closedList[0]._targets.size(), size_t{ 3 } );
     SW_EXPECT_FALSE( spans.isHeld( 5 ) );
 }
 
@@ -152,15 +152,15 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, OrphanedSpanClosesAtFrameEnd )
 {
     using Internal = PropertyGridEditRecorderTestInternal;
     sw::editor::PropertyEditTransactionSet          spans;
-    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
+    sw::vector<sw::editor::PropertyEditTransaction> closedList;
 
     spans.open( 9, Internal::makeSpan( "_value" ) );
     spans.touch( 9 );
-    spans.collectClosed( listClosed );
-    SW_EXPECT_TRUE( listClosed.empty() );
+    spans.collectClosed( closedList );
+    SW_EXPECT_TRUE( closedList.empty() );
     // 다음 프레임: 위젯이 그려지지 않았다(선택이 바뀌었거나 머리를 접었다).
-    spans.collectClosed( listClosed );
-    SW_EXPECT_EQUAL( listClosed.size(), size_t{ 1 } );
+    spans.collectClosed( closedList );
+    SW_EXPECT_EQUAL( closedList.size(), size_t{ 1 } );
     SW_EXPECT_FALSE( spans.isHeld( 9 ) );
 
     // 활성 위젯 없이 쓴 편집(팝업 · 콤보 · 붙여 넣기)은 그 프레임의 마감이 닫는다. 다른 행에 쓰면 열린 구간은 바로 닫힌다 — 묶인 구간은 하나다.
@@ -168,8 +168,8 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, OrphanedSpanClosesAtFrameEnd )
     spans.open( 4, Internal::makeSpan( "_other" ) );
     SW_EXPECT_FALSE( spans.isHeld( 3 ) );
     SW_EXPECT_TRUE( spans.isHeld( 4 ) );
-    spans.collectClosed( listClosed );
-    SW_EXPECT_EQUAL( listClosed.size(), size_t{ 2 } );
+    spans.collectClosed( closedList );
+    SW_EXPECT_EQUAL( closedList.size(), size_t{ 2 } );
     SW_EXPECT_FALSE( spans.isHeld( 4 ) );
 }
 

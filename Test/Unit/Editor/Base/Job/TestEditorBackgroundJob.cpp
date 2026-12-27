@@ -117,17 +117,17 @@ SW_TEST_CASE( EditorExternalToolJobTest, ScriptCommandAndIdleJob )
 {
     const ProcessCommand command = EditorExternalToolJob::makeScriptsCommand( "package" );
     SW_EXPECT_TRUE( command._bSearchPath != 0 );
-    SW_REQUIRE_TRUE( command._listArgument.size() >= 3 );
-    const size_t argumentCount = command._listArgument.size();
-    SW_EXPECT_EQUAL( string( "-m" ), command._listArgument[argumentCount - 3] );
-    SW_EXPECT_EQUAL( string( "Scripts" ), command._listArgument[argumentCount - 2] );
-    SW_EXPECT_EQUAL( string( "package" ), command._listArgument.back() );
+    SW_REQUIRE_TRUE( command._arguments.size() >= 3 );
+    const size_t argumentCount = command._arguments.size();
+    SW_EXPECT_EQUAL( string( "-m" ), command._arguments[argumentCount - 3] );
+    SW_EXPECT_EQUAL( string( "Scripts" ), command._arguments[argumentCount - 2] );
+    SW_EXPECT_EQUAL( string( "package" ), command._arguments.back() );
 
     EditorExternalToolJob    job;
     EditorExternalToolResult result;
-    vector<string>           listLine;
-    job.takeLines( listLine );
-    SW_EXPECT_TRUE( listLine.empty() );
+    vector<string>           lines;
+    job.takeLines( lines );
+    SW_EXPECT_TRUE( lines.empty() );
     SW_EXPECT_TRUE( job.take( result ) == EditorJobPoll::Idle );
     job.cancelAndWait(); // 도는 것이 없어도 부를 수 있다
     SW_EXPECT_FALSE( job.isPending() );

@@ -39,8 +39,8 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
 
     sw::Scene         scene( "SceneSettingsProbe" );
     sw::SceneSettings sceneSettings{};
-    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
-    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Night", false ) );
+    sceneSettings._dataLayerList.push_back( Internal::makeLayer( "Winter", true ) );
+    sceneSettings._dataLayerList.push_back( Internal::makeLayer( "Night", false ) );
     const sw::string xml = Commands::writeSceneSettingsXML( sceneSettings );
 
     SW_REQUIRE_TRUE( Commands::restoreSceneSettingsXML( scene, xml ) );
@@ -71,19 +71,19 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
 
     sw::Scene         scene( "SceneSettingsProbe" );
     sw::SceneSettings duplicated{};
-    duplicated._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
-    duplicated._listDataLayer.push_back( Internal::makeLayer( "Winter", false ) );
+    duplicated._dataLayerList.push_back( Internal::makeLayer( "Winter", true ) );
+    duplicated._dataLayerList.push_back( Internal::makeLayer( "Winter", false ) );
 
     SW_EXPECT_LOG( "SceneSettings.DataLayerNameInvalid" ); // 거절의 까닭을 남긴다
     SW_EXPECT_FALSE( Commands::apply( scene, duplicated, "Probe" ) );
-    SW_EXPECT_TRUE( scene.getSceneSettings()._listDataLayer.empty() );
+    SW_EXPECT_TRUE( scene.getSceneSettings()._dataLayerList.empty() );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } );
 
     // 앞뒤 공백 · 제어 문자도 `layers` 칸에서 같은 이름으로 남지 않아 거절한다.
     for ( const char* pBadName : { " Winter", "Winter ", "Win\tter" } )
     {
         sw::SceneSettings badName{};
-        badName._listDataLayer.push_back( Internal::makeLayer( pBadName, true ) );
+        badName._dataLayerList.push_back( Internal::makeLayer( pBadName, true ) );
         SW_EXPECT_LOG( "SceneSettings.DataLayerNameInvalid" );
         SW_EXPECT_FALSE( Commands::apply( scene, badName, "Probe" ) );
     }

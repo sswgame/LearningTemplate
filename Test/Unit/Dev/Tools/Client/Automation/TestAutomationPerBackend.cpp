@@ -42,23 +42,23 @@ SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
 {
-    const sw::vector<sw::AutomationRecord> listSame{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "120" } };
+    const sw::vector<sw::AutomationRecord> sameList{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "120" } };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        {"dx11", listSame},
-                                                                        {  "vk", listSame}
+                                                                        {"dx11", sameList},
+                                                                        {  "vk", sameList}
     } )
                         .empty() );
 
-    const sw::vector<sw::AutomationRecord> listDifferent{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "118" } };
-    const sw::vector<sw::string> listMismatch =
+    const sw::vector<sw::AutomationRecord> differentList{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "118" } };
+    const sw::vector<sw::string> mismatches =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11",      listSame},
-            {"dx12",      listSame},
-            {  "vk", listDifferent}
+            {"dx11",      sameList},
+            {"dx12",      sameList},
+            {  "vk", differentList}
     } );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listMismatch.size() );
-    if ( listMismatch.size() == 1 )
-        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118" ), listMismatch[0] );
+    SW_EXPECT_EQUAL( size_t{ 1 }, mismatches.size() );
+    if ( mismatches.size() == 1 )
+        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118" ), mismatches[0] );
 }
 
 /**
@@ -71,16 +71,16 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
     } )
                         .empty() );
 
-    const sw::vector<sw::string> listMismatch =
+    const sw::vector<sw::string> mismatches =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11", { { 1, "A", "1" }, { 2, "B", "2" } }},
             {  "gl",                     { { 1, "C", "1" } }}
     } );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
-    if ( listMismatch.size() == 2 )
+    SW_EXPECT_EQUAL( size_t{ 2 }, mismatches.size() );
+    if ( mismatches.size() == 2 )
     {
-        SW_EXPECT_EQUAL( sw::string( "record #1 'frame 1 A': dx11=1 gl='frame 1 C = 1'" ), listMismatch[0] );
-        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 2 B': dx11=2 gl=(none)" ), listMismatch[1] );
+        SW_EXPECT_EQUAL( sw::string( "record #1 'frame 1 A': dx11=1 gl='frame 1 C = 1'" ), mismatches[0] );
+        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 2 B': dx11=2 gl=(none)" ), mismatches[1] );
     }
 }
 
@@ -97,13 +97,13 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
     } )
                         .empty() );
 
-    const sw::vector<sw::string> listMismatch =
+    const sw::vector<sw::string> mismatches =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11", { measured( "1.25" ), month }},
             {  "vk", { measured( "0.75" ), { 60, "Nile.Month", "4" } }},
             {  "gl",                                         { month }}
     } );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
+    SW_EXPECT_EQUAL( size_t{ 2 }, mismatches.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
 }
 
 /**
@@ -111,32 +111,32 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
  */
 SW_TEST_CASE( AutomationPerBackendTest, BackendListAllFollowsPlatformAvailability )
 {
-    const sw::expected<sw::vector<sw::string>> listAll = sw::AutomationPerBackend::parseBackendList( "all" );
-    SW_REQUIRE_TRUE( listAll.has_value() );
+    const sw::expected<sw::vector<sw::string>> allList = sw::AutomationPerBackend::parseBackendList( "all" );
+    SW_REQUIRE_TRUE( allList.has_value() );
 #if defined( SW_PLATFORM_WINDOWS )
-    const sw::vector<sw::string> listExpectedAll{ "dx11", "dx12", "vk", "gl" };
+    const sw::vector<sw::string> expectedAllList{ "dx11", "dx12", "vk", "gl" };
 #elif defined( SW_PLATFORM_LINUX )
-    const sw::vector<sw::string> listExpectedAll{ "vk", "gl" };
+    const sw::vector<sw::string> expectedAllList{ "vk", "gl" };
 #elif defined( SW_PLATFORM_ANDROID )
-    const sw::vector<sw::string> listExpectedAll{ "vk" };
+    const sw::vector<sw::string> expectedAllList{ "vk" };
 #elif defined( SW_PLATFORM_WEB )
-    const sw::vector<sw::string> listExpectedAll{ "wgpu" };
+    const sw::vector<sw::string> expectedAllList{ "wgpu" };
 #else
     #error "Unsupported platform"
 #endif
-    SW_EXPECT_TRUE( *listAll == listExpectedAll );
+    SW_EXPECT_TRUE( *allList == expectedAllList );
 
-    const sw::expected<sw::vector<sw::string>> listNamed = sw::AutomationPerBackend::parseBackendList( "gl,dx12" );
-    SW_REQUIRE_TRUE( listNamed.has_value() );
-    SW_EXPECT_TRUE( *listNamed == ( sw::vector<sw::string>{ "dx12", "gl" } ) );
+    const sw::expected<sw::vector<sw::string>> namedList = sw::AutomationPerBackend::parseBackendList( "gl,dx12" );
+    SW_REQUIRE_TRUE( namedList.has_value() );
+    SW_EXPECT_TRUE( *namedList == ( sw::vector<sw::string>{ "dx12", "gl" } ) );
     SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendList( "all,vk" ).has_value() );
 
     // 거절 오류의 대상은 받는 이름을 백엔드 기술자 표에서 모두 적는다(손으로 적은 목록이 wgpu 를 빠뜨렸다).
-    const sw::expected<sw::vector<sw::string>> listUnknown = sw::AutomationPerBackend::parseBackendList( "metal" );
-    SW_REQUIRE_TRUE( listUnknown.has_value() == false );
-    for ( const sw::RHIBackendInfo& info : sw::RHIBackendInfoTable::kArrInfo )
+    const sw::expected<sw::vector<sw::string>> unknownList = sw::AutomationPerBackend::parseBackendList( "metal" );
+    SW_REQUIRE_TRUE( unknownList.has_value() == false );
+    for ( const sw::RHIBackendInfo& info : sw::RHIBackendInfoTable::kInfos )
     {
-        SW_EXPECT_TRUE( listUnknown.error().detail().find( info._pCommandLineName ) != sw::string_view::npos );
+        SW_EXPECT_TRUE( unknownList.error().detail().find( info._pCommandLineName ) != sw::string_view::npos );
     }
 }
 
@@ -161,14 +161,14 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
 SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEveryBackend )
 {
     sw::AutomationPerBackendParams params;
-    params._listBackend                       = { "dx11", "dx12" };
+    params._backendList                       = { "dx11", "dx12" };
     params._scenarioPath                      = "dev/engine/automation/engine/isolation.scenario.xml,dev/engine/automation/engine/window_present.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 1;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
-    SW_EXPECT_EQUAL( sw::string( "dev/engine/automation/engine/window_present.scenario.xml" ), listAssigned[0] );
-    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
+    const sw::vector<sw::string> assignedList = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, assignedList.size() );
+    SW_EXPECT_EQUAL( sw::string( "dev/engine/automation/engine/window_present.scenario.xml" ), assignedList[0] );
+    SW_EXPECT_EQUAL( params._scenarioPath, assignedList[1] );
 }
 
 /**
@@ -183,14 +183,14 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotAKin
         SW_EXPECT_TRUE( pStep->_bBackendEvaluation );
     }
     sw::AutomationPerBackendParams params;
-    params._listBackend                       = { "dx11", "dx12" };
+    params._backendList                       = { "dx11", "dx12" };
     params._scenarioPath                      = "dev/editor/automation/engine/editor/self_tests.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 0;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
-    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
-    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
+    const sw::vector<sw::string> assignedList = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, assignedList.size() );
+    SW_EXPECT_EQUAL( params._scenarioPath, assignedList[0] );
+    SW_EXPECT_EQUAL( params._scenarioPath, assignedList[1] );
 }
 
 /**
@@ -198,17 +198,17 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotAKin
  */
 SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
 {
-    const sw::vector<sw::string>      listNone;
+    const sw::vector<sw::string>      noneList;
     const sw::AutomationScenarioTable table = sw::AutomationPerBackend::loadScenarios(
         "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml,dev/engine/automation/engine/isolation.scenario.xml" );
-    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml", table, listNone );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
-    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
-    const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, listNone );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
-    SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );
+    const sw::vector<sw::string> firstList = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml", table, noneList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, firstList.size() );
+    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), firstList[1] );
+    const sw::vector<sw::string> seconds = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, noneList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, seconds.size() );
+    SW_EXPECT_TRUE( seconds[0].find( "-gv_firstScene=" ) == 0 );
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, { "-gv_firstScene=x" } ).empty() );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/isolation.scenario.xml", table, listNone ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/isolation.scenario.xml", table, noneList ).empty() );
 }
 
 /**

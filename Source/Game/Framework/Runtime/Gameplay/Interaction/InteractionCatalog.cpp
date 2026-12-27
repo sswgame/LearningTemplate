@@ -41,7 +41,7 @@ namespace sw
                                       step._delayMin.toSeconds() );
                     return false;
                 }
-                if ( step._listPairedAnimationPath.empty() )
+                if ( step._pairedAnimationPaths.empty() )
                     return true;
                 bool bValid = true;
                 if ( step._interactorRole.empty() || step._interactableRole.empty() )
@@ -67,7 +67,7 @@ namespace sw
                 {
                     InteractionStepDef step  = _rootStep;
                     const bool         bRead = readStep( node, step, context, nullptr );
-                    _def._listStep.push_back( step );
+                    _def._steps.push_back( step );
                     return bRead;
                 }
             };
@@ -80,7 +80,7 @@ namespace sw
                                   InteractionCatalog::kAssetType.withLoader( AssetTypeLoader::of<InteractionCatalog>( MemoryTag::Game ) ) );
 
     InteractionDef::InteractionDef()
-        : _listStep{}
+        : _steps{}
         , _bLineOfSight{ SW_TRUE }
         , _bEndStartEffect{ SW_TRUE }
     {
@@ -88,12 +88,12 @@ namespace sw
 
     bool InteractionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<InteractionCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<InteractionCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&InteractionCatalog::loadInteraction>( "Interaction" ).uncounted(),
             Element::of<&InteractionCatalog::loadSmartObject>( "SmartObject" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ).isClean();
     }
 
     bool InteractionCatalog::loadInteraction( const XMLNode& node, ValidationContext& context )
@@ -105,15 +105,15 @@ namespace sw
         InteractionStepDef rootStep;
         bValid = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && bValid;
 
-        using Element                          = XMLCatalogElement<Internal::InteractionReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<Internal::InteractionReader>;
+        static constexpr Element kElements[] = {
             Element::of<&Internal::InteractionReader::readStepElement>( "Step" ),
         };
         Internal::InteractionReader reader{ def, rootStep };
-        bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean() && bValid;
-        if ( def._listStep.empty() )
-            def._listStep.push_back( rootStep );
-        for ( const InteractionStepDef& step : def._listStep )
+        bValid = XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText{} ).isClean() && bValid;
+        if ( def._steps.empty() )
+            def._steps.push_back( rootStep );
+        for ( const InteractionStepDef& step : def._steps )
         {
             bValid = Internal::validateStep( step, def._id, context ) && bValid;
         }
@@ -127,12 +127,12 @@ namespace sw
 
     bool InteractionCatalog::loadSmartObject( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]                      = XMLFields::readProperties<SmartObjectDef>( node, context );
-        using Element                          = XMLCatalogElement<SmartObjectDef>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&SmartObjectDef::_listSlot>( "Slot" ),
+        auto [def, bRead]                    = XMLFields::readProperties<SmartObjectDef>( node, context );
+        using Element                        = XMLCatalogElement<SmartObjectDef>;
+        static constexpr Element kElements[] = {
+            Element::of<&SmartObjectDef::_slots>( "Slot" ),
         };
-        const bool bChildrenRead = XMLElementReadResult::readChildren( def, node, context, kArrElement, XMLSourceText{} ).isClean();
+        const bool bChildrenRead = XMLElementReadResult::readChildren( def, node, context, kElements, XMLSourceText{} ).isClean();
         if ( def._id.empty() )
         {
             context.addWarning( "InteractionCatalog.SmartObjectWithoutIdSkipped", "<SmartObject> without an id - skipped" );

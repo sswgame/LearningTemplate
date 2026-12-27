@@ -25,22 +25,22 @@ namespace sw
             /** @brief 한 층 안에 GUID · 경로(대소문자 무시) · 대체 줄의 옛 GUID 가 겹치지 않고 자기 자신으로 가는 대체 줄이 없으면 빈 결과, 아니면 그 까닭입니다. */
             [[nodiscard]] static expected<void> validateLayer( const AssetIndexLayer& layer )
             {
-                unordered_set<AssetGUID>  uniqueGUID;
-                unordered_set<AssetIDKey> uniquePath;
-                for ( const AssetIndexEntry& entry : layer._listEntry )
+                unordered_set<AssetGUID>  guidSet;
+                unordered_set<AssetIDKey> pathSet;
+                for ( const AssetIndexEntry& entry : layer._entryList )
                 {
-                    if ( uniqueGUID.insert( entry._guid ).second == false )
+                    if ( guidSet.insert( entry._guid ).second == false )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
-                    if ( entry._assetID.empty() || uniquePath.insert( AssetIDKey( entry._assetID ) ).second == false )
+                    if ( entry._assetID.empty() || pathSet.insert( AssetIDKey( entry._assetID ) ).second == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
                 }
                 // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
-                unordered_set<AssetGUID> uniqueFrom;
-                for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
+                unordered_set<AssetGUID> fromSet;
+                for ( const AssetIdentityRedirect& redirect : layer._redirects )
                 {
                     if ( redirect._from == redirect._to )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
-                    if ( uniqueFrom.insert( redirect._from ).second == false )
+                    if ( fromSet.insert( redirect._from ).second == false )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
                 }
                 return {};
@@ -116,10 +116,10 @@ namespace sw
         SW_SUBSYSTEM_SLOT( AssetIndexSubsystem, Required, HostOnly );
     };
 
-    expected<AssetIndex> AssetIndex::merge( const vector<AssetIndexLayer>& listLayer )
+    expected<AssetIndex> AssetIndex::merge( const vector<AssetIndexLayer>& layers )
     {
         AssetIndex registry;
-        for ( const AssetIndexLayer& layer : listLayer )
+        for ( const AssetIndexLayer& layer : layers )
         {
             const expected<void> checked = AssetIndexInternal::validateLayer( layer );
             if ( checked.has_value() == false )
@@ -128,30 +128,30 @@ namespace sw
                 formatTruncated( detail, "%#: %#", layer._sourceName, checked.error().detail() );
                 return unexpected( Error{ checked.error().kind(), checked.error().messageText(), detail } );
             }
-            for ( const AssetIndexEntry& entry : layer._listEntry )
+            for ( const AssetIndexEntry& entry : layer._entryList )
             {
                 registry.assign( entry._guid, entry._assetID );
             }
-            for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
+            for ( const AssetIdentityRedirect& redirect : layer._redirects )
             {
-                registry._mapRedirect.insert_or_assign( redirect._from, redirect._to );
+                registry._redirectMap.insert_or_assign( redirect._from, redirect._to );
             }
         }
         // 사슬(A→B, B→C)을 끝(A→C)으로 접는다 — 두 번 합친 에셋의 첫 GUID 도 한 번에 풀린다.
-        unordered_map<AssetGUID, AssetGUID> mapCollapsed;
-        for ( const auto& [from, firstTo] : registry._mapRedirect )
+        unordered_map<AssetGUID, AssetGUID> collapsedMap;
+        for ( const auto& [from, firstTo] : registry._redirectMap )
         {
             AssetGUID target = firstTo;
             size_t    steps  = 0;
-            for ( auto it = registry._mapRedirect.find( target ); it != registry._mapRedirect.end(); it = registry._mapRedirect.find( target ) )
+            for ( auto it = registry._redirectMap.find( target ); it != registry._redirectMap.end(); it = registry._redirectMap.find( target ) )
             {
                 target = it->second;
-                if ( ++steps > registry._mapRedirect.size() )
+                if ( ++steps > registry._redirectMap.size() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "asset identity redirects loop", from.toString() } );
             }
-            mapCollapsed.emplace( from, target );
+            collapsedMap.emplace( from, target );
         }
-        registry._mapRedirect = std::move( mapCollapsed );
+        registry._redirectMap = std::move( collapsedMap );
         return registry;
     }
 
@@ -159,55 +159,55 @@ namespace sw
     {
         const AssetIDKey key{ assetID };
         // 이 GUID 의 옛 자리를 비운다 — 옮긴 에셋의 옛 경로로 찾으면 없어야 한다.
-        const auto oldPath = _mapGUIDToPath.find( guid );
-        if ( oldPath != _mapGUIDToPath.end() )
-            _mapPathToGUID.erase( AssetIDKey( oldPath->second ) );
+        const auto oldPath = _guidToPath.find( guid );
+        if ( oldPath != _guidToPath.end() )
+            _pathToGUID.erase( AssetIDKey( oldPath->second ) );
         // 이 자리를 쓰던 다른 GUID 는 풀리지 않게 한다 — 그 파일은 이제 이 에셋이다.
-        const auto previousOwner = _mapPathToGUID.find( key );
-        if ( previousOwner != _mapPathToGUID.end() && previousOwner->second != guid )
-            _mapGUIDToPath.erase( previousOwner->second );
-        _mapGUIDToPath[guid] = string( assetID );
-        _mapPathToGUID.erase( key );
-        _mapPathToGUID.emplace( key, guid );
+        const auto previousOwner = _pathToGUID.find( key );
+        if ( previousOwner != _pathToGUID.end() && previousOwner->second != guid )
+            _guidToPath.erase( previousOwner->second );
+        _guidToPath[guid] = string( assetID );
+        _pathToGUID.erase( key );
+        _pathToGUID.emplace( key, guid );
     }
 
     void AssetIndex::assignAndRecord( const AssetGUID& guid, string_view assetID )
     {
-        const auto current = _mapGUIDToPath.find( guid );
-        if ( current != _mapGUIDToPath.end() && string_view{ current->second } == assetID )
+        const auto current = _guidToPath.find( guid );
+        if ( current != _guidToPath.end() && string_view{ current->second } == assetID )
             return;
         assign( guid, assetID );
-        _listRecorded.push_back( AssetIndexEntry{ guid, string( assetID ) } );
+        _recordedList.push_back( AssetIndexEntry{ guid, string( assetID ) } );
     }
 
     void AssetIndex::replayRecords( AssetIndex& previous )
     {
-        for ( const AssetIndexEntry& entry : previous._listRecorded )
+        for ( const AssetIndexEntry& entry : previous._recordedList )
         {
             assign( entry._guid, entry._assetID );
         }
-        _listRecorded = std::move( previous._listRecorded );
-        previous._listRecorded.clear();
+        _recordedList = std::move( previous._recordedList );
+        previous._recordedList.clear();
     }
 
     optional<string> AssetIndex::findPath( const AssetGUID& guid ) const
     {
-        auto found = _mapGUIDToPath.find( guid );
-        if ( found == _mapGUIDToPath.end() )
+        auto found = _guidToPath.find( guid );
+        if ( found == _guidToPath.end() )
         {
-            const auto redirect = _mapRedirect.find( guid );
-            if ( redirect != _mapRedirect.end() )
-                found = _mapGUIDToPath.find( redirect->second );
+            const auto redirect = _redirectMap.find( guid );
+            if ( redirect != _redirectMap.end() )
+                found = _guidToPath.find( redirect->second );
         }
-        if ( found == _mapGUIDToPath.end() )
+        if ( found == _guidToPath.end() )
             return nullopt;
         return found->second;
     }
 
     optional<AssetGUID> AssetIndex::findGUID( string_view assetID ) const
     {
-        const auto found = _mapPathToGUID.find( AssetIDKey( assetID ) );
-        if ( found == _mapPathToGUID.end() )
+        const auto found = _pathToGUID.find( AssetIDKey( assetID ) );
+        if ( found == _pathToGUID.end() )
             return nullopt;
         return found->second;
     }

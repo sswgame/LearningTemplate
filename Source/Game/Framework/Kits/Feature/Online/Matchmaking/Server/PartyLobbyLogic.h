@@ -84,7 +84,7 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. 요청 태그가 0인 요청도 오며, 계정이 떠나서 서버가 낸 요청이 그렇습니다. */
     struct PartyLobbyCompletion
     {
-        vector<LobbySnapshot>    _listLobby{}; ///< LobbyList
+        vector<LobbySnapshot>    _lobbies{}; ///< LobbyList
         PartySnapshot            _party{};
         LobbySnapshot            _lobby{};
         uint64                   _requestTag{ 0 };
@@ -101,7 +101,7 @@ namespace sw
         PartySnapshot     _party{};
         LobbySnapshot     _lobby{};
         PartyInvite       _invite{};
-        vector<AccountID> _listRecipientID{};
+        vector<AccountID> _recipientIDs{};
         MatchmakingPushID _pushName{ MatchmakingPushID::Party };
     };
 
@@ -129,7 +129,7 @@ namespace sw
         {
             LobbySnapshot       _lobby{}; ///< LobbyCreate 의 요청이다
             PartyFoundDelegate  _onPartyFound{};
-            vector<AccountID>   _listExpectedMember{}; ///< PartySetTicket 으로 티켓을 잡을 때 기록의 멤버가 이것과 같아야 한다
+            vector<AccountID>   _expectedMembers{}; ///< PartySetTicket 으로 티켓을 잡을 때 기록의 멤버가 이것과 같아야 한다
             string              _modeID{};
             AccountID           _instigatorID{ kInvalidAccountID };
             AccountID           _targetID{ kInvalidAccountID };
@@ -181,9 +181,9 @@ namespace sw
         /**
          * @brief 줄 서지 않은 파티에 대기열 티켓을 잡습니다. 결과는 나중에 @p onReserved( @p ticketID, 결과, 파티 )로 한 번 전달합니다.
          * @details 기록이 "누가 줄 섰는가" 의 원본이라 티켓은 이 답이 Ok 인 뒤에만 대기열에 들어간다 — 먼저 넣으면 빠지기의 정리가 잡기보다 먼저 닿아 기록에 없는 티켓이 남는다.
-         *          이미 티켓이 있으면 AlreadyQueued, 멤버가 @p listMember 와 다르면(찾은 뒤 들어오거나 떠났다) kBusy 이다. 떠난 사람이 든 티켓이 서지 않는다.
+         *          이미 티켓이 있으면 AlreadyQueued, 멤버가 @p members 와 다르면(찾은 뒤 들어오거나 떠났다) kBusy 이다. 떠난 사람이 든 티켓이 서지 않는다.
          */
-        void reservePartyTicket( uint64 partyID, uint64 ticketID, const vector<AccountID>& listMember, const PartyFoundDelegate& onReserved );
+        void reservePartyTicket( uint64 partyID, uint64 ticketID, const vector<AccountID>& members, const PartyFoundDelegate& onReserved );
         /**
          * @brief 기록의 티켓이 @p ticketID 일 때만 지웁니다. 완료는 없습니다.
          * @details 비교 후 지우기라 늦게 온 정리(죽은 서버의 티켓을 다른 서버가 풀었고, 낸 서버도 뒤늦게 지우는 경우)가 그사이 새로 선 티켓을 지우지 않는다.
@@ -216,12 +216,12 @@ namespace sw
         /** @brief 계정이 이 서버에서 떠났을 때 부릅니다. 파티와, 이 서버가 들여보낸 로비에서 뺍니다. */
         void removeAccount( AccountID accountID );
 
-        void takeCompletions( vector<PartyLobbyCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
-        void pollNotifications( vector<PartyLobbyNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
+        void takeCompletions( vector<PartyLobbyCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void pollNotifications( vector<PartyLobbyNotification>& outNotifications ) { _notificationBuffer.takeAll( outNotifications ); }
         /** @brief 시작한 로비입니다. 대기열 서비스의 전용 서버 배정이 받으며, 실패하면 `reopenLobby` 를 부릅니다. */
-        void pollLobbyStarts( vector<LobbySnapshot>& outListLobby ) { _lobbyStartBuffer.takeAll( outListLobby ); }
+        void pollLobbyStarts( vector<LobbySnapshot>& outLobbies ) { _lobbyStartBuffer.takeAll( outLobbies ); }
         /** @brief 멤버가 바뀌어 대기열에서 빠져야 할 파티 티켓입니다. */
-        void pollBrokenTickets( vector<uint64>& outListTicketID ) { _brokenTicketBuffer.takeAll( outListTicketID ); }
+        void pollBrokenTickets( vector<uint64>& outTicketIDs ) { _brokenTicketBuffer.takeAll( outTicketIDs ); }
 
         int32 getPendingCount() const;
 
@@ -254,8 +254,8 @@ namespace sw
 
         struct PendingList
         {
-            vector<LobbySnapshot> _listLobby{};
-            vector<uint8>         _listFound{};
+            vector<LobbySnapshot> _lobbies{};
+            vector<uint8>         _foundList{};
             string                _modeID{};
             uint64                _requestTag{ 0 };
             int32                 _remainingCount{ 0 };
@@ -298,8 +298,8 @@ namespace sw
         void recordReceivedInvite( const Request& request );
 
     private:
-        unordered_map<uint64, PendingList>  _mapListIDToList;
-        unordered_map<AccountID, uint64>    _mapAccountToLobby; ///< 이 서버가 들여보낸 로비이다
+        unordered_map<uint64, PendingList>  _listIDToList;
+        unordered_map<AccountID, uint64>    _accountToLobby; ///< 이 서버가 들여보낸 로비이다
         EventBuffer<PartyLobbyCompletion>   _completionBuffer;
         EventBuffer<PartyLobbyNotification> _notificationBuffer;
         EventBuffer<LobbySnapshot>          _lobbyStartBuffer;

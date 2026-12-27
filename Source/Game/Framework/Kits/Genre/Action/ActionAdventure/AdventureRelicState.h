@@ -253,7 +253,7 @@ namespace sw
         PROPERTY()
         hashed_string _root{}; ///< 붙은 뿌리 물체. 비면 혼자다
         PROPERTY()
-        vector<float2> _listTrail{}; ///< 지나온 자리(되돌리기). 맨 앞이 가장 옛 자리
+        vector<float2> _trails{}; ///< 지나온 자리(되돌리기). 맨 앞이 가장 옛 자리
         PROPERTY()
         AdventurePropKind _kind{ AdventurePropKind::Metal };
     };
@@ -318,7 +318,7 @@ namespace sw
         int32 computeFuseBonus( const AdventureRelicRules& rules ) const;
 
         const AdventurePropState*         findProp( const hashed_string& id ) const;
-        const vector<AdventurePropState>& getProps() const { return _listProp; }
+        const vector<AdventurePropState>& getProps() const { return _props; }
         AdventurePower                    getPower() const { return _power; }
         AdventureMask                     getMask() const { return _mask; }
         const hashed_string&              getHeldProp() const { return _heldProp; }
@@ -370,7 +370,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<AdventurePropState> _listProp{};
+        vector<AdventurePropState> _props{};
         PROPERTY( RuntimeState )
         hashed_string _heldProp{};
         PROPERTY( RuntimeState )

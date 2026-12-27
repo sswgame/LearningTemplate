@@ -307,7 +307,7 @@ namespace sw
             return;
         const MonsterInstance& foe = director.getBattle().getActive( findTargetPosition( director.getBattle() ) );
         hud.setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
-        const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
+        const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_moves[_moveSlot]._moveID );
         hud.setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
     }
 

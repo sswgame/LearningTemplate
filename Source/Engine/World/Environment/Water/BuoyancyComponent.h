@@ -44,11 +44,11 @@ namespace sw
         /** @brief 셰이프 하나에서 만드는 폰툰 수의 상한입니다. */
         static constexpr uint32 kMaxShapePontoonCount = 4;
         /**
-         * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outArrPontoon 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0).
+         * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outPontoons 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0).
          * @details 부력(물 밀도 × g × 잠긴 부피)과 무게(재질 밀도 × g × 부피)가 같은 부피를 보아, 뜨고 가라앉기가 밀도 비로 정해진다.
          *          상자는 긴 두 축으로 4 등분, 캡슐은 위아래 둘, 구는 하나다.
          */
-        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[kMaxShapePontoonCount] );
+        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[kMaxShapePontoonCount] );
     };
 
     /** @brief 고정 스텝 하나에서 바디 하나에 부력 · 물 저항을 줄 때의 자리와 상수입니다(`BuoyancyPontoon::applyTo`). */
@@ -88,8 +88,8 @@ namespace sw
         explicit BuoyancyComponent( GameObject& owner );
         ~BuoyancyComponent() override = default;
 
-        const vector<BuoyancyPontoon>& getPontoons() const { return _listPontoon; }
-        void                           setPontoons( const vector<BuoyancyPontoon>& listPontoon ) { _listPontoon = listPontoon; }
+        const vector<BuoyancyPontoon>& getPontoons() const { return _pontoons; }
+        void                           setPontoons( const vector<BuoyancyPontoon>& pontoons ) { _pontoons = pontoons; }
         float32                        getWaterDensity() const { return _waterDensity; }
         void                           setWaterDensity( float32 density ) { _waterDensity = density; }
         /**
@@ -97,7 +97,7 @@ namespace sw
          * @details 저장하지 않는 값이라 쥔 쪽(선체 손상 규칙)이 바뀔 때마다 넣는다. 범위 밖 번호는 무시한다.
          */
         void    setPontoonFlood( uint32 index, float32 ratio );
-        float32 getPontoonFlood( uint32 index ) const { return index < _listFlood.size() ? _listFlood[index] : 0.0f; }
+        float32 getPontoonFlood( uint32 index ) const { return index < _floods.size() ? _floods[index] : 0.0f; }
         float32 getLinearDrag() const { return _linearDrag; }
         void    setLinearDrag( float32 drag ) { _linearDrag = drag; }
         /** @brief 마지막 스텝에서 물에 조금이라도 잠긴 폰툰 수입니다. */
@@ -117,14 +117,14 @@ namespace sw
 
     private:
         PROPERTY( Category = "Buoyancy", DisplayName = "Pontoons", Tooltip = "Spheres that sample the water surface (body local)" )
-        vector<BuoyancyPontoon> _listPontoon{ BuoyancyPontoon{} };
+        vector<BuoyancyPontoon> _pontoons{ BuoyancyPontoon{} };
         PROPERTY( Category = "Buoyancy", DisplayName = "Water Density", Min = 0.0, Tooltip = "Fresh water is 1000", Meta = "Units=kg/m3" )
         float32 _waterDensity{ PhysicsMaterialDef::kWaterDensity };
         PROPERTY( Category = "Buoyancy", DisplayName = "Linear Drag", Min = 0.0, Tooltip = "Drag force per m/s of a fully submerged pontoon", Meta = "Units=N*s/m" )
         float32 _linearDrag{ 200.0f };
 
         PROPERTY( Transient )
-        vector<float32> _listFlood; ///< 폰툰마다 잃은 부력 비율(비었으면 모두 0)
+        vector<float32> _floods; ///< 폰툰마다 잃은 부력 비율(비었으면 모두 0)
         PROPERTY( Transient )
         uint32 _submergedPontoonCount;
         /** @brief 힘을 거는 강체입니다(`onRegister` 가 찾는다). */

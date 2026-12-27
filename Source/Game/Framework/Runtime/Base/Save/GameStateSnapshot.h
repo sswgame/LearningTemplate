@@ -92,11 +92,11 @@ namespace sw
          *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSaveHeader` 로 먼저 본다).
          *          리플렉션 상태가 있으면 그 타입은 기본 생성할 수 있어야 한다(검증 사본) — 아니면 `Rejected` 다.
          *          머리의 프로세스 토큰은 같은 프로세스에서 원래 id 를 되살리는 빠른 길만 고른다. 다른 실행의 봉투는 새 id 를 받는다.
-         * @param pOutMapObjectID 있으면 성공 때 씬 섹션 오브젝트의 찍을 때 id → 지금 id 표를 담는다(같은 프로세스면 같은 값). 봉투 밖에서 오브젝트 id 로
+         * @param pOutObjectIDMap 있으면 성공 때 씬 섹션 오브젝트의 찍을 때 id → 지금 id 표를 담는다(같은 프로세스면 같은 값). 봉투 밖에서 오브젝트 id 로
          *        짝지은 상태(리플레이 키의 물리 상태)가 이 표로 지금 오브젝트를 찾는다.
          */
         [[nodiscard]] expected<void, SnapshotRestoreFailure> readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
-                                                                           uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+                                                                           uint32 size, unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
         /**
          * @brief 옛 판 봉투 @p inoutBytes 를 이 빌드의 판까지 제자리에서 올립니다(형식의 단계 `StateFormatDesc`) — 슬롯에서 읽은 바이트를 풀기 전에 한 번 부른다. 이 판이면 할 일이 없다.
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
@@ -169,11 +169,11 @@ namespace sw
         /**
          * @brief 바이너리 데이터로부터 씬 GameObject 들을 @p manager 에 만듭니다. @p format 은 id 가 실렸는지, 복원할지를 알려 줍니다.
          * @details @p manager 를 비우지 않는다 — 검증은 분리된 매니저에, 교체는 부르는 쪽이 비운 활성 매니저에 푼다. 하나라도 못 읽으면 false 다.
-         * @param outListState 오브젝트마다 실린 컴포넌트 상태를 채웁니다 — 모두 선 뒤 부르는 쪽이 돌려준다(`ComponentStateCodec::restoreObject`).
-         * @param outMapObjectID 저장된 오브젝트 id → 다시 만든 오브젝트 id 표를 채웁니다(복원하면 같은 값 — 씬 몫의 파일 id 를 다시 붙인다).
+         * @param outStates 오브젝트마다 실린 컴포넌트 상태를 채웁니다 — 모두 선 뒤 부르는 쪽이 돌려준다(`ComponentStateCodec::restoreObject`).
+         * @param outObjectIDMap 저장된 오브젝트 id → 다시 만든 오브젝트 id 표를 채웁니다(복원하면 같은 값 — 씬 몫의 파일 id 를 다시 붙인다).
          */
         [[nodiscard]] static bool deserializeGameObjects( SerializePurpose purpose, const uint8* pData, size_t size, GameObjectFormat format, GameObjectManager& manager,
-                                                          vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID );
+                                                          vector<RestoredState>& outStates, unordered_map<uint64, uint64>& outObjectIDMap );
         /**
          * @brief 봉투 머리 뒤의 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 @p arch 에 덧붙입니다. `writeEnvelope` 와 `writeSaveBody` 가 같은 몸통을 쓴다.
          * @details 쓰고 나면 `beginCapture` 가 뜬 상태를 비운다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
@@ -192,11 +192,11 @@ namespace sw
         const CapturedState* findCapturedState( uint64 objectID ) const;
 
     private:
-        vector<unique_ptr<ComponentStateCodec>> _listCodec;             ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다)
-        vector<Subscription>                    _listCodecSubscription; ///< 코덱마다의 등록. 코덱 뒤에 선언해 소멸이 코덱보다 먼저 등록을 뺀다
+        vector<unique_ptr<ComponentStateCodec>> _codecs;             ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다)
+        vector<Subscription>                    _codecSubscriptions; ///< 코덱마다의 등록. 코덱 뒤에 선언해 소멸이 코덱보다 먼저 등록을 뺀다
         // 뜬 상태는 바이트 버퍼 하나와 id 차례의 자리 표로 든다 — 오브젝트마다 맵 칸 · 바이트 벡터를 잡지 않고, 반복 캡처(리플레이 키 · 세이브)가 용량을 이어 쓴다.
-        vector<CapturedState> _listCapturedState; ///< `beginCapture` 가 뜬 오브젝트(id 오름차순, `writeEnvelope` 가 싣고 비운다)
-        vector<uint8>         _capturedBytes;     ///< `_listCapturedState` 가 가리키는 길이 접두사 붙은 상태 기록들
-        vector<uint8>         _captureScratch;    ///< 오브젝트 하나를 뜰 때 쓰는 버퍼(`ComponentStateCodec::captureObject`)
+        vector<CapturedState> _capturedStates; ///< `beginCapture` 가 뜬 오브젝트(id 오름차순, `writeEnvelope` 가 싣고 비운다)
+        vector<uint8>         _capturedBytes;  ///< `_capturedStates` 가 가리키는 길이 접두사 붙은 상태 기록들
+        vector<uint8>         _captureScratch; ///< 오브젝트 하나를 뜰 때 쓰는 버퍼(`ComponentStateCodec::captureObject`)
     };
 } // namespace sw

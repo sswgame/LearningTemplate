@@ -127,7 +127,7 @@ SW_TEST_CASE( HousingPartCatalogTest, LoadsPartsSocketsAndReplacement )
     const HousingPartDef* pWall = rig._catalog.findPart( hashed_string( "wall" ) );
     SW_REQUIRE_TRUE( pWall != nullptr );
     SW_EXPECT_TRUE( pWall->_layer == HousingPartLayer::Structure );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pWall->_listSocket.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pWall->_sockets.size() ) );
     SW_EXPECT_TRUE( rig._catalog.findReplacement( hashed_string( "cot" ) ) == rig._catalog.findPart( hashed_string( "bed" ) ) );
     SW_EXPECT_TRUE( rig._catalog.findPart( hashed_string( "table" ) )->_bFreePlacement );
 }
@@ -324,7 +324,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
 {
     HousingFixture rig;
     rig._settings._price         = 100;
-    rig._settings._listExpansion = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
+    rig._settings._expansions = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
     SW_REQUIRE_TRUE( rig._settings.isExpansionOrdered() );
     rig._layout.initialize( rig._settings, rig._catalog, rig._wallet );
     LandRegistry land;
@@ -545,21 +545,21 @@ SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
         }
     }
     SW_REQUIRE_TRUE( rig.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
-    vector<HousingRoom> listRoom;
-    rig._layout.computeRooms( listRoom );
-    SW_REQUIRE_TRUE( listRoom.size() == 1 );
-    SW_EXPECT_EQUAL( 4, listRoom[0]._cellCount );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( listRoom[0]._listPlacementID.size() ) ); // 안쪽 바닥 4 + 침대
-    SW_EXPECT_TRUE( listRoom[0].hasFunction( HousingFurnitureFunction::Bed ) );
-    SW_EXPECT_FALSE( listRoom[0].hasFunction( HousingFurnitureFunction::Storage ) );
+    vector<HousingRoom> rooms;
+    rig._layout.computeRooms( rooms );
+    SW_REQUIRE_TRUE( rooms.size() == 1 );
+    SW_EXPECT_EQUAL( 4, rooms[0]._cellCount );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( rooms[0]._placementIDs.size() ) ); // 안쪽 바닥 4 + 침대
+    SW_EXPECT_TRUE( rooms[0].hasFunction( HousingFurnitureFunction::Bed ) );
+    SW_EXPECT_FALSE( rooms[0].hasFunction( HousingFurnitureFunction::Storage ) );
     SW_REQUIRE_TRUE( rig._layout.remove( lastWallID ) == HousingPlaceResult::Ok ); // 모서리 벽 — 대각선은 새지 않는다
-    rig._layout.computeRooms( listRoom );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listRoom.size() ) );
+    rig._layout.computeRooms( rooms );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rooms.size() ) );
     const HousingPlacement* pSide = rig._layout.findPlacement( lastWallID - 1 ); // 아래 변의 벽
     SW_REQUIRE_TRUE( pSide != nullptr );
     SW_REQUIRE_TRUE( rig._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
-    rig._layout.computeRooms( listRoom );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listRoom.size() ) );
+    rig._layout.computeRooms( rooms );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rooms.size() ) );
 }
 
 /** @brief [HousingLayoutTest] 재료가 드는 부품은 가방에서 쓰고, 치우면 회수 비율만큼(내림) 돌려받으며, 되돌리기가 같은 양을 되돌린다 */
@@ -656,16 +656,16 @@ SW_TEST_CASE( HousingLayoutTest, ResidentsMoveIntoFittingBedrooms )
                 SW_REQUIRE_TRUE( rig.place( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f ) == HousingPlaceResult::Ok );
         }
     }
-    vector<const HousingResidentDef*> listResident;
-    rig._layout.computeResidents( {}, listResident );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listResident.size() ) ); // 침대가 없다
+    vector<const HousingResidentDef*> residentList;
+    rig._layout.computeResidents( {}, residentList );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( residentList.size() ) ); // 침대가 없다
     SW_REQUIRE_TRUE( rig.place( "bed", 1.5f, 1.5f ) == HousingPlaceResult::Ok );
-    rig._layout.computeResidents( {}, listResident );
-    SW_REQUIRE_TRUE( listResident.size() == 1 );
-    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "guest" ) );
-    rig._layout.computeResidents( { hashed_string( "pet.a" ) }, listResident );
-    SW_REQUIRE_TRUE( listResident.size() == 1 ); // 침실 하나에 한 명 — 카탈로그 앞의 keeper 가 차지한다
-    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "keeper" ) );
+    rig._layout.computeResidents( {}, residentList );
+    SW_REQUIRE_TRUE( residentList.size() == 1 );
+    SW_EXPECT_TRUE( residentList[0]->_id == hashed_string( "guest" ) );
+    rig._layout.computeResidents( { hashed_string( "pet.a" ) }, residentList );
+    SW_REQUIRE_TRUE( residentList.size() == 1 ); // 침실 하나에 한 명 — 카탈로그 앞의 keeper 가 차지한다
+    SW_EXPECT_TRUE( residentList[0]->_id == hashed_string( "keeper" ) );
 }
 
 SW_TEST_FILE_END()

@@ -42,10 +42,10 @@ namespace sw
             writer.addLine( progress._questID.c_str(), state.view() );
             if ( pStage == nullptr )
                 continue;
-            for ( size_t index = 0; index < pStage->_listObjective.size() && index < progress._listCount.size(); ++index )
+            for ( size_t index = 0; index < pStage->_objectives.size() && index < progress._counts.size(); ++index )
             {
-                const QuestObjective&                   objective = pStage->_listObjective[index];
-                const int32                             count     = progress._listCount[index];
+                const QuestObjective&                   objective = pStage->_objectives[index];
+                const int32                             count     = progress._counts[index];
                 fixed_string<constant::buffer::kMax256> label;
                 formatTruncated( label, "  %# %#", objective._kind.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective.getTargetName().c_str() );
                 writer.addLineFormat( label.view(), "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
@@ -69,7 +69,7 @@ namespace sw
                 text.appendFormat( "locked: %#", getEnumName( result ) );
                 if ( result == QuestStartResult::RequirementMissing )
                 {
-                    for ( const hashed_string& requiredID : quest._listRequiredQuest )
+                    for ( const hashed_string& requiredID : quest._requiredQuests )
                     {
                         const QuestProgress* pRequired = log.findProgress( requiredID );
                         if ( pRequired == nullptr || pRequired->_completedCount <= 0 )

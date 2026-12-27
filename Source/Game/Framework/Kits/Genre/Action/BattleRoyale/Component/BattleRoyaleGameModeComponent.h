@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — `BattleRoyaleMatch` · `BattleRoyaleFlightPath` · `SkydiveBody` · `BattleRoyaleGroundItem`)을 들고 씬과 잇는다.
  *          입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_BattleRoyale` 의 `BattleRoyaleViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          0 번이 플레이어이고 나머지는 컴퓨터다(같은 분대의 동료 포함). 몸 · 사격은 여기서 최소로 둔다 — 평면을 걷고 사거리 안의 가장 가까운 보이는 적을 쏜다(명중 확률). 건물(씬의 정적 바디)은 걷기 · 시야를 막고 컴퓨터는 씬 내비메시의 길로 돌아간다(`BattleRoyaleSceneTerrain`). 구역 피해 · 기절 · 부활 · 전멸 · 순위는 키트 규칙이다.
- *          총은 기반 무기 표(`WeaponCatalog` · `ProjectileCatalog`)의 것이고 이 판이 쓰는 것은 `_listWeaponID`(나쁜 것부터)다. 모두 첫 총으로 시작해 바닥 · 보급 상자에서 더 나은 총과 탄(무기 표의 `ammo` 아이템)을 줍는다. 수치는 카탈로그(`BattleRoyaleCatalog`)와 씬 데이터다. 판이 끝나거나 플레이어 분대가 전멸하면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`).
+ *          총은 기반 무기 표(`WeaponCatalog` · `ProjectileCatalog`)의 것이고 이 판이 쓰는 것은 `_weaponIDs`(나쁜 것부터)다. 모두 첫 총으로 시작해 바닥 · 보급 상자에서 더 나은 총과 탄(무기 표의 `ammo` 아이템)을 줍는다. 수치는 카탈로그(`BattleRoyaleCatalog`)와 씬 데이터다. 판이 끝나거나 플레이어 분대가 전멸하면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`).
  *          장르 완결 루프 시나리오: `dev/game/automation/battle_royale/battle_royale_slice.scenario.xml`.
  */
 #pragma once
@@ -160,8 +160,8 @@ namespace sw
         bool   isPersonProne( int32 person ) const;
         /** @brief 화면이 섬광에 먼 정도(0..1)입니다. */
         float32                            computeBlindRatio( int32 person ) const;
-        const vector<BattleRoyaleHazard>&  getHazards() const { return _listHazard; }
-        const vector<BattleRoyaleVehicle>& getVehicles() const { return _listVehicle; }
+        const vector<BattleRoyaleHazard>&  getHazards() const { return _hazards; }
+        const vector<BattleRoyaleVehicle>& getVehicles() const { return _vehicles; }
         /** @brief 마지막으로 들린 총성 · 발소리의 방향 표시입니다. 없으면 빈 글입니다. */
         void formatHeard( fixed_string<constant::buffer::kMax64>& outText ) const;
         /** @brief 플레이어 처지 한 줄(자세 · 차 · 가진 투척물과 소모품)입니다. */
@@ -176,25 +176,25 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.Prone", Tooltip = "1 while the player is prone" )
         int32 getProneWatch() const { return isPersonProne( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Lean", Tooltip = "Lean of the player, -1 left to 1 right" )
-        float32 getLeanWatch() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getLeanBlend(); }
+        float32 getLeanWatch() const { return _people.empty() ? 0.0f : _people[kPlayer]._handling.getLeanBlend(); }
         FUNCTION( Watch = "BattleRoyale.AdsBlend", Tooltip = "How far the player aims down the sights, 0 to 1" )
-        float32 getAimBlend() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getAimBlend(); }
+        float32 getAimBlend() const { return _people.empty() ? 0.0f : _people[kPlayer]._handling.getAimBlend(); }
         FUNCTION( Watch = "BattleRoyale.Breath", Tooltip = "Breath the player has left to steady the aim, 0 to 1" )
-        float32 getBreath() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getBreath(); }
+        float32 getBreath() const { return _people.empty() ? 0.0f : _people[kPlayer]._handling.getBreath(); }
         FUNCTION( Watch = "BattleRoyale.Hazards", Tooltip = "Thrown, burning, smoking and bombing areas" )
-        int32 getHazardCount() const { return static_cast<int32>( _listHazard.size() ); }
+        int32 getHazardCount() const { return static_cast<int32>( _hazards.size() ); }
         FUNCTION( Watch = "BattleRoyale.Vehicle", Tooltip = "Vehicle index the player sits in, -1 on foot" )
         int32 getPlayerVehicle() const { return findVehicleOf( kPlayer ).value_or( constant::invalid_index::kInt32 ); }
         FUNCTION( Watch = "BattleRoyale.Driving", Tooltip = "1 while the player is the driver" )
         int32 getDrivingWatch() const { return isDriver( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Fuel", Tooltip = "Fuel of the first vehicle" )
-        float32 getFirstVehicleFuel() const { return _listVehicle.empty() ? 0.0f : _listVehicle.front()._fuel; }
+        float32 getFirstVehicleFuel() const { return _vehicles.empty() ? 0.0f : _vehicles.front()._fuel; }
         FUNCTION( Watch = "BattleRoyale.VehicleDamage", Tooltip = "Engine and tire damage of the first vehicle" )
         float32 getFirstVehicleDamage() const;
         FUNCTION( Watch = "BattleRoyale.LongShotScale", Tooltip = "Hit chance scale of the held weapon on a standing enemy 60 m away" )
         float32 getLongShotScale() const;
         FUNCTION( Watch = "BattleRoyale.Attachments", Tooltip = "Attachments on the player weapon" )
-        int32 getAttachmentCount() const { return _listPerson.empty() ? 0 : static_cast<int32>( _listPerson[kPlayer]._listAttachmentID.size() ); }
+        int32 getAttachmentCount() const { return _people.empty() ? 0 : static_cast<int32>( _people[kPlayer]._attachmentIDs.size() ); }
         FUNCTION( Watch = "BattleRoyale.CrateItems", Tooltip = "Item piles left in death crates" )
         int32 countCrateItems() const;
 
@@ -203,10 +203,10 @@ namespace sw
         bool isAcceptingInput() const override { return isStarted() && _phase != BattleRoyalePhase::Ended; }
         /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireMatch`). */
         const BattleRoyaleMatch&              getMatch() const { return requireMatch(); }
-        const vector<BattleRoyaleGroundItem>& getGroundItems() const { return _listGroundItem; }
+        const vector<BattleRoyaleGroundItem>& getGroundItems() const { return _groundItems; }
         /** @brief 바닥 무더기 목록이 바뀔 때마다 늘어나는 번호입니다 — 뷰가 다시 세울지 정한다. */
         uint32 getGroundItemRevision() const { return _groundItemRevision; }
-        int32  getPersonCount() const { return static_cast<int32>( _listPerson.size() ); }
+        int32  getPersonCount() const { return static_cast<int32>( _people.size() ); }
         /** @brief 사람의 절대 자리입니다(비행기 · 낙하 높이 포함). 없는 번호면 원점입니다. */
         AbsolutePosition getPersonPosition( int32 person ) const;
         /** @brief 판 좌표(0..맵 크기)의 자리를 땅 위의 절대 자리로 옮깁니다. */
@@ -220,9 +220,9 @@ namespace sw
         /** @brief 플레이어가 든 총의 아이템입니다(표시 이름의 원본). 판이 열리기 전이면 nullptr 입니다. */
         const ItemDef* findPlayerWeaponItem() const;
         FUNCTION( Watch = "BattleRoyale.PlayerMagazine", Tooltip = "Rounds in the player weapon" )
-        int32 getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
+        int32 getPlayerMagazine() const { return _people.empty() ? 0 : _people[kPlayer]._weapon.getMagazineAmmo(); }
         /** @brief 플레이어가 든 총에 더 넣을 탄(예비탄과 인벤토리)입니다. */
-        int32 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
+        int32 getPlayerSpareAmmo() const { return _people.empty() ? 0 : countSpareAmmo( kPlayer ); }
         FUNCTION( Watch = "BattleRoyale.Phase", Tooltip = "BattleRoyalePhase name of the battle royale match" )
         BattleRoyalePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
@@ -261,7 +261,7 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
         /** @brief 지금 시즌 단계까지의 보상 합(카탈로그 `<Season><Reward>`)을 결과 값으로 냅니다. 이미 준 몫은 받는 쪽이 뺀다(`MinigameResultValue::addCumulative`). */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
     private:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
@@ -269,17 +269,17 @@ namespace sw
         {
             SkydiveBody    _skydiver{};
             WeaponState    _weapon{};
-            vector<float2> _listRoute{}; ///< 컴퓨터가 지날 길의 점 — 다음 생각에 다시 구하므로 싣지 않는다(아래도)
+            vector<float2> _routes{}; ///< 컴퓨터가 지날 길의 점 — 다음 생각에 다시 구하므로 싣지 않는다(아래도)
             Countdown      _routeHold{};
             float32        _jumpTime{ 0.0f };    ///< 컴퓨터가 뛰어내릴 비행 시각(초)
-            int32          _weaponIndex{ 0 };    ///< 든 총(`_listWeaponID` 의 자리 — 클수록 낫다)
+            int32          _weaponIndex{ 0 };    ///< 든 총(`_weaponIDs` 의 자리 — 클수록 낫다)
             uint8          _bJumped{ SW_FALSE }; ///< 비행기에서 내렸다
 
-            WeaponHandling        _handling{};         ///< 정조준 · 숨 · 흔들림 · 좌우 기울여 보기
-            vector<hashed_string> _listAttachmentID{}; ///< 단 부착물(총을 바꿔 들면 새 총에 다시 단다)
-            float32               _yaw{ 0.0f };        ///< 보는 방향(라디안)
-            float32               _blind{ 0.0f };      ///< 섬광에 먼 남은 시간
-            float32               _boost{ 0.0f };      ///< 음료가 남은 시간
+            WeaponHandling        _handling{};      ///< 정조준 · 숨 · 흔들림 · 좌우 기울여 보기
+            vector<hashed_string> _attachmentIDs{}; ///< 단 부착물(총을 바꿔 들면 새 총에 다시 단다)
+            float32               _yaw{ 0.0f };     ///< 보는 방향(라디안)
+            float32               _blind{ 0.0f };   ///< 섬광에 먼 남은 시간
+            float32               _boost{ 0.0f };   ///< 음료가 남은 시간
             uint8                 _bProne{ SW_FALSE };
         };
 
@@ -288,7 +288,7 @@ namespace sw
         BattleRoyaleMatch&       requireMatch() { return _match.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<BattleRoyaleMatch> makeMatch() const;
-        /** @brief `_listWeaponID` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */
+        /** @brief `_weaponIDs` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateWeapons() const;
         /** @brief 이 판의 씨앗(`_matchSeed`)과 카탈로그로 비행 경로를 정합니다. 비행 설정이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool makeFlightPath();
@@ -316,7 +316,7 @@ namespace sw
         /** @brief 총의 시간을 흘리고, 빈 탄창은 인벤토리의 탄으로 재장전을 시작합니다. */
         void updateWeapon( int32 person, StepSeconds step );
         /** @brief 탄창이나 더 넣을 탄이 있으면 true 입니다. */
-        bool canShoot( int32 person ) const { return _listPerson[static_cast<size_t>( person )]._weapon.getMagazineAmmo() > 0 || countSpareAmmo( person ) > 0; }
+        bool canShoot( int32 person ) const { return _people[static_cast<size_t>( person )]._weapon.getMagazineAmmo() > 0 || countSpareAmmo( person ) > 0; }
         /** @brief 든 총에 더 넣을 탄(예비탄과 인벤토리의 탄 아이템)입니다. */
         int32 countSpareAmmo( int32 person ) const;
         /** @brief 컴퓨터가 가지러 갈 만한 무더기(더 나은 총, 든 총의 모자란 탄) 가운데 @p range 안의 가장 가까운 자리입니다. 탄은 그 무더기의 품질로 가방에 자리가 있을 때만 고른다(주울 수 없는 무더기 앞에 서 있지 않는다). */
@@ -395,7 +395,7 @@ namespace sw
         PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05, Units = s )
         Duration _botRouteInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Weapon", DisplayName = "Weapons", Tooltip = "Weapons of this match, worst first - everyone starts with the first and picks up better ones (weapon table ids, each with an item and an ammo item)" )
-        vector<CatalogKey<WeaponDef>> _listWeaponID{};
+        vector<CatalogKey<WeaponDef>> _weaponIDs{};
         PROPERTY( Category = "Weapon", DisplayName = "Start Reserve Ammo", Min = 0 )
         int32 _startReserveAmmo{ 24 };
         PROPERTY( Category = "Weapon", DisplayName = "Player Hit Chance", Min = 0.0, Max = 1.0 )
@@ -419,9 +419,9 @@ namespace sw
         PROPERTY( Category = "Loot", DisplayName = "Loot Spot Kind", Tooltip = "LootSpot id (catalog) of every loot position" )
         hashed_string _lootSpotKind{};
         PROPERTY( Category = "Loot", DisplayName = "Loot Positions", Tooltip = "Map positions of the loot spots", Units = m )
-        vector<float2> _listLootPosition{};
+        vector<float2> _lootPositions{};
         PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventKind Sounds", Tooltip = "Sound event per BattleRoyaleEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<BattleRoyaleEventKind, hashed_string> _arrEventSound;
+        EnumArray<BattleRoyaleEventKind, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Jump Sound" )
         hashed_string _jumpSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Parachute Sound" )
@@ -445,7 +445,7 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "View Policy", Tooltip = "First or third person the server allows" )
         BattleRoyaleViewPolicy _viewPolicy{ BattleRoyaleViewPolicy::Any };
         PROPERTY( Category = "Vehicle", DisplayName = "Vehicle Positions", Tooltip = "Map positions of the parked vehicles", Units = m )
-        vector<float2> _listVehiclePosition{};
+        vector<float2> _vehiclePositions{};
         PROPERTY( Category = "Use", DisplayName = "Deathcam Time", Min = 0.0, Units = s )
         Duration _deathcamTime{ Duration::fromSeconds( 4 ) };
 
@@ -465,13 +465,13 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( CustomState )
-        vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
+        vector<Person> _people; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        vector<BattleRoyaleGroundItem> _listGroundItem{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다
+        vector<BattleRoyaleGroundItem> _groundItems{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다
         PROPERTY( Transient )
-        vector<BattleRoyaleEvent> _listEvent;
+        vector<BattleRoyaleEvent> _events;
         PROPERTY( Transient )
-        vector<BattleRoyaleZoneEvent> _listZoneEvent;
+        vector<BattleRoyaleZoneEvent> _zoneEvents;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
         PROPERTY( Transient )
@@ -481,9 +481,9 @@ namespace sw
         PROPERTY( Transient )
         uint32 _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
         PROPERTY( RuntimeState )
-        vector<BattleRoyaleHazard> _listHazard{};
+        vector<BattleRoyaleHazard> _hazards{};
         PROPERTY( RuntimeState )
-        vector<BattleRoyaleVehicle> _listVehicle{};
+        vector<BattleRoyaleVehicle> _vehicles{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _fieldRandom{}; ///< 폭격 · 차량 판정의 난수. `_random` 과 갈라 앞의 사람 판정 수열을 바꾸지 않는다
         PROPERTY( RuntimeState, Min = 0 )

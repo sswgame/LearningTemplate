@@ -19,7 +19,7 @@ namespace sw
             static constexpr uint16 kWaveFormatExtensible = 0xFFFE;
 
             /** @brief 확장형 하위 형식 GUID 에서 "PCM, IEEE float" 뒤에 오는 12 바이트입니다(KSDATAFORMAT_SUBTYPE_* 공통 꼬리). */
-            static constexpr uint8 kArrSubFormatTail[12] = { 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
+            static constexpr uint8 kSubFormatTails[12] = { 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
         };
     } // namespace
 
@@ -59,7 +59,7 @@ namespace sw
                 if ( baseFormatTag == Internal::kWaveFormatExtensible )
                 {
                     baseFormatTag = 0;
-                    if ( chunkSize >= 40 && Memory::compare( pFormat + 28, Internal::kArrSubFormatTail, sizeof( Internal::kArrSubFormatTail ) ) == 0 )
+                    if ( chunkSize >= 40 && Memory::compare( pFormat + 28, Internal::kSubFormatTails, sizeof( Internal::kSubFormatTails ) ) == 0 )
                     {
                         pcm._bExtensible = SW_TRUE;
                         ByteReader extension( pFormat + 18, chunkSize - 18 );
@@ -100,14 +100,14 @@ namespace sw
         uint32   dataSize{ 0 };
         if ( parseWAVLayout( pBytes, byteCount, pcm, dataOffset, dataSize ) == false )
             return false;
-        pcm._listData.assign( pBytes + dataOffset, pBytes + dataOffset + dataSize );
+        pcm._dataBytes.assign( pBytes + dataOffset, pBytes + dataOffset + dataSize );
         outPCM = std::move( pcm );
         return true;
     }
 
     bool AudioPCM::decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM )
     {
-        switch ( AudioClipAssetType::findFileFormat( path ) ) // 코덱은 접미사 칸이 정한다(`AudioClipAssetType::kArrAssetSuffix`)
+        switch ( AudioClipAssetType::findFileFormat( path ) ) // 코덱은 접미사 칸이 정한다(`AudioClipAssetType::kAssetSuffixes`)
         {
             case AudioFileFormat::WAV:
                 return decodeWAV( pBytes, byteCount, outPCM );
@@ -144,7 +144,7 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, channelMask );
         // 하위 형식 GUID: 앞 4 바이트가 형식 태그(IEEE float), 뒤 12 바이트는 KSDATAFORMAT_SUBTYPE_* 공통 꼬리다.
         ByteOrderCodec::appendUint32( outBytes, Internal::kWaveFormatIeeeFloat );
-        outBytes.insert( outBytes.end(), Internal::kArrSubFormatTail, Internal::kArrSubFormatTail + sizeof( Internal::kArrSubFormatTail ) );
+        outBytes.insert( outBytes.end(), Internal::kSubFormatTails, Internal::kSubFormatTails + sizeof( Internal::kSubFormatTails ) );
         outBytes.insert( outBytes.end(), { 'd', 'a', 't', 'a' } );
         ByteOrderCodec::appendUint32( outBytes, dataSize );
         const size_t sampleOffset = outBytes.size();

@@ -94,7 +94,7 @@ namespace sw::editor
 
     bool MapCheckPanel::selectRowObject( uint32 rowIndex ) const
     {
-        return rowIndex < _viewState._listRow.size() && MapCheckViewModel::selectObject( _viewState._listRow[rowIndex]._issue._sourceID );
+        return rowIndex < _viewState._rows.size() && MapCheckViewModel::selectObject( _viewState._rows[rowIndex]._issue._sourceID );
     }
 
     void MapCheckPanel::drawToolbar()
@@ -140,7 +140,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         drawToolbar();
 
-        if ( _viewState._listRow.empty() )
+        if ( _viewState._rows.empty() )
         {
             const EditorListFilter filter{ _searchBuffer.c_str() };
             if ( filter.isActive() )
@@ -169,12 +169,12 @@ namespace sw::editor
             if ( table.isOpen() == false )
                 return;
 
-            EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 검사 결과 수는 씬 크기를 따른다 — 보이는 줄만 그린다
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._rows.size() ) ); // 검사 결과 수는 씬 크기를 따른다 — 보이는 줄만 그린다
             while ( virtualList.step() )
             {
                 for ( uint32 rowIndex = static_cast<uint32>( virtualList.getBegin() ); rowIndex < static_cast<uint32>( virtualList.getEnd() ); ++rowIndex )
                 {
-                    const MapCheckRow&     row   = _viewState._listRow[rowIndex];
+                    const MapCheckRow&     row   = _viewState._rows[rowIndex];
                     const ValidationIssue& issue = row._issue;
                     const ScopedEditorID   idScope( static_cast<int32>( rowIndex ) );
                     ImGui::TableNextRow();
@@ -219,7 +219,7 @@ namespace sw::editor
                 }
             }
         }
-        if ( fixRowIndex < _viewState._listRow.size() )
-            MapCheckViewModel::requestFix( _viewState._listRow[fixRowIndex]._issue );
+        if ( fixRowIndex < _viewState._rows.size() )
+            MapCheckViewModel::requestFix( _viewState._rows[fixRowIndex]._issue );
     }
 } // namespace sw::editor

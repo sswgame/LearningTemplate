@@ -30,8 +30,8 @@ namespace sw
                                       0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints && MathUtil::isFinite( value._real );
                 if ( bBasicOk == false )
                     return false;
-                vector<RemoteConfigVariant> listVariant;
-                return value._type != RemoteConfigValueKind::Experiment || RemoteConfig::parseVariants( value._text, listVariant );
+                vector<RemoteConfigVariant> variants;
+                return value._type != RemoteConfigValueKind::Experiment || RemoteConfig::parseVariants( value._text, variants );
             }
 
             static bool isCodeText( string_view text )
@@ -81,7 +81,7 @@ namespace sw
     }
 
     RemoteConfig::RemoteConfig()
-        : _mapEntry{}
+        : _entryMap{}
         , _snapshotHash{ 0 }
         , _store{}
         , _lastReloadResult{ ServiceStoreResult::Ok }
@@ -116,8 +116,8 @@ namespace sw
             _lastSetResult = ServiceStoreResult::Invalid;
             return;
         }
-        const auto   entryIt         = _mapEntry.find( key );
-        const uint64 expectedVersion = entryIt == _mapEntry.end() ? ServiceRecord::kAbsentVersion : entryIt->second._version;
+        const auto   entryIt         = _entryMap.find( key );
+        const uint64 expectedVersion = entryIt == _entryMap.end() ? ServiceRecord::kAbsentVersion : entryIt->second._version;
         _store.linkStore( &store );
         _store.submit( [name = string{ key }, value, audit, expectedVersion]( IServiceStoreConnection& connection )
         { return writeValue( connection, name, value, audit, expectedVersion ); },
@@ -154,8 +154,8 @@ namespace sw
 
     optional<string> RemoteConfig::findClientVisibleText( string_view key ) const
     {
-        const auto entryIt = _mapEntry.find( key );
-        if ( entryIt == _mapEntry.end() || entryIt->second._value._bClientVisible == SW_FALSE )
+        const auto entryIt = _entryMap.find( key );
+        if ( entryIt == _entryMap.end() || entryIt->second._value._bClientVisible == SW_FALSE )
             return nullopt;
         const RemoteConfigValue& value = entryIt->second._value;
         if ( value._type == RemoteConfigValueKind::Text )
@@ -188,9 +188,9 @@ namespace sw
         return StringUtil::isTokenText( key, RemoteConfigInternal::kMaxKeySize, "_." );
     }
 
-    bool RemoteConfig::parseVariants( string_view text, vector<RemoteConfigVariant>& outListVariant )
+    bool RemoteConfig::parseVariants( string_view text, vector<RemoteConfigVariant>& outVariants )
     {
-        outListVariant.clear();
+        outVariants.clear();
         int32 totalWeight = 0;
         while ( text.empty() == false )
         {
@@ -204,11 +204,11 @@ namespace sw
             variant._name        = string( part.substr( 0, colon ) );
             const bool bParsed   = RemoteConfigInternal::isCodeText( variant._name ) && StringUtil::parseInt( part.substr( colon + 1 ), variant._weightBasisPoints );
             const bool bWeightOk = bParsed && 0 < variant._weightBasisPoints && variant._weightBasisPoints <= RemoteConfigValue::kFullRolloutPoints - totalWeight;
-            if ( bWeightOk == false || VectorUtil::containsBy<&RemoteConfigVariant::_name>( outListVariant, variant._name ) )
+            if ( bWeightOk == false || VectorUtil::containsBy<&RemoteConfigVariant::_name>( outVariants, variant._name ) )
                 return false;
             totalWeight += variant._weightBasisPoints;
-            outListVariant.push_back( std::move( variant ) );
-            if ( static_cast<int32>( outListVariant.size() ) > RemoteConfigInternal::kMaxVariantCount )
+            outVariants.push_back( std::move( variant ) );
+            if ( static_cast<int32>( outVariants.size() ) > RemoteConfigInternal::kMaxVariantCount )
                 return false;
         }
         return totalWeight == RemoteConfigValue::kFullRolloutPoints;
@@ -222,8 +222,8 @@ namespace sw
 
     const RemoteConfig::Entry* RemoteConfig::findEntry( string_view key, RemoteConfigValueKind type ) const
     {
-        const auto entryIt = _mapEntry.find( key );
-        if ( entryIt == _mapEntry.end() || entryIt->second._value._type != type )
+        const auto entryIt = _entryMap.find( key );
+        if ( entryIt == _entryMap.end() || entryIt->second._value._type != type )
             return nullptr;
         return &entryIt->second;
     }
@@ -231,7 +231,7 @@ namespace sw
     void RemoteConfig::computeSnapshotHash()
     {
         Hasher hasher{};
-        for ( const auto& [key, entry] : _mapEntry )
+        for ( const auto& [key, entry] : _entryMap )
         {
             const RemoteConfigValue& value = entry._value;
             if ( value._bClientVisible == SW_FALSE )
@@ -241,7 +241,7 @@ namespace sw
         _snapshotHash = hasher.finish();
     }
 
-    void RemoteConfig::onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry )
+    void RemoteConfig::onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutEntryMap )
     {
         _bReloadInFlight  = SW_FALSE;
         _lastReloadResult = result;
@@ -252,7 +252,7 @@ namespace sw
             SW_LOG_WARNING_ID( "RemoteConfig.ReloadFailed", "Remote config reload failed — keeping the previous values" );
             return;
         }
-        _mapEntry.swap( inoutMapEntry );
+        _entryMap.swap( inoutEntryMap );
         computeSnapshotHash();
     }
 
@@ -261,7 +261,7 @@ namespace sw
         _lastSetResult = result;
         if ( result != ServiceStoreResult::Ok )
             return;
-        Entry& entry   = _mapEntry[key];
+        Entry& entry   = _entryMap[key];
         entry._value   = value;
         entry._version = version;
         computeSnapshotHash();

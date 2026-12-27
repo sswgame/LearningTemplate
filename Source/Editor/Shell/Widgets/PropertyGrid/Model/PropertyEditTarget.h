@@ -41,12 +41,12 @@ namespace sw::editor
         /** @brief 컴포넌트 @p pComponent(nullptr 이면 오브젝트 자신)의 대상입니다. */
         static PropertyEditTarget make( const GameObject& owner, const Component* pComponent );
         /**
-         * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값 글(@p listText 의 `listTextIndex[i]` 번째)을 쓰고
+         * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값 글(@p texts 의 `textIndices[i]` 번째)을 쓰고
          *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
          * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
          */
-        static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
-                                       vector<uint32> listTextIndex );
+        static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> targets, vector<string> texts,
+                                       vector<uint32> textIndices );
         /** @brief @p object 가 사는 씬의 열쇠입니다(`SceneSubsystem::findSceneKeyOf`). 씬 관리자가 없거나 활성 씬도 미리보기 씬도 아니면 nullopt 입니다. */
         [[nodiscard]] static optional<SceneKey> findSceneKey( const GameObject& object );
         /** @brief 열쇠 @p sceneKey 의 씬에서 이 대상의 오브젝트입니다. 열쇠가 없거나(nullopt) 그 사이 사라졌으면 nullptr 입니다. */
@@ -66,9 +66,9 @@ namespace sw::editor
     struct SW_EDITOR_API PropertyEditTransaction
     {
         optional<SceneKey>         _sceneKey{}; ///< 대상이 사는 씬(`PropertyEditTarget::findSceneKey`). 없으면 기록하지 않는다
-        vector<PropertyEditTarget> _listTarget; ///< 대상들(다중 선택이면 선택 전부)
-        vector<string>             _listPath;   ///< 대상마다 깊이 0 프로퍼티 이름(확장 영역은 컴포넌트의 프로퍼티마다 한 줄)
-        vector<string>             _listBefore; ///< 대상마다 연 때의 값 글
+        vector<PropertyEditTarget> _targets;    ///< 대상들(다중 선택이면 선택 전부)
+        vector<string>             _paths;      ///< 대상마다 깊이 0 프로퍼티 이름(확장 영역은 컴포넌트의 프로퍼티마다 한 줄)
+        vector<string>             _beforeList; ///< 대상마다 연 때의 값 글
         string                     _label;      ///< 되돌리기 이름("Edit Position" · "Paste Value")
 
         /**
@@ -83,12 +83,12 @@ namespace sw::editor
          */
         static PropertyEditTransaction captureComponent( const Component& component, string_view label );
         /**
-         * @brief 닫힌 구간 @p inoutListSpan 을 거래 @p transaction 에 남기고 비웁니다. 바뀐 대상만 프로퍼티 경로마다 한 단계(`PropertyEditTarget::applyPropertyText` 한 쌍)이고,
+         * @brief 닫힌 구간 @p inoutSpans 을 거래 @p transaction 에 남기고 비웁니다. 바뀐 대상만 프로퍼티 경로마다 한 단계(`PropertyEditTarget::applyPropertyText` 한 쌍)이고,
          *        이번 마감의 단계들은 그 거래 하나로 묶인다. 바뀐 것이 없으면 남기지 않는다. 그리드는 쓰기 요청 뒤 게임 단계에서 부른다(`PropertyGridViewModel::endFrame`).
          * @details 스택은 오브젝트가 사는 씬이 고른다(`EditorTransaction::recordObjectCommand`. 미리보기 창이면 그 창의 스택). 플레이 중 편집은 남기지 않는다 —
          *          편집 내역은 맡겨 두었고(`CommandStack::suspendHistory`) Stop 이 스냅샷으로 되돌린다.
          */
-        static void commit( EditorTransaction& transaction, vector<PropertyEditTransaction>& inoutListSpan );
+        static void commit( EditorTransaction& transaction, vector<PropertyEditTransaction>& inoutSpans );
     };
 
     /**
@@ -108,8 +108,8 @@ namespace sw::editor
         void touch( uint64 key );
         /** @brief 키 @p key 의 구간이 열려 있으면 true 입니다 — 모델은 쓰기 직전에 보고 열려 있으면 잇는다(대상을 다시 찍지 않는다). */
         bool isHeld( uint64 key ) const { return _bHasHeld != SW_FALSE && _heldKey == key; }
-        /** @brief 프레임 끝: 이번 프레임에 활성이 아니었던 구간을 닫아 닫힌 구간 전부를 @p outListClosed 에 옮깁니다. */
-        void collectClosed( vector<PropertyEditTransaction>& outListClosed );
+        /** @brief 프레임 끝: 이번 프레임에 활성이 아니었던 구간을 닫아 닫힌 구간 전부를 @p outClosedList 에 옮깁니다. */
+        void collectClosed( vector<PropertyEditTransaction>& outClosedList );
         /** @brief 모든 구간을 버립니다. */
         void clear();
 
@@ -119,7 +119,7 @@ namespace sw::editor
 
     private:
         PropertyEditTransaction         _held{};       ///< 행 키에 묶인 구간
-        vector<PropertyEditTransaction> _listClosed{}; ///< 마감을 기다리는 닫힌 구간
+        vector<PropertyEditTransaction> _closedList{}; ///< 마감을 기다리는 닫힌 구간
         uint64                          _heldKey{ 0 }; ///< 묶인 구간의 키(행 키 · 확장 영역 키)
         uint8                           _bHasHeld{ 0 };
         uint8                           _bHeldTouched{ 0 }; ///< 이번 프레임에 그 위젯이 활성이었다

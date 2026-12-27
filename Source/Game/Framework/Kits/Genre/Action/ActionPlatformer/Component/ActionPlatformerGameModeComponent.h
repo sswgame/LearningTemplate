@@ -168,7 +168,7 @@ namespace sw
         /** @brief 열린 판의 진행입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
         const ActionStageRun& getRun() const { return requireRun(); }
         /** @brief 씬이 놓은 비밀 자리입니다(스테이지 정의의 비밀 순서). */
-        const vector<float2>& getSecretPositions() const { return _listSecretPosition; }
+        const vector<float2>& getSecretPositions() const { return _secretPositions; }
         float32               getGoalX() const { return _goalX; }
         float2                getPlayerPosition() const { return _body.getPosition(); }
         /** @brief 아래 감시 값 다섯은 판이 열리기 전이면 빈 값입니다(진행이 아직 없다). */
@@ -221,7 +221,7 @@ namespace sw
         FUNCTION( Watch = "ActionPlatformer.Cutscene", Tooltip = "Panel index of the cutscene on screen (no value = none)" )
         optional<int32> findCutscenePanel() const;
         /** @brief 갈림길 판의 지금 선택지 글입니다(칸 순서). 갈림길 판이 아니면 비웁니다. */
-        void describeRogueChoices( vector<string>& outListText ) const;
+        void describeRogueChoices( vector<string>& outTexts ) const;
         FUNCTION( Watch = "ActionPlatformer.RoguePhase", Tooltip = "ActionRoguePhase name of the rogue run" )
         ActionRoguePhase getRoguePhase() const { return _rogue.getPhase(); }
         FUNCTION( Watch = "ActionPlatformer.Gold", Tooltip = "Gold of the rogue run (kept across runs)" )
@@ -250,13 +250,13 @@ namespace sw
         /** @brief 가면을 다시 바꿔 쓸 수 있기까지 찬 비율(0..1, 1 이면 바로 바꾼다)입니다(HUD 막대). */
         float32 computeSwapReadyRatio() const;
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
-        int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
+        int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._curses.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
         int32 getRogueChapter() const { return _rogue.getChapterIndex(); }
         FUNCTION( Watch = "ActionPlatformer.TagBonuses", Tooltip = "Tag count bonuses the boons of this run reached" )
         int32 countTagBonuses() const { return _pUpgrades != nullptr ? _rogue.getBuild().countTagBonuses( *_pUpgrades ) : 0; }
         FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
-        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
+        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._ranks.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
         int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRescued().size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
@@ -285,7 +285,7 @@ namespace sw
         float2 computeAim() const;
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
         const ActionPlatformerCombatSimulation* findCombat() const { return _combat.findValue(); }
-        const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
+        const vector<ActionPlatformerEnemy>&    getEnemies() const { return _enemies; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -297,8 +297,8 @@ namespace sw
         /** @brief 열린 판의 진행입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const ActionStageRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         ActionStageRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        /** @brief 지형 줄 @p listRow 로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool populateTerrain( const vector<string>& listRow );
+        /** @brief 지형 줄 @p rows 로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateTerrain( const vector<string>& rows );
         /** @brief 지금 서 있는 곳이 갈림길의 방이면 조각까지 붙인 그 방, 아니면(씬의 자리) 값이 없습니다. */
         optional<ActionRoomDef> makeActiveRoom() const;
         /** @brief 지금 곳(방 또는 씬)의 지형을 칠합니다. */
@@ -339,13 +339,13 @@ namespace sw
         [[nodiscard]] bool acquireCombatData();
         /** @brief 콤보를 정하고 총을 장비한 싸움 시뮬레이션을 만듭니다(판을 열 때와 읽을 때가 같은 순서로 부른다). 모르는 콤보 · 총이면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<ActionPlatformerCombatSimulation> makeCombat() const;
-        /** @brief 배치 @p listPlacement 로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement );
+        /** @brief 배치 @p placements 로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateEnemies( const vector<ActionPlatformerEnemyPlacement>& placements );
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
         void updateHook( ActionMotorInput& input, float32 deltaTime );
-        /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_listEnemy` 번호를 담습니다. */
-        void gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
+        /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_enemies` 번호를 담습니다. */
+        void gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outPositions, vector<size_t>& outIndices ) const;
         /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
         [[nodiscard]] optional<ProjectileState> findShotInReach() const;
         /** @brief 쥔 것을 눈앞 쪽으로 던집니다. */
@@ -366,11 +366,11 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Stage", Tooltip = "Stage id in the catalog" )
         CatalogKey<ActionStageDef> _stageID{};
         PROPERTY( Category = "Stage", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'D' dirt, 'O' grapple point, anything else empty)" )
-        vector<string> _listTerrainRow{};
+        vector<string> _terrainRows{};
         PROPERTY( Category = "Stage", DisplayName = "Checkpoint X", Tooltip = "World X of each stage checkpoint, in the stage's checkpoint order", Units = m )
-        vector<float32> _listCheckpointX{};
+        vector<float32> _checkpointXs{};
         PROPERTY( Category = "Stage", DisplayName = "Secret Positions", Tooltip = "World position of each stage secret, in the stage's secret order", Units = m )
-        vector<float2> _listSecretPosition{};
+        vector<float2> _secretPositions{};
         PROPERTY( Category = "Stage", DisplayName = "Start", Units = m )
         float2 _startPosition{ 1.5f, 1.6f };
         PROPERTY( Category = "Stage", DisplayName = "Goal X", Units = m )
@@ -392,7 +392,7 @@ namespace sw
         PROPERTY( Category = "Combat", DisplayName = "Gun Seed", Tooltip = "Seed of the gun spread (not 0)", Min = 1 )
         uint32 _gunSeed{ 1 };
         PROPERTY( Category = "Combat", DisplayName = "Enemies", Tooltip = "Pattern, position and health of each enemy" )
-        vector<ActionPlatformerEnemyPlacement> _listEnemyPlacement{};
+        vector<ActionPlatformerEnemyPlacement> _enemyPlacements{};
         PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m )
         float32 _meleeReach{ 1.6f };
         PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m )
@@ -433,7 +433,7 @@ namespace sw
         PROPERTY( CustomState )
         RespawnFlow _respawn; ///< 규칙은 스테이지의 `<Respawn>`
         PROPERTY( Transient )
-        vector<RespawnSpawnPoint> _listSpawnPoint; ///< 시작 지점 하나(`start`)
+        vector<RespawnSpawnPoint> _spawnPoints; ///< 시작 지점 하나(`start`)
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32 _respawnCount{ 0 };
         PROPERTY( RuntimeState )
@@ -443,11 +443,11 @@ namespace sw
         PROPERTY( CustomState )
         optional<ActionPlatformerCombatSimulation> _combat; ///< 싸움을 쓰는 판(`_comboID`)에서만 있다
         PROPERTY( CustomState )
-        vector<ActionPlatformerEnemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
+        vector<ActionPlatformerEnemy> _enemies; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
         PROPERTY( Transient )
-        vector<ActionPlatformerCombatEvent> _listCombatEvent;
+        vector<ActionPlatformerCombatEvent> _combatEvents;
         PROPERTY( RuntimeState )
         int32 _playerFacing{ 1 };
         PROPERTY( RuntimeState )

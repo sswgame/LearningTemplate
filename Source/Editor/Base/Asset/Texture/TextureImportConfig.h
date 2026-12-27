@@ -169,7 +169,7 @@ namespace sw::editor
         PROPERTY( Name = "kind" )
         TextureKind _kind{ TextureKind::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
         PROPERTY( Name = "channelSources" )
-        vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
+        vector<string> _channelSources{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
         /**
          * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)가 읽을 노멀 맵의 파일 이름이다(원본과 같은 폴더). 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
          * 원본 하나의 짝이라 그 원본 `.meta` 에 적는다. 비면 끈다
@@ -207,11 +207,11 @@ namespace sw::editor
         [[nodiscard]] bool load( string_view text );
 
         /**
-         * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`kind`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
+         * @brief 원본 @p relativePath 서술의 임포트 예외 @p overrides 가 선언한 쓰임(`kind`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
          * @details 규칙 파일과 같은 파서(`JSONFields`)다. `kind` 가 없거나 모르는 쓰임이면 고를 수 있는 쓰임을 적은 `_error` 다(이름으로 짐작해 제안하지 않는다).
          *          모르는 키 · 틀린 값 · 짝 없는 sRGB 도 `_error` 다(임포트 오류). @p relativePath 는 오류 글에만 쓴다.
          */
-        [[nodiscard]] TextureImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const;
+        [[nodiscard]] TextureImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const;
 
         /** @brief 서술 예외에서 쓰임을 선언하는 키입니다(`TextureImportRule::_kind` 의 칸 이름과 같다). */
         static constexpr string_view kKindKey = "kind";
@@ -224,6 +224,6 @@ namespace sw::editor
         [[nodiscard]] bool readText( string_view text );
 
     private:
-        vector<TextureImportRule> _listKindRule; ///< 쓰임 값(`TextureKind`)마다 한 줄
+        vector<TextureImportRule> _kindRules; ///< 쓰임 값(`TextureKind`)마다 한 줄
     };
 } // namespace sw::editor

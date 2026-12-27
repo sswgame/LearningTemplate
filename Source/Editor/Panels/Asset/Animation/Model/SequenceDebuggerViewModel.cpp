@@ -27,27 +27,27 @@ namespace sw::editor
         struct SequenceDebuggerViewModelInternal
         {
             /** @brief 활성 씬의 시퀀스 플레이어를 모두 채웁니다(플레이 중이면 플레이 월드). */
-            static void collectPlayers( vector<SequencePlayerComponent*>& outListPlayer )
+            static void collectPlayers( vector<SequencePlayerComponent*>& outPlayers )
             {
-                outListPlayer.clear();
+                outPlayers.clear();
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
-                pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
+                pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outPlayers]( SequencePlayerComponent* pPlayer )
                 {
-                    outListPlayer.push_back( pPlayer );
+                    outPlayers.push_back( pPlayer );
                 } );
-                VectorUtil::removeIf( outListPlayer, []( const SequencePlayerComponent* pPlayer )
+                VectorUtil::removeIf( outPlayers, []( const SequencePlayerComponent* pPlayer )
                 { return pPlayer->getOwner().getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
-                VectorUtil::sort( outListPlayer, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
+                VectorUtil::sort( outPlayers, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
                 { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
             }
         };
     } // namespace
 
     SequenceDebuggerViewModel::SequenceDebuggerViewModel()
-        : _listProvider{}
-        , _mapBoundHandle{}
+        : _providers{}
+        , _boundHandleMap{}
         , _watched{}
     {
     }
@@ -55,68 +55,68 @@ namespace sw::editor
     void SequenceDebuggerViewModel::gather( SequenceDebuggerViewState& outState )
     {
         using Internal = SequenceDebuggerViewModelInternal;
-        outState._listPlayer.clear();
-        outState._listActiveItem.clear();
-        outState._listBinding.clear();
-        outState._listHistory.clear();
-        outState._listProvider.clear();
+        outState._players.clear();
+        outState._activeItems.clear();
+        outState._bindingList.clear();
+        outState._histories.clear();
+        outState._providers.clear();
         outState._watchedName  = "-";
         outState._watchedIndex = 0;
         outState._bHasWatched  = SW_FALSE;
 
-        vector<SequencePlayerComponent*> listPlayer;
-        Internal::collectPlayers( listPlayer );
-        if ( listPlayer.empty() )
+        vector<SequencePlayerComponent*> players;
+        Internal::collectPlayers( players );
+        if ( players.empty() )
             return;
         // 고른 플레이어가 없거나 사라졌으면 첫 플레이어를 본다.
         uint32 watchedIndex = 0;
-        for ( uint32 index = 0; index < static_cast<uint32>( listPlayer.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( players.size() ); ++index )
         {
-            const GameObject&          owner = listPlayer[index]->getOwner();
-            SequenceDebuggerPlayerRow& row   = outState._listPlayer.emplace_back();
+            const GameObject&          owner = players[index]->getOwner();
+            SequenceDebuggerPlayerRow& row   = outState._players.emplace_back();
             row._name                        = owner.getName().c_str();
             row._handle                      = owner.getHandle();
             row._objectID                    = static_cast<uint32>( owner.getObjectID() );
             if ( row._handle == _watched )
                 watchedIndex = index;
         }
-        const SequencePlayerComponent& player = *listPlayer[watchedIndex];
+        const SequencePlayerComponent& player = *players[watchedIndex];
         const SequenceAsset&           asset  = player.getAsset();
         outState._watchedIndex                = watchedIndex;
-        outState._watchedName                 = outState._listPlayer[watchedIndex]._name;
+        outState._watchedName                 = outState._players[watchedIndex]._name;
         outState._bHasWatched                 = SW_TRUE;
         outState._bPlaying                    = player.isPlaying() ? SW_TRUE : SW_FALSE;
         outState._currentFrame                = player.getCurrentFrame();
         outState._frameMin                    = asset._frameMin;
         outState._frameMax                    = asset._frameMax;
 
-        vector<const SequenceTrackItem*> listActive;
-        asset.collectActiveItems( player.getCurrentFrame(), listActive );
-        for ( const SequenceTrackItem* pItem : listActive )
+        vector<const SequenceTrackItem*> activeList;
+        asset.collectActiveItems( player.getCurrentFrame(), activeList );
+        for ( const SequenceTrackItem* pItem : activeList )
         {
             const SequenceBinding*                  pBinding = asset.findBinding( pItem->_binding );
             fixed_string<constant::buffer::kMax256> text;
             formatTruncated( text, "%# (%#) %#..%#", pItem->_name, pBinding != nullptr ? pBinding->_name.c_str() : "-", pItem->_start, pItem->_end );
-            outState._listActiveItem.emplace_back( text.c_str() );
+            outState._activeItems.emplace_back( text.c_str() );
         }
 
         // 바인딩마다 `findBoundObject` · `findSpawnItem` 을 부르면 그때마다 항목 표를 훑는다 — 표를 한 번씩만 만든다.
-        player.makeBindingView().collectHandles( _mapBoundHandle );
-        unordered_set<uint32> uniqueSpawnBinding;
-        for ( const SequenceTrackItem& item : asset._listItem )
+        player.makeBindingView().collectHandles( _boundHandleMap );
+        unordered_set<uint32> spawnBindingSet;
+        for ( const SequenceTrackItem& item : asset._itemList )
         {
             const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
             if ( pInfo != nullptr && pInfo->_bSpawns )
-                uniqueSpawnBinding.insert( item._binding );
+                spawnBindingSet.insert( item._binding );
         }
         GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
-        for ( const SequenceBinding& binding : asset._listBinding )
+        for ( const SequenceBinding& binding : asset._bindingList )
         {
-            SequenceDebuggerBindingRow& row = outState._listBinding.emplace_back();
+            SequenceDebuggerBindingRow& row = outState._bindingList.emplace_back();
             row._id                         = binding._id;
             row._name                       = binding._name.c_str();
-            const auto              itBound = _mapBoundHandle.find( binding._id );
-            const GameObject* const pBound  = itBound != _mapBoundHandle.end() && itBound->second.isValid() ? pManager->resolveGameObject( itBound->second ) : nullptr;
+            const auto              itBound = _boundHandleMap.find( binding._id );
+            const GameObject* const pBound  = itBound != _boundHandleMap.end() && itBound->second.isValid() ? pManager->resolveGameObject( itBound->second ) : nullptr;
             if ( pBound != nullptr )
             {
                 row._state      = SequenceDebuggerBindingState::Bound;
@@ -124,7 +124,7 @@ namespace sw::editor
             }
             else
             {
-                row._state = uniqueSpawnBinding.count( binding._id ) != 0 ? SequenceDebuggerBindingState::NotSpawnedYet : SequenceDebuggerBindingState::Unbound;
+                row._state = spawnBindingSet.count( binding._id ) != 0 ? SequenceDebuggerBindingState::NotSpawnedYet : SequenceDebuggerBindingState::Unbound;
             }
         }
 
@@ -133,7 +133,7 @@ namespace sw::editor
         for ( uint32 index = history.getCount(); index > 0; --index )
         {
             const SequenceHistoryEntry& entry = history.getEntry( index - 1 );
-            SequenceDebuggerHistoryRow& row   = outState._listHistory.emplace_back();
+            SequenceDebuggerHistoryRow& row   = outState._histories.emplace_back();
             row._frame                        = entry._frame;
             row._pKindLabel                   = LocalizedText::findEnum( entry._kind );
             row._what                         = entry._name.c_str();
@@ -145,14 +145,14 @@ namespace sw::editor
         }
 
         // 키트의 해석 — 그 키트 모듈이 올라와 있을 때만 제공자가 목록에 있다.
-        SequenceDiagnosticRegistry::collectProviders( _listProvider );
+        SequenceDiagnosticRegistry::collectProviders( _providers );
         string text;
-        for ( const SequenceDiagnosticRegistration* pProvider : _listProvider )
+        for ( const SequenceDiagnosticRegistration* pProvider : _providers )
         {
             text.clear();
             if ( pProvider->_pDescribe( player, text ) == false )
                 continue;
-            SequenceDebuggerProviderRow& row = outState._listProvider.emplace_back();
+            SequenceDebuggerProviderRow& row = outState._providers.emplace_back();
             row._name                        = pProvider->_pName;
             row._text                        = text;
         }

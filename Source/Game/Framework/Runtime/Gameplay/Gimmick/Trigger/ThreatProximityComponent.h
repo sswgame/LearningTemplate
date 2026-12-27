@@ -52,6 +52,6 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Strength", Tooltip = "Runtime, 0..1" )
         float32 _strength{ 0.0f };
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged{};
+        vector<GameObject*> _taggedList{};
     };
 } // namespace sw

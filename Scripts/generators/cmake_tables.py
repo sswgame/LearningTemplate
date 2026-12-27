@@ -738,7 +738,7 @@ def make_xml_catalog_root_header_text(list_root: list[str]) -> str:
 namespace sw::config
 {{
     /** @brief `XMLCatalog` 프레임의 루트 원소 이름입니다(이름 순, 끝은 nullptr). 팩 쿠커가 이 루트의 글을 이진 쿠킹본으로 담는다. */
-    inline constexpr const utf8* kArrXMLCatalogRoot[] = {{
+    inline constexpr const utf8* kXMLCatalogRoots[] = {{
 {rows}        nullptr
     }};
 }} // namespace sw::config

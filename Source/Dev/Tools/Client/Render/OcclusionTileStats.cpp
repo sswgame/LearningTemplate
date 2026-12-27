@@ -15,7 +15,7 @@ namespace sw
             return stats;
         stats._tileCount = snapshot._columns * snapshot._rows;
         stats._serial    = snapshot._serial;
-        for ( const float32 depth : snapshot._listTileDepth )
+        for ( const float32 depth : snapshot._tileDepths )
         {
             if ( depth < 1.0f )
                 ++stats._coveredTileCount;
@@ -24,10 +24,10 @@ namespace sw
         return stats;
     }
 
-    uint32 OcclusionTileStats::countOccludedSpheres( const OcclusionTileSnapshot& snapshot, vector_reference<const float4> listSphere )
+    uint32 OcclusionTileStats::countOccludedSpheres( const OcclusionTileSnapshot& snapshot, vector_reference<const float4> spheres )
     {
         uint32 occludedCount = 0;
-        for ( const float4& sphere : listSphere )
+        for ( const float4& sphere : spheres )
         {
             if ( OcclusionTileSnapshot::isSphereOccluded( snapshot, float3{ sphere._x, sphere._y, sphere._z }, sphere._w ) )
                 ++occludedCount;

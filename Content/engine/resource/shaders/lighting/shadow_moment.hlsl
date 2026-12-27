@@ -64,14 +64,14 @@ float2 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const int2  tapMax    = int2( cellMin + cellSize - 1u );
     const int2  direction = bFromDepth ? int2( 1, 0 ) : int2( 0, 1 );
 
-    float2 arrTap[2 * kShadowMomentRadius + 1];
+    float2 taps[2 * kShadowMomentRadius + 1];
     float  farthest = -1e30f;
     int    index    = 0;
     SW_UNROLL for ( index = 0; index <= 2 * kShadowMomentRadius; ++index )
     {
         const int2 tapTexel = clamp( int2( texel ) + direction * ( index - kShadowMomentRadius ), tapMin, tapMax );
-        arrTap[index]       = ShadowMoment::loadTap( uint2( tapTexel ), bFromDepth, bExponential );
-        farthest            = max( farthest, arrTap[index].x );
+        taps[index]         = ShadowMoment::loadTap( uint2( tapTexel ), bFromDepth, bExponential );
+        farthest            = max( farthest, taps[index].x );
     }
     float2 moment      = float2( 0.0f, 0.0f );
     float  exponential = 0.0f;
@@ -80,8 +80,8 @@ float2 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     {
         const float offset = (float)( index - kShadowMomentRadius ) / kShadowMomentSigma;
         const float weight = exp( -0.5f * offset * offset );
-        moment += arrTap[index] * weight;
-        exponential += exp( g_ShadowFilter.z * ( arrTap[index].x - farthest ) ) * weight; // 가장 먼 깊이를 빼 지수가 0 이하다
+        moment += taps[index] * weight;
+        exponential += exp( g_ShadowFilter.z * ( taps[index].x - farthest ) ) * weight; // 가장 먼 깊이를 빼 지수가 0 이하다
         weightSum += weight;
     }
     return bExponential ? float2( farthest + log( exponential / weightSum ) / g_ShadowFilter.z, 0.0f ) : moment / weightSum;

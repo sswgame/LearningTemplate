@@ -119,7 +119,7 @@ namespace
                 modifier._attribute                    = attribute;
                 modifier._op                           = AttributeModOp::Add;
                 modifier._scalableMagnitude._baseValue = magnitude;
-                def._listModifier.push_back( modifier );
+                def._modifiers.push_back( modifier );
             }
             if ( grantedTag.isValid() )
                 def._grantedTags.addTag( grantedTag );

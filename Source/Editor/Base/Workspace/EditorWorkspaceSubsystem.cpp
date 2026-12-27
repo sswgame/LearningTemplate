@@ -50,8 +50,8 @@ namespace sw::editor
     span<const utf8* const> EditorWorkspaceSubsystem::getSubsystemDependencies() const
     {
         // 플레이 세션 — 초기화가 이어받는 씬 로드 요청은 정지 중일 때만 편집 씬의 기준이다(`onSceneLoadRequested`). 리로드 너머로 이어진 플레이면 그쪽이 먼저 서 있어야 안다.
-        static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName, EditorPlaySessionSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { EditorSelectionSubsystem::kSubsystemName, EditorPlaySessionSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     // ------------------------------------------------------------------------------
@@ -74,8 +74,8 @@ namespace sw::editor
         , _requestedSceneBaseline{}
         , _sceneLoadRequestedSubscription{}
         , _prefabApplyWriter{ AssetWriteBaseline::Captured }
-        , _arrCameraBookmark{}
-        , _uniqueLockedObjectID{}
+        , _cameraBookmarks{}
+        , _lockedObjectIDSet{}
         , _gizmoOperation{ GizmoOperation::Translate }
         , _pendingSceneAction{ EditorPendingSceneAction::None }
         , _sceneEditSerial{ 0 }
@@ -133,8 +133,8 @@ namespace sw::editor
         _copiedComponentXML.clear();
         _copiedComponentTypeName.clear();
         _prefabApplyWriter = AssetWriter{ AssetWriteBaseline::Captured };
-        _arrCameraBookmark = array<CameraBookmark, 9>{};
-        _uniqueLockedObjectID.clear();
+        _cameraBookmarks   = array<CameraBookmark, 9>{};
+        _lockedObjectIDSet.clear();
         _gizmoOperation   = GizmoOperation::Translate;
         _bGizmoLocalSpace = SW_TRUE;
         _openPanelRequestQueue.clear();
@@ -148,9 +148,9 @@ namespace sw::editor
         _selectedComponentKey.clear();
     }
 
-    void EditorWorkspaceSubsystem::selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode )
+    void EditorWorkspaceSubsystem::selectGameObjects( const vector<GameObject*>& objects, SelectionMode mode )
     {
-        _editorSelection.selectObjects( listObject, mode );
+        _editorSelection.selectObjects( objects, mode );
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }
@@ -255,26 +255,26 @@ namespace sw::editor
     void EditorWorkspaceSubsystem::notifyAssetsMoved( const EditorAssetMoveEvent& event )
     {
         // 옛 id → 새 id 를 한 번 색인하고 받는 쪽마다 찾기만 한다(옮긴 수 × 받는 쪽 칸 수로 훑지 않는다 — 언리얼 리다이렉터 고치기도 옛 경로 → 새 경로 맵이다).
-        unordered_map<string, string> mapOldToNew;
-        mapOldToNew.reserve( event._listMove.size() );
-        for ( const EditorAssetIDMove& move : event._listMove )
+        unordered_map<string, string> oldToNew;
+        oldToNew.reserve( event._moveList.size() );
+        for ( const EditorAssetIDMove& move : event._moveList )
         {
-            mapOldToNew.insert_or_assign( move._oldID, move._newID );
+            oldToNew.insert_or_assign( move._oldID, move._newID );
         }
 
-        const auto itFocused = mapOldToNew.find( _focusedAssetPath );
-        if ( itFocused != mapOldToNew.end() )
+        const auto itFocused = oldToNew.find( _focusedAssetPath );
+        if ( itFocused != oldToNew.end() )
             _focusedAssetPath = itFocused->second;
         Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene != nullptr )
         {
-            const auto itScene = mapOldToNew.find( pScene->getSourcePath() );
-            if ( itScene != mapOldToNew.end() )
+            const auto itScene = oldToNew.find( pScene->getSourcePath() );
+            if ( itScene != oldToNew.end() )
                 pScene->setSourcePath( itScene->second ); // 다음 저장(Ctrl+S)이 새 자리에 쓴다 — 옛 자리에 파일을 다시 만들지 않는다
             // 씬이 든 참조(컴포넌트 칸 · 씬 오브젝트 프리팹 · 중첩 부품)를 새 id 로 바꿔 끼운다 — 다시 읽지 않아 되돌리기 · 선택이 그대로이고, 디스크 글은 이미 고쳤으니 dirty 로 만들지 않는다.
-            (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, mapOldToNew );
+            (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, oldToNew );
             // 옮긴 씬 파일 · 글을 고친 참조 씬의 디스크는 편집기가 바꾼 것이다(미저장 참조 씬은 계획이 거절했다).
-            if ( itScene != mapOldToNew.end() || VectorUtil::contains( event._listRewrittenID, pScene->getSourcePath() ) )
+            if ( itScene != oldToNew.end() || VectorUtil::contains( event._rewrittenIDs, pScene->getSourcePath() ) )
                 captureWrittenScene();
         }
         // 미리보기 씬(프리팹 · 캐릭터 창)도 같은 참조를 든다 — 옛 경로로 남으면 그 창의 다음 저장이 정체성을 찾지 못해 없는 경로를 적는다.
@@ -283,13 +283,13 @@ namespace sw::editor
         {
             for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )
             {
-                (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, mapOldToNew );
+                (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, oldToNew );
             }
         }
-        _editorSelection.remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
+        _editorSelection.remapAssets( oldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
         for ( EditorSelectionSubsystem* const pPreviewSelection : editor::EditorFocusUtil::getPreviewSelections() )
         {
-            pPreviewSelection->remapAssets( mapOldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
+            pPreviewSelection->remapAssets( oldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
         }
         _assetsMoved.broadcast( event );
     }
@@ -321,9 +321,9 @@ namespace sw::editor
         _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, EditorAssetType{}, SW_FALSE, string{ assetPath } } );
     }
 
-    bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
+    bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outRequests )
     {
-        return _openPanelRequestQueue.takeAll( outListRequest );
+        return _openPanelRequestQueue.takeAll( outRequests );
     }
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
@@ -341,9 +341,9 @@ namespace sw::editor
         _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::UnsavedChoice, string{}, choice } );
     }
 
-    bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest )
+    bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outRequests )
     {
-        return _sceneFileRequestQueue.takeAll( outListRequest );
+        return _sceneFileRequestQueue.takeAll( outRequests );
     }
 
     void EditorWorkspaceSubsystem::setPendingSceneAction( EditorPendingSceneAction action, string_view loadPath )
@@ -427,17 +427,17 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::setCameraBookmark( uint32 slot, const CameraBookmark& bookmark )
     {
-        if ( slot < _arrCameraBookmark.size() )
+        if ( slot < _cameraBookmarks.size() )
         {
-            _arrCameraBookmark[slot]         = bookmark;
-            _arrCameraBookmark[slot]._bValid = true;
+            _cameraBookmarks[slot]         = bookmark;
+            _cameraBookmarks[slot]._bValid = true;
         }
     }
 
     const CameraBookmark* EditorWorkspaceSubsystem::getCameraBookmark( uint32 slot ) const
     {
-        if ( slot < _arrCameraBookmark.size() && _arrCameraBookmark[slot]._bValid == true )
-            return &_arrCameraBookmark[slot];
+        if ( slot < _cameraBookmarks.size() && _cameraBookmarks[slot]._bValid == true )
+            return &_cameraBookmarks[slot];
         return nullptr;
     }
 
@@ -457,15 +457,15 @@ namespace sw::editor
 
     bool EditorWorkspaceSubsystem::isObjectLocked( uint64 objectID ) const
     {
-        return ContainerUtil::contains( _uniqueLockedObjectID, objectID );
+        return ContainerUtil::contains( _lockedObjectIDSet, objectID );
     }
 
     void EditorWorkspaceSubsystem::setObjectLocked( uint64 objectID, bool bLocked )
     {
         if ( bLocked )
-            _uniqueLockedObjectID.insert( objectID );
+            _lockedObjectIDSet.insert( objectID );
         else
-            _uniqueLockedObjectID.erase( objectID );
+            _lockedObjectIDSet.erase( objectID );
     }
 
     void EditorWorkspaceSubsystem::notifySceneEdited()
@@ -484,37 +484,37 @@ namespace sw::editor
         _sceneDocument.markUnsaved();
     }
 
-    uint32 EditorWorkspaceSubsystem::remapComponentAssetPaths( Component& component, const unordered_map<string, string>& mapOldToNew, vector<hashed_string>& outListChanged )
+    uint32 EditorWorkspaceSubsystem::remapComponentAssetPaths( Component& component, const unordered_map<string, string>& oldToNew, vector<hashed_string>& outChangedList )
     {
-        if ( mapOldToNew.empty() )
+        if ( oldToNew.empty() )
             return 0;
         uint32 changedCount{ 0 };
         // 순회는 핫 리로드 · 프리로드와 같은 도우미 하나다 — 상속 칸 · 시퀀스 원소 · 중첩 구조체 안의 경로까지 내려간다.
-        ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&mapOldToNew, &outListChanged, &changedCount]( const AssetPathValue& value )
+        ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&oldToNew, &outChangedList, &changedCount]( const AssetPathValue& value )
         {
             const string_view path = value.getPath();
-            const auto        it   = path.empty() ? mapOldToNew.end() : ContainerUtil::find( mapOldToNew, path );
-            if ( it == mapOldToNew.end() || value.assign( it->second ) == false )
+            const auto        it   = path.empty() ? oldToNew.end() : ContainerUtil::find( oldToNew, path );
+            if ( it == oldToNew.end() || value.assign( it->second ) == false )
                 return;
             ++changedCount;
-            VectorUtil::addUnique( outListChanged, value._pTopProperty->_name ); // 알림은 맨 위 칸 하나에 한 번
+            VectorUtil::addUnique( outChangedList, value._pTopProperty->_name ); // 알림은 맨 위 칸 하나에 한 번
         } ) );
         return changedCount;
     }
 
-    uint32 EditorWorkspaceSubsystem::remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& mapOldToNew )
+    uint32 EditorWorkspaceSubsystem::remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& oldToNew )
     {
         GameObjectManager* const pObjects = scene.getObjectManager();
-        if ( pObjects == nullptr || mapOldToNew.empty() )
+        if ( pObjects == nullptr || oldToNew.empty() )
             return 0;
         PrefabInstanceRegistrySubsystem& prefabs      = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
-        uint32                           changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹) — 다음 저장이 새 id 를 쓴다
-        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&mapOldToNew, &prefabs, &changedCount]( GameObject* pObject )
+        uint32                           changedCount = scene.remapAssetPaths( oldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹) — 다음 저장이 새 id 를 쓴다
+        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&oldToNew, &prefabs, &changedCount]( GameObject* pObject )
         {
             const uint64                  objectID = pObject->getObjectID();
             const PrefabNestedPart* const pPart    = prefabs.findNestedPart( objectID );
-            const auto                    itPart   = pPart != nullptr ? mapOldToNew.find( pPart->_prefabPath ) : mapOldToNew.end();
-            if ( pPart != nullptr && itPart != mapOldToNew.end() )
+            const auto                    itPart   = pPart != nullptr ? oldToNew.find( pPart->_prefabPath ) : oldToNew.end();
+            if ( pPart != nullptr && itPart != oldToNew.end() )
             {
                 PrefabNestedPart part = *pPart;
                 part._prefabPath      = itPart->second;
@@ -525,9 +525,9 @@ namespace sw::editor
             {
                 if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                     continue;
-                vector<hashed_string> listChanged;
-                changedCount += remapComponentAssetPaths( *pComponent, mapOldToNew, listChanged );
-                for ( const hashed_string& propertyName : listChanged )
+                vector<hashed_string> changedList;
+                changedCount += remapComponentAssetPaths( *pComponent, oldToNew, changedList );
+                for ( const hashed_string& propertyName : changedList )
                 {
                     pComponent->onPropertyChanged( PropertyName::fromData( propertyName ) ); // 자원을 새 id 로 다시 잡는다(인스펙터 편집과 같은 알림)
                 }

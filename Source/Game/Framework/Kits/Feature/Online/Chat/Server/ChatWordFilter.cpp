@@ -39,14 +39,14 @@ namespace sw
 
     bool ChatTextNormalizer::loadFromFile( const AbsolutePath& path )
     {
-        _listIgnored.clear();
+        _ignoredList.clear();
         string content;
         if ( FileUtil::readTextFile( path, content ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ChatTextNormalizer.CannotRead", "Chat ignored-character file '%#' could not be read", path.str() );
             return false;
         }
-        vector<uint32> listCodepoint;
+        vector<uint32> codepoints;
         bool           bValid = true;
         ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
         {
@@ -57,18 +57,18 @@ namespace sw
                 bValid = false;
                 return;
             }
-            listCodepoint.push_back( codepoint );
+            codepoints.push_back( codepoint );
         } );
         if ( bValid == false )
             return false;
-        setIgnored( std::move( listCodepoint ) );
+        setIgnored( std::move( codepoints ) );
         return true;
     }
 
-    void ChatTextNormalizer::setIgnored( vector<uint32> listCodepoint )
+    void ChatTextNormalizer::setIgnored( vector<uint32> codepoints )
     {
-        VectorUtil::sortUnique( listCodepoint );
-        _listIgnored = std::move( listCodepoint );
+        VectorUtil::sortUnique( codepoints );
+        _ignoredList = std::move( codepoints );
     }
 
     uint32 ChatTextNormalizer::normalize( uint32 codepoint ) const
@@ -76,7 +76,7 @@ namespace sw
         if ( ChatTextNormalizerInternal::kFullwidthASCIIFirst <= codepoint && codepoint <= ChatTextNormalizerInternal::kFullwidthASCIILast )
             codepoint -= ChatTextNormalizerInternal::kFullwidthToASCIIDiff; // 전각 ASCII 를 반각으로 바꾼다
         codepoint = CharUtil::toLower( codepoint );
-        return std::binary_search( _listIgnored.begin(), _listIgnored.end(), codepoint ) ? 0u : codepoint;
+        return std::binary_search( _ignoredList.begin(), _ignoredList.end(), codepoint ) ? 0u : codepoint;
     }
 
     uint64 ChatTextNormalizer::computeTextHash( string_view text ) const
@@ -101,7 +101,7 @@ namespace sw
             static constexpr uint32 kMaskCodepoint        = '*';
 
             /** @brief 글을 코드 포인트로 분해합니다. 잘못된 UTF-8 이면 false 를 반환하며, 글에 그대로 적힌 U+FFFD 는 받아들입니다. */
-            static bool decode( string_view text, vector<uint32>& outListCodepoint )
+            static bool decode( string_view text, vector<uint32>& outCodepoints )
             {
                 size_t offset = 0;
                 while ( offset < text.size() )
@@ -110,7 +110,7 @@ namespace sw
                     const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
                     if ( codepoint == kReplacementCodepoint && text.substr( start, offset - start ) != "\xEF\xBF\xBD" )
                         return false;
-                    outListCodepoint.push_back( codepoint );
+                    outCodepoints.push_back( codepoint );
                 }
                 return true;
             }
@@ -118,53 +118,53 @@ namespace sw
     } // namespace
 
     ChatWordFilter::ChatWordFilter()
-        : _listNode{}
+        : _nodes{}
         , _wordCount{ 0 }
         , _mode{ ChatFilterMode::Mask }
     {
-        _listNode.emplace_back(); // 루트이다. 낱말이 없어도 `apply` 가 0번 노드를 본다
+        _nodes.emplace_back(); // 루트이다. 낱말이 없어도 `apply` 가 0번 노드를 본다
     }
 
     optional<int32> ChatWordFilter::findChild( int32 nodeIndex, uint32 codepoint ) const
     {
-        const unordered_map<uint32, int32>& mapChild = _listNode[static_cast<size_t>( nodeIndex )]._mapChild;
-        const auto                          childIt  = mapChild.find( codepoint );
-        return childIt != mapChild.end() ? optional<int32>( childIt->second ) : nullopt;
+        const unordered_map<uint32, int32>& childMap = _nodes[static_cast<size_t>( nodeIndex )]._childMap;
+        const auto                          childIt  = childMap.find( codepoint );
+        return childIt != childMap.end() ? optional<int32>( childIt->second ) : nullopt;
     }
 
-    int32 ChatWordFilter::initialize( const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer )
+    int32 ChatWordFilter::initialize( const vector<string>& words, ChatFilterMode mode, const ChatTextNormalizer& normalizer )
     {
         _normalizer = normalizer;
-        _listNode.assign( 1, Node{} );
+        _nodes.assign( 1, Node{} );
         _wordCount = 0;
         _mode      = mode;
 
-        vector<uint32> listCodepoint;
-        for ( const string& word : listWord )
+        vector<uint32> codepoints;
+        for ( const string& word : words )
         {
-            listCodepoint.clear();
-            if ( ChatWordFilterInternal::decode( word, listCodepoint ) == false )
+            codepoints.clear();
+            if ( ChatWordFilterInternal::decode( word, codepoints ) == false )
                 continue;
             int32 nodeIndex = 0;
             int32 length    = 0;
-            for ( const uint32 rawCodepoint : listCodepoint )
+            for ( const uint32 rawCodepoint : codepoints )
             {
                 const uint32 codepoint = _normalizer.normalize( rawCodepoint );
                 if ( codepoint == 0 )
                     continue;
                 const optional<int32> foundChild = findChild( nodeIndex, codepoint );
-                const int32           childIndex = foundChild.value_or( static_cast<int32>( _listNode.size() ) );
+                const int32           childIndex = foundChild.value_or( static_cast<int32>( _nodes.size() ) );
                 if ( foundChild.has_value() == false )
                 {
-                    _listNode.emplace_back();
-                    _listNode[static_cast<size_t>( nodeIndex )]._mapChild.emplace( codepoint, childIndex );
+                    _nodes.emplace_back();
+                    _nodes[static_cast<size_t>( nodeIndex )]._childMap.emplace( codepoint, childIndex );
                 }
                 nodeIndex = childIndex;
                 ++length;
             }
             if ( length == 0 )
                 continue;
-            Node& node        = _listNode[static_cast<size_t>( nodeIndex )];
+            Node& node        = _nodes[static_cast<size_t>( nodeIndex )];
             node._matchLength = MathUtil::max( node._matchLength, length );
             ++_wordCount;
         }
@@ -175,27 +175,27 @@ namespace sw
     void ChatWordFilter::computeFailLinks()
     {
         // 너비 우선으로 처리한다. 부모의 실패 링크를 따라가며 같은 글자의 자식을 찾으며, 루트의 자식은 루트로 실패한다.
-        vector<int32> listQueue;
-        for ( const auto& [codepoint, childIndex] : _listNode[0]._mapChild )
+        vector<int32> queues;
+        for ( const auto& [codepoint, childIndex] : _nodes[0]._childMap )
         {
-            _listNode[static_cast<size_t>( childIndex )]._fail = 0;
-            listQueue.push_back( childIndex );
+            _nodes[static_cast<size_t>( childIndex )]._fail = 0;
+            queues.push_back( childIndex );
         }
-        for ( size_t head = 0; head < listQueue.size(); ++head )
+        for ( size_t head = 0; head < queues.size(); ++head )
         {
-            const int32 nodeIndex = listQueue[head];
-            for ( const auto& [codepoint, childIndex] : _listNode[static_cast<size_t>( nodeIndex )]._mapChild )
+            const int32 nodeIndex = queues[head];
+            for ( const auto& [codepoint, childIndex] : _nodes[static_cast<size_t>( nodeIndex )]._childMap )
             {
-                int32 failIndex = _listNode[static_cast<size_t>( nodeIndex )]._fail;
+                int32 failIndex = _nodes[static_cast<size_t>( nodeIndex )]._fail;
                 while ( failIndex != 0 && findChild( failIndex, codepoint ).has_value() == false )
                 {
-                    failIndex = _listNode[static_cast<size_t>( failIndex )]._fail;
+                    failIndex = _nodes[static_cast<size_t>( failIndex )]._fail;
                 }
-                Node& child = _listNode[static_cast<size_t>( childIndex )];
+                Node& child = _nodes[static_cast<size_t>( childIndex )];
                 child._fail = findChild( failIndex, codepoint ).value_or( 0 ); // 맞는 자식이 없으면 루트로 실패한다
                 // 긴 낱말의 경로 위에 있는 짧은 낱말(abcd 안의 bc)은 실패 링크로만 보인다. 물려받아야 잡을 수 있다.
-                child._matchLength = MathUtil::max( child._matchLength, _listNode[static_cast<size_t>( child._fail )]._matchLength );
-                listQueue.push_back( childIndex );
+                child._matchLength = MathUtil::max( child._matchLength, _nodes[static_cast<size_t>( child._fail )]._matchLength );
+                queues.push_back( childIndex );
             }
         }
     }
@@ -208,46 +208,46 @@ namespace sw
             initialize( vector<string>{}, mode, normalizer );
             return false;
         }
-        vector<string> listWord;
+        vector<string> words;
         ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
-        { listWord.emplace_back( line ); } );
-        initialize( listWord, mode, normalizer );
+        { words.emplace_back( line ); } );
+        initialize( words, mode, normalizer );
         return true;
     }
 
     ChatFilterResult ChatWordFilter::apply( string_view text, string& outText ) const
     {
-        vector<uint32> listCodepoint;
-        if ( ChatWordFilterInternal::decode( text, listCodepoint ) == false )
+        vector<uint32> codepoints;
+        if ( ChatWordFilterInternal::decode( text, codepoints ) == false )
             return ChatFilterResult::InvalidText;
 
         // 건너뛸 글자를 건너뛴 정규화 글의 각 글자가 원문의 몇 번째 글자인지 기록한다. 걸린 구간을 원문 위치로 되돌리는 데 쓴다.
-        vector<int32> listOriginalIndex;
-        vector<uint8> listMasked( listCodepoint.size(), 0 );
-        listOriginalIndex.reserve( listCodepoint.size() );
+        vector<int32> originalIndices;
+        vector<uint8> maskedList( codepoints.size(), 0 );
+        originalIndices.reserve( codepoints.size() );
         int32 nodeIndex = 0;
         bool  bAnyMatch = false;
-        for ( int32 index = 0; index < static_cast<int32>( listCodepoint.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( codepoints.size() ); ++index )
         {
-            const uint32 codepoint = _normalizer.normalize( listCodepoint[static_cast<size_t>( index )] );
+            const uint32 codepoint = _normalizer.normalize( codepoints[static_cast<size_t>( index )] );
             if ( codepoint == 0 )
                 continue;
-            listOriginalIndex.push_back( index );
+            originalIndices.push_back( index );
             while ( nodeIndex != 0 && findChild( nodeIndex, codepoint ).has_value() == false )
             {
-                nodeIndex = _listNode[static_cast<size_t>( nodeIndex )]._fail;
+                nodeIndex = _nodes[static_cast<size_t>( nodeIndex )]._fail;
             }
             nodeIndex               = findChild( nodeIndex, codepoint ).value_or( 0 ); // 맞는 자식이 없으면 루트로 돌아간다
-            const int32 matchLength = _listNode[static_cast<size_t>( nodeIndex )]._matchLength;
+            const int32 matchLength = _nodes[static_cast<size_t>( nodeIndex )]._matchLength;
             if ( matchLength == 0 )
                 continue;
             bAnyMatch                 = true;
-            const int32 filteredLast  = static_cast<int32>( listOriginalIndex.size() ) - 1;
+            const int32 filteredLast  = static_cast<int32>( originalIndices.size() ) - 1;
             const int32 filteredFirst = filteredLast - matchLength + 1;
-            const int32 originalFirst = listOriginalIndex[static_cast<size_t>( filteredFirst )];
+            const int32 originalFirst = originalIndices[static_cast<size_t>( filteredFirst )];
             for ( int32 maskIndex = originalFirst; maskIndex <= index; ++maskIndex )
             {
-                listMasked[static_cast<size_t>( maskIndex )] = 1;
+                maskedList[static_cast<size_t>( maskIndex )] = 1;
             }
         }
 
@@ -259,15 +259,15 @@ namespace sw
         if ( _mode == ChatFilterMode::Reject )
             return ChatFilterResult::Rejected;
         outText.clear();
-        for ( size_t index = 0; index < listCodepoint.size(); ++index )
+        for ( size_t index = 0; index < codepoints.size(); ++index )
         {
-            StringUtil::appendUTF8( outText, listMasked[index] != 0 ? ChatWordFilterInternal::kMaskCodepoint : listCodepoint[index] );
+            StringUtil::appendUTF8( outText, maskedList[index] != 0 ? ChatWordFilterInternal::kMaskCodepoint : codepoints[index] );
         }
         return ChatFilterResult::Masked;
     }
 
     ChatSpamGuard::ChatSpamGuard()
-        : _mapAccountToHistory{}
+        : _accountToHistory{}
         , _settings{}
     {
     }
@@ -276,13 +276,13 @@ namespace sw
     {
         _settings   = settings;
         _normalizer = normalizer;
-        _mapAccountToHistory.clear();
+        _accountToHistory.clear();
     }
 
     bool ChatSpamGuard::acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now )
     {
         const uint64   hash        = _normalizer.computeTextHash( text );
-        History&       history     = _mapAccountToHistory[accountID];
+        History&       history     = _accountToHistory[accountID];
         const Duration repeatSpan  = _settings._repeatSpan;
         const int32    repeatCount = ContainerUtil::countIf( history, [&]( const SentText& sent )
         {

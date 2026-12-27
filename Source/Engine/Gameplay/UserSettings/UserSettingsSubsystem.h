@@ -169,14 +169,14 @@ namespace sw
          * @brief `initializeSubsystem` 이 사용자 파일보다 먼저 읽을 스키마를 더합니다(개발 도구의 스키마 — 저장된 값이 버려지지 않게). 기동 전에 부릅니다.
          * @details 경로는 엔진 기본 에셋 표의 칸 @p pSchemaField 로 준다 — 표는 기동 단계에서 읽히므로 그때 그 칸의 값을 쓴다(코드에 경로를 적지 않는다).
          */
-        void addStartupSchema( DataPath EngineDefaultAssets::* pSchemaField ) { _listStartupSchemaField.push_back( pSchemaField ); }
+        void addStartupSchema( DataPath EngineDefaultAssets::* pSchemaField ) { _startupSchemaFieldList.push_back( pSchemaField ); }
 
         /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
         [[nodiscard]] bool loadSchema( const AssetID& assetID );
         /** @brief 위와 같되 XML 글에서 읽습니다. */
         [[nodiscard]] bool loadSchemaFromDetachedText( string_view xmlText, string_view sourceName );
         /**
-         * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_mapUserSettingDefault`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
+         * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_userSettingDefaultMap`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
          * @return 모르는 설정이거나 받을 수 없는 값이면 오류를 알리고 false 입니다.
          */
         [[nodiscard]] bool setGameDefault( const hashed_string& settingID, string_view value );
@@ -225,7 +225,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         const vector<UserSettingCategoryDef>& getCategories() const { return _schema.getCategories(); }
         /** @brief 카테고리의 설정을 표시 순서로 모읍니다. 이 플랫폼에서 쓸 수 없는 설정은 빠집니다. */
-        void                      collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outListSetting ) const;
+        void                      collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outSettings ) const;
         const UserSettingDef*     findSetting( const hashed_string& settingID ) const { return _schema.findSetting( settingID ); }
         const UserSettingsSchema& getSchema() const { return _schema; }
         /** @brief 메뉴가 보일 값입니다. 보류 값이 있으면 그것이고, 없으면 확정 값입니다. 없는 설정은 빈 문자열입니다. */
@@ -245,7 +245,7 @@ namespace sw
         int32   getIntValue( const UserSettingKey<int32>& key ) const;
         float32 getFloatValue( const UserSettingKey<float32>& key ) const;
         /** @brief 열거형의 선택지입니다(공급자 설정은 지금 공급자가 주는 것). */
-        void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outListOption ) const;
+        void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outOptionList ) const;
 
         /** @brief 보류 값을 넣습니다. `Immediate` 설정은 바로 대상에 미리 적용합니다. 품질 번들의 프리셋과 Custom 도 함께 맞춥니다. */
         UserSettingSetResult setPendingValue( const hashed_string& settingID, string_view value );
@@ -343,7 +343,7 @@ namespace sw
          * @brief 설정의 지금 선택지를 모읍니다. 공급자가 있으면 공급자 것, 비었으면 고정 `<Option>` 이 대체합니다.
          * @details 공급자와 고정 선택지를 함께 적은 설정(해상도)은 기본값과 지금 값이 목록에 없으면 뒤에 붙인다. 모니터를 바꿔도 현재 선택이 목록에서 사라지지 않게 하기 위해서다.
          */
-        void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const;
+        void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outOptionList ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findIndex( const hashed_string& settingID ) const;
         /**
@@ -370,8 +370,8 @@ namespace sw
          * @details 스키마의 기본 프리셋(`appendSchema`)과 게임 기본값(`setGameDefault`)이 이 한 길을 지난다. 갈라지면 "기본값으로 되돌리기" 가 번들을 Custom 으로 떨어뜨린다.
          */
         void applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName );
-        /** @brief 파일에 없던(@p listInFile 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
-        void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile );
+        /** @brief 파일에 없던(@p inFileBytes 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
+        void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& inFileBytes );
         [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const;
         hashed_string      findBindingContext( uint32 settingIndex ) const;
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
@@ -385,14 +385,14 @@ namespace sw
         UserSettingsSchema                      _schema;
         UserSettingsHandlerRegistry             _registry;
         UserSettingsEngineHandlers              _engineHandlers;
-        vector<SettingState>                    _listState;
+        vector<SettingState>                    _states;
         UserSettingsFileContent                 _carriedFile; ///< 읽은 사용자 파일에서 이 빌드가 모르는 키 · 주인입니다. 저장이 원문 그대로 다시 쓴다.
         UserSettingEventDelegate                _onEvent;
         AbsolutePath                            _userFilePath;
         RealCountdown                           _confirm;                ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bStartupApplied : 1;    ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
-        vector<DataPath EngineDefaultAssets::*> _listStartupSchemaField; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
-        vector<ScalabilityPresetValue>          _listScenarioBaseline;   ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
+        vector<DataPath EngineDefaultAssets::*> _startupSchemaFieldList; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
+        vector<ScalabilityPresetValue>          _scenarioBaselines;      ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
 
     private:
         /** @brief 키 바인딩 대상 맵 등록의 구독입니다. 풀리면 `releaseKeyBindingInputMap` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

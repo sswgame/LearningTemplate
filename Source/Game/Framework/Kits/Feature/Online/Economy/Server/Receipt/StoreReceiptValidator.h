@@ -56,7 +56,7 @@ namespace sw
     struct ReceiptOrderInfo
     {
         string                  _transactionID{};
-        vector<ReceiptLineItem> _listItem{};     ///< 답이 말한 산 것 전부. 상품을 정해 물었으면(`ReceiptQuery::_productID`) 상품 칸은 비어도 된다
+        vector<ReceiptLineItem> _itemList{};     ///< 답이 말한 산 것 전부. 상품을 정해 물었으면(`ReceiptQuery::_productID`) 상품 칸은 비어도 된다
         string                  _answeredKey{};  ///< 답이 되풀이한 물음의 키(없으면 비어 있다)
         string                  _storeBuyerID{}; ///< 답이 말한 구매자(없으면 비어 있다)
         string                  _failureText{};  ///< `_status` 가 Valid 가 아닐 때의 까닭(영어)
@@ -164,14 +164,14 @@ namespace sw
         void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now ) final;
         /** @brief HTTP 클라이언트를 돌리고, 주기가 되면 환불을 조회하고, 끝난 응답을 처리합니다. */
         void               update( UnixMilliseconds now ) final;
-        void               pollCompletions( vector<ReceiptValidationResult>& outListResult ) final;
-        void               pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) final;
+        void               pollCompletions( vector<ReceiptValidationResult>& outResults ) final;
+        void               pollRefunds( vector<ReceiptRefundNotification>& outNotifications ) final;
         void               removeRefund( const ReceiptRefundNotification& notification ) final;
         bool               usesRefundCursor() const final { return true; }
         void               restoreRefundCursor( UnixMilliseconds lastRead ) final;
         [[nodiscard]] bool takeRefundCursor( UnixMilliseconds& outLastRead ) final;
         void               confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) final;
-        void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult ) final;
+        void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outServiceResults ) final;
         void               shutdown() final;
 
     protected:
@@ -228,12 +228,12 @@ namespace sw
     private:
         ReceiptBuyerRule                       _buyerRule;
         ReceiptPollSpan                        _refundPollSpan;
-        unordered_map<uint64, ReceiptCall>     _mapRequestToCall;
-        vector<ReceiptCall>                    _listWaiting;
+        unordered_map<uint64, ReceiptCall>     _requestToCall;
+        vector<ReceiptCall>                    _waitingList;
         EventBuffer<ReceiptValidationResult>   _completionBuffer;     ///< 끝난 검증 — `pollCompletions` 가 가져간다
         EventBuffer<ReceiptRefundNotification> _refundBuffer;         ///< 환불 알림 — `pollRefunds`
         EventBuffer<ReceiptDeliveryResult>     _deliveryResultBuffer; ///< 지급 알림 결과 — `pollDeliveryResults`
-        unordered_set<string>                  _uniqueSetNotifiedRefund;
+        unordered_set<string>                  _notifiedRefundSet;
         HTTPClient*                            _pHTTPClient;
         uint8                                  _bStopped        : 1; ///< `shutdown` 뒤에는 새 요청을 보내지 않는다
         uint8                                  _bCursorRestored : 1; ///< 저장소의 기준 시각을 받았다. 그 전에는 조회하지 않는다

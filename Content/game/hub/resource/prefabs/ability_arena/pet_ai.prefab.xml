@@ -1,8 +1,8 @@
 <Prefab formatVersion="0" name="ArenaPetAI">
 	<GameObject _schemaVersion="0" _name="ArenaPetAI" _bActive="true">
-		<_listComponent>
+		<_components>
 			<ArenaCompanionAIComponent _localID="5204000000000000001" _componentName="ArenaCompanionAIComponent" _bActive="true" _possessAtStart="0" _turnRate="20" _arriveDistance="0.3"
 			                           _behaviorTree="guid:d5972cec96c849aa8c1469179774b342" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

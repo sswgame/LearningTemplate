@@ -39,7 +39,7 @@ namespace
     public:
         explicit ProbeImageSource( const AbsolutePath& folder )
             : _folder{ folder }
-            , _mapOpenCount{}
+            , _openCountMap{}
         {
         }
 
@@ -57,7 +57,7 @@ namespace
         }
         [[nodiscard]] ModuleLibrary openLibrary( string_view moduleName, const AbsolutePath& /*libraryPath*/ ) override
         {
-            uint32&    openCount = _mapOpenCount[string( moduleName )];
+            uint32&    openCount = _openCountMap[string( moduleName )];
             const bool bFirst    = openCount == 0;
             ++openCount;
 #if defined( SW_PLATFORM_WINDOWS )
@@ -72,16 +72,16 @@ namespace
 
     private:
         AbsolutePath                  _folder;
-        unordered_map<string, uint32> _mapOpenCount;
+        unordered_map<string, uint32> _openCountMap;
     };
 
     /** @brief 불린 차례를 적고, 청한 수만큼 시작에 지는 모듈 주인입니다. */
     class ProbeClient final : public IReloadableModuleClient
     {
     public:
-        ProbeClient( string_view name, vector<string>& listEvent )
+        ProbeClient( string_view name, vector<string>& events )
             : _name{ name }
-            , _listEvent{ listEvent }
+            , _events{ events }
             , _startedLibrary{}
             , _failingStartCount{ 0 }
         {
@@ -115,12 +115,12 @@ namespace
         {
             string text{ _name };
             text.append( event );
-            _listEvent.push_back( std::move( text ) );
+            _events.push_back( std::move( text ) );
         }
 
     private:
         string             _name;
-        vector<string>&    _listEvent;
+        vector<string>&    _events;
         DynamicLibraryView _startedLibrary; ///< 지금 인스턴스가 선 이미지(서지 않았으면 빈 뷰)
         uint32             _failingStartCount;
     };
@@ -141,7 +141,7 @@ namespace
     {
         AbsolutePath               _folder;
         string                     _baseText;
-        vector<string>             _listEvent;
+        vector<string>             _events;
         ProbeClient                _baseClient;
         ProbeClient                _userClient;
         FileChangeWatcher          _fileWatch;
@@ -154,9 +154,9 @@ namespace
         CascadeFixture()
             : _folder{ test::makeScratchPath( "ReloadCascade" ) }
             , _baseText{ "base" }
-            , _listEvent{}
-            , _baseClient{ "Base", _listEvent }
-            , _userClient{ "User", _listEvent }
+            , _events{}
+            , _baseClient{ "Base", _events }
+            , _userClient{ "User", _events }
             , _fileWatch{}
             , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<ProbeImageSource>( _folder ) }
             , _tracker{ requireTracker() }
@@ -184,7 +184,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _manager.runAfterReload( kBaseModule ) );
             SW_REQUIRE_TRUE( _manager.runAfterReload( kUserModule ) );
-            _listEvent.clear();
+            _events.clear();
         }
         /** @brief Base 원본을 다시 쓴 것처럼 크기를 바꿉니다(도장이 달라진다). */
         void rewriteBase()
@@ -213,8 +213,8 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
 
     fixture.rewriteBase();
     fixture.finishBuild( true );
-    const vector<string> listExpected{ "Base.before", "Base.after", "User.before", "User.after" };
-    SW_EXPECT_TRUE( fixture._listEvent == listExpected );
+    const vector<string> expectedList{ "Base.before", "Base.after", "User.before", "User.after" };
+    SW_EXPECT_TRUE( fixture._events == expectedList );
     SW_EXPECT_FALSE( fixture._manager.getModuleHandle( kBaseModule ) == oldBase );
     SW_EXPECT_FALSE( fixture._manager.getModuleHandle( kUserModule ) == oldUser );
     SW_EXPECT_TRUE( fixture._userClient.getStartedLibrary() == fixture._manager.getModuleHandle( kUserModule ) );
@@ -239,8 +239,8 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedStartRollsTheWholeCascadeBack )
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeCommitFailedAborting" );
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeRolledBack" );
     fixture.finishBuild( true );
-    const vector<string> listExpected{ "Base.before", "Base.after", "User.before", "User.after", "User.before", "Base.before", "Base.after", "User.after" };
-    SW_EXPECT_TRUE( fixture._listEvent == listExpected );
+    const vector<string> expectedList{ "Base.before", "Base.after", "User.before", "User.after", "User.before", "Base.before", "Base.after", "User.after" };
+    SW_EXPECT_TRUE( fixture._events == expectedList );
     SW_EXPECT_TRUE( fixture._manager.getModuleHandle( kBaseModule ) == oldBase );
     SW_EXPECT_TRUE( fixture._manager.getModuleHandle( kUserModule ) == oldUser );
     SW_EXPECT_TRUE( fixture._baseClient.getStartedLibrary() == oldBase );
@@ -277,8 +277,8 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AnUntouchedDependentIsRestartedOnItsOl
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeCommitFailedAborting" );
     SW_EXPECT_LOG( "ModuleHotReloadManager.CascadeRolledBack" );
     fixture.finishBuild( true );
-    const vector<string> listExpected{ "Base.before", "Base.after", "User.before", "Base.before", "Base.after", "User.after" };
-    SW_EXPECT_TRUE( fixture._listEvent == listExpected );
+    const vector<string> expectedList{ "Base.before", "Base.after", "User.before", "Base.before", "Base.after", "User.after" };
+    SW_EXPECT_TRUE( fixture._events == expectedList );
     SW_EXPECT_TRUE( fixture._baseClient.getStartedLibrary() == oldBase );
     SW_EXPECT_TRUE( fixture._userClient.getStartedLibrary() == oldUser );
     SW_EXPECT_FALSE( fixture._manager.isGraphBroken() );
@@ -303,11 +303,11 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedRestoreBreaksTheGraphAndLaterCh
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() );
 
     fixture._tracker.clear();
-    fixture._listEvent.clear();
+    fixture._events.clear();
     fixture.rewriteBase();
     SW_EXPECT_LOG( "ModuleHotReloadManager.ReloadGraphBrokenRestart" );
     fixture.finishBuild( true );
-    SW_EXPECT_TRUE( fixture._listEvent.empty() );
+    SW_EXPECT_TRUE( fixture._events.empty() );
     SW_EXPECT_TRUE( fixture._tracker.isStale( HotReloadKind::Module, kBaseModule ) );
     SW_EXPECT_EQUAL( 2u, fixture._manager.getFinishedReloadCount() );
     SW_EXPECT_EQUAL( 0u, fixture._manager.getCompletedReloadCount() );
@@ -337,7 +337,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, ASucceedingBuildClearsTheFailedTarget 
 
     fixture.finishBuild( true );
     SW_EXPECT_FALSE( fixture._tracker.isStale( HotReloadKind::Module, kBuildTarget ) );
-    SW_EXPECT_TRUE( fixture._listEvent.empty() ); // 바뀐 모듈이 없다
+    SW_EXPECT_TRUE( fixture._events.empty() ); // 바뀐 모듈이 없다
     SW_EXPECT_EQUAL( 0u, fixture._manager.getFinishedReloadCount() );
 }
 

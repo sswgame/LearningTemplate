@@ -70,6 +70,6 @@ namespace sw::editor
         void submitSkeletonDraw( bool bAllTracks, const float4& selectedColor, const float4& otherColor );
 
     private:
-        vector<AbsolutePosition> _listScratchPosition; ///< 뼈대 절대 자리 버퍼(프레임마다 다시 쓴다)
+        vector<AbsolutePosition> _scratchPositions; ///< 뼈대 절대 자리 버퍼(프레임마다 다시 쓴다)
     };
 } // namespace sw::editor

@@ -91,7 +91,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
         /** @brief 정렬 레이어 이름입니다(그리는 차례, 앞이 먼저). */
-        const vector<hashed_string>& getSortingLayers() const { return _listSortingLayer; }
+        const vector<hashed_string>& getSortingLayers() const { return _sortingLayers; }
         /** @brief 이름에 해당하는 레이어 순번입니다(대소문자 무시). 없으면 비어 있습니다. */
         optional<uint32> findSortingLayer( const hashed_string& layerName ) const;
 
@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] bool readSortingLayers( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<hashed_string> _listSortingLayer;  ///< 앞 항목이 먼저(뒤에) 그려집니다
+        vector<hashed_string> _sortingLayers;     ///< 앞 항목이 먼저(뒤에) 그려집니다
         float3                _sortAxis;          ///< CustomAxis 의 축(정규화)
         uint32                _defaultLayerIndex; ///< `Default` 의 순번
         TransparencySortMode  _sortMode;

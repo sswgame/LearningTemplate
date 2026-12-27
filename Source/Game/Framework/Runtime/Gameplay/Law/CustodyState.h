@@ -108,7 +108,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<CustodyRecord> _listRecord{};
+        vector<CustodyRecord> _records{};
         const LawCatalog*     _pCatalog;
     };
 } // namespace sw

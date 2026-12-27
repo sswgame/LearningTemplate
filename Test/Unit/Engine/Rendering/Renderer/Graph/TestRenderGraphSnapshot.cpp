@@ -23,21 +23,21 @@ SW_TEST_CASE( RenderGraphSnapshotTest, PassesLevelsAndTransitionsMatchExecution 
 
     const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "view" );
     SW_EXPECT_EQUAL( string( "view" ), snapshot._graphName );
-    SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._listPass.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._passList.size() );
     SW_EXPECT_EQUAL( 2u, snapshot._levelCount );
-    SW_EXPECT_EQUAL( 0u, snapshot._listPass[0]._level );
-    SW_EXPECT_EQUAL( 1u, snapshot._listPass[1]._level );
+    SW_EXPECT_EQUAL( 0u, snapshot._passList[0]._level );
+    SW_EXPECT_EQUAL( 1u, snapshot._passList[1]._level );
     // 실행이 내는 전이와 같다(TestRenderGraph 의 RenderGraphInfersOnlyChangedBarriers): Color 쓰기 · 읽기, Blur · UI 쓰기 — 셋째 패스의 Color 읽기는 이미 그 상태다.
     SW_EXPECT_EQUAL( 4u, snapshot._transitionCount );
-    SW_EXPECT_EQUAL( 1u, snapshot._listPass[0]._transitionCount );
+    SW_EXPECT_EQUAL( 1u, snapshot._passList[0]._transitionCount );
 
     const optional<uint32> colorIndex = snapshot.findResource( "ColorBuffer" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
-    const RenderGraphSnapshotResource& color = snapshot._listResource[*colorIndex];
+    const RenderGraphSnapshotResource& color = snapshot._resources[*colorIndex];
     SW_EXPECT_EQUAL( 0u, color._firstPass );
     SW_EXPECT_EQUAL( 2u, color._lastPass );
-    SW_EXPECT_EQUAL( size_t( 1 ), snapshot._listPass[0]._listAccess.size() );
-    SW_EXPECT_TRUE( snapshot._listPass[0]._listAccess[0]._access == RenderGraphAccess::RenderTarget );
+    SW_EXPECT_EQUAL( size_t( 1 ), snapshot._passList[0]._accesses.size() );
+    SW_EXPECT_TRUE( snapshot._passList[0]._accesses[0]._access == RenderGraphAccess::RenderTarget );
     SW_EXPECT_FALSE( snapshot.findResource( "Missing" ).has_value() );
 }
 
@@ -52,14 +52,14 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     SW_REQUIRE_TRUE( graph.compile() );
 
     const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "frame" );
-    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._listPass.size() );
-    SW_EXPECT_EQUAL( string( "Build" ), snapshot._listPass[0]._name );
-    SW_EXPECT_EQUAL( 0u, snapshot._listPass[0]._transitionCount ); // 들인 처음 접근(UAV)과 같다
-    SW_EXPECT_EQUAL( 1u, snapshot._listPass[1]._transitionCount ); // UAV → SRV
+    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._passList.size() );
+    SW_EXPECT_EQUAL( string( "Build" ), snapshot._passList[0]._name );
+    SW_EXPECT_EQUAL( 0u, snapshot._passList[0]._transitionCount ); // 들인 처음 접근(UAV)과 같다
+    SW_EXPECT_EQUAL( 1u, snapshot._passList[1]._transitionCount ); // UAV → SRV
     const optional<uint32> tilesIndex = snapshot.findResource( "Tiles" );
     SW_REQUIRE_TRUE( tilesIndex.has_value() );
-    SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._bImported != SW_FALSE );
-    SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._viewable == RenderGraphViewableKind::Buffer );
+    SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._bImported != SW_FALSE );
+    SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._viewable == RenderGraphViewableKind::Buffer );
 }
 
 /**
@@ -80,17 +80,17 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
     } );
 
     const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "view" );
-    SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._listPass.size() );
-    SW_EXPECT_EQUAL( string( "Bloom" ), snapshot._listPass[1]._name );
-    SW_EXPECT_TRUE( snapshot._listPass[1]._bSkipped != SW_FALSE );
-    SW_EXPECT_EQUAL( 0u, snapshot._listPass[1]._transitionCount );
+    SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._passList.size() );
+    SW_EXPECT_EQUAL( string( "Bloom" ), snapshot._passList[1]._name );
+    SW_EXPECT_TRUE( snapshot._passList[1]._bSkipped != SW_FALSE );
+    SW_EXPECT_EQUAL( 0u, snapshot._passList[1]._transitionCount );
     // 장면 색 쓰기, 톤맵의 장면 색 읽기(블룸 대신) · 스왑체인 쓰기
     SW_EXPECT_EQUAL( 3u, snapshot._transitionCount );
-    SW_EXPECT_EQUAL( 2u, snapshot._listPass[2]._transitionCount );
+    SW_EXPECT_EQUAL( 2u, snapshot._passList[2]._transitionCount );
     const optional<uint32> colorIndex = snapshot.findResource( "SceneColor" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
     bool bReadsSource = false; // 원본 이름으로 바뀐 읽기
-    for ( const RenderGraphSnapshotAccess& access : snapshot._listPass[2]._listAccess )
+    for ( const RenderGraphSnapshotAccess& access : snapshot._passList[2]._accesses )
     {
         bReadsSource = bReadsSource || access._resource == *colorIndex;
     }
@@ -111,16 +111,16 @@ SW_TEST_CASE( RenderGraphSnapshotTest, QueuesFollowTheSelectedPlan )
     SW_REQUIRE_TRUE( graph.compile() );
 
     const RenderGraphSnapshot fullSnapshot = RenderGraphSnapshot::build( graph, "frame" );
-    SW_REQUIRE_EQUAL( size_t( 2 ), fullSnapshot._listPass.size() );
-    SW_EXPECT_EQUAL( string( "Simulate" ), fullSnapshot._listPass[0]._name );
-    SW_EXPECT_TRUE( fullSnapshot._listPass[0]._queue == RHIQueueKind::Graphics );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fullSnapshot._passList.size() );
+    SW_EXPECT_EQUAL( string( "Simulate" ), fullSnapshot._passList[0]._name );
+    SW_EXPECT_TRUE( fullSnapshot._passList[0]._queue == RHIQueueKind::Graphics );
 
     graph.addPlan( { 0, 1 }, {} );
     const RenderGraphSnapshot planSnapshot = RenderGraphSnapshot::build( graph, "frame" );
-    SW_REQUIRE_EQUAL( size_t( 2 ), planSnapshot._listPass.size() );
-    SW_EXPECT_TRUE( planSnapshot._listPass[0]._queue == RHIQueueKind::AsyncCompute );
-    SW_EXPECT_TRUE( planSnapshot._listPass[1]._bSkipped != SW_FALSE );
-    SW_EXPECT_TRUE( planSnapshot._listPass[1]._queue == RHIQueueKind::Graphics );
+    SW_REQUIRE_EQUAL( size_t( 2 ), planSnapshot._passList.size() );
+    SW_EXPECT_TRUE( planSnapshot._passList[0]._queue == RHIQueueKind::AsyncCompute );
+    SW_EXPECT_TRUE( planSnapshot._passList[1]._bSkipped != SW_FALSE );
+    SW_EXPECT_TRUE( planSnapshot._passList[1]._queue == RHIQueueKind::Graphics );
 }
 
 SW_TEST_FILE_END()

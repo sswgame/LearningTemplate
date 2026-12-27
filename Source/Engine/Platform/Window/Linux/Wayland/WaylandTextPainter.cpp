@@ -30,7 +30,7 @@ namespace sw
         , _fallbackFace{ kInvalidFontFaceID }
         , _kanaFace{ kInvalidFontFaceID }
         , _pixelSize{ 0 }
-        , _mapGlyph{}
+        , _glyphMap{}
         , _systemFontLocator{}
     {
     }
@@ -48,9 +48,9 @@ namespace sw
         }
     }
 
-    FontFaceID WaylandTextPainter::openFirstFace( vector_reference<const string_view> listFileName )
+    FontFaceID WaylandTextPainter::openFirstFace( vector_reference<const string_view> fileNames )
     {
-        for ( const string_view fileName : listFileName )
+        for ( const string_view fileName : fileNames )
         {
             const AbsolutePath path = _systemFontLocator.findSystemFontFile( fileName );
             if ( path.empty() )
@@ -113,26 +113,26 @@ namespace sw
         outGlyph._height  = bitmap._height;
         outGlyph._left    = static_cast<int32>( bitmap._bearingPx._x );
         outGlyph._top     = static_cast<int32>( bitmap._bearingPx._y );
-        outGlyph._listCoverage.resize( bitmap._bytes.size() );
+        outGlyph._coverages.resize( bitmap._bytes.size() );
         // 거리 d(픽셀, 안쪽 +)는 바이트 128 + 127 * d / spread 다 — 가장자리 픽셀의 덮임 비율은 0.5 + d 를 0 ~ 1 로 자른 값이다.
         const float32 slope = static_cast<float32>( WaylandTextPainterInternal::kSpreadPx ) / WaylandTextPainterInternal::kSDFValueSpan;
         for ( size_t index = 0; index < bitmap._bytes.size(); ++index )
         {
-            float32 coverage              = 0.5f + ( static_cast<float32>( bitmap._bytes[index] ) - WaylandTextPainterInternal::kSDFEdgeValue ) * slope;
-            coverage                      = coverage < 0.0f ? 0.0f : ( coverage > 1.0f ? 1.0f : coverage );
-            outGlyph._listCoverage[index] = MathUtil::roundToInt<uint8>( coverage * WaylandTextPainterInternal::kCoverageMaxByte );
+            float32 coverage           = 0.5f + ( static_cast<float32>( bitmap._bytes[index] ) - WaylandTextPainterInternal::kSDFEdgeValue ) * slope;
+            coverage                   = coverage < 0.0f ? 0.0f : ( coverage > 1.0f ? 1.0f : coverage );
+            outGlyph._coverages[index] = MathUtil::roundToInt<uint8>( coverage * WaylandTextPainterInternal::kCoverageMaxByte );
         }
         return true;
     }
 
     const WaylandTextPainter::Glyph& WaylandTextPainter::findGlyph( uint32 codepoint )
     {
-        const auto found = _mapGlyph.find( codepoint );
-        if ( found != _mapGlyph.end() )
+        const auto found = _glyphMap.find( codepoint );
+        if ( found != _glyphMap.end() )
             return found->second;
         Glyph glyph{};
         glyph._bAvailable = rasterizeGlyph( codepoint, glyph );
-        Glyph& slot       = _mapGlyph[codepoint];
+        Glyph& slot       = _glyphMap[codepoint];
         slot              = std::move( glyph );
         return slot;
     }
@@ -169,7 +169,7 @@ namespace sw
                     const int32 targetX = boxLeft + static_cast<int32>( column );
                     if ( targetX < 0 || targetX >= targetWidth )
                         continue;
-                    const uint32 alpha = glyph._listCoverage[static_cast<size_t>( row ) * glyph._width + column];
+                    const uint32 alpha = glyph._coverages[static_cast<size_t>( row ) * glyph._width + column];
                     if ( alpha == 0 )
                         continue;
                     const uint32 back      = pRow[targetX];

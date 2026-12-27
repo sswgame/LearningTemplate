@@ -2,16 +2,16 @@
     "_name": "Game_KartRacing",
     "_kind": "Kit",
     "_description": "카트 레이싱(카트라이더 · 마리오카트) 키트 — Catmull-Rom 트랙 · 체크포인트 순서 랩 · 실시간 순위 · 역주행 · 순위 가중 아이템 · AI 레이싱 라인과 러버밴딩 · 고스트",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

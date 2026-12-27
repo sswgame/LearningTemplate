@@ -38,14 +38,14 @@ namespace sw
             return rank == 0 ? 1 : rank;
         }
 
-        /** @brief 오름차순으로 정렬된 @p listSorted 의 @p percent 백분위 값(최근접 순위)입니다. 비어 있으면 빈 값입니다. */
+        /** @brief 오름차순으로 정렬된 @p sortedList 의 @p percent 백분위 값(최근접 순위)입니다. 비어 있으면 빈 값입니다. */
         template <typename TSortedRange>
-        [[nodiscard]] static auto findNearestRankPercentile( const TSortedRange& listSorted, uint32 percent ) -> optional<std::decay_t<decltype( listSorted[0] )>>
+        [[nodiscard]] static auto findNearestRankPercentile( const TSortedRange& sortedList, uint32 percent ) -> optional<std::decay_t<decltype( sortedList[0] )>>
         {
-            const uint64 rank = getNearestRank( static_cast<uint64>( listSorted.size() ), percent );
+            const uint64 rank = getNearestRank( static_cast<uint64>( sortedList.size() ), percent );
             if ( rank == 0 )
                 return nullopt;
-            return listSorted[static_cast<size_t>( rank - 1 )];
+            return sortedList[static_cast<size_t>( rank - 1 )];
         }
     };
 } // namespace sw

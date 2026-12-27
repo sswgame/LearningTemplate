@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kFormat{ "SWPN" };
-        static constexpr int32           kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
+        static constexpr int32           kMaxRoleCount = 64; ///< 역할 수 상한(`_roles` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };
@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Replicated )
         uint32 _nextNotifyIndex{ 0 }; ///< 에셋의 알림 목록(시각 순서)에서 아직 내지 않은 첫 알림입니다.
         PROPERTY( Replicated, MaxCount = PairedAnimationSessionSnapshot::kMaxRoleCount )
-        vector<PairedAnimationRoleSnapshot> _listRole{};
+        vector<PairedAnimationRoleSnapshot> _roles{};
 
         /**
          * @brief 바이트로 씁니다. 머리(`kFormat`) 뒤에 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`). 읽는 쪽은 `readBytes` 입니다.

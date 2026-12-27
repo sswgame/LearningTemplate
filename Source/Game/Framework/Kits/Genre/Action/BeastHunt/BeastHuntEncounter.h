@@ -209,8 +209,8 @@ namespace sw
         const HealthStateMachine&    getMonsterHealth() const { return _quarry; }
         const StrikeState&           getStrike() const { return _strike; }
         const BeastHuntEffects&      getEffects() const { return _effects; }
-        const vector<BeastHuntAlly>& getAllies() const { return _listAlly; }
-        const vector<hashed_string>& getHaul() const { return _listHaul; }
+        const vector<BeastHuntAlly>& getAllies() const { return _allyList; }
+        const vector<hashed_string>& getHaul() const { return _hauls; }
         const float2&                getHunterPosition() const { return _hunterPosition; }
         const float2&                getMonsterPosition() const { return _quarryPosition; }
         const float2&                getMonsterFacing() const { return _quarryFacing; }
@@ -247,7 +247,7 @@ namespace sw
         int32    countOpenWound() const;
         int32    countBrokenParts() const;
         int32    countSeveredParts() const;
-        int32    getMembers() const { return static_cast<int32>( _listAlly.size() ) + 1; }
+        int32    getMembers() const { return static_cast<int32>( _allyList.size() ) + 1; }
         /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
         int32                      findSharpnessLevel() const;
         const BeastHuntMonsterDef* findMonster() const;
@@ -310,9 +310,9 @@ namespace sw
         PROPERTY( RuntimeState )
         BeastHuntEffects _effects{};
         PROPERTY( RuntimeState )
-        vector<BeastHuntAlly> _listAlly{};
+        vector<BeastHuntAlly> _allyList{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listHaul{};
+        vector<hashed_string> _hauls{};
         PROPERTY( RuntimeState )
         hashed_string _monster{};
         PROPERTY( RuntimeState )
@@ -334,13 +334,13 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _wireEnd{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        vector<int32> _listElementAmmo{};
+        vector<int32> _elementAmmoList{};
         PROPERTY( RuntimeState )
-        vector<float32> _listGauge{};
+        vector<float32> _gauges{};
         PROPERTY( RuntimeState )
-        vector<int32> _listElementProcCount{}; ///< 속성마다 효과가 난 횟수
+        vector<int32> _elementProcCounts{}; ///< 속성마다 효과가 난 횟수
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listLootedWater{}; ///< 건진 웅덩이
+        vector<hashed_string> _lootedWaterList{}; ///< 건진 웅덩이
         PROPERTY( RuntimeState )
         hashed_string _water{}; ///< 잠수한 웅덩이
         PROPERTY( RuntimeState )

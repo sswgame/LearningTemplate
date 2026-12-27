@@ -1,9 +1,9 @@
 <RenderPipelineDesc _base="guid:5363b9b07b39f19f7739e3a91381eb30" _name="DeferredPipeline" _shadingModel="Deferred">
 	<!-- 화면 공간 GI 는 자식 deferred_pipeline_gi.xml 이 그린다. -->
-	<_listUnsupportedFeature>
+	<_unsupportedFeatures>
 		<item>ScreenSpaceGI</item>
-	</_listUnsupportedFeature>
-	<_listAttachment>
+	</_unsupportedFeatures>
+	<_attachments>
 		<RenderPassAttachment _name="GBufferAlbedo" _role="GBufferAlbedo" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 노멀 칸 — 옥타헤드럴 좌표 snorm16 둘(binding.hlsli Octahedral::encode). 클리어 (0, 0) 은 +z 로 풀린다. -->
 		<RenderPassAttachment _name="GBufferNormal" _role="GBufferNormal" _format="R16G16_SNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
@@ -56,8 +56,8 @@
 		                      _clearColor="0.12,0.15,0.18,1"
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
-	</_listAttachment>
-	<_listPass>
+	</_attachments>
+	<_passList>
 		<RenderGraphPassDesc _name="Shadow"
 		                     _type="Shadow"
 		                     _depthAttachment="ShadowMap"
@@ -66,11 +66,11 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>ShadowMap</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 점광 · 스폿 그림자 — 깊이 첨부가 LocalShadowMap 역할이라 같은 그림자 패스 종류가 점광 · 스폿 타일을 그린다(방향광 캐스케이드는 위의 Shadow). -->
 		<RenderGraphPassDesc _name="LocalShadow"
@@ -81,11 +81,11 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>LocalShadowMap</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
 		     읽는 패스는 ShadowMap 과 ShadowMoment 를 함께 적는다. 돌면 셰이더가 ShadowMoment 를 읽고, 돌지 않으면 칸이 비어 깊이를 읽는다. -->
@@ -96,13 +96,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>ShadowMap</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>ShadowMomentHorizontal</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="ShadowMomentVertical"
 		                     _type="ShadowMoment"
@@ -111,13 +111,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>ShadowMomentHorizontal</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>ShadowMoment</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 대기 LUT(sky.hlsl 의 LUT 퍼뮤테이션 — Hillaire 2020, 언리얼 SkyAtmosphere 자리) — 전달률 → 다중 산란 → 하늘 보기 · 공중 원근 차례다. 하늘 패스 · 안개 패스가 읽는다.
 		     하늘이 대기 모드가 아닌 뷰 · 표면 값 보기는 돌지 않고 출력도 없다. 다중 산란 LUT 는 LUT 패스끼리만 읽어 원본 역할로 걸린다. -->
@@ -128,11 +128,11 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>SkyTransmittanceLUT</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyMultiScatteringLUT"
 		                     _type="SkyMultiScatteringLUT"
@@ -141,13 +141,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SkyTransmittanceLUT</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SkyMultiScatteringLUT</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyViewLUT"
 		                     _type="SkyViewLUT"
@@ -156,14 +156,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyMultiScatteringLUT</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SkyViewLUT</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyAerialPerspective"
 		                     _type="SkyAerialPerspective"
@@ -172,14 +172,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyMultiScatteringLUT</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SkyAerialPerspectiveLUT</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기 — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리) — 볼륨 구름의 밀도로 해 쪽 전달률을 굽는다. 조명이 방향광에 곱한다.
 		     볼륨 구름이 없거나 gv_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
@@ -190,11 +190,11 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>CloudShadowMap</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 깊이 프리패스(언리얼 EarlyZ — DBuffer 데칼이 요구한다) — 불투명 깊이를 먼저 써 데칼 패스가 G버퍼 앞에 위치를 복원한다. G버퍼는 같은 위치 함수로 같은 깊이를 내
 		     LessEqual 을 통과하고(forward_prepass_pipeline.xml 과 같은 맞물림), 가려진 면의 G버퍼 셰이딩을 건너뛴다. -->
@@ -206,18 +206,18 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>SceneDepth</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 2 단계 가림의 뒤 단계 — 깊이 프리패스가 그린 깊이로 HZB 를 다시 짓고 앞 단계에서 가려진 차례만 다시 컬링해 G버퍼가 함께 그린다(주 시점, 앞 단계가 적은 프레임만).
 		     쓰는 자원(장면 깊이 · 깊이 사본 · HZB · 컬링 버퍼)은 종류가 선언한다 — 여기에는 자리만 적는다(깊이 프리패스 뒤 · G버퍼 앞). -->
 		<RenderGraphPassDesc _name="LateOcclusion" _type="LateOcclusion" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput />
-			<_listOutput />
-			<_listPermutation />
+			<_inputs />
+			<_outputs />
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- DBuffer 데칼(decal.hlsl) — 깊이 프리패스 뒤 · G버퍼 앞에 데칼 상자의 뒷면(컬 Front)을 그려 DBufferA · B · C 에 프리멀티플라이로 쌓는다
 		     (색 One · InvSourceAlpha, 알파 Zero · InvSourceAlpha — a 가 남은 비율). 데칼이 없는 뷰는 기록하지 않는다. -->
@@ -226,20 +226,20 @@
 		                     _cullMode="Front"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>DBufferA</item>
 				<item>DBufferB</item>
 				<item>DBufferC</item>
-			</_listOutput>
-			<_listBlendTarget>
+			</_outputs>
+			<_blendTargetList>
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_listBlendTarget>
-			<_listPermutation />
+			</_blendTargetList>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="GBuffer"
 		                     _type="GBuffer"
@@ -249,12 +249,12 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput>
+			<_inputs>
 				<item>DBufferA</item>
 				<item>DBufferB</item>
 				<item>DBufferC</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>GBufferAlbedo</item>
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
@@ -262,8 +262,8 @@
 				<item>GBufferCustomData</item>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 
 		<!-- 접촉 그림자(contact_shadow.hlsl) — 장면 깊이를 다 쓴 G버퍼 뒤, 조명 앞. 접촉 그림자를 켠 빛(LightShadowSettings::_contactShadowLength)이 없거나 후처리를 끈 뷰는 돌지 않는다. -->
@@ -274,13 +274,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>ContactShadowMask</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 후처리 품질(graphics.postQuality) high 부터 돈다 — 낮으면 AOColor 가 없어 조명이 가림 없음(1)으로 읽는다.
 		     조명(Shading) 앞이다 — AO 는 조명 패스가 앰비언트 · 프로브 빛에만 곱한다(직접광 · 자체 발광 · 반투명은 가리지 않는다 — 언리얼 · 유니티와 같다). -->
@@ -292,14 +292,14 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _minPostQuality="2">
-			<_listInput>
+			<_inputs>
 				<item>GBufferNormal</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>AOColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Shading"
 		                     _type="Lighting"
@@ -309,7 +309,7 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Additive">
-			<_listInput>
+			<_inputs>
 				<item>GBufferAlbedo</item>
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
@@ -321,11 +321,11 @@
 				<item>ContactShadowMask</item>
 				<item>AOColor</item>
 				<item>CloudShadowMap</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- G버퍼로 나타낼 수 없는 머티리얼(MATERIAL_FORWARD_ONLY — 툰의 계단 셰이딩)을 조명 결과 위에 포워드로 그린다. G버퍼 패스는 그 배치를 뺀다.
 		     장면 깊이를 테스트 · 쓰기 하므로 외곽선 · 반투명보다 앞이다. -->
@@ -337,19 +337,19 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
 				<item>SceneVelocity</item>
 				<item>SceneDepth</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 뒤집은 껍질 외곽선(toon.hlsl 의 외곽선 퍼뮤테이션) — 외곽선을 켠 머티리얼(MATERIAL_OUTLINE)의 배치만 앞면을 컬링해 그린다.
 		     불투명 깊이를 읽는 패스보다 뒤, 반투명보다 앞이다(외곽선이 깊이를 써서 뒤의 반투명을 가린다). -->
@@ -361,15 +361,15 @@
 		                     _cullMode="Front"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 강조 외곽선(highlight_outline.hlsl) — 강조 방식이 Outline 인 인스턴스만 뒤집은 껍질로 깊이 테스트해 그린다(상호작용 대상). 두께는 화면 높이 비율. -->
 		<RenderGraphPassDesc _name="HighlightOutline"
@@ -380,16 +380,16 @@
 		                     _cullMode="Front"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<!-- 가려진 실루엣 마스크(highlight_outline.hlsl) — 실루엣 인스턴스가 보이는 픽셀(외곽선 실루엣은 몸 전체)에 장면 깊이의 스텐실 비트 128 을 세운다. 색은 쓰지 않는다. -->
 		<RenderGraphPassDesc _name="HighlightOccludedMask"
@@ -407,16 +407,16 @@
 		                     _stencilFrontPass="Replace"
 		                     _stencilBackPass="Replace"
 		                     _blendPreset="NoColorWrite">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<!-- 가려진 실루엣 — 장면 깊이보다 뒤(Greater)이고 마스크 비트가 없는 픽셀만 칠한다. 칠한 픽셀에 비트를 세워 앞뒤 면이 겹쳐도 한 번만 섞는다(양면이라 컬링 없음). -->
 		<RenderGraphPassDesc _name="HighlightOccluded"
@@ -437,16 +437,16 @@
 		                     _stencilBackCompare="NotEqual"
 		                     _stencilBackPass="Replace"
 		                     _blendPreset="Transparent">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<!-- 먼 구름 맵(volumetric_clouds.hlsl 의 굽기) — gv_cloudFarBake 가 켠 뷰만. 구름 · 빛 값이 그대로면 남은 맵을 읽는다. 볼륨 구름 패스가 선택 입력으로 읽는다. -->
 		<RenderGraphPassDesc _name="CloudFarBake"
@@ -456,11 +456,11 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput />
-			<_listOutput>
+			<_inputs />
+			<_outputs>
 				<item>CloudFarMap</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 볼륨 구름(SkyComponent 의 Cloud Mode 가 Volumetric) — 장면 깊이로 하늘이 보이는 텍셀만 저해상도로 걷는다. 하늘 패스가 읽는다. 씬에 볼륨 구름이 없거나 품질이 끄면 돌지 않는다. -->
 		<RenderGraphPassDesc _name="VolumetricClouds"
@@ -470,14 +470,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
 				<item>CloudFarMap</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SkyCloudColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 하늘(SkyComponent) — 불투명 · 외곽선 뒤, 반투명 앞. 깊이 1 의 풀스크린 삼각형을 깊이 테스트로 그려 빈 곳만 칠한다(쓰기 없음). 씬에 하늘이 없으면 돌지 않는다. -->
 		<RenderGraphPassDesc _name="Sky"
@@ -488,17 +488,17 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
 				<item>SkyCloudColor</item>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyViewLUT</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 장면 색 사본 — 하늘까지 칠한 장면 색을 반투명이 읽을 수 있게 떠 둔다(반투명은 장면 색에 섞으며 써서 그 색을 읽을 수 없다). 셰이더 없는 복사 패스다. -->
 		<RenderGraphPassDesc _name="SceneColorCopy"
@@ -508,13 +508,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SceneColorCopy</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 장면 깊이 사본 — 장면 깊이를 R32 실수로 옮긴다(scene_depth_copy.hlsl). 반투명이 읽는다. -->
 		<RenderGraphPassDesc _name="SceneDepthCopy"
@@ -524,13 +524,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SceneDepthCopy</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 화면 왜곡 — 반투명 앞(장면 색 사본 뒤)에서 누적하고 바로 적용한다. 언리얼은 반투명 뒤에 적용하지만 반투명은 깊이를 쓰지 않아 앞의 반투명이 끌려 들어오므로
 		     반투명 · TAA 앞에 둔다(왜곡 면 뒤의 불투명 · 하늘만 비껴 보인다). 씬에 왜곡 머티리얼(MATERIAL_DISTORTION)이 없으면 두 패스 모두 기록하지 않는다. -->
@@ -543,13 +543,13 @@
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Additive">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>SceneDistortion</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="DistortionApply"
 		                     _type="DistortionApply"
@@ -558,15 +558,15 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneColorCopy</item>
 				<item>SceneDistortion</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 화면 공간 반사(screen_space_reflection.hlsl) — 하늘까지 칠한 장면 색 사본 · 깊이 · G버퍼 노멀로 반사를 구해 장면 색(LitColor) 위에 프리멀티플라이 블렌드한다.
 		     반투명 앞이라 반투명은 반사 위에 그린다. 뷰의 후처리 값 _screenSpaceReflectionIntensity 가 0(기본)이면 그리지 않는다(장면 색 그대로). -->
@@ -578,17 +578,17 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>SceneColorCopy</item>
 				<item>SceneDepth</item>
 				<item>GBufferNormal</item>
 				<item>GBufferAlbedo</item>
 				<item>GBufferMaterial</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Transparent"
 		                     _type="Transparent"
@@ -599,16 +599,16 @@
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Transparent">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
 				<item>SceneColorCopy</item>
 				<item>SceneDepthCopy</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 감각 모드 외곽선 — 강조 방식이 Sense 인 인스턴스만 깊이 테스트 없이 그려 벽 너머에서도 보인다. 반투명 뒤. -->
 		<RenderGraphPassDesc _name="HighlightSense"
@@ -618,16 +618,16 @@
 		                     _cullMode="Front"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<!-- 볼륨 안개(FogComponent 의 Volumetric) — froxel 주입(그림자 맵 · 라이트 그리드 · 지난 froxel 기록)과 깊이 방향 누적. 주 시점에서 볼륨 안개를 켠 씬만 돈다. 안개 패스가 누적을 읽는다. -->
 		<RenderGraphPassDesc _name="VolumetricFog"
@@ -637,14 +637,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>FogFroxels</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="VolumetricFogIntegrate"
 		                     _type="VolumetricFogIntegrate"
@@ -653,13 +653,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>FogFroxels</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>FogVolume</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 높이 · 거리 지수 안개(FogComponent · 물속) — 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 프리멀티플라이로 블렌드한다(색을 읽지 않는다). 씬에 안개가 없으면 돌지 않는다. 하늘 픽셀은 건드리지 않는다. -->
 		<RenderGraphPassDesc _name="Fog"
@@ -670,15 +670,15 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
 				<item>SkyAerialPerspectiveLUT</item>
 				<item>FogVolume</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 빛마다의 렌즈 플레어(LightComponent::_lensFlarePath · lens_flare.hlsl) — 플레어를 단 빛이 없으면 그리지 않는다. 톤맵 · 블룸 앞의 HDR 색에 더한다. 블룸 고스트와 별개다. -->
 		<RenderGraphPassDesc _name="LensFlare"
@@ -689,13 +689,13 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _blendPreset="Additive">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDownsample"
 		                     _type="BloomDownsample"
@@ -704,117 +704,117 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomBright</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown2" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomBright</item>
-			</_listInput>
+			</_inputs>
 			<!-- 첫 단계의 출력을 원본으로 읽는다. 첨부 선언의 역할(BloomBright)은 합성이 읽는 칸이다. -->
-			<_listInputRole>
+			<_inputRoles>
 				<RenderPassInputRoleOverride _input="BloomBright" _role="SourceColor" />
-			</_listInputRole>
-			<_listOutput>
+			</_inputRoles>
+			<_outputs>
 				<item>BloomMip2</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown3" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip2</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip3</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown4" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip3</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip4</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown5" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip4</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip5</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown6" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip5</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip6</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomUp5" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip6</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip5</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomUp4" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip5</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip4</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomUp3" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip4</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip3</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomUp2" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip3</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomMip2</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomUp1" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_listInput>
+			<_inputs>
 				<item>BloomMip2</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomBright</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 후처리 품질 medium 부터 돈다 — low 면 원본(LitColor)을 그대로 넘긴다(블룸 없음).
 		     블룸 · 외곽선 · 톤맵을 후처리 체인(post_chain.hlsl, 포워드의 Tonemap) 한 패스로 합치지 않는 까닭은 Rendering.md "후처리" 절 — 그림이 같지 않다. -->
@@ -826,14 +826,14 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _minPostQuality="1">
-			<_listInput>
+			<_inputs>
 				<item>LitColor</item>
 				<item>BloomBright</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>BloomColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Outline"
 		                     _type="Outline"
@@ -842,14 +842,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>BloomColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>OutlineColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 시간 누적 — 기록을 화면 속도(3x3 에서 가장 가까운 깊이의 것)로 지난 프레임 자리에서 읽고 이번 원본의 3x3 이웃 범위로 잘라 섞는다(taa.hlsl).
 		     하늘(깊이 1)은 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다. 화면 밖에서 온 픽셀은 이번 원본이다. -->
@@ -861,15 +861,15 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>OutlineColor</item>
 				<item>SceneDepth</item>
 				<item>SceneVelocity</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>TAAColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 피사계 심도 — TAA 가 고른 HDR 색을 장면 깊이의 착란원만큼 흐린다. 카메라 조리개가 0(기본)이거나 후처리를 끈 뷰는 원본을 그대로 낸다. -->
 		<RenderGraphPassDesc _name="DepthOfField"
@@ -879,14 +879,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>TAAColor</item>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>DepthOfFieldColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 모션 블러 타일 최대 · 이웃 최대 속도(McGuire 2012 — 언리얼 · 유니티 HDRP 와 같은 단계). 모션 블러가 꺼진 뷰에서는 읽는 패스가 빠져 함께 빠진다. -->
 		<RenderGraphPassDesc _name="MotionBlurTileMax"
@@ -896,14 +896,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>SceneDepth</item>
 				<item>SceneVelocity</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>VelocityTileMax</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax"
 		                     _type="MotionBlurNeighborMax"
@@ -912,13 +912,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_listInput>
+			<_inputs>
 				<item>VelocityTileMax</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>VelocityNeighborMax</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 모션 블러 — 화면 속도(카메라 + 물체)로 흐린다. 사용자 설정 graphics.motionBlur 를 끄거나 후처리 품질이 medium 아래면 DepthOfFieldColor 를 그대로 넘긴다(같은 포맷). -->
 		<RenderGraphPassDesc _name="MotionBlur"
@@ -929,43 +929,43 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false"
 		                     _minPostQuality="1">
-			<_listInput>
+			<_inputs>
 				<item>DepthOfFieldColor</item>
 				<item>SceneDepth</item>
 				<item>SceneVelocity</item>
 				<item>VelocityNeighborMax</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>MotionBlurColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 후처리 출력 사슬(선언은 engine/render/pipeline_bases/post_output.pipelinebase.xml) — 여기서는 자리와 디퍼드 입력만 적는다. 톤맵 앞 머티리얼의 G버퍼 입력은 그래프의 "Post Process" 입력 노드가 읽는다. -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="MotionBlur">
-			<_listInput>
+			<_inputs>
 				<item>MotionBlurColor</item>
 				<item>SceneDepth</item>
 				<item>GBufferAlbedo</item>
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Tonemap" _after="PostMaterialBeforeTonemap">
-			<_listInput>
+			<_inputs>
 				<item>PostMaterialHDRColor</item>
 				<!-- 보기 모드 Ambient Occlusion · Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 조명 · TAA 가 이미 저장하는 첨부라 대역폭이 늘지 않는다. -->
 				<item>AOColor</item>
 				<item>SceneVelocity</item>
-			</_listInput>
+			</_inputs>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="PostMaterialReplacingTonemap" _after="Tonemap" />
 		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _after="PostMaterialReplacingTonemap" />
 		<RenderGraphPassDesc _name="Present" _after="PostMaterialAfterTonemap" />
 		<RenderGraphPassDesc _name="Canvas" _after="Present" />
-	</_listPass>
-	<_listRenderFeatureRef>
+	</_passList>
+	<_renderFeatureRefs>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:85dda27761602296f8342aa3e0fda17e</item>
 		<item>guid:3bbe483ea09c587a0612ffacd7007d3d</item>
-	</_listRenderFeatureRef>
+	</_renderFeatureRefs>
 </RenderPipelineDesc>

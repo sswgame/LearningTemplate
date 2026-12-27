@@ -30,13 +30,13 @@ namespace sw
             static bool isWildValue( uint8 rank ) { return rank == static_cast<uint8>( SheddingCardValue::Wild ) || rank == static_cast<uint8>( SheddingCardValue::WildDrawFour ); }
 
             /** @brief 읽은 더미들의 카드가 모두 덱(`makeDeck`)의 카드이고 겹치지 않는지 반환합니다. 색이 범위 밖이면 그 카드를 낼 때 지금 색이 범위 밖이 됩니다. */
-            [[nodiscard]] static bool isPileSetFromDeck( const vector<const CardPile*>& listPile )
+            [[nodiscard]] static bool isPileSetFromDeck( const vector<const CardPile*>& piles )
             {
                 CardPile deck;
                 SheddingCardGame::makeDeck( deck );
                 const auto isDeckCard = [&deck]( const Card& card )
                 { return card._id < deck.getCount() && deck.getAt( card._id ) == card; };
-                return CardPile::isPileSetValid( listPile, isDeckCard );
+                return CardPile::isPileSetValid( piles, isDeckCard );
             }
 
             /**
@@ -133,8 +133,8 @@ namespace sw
     {
         outLayout           = SheddingCardLayout{};
         outLayout._drawPile = std::move( deck );
-        outLayout._listHand.resize( static_cast<size_t>( settings._playerCount ) );
-        (void)outLayout._drawPile.deal( outLayout._listHand, settings._handSize );
+        outLayout._hands.resize( static_cast<size_t>( settings._playerCount ) );
+        (void)outLayout._drawPile.deal( outLayout._hands, settings._handSize );
         // 와일드가 아닌 첫 장을 뒤집는다. 와일드는 더미 맨 아래로 보낸다.
         for ( int32 attempt = 0; attempt < SheddingCardGameInternal::kFirstCardTries; ++attempt )
         {
@@ -156,7 +156,7 @@ namespace sw
     {
         if ( SheddingCardGameInternal::acceptSettings( settings ) == false )
             return false;
-        const int32 handCount = static_cast<int32>( layout._listHand.size() );
+        const int32 handCount = static_cast<int32>( layout._hands.size() );
         if ( handCount != settings._playerCount )
         {
             SW_LOG_ERROR_ID( "SheddingCardGame.SheddingCardGameRefusedLayoutHands", "SheddingCardGame: refused layout - %# hands for %# players", handCount, settings._playerCount );
@@ -168,7 +168,7 @@ namespace sw
             return false;
         }
         _settings       = settings;
-        _listHand       = layout._listHand;
+        _hands          = layout._hands;
         _drawPile       = layout._drawPile;
         _discardPile    = layout._discardPile;
         _random         = DeterministicRandom32( seed );
@@ -217,7 +217,7 @@ namespace sw
 
     int32 SheddingCardGame::drawInto( int32 player, int32 count )
     {
-        CardPile& hand       = _listHand[static_cast<size_t>( player )];
+        CardPile& hand       = _hands[static_cast<size_t>( player )];
         int32     drawnCount = 0;
         for ( ; drawnCount < count; ++drawnCount )
         {
@@ -247,7 +247,7 @@ namespace sw
     {
         if ( _winner >= 0 || player != _currentPlayer )
             return false;
-        CardPile&             hand      = _listHand[static_cast<size_t>( player )];
+        CardPile&             hand      = _hands[static_cast<size_t>( player )];
         const optional<int32> foundCard = hand.findIndexByID( cardID );
         if ( foundCard.has_value() == false )
             return false;
@@ -383,34 +383,34 @@ namespace sw
         return false;
     }
 
-    void SheddingCardGame::pollEvents( vector<SheddingCardEvent>& outListEvent )
+    void SheddingCardGame::pollEvents( vector<SheddingCardEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void SheddingCardGame::serializeState( StateIO& io )
     {
-        const size_t savedHandCount = _listHand.size(); // 사람 수는 설정이 정한다
-        io.reflected( *this );                          // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 · 손패 · 더미 · 난수 — 바닥은 칸의 `PROPERTY( Min · Max )`
+        const size_t savedHandCount = _hands.size(); // 사람 수는 설정이 정한다
+        io.reflected( *this );                       // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 · 손패 · 더미 · 난수 — 바닥은 칸의 `PROPERTY( Min · Max )`
         const bool bReadOk = io.isWriting() == false && io.isOk();
-        if ( bReadOk == false || io.validate( _listHand.size() == savedHandCount ) == false )
+        if ( bReadOk == false || io.validate( _hands.size() == savedHandCount ) == false )
             return;
-        const int32 handCount = static_cast<int32>( _listHand.size() );
+        const int32 handCount = static_cast<int32>( _hands.size() );
         // 쌓인 벌칙은 덱을 넘지 못한다 — 쌓는 동안에는 뽑지 않아 카드가 돌아오지 않는다. 터무니없는 값은 `_pendingDraw += amount` 를 넘친다.
         const bool bSeatsValid = _currentPlayer < handCount && _lastCardTarget < handCount && _winner < handCount;
         const bool bTableValid = bSeatsValid && _direction != 0 && _pendingDraw <= SheddingCardGameInternal::kDeckCardCount;
         if ( io.validate( bTableValid ) == false ) // 칸 사이 · 설정 상한
             return;
         // 이긴 사람은 손패를 다 낸 사람이다.
-        io.validate( _winner < 0 || _listHand[static_cast<size_t>( _winner )].isEmpty() );
+        io.validate( _winner < 0 || _hands[static_cast<size_t>( _winner )].isEmpty() );
         // 비밀 섞기 판의 키는 상태 바이트에 없다. 같은 키로 `initializeSecret` 한 판만 읽어야 하고, 키 없는 판이 읽으면 32 비트 난수 섞기로 이어지므로 거절한다.
         io.validate( ( _shuffleCount != 0 ) == _shuffleKey.has_value() );
-        vector<const CardPile*> listPile{ &_drawPile, &_discardPile };
-        for ( const CardPile& hand : _listHand )
+        vector<const CardPile*> piles{ &_drawPile, &_discardPile };
+        for ( const CardPile& hand : _hands )
         {
-            listPile.push_back( &hand );
+            piles.push_back( &hand );
         }
-        io.validate( SheddingCardGameInternal::isPileSetFromDeck( listPile ) );
+        io.validate( SheddingCardGameInternal::isPileSetFromDeck( piles ) );
         _eventBuffer.clear();
     }
 

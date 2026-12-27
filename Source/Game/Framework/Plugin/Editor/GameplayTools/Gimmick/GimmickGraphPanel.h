@@ -91,11 +91,11 @@ namespace sw::editor
         void drawIssueSection();
         void handleCanvasInteractions();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
-        static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void        collectAddKinds( vector<EditorGraphNodeKind>& outKinds );
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 핀 @p pinID 가 가리키는 포트 이름입니다. 노드나 포트가 없으면 nullptr 입니다. */
         [[nodiscard]] const hashed_string* findPinPort( uint32 pinID ) const;
-        /** @brief 배선마다 양 끝 핀을 한 번 풀어 `_listDrawnWire` 와 `_uniqueLinkedPin` 을 다시 채웁니다(노드를 그리기 전). */
+        /** @brief 배선마다 양 끝 핀을 한 번 풀어 `_drawnWires` 와 `_linkedPinSet` 을 다시 채웁니다(노드를 그리기 전). */
         void resolveWires();
 
         // 편집 — 모델을 고치고 컴포넌트에 쓰고 Undo 에 올린다
@@ -103,7 +103,7 @@ namespace sw::editor
         void editAddNode( const hashed_string& kind, const float2* pPosition );
         void editRemove( const EditorGraphRemoval& removal );
         /** @brief 노드를 비켜 복제합니다(Ctrl+D · 붙여 넣기). 한 편집으로 남깁니다. */
-        void editDuplicate( const vector<uint32>& listNode, const float2& offset );
+        void editDuplicate( const vector<uint32>& nodes, const float2& offset );
         /** @brief 캔버스 단축키 Ctrl+C · X · V · D 를 받습니다. 복사 버퍼에는 노드 번호를 둔다 — 붙여 넣기는 같은 회로의 그 노드를 복제한다. */
         void handleEditCommands();
         void editRemoveOrphanWires();
@@ -116,10 +116,10 @@ namespace sw::editor
     private:
         GimmickGraphEditModel        _model;
         EditorNodeGraph              _nodeGraph;
-        vector<EditorGraphNodeIssue> _listIssue;
-        vector<DrawnWire>            _listDrawnWire;   ///< 프레임마다 `resolveWires` 가 채운다 — 저장 공간을 프레임 사이에 쓴다
-        unordered_set<uint32>        _uniqueLinkedPin; ///< `_listDrawnWire` 의 양 끝 핀 번호. 핀마다 배선 전체를 훑지 않고 닿았는지 본다
-        GimmickEditSession           _session;         ///< 편집하는 회로(핸들)와 읽기 · 쓰기
+        vector<EditorGraphNodeIssue> _issues;
+        vector<DrawnWire>            _drawnWires;   ///< 프레임마다 `resolveWires` 가 채운다 — 저장 공간을 프레임 사이에 쓴다
+        unordered_set<uint32>        _linkedPinSet; ///< `_drawnWires` 의 양 끝 핀 번호. 핀마다 배선 전체를 훑지 않고 닿았는지 본다
+        GimmickEditSession           _session;      ///< 편집하는 회로(핸들)와 읽기 · 쓰기
         PortChoice                   _formFrom;
         PortChoice                   _formTo;
         EditorTextFieldDraft         _textDraft; ///< 노드 id · 매개변수 칸의 초안(`EditorWidgets::drawCommittedText`)

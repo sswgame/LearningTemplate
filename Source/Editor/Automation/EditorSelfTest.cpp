@@ -38,7 +38,7 @@ namespace sw::editor
             EditorSelfTestSessionSubsystem()
                 : _pRun{}
                 , _stabilityWait{}
-                , _listResult{}
+                , _results{}
                 , _filter{}
                 , _passedCount{ 0 }
                 , _failedCount{ 0 }
@@ -51,7 +51,7 @@ namespace sw::editor
             }
 
             bool                                isRunning() const { return _pRun != nullptr; }
-            const vector<EditorSelfTestResult>& getResults() const { return _listResult; }
+            const vector<EditorSelfTestResult>& getResults() const { return _results; }
             uint32                              getResultRevision() const { return _resultRevision; }
 
             /** @brief 새 실행을 시작합니다. 도는 실행이 있거나 거르개가 비면 false 입니다. */
@@ -59,7 +59,7 @@ namespace sw::editor
             {
                 if ( _pRun != nullptr || filter.empty() )
                     return false;
-                _listResult.clear();
+                _results.clear();
                 ++_resultRevision;
                 _filter            = string( filter );
                 _passedCount       = 0;
@@ -89,9 +89,9 @@ namespace sw::editor
                 if ( _pRun == nullptr )
                     return "not running";
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# case(s) finished", static_cast<uint32>( _listResult.size() ) );
-                if ( _listResult.empty() == false )
-                    textBuilder.appendFormat( ", last %#", _listResult.back()._id );
+                textBuilder.appendFormat( "%# case(s) finished", static_cast<uint32>( _results.size() ) );
+                if ( _results.empty() == false )
+                    textBuilder.appendFormat( ", last %#", _results.back()._id );
                 const test::TestStepContext* pContext = test::findRunningStepContext();
                 if ( pContext != nullptr )
                     textBuilder.appendFormat( ", running case at step %#", pContext->getStepIndex() );
@@ -158,7 +158,7 @@ namespace sw::editor
                     _bStableForPending = SW_FALSE;
                     (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 }
-                _listResult.clear();
+                _results.clear();
                 ++_resultRevision;
             }
 
@@ -178,7 +178,7 @@ namespace sw::editor
                 result._reason     = string( caseResult._firstFailure );
                 result._frameCount = caseResult._stepCount;
                 result._bPassed    = caseResult._bPassed;
-                _listResult.push_back( result );
+                _results.push_back( result );
                 ++_resultRevision;
                 if ( caseResult._bPassed )
                 {
@@ -201,28 +201,28 @@ namespace sw::editor
                 const bool bPassed = _pRun->hasPassed() && _failedCount == 0;
                 _pRun.reset();
                 (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
-                utf8 arrLine[constant::buffer::kMax256];
-                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
+                utf8 lines[constant::buffer::kMax256];
+                test::TestResultLine::format( lines, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {
                                                   {    "run", _passedCount + _failedCount + _skippedCount},
                                                   { "failed",                                _failedCount},
                                                   {"skipped",                               _skippedCount}
                 } );
                 if ( bPassed )
-                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "%#", arrLine );
+                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "%#", lines );
                 else
-                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "%#", arrLine );
+                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "%#", lines );
             }
 
         private:
             unique_ptr<test::HostFrameTestRun> _pRun;          ///< 도는 실행. 없으면 실행이 없다
             optional<EditorStabilityWait>      _stabilityWait; ///< 에디터가 멈추기를 기다리는 중이면 있다(그동안 본문을 부르지 않는다)
-            vector<EditorSelfTestResult>       _listResult;
+            vector<EditorSelfTestResult>       _results;
             string                             _filter;
             uint32                             _passedCount;
             uint32                             _failedCount;
             uint32                             _skippedCount;
-            uint32                             _resultRevision;        ///< `_listResult` 가 바뀔 때마다 오른다(`EditorSelfTestRunner::getResultRevision`)
+            uint32                             _resultRevision;        ///< `_results` 가 바뀔 때마다 오른다(`EditorSelfTestRunner::getResultRevision`)
             uint8                              _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
             uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
             uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)

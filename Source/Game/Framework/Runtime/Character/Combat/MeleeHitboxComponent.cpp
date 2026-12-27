@@ -58,7 +58,7 @@ namespace sw
         /** @brief 공격자 계층의 맨 위 오브젝트입니다. */
         GameObject& findAttackerRoot() const;
         /** @brief 지금 칼날의 표본점(월드)입니다. */
-        void collectBlade( vector<float3>& outListPoint ) const;
+        void collectBlade( vector<float3>& outPoints ) const;
         /** @brief 틱 밖이면 바로, 틱 안이면 틱 직후에 칼날을 씁니다. */
         void requestSweep();
         /** @brief 지난 칼날에서 지금 칼날까지 쓸어 맞히고, 지금 칼날을 다음 기준으로 넘깁니다. */
@@ -67,15 +67,15 @@ namespace sw
     private:
         /** @brief 이번 휘두르기에 이미 맞은 오브젝트입니다. `beginAttack` 이 비웁니다. */
         PROPERTY()
-        vector<GameObjectHandle> _listHitTarget{};
+        vector<GameObjectHandle> _hitTargets{};
         /**
          * @brief 지난 스윕의 칼날 표본점(월드)입니다. 비었으면 지금 칼날만 씁니다.
          * @details 저장하지 않는다. 다시 연 판정은 지금 칼날부터 다시 쓸고, 이미 맞은 목록이 같은 오브젝트를 다시 맞히지 않게 한다.
          */
         PROPERTY( Transient )
-        vector<float3> _listPreviousPoint;
+        vector<float3> _previousPoints;
         PROPERTY( Transient )
-        vector<float3> _listBladeScratch; ///< 이번 스윕의 표본점을 모으는 버퍼 — 끝나면 지난 표본점과 맞바꾼다(틱마다 새 벡터를 만들지 않는다)
+        vector<float3> _bladeScratchList; ///< 이번 스윕의 표본점을 모으는 버퍼 — 끝나면 지난 표본점과 맞바꾼다(틱마다 새 벡터를 만들지 않는다)
         PROPERTY( Transient )
         MeleeSweepScratch _sweepScratch; ///< 스윕의 물리 질의 · 맞음 그릇 — 용량을 이어 틱마다 할당하지 않는다
         /** @brief 순간이동하면 지난 칼날을 잊는다 — 지나가지 않은 길을 쓸지 않는다. */
@@ -105,8 +105,8 @@ namespace sw
 
     MeleeHitboxComponent::MeleeHitboxComponent( GameObject& owner )
         : SceneComponent{ owner }
-        , _listPreviousPoint{}
-        , _listBladeScratch{}
+        , _previousPoints{}
+        , _bladeScratchList{}
         , _sweepScratch{}
         , _teleport{}
         , _bIsAttacking{ SW_FALSE }
@@ -116,7 +116,7 @@ namespace sw
     void MeleeHitboxComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        _listPreviousPoint.clear();
+        _previousPoints.clear();
     }
 
     void MeleeHitboxComponent::onTick( TickContext& context )
@@ -153,15 +153,15 @@ namespace sw
         _duration        = duration;
         _currentDuration = 0.0f;
         _bIsAttacking    = true;
-        _listHitTarget.clear();
-        _listPreviousPoint.clear();
+        _hitTargets.clear();
+        _previousPoints.clear();
         // 휘두르기 전부터 칼날 안에 있던 오브젝트도 맞는다.
         requestSweep();
     }
 
     void MeleeHitboxComponent::onWorldOriginShifted( const float3& delta )
     {
-        for ( float3& point : _listPreviousPoint )
+        for ( float3& point : _previousPoints )
         {
             point += delta;
         }
@@ -177,10 +177,10 @@ namespace sw
         return *pRoot;
     }
 
-    void MeleeHitboxComponent::collectBlade( vector<float3>& outListPoint ) const
+    void MeleeHitboxComponent::collectBlade( vector<float3>& outPoints ) const
     {
         const float4x4 world = getWorldMatrix();
-        MeleeHit::makeBlade( float3::transform( _bladeStart, world ), float3::transform( _bladeEnd, world ), kMeleeHitboxBladeSampleCount, outListPoint );
+        MeleeHit::makeBlade( float3::transform( _bladeStart, world ), float3::transform( _bladeEnd, world ), kMeleeHitboxBladeSampleCount, outPoints );
     }
 
     void MeleeHitboxComponent::requestSweep()
@@ -198,16 +198,16 @@ namespace sw
     {
         GameObject& attacker = findAttackerRoot();
         if ( _teleport.consume( *this ).has_value() )
-            _listPreviousPoint.clear();
-        vector<float3>& listCurrent = _listBladeScratch;
-        listCurrent.clear();
-        collectBlade( listCurrent );
+            _previousPoints.clear();
+        vector<float3>& currentList = _bladeScratchList;
+        currentList.clear();
+        collectBlade( currentList );
         MeleeHitParams params;
         params._radius = _bladeRadius;
         params._damage = static_cast<float32>( _damage );
         params._bIs2D  = true;
-        (void)MeleeHit::sweep( attacker, _listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(), _listHitTarget, _sweepScratch );
-        _listPreviousPoint.swap( listCurrent ); // 지난 버퍼는 다음 스윕이 다시 쓴다
+        (void)MeleeHit::sweep( attacker, _previousPoints, currentList, params, MeleeHit::getProcessAuthority(), _hitTargets, _sweepScratch );
+        _previousPoints.swap( currentList ); // 지난 버퍼는 다음 스윕이 다시 쓴다
     }
 } // namespace sw
 

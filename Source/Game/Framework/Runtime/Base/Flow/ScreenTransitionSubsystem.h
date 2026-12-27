@@ -118,6 +118,6 @@ namespace sw
         Delegate<void()>       _pendingAction;
         Duration               _pendingFadeInDuration;
         Phase                  _phase;
-        [[maybe_unused]] uint8 _arrReserved[7];
+        [[maybe_unused]] uint8 _reservedArray[7];
     };
 } // namespace sw

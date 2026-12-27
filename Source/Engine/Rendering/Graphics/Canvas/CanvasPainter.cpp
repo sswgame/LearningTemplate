@@ -33,15 +33,15 @@ namespace sw
              * @param marginStart 시작 여백(UI 단위) · @param marginEnd 끝 여백 · @param uvFractionStart 시작 여백의 UV 비율 · @param uvFractionEnd 끝 여백의 UV 비율
              */
             static void makeSpans( float32 length, float32 marginStart, float32 marginEnd, float32 uvStart, float32 uvEnd, float32 uvFractionStart,
-                                   float32 uvFractionEnd, SliceSpan ( &outArrSpan )[3] )
+                                   float32 uvFractionEnd, SliceSpan ( &outSpans )[3] )
             {
                 SlicedSpriteDef::fitBordersToLength( length, marginStart, marginEnd );
                 const float32 uvRange   = uvEnd - uvStart;
                 const float32 uvCenter0 = uvStart + uvRange * uvFractionStart;
                 const float32 uvCenter1 = uvEnd - uvRange * uvFractionEnd;
-                outArrSpan[0]           = SliceSpan{ 0.0f, marginStart, uvStart, uvCenter0 };
-                outArrSpan[1]           = SliceSpan{ marginStart, MathUtil::max( 0.0f, length - marginStart - marginEnd ), uvCenter0, uvCenter1 };
-                outArrSpan[2]           = SliceSpan{ length - marginEnd, marginEnd, uvCenter1, uvEnd };
+                outSpans[0]             = SliceSpan{ 0.0f, marginStart, uvStart, uvCenter0 };
+                outSpans[1]             = SliceSpan{ marginStart, MathUtil::max( 0.0f, length - marginStart - marginEnd ), uvCenter0, uvCenter1 };
+                outSpans[2]             = SliceSpan{ length - marginEnd, marginEnd, uvCenter1, uvEnd };
             }
 
             /** @brief 두 축 정렬 사각형(x0, y0, x1, y1)의 교집합입니다. 비면 크기가 0 이하입니다. */
@@ -53,19 +53,19 @@ namespace sw
             /** @brief 변환된 사각형(왼쪽 위 · 두 축 · 크기, 픽셀)의 축 정렬 경계 상자(x0, y0, x1, y1)입니다. */
             static float4 computeBounds( const CanvasQuad& quad )
             {
-                const float32 originX = quad._rect._x;
-                const float32 originY = quad._rect._y;
-                const float32 arrX[]  = { originX, originX + quad._rect._z * quad._axis._x, originX + quad._rect._w * quad._axis._z,
-                                          originX + quad._rect._z * quad._axis._x + quad._rect._w * quad._axis._z };
-                const float32 arrY[]  = { originY, originY + quad._rect._z * quad._axis._y, originY + quad._rect._w * quad._axis._w,
-                                          originY + quad._rect._z * quad._axis._y + quad._rect._w * quad._axis._w };
-                float4        bounds{ arrX[0], arrY[0], arrX[0], arrY[0] };
+                const float32 originX   = quad._rect._x;
+                const float32 originY   = quad._rect._y;
+                const float32 xValues[] = { originX, originX + quad._rect._z * quad._axis._x, originX + quad._rect._w * quad._axis._z,
+                                            originX + quad._rect._z * quad._axis._x + quad._rect._w * quad._axis._z };
+                const float32 yValues[] = { originY, originY + quad._rect._z * quad._axis._y, originY + quad._rect._w * quad._axis._w,
+                                            originY + quad._rect._z * quad._axis._y + quad._rect._w * quad._axis._w };
+                float4        bounds{ xValues[0], yValues[0], xValues[0], yValues[0] };
                 for ( uint32 cornerIndex = 1; cornerIndex < 4; ++cornerIndex )
                 {
-                    bounds._x = MathUtil::min( bounds._x, arrX[cornerIndex] );
-                    bounds._y = MathUtil::min( bounds._y, arrY[cornerIndex] );
-                    bounds._z = MathUtil::max( bounds._z, arrX[cornerIndex] );
-                    bounds._w = MathUtil::max( bounds._w, arrY[cornerIndex] );
+                    bounds._x = MathUtil::min( bounds._x, xValues[cornerIndex] );
+                    bounds._y = MathUtil::min( bounds._y, yValues[cornerIndex] );
+                    bounds._z = MathUtil::max( bounds._z, xValues[cornerIndex] );
+                    bounds._w = MathUtil::max( bounds._w, yValues[cornerIndex] );
                 }
                 return bounds;
             }
@@ -93,8 +93,8 @@ namespace sw
 
     CanvasPainter::CanvasPainter( CanvasDrawList& outCanvas, float32 uiScale )
         : _pDrawList{ &outCanvas }
-        , _listTransform{}
-        , _listClip{}
+        , _transforms{}
+        , _clips{}
         , _uiScale{ uiScale }
         , _anchor{ constant::invalid_index::kUint32 }
         , _deferredGlyphCount{ 0 }
@@ -105,10 +105,10 @@ namespace sw
     CanvasPainter::State CanvasPainter::captureState() const
     {
         State state{};
-        if ( _listTransform.empty() == false )
-            state._transform = _listTransform.back();
-        if ( _listClip.empty() == false )
-            state._clip = _listClip.back();
+        if ( _transforms.empty() == false )
+            state._transform = _transforms.back();
+        if ( _clips.empty() == false )
+            state._clip = _clips.back();
         state._uiScale = _uiScale;
         state._anchor  = _anchor;
         return state;
@@ -116,12 +116,12 @@ namespace sw
 
     void CanvasPainter::restoreState( const State& state )
     {
-        _listTransform.clear();
+        _transforms.clear();
         if ( state._transform.has_value() )
-            _listTransform.push_back( *state._transform );
-        _listClip.clear();
+            _transforms.push_back( *state._transform );
+        _clips.clear();
         if ( state._clip.has_value() )
-            _listClip.push_back( *state._clip );
+            _clips.push_back( *state._clip );
         _uiScale = state._uiScale;
         _anchor  = state._anchor;
     }
@@ -171,15 +171,15 @@ namespace sw
         const float2                     imageSize     = bHasImageSize           ? brush._imageSize
                                                        : brush._image != nullptr ? float2{ static_cast<float32>( brush._image->getWidth() ), static_cast<float32>( brush._image->getHeight() ) }
                                                                                  : size;
-        CanvasPainterInternal::SliceSpan arrColumn[3];
-        CanvasPainterInternal::SliceSpan arrRow[3];
+        CanvasPainterInternal::SliceSpan columns[3];
+        CanvasPainterInternal::SliceSpan rows[3];
         CanvasPainterInternal::makeSpans( size._x, margin._x * imageSize._x, margin._z * imageSize._x, brush._uvRect._x, brush._uvRect._z, margin._x, margin._z,
-                                          arrColumn );
+                                          columns );
         CanvasPainterInternal::makeSpans( size._y, margin._y * imageSize._y, margin._w * imageSize._y, brush._uvRect._y, brush._uvRect._w, margin._y, margin._w,
-                                          arrRow );
-        for ( const CanvasPainterInternal::SliceSpan& row : arrRow )
+                                          rows );
+        for ( const CanvasPainterInternal::SliceSpan& row : rows )
         {
-            for ( const CanvasPainterInternal::SliceSpan& column : arrColumn )
+            for ( const CanvasPainterInternal::SliceSpan& column : columns )
             {
                 if ( row._length <= 0.0f || column._length <= 0.0f )
                     continue;
@@ -239,9 +239,9 @@ namespace sw
 
         CanvasTextureRef texture{};
         texture._atlasPage  = atlasRect._page;
-        const size_t before = _pDrawList->_listQuad.size();
+        const size_t before = _pDrawList->_quads.size();
         appendQuad( quad, &texture );
-        return _pDrawList->_listQuad.size() != before;
+        return _pDrawList->_quads.size() != before;
     }
 
     void CanvasPainter::drawShadow( const float2& position, const float2& size, const float4& cornerRadius, const float4& color, float32 blur, const float2& offset )
@@ -263,9 +263,9 @@ namespace sw
 
         ClipState state{};
         state._bounds = clipBounds;
-        if ( _listClip.empty() == false )
+        if ( _clips.empty() == false )
         {
-            const ClipState& parent = _listClip.back();
+            const ClipState& parent = _clips.back();
             state._bounds           = CanvasPainterInternal::intersect( parent._bounds, clipBounds );
             state._roundedBounds    = parent._roundedBounds;
             state._roundedRadius    = parent._roundedRadius;
@@ -275,15 +275,15 @@ namespace sw
             state._roundedBounds = clipBounds;
             state._roundedRadius = cornerRadius * _uiScale;
         }
-        _listClip.push_back( state );
+        _clips.push_back( state );
     }
 
     bool CanvasPainter::findClipVerticalRange( float32& outTop, float32& outBottom ) const
     {
-        const bool bClipRangeUnavailable = _listClip.empty() || _listTransform.empty() == false || _uiScale <= 0.0f;
+        const bool bClipRangeUnavailable = _clips.empty() || _transforms.empty() == false || _uiScale <= 0.0f;
         if ( bClipRangeUnavailable )
             return false;
-        const ClipState& clip = _listClip.back();
+        const ClipState& clip = _clips.back();
         outTop                = clip._bounds._y / _uiScale;
         outBottom             = clip._bounds._w / _uiScale;
         return true;
@@ -291,47 +291,47 @@ namespace sw
 
     bool CanvasPainter::isOutsideClip( const CanvasTransform& transform, const float2& size ) const
     {
-        if ( _listClip.empty() )
+        if ( _clips.empty() )
             return false;
-        const CanvasTransform combined = _listTransform.empty() ? transform : _listTransform.back().makeConcatenated( transform );
+        const CanvasTransform combined = _transforms.empty() ? transform : _transforms.back().makeConcatenated( transform );
         CanvasQuad            bounds{};
         bounds._rect         = float4{ combined._translation._x * _uiScale, combined._translation._y * _uiScale, size._x * _uiScale, size._y * _uiScale };
         bounds._axis         = float4{ combined._axisX._x, combined._axisX._y, combined._axisY._x, combined._axisY._y };
-        const float4 overlap = CanvasPainterInternal::intersect( CanvasPainterInternal::computeBounds( bounds ), _listClip.back()._bounds );
+        const float4 overlap = CanvasPainterInternal::intersect( CanvasPainterInternal::computeBounds( bounds ), _clips.back()._bounds );
         return overlap._z <= overlap._x || overlap._w <= overlap._y;
     }
 
     void CanvasPainter::popClip()
     {
-        if ( SW_ENSURE( _listClip.empty() == false, "popClip without pushClip" ) )
-            _listClip.pop_back();
+        if ( SW_ENSURE( _clips.empty() == false, "popClip without pushClip" ) )
+            _clips.pop_back();
     }
 
     void CanvasPainter::pushTransform( const CanvasTransform& transform )
     {
-        const CanvasTransform combined = _listTransform.empty() ? transform : _listTransform.back().makeConcatenated( transform );
-        _listTransform.push_back( combined );
+        const CanvasTransform combined = _transforms.empty() ? transform : _transforms.back().makeConcatenated( transform );
+        _transforms.push_back( combined );
     }
 
     void CanvasPainter::popTransform()
     {
-        if ( SW_ENSURE( _listTransform.empty() == false, "popTransform without pushTransform" ) )
-            _listTransform.pop_back();
+        if ( SW_ENSURE( _transforms.empty() == false, "popTransform without pushTransform" ) )
+            _transforms.pop_back();
     }
 
     void CanvasPainter::appendQuad( CanvasQuad& quad, const CanvasTextureRef* pTexture )
     {
         optional<RHILogicalRect> scissor;
-        if ( _listClip.empty() == false )
+        if ( _clips.empty() == false )
         {
             scissor = computeScissor();
             if ( scissor.has_value() == false )
                 return;
             // 자르기 밖에 통째로 있는 사각형은 내지 않는다(가위가 어차피 버린다 — 사각형 버퍼 · 드로우만 아낀다).
-            const float4 overlap = CanvasPainterInternal::intersect( CanvasPainterInternal::computeBounds( quad ), _listClip.back()._bounds );
+            const float4 overlap = CanvasPainterInternal::intersect( CanvasPainterInternal::computeBounds( quad ), _clips.back()._bounds );
             if ( overlap._z <= overlap._x || overlap._w <= overlap._y )
                 return;
-            const ClipState& clip = _listClip.back();
+            const ClipState& clip = _clips.back();
             if ( clip._roundedRadius > 0.0f )
             {
                 quad._flags |= CanvasQuadFlag::kRoundedClip;
@@ -341,18 +341,18 @@ namespace sw
         }
 
         // 가위가 바뀌면 일괄이 끊긴다 — 지금 일괄과 같은 가위인지 본다.
-        const bool bSameScissor = _pDrawList->_listBatch.empty() == false && _pDrawList->_listBatch.back().hasSameScissor( scissor );
+        const bool bSameScissor = _pDrawList->_batches.empty() == false && _pDrawList->_batches.back().hasSameScissor( scissor );
         if ( bSameScissor == false )
         {
-            CanvasBatch& batch = _pDrawList->_listBatch.emplace_back();
-            batch._firstQuad   = static_cast<uint32>( _pDrawList->_listQuad.size() );
+            CanvasBatch& batch = _pDrawList->_batches.emplace_back();
+            batch._firstQuad   = static_cast<uint32>( _pDrawList->_quads.size() );
             batch._scissor     = scissor.value_or( RHILogicalRect{} );
             batch._bScissor    = scissor.has_value() ? SW_TRUE : SW_FALSE;
         }
         quad._textureSlot = selectBatch( pTexture ).value_or( CanvasQuad::kNoTextureSlot );
         quad._anchor      = _anchor;
-        _pDrawList->_listQuad.push_back( quad );
-        ++_pDrawList->_listBatch.back()._quadCount;
+        _pDrawList->_quads.push_back( quad );
+        ++_pDrawList->_batches.back()._quadCount;
     }
 
     optional<uint32> CanvasPainter::selectBatch( const CanvasTextureRef* pTexture )
@@ -360,24 +360,24 @@ namespace sw
         // appendQuad 가 가위가 같은 일괄을 이미 끝에 두었다. 여기서는 텍스처만 본다.
         if ( pTexture == nullptr )
             return nullopt;
-        optional<uint32> slot = _pDrawList->_listBatch.back().addTexture( *pTexture );
+        optional<uint32> slot = _pDrawList->_batches.back().addTexture( *pTexture );
         if ( slot.has_value() )
             return slot;
 
         // 텍스처 자리가 찼다 — 같은 가위로 새 일괄을 연다.
-        CanvasBatch& next   = _pDrawList->_listBatch.emplace_back();
-        CanvasBatch& prior  = _pDrawList->_listBatch[_pDrawList->_listBatch.size() - 2];
-        next._firstQuad     = static_cast<uint32>( _pDrawList->_listQuad.size() );
-        next._scissor       = prior._scissor;
-        next._bScissor      = prior._bScissor;
-        next._arrTexture[0] = *pTexture;
-        next._textureCount  = 1;
+        CanvasBatch& next     = _pDrawList->_batches.emplace_back();
+        CanvasBatch& prior    = _pDrawList->_batches[_pDrawList->_batches.size() - 2];
+        next._firstQuad       = static_cast<uint32>( _pDrawList->_quads.size() );
+        next._scissor         = prior._scissor;
+        next._bScissor        = prior._bScissor;
+        next._textureArray[0] = *pTexture;
+        next._textureCount    = 1;
         return 0;
     }
 
     optional<RHILogicalRect> CanvasPainter::computeScissor() const
     {
-        const float4& bounds = _listClip.back()._bounds;
+        const float4& bounds = _clips.back()._bounds;
         float32       right  = MathUtil::ceil( bounds._z );
         float32       bottom = MathUtil::ceil( bounds._w );
         if ( _pDrawList->_targetSize._x > 0.0f )
@@ -399,7 +399,7 @@ namespace sw
     void CanvasPainter::placeRect( const float2& position, const float2& size, CanvasQuad& outQuad ) const
     {
         const CanvasTransform  identity{};
-        const CanvasTransform& transform = _listTransform.empty() ? identity : _listTransform.back();
+        const CanvasTransform& transform = _transforms.empty() ? identity : _transforms.back();
         const float2           topLeft   = transform.transformPoint( position );
         outQuad._rect                    = float4{ topLeft._x * _uiScale, topLeft._y * _uiScale, size._x * _uiScale, size._y * _uiScale };
         outQuad._axis                    = float4{ transform._axisX._x, transform._axisX._y, transform._axisY._x, transform._axisY._y };

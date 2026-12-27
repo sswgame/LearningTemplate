@@ -58,15 +58,15 @@ namespace sw
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
             static MouseButton mapButton( uint32 xButton )
             {
-                static const map<uint32, MouseButton> s_mapXButton{
+                static const map<uint32, MouseButton> s_xButtonMap{
                     {Button1,   MouseButton::Left},
                     {Button2, MouseButton::Middle},
                     {Button3,  MouseButton::Right},
                     {      8,     MouseButton::X1},
                     {      9,     MouseButton::X2},
                 };
-                const auto iter = s_mapXButton.find( xButton );
-                return iter != s_mapXButton.end() ? iter->second : MouseButton::Count;
+                const auto iter = s_xButtonMap.find( xButton );
+                return iter != s_xButtonMap.end() ? iter->second : MouseButton::Count;
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */
@@ -402,7 +402,7 @@ namespace sw
         // 반환값 0 은 X11 Success 이다. X11MacroUndef.h 가 Success 매크로를 지우므로 리터럴 0 을 쓴다.
         if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
         {
-            _arrSavedAccessibilityFlags[0] = pXkb->ctrls->enabled_ctrls; // 끄기 전 값은 이 관리자의 칸이다
+            _savedAccessibilityFlags[0] = pXkb->ctrls->enabled_ctrls; // 끄기 전 값은 이 관리자의 칸이다
             pXkb->ctrls->enabled_ctrls &= static_cast<uint32>( ~( XkbStickyKeysMask | XkbSlowKeysMask | XkbBounceKeysMask | XkbAccessXKeysMask ) );
             XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
             _bAccessibilityShortcutsDisabled = SW_TRUE;
@@ -432,7 +432,7 @@ namespace sw
 
         if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
         {
-            pXkb->ctrls->enabled_ctrls = _arrSavedAccessibilityFlags[0];
+            pXkb->ctrls->enabled_ctrls = _savedAccessibilityFlags[0];
             XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
             _bAccessibilityShortcutsDisabled = SW_FALSE;
         }

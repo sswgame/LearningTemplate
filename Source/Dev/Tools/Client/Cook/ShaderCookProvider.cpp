@@ -20,44 +20,44 @@ namespace sw
         class ShaderCookProvider final : public IShaderCookProvider
         {
         public:
-            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) override
+            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& formats, ShaderCookScope scope ) override
             {
-                const ShaderCookSummary summary = ShaderBatchCooker::cookAllShaders( cookedDir, {}, listFormat, scope );
+                const ShaderCookSummary summary = ShaderBatchCooker::cookAllShaders( cookedDir, {}, formats, scope );
                 return summary.isClean();
             }
 
             bool bakeDevelopmentShaders() override { return ShaderBatchCooker::bakeDevelopmentShaders(); }
 
-            bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
+            bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& formats ) override
             {
-                vector<string> listProblem;
-                ShaderBatchCooker::validateCookedShaders( cookedDir, listFormat, listProblem );
-                return logProblems( listProblem );
+                vector<string> problems;
+                ShaderBatchCooker::validateCookedShaders( cookedDir, formats, problems );
+                return logProblems( problems );
             }
 
-            bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& uniqueReachedAsset,
-                                     PackShaderBinaryMap& outMapRequestedBinary ) override
+            bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& reachedAssetSet,
+                                     PackShaderBinaryMap& outRequestedBinaryMap ) override
             {
-                vector<string> listProblem;
-                const bool     bClean = ShaderBatchCooker::cookShadersForPack( cookedDir, format, uniqueReachedAsset, outMapRequestedBinary, listProblem );
-                return logProblems( listProblem ) && bClean;
+                vector<string> problems;
+                const bool     bClean = ShaderBatchCooker::cookShadersForPack( cookedDir, format, reachedAssetSet, outRequestedBinaryMap, problems );
+                return logProblems( problems ) && bClean;
             }
 
             /** @brief 판정 문제를 오류 로그로 남깁니다. 없으면 true 입니다. */
-            static bool logProblems( const vector<string>& listProblem )
+            static bool logProblems( const vector<string>& problems )
             {
-                for ( const string& problem : listProblem )
+                for ( const string& problem : problems )
                 {
                     SW_LOG_ERROR_ID( "Headless.ShaderCookProblem", "%#", problem ); // 폴더 문제는 형식 폴더(`.../shaders/bin/<rhi>`)를 앞에 단다
                 }
-                return listProblem.empty();
+                return problems.empty();
             }
 
             bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderBatchCooker::writeCompilePlan( planFile ); }
 
-            bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap ) override
+            bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList, vector<SceneRenderFeatureGap>& outGaps ) override
             {
-                /** @brief 씬 기능 하나와, 그것이 화면 효과라 파일의 `_listUnsupportedFeature` 선언만으로 자리에서 빠지는지입니다. */
+                /** @brief 씬 기능 하나와, 그것이 화면 효과라 파일의 `_unsupportedFeatures` 선언만으로 자리에서 빠지는지입니다. */
                 struct SceneFeatureRow
                 {
                     RenderPipelineFeature _feature;
@@ -65,7 +65,7 @@ namespace sw
                 };
                 // `SceneCooker::collectRenderFeatures` 가 내는 기능. 빠질 수 있는 것은 층에 칸이 없는 화면 효과(접촉 그림자 · SSR)뿐이다(언리얼 모바일이 조용히 빼는 자리).
                 // DBuffer 데칼은 층 칸이 없어도 빠지지 않는다 — 팩이 요구해야 프리패스 판을 고르고, 기본 포워드가 데칼을 뺐다고 적어도 씬의 데칼은 그려지지 않는다.
-                static constexpr SceneFeatureRow kArrSceneFeature[] = {
+                static constexpr SceneFeatureRow kSceneFeatures[] = {
                     {     RenderPipelineFeature::VolumetricClouds, false},
                     {        RenderPipelineFeature::VolumetricFog, false},
                     {         RenderPipelineFeature::DBufferDecal, false},
@@ -74,15 +74,15 @@ namespace sw
                     {        RenderPipelineFeature::ContactShadow,  true},
                     {RenderPipelineFeature::ScreenSpaceReflection,  true},
                 };
-                unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline; // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
-                for ( const ShippedRenderLayer& layer : listLayer )
+                unordered_map<string, unique_ptr<RenderPipelineAsset>> pipelineMap; // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
+                for ( const ShippedRenderLayer& layer : layers )
                 {
                     const RenderPipelineAsset* pChosen = nullptr;
                     string                     chosenPath;
-                    for ( const DataPath& path : layer._render._listRenderPipeline )
+                    for ( const DataPath& path : layer._render._renderPipelines )
                     {
-                        auto pipelineIt = mapPipeline.find( path.get() );
-                        if ( pipelineIt == mapPipeline.end() )
+                        auto pipelineIt = pipelineMap.find( path.get() );
+                        if ( pipelineIt == pipelineMap.end() )
                         {
                             unique_ptr<RenderPipelineAsset> pPipeline = make_unique<RenderPipelineAsset>();
                             if ( pPipeline->load( AssetID{ string_view( path.get() ) }, SerializeFormat::XML ) == false )
@@ -90,10 +90,10 @@ namespace sw
                                 SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineUnreadable", "Scene cook: shipped pipeline '%#' (render layer '%#') could not be read", path.get(), layer._sourceName );
                                 return false;
                             }
-                            pipelineIt = mapPipeline.emplace( path.get(), std::move( pPipeline ) ).first;
+                            pipelineIt = pipelineMap.emplace( path.get(), std::move( pPipeline ) ).first;
                         }
                         bool bSupportsAll = true;
-                        for ( const RenderPipelineFeature feature : listRequired )
+                        for ( const RenderPipelineFeature feature : requiredList )
                         {
                             bSupportsAll = bSupportsAll && pipelineIt->second->supportsFeature( feature );
                         }
@@ -106,10 +106,10 @@ namespace sw
                     }
                     if ( pChosen == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineMissesPackFeatures", "Scene cook: no pipeline in the family of render layer '%#' provides every feature the pack requires (_listRequiredRenderFeature)", layer._sourceName );
+                        SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineMissesPackFeatures", "Scene cook: no pipeline in the family of render layer '%#' provides every feature the pack requires (_requiredRenderFeatures)", layer._sourceName );
                         return false;
                     }
-                    for ( const SceneFeatureRow& row : kArrSceneFeature )
+                    for ( const SceneFeatureRow& row : kSceneFeatures )
                     {
                         // 층에 켜고 끄는 칸이 있는 기능은 층이 꺼야 한다(설정 메뉴가 그리지 않는 효과를 켜게 두지 않는다).
                         const RenderPipelineFeature feature  = row._feature;
@@ -117,7 +117,7 @@ namespace sw
                         const bool                  bCovered = layer._render.isFeatureScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted;
                         if ( bCovered )
                             continue;
-                        outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
+                        outGaps.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
                     }
                 }
                 return true;

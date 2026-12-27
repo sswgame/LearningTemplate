@@ -29,7 +29,7 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
         , _match{}
-        , _listEvent{}
+        , _events{}
     {
     }
 
@@ -58,9 +58,9 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _stage._listSurvivorStart.size() > static_cast<size_t>( AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors ) )
+        if ( _stage._survivorStarts.size() > static_cast<size_t>( AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors ) )
         {
-            SW_LOG_ERROR_ID( "AsymmetricHorror.TooManySurvivors", "Asymmetric horror game mode: %# survivors but a match holds at most %# - the match does not open", _stage._listSurvivorStart.size(),
+            SW_LOG_ERROR_ID( "AsymmetricHorror.TooManySurvivors", "Asymmetric horror game mode: %# survivors but a match holds at most %# - the match does not open", _stage._survivorStarts.size(),
                              AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors );
             return false;
         }
@@ -73,7 +73,7 @@ namespace sw
             return false;
         _match->start();
         _bot.initialize( _botSettings );
-        _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
+        _commands.assign( _stage._survivorStarts.size(), AsymmetricHorrorCommand{} );
         _killerRelease.start( _killerReleaseDuration );
         return true;
     }
@@ -85,12 +85,12 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command )
     {
-        const bool bKnown = VectorUtil::isValidIndex( _listCommand, survivor );
+        const bool bKnown = VectorUtil::isValidIndex( _commands, survivor );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( survivor != AsymmetricHorrorGameModeComponentInternal::kPlayer && command.isIdle() == false )
             _humanMask |= 1u << static_cast<uint32>( survivor );
-        AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
+        AsymmetricHorrorCommand& pending = _commands[static_cast<size_t>( survivor )];
         pending._move                    = command._move;
         pending._bUseHeld                = command._bUseHeld;
         if ( command._bUseTriggered == SW_TRUE )
@@ -100,10 +100,10 @@ namespace sw
 
     void AsymmetricHorrorGameModeComponent::releaseSurvivor( int32 survivor )
     {
-        if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, survivor ) == false )
+        if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _commands, survivor ) == false )
             return;
         _humanMask &= ~( 1u << static_cast<uint32>( survivor ) );
-        _listCommand[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
+        _commands[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
     }
 
     bool AsymmetricHorrorGameModeComponent::isHuman( int32 survivor ) const
@@ -147,17 +147,17 @@ namespace sw
             if ( match.startRepair( survivor, generator ) )
                 return;
         }
-        for ( size_t pallet = 0; pallet < _stage._listPallet.size(); ++pallet )
+        for ( size_t pallet = 0; pallet < _stage._pallets.size(); ++pallet )
         {
             if ( match.dropPallet( survivor, static_cast<int32>( pallet ) ) )
                 return;
         }
-        for ( size_t window = 0; window < _stage._listWindow.size(); ++window )
+        for ( size_t window = 0; window < _stage._windows.size(); ++window )
         {
             if ( match.vault( survivor, static_cast<int32>( window ) ) )
                 return;
         }
-        for ( size_t locker = 0; locker < _stage._listLocker.size(); ++locker )
+        for ( size_t locker = 0; locker < _stage._lockers.size(); ++locker )
         {
             if ( match.enterLocker( survivor, static_cast<int32>( locker ) ) )
                 return;
@@ -183,7 +183,7 @@ namespace sw
         const float32          deltaTime = frameTime.count();
         for ( int32 survivor = 0; survivor < match.getSurvivorCount(); ++survivor )
         {
-            AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
+            AsymmetricHorrorCommand& pending = _commands[static_cast<size_t>( survivor )];
             if ( isHuman( survivor ) )
                 applyCommand( survivor, pending, deltaTime );
             else if ( _bSurvivorBotsFrozen == SW_FALSE )
@@ -200,15 +200,15 @@ namespace sw
     void AsymmetricHorrorGameModeComponent::settle()
     {
         AsymmetricHorrorMatch& match = requireMatch();
-        _listEvent.clear();
-        match.pollEvents( _listEvent );
-        for ( const AsymmetricHorrorEvent& event : _listEvent )
+        _events.clear();
+        match.pollEvents( _events );
+        for ( const AsymmetricHorrorEvent& event : _events )
         {
             using Internal               = AsymmetricHorrorGameModeComponentInternal;
             const bool           bResult = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckResult;
             const bool           bCheck  = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckStarted || bResult;
             const bool           bOthers = bCheck && event._subject != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
-            const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._kind];
+            const hashed_string* pSound  = bOthers ? nullptr : &_eventSounds[event._kind];
             if ( bResult && bOthers == false )
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
             if ( pSound != nullptr )
@@ -234,9 +234,9 @@ namespace sw
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }
 
-    void AsymmetricHorrorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
+    void AsymmetricHorrorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
     {
-        MinigameResultValue::addMoney( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
+        MinigameResultValue::addMoney( outValues, static_cast<int64>( countEscaped() ) * _escapeReward );
     }
 
     bool AsymmetricHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -309,7 +309,7 @@ namespace sw
     int32 AsymmetricHorrorGameModeComponent::getDroppedPalletCount() const
     {
         int32 count = 0;
-        for ( size_t pallet = 0; pallet < _stage._listPallet.size(); ++pallet )
+        for ( size_t pallet = 0; pallet < _stage._pallets.size(); ++pallet )
         {
             count += requireMatch().getPalletState( static_cast<int32>( pallet ) ) == PalletState::Dropped ? 1 : 0;
         }
@@ -410,7 +410,7 @@ namespace sw
         io.value( *_match );
         if ( io.isOk() == false )
             return;
-        io.validate( _match->getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
+        io.validate( _match->getSurvivorCount() == static_cast<int32>( _commands.size() ) );
         io.end();
     }
 } // namespace sw

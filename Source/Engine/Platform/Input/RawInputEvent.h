@@ -40,7 +40,7 @@ namespace sw
             const utf8* _pName;
             const utf8* _pGlyph;
         };
-        static constexpr Info kArrInfo[] = {
+        static constexpr Info kInfos[] = {
             { Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
             {Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
             {  Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
@@ -50,7 +50,7 @@ namespace sw
         /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
         static constexpr uint8 findBit( Key key )
         {
-            for ( const Info& info : kArrInfo )
+            for ( const Info& info : kInfos )
             {
                 if ( key == info._left || key == info._right )
                     return info._bit;
@@ -157,7 +157,7 @@ namespace sw
 
             struct
             {
-                utf8 _arrUTF8[constant::buffer::kMax32];
+                utf8 _utf8Array[constant::buffer::kMax32];
             } _textData;
         } _payload;
 
@@ -359,7 +359,7 @@ namespace sw
          */
         [[nodiscard]] string_view getText() const
         {
-            const utf8* pText  = _payload._textData._arrUTF8;
+            const utf8* pText  = _payload._textData._utf8Array;
             size_t      length = 0;
             while ( length < constant::buffer::kMax32 && pText[length] != '\0' )
             {
@@ -378,8 +378,8 @@ namespace sw
         {
             const size_t length = StringUtil::floorToUTF8Boundary( text, kMaxTextBytes );
             if ( length > 0 )
-                Memory::copy( outEvent._payload._textData._arrUTF8, text.data(), length );
-            outEvent._payload._textData._arrUTF8[length] = '\0';
+                Memory::copy( outEvent._payload._textData._utf8Array, text.data(), length );
+            outEvent._payload._textData._utf8Array[length] = '\0';
         }
 
         // 누름 · 뗌 짝 팩토리가 함께 쓰는 몸통입니다.
@@ -474,8 +474,8 @@ namespace sw
     public:
         virtual ~IVirtualInputSource() = default;
 
-        /** @brief @p frameIndex 프레임에 적용할 이벤트를 @p outListEvent 끝에 더합니다. `_bSynthetic` 은 부르는 쪽이 켭니다. */
-        virtual void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) = 0;
+        /** @brief @p frameIndex 프레임에 적용할 이벤트를 @p outEvents 끝에 더합니다. `_bSynthetic` 은 부르는 쪽이 켭니다. */
+        virtual void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outEvents ) = 0;
         /** @brief @p frameIndex 부터 더 낼 이벤트가 없으면 true 입니다. */
         virtual bool isFinished( uint32 frameIndex ) const = 0;
 

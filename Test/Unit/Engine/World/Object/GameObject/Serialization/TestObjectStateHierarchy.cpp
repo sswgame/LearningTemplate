@@ -63,17 +63,17 @@ SW_TEST_CASE( ObjectStateHierarchyTest, RefilledIdentityHoldsOnlyTheLastObject )
 
     ObjectIdentity identity;
     ObjectStateSerializer::captureIdentity( pFirst, identity );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, identity._listComponent.size() );
-    SW_EXPECT_EQUAL( pFirstScene->getComponentID(), identity._listComponent[0]._componentID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, identity._components.size() );
+    SW_EXPECT_EQUAL( pFirstScene->getComponentID(), identity._components[0]._componentID );
     const ObjectIdentity returned = ObjectStateSerializer::captureIdentity( pFirst );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, returned._listComponent.size() );
-    SW_EXPECT_EQUAL( identity._listComponent[0]._stableKey, returned._listComponent[0]._stableKey );
-    const size_t capacity = identity._listComponent.capacity();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, returned._components.size() );
+    SW_EXPECT_EQUAL( identity._components[0]._stableKey, returned._components[0]._stableKey );
+    const size_t capacity = identity._components.capacity();
 
     ObjectStateSerializer::captureIdentity( pSecond, identity ); // 컴포넌트가 없는 오브젝트 — 앞 오브젝트의 칸이 남으면 진다
     SW_EXPECT_EQUAL( pSecond->getObjectID(), identity._objectID );
-    SW_EXPECT_TRUE( identity._listComponent.empty() );
-    SW_EXPECT_EQUAL( capacity, identity._listComponent.capacity() );
+    SW_EXPECT_TRUE( identity._components.empty() );
+    SW_EXPECT_EQUAL( capacity, identity._components.capacity() );
 }
 
 SW_TEST_FILE_END()

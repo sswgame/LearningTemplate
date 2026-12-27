@@ -203,13 +203,13 @@ SW_TEST_CASE( ShadingMathTest, SphericalCapOverlapMatchesIntegral )
 {
     SW_EXPECT_NEAR( 1.0 - MathUtil::cos( 0.3 ), ShadingMath::computeSphericalCapOverlap( MathUtil::cos( 1.2f ), MathUtil::cos( 0.3f ), MathUtil::cos( 0.5f ) ), 1e-5 );
     SW_EXPECT_NEAR( 0.0, ShadingMath::computeSphericalCapOverlap( MathUtil::cos( 0.4f ), MathUtil::cos( 0.3f ), MathUtil::cos( 1.0f ) ), 1e-6 );
-    const float32 arrCase[][3] = {
+    const float32 cases[][3] = {
         {      1.0f, 0.5f, 0.8f},
         {1.5707963f, 0.6f, 1.2f},
         {      0.8f, 0.8f, 0.8f},
         {      1.2f, 0.3f, 1.1f}
     };
-    for ( const auto& testCase : arrCase )
+    for ( const auto& testCase : cases )
     {
         const float64 integral = SphericalCapTestUtil::integrateOverlap( testCase[0], testCase[1], testCase[2] );
         SW_EXPECT_NEAR( integral, ShadingMath::computeSphericalCapOverlap( MathUtil::cos( testCase[0] ), MathUtil::cos( testCase[1] ), MathUtil::cos( testCase[2] ) ), 0.03 );

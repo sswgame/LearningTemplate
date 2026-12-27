@@ -182,16 +182,16 @@ namespace sw::editor
             const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
-            vector<GameObject*> listSelected;
-            pSelection->getSelectedObjects( listSelected );
-            vector<string> listName;
-            for ( const GameObject* pObject : listSelected )
+            vector<GameObject*> selectedList;
+            pSelection->getSelectedObjects( selectedList );
+            vector<string> names;
+            for ( const GameObject* pObject : selectedList )
             {
                 if ( pObject != nullptr )
-                    listName.emplace_back( pObject->getName().c_str() );
+                    names.emplace_back( pObject->getName().c_str() );
             }
-            VectorUtil::sort( listName );
-            outText = StringUtil::join( listName, "," );
+            VectorUtil::sort( names );
+            outText = StringUtil::join( names, "," );
             if ( outText.empty() )
                 outText = "(none)";
             return true;

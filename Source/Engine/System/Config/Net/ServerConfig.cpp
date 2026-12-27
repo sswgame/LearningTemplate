@@ -41,9 +41,9 @@ namespace sw
         if ( pShardError != nullptr )
             context.addError( "ServerConfig.ShardLayoutInvalid", "_gamePort %# · _gamePortShardCount %# · _gameStreamPort %#: %#", _gamePort, _gamePortShardCount, _gameStreamPort, pShardError );
 
-        const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( _listGameStreamTrustedProxy );
-        if ( listTrustedProxy.has_value() == false )
-            context.addError( "ServerConfig.TrustedProxyInvalid", "_listGameStreamTrustedProxy: %#", listTrustedProxy.error() );
+        const expected<vector<uint32>> trustedProxies = ProxyProtocolAcceptTransport::parseTrustedProxies( _gameStreamTrustedProxies );
+        if ( trustedProxies.has_value() == false )
+            context.addError( "ServerConfig.TrustedProxyInvalid", "_gameStreamTrustedProxies: %#", trustedProxies.error() );
     }
 
     const utf8* ServerConfig::validateShardLayout( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout )

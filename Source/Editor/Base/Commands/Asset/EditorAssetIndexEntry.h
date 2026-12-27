@@ -47,6 +47,6 @@ namespace sw::editor
     /** @brief 프로파일러 에셋 종류별 개수 — 종류 등록의 순서대로 종류마다 한 줄 */
     struct EditorAssetKindCounts
     {
-        vector<EditorAssetKindCount> _listKindCount;
+        vector<EditorAssetKindCount> _kindCounts;
     };
 } // namespace sw::editor

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="CameraContextVolume">
 	<GameObject _schemaVersion="0" _name="CameraContextVolume" _bActive="true">
-		<_listComponent>
+		<_components>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -17,6 +17,6 @@
 			<CameraContextVolumeComponent _localID="9203417765120938417" _componentName="CameraContextVolumeComponent"
 			                              _bActive="true"
 			                              _context="Indoor" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

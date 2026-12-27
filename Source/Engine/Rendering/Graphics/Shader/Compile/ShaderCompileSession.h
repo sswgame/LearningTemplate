@@ -33,17 +33,17 @@ namespace sw
         /** @brief @p source 를 풉니다(`ShaderSourceResolver::resolve` 를 소스마다 한 번). 해석기가 있을 때만 부릅니다. 표가 든 답을 함께 쥐어 돌려준다(변형마다 경로 목록을 복사하지 않는다). */
         [[nodiscard]] shared_ptr<const expected<ShaderCompileInput>> resolve( const ShaderSourceID& source );
         /** @brief `ShaderIncludeResolver::validateNoShadowedHeaders` 를 폴더마다 한 번 부른 결과입니다. 해석기가 있을 때만 부릅니다. */
-        [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem );
+        [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outProblems );
         /** @brief `CookRecord::isFresh` 와 같되(키 판정은 `CookRecord::isKeyCurrent` 그대로) 입력마다 지금 해시를 묶음에서 한 번만 구합니다. */
         [[nodiscard]] bool isRecordFresh( const CookRecord& record, const CookJobDesc& desc );
         /** @brief 입력 모두가 지금도 기록과 같은 내용이면 true 입니다. */
-        [[nodiscard]] bool isEveryInputFresh( const vector<CookInput>& listInput );
+        [[nodiscard]] bool isEveryInputFresh( const vector<CookInput>& inputs );
 
     private:
         /** @brief 가림 검사 하나의 결과입니다. */
         struct ShadowedHeaders
         {
-            vector<string> _listProblem;
+            vector<string> _problems;
             bool           _bClean{ false };
         };
 
@@ -53,8 +53,8 @@ namespace sw
     private:
         shared_ptr<const ShaderSourceResolver>                                _pResolver;
         mutex                                                                 _mutex;
-        unordered_map<string, shared_ptr<const expected<ShaderCompileInput>>> _mapInput;
-        unordered_map<string, ShadowedHeaders>                                _mapShadowedHeaders;
-        unordered_map<string, optional<uint64>>                               _mapInputHash; ///< 열쇠는 `CookInput::makeSourceKey`. 없음은 찾지 못한 입력이다
+        unordered_map<string, shared_ptr<const expected<ShaderCompileInput>>> _inputMap;
+        unordered_map<string, ShadowedHeaders>                                _shadowedHeadersMap;
+        unordered_map<string, optional<uint64>>                               _inputHashMap; ///< 열쇠는 `CookInput::makeSourceKey`. 없음은 찾지 못한 입력이다
     };
 } // namespace sw

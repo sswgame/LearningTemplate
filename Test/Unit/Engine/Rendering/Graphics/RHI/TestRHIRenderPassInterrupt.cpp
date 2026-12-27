@@ -72,7 +72,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullColorTargetIsRejected )
 SW_TEST_CASE( RHIRenderPassInterruptTest, DepthOnlyPassIgnoresColorHandles )
 {
     test::FakeRHIDevice device;
-    device._listDepthTexture = { RHITextureHandle{ 7 } };
+    device._depthTextures = { RHITextureHandle{ 7 } };
     test::FakeRHICommandContext context{ device };
 
     context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Clear ) );
@@ -215,22 +215,22 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 
-    const RHITextureTransition arrTransition[] = {
+    const RHITextureTransition transitions[] = {
         RHITextureTransition{RHITextureHandle{ 3 }, RHITextureState::ShaderResource},
         RHITextureTransition{                    0,   RHITextureState::RenderTarget},
         RHITextureTransition{RHITextureHandle{ 5 },   RHITextureState::RenderTarget},
         RHITextureTransition{kRHIBackBufferTexture,   RHITextureState::RenderTarget},
     };
-    context.transitionTextures( arrTransition, 4 );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( context._listTransitionTexture.size() ) );
-    SW_EXPECT_EQUAL( RHITextureHandle{ 3 }, context._listTransitionTexture[0] );
-    SW_EXPECT_EQUAL( RHITextureHandle{ 5 }, context._listTransitionTexture[1] );
-    SW_EXPECT_EQUAL( kRHIBackBufferTexture, context._listTransitionTexture[2] );
+    context.transitionTextures( transitions, 4 );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( context._transitionTextures.size() ) );
+    SW_EXPECT_EQUAL( RHITextureHandle{ 3 }, context._transitionTextures[0] );
+    SW_EXPECT_EQUAL( RHITextureHandle{ 5 }, context._transitionTextures[1] );
+    SW_EXPECT_EQUAL( kRHIBackBufferTexture, context._transitionTextures[2] );
 
     context.transitionTextureToShaderRead( nullptr );
     context.blitTexture( nullptr, kRHIBackBufferTexture );
     context.blitTexture( RHITextureHandle{ 4 }, kRHIBackBufferTexture );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( context._listTransitionTexture.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( context._transitionTextures.size() ) );
     SW_EXPECT_EQUAL( 1u, context._blitNativeCount );
 }
 
@@ -258,12 +258,12 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, ColorOverflowNeverOpensThePass )
     SW_EXPECT_LOG( "RHI.RenderPassColorOverflow" );
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 
-    RHIRenderPassColorTarget arrColor[kMaxColorAttachments + 1]{};
+    RHIRenderPassColorTarget colorArray[kMaxColorAttachments + 1]{};
     for ( uint32 colorIndex = 0; colorIndex <= kMaxColorAttachments; ++colorIndex )
     {
-        arrColor[colorIndex]._texture = RHITextureHandle{ 10u + colorIndex };
+        colorArray[colorIndex]._texture = RHITextureHandle{ 10u + colorIndex };
     }
-    context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, kMaxColorAttachments + 1 ) );
+    context.beginRenderPass( RHIRenderPassBeginInfo::colors( colorArray, kMaxColorAttachments + 1 ) );
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
 }

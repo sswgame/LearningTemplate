@@ -25,7 +25,7 @@ namespace sw::editor
     /** @brief 버그 리포트 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct BugReportViewState
     {
-        vector<BugReportRow> _listRow{};
+        vector<BugReportRow> _rows{};
     };
 
     /**
@@ -62,8 +62,8 @@ namespace sw::editor
 
     private:
         AbsolutePath         _rootFolder; ///< 폴더들의 루트
-        vector<BugReportRow> _listRow;
+        vector<BugReportRow> _rows;
         uint64               _requestedGeneration; ///< 다시 읽으라고 한 번호(처음 · 모은 뒤 · `requestRefresh`)
-        uint64               _readGeneration;      ///< `_listRow` 를 읽은 때의 `_requestedGeneration`
+        uint64               _readGeneration;      ///< `_rows` 를 읽은 때의 `_requestedGeneration`
     };
 } // namespace sw::editor

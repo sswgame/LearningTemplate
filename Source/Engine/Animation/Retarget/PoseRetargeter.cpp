@@ -38,11 +38,11 @@ namespace sw
     } // namespace
 
     PoseRetargeter::PoseRetargeter()
-        : _listPair{}
-        , _listIKChain{}
-        , _listGoal{}
-        , _listSourceParent{}
-        , _listTargetParent{}
+        : _pairs{}
+        , _ikChains{}
+        , _goals{}
+        , _sourceParents{}
+        , _targetParents{}
         , _targetReference{}
         , _sourceBuffer{}
         , _targetBuffer{}
@@ -63,10 +63,10 @@ namespace sw
     bool PoseRetargeter::initialize( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, const Pose* pTargetReference )
     {
         _bInitialized = SW_FALSE;
-        _listPair.clear();
-        _listIKChain.clear();
-        _listSourceParent = sourceSkeleton.getParentIndices();
-        _listTargetParent = targetSkeleton.getParentIndices();
+        _pairs.clear();
+        _ikChains.clear();
+        _sourceParents = sourceSkeleton.getParentIndices();
+        _targetParents = targetSkeleton.getParentIndices();
         if ( pTargetReference != nullptr && pTargetReference->getBoneCount() == targetSkeleton.getBoneCount() )
             _targetReference = *pTargetReference;
         else
@@ -85,20 +85,20 @@ namespace sw
 
         Pose sourceReference;
         sourceReference.setToReference( sourceSkeleton );
-        _sourceBuffer.initialize( sourceReference, _listSourceParent );
-        _targetBuffer.initialize( _targetReference, _listTargetParent );
+        _sourceBuffer.initialize( sourceReference, _sourceParents );
+        _targetBuffer.initialize( _targetReference, _targetParents );
 
-        vector<uint32> listSourceBone;
-        vector<uint32> listTargetBone;
-        listSourceBone.push_back( _sourceRoot );
-        listTargetBone.push_back( _targetRoot );
-        listSourceBone.push_back( _sourcePelvis );
-        listTargetBone.push_back( _targetPelvis );
-        if ( collectChainBones( profile, sourceSkeleton, targetSkeleton, listSourceBone, listTargetBone ) == false )
+        vector<uint32> sourceBones;
+        vector<uint32> targetBones;
+        sourceBones.push_back( _sourceRoot );
+        targetBones.push_back( _targetRoot );
+        sourceBones.push_back( _sourcePelvis );
+        targetBones.push_back( _targetPelvis );
+        if ( collectChainBones( profile, sourceSkeleton, targetSkeleton, sourceBones, targetBones ) == false )
             return false;
-        if ( collectNamedBones( profile, sourceSkeleton, targetSkeleton, listSourceBone, listTargetBone ) == false )
+        if ( collectNamedBones( profile, sourceSkeleton, targetSkeleton, sourceBones, targetBones ) == false )
             return false;
-        populatePairs( listSourceBone, listTargetBone );
+        populatePairs( sourceBones, targetBones );
 
         _sourceRootReference       = _sourceBuffer.getModelPosition( _sourceRoot );
         _targetRootReference       = _targetBuffer.getModelPosition( _targetRoot );
@@ -113,81 +113,81 @@ namespace sw
         return true;
     }
 
-    bool PoseRetargeter::collectChainBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutListSourceBone,
-                                            vector<uint32>& inoutListTargetBone )
+    bool PoseRetargeter::collectChainBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutSourceBones,
+                                            vector<uint32>& inoutTargetBones )
     {
         bool bOk = true;
         for ( const RetargetChain& chain : profile.getChains() )
         {
-            vector<uint32> listChainSource;
-            vector<uint32> listChainTarget;
-            for ( const hashed_string& name : chain._listSourceBone )
+            vector<uint32> chainSources;
+            vector<uint32> chainTargets;
+            for ( const hashed_string& name : chain._sourceBones )
             {
                 uint32 bone = 0;
                 bOk         = bOk && PoseRetargeterInternal::findBone( sourceSkeleton, name, "source", bone );
-                listChainSource.push_back( bone );
+                chainSources.push_back( bone );
             }
-            for ( const hashed_string& name : chain._listTargetBone )
+            for ( const hashed_string& name : chain._targetBones )
             {
                 uint32 bone = 0;
                 bOk         = bOk && PoseRetargeterInternal::findBone( targetSkeleton, name, "target", bone );
-                listChainTarget.push_back( bone );
+                chainTargets.push_back( bone );
             }
-            const bool bInvalidBoneChains = bOk == false || listChainSource.empty() || listChainTarget.empty();
+            const bool bInvalidBoneChains = bOk == false || chainSources.empty() || chainTargets.empty();
             if ( bInvalidBoneChains )
                 return false;
             // 본마다 사슬을 따라 잰 길이 비율(첫 본 0 · 끝 본 1)이 가장 가까운 원본 본을 고른다 — 언리얼 IK Retargeter 의 FK 사슬 매개변수 짝짓기.
             // 본 순번 비율은 길이를 모른다: KayKit 팔(위팔 · 아래팔 · 손목 · 손) → UBC 팔(위팔 · 아래팔 · 손)에서 UBC 아래팔이 손목 본을 받았다(길이 비율 0.50 ↔ 손목 0.87, 아래팔 0.42).
-            const vector<float32> listSourceParameter = makeChainParameters( _sourceBuffer, listChainSource );
-            const vector<float32> listTargetParameter = makeChainParameters( _targetBuffer, listChainTarget );
-            for ( size_t targetIndex = 0; targetIndex < listChainTarget.size(); ++targetIndex )
+            const vector<float32> sourceParameters = makeChainParameters( _sourceBuffer, chainSources );
+            const vector<float32> targetParameters = makeChainParameters( _targetBuffer, chainTargets );
+            for ( size_t targetIndex = 0; targetIndex < chainTargets.size(); ++targetIndex )
             {
                 size_t sourceIndex = 0;
-                for ( size_t candidate = 1; candidate < listChainSource.size(); ++candidate )
+                for ( size_t candidate = 1; candidate < chainSources.size(); ++candidate )
                 {
-                    const float32 distance = MathUtil::abs( listSourceParameter[candidate] - listTargetParameter[targetIndex] );
-                    if ( distance < MathUtil::abs( listSourceParameter[sourceIndex] - listTargetParameter[targetIndex] ) )
+                    const float32 distance = MathUtil::abs( sourceParameters[candidate] - targetParameters[targetIndex] );
+                    if ( distance < MathUtil::abs( sourceParameters[sourceIndex] - targetParameters[targetIndex] ) )
                         sourceIndex = candidate;
                 }
-                inoutListSourceBone.push_back( listChainSource[sourceIndex] );
-                inoutListTargetBone.push_back( listChainTarget[targetIndex] );
+                inoutSourceBones.push_back( chainSources[sourceIndex] );
+                inoutTargetBones.push_back( chainTargets[targetIndex] );
             }
-            if ( chain._bIKGoal && listChainTarget.size() > RigIKSolver::kMaxChainBone )
+            if ( chain._bIKGoal && chainTargets.size() > RigIKSolver::kMaxChainBone )
             {
                 SW_LOG_ERROR_ID( "PoseRetargeter.RetargetIKChainTooLong", "Retarget: IK goal chain '%#' has %# target bones, more than a FABRIK chain holds (%#)", chain._name.c_str(),
-                                 listChainTarget.size(), RigIKSolver::kMaxChainBone );
+                                 chainTargets.size(), RigIKSolver::kMaxChainBone );
                 return false;
             }
-            if ( chain._bIKGoal && listChainTarget.size() >= 2 )
+            if ( chain._bIKGoal && chainTargets.size() >= 2 )
             {
                 IKChain ikChain{};
-                ikChain._listTargetBone     = listChainTarget;
-                ikChain._sourceEnd          = listChainSource.back();
-                ikChain._sourceEndReference = _sourceBuffer.getModelPosition( listChainSource.back() );
-                ikChain._targetEndReference = _targetBuffer.getModelPosition( listChainTarget.back() );
-                _listIKChain.push_back( ikChain );
+                ikChain._targetBones        = chainTargets;
+                ikChain._sourceEnd          = chainSources.back();
+                ikChain._sourceEndReference = _sourceBuffer.getModelPosition( chainSources.back() );
+                ikChain._targetEndReference = _targetBuffer.getModelPosition( chainTargets.back() );
+                _ikChains.push_back( ikChain );
             }
         }
         return true;
     }
 
-    vector<float32> PoseRetargeter::makeChainParameters( RigPoseBuffer& buffer, const vector<uint32>& listChainBone )
+    vector<float32> PoseRetargeter::makeChainParameters( RigPoseBuffer& buffer, const vector<uint32>& chainBones )
     {
-        vector<float32> listParameter( listChainBone.size(), 0.0f );
-        for ( size_t index = 1; index < listChainBone.size(); ++index )
+        vector<float32> parameters( chainBones.size(), 0.0f );
+        for ( size_t index = 1; index < chainBones.size(); ++index )
         {
-            listParameter[index] = listParameter[index - 1] + ( buffer.getModelPosition( listChainBone[index] ) - buffer.getModelPosition( listChainBone[index - 1] ) ).getLength();
+            parameters[index] = parameters[index - 1] + ( buffer.getModelPosition( chainBones[index] ) - buffer.getModelPosition( chainBones[index - 1] ) ).getLength();
         }
-        const float32 length = listParameter.back();
-        for ( float32& parameter : listParameter )
+        const float32 length = parameters.back();
+        for ( float32& parameter : parameters )
         {
             parameter = length > MathUtil::kEpsilon ? parameter / length : 0.0f; // 본 하나인 사슬은 길이가 없다 — 모두 0 이라 대상 본마다 그 본을 받는다
         }
-        return listParameter;
+        return parameters;
     }
 
-    bool PoseRetargeter::collectNamedBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutListSourceBone,
-                                            vector<uint32>& inoutListTargetBone ) const
+    bool PoseRetargeter::collectNamedBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutSourceBones,
+                                            vector<uint32>& inoutTargetBones ) const
     {
         // 본 이름 테이블과 같은 이름 짝은 사슬 뒤에 넣는다. populatePairs 의 중복 검사가 먼저 정한 짝을 남긴다.
         for ( const RetargetBonePair& namePair : profile.getBonePairs() )
@@ -198,8 +198,8 @@ namespace sw
                                     PoseRetargeterInternal::findBone( targetSkeleton, namePair._target, "target", targetBone );
             if ( bOk == false )
                 return false;
-            inoutListSourceBone.push_back( sourceBone );
-            inoutListTargetBone.push_back( targetBone );
+            inoutSourceBones.push_back( sourceBone );
+            inoutTargetBones.push_back( targetBone );
         }
         if ( profile.shouldMapSameNames() )
         {
@@ -209,30 +209,30 @@ namespace sw
                 const optional<uint32> sourceBone = sourceSkeleton.findBoneIndex( targetSkeleton.getBone( targetBone )._name );
                 if ( sourceBone.has_value() == false )
                     continue;
-                inoutListSourceBone.push_back( *sourceBone );
-                inoutListTargetBone.push_back( targetBone );
+                inoutSourceBones.push_back( *sourceBone );
+                inoutTargetBones.push_back( targetBone );
             }
         }
         return true;
     }
 
-    void PoseRetargeter::populatePairs( const vector<uint32>& listSourceBone, const vector<uint32>& listTargetBone )
+    void PoseRetargeter::populatePairs( const vector<uint32>& sourceBones, const vector<uint32>& targetBones )
     {
-        unordered_set<uint32> uniqueTarget;
-        uniqueTarget.reserve( listTargetBone.size() );
-        for ( size_t index = 0; index < listTargetBone.size(); ++index )
+        unordered_set<uint32> targetSet;
+        targetSet.reserve( targetBones.size() );
+        for ( size_t index = 0; index < targetBones.size(); ++index )
         {
-            if ( uniqueTarget.insert( listTargetBone[index] ).second == false )
+            if ( targetSet.insert( targetBones[index] ).second == false )
                 continue;
             BonePair pair{};
-            pair._source                  = listSourceBone[index];
-            pair._target                  = listTargetBone[index];
+            pair._source                  = sourceBones[index];
+            pair._target                  = targetBones[index];
             pair._sourceReferenceRotation = _sourceBuffer.getModelRotation( pair._source );
             pair._targetReferenceRotation = _targetBuffer.getModelRotation( pair._target );
-            _listPair.push_back( pair );
+            _pairs.push_back( pair );
         }
         // 대상 본 순서(부모가 먼저)로 처리한다. 모델 회전을 쓸 때 부모가 이미 이번 값이어야 하기 때문이다.
-        VectorUtil::sort( _listPair, Ascending<&BonePair::_target>{} );
+        VectorUtil::sort( _pairs, Ascending<&BonePair::_target>{} );
     }
 
     bool PoseRetargeter::applyTargetPose( const RetargetProfile& profile, const Skeleton& targetSkeleton, Pose& inoutPose )
@@ -243,19 +243,19 @@ namespace sw
             return false;
         }
         // 한 본이라도 없으면 아무것도 바꾸지 않는다(일부만 얹은 포즈로 몰래 이어 가지 않는다).
-        vector<uint32> listBone;
+        vector<uint32> bones;
         for ( const RetargetPoseBone& poseBone : profile.getTargetPose() )
         {
             uint32 bone = 0;
             if ( PoseRetargeterInternal::findBone( targetSkeleton, poseBone._bone, "target", bone ) == false )
                 return false;
-            listBone.push_back( bone );
+            bones.push_back( bone );
         }
-        for ( size_t index = 0; index < listBone.size(); ++index )
+        for ( size_t index = 0; index < bones.size(); ++index )
         {
-            BoneTransform local = inoutPose.getBoneTransform( listBone[index] );
+            BoneTransform local = inoutPose.getBoneTransform( bones[index] );
             local._rotation     = ( quaternion::makeFromYawPitchRoll( profile.getTargetPose()[index]._rotation.radians() ) * local._rotation ).normalized();
-            inoutPose.setBoneTransform( listBone[index], local );
+            inoutPose.setBoneTransform( bones[index], local );
         }
         return true;
     }
@@ -266,17 +266,17 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         // 묶은 원본 스켈레톤과 본 수가 다른 포즈(다른 스켈레톤의 클립 · 핫 리로드 뒤 남은 포즈)는 짝 번호가 그 포즈를 가리키지 않는다 — 레퍼런스를 내고 한 번 알린다.
-        if ( sourcePose.getBoneCount() != _listSourceParent.size() )
+        if ( sourcePose.getBoneCount() != _sourceParents.size() )
         {
             SW_LOG_ERROR_ONCE_ID( "PoseRetargeter.RetargetSourcePoseBones", "Retarget: the source pose has %# bones but the bound source skeleton has %#", sourcePose.getBoneCount(),
-                                  _listSourceParent.size() );
+                                  _sourceParents.size() );
             return;
         }
-        _sourceBuffer.initialize( sourcePose, _listSourceParent );
-        _targetBuffer.initialize( _targetReference, _listTargetParent );
+        _sourceBuffer.initialize( sourcePose, _sourceParents );
+        _targetBuffer.initialize( _targetReference, _targetParents );
 
         // 1) 모델 공간 회전 차이를 옮긴다.
-        for ( const BonePair& pair : _listPair )
+        for ( const BonePair& pair : _pairs )
         {
             const quaternion delta = ( _sourceBuffer.getModelRotation( pair._source ) * pair._sourceReferenceRotation.inverse() ).normalized();
             _targetBuffer.setModelRotation( pair._target, delta * pair._targetReferenceRotation );
@@ -292,20 +292,20 @@ namespace sw
 
         // 3) IK 목표: 원본 끝이 레퍼런스에서 움직인 만큼(높이 비)을 대상 끝 레퍼런스에 더한 위치다.
         const float32 goalScale = ( _translationMode == RetargetTranslationMode::Copy ) ? 1.0f : _heightRatio;
-        _listGoal.resize( _listIKChain.size() );
+        _goals.resize( _ikChains.size() );
         float32 pelvisDrop = 0.0f;
-        for ( size_t chainIndex = 0; chainIndex < _listIKChain.size(); ++chainIndex )
+        for ( size_t chainIndex = 0; chainIndex < _ikChains.size(); ++chainIndex )
         {
-            const IKChain& chain  = _listIKChain[chainIndex];
-            const float3   goal   = chain._targetEndReference + ( _sourceBuffer.getModelPosition( chain._sourceEnd ) - chain._sourceEndReference ) * goalScale;
-            _listGoal[chainIndex] = goal;
+            const IKChain& chain = _ikChains[chainIndex];
+            const float3   goal  = chain._targetEndReference + ( _sourceBuffer.getModelPosition( chain._sourceEnd ) - chain._sourceEndReference ) * goalScale;
+            _goals[chainIndex]   = goal;
             // 다리를 다 펴도 닿지 않는 목표(늘린 다리의 보폭 끝)면 골반을 그만큼 내려, 발이 목표에서 떨어지지 않게(미끄러지지 않게) 한다.
             float32 reach = 0.0f;
-            for ( size_t boneIndex = 1; boneIndex < chain._listTargetBone.size(); ++boneIndex )
+            for ( size_t boneIndex = 1; boneIndex < chain._targetBones.size(); ++boneIndex )
             {
-                reach += ( _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex] ) - _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex - 1] ) ).getLength();
+                reach += ( _targetBuffer.getModelPosition( chain._targetBones[boneIndex] ) - _targetBuffer.getModelPosition( chain._targetBones[boneIndex - 1] ) ).getLength();
             }
-            const float3  toGoal     = goal - _targetBuffer.getModelPosition( chain._listTargetBone.front() );
+            const float3  toGoal     = goal - _targetBuffer.getModelPosition( chain._targetBones.front() );
             const float32 usable     = reach * 0.999f;
             const float32 horizontal = toGoal._x * toGoal._x + toGoal._z * toGoal._z;
             if ( toGoal.getLength() <= usable || horizontal >= usable * usable )
@@ -318,15 +318,15 @@ namespace sw
         // 끝 본의 모델 회전은 1 의 값을 지킨다.
         const RigSolveSpace space{};
         RigChainSettings    settings{};
-        for ( size_t chainIndex = 0; chainIndex < _listIKChain.size(); ++chainIndex )
+        for ( size_t chainIndex = 0; chainIndex < _ikChains.size(); ++chainIndex )
         {
-            const IKChain&   chain       = _listIKChain[chainIndex];
-            const uint32     targetEnd   = chain._listTargetBone.back();
+            const IKChain&   chain       = _ikChains[chainIndex];
+            const uint32     targetEnd   = chain._targetBones.back();
             const quaternion endRotation = _targetBuffer.getModelRotation( targetEnd );
-            if ( chain._listTargetBone.size() == 3 )
-                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._listTargetBone[0], chain._listTargetBone[1], targetEnd, _listGoal[chainIndex], nullptr, RigTwoBoneSettings{}, space );
+            if ( chain._targetBones.size() == 3 )
+                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._targetBones[0], chain._targetBones[1], targetEnd, _goals[chainIndex], nullptr, RigTwoBoneSettings{}, space );
             else
-                (void)RigIKSolver::solveFABRIK( _targetBuffer, chain._listTargetBone, _listGoal[chainIndex], {}, settings, space );
+                (void)RigIKSolver::solveFABRIK( _targetBuffer, chain._targetBones, _goals[chainIndex], {}, settings, space );
             _targetBuffer.setModelRotation( targetEnd, endRotation );
         }
 
@@ -346,13 +346,13 @@ namespace sw
         raw._sampleRate  = ( duration > 0.0f ) ? static_cast<float32>( sampleCount - 1 ) / duration : sampleRate;
         for ( uint32 boneIndex = 0; boneIndex < targetSkeleton.getBoneCount(); ++boneIndex )
         {
-            raw._listTrackName.push_back( targetSkeleton.getBone( boneIndex )._name );
-            raw._listTrackParent.push_back( targetSkeleton.getBone( boneIndex )._parentIndex );
+            raw._trackNames.push_back( targetSkeleton.getBone( boneIndex )._name );
+            raw._trackParents.push_back( targetSkeleton.getBone( boneIndex )._parentIndex );
         }
-        raw._listSample.reserve( static_cast<size_t>( sampleCount ) * targetSkeleton.getBoneCount() );
+        raw._samples.reserve( static_cast<size_t>( sampleCount ) * targetSkeleton.getBoneCount() );
 
-        vector<optional<uint32>> listTrackToBone;
-        if ( sourceClip.makeTrackToBoneMap( sourceSkeleton, listTrackToBone ) == false )
+        vector<optional<uint32>> trackToBone;
+        if ( sourceClip.makeTrackToBoneMap( sourceSkeleton, trackToBone ) == false )
             return false; // 틀린 원본으로 파일을 굽지 않는다 — 까닭은 함수가 남겼다
         Pose trackPose;
         Pose sourcePose;
@@ -366,11 +366,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeClipCould", "Retarget bake: clip '%#' could not be sampled", sourceClip.getName().c_str() );
                 return false;
             }
-            AnimationClip::copyTracksToPose( sourceSkeleton, trackPose, listTrackToBone, sourcePose );
+            AnimationClip::copyTracksToPose( sourceSkeleton, trackPose, trackToBone, sourcePose );
             retargeter.retarget( sourcePose, targetPose );
             for ( uint32 boneIndex = 0; boneIndex < targetPose.getBoneCount(); ++boneIndex )
             {
-                raw._listSample.push_back( targetPose.getBoneTransform( boneIndex ) );
+                raw._samples.push_back( targetPose.getBoneTransform( boneIndex ) );
             }
         }
 
@@ -389,8 +389,8 @@ namespace sw
         }
         // 루트 모션 트랙은 원본 루트를 가리켰으면 대상 루트로 옮긴다.
         const int32 sourceRootMotion        = sourceClip.getRootMotionTrack();
-        const bool  bRootMotionOnSourceRoot = 0 <= sourceRootMotion && static_cast<size_t>( sourceRootMotion ) < listTrackToBone.size() &&
-                                              listTrackToBone[static_cast<size_t>( sourceRootMotion )] == retargeter.getSourceRootBone();
+        const bool  bRootMotionOnSourceRoot = 0 <= sourceRootMotion && static_cast<size_t>( sourceRootMotion ) < trackToBone.size() &&
+                                              trackToBone[static_cast<size_t>( sourceRootMotion )] == retargeter.getSourceRootBone();
         if ( bRootMotionOnSourceRoot )
             outClip.setRootMotionTrack( static_cast<int32>( retargeter.getTargetRootBone() ) );
         return true;

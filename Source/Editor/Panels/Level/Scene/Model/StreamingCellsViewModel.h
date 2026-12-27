@@ -76,8 +76,8 @@ namespace sw::editor
         uint32                            _loadedCellCount{ 0 }; ///< 쿠킹본 씬에서 올라 있는 셀 수
         uint32                            _cellCount{ 0 };       ///< 쿠킹본 씬의 셀 수
         uint32                            _alwaysLoadedCount{ 0 };
-        vector<StreamingCellViolationRow> _listViolation{};
-        vector<StreamingCellRow>          _listCell{};
+        vector<StreamingCellViolationRow> _violations{};
+        vector<StreamingCellRow>          _cellList{};
         uint8                             _bLastSplitFailed{ SW_FALSE }; ///< 지난 단추가 나누지 못했다(로그를 보라는 줄을 보인다)
         uint8                             _bHasGameCamera{ SW_FALSE };
     };
@@ -110,8 +110,8 @@ namespace sw::editor
         static StreamingCellPreviewState computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera );
 
     private:
-        /** @brief @p listObjectID 의 오브젝트를 활성 씬에서 찾아 고릅니다. 없는 id(0 · 지운 것)는 건너뜁니다. */
-        static void selectObjects( const vector<uint64>& listObjectID );
+        /** @brief @p objectIDs 의 오브젝트를 활성 씬에서 찾아 고릅니다. 없는 id(0 · 지운 것)는 건너뜁니다. */
+        static void selectObjects( const vector<uint64>& objectIDs );
         /** @brief @p scene 에서 찾은 오브젝트 이름입니다. 없으면 "?" 입니다(`gather` 가 줄마다 활성 씬을 다시 찾지 않게 씬을 받는다). */
         static string findObjectName( const Scene& scene, uint64 objectID );
 

@@ -43,7 +43,7 @@ namespace sw
         public:
             void clear() noexcept
             {
-                for ( uint32& bucket : _listBucket )
+                for ( uint32& bucket : _buckets )
                 {
                     bucket = kEmptySlot;
                 }
@@ -51,14 +51,14 @@ namespace sw
 
             /** @brief 태그가 같고 @p isMatch( node, index ) 인 노드의 번호입니다. 없으면 빈 자리 값입니다. */
             template <typename TMatch>
-            SW_INLINE uint32 find( const vector<Node>& listNode, uint32 tag, TMatch&& isMatch ) const
+            SW_INLINE uint32 find( const vector<Node>& nodes, uint32 tag, TMatch&& isMatch ) const
             {
-                if ( _listBucket.empty() )
+                if ( _buckets.empty() )
                     return kEmptySlot;
                 // 무검사 접근: 버킷 번호는 표 크기로 접은 값이고 체인 번호는 이 표가 쓴 값이다 — 조회 핫 루프에 범위 검사를 두지 않는다
-                const uint32* pBucketData  = std::as_const( _listBucket ).data();
-                const Node*   pDenseData   = listNode.data();
-                uint32        currentIndex = pBucketData[computeBucketIndex( tag, _listBucket.size() )];
+                const uint32* pBucketData  = std::as_const( _buckets ).data();
+                const Node*   pDenseData   = nodes.data();
+                uint32        currentIndex = pBucketData[computeBucketIndex( tag, _buckets.size() )];
                 while ( currentIndex != kEmptySlot )
                 {
                     if ( pDenseData[currentIndex]._tag == tag && isMatch( pDenseData[currentIndex], currentIndex ) )
@@ -73,10 +73,10 @@ namespace sw
              * @details `find` 뒤 `link` 를 부르면 버킷 번호를 두 번 구하고 버킷 표가 비었는지도 두 번 본다. 버킷은 미리 잡아 두었어야 합니다(`reserveForInsert`).
              */
             template <typename TMatch>
-            SW_INLINE uint32 findOrLink( vector<Node>& listNode, uint32 tag, uint32 newIndex, TMatch&& isMatch )
+            SW_INLINE uint32 findOrLink( vector<Node>& nodes, uint32 tag, uint32 newIndex, TMatch&& isMatch )
             {
-                uint32* const pBucket    = &_listBucket[computeBucketIndex( tag, _listBucket.size() )];
-                Node* const   pDenseData = listNode.data();
+                uint32* const pBucket    = &_buckets[computeBucketIndex( tag, _buckets.size() )];
+                Node* const   pDenseData = nodes.data();
                 for ( uint32 currentIndex = *pBucket; currentIndex != kEmptySlot; currentIndex = pDenseData[currentIndex]._next )
                 {
                     if ( pDenseData[currentIndex]._tag == tag && isMatch( std::as_const( pDenseData[currentIndex] ), currentIndex ) )
@@ -88,36 +88,36 @@ namespace sw
             }
 
             /** @brief 원소 수가 버킷 수에 닿으면(부하율 1) 버킷을 두 배로 늘립니다. 버킷이 없으면 최소 개수로 만듭니다. */
-            SW_INLINE void reserveForInsert( vector<Node>& listNode )
+            SW_INLINE void reserveForInsert( vector<Node>& nodes )
             {
-                if ( _listBucket.empty() || listNode.size() >= _listBucket.size() )
-                    rehash( listNode, _listBucket.empty() ? kMinBucketCount : _listBucket.size() * 2 );
+                if ( _buckets.empty() || nodes.size() >= _buckets.size() )
+                    rehash( nodes, _buckets.empty() ? kMinBucketCount : _buckets.size() * 2 );
             }
 
             /** @brief 태그를 든 노드 @p index 를 체인 머리에 겁니다. */
-            SW_INLINE void link( vector<Node>& listNode, uint32 index )
+            SW_INLINE void link( vector<Node>& nodes, uint32 index )
             {
-                const size_t bucketIndex = computeBucketIndex( listNode[index]._tag, _listBucket.size() );
-                listNode[index]._next    = _listBucket[bucketIndex];
-                _listBucket[bucketIndex] = index;
+                const size_t bucketIndex = computeBucketIndex( nodes[index]._tag, _buckets.size() );
+                nodes[index]._next       = _buckets[bucketIndex];
+                _buckets[bucketIndex]    = index;
             }
 
             /** @brief 태그가 같고 @p isMatch( node, index ) 인 노드를 체인에서 떼고 번호를 돌려줍니다. 없으면 빈 자리 값입니다. */
             template <typename TMatch>
-            uint32 unlink( vector<Node>& listNode, uint32 tag, TMatch&& isMatch )
+            uint32 unlink( vector<Node>& nodes, uint32 tag, TMatch&& isMatch )
             {
-                if ( _listBucket.empty() )
+                if ( _buckets.empty() )
                     return kEmptySlot;
-                const size_t bucketIndex   = computeBucketIndex( tag, _listBucket.size() );
+                const size_t bucketIndex   = computeBucketIndex( tag, _buckets.size() );
                 uint32       previousIndex = kEmptySlot;
-                for ( uint32 currentIndex = _listBucket[bucketIndex]; currentIndex != kEmptySlot; currentIndex = listNode[currentIndex]._next )
+                for ( uint32 currentIndex = _buckets[bucketIndex]; currentIndex != kEmptySlot; currentIndex = nodes[currentIndex]._next )
                 {
-                    if ( listNode[currentIndex]._tag == tag && isMatch( std::as_const( listNode[currentIndex] ), currentIndex ) )
+                    if ( nodes[currentIndex]._tag == tag && isMatch( std::as_const( nodes[currentIndex] ), currentIndex ) )
                     {
                         if ( previousIndex == kEmptySlot )
-                            _listBucket[bucketIndex] = listNode[currentIndex]._next;
+                            _buckets[bucketIndex] = nodes[currentIndex]._next;
                         else
-                            listNode[previousIndex]._next = listNode[currentIndex]._next;
+                            nodes[previousIndex]._next = nodes[currentIndex]._next;
                         return currentIndex;
                     }
                     previousIndex = currentIndex;
@@ -126,38 +126,38 @@ namespace sw
             }
 
             /** @brief 태그 @p tag 의 체인에서 @p oldIndex 를 가리키던 자리를 @p newIndex 로 바꿉니다(노드가 자리를 옮겼다). */
-            void relocate( vector<Node>& listNode, uint32 tag, uint32 oldIndex, uint32 newIndex )
+            void relocate( vector<Node>& nodes, uint32 tag, uint32 oldIndex, uint32 newIndex )
             {
-                uint32* pLink = &_listBucket[computeBucketIndex( tag, _listBucket.size() )];
+                uint32* pLink = &_buckets[computeBucketIndex( tag, _buckets.size() )];
                 while ( *pLink != oldIndex )
                 {
-                    pLink = &listNode[*pLink]._next;
+                    pLink = &nodes[*pLink]._next;
                 }
                 *pLink = newIndex;
             }
 
             /** @brief 버킷 수를 count 이상인 2의 거듭제곱으로 늘립니다(`reserve( 3000 )` 이면 4096). `computeBucketIndex` 가 마스크로 자르는 전제다. */
-            void rehash( vector<Node>& listNode, size_t count )
+            void rehash( vector<Node>& nodes, size_t count )
             {
-                if ( count <= _listBucket.size() )
+                if ( count <= _buckets.size() )
                     return;
-                rebuild( listNode, MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( count ) ) );
+                rebuild( nodes, MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( count ) ) );
             }
 
             /** @brief 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱(최소 `kMinBucketCount`)으로 줄입니다. 원소가 없으면 버퍼를 놓습니다. */
-            void shrink( vector<Node>& listNode )
+            void shrink( vector<Node>& nodes )
             {
-                if ( listNode.empty() )
+                if ( nodes.empty() )
                 {
-                    _listBucket.clear();
-                    _listBucket.shrink_to_fit();
+                    _buckets.clear();
+                    _buckets.shrink_to_fit();
                     return;
                 }
-                const size_t bucketCount = MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( listNode.size() ) );
-                if ( bucketCount < _listBucket.size() )
+                const size_t bucketCount = MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( nodes.size() ) );
+                if ( bucketCount < _buckets.size() )
                 {
-                    rebuild( listNode, bucketCount );
-                    _listBucket.shrink_to_fit();
+                    rebuild( nodes, bucketCount );
+                    _buckets.shrink_to_fit();
                 }
             }
 
@@ -182,17 +182,17 @@ namespace sw
             }
 
             /** @brief 버킷 표를 bucketCount(2의 거듭제곱) 개로 다시 만들고 체인을 다시 잇습니다. */
-            void rebuild( vector<Node>& listNode, size_t bucketCount )
+            void rebuild( vector<Node>& nodes, size_t bucketCount )
             {
-                _listBucket.assign( bucketCount, kEmptySlot );
-                for ( uint32 denseIndex = 0; denseIndex < static_cast<uint32>( listNode.size() ); ++denseIndex )
+                _buckets.assign( bucketCount, kEmptySlot );
+                for ( uint32 denseIndex = 0; denseIndex < static_cast<uint32>( nodes.size() ); ++denseIndex )
                 {
-                    link( listNode, denseIndex ); // 태그가 해시를 들고 있다 — 키를 다시 해시하지 않는다
+                    link( nodes, denseIndex ); // 태그가 해시를 들고 있다 — 키를 다시 해시하지 않는다
                 }
             }
 
         private:
-            vector<uint32> _listBucket; ///< 버킷마다 체인 첫 노드의 인덱스
+            vector<uint32> _buckets; ///< 버킷마다 체인 첫 노드의 인덱스
         };
 
         /**
@@ -290,7 +290,7 @@ namespace sw
                 {
                     assertGeneration();
                     // 노드는 const 판으로 읽는다. 비 const 판은 원소가 const 가 아니라 const 를 떼어도 된다
-                    return const_cast<reference>( std::as_const( _pOwner->_listDenseData )[_index].getValue() );
+                    return const_cast<reference>( std::as_const( _pOwner->_denseDataList )[_index].getValue() );
                 }
                 pointer operator->() const { return std::addressof( **this ); }
 
@@ -323,13 +323,13 @@ namespace sw
             /** @brief 빈 표로 둡니다. */
             DenseHashTable()
                 : _index{}
-                , _listDenseData{}
+                , _denseDataList{}
                 , _traits{} {}
 
             /** @brief 복사 생성합니다. */
             DenseHashTable( const DenseHashTable& other )
                 : _index{ other._index }
-                , _listDenseData{ other._listDenseData }
+                , _denseDataList{ other._denseDataList }
                 , _traits{ other._traits }
             {
                 SW_SCOPED_RACE_READ_OTHER( other );
@@ -338,7 +338,7 @@ namespace sw
             /** @brief 이동 생성합니다. */
             DenseHashTable( DenseHashTable&& other ) noexcept
                 : _index{ std::move( other._index ) }
-                , _listDenseData{ std::move( other._listDenseData ) }
+                , _denseDataList{ std::move( other._denseDataList ) }
                 , _traits{ std::move( other._traits ) }
             {
                 SW_SCOPED_RACE_WRITE_OTHER( other );
@@ -352,7 +352,7 @@ namespace sw
                     SW_SCOPED_RACE_READ_OTHER( other );
                     bumpIteratorGeneration();
                     _index         = other._index;
-                    _listDenseData = other._listDenseData;
+                    _denseDataList = other._denseDataList;
                     _traits        = other._traits;
                 }
                 return *this;
@@ -367,7 +367,7 @@ namespace sw
                     bumpIteratorGeneration();
                     other.bumpIteratorGeneration();
                     _index         = std::move( other._index );
-                    _listDenseData = std::move( other._listDenseData );
+                    _denseDataList = std::move( other._denseDataList );
                     _traits        = std::move( other._traits );
                 }
                 return *this;
@@ -379,20 +379,20 @@ namespace sw
             bool empty() const noexcept
             {
                 SW_SCOPED_RACE_READ();
-                return _listDenseData.empty();
+                return _denseDataList.empty();
             }
 
             size_type size() const noexcept
             {
                 SW_SCOPED_RACE_READ();
-                return _listDenseData.size();
+                return _denseDataList.size();
             }
 
             /** @brief 키와 같은 원소의 개수(0 또는 1)를 반환합니다. */
             size_type count( const Key& key ) const
             {
                 SW_SCOPED_RACE_READ();
-                return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
+                return findDenseIndex( key ) != _denseDataList.size() ? 1 : 0;
             }
 
             /**
@@ -403,7 +403,7 @@ namespace sw
             size_type count( const K& key ) const
             {
                 SW_SCOPED_RACE_READ();
-                return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
+                return findDenseIndex( key ) != _denseDataList.size() ? 1 : 0;
             }
 
             // ------------------------------------------------------------------------------
@@ -415,9 +415,9 @@ namespace sw
                 SW_SCOPED_RACE_WRITE();
                 bumpIteratorGeneration();
                 // 빈 표의 버킷은 이미 모두 빈 자리다(체인의 노드는 모두 밀집 배열에 있다). 프레임마다 비우는 맵이 버킷 표를 다시 채우지 않게 한다.
-                if ( _listDenseData.empty() )
+                if ( _denseDataList.empty() )
                     return;
-                _listDenseData.clear();
+                _denseDataList.clear();
                 _index.clear();
             }
 
@@ -425,10 +425,10 @@ namespace sw
             size_type erase( const Key& key )
             {
                 SW_SCOPED_RACE_WRITE();
-                if ( _listDenseData.empty() )
+                if ( _denseDataList.empty() )
                     return 0; // 키를 해시하지 않는다
                 const uint32 tag        = makeTag( get_hasher()( key ) );
-                const uint32 foundIndex = _index.unlink( _listDenseData, tag, [this, &key]( const Node& node, uint32 )
+                const uint32 foundIndex = _index.unlink( _denseDataList, tag, [this, &key]( const Node& node, uint32 )
                 { return get_equal()( node.getKey(), key ); } );
                 if ( foundIndex == kEmptySlot )
                     return 0;
@@ -440,7 +440,7 @@ namespace sw
             void rehash( size_type count )
             {
                 SW_SCOPED_RACE_WRITE();
-                _index.rehash( _listDenseData, count );
+                _index.rehash( _denseDataList, count );
             }
 
             /**
@@ -451,8 +451,8 @@ namespace sw
             {
                 SW_SCOPED_RACE_WRITE();
                 bumpIteratorGeneration();
-                _listDenseData.reserve( count );
-                _index.rehash( _listDenseData, count );
+                _denseDataList.reserve( count );
+                _index.rehash( _denseDataList, count );
             }
 
         protected:
@@ -466,8 +466,8 @@ namespace sw
             void shrink_to_fit()
             {
                 SW_SCOPED_RACE_WRITE();
-                _listDenseData.shrink_to_fit();
-                _index.shrink( _listDenseData );
+                _denseDataList.shrink_to_fit();
+                _index.shrink( _denseDataList );
             }
 
             /** @brief 빈 자리를 나타내는 센티넬 값(모든 비트 1)입니다. */
@@ -497,10 +497,10 @@ namespace sw
             template <typename K>
             SW_INLINE size_t findDenseIndex( const K& key ) const
             {
-                if ( _listDenseData.empty() )
+                if ( _denseDataList.empty() )
                     return 0;
                 const uint32 index = findByTag( key, makeTag( get_hasher()( key ) ) );
-                return index != kEmptySlot ? index : _listDenseData.size();
+                return index != kEmptySlot ? index : _denseDataList.size();
             }
 
             /**
@@ -518,10 +518,10 @@ namespace sw
                     return { foundIndex, false };
 
                 bumpIteratorGeneration();
-                _index.reserveForInsert( _listDenseData );
-                const uint32 newIndex = static_cast<uint32>( _listDenseData.size() );
-                _listDenseData.push_back( makeNode( kEmptySlot, tag ) );
-                _index.link( _listDenseData, newIndex );
+                _index.reserveForInsert( _denseDataList );
+                const uint32 newIndex = static_cast<uint32>( _denseDataList.size() );
+                _denseDataList.push_back( makeNode( kEmptySlot, tag ) );
+                _index.link( _denseDataList, newIndex );
                 return { newIndex, true };
             }
 
@@ -531,16 +531,16 @@ namespace sw
              */
             pair<uint32, bool> linkAppendedNode()
             {
-                const uint32 newIndex         = static_cast<uint32>( _listDenseData.size() - 1 );
-                const Key&   key              = _listDenseData[newIndex].getKey();
+                const uint32 newIndex         = static_cast<uint32>( _denseDataList.size() - 1 );
+                const Key&   key              = _denseDataList[newIndex].getKey();
                 const uint32 tag              = makeTag( get_hasher()( key ) );
-                _listDenseData[newIndex]._tag = tag;
+                _denseDataList[newIndex]._tag = tag;
                 // 붙인 노드는 아직 체인에 없어 자기와 견주지 않는다. 버킷은 reserveForInsert 가 잡아 두었다.
-                const uint32 foundIndex = _index.findOrLink( _listDenseData, tag, newIndex, [this, &key]( const Node& node, uint32 )
+                const uint32 foundIndex = _index.findOrLink( _denseDataList, tag, newIndex, [this, &key]( const Node& node, uint32 )
                 { return get_equal()( node.getKey(), key ); } );
                 if ( foundIndex != newIndex )
                 {
-                    _listDenseData.pop_back();
+                    _denseDataList.pop_back();
                     return { foundIndex, false };
                 }
                 return { newIndex, true };
@@ -552,10 +552,10 @@ namespace sw
              */
             void eraseAt( size_t index )
             {
-                SW_CHECK_INDEX( index, _listDenseData.size() );
+                SW_CHECK_INDEX( index, _denseDataList.size() );
                 const uint32 targetIndex = static_cast<uint32>( index );
-                const uint32 tag         = _listDenseData[targetIndex]._tag;
-                _index.unlink( _listDenseData, tag, [targetIndex]( const Node&, uint32 candidateIndex )
+                const uint32 tag         = _denseDataList[targetIndex]._tag;
+                _index.unlink( _denseDataList, tag, [targetIndex]( const Node&, uint32 candidateIndex )
                 { return candidateIndex == targetIndex; } );
                 removeNode( targetIndex );
             }
@@ -565,7 +565,7 @@ namespace sw
             TResult eraseIterator( const TPosition& position )
             {
                 const size_t index = position.getIndex();
-                if ( index == _listDenseData.size() )
+                if ( index == _denseDataList.size() )
                     return TResult( this, index );
                 (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
                 SW_SCOPED_RACE_WRITE();
@@ -577,7 +577,7 @@ namespace sw
             void reserveForInsert()
             {
                 bumpIteratorGeneration(); // 곧 밀집 배열 끝에 붙인다. 키가 이미 있어 떼더라도 붙일 때 버퍼가 옮겨질 수 있다
-                _index.reserveForInsert( _listDenseData );
+                _index.reserveForInsert( _denseDataList );
             }
 
         private:
@@ -585,13 +585,13 @@ namespace sw
             void removeNode( uint32 currentIndex )
             {
                 bumpIteratorGeneration(); // 지운 자리로 마지막 원소가 옮겨 온다 — 옛 이터레이터가 다른 원소를 가리키게 된다
-                const uint32 lastIndex = static_cast<uint32>( _listDenseData.size() - 1 );
+                const uint32 lastIndex = static_cast<uint32>( _denseDataList.size() - 1 );
                 if ( currentIndex != lastIndex )
                 {
-                    _listDenseData[currentIndex] = std::move( _listDenseData[lastIndex] );
-                    _index.relocate( _listDenseData, _listDenseData[currentIndex]._tag, lastIndex, currentIndex );
+                    _denseDataList[currentIndex] = std::move( _denseDataList[lastIndex] );
+                    _index.relocate( _denseDataList, _denseDataList[currentIndex]._tag, lastIndex, currentIndex );
                 }
-                _listDenseData.pop_back();
+                _denseDataList.pop_back();
             }
 
             /** @brief 해시를 32비트 태그로 접습니다. 위쪽 절반을 아래쪽 절반에 섞으므로 64비트 해시의 위쪽 비트도 버킷과 태그 비교에 반영됩니다. */
@@ -608,7 +608,7 @@ namespace sw
             template <typename K>
             SW_INLINE uint32 findByTag( const K& key, uint32 tag ) const
             {
-                return _index.find( _listDenseData, tag, [this, &key]( const Node& node, uint32 )
+                return _index.find( _denseDataList, tag, [this, &key]( const Node& node, uint32 )
                 {
                     if constexpr ( std::is_invocable_v<KeyEqual, const Key&, const K&> )
                         return get_equal()( node.getKey(), key );
@@ -619,7 +619,7 @@ namespace sw
 
         protected:
             DenseHashIndex<Node>              _index;         ///< 해시 태그 → 밀집 배열 번호
-            vector<Node>                      _listDenseData; ///< 연속 메모리에 놓인 밀집 데이터 배열
+            vector<Node>                      _denseDataList; ///< 연속 메모리에 놓인 밀집 데이터 배열
             CompressedPair<hasher, key_equal> _traits;        ///< 해시 · 키 비교 함수 객체(EBO 로 압축 보관)
 #if defined( SW_DO_CHECKS )
             uint32 _iteratorGeneration{ 0 }; ///< 원소 자리를 옮기는 변경마다 오르는 세대(검사 구성만 — 배포 sizeof 는 그대로)

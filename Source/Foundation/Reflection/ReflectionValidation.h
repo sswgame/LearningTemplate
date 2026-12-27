@@ -108,13 +108,13 @@ namespace sw
 #endif
 
         /** @brief 적힌 결과입니다. */
-        const vector<ValidationIssue>& getIssues() const noexcept { return _listIssue; }
+        const vector<ValidationIssue>& getIssues() const noexcept { return _issues; }
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const noexcept;
         /** @brief 적힌 오류 수입니다(경고는 세지 않는다). 읽기 하나가 오류를 더했는지 앞뒤 수로 견줄 때 쓴다(`XMLElementReadResult::relayTo`). */
         [[nodiscard]] int32 getErrorCount() const noexcept;
         /** @brief 결과를 비웁니다(출처 · 범위는 그대로). */
-        void clear() { _listIssue.clear(); }
+        void clear() { _issues.clear(); }
         /** @brief 결과를 모두 로그로 냅니다(오류는 Error, 경고는 Warning, 줄 앞에 출처 이름). id 가 없는 결과는 `Validation.Issue` 다. 오류가 없으면 true 입니다. */
         [[nodiscard]] bool report() const;
         /** @brief 결과 글을 한 줄에 하나씩 이어 붙입니다(사람이 읽는 메시지 · 상태 줄에 붙일 때). */
@@ -164,7 +164,7 @@ namespace sw
         void add( LogLevel severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix, uint32 line = 0 );
 
     private:
-        vector<ValidationIssue> _listIssue;
+        vector<ValidationIssue> _issues;
         string                  _sourceLabel;
         hashed_string           _typeName;
         hashed_string           _propertyName;

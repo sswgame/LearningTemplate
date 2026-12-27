@@ -61,8 +61,8 @@ namespace sw::editor
             _valueMax = 1.0f;
             return;
         }
-        float32 timeMin = curve._listKey.front()._time;
-        float32 timeMax = curve._listKey.back()._time;
+        float32 timeMin = curve._keys.front()._time;
+        float32 timeMax = curve._keys.back()._time;
         // 키 하나 · 평평한 커브는 폭이 0 이다 — 단위 폭을 둘러 둔다.
         if ( timeMax - timeMin < EditorCurveViewInternal::kMinSpan )
         {
@@ -86,9 +86,9 @@ namespace sw::editor
     {
         uint32  bestIndex    = constant::invalid_index::kUint32;
         float32 bestDistance = radius * radius;
-        for ( size_t index = 0; index < curve._listKey.size(); ++index )
+        for ( size_t index = 0; index < curve._keys.size(); ++index )
         {
-            const FloatCurveKey& key      = curve._listKey[index];
+            const FloatCurveKey& key      = curve._keys[index];
             const float32        distance = float2::getDistanceSquared( toScreen( key._time, key._value ), screen );
             if ( distance > bestDistance )
                 continue;
@@ -155,9 +155,9 @@ namespace sw::editor
     {
         constexpr float32 kGap = 1e-3f;
         if ( index > 0 )
-            time = MathUtil::max( time, curve._listKey[index - 1]._time + kGap );
-        if ( index + 1 < curve._listKey.size() )
-            time = MathUtil::min( time, curve._listKey[index + 1]._time - kGap );
+            time = MathUtil::max( time, curve._keys[index - 1]._time + kGap );
+        if ( index + 1 < curve._keys.size() )
+            time = MathUtil::min( time, curve._keys[index + 1]._time - kGap );
         return time;
     }
 
@@ -176,9 +176,9 @@ namespace sw::editor
         return power * 10.0f;
     }
 
-    void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outListTick )
+    void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outTicks )
     {
-        outListTick.clear();
+        outTicks.clear();
         if ( ( step > 0.0f ) == false || rangeMax < rangeMin )
             return;
         // float64 가 정수를 정확히 담는 2^53 을 넘는 번호(와 NaN)는 눈금 사이가 무너진 범위라 그리지 않는다.
@@ -188,26 +188,26 @@ namespace sw::editor
         const bool        bTickExact    = MathUtil::abs( firstTick ) <= kMaxExactTick && MathUtil::abs( static_cast<float64>( rangeMax ) / stepWide ) <= kMaxExactTick;
         if ( bTickExact == false )
             return;
-        for ( int64 tick = static_cast<int64>( firstTick ); static_cast<float64>( tick ) * stepWide <= static_cast<float64>( rangeMax ) && outListTick.size() < kMaxGridTickCount; ++tick )
+        for ( int64 tick = static_cast<int64>( firstTick ); static_cast<float64>( tick ) * stepWide <= static_cast<float64>( rangeMax ) && outTicks.size() < kMaxGridTickCount; ++tick )
         {
-            outListTick.push_back( static_cast<float32>( static_cast<float64>( tick ) * stepWide ) );
+            outTicks.push_back( static_cast<float32>( static_cast<float64>( tick ) * stepWide ) );
         }
     }
 
     bool EditorCurveView::computeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax )
     {
-        const vector<FloatCurveKey>& listKey = curve._listKey;
-        if ( listKey.empty() )
+        const vector<FloatCurveKey>& keys = curve._keys;
+        if ( keys.empty() )
             return false;
-        outMin = listKey.front()._value;
+        outMin = keys.front()._value;
         outMax = outMin;
-        for ( const FloatCurveKey& key : listKey )
+        for ( const FloatCurveKey& key : keys )
         {
             outMin = MathUtil::min( outMin, key._value );
             outMax = MathUtil::max( outMax, key._value );
         }
-        const float32 startTime = listKey.front()._time;
-        const float32 span      = listKey.back()._time - startTime;
+        const float32 startTime = keys.front()._time;
+        const float32 span      = keys.back()._time - startTime;
         if ( span <= 0.0f )
             return true;
         for ( uint32 sampleIndex = 0; sampleIndex <= EditorCurveViewInternal::kRangeSampleCount; ++sampleIndex )
@@ -225,7 +225,7 @@ namespace sw::editor
         FloatCurve curve;
         (void)curve.addKey( 0.0f, 0.0f, CurveInterpolation::Eased );
         (void)curve.addKey( 1.0f, 1.0f, CurveInterpolation::Eased );
-        curve._listKey.front()._easing = easing;
+        curve._keys.front()._easing = easing;
         return curve;
     }
 } // namespace sw::editor

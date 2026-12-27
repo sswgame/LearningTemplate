@@ -73,14 +73,14 @@ namespace
         }
 
         /** @brief 실행 중 코드가 세우는 오브젝트(되살린 조종자 자리)입니다. 같은 형식 둘을 차례로 붙인다. */
-        static GameObject* buildRuntimeObject( GameObjectManager& manager, vector<HandleTargetTestComponent*>& outListTarget )
+        static GameObject* buildRuntimeObject( GameObjectManager& manager, vector<HandleTargetTestComponent*>& outTargets )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "Controller" ) );
             if ( pObject == nullptr )
                 return nullptr;
-            outListTarget.push_back( pObject->addComponent<HandleTargetTestComponent>() );
-            outListTarget.push_back( pObject->addComponent<HandleTargetTestComponent>() );
-            const bool bAllAdded = outListTarget[0] != nullptr && outListTarget[1] != nullptr;
+            outTargets.push_back( pObject->addComponent<HandleTargetTestComponent>() );
+            outTargets.push_back( pObject->addComponent<HandleTargetTestComponent>() );
+            const bool bAllAdded = outTargets[0] != nullptr && outTargets[1] != nullptr;
             return bAllAdded ? pObject : nullptr;
         }
     };
@@ -92,23 +92,23 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentGetsSameLocalIDWhenR
 {
     GameObjectManager                  first;
     GameObjectManager                  second;
-    vector<HandleTargetTestComponent*> listFirst;
-    vector<HandleTargetTestComponent*> listSecond;
-    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( first, listFirst ) );
-    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( second, listSecond ) );
+    vector<HandleTargetTestComponent*> firstList;
+    vector<HandleTargetTestComponent*> seconds;
+    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( first, firstList ) );
+    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( second, seconds ) );
 
-    SW_EXPECT_TRUE( listFirst[0]->getStoredLocalID() != 0 );
-    SW_EXPECT_TRUE( listFirst[0]->getStoredLocalID() != listFirst[1]->getStoredLocalID() );
-    SW_EXPECT_EQUAL( listFirst[0]->getStoredLocalID(), listSecond[0]->getStoredLocalID() );
-    SW_EXPECT_EQUAL( listFirst[1]->getStoredLocalID(), listSecond[1]->getStoredLocalID() );
+    SW_EXPECT_TRUE( firstList[0]->getStoredLocalID() != 0 );
+    SW_EXPECT_TRUE( firstList[0]->getStoredLocalID() != firstList[1]->getStoredLocalID() );
+    SW_EXPECT_EQUAL( firstList[0]->getStoredLocalID(), seconds[0]->getStoredLocalID() );
+    SW_EXPECT_EQUAL( firstList[1]->getStoredLocalID(), seconds[1]->getStoredLocalID() );
 
     GameObjectManager third;
     GameObject*       pByName = third.createGameObject( hashed_string( "Controller" ) );
     SW_REQUIRE_NOT_NULL( pByName );
     const Component* pFirstByName  = third.addComponentByName( pByName, hashed_string( "sw::HandleTargetTestComponent" ) );
     const Component* pSecondByName = third.addComponentByName( pByName, hashed_string( "sw::HandleTargetTestComponent" ) );
-    SW_EXPECT_EQUAL( listFirst[0]->getStoredLocalID(), ComponentStableKey::getLocalID( pFirstByName ) );
-    SW_EXPECT_EQUAL( listFirst[1]->getStoredLocalID(), ComponentStableKey::getLocalID( pSecondByName ) );
+    SW_EXPECT_EQUAL( firstList[0]->getStoredLocalID(), ComponentStableKey::getLocalID( pFirstByName ) );
+    SW_EXPECT_EQUAL( firstList[1]->getStoredLocalID(), ComponentStableKey::getLocalID( pSecondByName ) );
 }
 
 /** @brief [ComponentStateCodecTest] 실행 중 붙인 컴포넌트의 상태를 싣고 같은 차례로 다시 세운 오브젝트에 되돌리면 각자 제 짝에 든다(6b930d5ea3 의 AI 조종자 결함) */
@@ -116,14 +116,14 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
 {
     GameObjectManager                  saved;
     GameObjectManager                  rebuilt;
-    vector<HandleTargetTestComponent*> listSaved;
-    vector<HandleTargetTestComponent*> listRebuilt;
-    GameObject*                        pSaved   = Util::buildRuntimeObject( saved, listSaved );
-    GameObject*                        pRebuilt = Util::buildRuntimeObject( rebuilt, listRebuilt );
+    vector<HandleTargetTestComponent*> savedList;
+    vector<HandleTargetTestComponent*> rebuiltList;
+    GameObject*                        pSaved   = Util::buildRuntimeObject( saved, savedList );
+    GameObject*                        pRebuilt = Util::buildRuntimeObject( rebuilt, rebuiltList );
     SW_REQUIRE_NOT_NULL( pSaved );
     SW_REQUIRE_NOT_NULL( pRebuilt );
-    listSaved[0]->_value = 11;
-    listSaved[1]->_value = 22;
+    savedList[0]->_value = 11;
+    savedList[1]->_value = 22;
 
     const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
     vector<uint8> bytes;
@@ -135,8 +135,8 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     }
 
     SW_EXPECT_FALSE( bytes.empty() );
-    SW_EXPECT_EQUAL( int32{ 11 }, listRebuilt[0]->_value );
-    SW_EXPECT_EQUAL( int32{ 22 }, listRebuilt[1]->_value );
+    SW_EXPECT_EQUAL( int32{ 11 }, rebuiltList[0]->_value );
+    SW_EXPECT_EQUAL( int32{ 22 }, rebuiltList[1]->_value );
 }
 
 /**
@@ -168,9 +168,9 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
     SW_REQUIRE_NOT_NULL( pSpawner );
     manager.beginPlay();
-    vector<SpawnedChildState> listBody;
-    listBody.push_back( std::move( body ) );
-    manager.restoreDerivedStates( *pSpawner, std::move( listBody ) );
+    vector<SpawnedChildState> bodies;
+    bodies.push_back( std::move( body ) );
+    manager.restoreDerivedStates( *pSpawner, std::move( bodies ) );
     GameObject* pBody = manager.createGameObject( hashed_string( "Body" ) );
     SW_REQUIRE_NOT_NULL( pBody );
     const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
@@ -220,7 +220,7 @@ SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
     SW_REQUIRE_NOT_NULL( pSpawner );
     manager.beginPlay();
     const shared_ptr<ObjectIDRemap> pRemap = make_shared<ObjectIDRemap>();
-    pRemap->_mapObjectID.emplace( uint64{ 11 }, uint64{ 22 } );
+    pRemap->_objectIDMap.emplace( uint64{ 11 }, uint64{ 22 } );
     ComponentStateCodec::restoreObject( *pOwner, bytes, pRemap );
     GameObject* pBody = manager.createGameObject( hashed_string( "Body" ) );
     SW_REQUIRE_NOT_NULL( pBody );
@@ -304,14 +304,14 @@ SW_TEST_CASE( ComponentStateCodecTest, ReleasedDerivedIsForgottenByLedger )
     SW_REQUIRE_NOT_NULL( pSecond );
     pSpawner->recordSpawnedChild( *pFirst, SpawnedChildKey::make( 1, 0 ) );
     pSpawner->recordSpawnedChild( *pSecond, SpawnedChildKey::make( 1, 1 ) );
-    vector<SpawnedChildRecord> listRecord;
-    manager.collectDerivedSpawnsOf( *pSpawner, listRecord );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listRecord.size() );
+    vector<SpawnedChildRecord> records;
+    manager.collectDerivedSpawnsOf( *pSpawner, records );
+    SW_EXPECT_EQUAL( size_t{ 2 }, records.size() );
 
     manager.destroyGameObject( pFirst );
     manager.processDeferredDestruction();
-    manager.collectDerivedSpawnsOf( *pSpawner, listRecord );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+    manager.collectDerivedSpawnsOf( *pSpawner, records );
+    SW_EXPECT_EQUAL( size_t{ 1 }, records.size() );
     SW_EXPECT_TRUE( manager.hasDerivedStateOf( *pSpawner ) );
 
     manager.destroyGameObject( pSecond );

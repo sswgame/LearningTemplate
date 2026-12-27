@@ -110,7 +110,7 @@ namespace sw::editor
     {
         if ( isDocumentLoaded() == false )
             return false;
-        outCount = static_cast<uint32>( _model.getContent()._listBrush.size() );
+        outCount = static_cast<uint32>( _model.getContent()._brushes.size() );
         return true;
     }
 
@@ -119,7 +119,7 @@ namespace sw::editor
         const TileBrush* pBrush = isDocumentLoaded() ? _model.findSelectedBrush() : nullptr;
         if ( pBrush == nullptr )
             return false;
-        outCount = static_cast<uint32>( pBrush->_listRule.size() );
+        outCount = static_cast<uint32>( pBrush->_ruleList.size() );
         return true;
     }
 
@@ -128,16 +128,16 @@ namespace sw::editor
         const TileVisual* pVisual = isDocumentLoaded() ? _model.findSelectedVisual() : nullptr;
         if ( pVisual == nullptr )
             return false;
-        outCount = static_cast<uint32>( pVisual->_listFrameCell.size() );
+        outCount = static_cast<uint32>( pVisual->_frameCells.size() );
         return true;
     }
 
     bool TileSetPanel::tryGetFirstCell( int32& outCell ) const
     {
         const TileVisual* pVisual = isDocumentLoaded() ? _model.findSelectedVisual() : nullptr;
-        if ( pVisual == nullptr || pVisual->_listFrameCell.empty() )
+        if ( pVisual == nullptr || pVisual->_frameCells.empty() )
             return false;
-        outCell = pVisual->_listFrameCell.front();
+        outCell = pVisual->_frameCells.front();
         return true;
     }
 
@@ -216,11 +216,11 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Atlas" ) );
         if ( EditorWidgets::drawAssetPathField( "##TileSetAtlas", atlas, "atlas", nullptr, "tileSet.atlasPath" )._bDeactivatedAfterEdit )
             (void)_model.setAtlasPath( atlas.c_str() ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        int32 arrGrid[2] = { content._columnCount, content._rowCount };
+        int32 grids[2] = { content._columnCount, content._rowCount };
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "Grid" ), SW_LOCKEY( "EditorTileSet", "GridTip" ) );
-        EditorWidgets::inputInt2( SW_WIDGET_ID( "##TileSetGrid" ), arrGrid );
+        EditorWidgets::inputInt2( SW_WIDGET_ID( "##TileSetGrid" ), grids );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
-            (void)_model.setAtlasGrid( arrGrid[0], arrGrid[1] ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            (void)_model.setAtlasGrid( grids[0], grids[1] ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         float32 tileSize = content._tileSize;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "TileSize" ), SW_LOCKEY( "EditorTileSet", "TileSizeTip" ) );
         EditorWidgets::inputFloat( SW_WIDGET_ID( "##TileSetTileSize" ), &tileSize, 0.0f, 0.0f, "%.3f" );
@@ -245,8 +245,8 @@ namespace sw::editor
         }
         EditorAutomationTags::record( "tileSet.removeBrush" );
 
-        const vector<TileBrush>& listBrush = _model.getContent()._listBrush;
-        if ( listBrush.empty() )
+        const vector<TileBrush>& brushes = _model.getContent()._brushes;
+        if ( brushes.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTileSet", "NoBrushesHint" ) );
             return;
@@ -254,12 +254,12 @@ namespace sw::editor
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             // 브러시는 타일 수만큼 늘어난다(수백) — 보이는 줄만 라벨 · 위반 검사를 한다.
-            EditorVirtualList virtualList( static_cast<int32>( listBrush.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( brushes.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 brushIndex = virtualList.getBegin(); brushIndex < virtualList.getEnd(); ++brushIndex )
                 {
-                    const TileBrush&                        brush  = listBrush[static_cast<size_t>( brushIndex )];
+                    const TileBrush&                        brush  = brushes[static_cast<size_t>( brushIndex )];
                     const bool                              bIssue = _model.hasBrushIssue( brushIndex );
                     fixed_string<constant::buffer::kMax128> label;
                     formatTruncated( label, "%#  (%#)", brush._name.c_str(),
@@ -323,14 +323,14 @@ namespace sw::editor
         drawIssues( _model.getSelectedBrush(), nullopt ); // 기본 모습
         if ( brush.isRuleTile() )
         {
-            for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._listRule.size() ); ++ruleIndex )
+            for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._ruleList.size() ); ++ruleIndex )
             {
-                const TileRule& rule = brush._listRule[static_cast<size_t>( ruleIndex )];
+                const TileRule& rule = brush._ruleList[static_cast<size_t>( ruleIndex )];
                 {
                     const ScopedEditorID                   idScope( 1000 + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
                     formatTruncated( label, "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                                     rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
+                                     rule._visual._frameCells.empty() ? -1 : rule._visual._frameCells.front() );
                     if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                         _model.selectRule( ruleIndex );
                     EditorAutomationTags::recordFormat( "tileSet.rule.%#", ruleIndex );
@@ -360,30 +360,30 @@ namespace sw::editor
         const TileVisual& visual = *pVisual; // 위 규칙 편집 뒤에 찾았고 아래 편집(프레임 빼기 · fps · 이웃 돌리기)은 제자리라 참조가 산다
         drawVisualRow( visual );
         const optional<int32> selectedRule = _model.getSelectedRule();
-        const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._listRule.size() );
+        const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._ruleList.size() );
         if ( bRuleInRange == false )
             return;
         const int32 ruleIndex = *selectedRule;
         // 이웃 패턴 3 × 3 — 가운데는 이 규칙이 고르는 셀이다. 단추를 누르면 상관없음(.) → 같음(o) → 다름(x) 으로 돈다(파일의 패턴 글자 그대로).
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Pattern" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "PatternTip" ) );
-        const TileRule& rule       = brush._listRule[static_cast<size_t>( ruleIndex )];
+        const TileRule& rule       = brush._ruleList[static_cast<size_t>( ruleIndex )];
         const float32   buttonSide = ImGui::GetFontSize() * kPatternButtonEm;
         // 이웃 번호(`kNeighborOffset`)를 3 × 3 칸에 놓는다: 0 1 2 / 3 · 4 / 5 6 7.
-        constexpr int32 kArrNeighborOfCell[9] = { 0, 1, 2, 3, -1, 4, 5, 6, 7 };
+        constexpr int32 kNeighborsOfCell[9] = { 0, 1, 2, 3, -1, 4, 5, 6, 7 };
         for ( int32 cell = 0; cell < 9; ++cell )
         {
             if ( cell % 3 != 0 )
                 ImGui::SameLine();
-            const int32 neighbor = kArrNeighborOfCell[cell];
+            const int32 neighbor = kNeighborsOfCell[cell];
             if ( neighbor < 0 )
             {
-                drawCellImage( visual._listFrameCell.empty() ? -1 : visual._listFrameCell.front(), buttonSide );
+                drawCellImage( visual._frameCells.empty() ? -1 : visual._frameCells.front(), buttonSide );
                 continue;
             }
             const ScopedEditorID idScope( 2000 + neighbor );
-            const utf8           arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, EditorSize::measured( buttonSide, buttonSide ) ) ) )
+            const utf8           labels[2] = { TileRule::getPatternCharacter( rule._neighbors[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( labels, EditorSize::measured( buttonSide, buttonSide ) ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorAutomationTags::recordFormat( "tileSet.neighbor.%#", neighbor );
         }
@@ -394,19 +394,19 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Frames" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "FramesTip" ) );
         const float32 side = ImGui::GetFontSize() * kPreviewCellEm;
-        for ( size_t frameIndex = 0; frameIndex < visual._listFrameCell.size(); ++frameIndex )
+        for ( size_t frameIndex = 0; frameIndex < visual._frameCells.size(); ++frameIndex )
         {
             if ( frameIndex > 0 )
                 EditorChrome::sameLineIfFits( side );
-            drawCellImage( visual._listFrameCell[frameIndex], side );
+            drawCellImage( visual._frameCells[frameIndex], side );
         }
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( visual._listFrameCell.size() <= 1 );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( visual._frameCells.size() <= 1 );
             if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
                 (void)_model.removeLastFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorAutomationTags::record( "tileSet.removeLastFrame" );
-        if ( visual._listFrameCell.size() > 1 )
+        if ( visual._frameCells.size() > 1 )
         {
             float32 fps = visual._framesPerSecond;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "Fps" ) );
@@ -462,9 +462,9 @@ namespace sw::editor
             const TileVisual* pVisual   = _model.findSelectedVisual();
             if ( pVisual != nullptr )
             {
-                for ( size_t frameIndex = 0; frameIndex < pVisual->_listFrameCell.size(); ++frameIndex )
+                for ( size_t frameIndex = 0; frameIndex < pVisual->_frameCells.size(); ++frameIndex )
                 {
-                    const int32 cell = pVisual->_listFrameCell[frameIndex];
+                    const int32 cell = pVisual->_frameCells[frameIndex];
                     if ( cell < 0 || cell >= content.getCellCount() )
                         continue;
                     const float32 x       = imageMin.x + cellSide * static_cast<float32>( cell % content._columnCount );
@@ -488,9 +488,9 @@ namespace sw::editor
 
     void TileSetPanel::drawIssues( const optional<int32>& brushIndex, const optional<int32>& ruleIndex )
     {
-        vector<string> listMessage;
-        _model.collectIssueMessages( brushIndex, ruleIndex, listMessage );
-        for ( const string& message : listMessage )
+        vector<string> messages;
+        _model.collectIssueMessages( brushIndex, ruleIndex, messages );
+        for ( const string& message : messages )
         {
             const ScopedEditorStyle textColor{
                 { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }

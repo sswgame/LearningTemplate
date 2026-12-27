@@ -52,14 +52,14 @@ namespace sw::editor
 
         // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingKinds::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
         // 같은 액션 안의 겹침(Enter · Space 가 둘 다 Confirm)은 충돌이 아니다. 쌍은 액션 순서대로 한 번만 담는다.
-        /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
-        static void collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict );
+        /** @brief @p inputMap 의 충돌을 @p outConflicts 에 담습니다(먼저 비운다). */
+        static void collect( const InputMap& inputMap, vector<InputMapConflict>& outConflicts );
         /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
-        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action );
+        static bool hasConflict( const vector<InputMapConflict>& conflicts, const hashed_string& action );
         /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
-        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
-        /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outListView 에 담습니다(먼저 비운다). */
-        static void collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
+        static bool hasConflict( const vector<InputMapConflict>& conflicts, const hashed_string& action, uint32 bindIndex );
+        /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outViews 에 담습니다(먼저 비운다). */
+        static void collectForAction( const vector<InputMapConflict>& conflicts, const hashed_string& action, vector<InputMapConflictView>& outViews );
     };
 
     /** @brief 충돌 하나를 어느 한 액션 쪽에서 본 것입니다(상세 칸의 한 줄). */
@@ -96,7 +96,7 @@ namespace sw::editor
     struct InputMapDeviceState
     {
         const utf8* _pActiveDeviceName{ "" }; ///< 활성 입력 장치 종류의 표시 이름(`InputGlyphStyle`)
-        vector<Key> _listHeldKey{};           ///< 게임에 보이는 눌린 키(`InputSubsystem::isKeyDown`), 키 번호 순
+        vector<Key> _heldKeys{};              ///< 게임에 보이는 눌린 키(`InputSubsystem::isKeyDown`), 키 번호 순
         int2        _mousePosition{};         ///< 마우스 위치(창 픽셀)
         int2        _mouseDelta{};            ///< 이번 프레임 마우스 변화량
         float2      _mouseSmoothDelta{};      ///< 부드럽게 한 변화량
@@ -181,7 +181,7 @@ namespace sw::editor
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 맵을 그대로 두고 false 입니다. */
         [[nodiscard]] bool applyText( string_view path, string_view text );
         /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
-        [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
+        [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outSources );
 
         EditableAssetPath& editReplayFilePath() { return _replayFilePath; }
 
@@ -244,8 +244,8 @@ namespace sw::editor
 
         const string& getSelectedAction() const { return _selectedAction; }
         void          selectAction( string_view action ) { _selectedAction = action; }
-        /** @brief 필터를 지난 액션을 모읍니다. 이름과 키 표기를 봅니다(@p outListVisibleAction 은 호출한 쪽이 재사용하는 버퍼). */
-        void collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction );
+        /** @brief 필터를 지난 액션을 모읍니다. 이름과 키 표기를 봅니다(@p outVisibleActions 은 호출한 쪽이 재사용하는 버퍼). */
+        void collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outVisibleActions );
         /** @brief 액션의 지금 상태 글입니다(triggered · down · ongoing · idle). */
         const utf8* describeActionState( const hashed_string& action ) const;
         /** @brief 바인딩의 표기입니다. 단축키 · 조합은 수식 키까지, 키 하나로 못 나타내는 종류는 종류 이름입니다. 바인딩이 없으면 빈 글입니다. */
@@ -281,7 +281,7 @@ namespace sw::editor
 
         /** @brief 바인딩 충돌을 모읍니다(맵의 바인딩 번호가 바뀐 때만 다시). Mappings 탭이 그리기 전에 부릅니다. */
         void                            refreshConflicts();
-        const vector<InputMapConflict>& getConflicts() const { return _listConflict; }
+        const vector<InputMapConflict>& getConflicts() const { return _conflicts; }
 
         /** @brief 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const;
@@ -357,22 +357,22 @@ namespace sw::editor
         unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
         unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
         Subscription                    _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
-        vector<InputMapConflict>        _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
+        vector<InputMapConflict>        _conflicts;      ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
         EditableAssetPath               _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 EditorToolDefaults 의 `_inputReplayFile`
         string                          _selectedAction;
         hashed_string                   _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
         InputMapPlotSamples             _plot;
         uint32                          _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                          _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
-        uint32                          _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
+        uint32                          _conflictRevision;        ///< `_conflicts` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
         /** @brief 액션마다 표기 종류별 글입니다(빈 글은 아직 만들지 않은 칸 — 표기는 늘 `[ … ]` 다). */
-        unordered_map<hashed_string, array<string, 4>> _mapActionGlyph;
-        uint32                                         _glyphRevision;          ///< `_mapActionGlyph` 를 만든 바인딩 번호
+        unordered_map<hashed_string, array<string, 4>> _actionGlyphMap;
+        uint32                                         _glyphRevision;          ///< `_actionGlyphMap` 를 만든 바인딩 번호
         Key                                            _pendingCaptureModifier; ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
         uint8                                          _bCapturingKey      : 1;
         uint8                                          _bCaptureNewBinding : 1; ///< 키 잡기가 있는 바인딩을 바꾸지 않고 새 바인딩을 더한다
         uint8                                          _bPlotPaused        : 1;
-        uint8                                          _bConflictsFresh    : 1; ///< `_listConflict` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
+        uint8                                          _bConflictsFresh    : 1; ///< `_conflicts` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
         [[maybe_unused]] uint8                         _reserved           : 4;
     };
 } // namespace sw::editor

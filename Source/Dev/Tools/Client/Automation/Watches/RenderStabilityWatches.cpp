@@ -70,7 +70,7 @@ namespace sw
     namespace
     {
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */
-        constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold was not loaded";
+        constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _conditionThresholdMap was not loaded";
 
         /** @brief 문턱을 읽은 조건의 판정입니다 — 문턱이 없으면 진행 중, 있으면 올린 표본에 @p pEvaluate 를 부릅니다(조건 넷이 같은 꼴이다). */
         template <typename TThreshold>

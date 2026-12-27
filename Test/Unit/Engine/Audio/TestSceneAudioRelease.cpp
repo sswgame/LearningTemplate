@@ -33,15 +33,15 @@ namespace
     /** @brief 오디오 엔진의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct AudioEngineTestAccess
     {
-        static constexpr const utf8* kEmitterMapField    = "_mapEmitter";
-        static constexpr const utf8* kListenerField      = "_arrListener";
+        static constexpr const utf8* kEmitterMapField    = "_emitterMap";
+        static constexpr const utf8* kListenerField      = "_listeners";
         static constexpr const utf8* kSnapshotMixerField = "_snapshotMixer";
 
         static float3 getEmitterPosition( const AudioEngine& audioEngine, AudioEmitterID emitterID )
         {
-            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
-            const auto  it         = mapEmitter.find( emitterID );
-            return it != mapEmitter.end() ? it->second._state._position : float3{};
+            const auto& emitterMap = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
+            const auto  it         = emitterMap.find( emitterID );
+            return it != emitterMap.end() ? it->second._state._position : float3{};
         }
         static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex )
         {
@@ -49,9 +49,9 @@ namespace
         }
         static float32 getEmitterRate( const AudioEngine& audioEngine, AudioEmitterID emitterID )
         {
-            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
-            const auto  it         = mapEmitter.find( emitterID );
-            return it != mapEmitter.end() ? it->second._state._playbackRate : 0.0f;
+            const auto& emitterMap = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
+            const auto  it         = emitterMap.find( emitterID );
+            return it != emitterMap.end() ? it->second._state._playbackRate : 0.0f;
         }
         static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot )
         {
@@ -71,7 +71,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
     AudioMixerDef            mixer = sw::test::OfflineAudioEngine::makeDefaultMixer();
     AudioSnapshotDef         cave{};
     cave._name = snapshot;
-    mixer._listSnapshot.push_back( cave );
+    mixer._snapshots.push_back( cave );
     SW_REQUIRE_TRUE( offline.getEngine().loadMixer( mixer ) );
     offline.renderBlocks( 1 );
 
@@ -163,7 +163,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, DisablingAudioLowersTheReverbSnapshot )
     AudioMixerDef            mixer = sw::test::OfflineAudioEngine::makeDefaultMixer();
     AudioSnapshotDef         cave{};
     cave._name = snapshot;
-    mixer._listSnapshot.push_back( cave );
+    mixer._snapshots.push_back( cave );
     SW_REQUIRE_TRUE( offline.getEngine().loadMixer( mixer ) );
 
     GameObjectManager    manager;
@@ -198,31 +198,31 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     GameObjectManager        manager;
     SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
     sceneAudio.setAudioEngine( &offline.getEngine() );
-    CameraComponent* arrCamera[2] = {};
+    CameraComponent* cameras[2] = {};
     for ( uint32 index = 0; index < 2; ++index )
     {
         GameObject* const pObject = manager.createGameObject( hashed_string( index == 0 ? "Left" : "Right" ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        arrCamera[index] = pObject->addComponent<CameraComponent>();
-        SW_REQUIRE_NOT_NULL( arrCamera[index] );
-        arrCamera[index]->setWorldPosition( float3{ static_cast<float32>( index ) * 10.0f, 1.0f, 0.0f } );
+        cameras[index] = pObject->addComponent<CameraComponent>();
+        SW_REQUIRE_NOT_NULL( cameras[index] );
+        cameras[index]->setWorldPosition( float3{ static_cast<float32>( index ) * 10.0f, 1.0f, 0.0f } );
     }
     manager.mergePendingAdds();
     CameraRenderOutput screenRect{};
     screenRect._target = CameraOutputTarget::ScreenRect;
-    arrCamera[1]->setRenderOutput( screenRect );
+    cameras[1]->setRenderOutput( screenRect );
     manager.flushSceneTransforms();
-    manager.collectFrameViews( arrCamera[0] );
+    manager.collectFrameViews( cameras[0] );
 
-    sceneAudio.update( 0.016f, arrCamera[0], nullptr, nullptr );
+    sceneAudio.update( 0.016f, cameras[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 0 ) == float3{ 0.0f, 1.0f, 0.0f } ) );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{ 10.0f, 1.0f, 0.0f } ) );
 
     screenRect._target = CameraOutputTarget::MainView;
-    arrCamera[1]->setRenderOutput( screenRect );
-    manager.collectFrameViews( arrCamera[0] );
-    sceneAudio.update( 0.016f, arrCamera[0], nullptr, nullptr );
+    cameras[1]->setRenderOutput( screenRect );
+    manager.collectFrameViews( cameras[0] );
+    sceneAudio.update( 0.016f, cameras[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{} ) );
     sceneAudio.setAudioEngine( nullptr );

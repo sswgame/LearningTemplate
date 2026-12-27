@@ -27,10 +27,10 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        CompressionCodecRegistrySubsystem&     registry         = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
-        const shared_ptr<vector<Subscription>> pSubscription    = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
-        static constexpr const utf8*           kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "CompressionCodecs", MemoryTag::Asset, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
+        CompressionCodecRegistrySubsystem&     registry        = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
+        const shared_ptr<vector<Subscription>> pSubscription   = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
+        static constexpr const utf8*           kDependencies[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "CompressionCodecs", MemoryTag::Asset, kDependencies, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
         { pSubscription->clear(); } ) ) );
     } );
 

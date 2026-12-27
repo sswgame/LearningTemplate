@@ -81,14 +81,14 @@ namespace sw
         void add( unique_ptr<T> pElement ) { _list.push_back( std::move( pElement ) ); }
         void clear() { _list.clear(); }
 
-        /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
-        void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
+        /** @brief 지우기 표시된 원소를 목록에서 빼 @p outRemovedList 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
+        void takePendingRemovals( vector<unique_ptr<T>>& outRemovedList )
         {
-            vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
+            vector<unique_ptr<T>> pendingList = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
             { return pElement->_bPendingRemove == SW_TRUE; } );
-            for ( size_t index = listPending.size(); index > 0; --index )
+            for ( size_t index = pendingList.size(); index > 0; --index )
             {
-                outListRemoved.push_back( std::move( listPending[index - 1] ) );
+                outRemovedList.push_back( std::move( pendingList[index - 1] ) );
             }
         }
 
@@ -248,7 +248,7 @@ namespace sw
             return addAttributeSet( unique_ptr<AttributeSet>( std::move( pAttributeSet ) ) ) != nullptr ? pRaw : nullptr;
         }
         /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
-        const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _listAttributeSet; }
+        const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _attributeSets; }
         /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
         AttributeSet* findAttributeSetFor( const hashed_string& name ) const;
         /** @brief 어트리뷰트가 있으면 true 입니다. */
@@ -364,10 +364,10 @@ namespace sw
         /** @brief 이펙트 기록의 칸 수입니다(고정 용량). */
         static constexpr uint32 kEffectLogCapacity = 16;
         /**
-         * @brief 최근 이펙트 적용 · 거부(까닭) · 제거(원인)를 오래된 것부터 @p outListEntry 에 채웁니다(먼저 비운다). Ability 디버거가 읽는다.
+         * @brief 최근 이펙트 적용 · 거부(까닭) · 제거(원인)를 오래된 것부터 @p outEntries 에 채웁니다(먼저 비운다). Ability 디버거가 읽는다.
          * @details 기록은 그 일이 일어날 때만 한 줄이라 프레임 비용이 없다. 건 길(`AbilityEffectContext::_sourceName`)도 같이 적는다 — 영역 · 상호작용 · 장치 가운데 어디서 왔나.
          */
-        void collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const;
+        void collectEffectLog( vector<AbilityEffectLogEntry>& outEntries ) const;
         /** @brief 적용된 이펙트의 남은 시간입니다. 무한 이펙트이거나 이펙트가 없으면 0 입니다. */
         float32 getActiveEffectRemainingTime( ActiveEffectHandle handle ) const;
         /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
@@ -442,7 +442,7 @@ namespace sw
         /** @brief 부여된 어빌리티 수입니다. 제거하는 중인 것은 세지 않습니다. */
         uint32 getAbilityCount() const;
         /** @brief 부여된 어빌리티의 핸들을 부여한 순서대로 채웁니다. */
-        void getAbilitySpecHandles( vector<AbilitySpecHandle>& outListHandle ) const;
+        void getAbilitySpecHandles( vector<AbilitySpecHandle>& outHandles ) const;
         /** @brief 입력 @p inputID 가 눌렸을 때 부릅니다. 그 번호의 어빌리티가 실행 중이면 알리고, 아니면 발동을 시도합니다. */
         void abilityInputPressed( int32 inputID );
         /** @brief 입력 @p inputID 를 뗐을 때 부릅니다. */
@@ -526,10 +526,10 @@ namespace sw
         void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind );
         /** @brief 모디파이어 하나의 크기를 계산합니다. 계산하지 못하면 false 입니다. */
         bool tryComputeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
-        /** @brief 정의의 모디파이어마다 크기를 계산해 @p outListModifier 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
-        void evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outListModifier ) const;
+        /** @brief 정의의 모디파이어마다 크기를 계산해 @p outModifiers 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
+        void evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outModifiers ) const;
         /** @brief 스펙의 모디파이어와 실행 계산을 돌려, base 에 쓸 변경 목록을 만듭니다. 스택 하나에 해당하는 양입니다. */
-        void evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outListModifier ) const;
+        void evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outModifiers ) const;
         /** @brief 즉시 이펙트나 주기 이펙트를 한 번 실행합니다. base 를 바꾸고 세트의 훅과 큐를 부릅니다. */
         void executeSpec( const AbilityEffectSpec& spec, int32 stackCount );
         /** @brief base 에 변경 하나를 씁니다. 클램프, 집계, 훅 호출까지 처리합니다. */
@@ -642,7 +642,7 @@ namespace sw
     private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
         PROPERTY( CustomState )
-        vector<unique_ptr<AttributeSet>> _listAttributeSet;
+        vector<unique_ptr<AttributeSet>> _attributeSets;
         PROPERTY( CustomState )
         ActiveEffectContainer _activeEffects;
         PROPERTY( CustomState )
@@ -654,9 +654,9 @@ namespace sw
         PROPERTY( Transient )
         TagCountContainer _blockedAbilityTagCounts; ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
         PROPERTY( Transient )
-        unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _mapAttributeChangedMulticast;
+        unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _attributeChangedMulticastMap;
         PROPERTY( Transient )
-        unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
+        unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _gameplayEventMulticastMap;
         MulticastDelegate<void( const AttributeChangeData& )>                                _anyAttributeChangedMulticast;
         MulticastDelegate<void( const ActiveEffect& )>                                       _effectAppliedMulticast;
         MulticastDelegate<void( const ActiveEffect& )>                                       _effectRemovedMulticast;
@@ -670,14 +670,14 @@ namespace sw
         PROPERTY( Transient )
         IDAllocator<uint64> _handleIDAllocator;
         PROPERTY( Transient )
-        RingBuffer<AbilityEffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
+        RingBuffer<AbilityEffectLogEntry, kEffectLogCapacity> _effectLogs; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
         PROPERTY( Transient )
         uint32 _listLockDepth;
         PROPERTY( Transient )
         uint32                      _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
         const AbilityEffectContext* _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
         PROPERTY( Transient )
-        vector<EvaluatedModifier> _listModifierScratch; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
+        vector<EvaluatedModifier> _modifierScratchList; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
         PROPERTY( Transient )
         uint8 _bHasPendingRemoval;
         PROPERTY( Transient )

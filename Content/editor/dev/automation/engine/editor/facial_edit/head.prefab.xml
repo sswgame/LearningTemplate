@@ -1,8 +1,8 @@
 <Prefab formatVersion="0" name="FacialEditHead">
 	<!-- 얼굴 리그 창 시나리오의 미리보기 머리 — 시험 머리(raw/dev/editor/models/avatar/test_head.gltf)의 스켈레탈 메시만 든다(값은 maps/motion/facial.scene.xml 의 Head 와 같다). 얼굴 컴포넌트는 창이 붙인다. -->
 	<GameObject _schemaVersion="0" _name="FacialEditHead" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:a8bed4f48f809671826186595f09b437" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:5a218b04c1623225764b811a57430d35" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

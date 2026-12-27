@@ -67,7 +67,7 @@ namespace sw
          * @brief 퀘스트 일지 알림을 보상으로 바꿉니다 — 단계에 들어설 때의 보상 값(`gold` · `heart`)을 지갑 · 몸에 준다.
          * @return 이번 알림에서 끝난 퀘스트 수입니다.
          */
-        int32 applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet, const hashed_string& currency );
+        int32 applyQuestEvents( const vector<QuestEvent>& events, Wallet& wallet, const hashed_string& currency );
         /**
          * @brief 보상 한 줄을 지갑 · 몸에 줍니다 — 퀘스트 단계 보상의 값과 몬스터 처치 보상(`drop="gold:2"`)이 같은 이름(`gold` · `heart`)을 쓴다.
          * @param pSourceID 경고에 붙일 출처(퀘스트 · 몬스터 id)입니다. 모르는 이름은 경고하고 주지 않는다(데이터 오타가 보상을 조용히 지우지 않게).

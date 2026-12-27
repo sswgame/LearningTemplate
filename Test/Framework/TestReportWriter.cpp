@@ -23,12 +23,12 @@ namespace sw
 
     const utf8* TestReportWriter::getKindName( TestReportKind kind )
     {
-        static constexpr auto kArrName = EnumArray<TestReportKind, const utf8*>::makeKeyed( {
+        static constexpr auto kNames = EnumArray<TestReportKind, const utf8*>::makeKeyed( {
             {      TestReportKind::UnitTest,       "UnitTest"},
             {      TestReportKind::Scenario,       "Scenario"},
             {TestReportKind::ScenarioParent, "ScenarioParent"},
         } );
-        return kArrName[kind];
+        return kNames[kind];
     }
 
     void TestReportWriter::beginItems()
@@ -53,9 +53,9 @@ namespace sw
         _writer.valueUint( item._milliseconds );
         _writer.key( AutomationReportKey::kFailures );
         _writer.beginArray();
-        if ( item._pListFailure != nullptr )
+        if ( item._pFailures != nullptr )
         {
-            for ( const string& failure : *item._pListFailure )
+            for ( const string& failure : *item._pFailures )
             {
                 _writer.valueString( failure );
             }

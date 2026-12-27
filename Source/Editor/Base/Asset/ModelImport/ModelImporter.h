@@ -87,7 +87,7 @@ namespace sw::editor
         string             _sectionName;     ///< 본 메시의 구간 이름(`MeshSection::_name`)
         uint32             _firstIndex{ 0 }; ///< 구간의 첫 인덱스(삼각형 단위)
         uint32             _indexCount{ 0 };
-        uint32             _materialIndex{ 0 }; ///< glTF 머티리얼 번호(`ModelImportResult::_listToonMaterial` · `_listPBRMaterial` 의 칸)
+        uint32             _materialIndex{ 0 }; ///< glTF 머티리얼 번호(`ModelImportResult::_toonMaterials` · `_pbrMaterials` 의 칸)
         MeshViewVisibility _personVisibility{ MeshViewVisibility::Both };
         string             _sourceMaterial; ///< 원본의 날 머티리얼 이름(`MeshSection::_sourceMaterial` — 다시 임포트할 때 구간 이름을 지키는 열쇠)
         string             _sourceNode;     ///< 이 구간의 첫 삼각형이 온 원본 메시 이름
@@ -135,7 +135,7 @@ namespace sw::editor
         float32 _emissiveStrength{ 1.0f }; ///< KHR_materials_emissive_strength
         uint8   _bPresent{ SW_FALSE };     ///< PBR 머티리얼을 읽었다
         /** @brief 칸마다의 원본 이미지입니다. */
-        EnumArray<PBRTextureSlot, ModelImportTexture> _arrTexture;
+        EnumArray<PBRTextureSlot, ModelImportTexture> _textureArray;
 
         [[nodiscard]] bool isEmissive() const { return _emissiveColor._x > 0.0f || _emissiveColor._y > 0.0f || _emissiveColor._z > 0.0f; }
     };
@@ -148,27 +148,27 @@ namespace sw::editor
     {
         MeshAssetData                 _mesh;
         Skeleton                      _skeleton;
-        vector<ModelImportAttachment> _listAttachment;
-        vector<ModelImportClip>       _listClip;
+        vector<ModelImportAttachment> _attachments;
+        vector<ModelImportClip>       _clips;
         /**
          * @brief 머티리얼 구간입니다(VRM, 또는 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 일반 glTF). glTF 머티리얼 순서이며 삼각형이 없는 머티리얼은 빠집니다.
          *        구간이 없으면 비어 있습니다(머티리얼 하나 — `_pbrMaterial`, 또는 머티리얼 색을 정점에 구운 메시).
          */
-        vector<ModelImportSection> _listSection;
+        vector<ModelImportSection> _sections;
         /** @brief VRM 이면 glTF 머티리얼마다의 툰 머티리얼입니다(glTF 순서). VRM 이 아니면 비어 있습니다. */
-        vector<ToonMaterialDef> _listToonMaterial;
+        vector<ToonMaterialDef> _toonMaterials;
         /** @brief 구간으로 나누는 일반 glTF 이면 glTF 머티리얼마다의 PBR 머티리얼입니다(glTF 순서). 아니면 비어 있습니다. */
-        vector<ModelImportPBRMaterial> _listPBRMaterial;
+        vector<ModelImportPBRMaterial> _pbrMaterials;
         /** @brief glTF 텍스처 번호에서 원본 이미지로의 대응입니다. 툰 구간 머티리얼이 쓰는 텍스처만 채워지고 나머지는 비어 있습니다. */
-        vector<ModelImportTexture> _listTexture;
+        vector<ModelImportTexture> _textureList;
         /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처나 발광이 있을 때). 임포트가 그 모델의 `<x>/materials/<y>/` 에 PBR 머티리얼로 쓴다. */
         ModelImportPBRMaterial _pbrMaterial;
         /** @brief 머티리얼이 지원하지 않는 VRM 키의 이름입니다. 값이 효과 없는 기본값이면 빠집니다. 임포트가 경고로 알립니다. */
-        vector<string> _listIgnoredMaterialKey;
+        vector<string> _ignoredMaterialKeys;
         /** @brief VRM 이면 humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭 정보입니다(`VrmAvatarDef`). VRM 이 아니면 비어 있습니다. */
         VrmAvatarDef _avatar;
         /** @brief 아바타 정보에서 모르는 키와 옮기지 않는 값의 경로입니다. 임포트가 경고로 알립니다. */
-        vector<string> _listIgnoredAvatarKey;
+        vector<string> _ignoredAvatarKeys;
         uint8          _bSkinned{ SW_FALSE };
     };
 
@@ -248,7 +248,7 @@ namespace sw::editor
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );
         /**
          * @brief 옆 폴더가 @p sideFolder(`<x>/models/<y>`)인 모델의 접미사 @p outputSuffix 산출물을 두는 폴더(`<x>/animation/<y>` · `<x>/materials/<y>` · `<x>/rigs/<y>`)입니다.
-         * @details 종류마다의 폴더는 정체성 규칙(`AssetImportedFolder::_listFormatFolder`)이 정한다. 규칙에 없는 접미사면 옆 폴더, 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안의 그 이름 폴더다.
+         * @details 종류마다의 폴더는 정체성 규칙(`AssetImportedFolder::_formatFolders`)이 정한다. 규칙에 없는 접미사면 옆 폴더, 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안의 그 이름 폴더다.
          */
         static AbsolutePath makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view outputSuffix );
         /** @brief 옆 폴더가 @p sideFolder 인 모델의 스켈레톤 자리(`<x>/rigs/<y>/<@p stem>.skeleton.xml`)입니다. */
@@ -264,7 +264,7 @@ namespace sw::editor
          * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */
-        [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
+        [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths );
         /** @brief 원본 경로에서 부가 데이터 경로를 만듭니다(`<y>.glb` → `<y>.clips.json`). */
         static AbsolutePath makeClipDataPath( const AbsolutePath& sourcePath );
 
@@ -277,12 +277,12 @@ namespace sw::editor
         /** @brief 머티리얼이 읽는 이 모델의 꺼낸 이미지 원본과 그 서술이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`). */
         [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
         /**
-         * @brief 모델 원본을 @p oldSourcePath 에서 @p newSourcePath 로 옮길 때 함께 옮길 꺼낸 이미지와 그 `.meta` 의 (옛 자리, 새 자리)를 @p outListMove 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다.
+         * @brief 모델 원본을 @p oldSourcePath 에서 @p newSourcePath 로 옮길 때 함께 옮길 꺼낸 이미지와 그 `.meta` 의 (옛 자리, 새 자리)를 @p outMoves 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다.
          * @details 두면 다음 임포트가 새 경로에 새 GUID 로 다시 꺼내 손 데이터의 DDS 참조가 끊긴다. 옮긴 `.meta` 의 GUID 는 부른 쪽이 새 에셋 id 에서 다시 짓는다(`AssetImportPipeline::isExtractedSource` 의 표지).
          * @return 이미지 폴더를 훑지 못하면 false 입니다. 모델 원본이 아니거나 이미지 폴더가 그대로면 더할 것이 없다(true).
          */
-        [[nodiscard]] static bool collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outListMove );
+        [[nodiscard]] static bool collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outMoves );
         /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
-        static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
+        static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths );
     };
 } // namespace sw::editor

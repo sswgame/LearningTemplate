@@ -119,15 +119,15 @@ namespace sw
         return BitUtil::bitsToDouble( _bits.load( std::memory_order_relaxed ) );
     }
 
-    MetricHistogram::MetricHistogram( const vector<float64>& listUpperBound )
-        : _listUpperBound( listUpperBound.begin(), listUpperBound.end() )
-        , _arrBucketValue{ make_unique<atomic<uint64>[]>( listUpperBound.size() + 1 ) }
+    MetricHistogram::MetricHistogram( const vector<float64>& upperBounds )
+        : _upperBounds( upperBounds.begin(), upperBounds.end() )
+        , _bucketValues{ make_unique<atomic<uint64>[]>( upperBounds.size() + 1 ) }
         , _count{ 0 }
         , _sumBits{ BitUtil::doubleToBits( 0.0 ) }
     {
-        for ( size_t bucketIndex = 0; bucketIndex <= _listUpperBound.size(); ++bucketIndex )
+        for ( size_t bucketIndex = 0; bucketIndex <= _upperBounds.size(); ++bucketIndex )
         {
-            _arrBucketValue[bucketIndex].store( 0, std::memory_order_relaxed );
+            _bucketValues[bucketIndex].store( 0, std::memory_order_relaxed );
         }
     }
 
@@ -136,9 +136,9 @@ namespace sw
         // NaN 은 어느 칸에도 맞지 않고(lower_bound 가 첫 칸을 고른다) 합을 영영 NaN 으로 만든다. 버린다.
         if ( MathUtil::isNan( value ) )
             return;
-        const auto   found       = std::lower_bound( _listUpperBound.begin(), _listUpperBound.end(), value );
-        const size_t bucketIndex = static_cast<size_t>( found - _listUpperBound.begin() );
-        _arrBucketValue[bucketIndex].fetch_add( 1, std::memory_order_relaxed );
+        const auto   found       = std::lower_bound( _upperBounds.begin(), _upperBounds.end(), value );
+        const size_t bucketIndex = static_cast<size_t>( found - _upperBounds.begin() );
+        _bucketValues[bucketIndex].fetch_add( 1, std::memory_order_relaxed );
         _count.fetch_add( 1, std::memory_order_relaxed );
         MetricRegistryInternal::addFloat( _sumBits, value );
     }
@@ -147,7 +147,7 @@ namespace sw
     {
         if ( bucketIndex < 0 || bucketIndex > getBucketCount() )
             return 0;
-        return _arrBucketValue[static_cast<size_t>( bucketIndex )].load( std::memory_order_relaxed );
+        return _bucketValues[static_cast<size_t>( bucketIndex )].load( std::memory_order_relaxed );
     }
 
     float64 MetricHistogram::getSum() const
@@ -156,42 +156,42 @@ namespace sw
     }
 
     MetricRegistry::MetricRegistry()
-        : _listFamily{}
+        : _families{}
         , _mutex{}
     {
     }
 
     MetricRegistry::~MetricRegistry() = default;
 
-    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel )
+    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& labels )
     {
-        Series* pSeries = getOrCreateSeries( Kind::Counter, name, help, listLabel, nullptr );
+        Series* pSeries = getOrCreateSeries( Kind::Counter, name, help, labels, nullptr );
         return pSeries != nullptr ? pSeries->_counter.get() : nullptr;
     }
 
-    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel )
+    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& labels )
     {
-        Series* pSeries = getOrCreateSeries( Kind::Gauge, name, help, listLabel, nullptr );
+        Series* pSeries = getOrCreateSeries( Kind::Gauge, name, help, labels, nullptr );
         return pSeries != nullptr ? pSeries->_gauge.get() : nullptr;
     }
 
-    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel )
+    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& upperBounds, const vector<MetricLabel>& labels )
     {
-        bool bAscending = listUpperBound.empty() == false;
-        for ( size_t boundIndex = 1; bAscending && boundIndex < listUpperBound.size(); ++boundIndex )
+        bool bAscending = upperBounds.empty() == false;
+        for ( size_t boundIndex = 1; bAscending && boundIndex < upperBounds.size(); ++boundIndex )
         {
-            bAscending = listUpperBound[boundIndex - 1] < listUpperBound[boundIndex];
+            bAscending = upperBounds[boundIndex - 1] < upperBounds[boundIndex];
         }
         if ( bAscending == false )
         {
             SW_LOG_ERROR_ID( "Metric.BoundsNotAscending", "Metric histogram '%#' needs strictly ascending bucket bounds", name );
             return nullptr;
         }
-        Series* pSeries = getOrCreateSeries( Kind::Histogram, name, help, listLabel, &listUpperBound );
+        Series* pSeries = getOrCreateSeries( Kind::Histogram, name, help, labels, &upperBounds );
         return pSeries != nullptr ? pSeries->_histogram.get() : nullptr;
     }
 
-    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& listLabel,
+    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& labels,
                                                                const vector<float64>* pUpperBound )
     {
         if ( MetricRegistryInternal::isValidName( name, true ) == false )
@@ -200,7 +200,7 @@ namespace sw
             return nullptr;
         }
         string labelText;
-        for ( const MetricLabel& label : listLabel )
+        for ( const MetricLabel& label : labels )
         {
             const bool bReserved         = label._name.size() >= 2 && label._name[0] == '_' && label._name[1] == '_';
             const bool bInvalidLabelName = MetricRegistryInternal::isValidName( label._name, false ) == false || bReserved || label._name == "le";
@@ -220,7 +220,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         Family*                 pFamily = nullptr;
-        for ( unique_ptr<Family>& family : _listFamily )
+        for ( unique_ptr<Family>& family : _families )
         {
             if ( family->_name == name )
             {
@@ -230,35 +230,35 @@ namespace sw
         }
         if ( pFamily == nullptr )
         {
-            pFamily        = _listFamily.emplace_back( make_unique<Family>() ).get();
+            pFamily        = _families.emplace_back( make_unique<Family>() ).get();
             pFamily->_name = string( name );
             pFamily->_help = string( help );
             pFamily->_kind = kind;
-            for ( const MetricLabel& label : listLabel )
+            for ( const MetricLabel& label : labels )
             {
-                pFamily->_listLabelName.push_back( label._name );
+                pFamily->_labelNames.push_back( label._name );
             }
             if ( pUpperBound != nullptr )
-                pFamily->_listUpperBound = *pUpperBound;
+                pFamily->_upperBounds = *pUpperBound;
         }
-        bool bSameShape = pFamily->_kind == kind && pFamily->_listLabelName.size() == listLabel.size();
-        for ( size_t labelIndex = 0; bSameShape && labelIndex < listLabel.size(); ++labelIndex )
+        bool bSameShape = pFamily->_kind == kind && pFamily->_labelNames.size() == labels.size();
+        for ( size_t labelIndex = 0; bSameShape && labelIndex < labels.size(); ++labelIndex )
         {
-            bSameShape = pFamily->_listLabelName[labelIndex] == listLabel[labelIndex]._name;
+            bSameShape = pFamily->_labelNames[labelIndex] == labels[labelIndex]._name;
         }
         if ( bSameShape && pUpperBound != nullptr )
-            bSameShape = pFamily->_listUpperBound == *pUpperBound;
+            bSameShape = pFamily->_upperBounds == *pUpperBound;
         if ( bSameShape == false )
         {
             SW_LOG_ERROR_ID( "Metric.ShapeMismatch", "Metric '%#' was registered before with another kind, label names or buckets", name );
             return nullptr;
         }
-        for ( unique_ptr<Series>& series : pFamily->_listSeries )
+        for ( unique_ptr<Series>& series : pFamily->_seriesList )
         {
             if ( series->_labelText == labelText )
                 return series.get();
         }
-        Series* pSeries     = pFamily->_listSeries.emplace_back( make_unique<Series>() ).get();
+        Series* pSeries     = pFamily->_seriesList.emplace_back( make_unique<Series>() ).get();
         pSeries->_labelText = std::move( labelText );
         switch ( kind )
         {
@@ -299,14 +299,14 @@ namespace sw
         };
 
         ScopedLock<mutex>     lock{ _mutex };
-        vector<const Family*> listFamily;
-        listFamily.reserve( _listFamily.size() );
-        for ( const unique_ptr<Family>& family : _listFamily )
+        vector<const Family*> families;
+        families.reserve( _families.size() );
+        for ( const unique_ptr<Family>& family : _families )
         {
-            listFamily.push_back( family.get() );
+            families.push_back( family.get() );
         }
-        VectorUtil::sort( listFamily, Ascending<&Family::_name>{} );
-        for ( const Family* pFamily : listFamily )
+        VectorUtil::sort( families, Ascending<&Family::_name>{} );
+        for ( const Family* pFamily : families )
         {
             outText += "# HELP ";
             outText += pFamily->_name;
@@ -317,7 +317,7 @@ namespace sw
             outText.push_back( ' ' );
             outText += getTypeName( pFamily->_kind );
             outText.push_back( '\n' );
-            for ( const unique_ptr<Series>& series : pFamily->_listSeries )
+            for ( const unique_ptr<Series>& series : pFamily->_seriesList )
             {
                 switch ( pFamily->_kind )
                 {
@@ -370,9 +370,9 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         int32             seriesCount = 0;
-        for ( const unique_ptr<Family>& family : _listFamily )
+        for ( const unique_ptr<Family>& family : _families )
         {
-            seriesCount += static_cast<int32>( family->_listSeries.size() );
+            seriesCount += static_cast<int32>( family->_seriesList.size() );
         }
         return seriesCount;
     }

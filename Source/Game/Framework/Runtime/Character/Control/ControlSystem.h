@@ -186,12 +186,12 @@ namespace sw
         /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
         uint64 getTickStateHash() const { return _tickStateHash; }
         /** @brief `getTickStateHash` 를 잰 자리의 오브젝트별 해시입니다(접으면 그 값). 재생이 갈린 틱에서 기록 요약과 견준다. 잰 적이 없으면 빈 목록입니다. */
-        const vector<GameObjectHash>& getTickObjectHashes() const { return _listTickObject; }
+        const vector<GameObjectHash>& getTickObjectHashes() const { return _tickObjects; }
         /**
          * @brief @p manager 의 상태 해시를 오브젝트마다 나눈 목록입니다(`GameObjectHash::collectObjects`, 접으면 `getTickStateHash` 와 같은 값).
          * @details 두 리플레이가 갈라진 틱에서 어느 오브젝트가 다른지 짚는 데 쓴다(`replay.diff`). 씬 순회 열쇠를 이 시스템만 받으므로 여기 둔다.
          */
-        static void collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outListObject );
+        static void collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outObjects );
         /** @brief @p manager 의 지금 상태 해시입니다(틱 첫머리에 재면 `getTickStateHash` 와 같은 값). 로컬 킬캠이 죽은 자리와 복귀한 자리를 견줄 때 틱 밖에서 잰다. */
         static uint64 computeStateHash( const GameObjectManager& manager );
         /**
@@ -234,7 +234,7 @@ namespace sw
         /** @brief 명령 트랙의 한 틱 바이트 @p bytes 를 @p firstByte 부터 차례로 받는 쪽에 넘깁니다(재생 세계가 틱 앞에 부른다). 받는 쪽이 없으면 알리고 건너뜁니다. */
         static void replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte );
         /** @brief 다음 틱에 실릴 명령 바이트 수입니다. 키를 찍을 때 이만큼은 이미 상태에 들어 있다(재생 세계가 키에 적어 그 키로 되돌린 뒤 건너뛴다). */
-        uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
+        uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _pendingCommandBytes.size() ); }
 
     private:
         /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
@@ -256,17 +256,17 @@ namespace sw
 
     private:
         ControlIntentHistory                    _history;
-        vector<TComponentHandle<PawnComponent>> _listAutoPossessPawn; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
-        vector<QueuedPossess>                   _listQueuedPossess;
+        vector<TComponentHandle<PawnComponent>> _autoPossessPawns; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
+        vector<QueuedPossess>                   _queuedPossesses;
         InputSubsystem*                         _pInputOverride;
-        ReplayRecorder*                         _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
-        const ControlIntentHistory*             _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
-        SubTickHandle                           _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
-        atomic<int64>                           _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
-        ControlViewTick                         _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
-        vector<GameObjectHash>                  _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
-        vector<uint8>                           _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
-        uint64                                  _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
+        ReplayRecorder*                         _pReplayRecorder;     ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
+        const ControlIntentHistory*             _pPlaybackHistory;    ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
+        SubTickHandle                           _serverTickSource;    ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
+        atomic<int64>                           _serverTickOffset;    ///< 서버 틱 − 조종 틱(`publishServerTick`)
+        ControlViewTick                         _viewTick;            ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        vector<GameObjectHash>                  _tickObjects;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
+        vector<uint8>                           _pendingCommandBytes; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
+        uint64                                  _tickStateHash;       ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
         uint32                                  _tickHolderCount; ///< 폰 · 조종자 없이 틱만 쓰는 컴포넌트 수(`holdTick`)
         uint8                                   _bRecording        : 1;

@@ -23,12 +23,12 @@ namespace sw
     {
         struct IntentPlaybackDevCommandsInternal
         {
-            static DevCommandResult runPlay( const vector<string>& listArgument )
+            static DevCommandResult runPlay( const vector<string>& arguments )
             {
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&  path = *readPath;

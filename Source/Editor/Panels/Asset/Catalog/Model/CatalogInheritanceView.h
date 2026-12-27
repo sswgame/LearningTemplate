@@ -38,7 +38,7 @@ namespace sw::editor
          * @brief 펼쳐 둔 부모 파일을 버립니다(다음 `rebuild` 가 다시 읽는다). 글자마다 다시 읽지 않도록 문서를 다시 열거나 저장할 때만 부른다.
          * @details shortcut: 그 사이 밖에서 고친 부모 파일은 옛 값이 보인다. 문제가 되면 에셋 변경 알림으로 버린다.
          */
-        void clearParentFiles() { _listParentFile.clear(); }
+        void clearParentFiles() { _parentFiles.clear(); }
         /** @brief 원문이 바뀔 때마다 다시 펼칩니다. 규칙 표(`DataCatalogInheritance::kTableAssetID`)에 없는 루트이거나 부모를 읽는 곳이 없으면 꺼집니다(열쇠 선언은 읽는 곳 없이도 읽는다). */
         void rebuild( string_view text, const CatalogXMLText& parsed );
 
@@ -54,12 +54,12 @@ namespace sw::editor
         /** @brief 행 @p row 가 칸 @p column 을 적지 않으면 물려받을 값입니다. 없으면 nullptr 이고, 포인터는 다음 `rebuild` 까지 유효합니다. */
         const utf8* findInherited( const CatalogXMLElement& row, string_view column ) const;
         /** @brief 행이 물려받는 칸 이름을 목록 끝에 더합니다(겹침은 거르지 않는다 — 부르는 쪽이 다 모은 뒤 한 번 거른다). 표의 열이 됩니다. */
-        void collectInheritedColumns( const CatalogXMLElement& row, vector<string>& inoutListColumn ) const;
+        void collectInheritedColumns( const CatalogXMLElement& row, vector<string>& inoutColumns ) const;
         /**
          * @brief 행의 자식 원소를 규칙대로 펼친 표들입니다. 먼저 출력 목록을 비웁니다. 펼치지 못했거나 규칙에 없는 행이면 비어 있습니다.
          * @details 규칙의 칸은 원소가 없어도 구역이 선다(더할 수 있어야 한다). 줄의 순서는 합친 결과의 순서이고, 합친 결과에서 빠진 `_op="Remove"` 원소는 그 구역 끝에 온다.
          */
-        void collectChildSections( const CatalogXMLText& parsed, int32 rowIndex, vector<CatalogChildSection>& outListSection ) const;
+        void collectChildSections( const CatalogXMLText& parsed, int32 rowIndex, vector<CatalogChildSection>& outSections ) const;
 
         /** @brief 행의 부모 항목입니다(같은 파일 · 다른 파일 · 파일 상속의 같은 id). 없으면 무효입니다. */
         XMLNode findParentEntry( const CatalogXMLElement& row ) const;
@@ -78,12 +78,12 @@ namespace sw::editor
         struct KindIndex
         {
             string                              _kind;
-            unordered_map<string_view, XMLNode> _mapEntry;
+            unordered_map<string_view, XMLNode> _entryMap;
         };
         /** @brief 문서마다 종류별 색인을 처음 찾을 때 짓습니다. 문서는 `rebuild` 에서만 바뀌므로 거기서 함께 비웁니다. */
         struct EntryTable
         {
-            vector<KindIndex> _listKind;
+            vector<KindIndex> _kinds;
         };
         struct ParentFile
         {
@@ -98,10 +98,10 @@ namespace sw::editor
 
     private:
         DataInheritanceSchema  _schema;
-        XMLDocument            _flatDoc;        ///< 지금 원문을 펼친 문서
-        mutable EntryTable     _flatTable;      ///< `_flatDoc` 의 색인
-        vector<ParentFile>     _listParentFile; ///< 다른 파일의 부모를 펼친 문서
-        string                 _rootBase;       ///< 루트의 `_base`
+        XMLDocument            _flatDoc;     ///< 지금 원문을 펼친 문서
+        mutable EntryTable     _flatTable;   ///< `_flatDoc` 의 색인
+        vector<ParentFile>     _parentFiles; ///< 다른 파일의 부모를 펼친 문서
+        string                 _rootBase;    ///< 루트의 `_base`
         string                 _error;
         DataInheritanceSource* _pSource;
         uint8                  _bActive : 1;

@@ -23,7 +23,7 @@ namespace sw
         /** @brief 장착 조건가 읽는 판정 상태입니다. */
         struct EquipmentConditionState
         {
-            const vector<EquipmentSlot>* _pListSlot{};
+            const vector<EquipmentSlot>* _pSlots{};
             const ItemCatalog*           _pCatalog{};
             const IEquipmentSetLookup*   _pSetLookup{};
             hashed_string                _bodyType;
@@ -41,13 +41,13 @@ namespace sw
             static bool isSetComplete( const GameplayContext& context, const ConditionNameParams& args )
             {
                 const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
-                return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._name, *pState->_pListSlot, pState->_bodyType ).isComplete();
+                return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._name, *pState->_pSlots, pState->_bodyType ).isComplete();
             }
 
             static bool hasSetPieces( const GameplayContext& context, const EquipmentSetPiecesParams& args )
             {
                 const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
-                return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._set, *pState->_pListSlot, pState->_bodyType )._equippedCount >= args._pieces;
+                return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._set, *pState->_pSlots, pState->_bodyType )._equippedCount >= args._pieces;
             }
 
             /** @brief 자기 슬롯과 숨김 슬롯을 빼고, 다른 장비 하나가 태그를 가지고 있으면 참입니다. */
@@ -56,10 +56,10 @@ namespace sw
                 const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
                 if ( pState == nullptr )
                     return false;
-                const vector<EquipmentSlot>& listSlot = *pState->_pListSlot;
-                for ( size_t slotIndex = 0; slotIndex < listSlot.size(); ++slotIndex )
+                const vector<EquipmentSlot>& slots = *pState->_pSlots;
+                for ( size_t slotIndex = 0; slotIndex < slots.size(); ++slotIndex )
                 {
-                    const EquipmentSlot& slot      = listSlot[slotIndex];
+                    const EquipmentSlot& slot      = slots[slotIndex];
                     const bool           bSkipSlot = static_cast<int32>( slotIndex ) == pState->_selfSlotIndex || slot._item.isEmpty() || slot._bSuppressed == SW_TRUE;
                     if ( bSkipSlot )
                         continue;
@@ -70,29 +70,29 @@ namespace sw
                 return false;
             }
             /** @brief 조건이 있는 아이템 @p fromIndex 의 조건을 채울 수 있는, 조건이 있는 아이템 목록입니다. */
-            static void collectEdges( const vector<ItemDef>& listItem, size_t fromIndex, const IEquipmentSetLookup* pSetLookup, vector<size_t>& outListTarget )
+            static void collectEdges( const vector<ItemDef>& items, size_t fromIndex, const IEquipmentSetLookup* pSetLookup, vector<size_t>& outTargets )
             {
-                outListTarget.clear();
-                const ItemDef&        from = listItem[fromIndex];
-                vector<hashed_string> listSetItem;
-                for ( const EquipmentCondition& condition : from._listEquipCondition )
+                outTargets.clear();
+                const ItemDef&        from = items[fromIndex];
+                vector<hashed_string> setItems;
+                for ( const EquipmentCondition& condition : from._equipConditions )
                 {
                     const bool bSetCondition = condition._kind == EquipmentConditionKind::SetComplete || condition._kind == EquipmentConditionKind::SetPieces;
-                    listSetItem.clear();
+                    setItems.clear();
                     if ( bSetCondition && pSetLookup != nullptr )
-                        pSetLookup->collectSetItems( condition._uniqueID, listSetItem );
-                    for ( size_t toIndex = 0; toIndex < listItem.size(); ++toIndex )
+                        pSetLookup->collectSetItems( condition._uniqueID, setItems );
+                    for ( size_t toIndex = 0; toIndex < items.size(); ++toIndex )
                     {
-                        const ItemDef& to = listItem[toIndex];
+                        const ItemDef& to = items[toIndex];
                         if ( toIndex == fromIndex || to.hasEquipConditions() == false )
                             continue;
                         bool bEdge = false;
                         if ( bSetCondition )
-                            bEdge = VectorUtil::contains( listSetItem, to._id );
+                            bEdge = VectorUtil::contains( setItems, to._id );
                         else if ( condition._kind == EquipmentConditionKind::EquippedTag )
                             bEdge = to.hasTagUnder( condition._tag );
                         if ( bEdge )
-                            outListTarget.push_back( toIndex );
+                            outTargets.push_back( toIndex );
                     }
                 }
             }
@@ -103,10 +103,10 @@ namespace sw
     SW_CONDITION( setPieces, EquipmentSetPiecesParams, &EquipmentConditionInternal::hasSetPieces );
     SW_CONDITION( equippedTag, ConditionTagParams, &EquipmentConditionInternal::hasEquippedTag );
 
-    bool EquipmentCondition::isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex, const ItemCatalog& catalog,
+    bool EquipmentCondition::isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& slots, int32 selfSlotIndex, const ItemCatalog& catalog,
                                     const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext& context )
     {
-        const EquipmentConditionState state{ &listSlot, &catalog, pSetLookup, context._bodyType, selfSlotIndex };
+        const EquipmentConditionState state{ &slots, &catalog, pSetLookup, context._bodyType, selfSlotIndex };
         GameplayContext               world;
         world.set<EquipmentConditionContextKey>( &state );
         world.set<SubjectTagsSlot>( &context._tags );
@@ -115,29 +115,29 @@ namespace sw
         return condition._expr.evaluate( world );
     }
 
-    bool EquipmentCondition::tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle )
+    bool EquipmentCondition::tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outCycles )
     {
         // 간선은 조건이 있는 아이템끼리만 생긴다 — 조건이 있는 아이템을 후보로 순환을 찾는다.
-        outListCycle.clear();
-        const vector<ItemDef>& listItem = catalog.getAll();
-        DependencyGraph        graph{ static_cast<uint32>( listItem.size() ) };
-        vector<uint32>         listCandidate;
-        vector<size_t>         listTarget;
-        for ( size_t index = 0; index < listItem.size(); ++index )
+        outCycles.clear();
+        const vector<ItemDef>& items = catalog.getAll();
+        DependencyGraph        graph{ static_cast<uint32>( items.size() ) };
+        vector<uint32>         candidates;
+        vector<size_t>         targets;
+        for ( size_t index = 0; index < items.size(); ++index )
         {
-            if ( listItem[index].hasEquipConditions() == false )
+            if ( items[index].hasEquipConditions() == false )
                 continue;
-            listCandidate.push_back( static_cast<uint32>( index ) );
-            EquipmentConditionInternal::collectEdges( listItem, index, pSetLookup, listTarget );
-            for ( const size_t target : listTarget )
+            candidates.push_back( static_cast<uint32>( index ) );
+            EquipmentConditionInternal::collectEdges( items, index, pSetLookup, targets );
+            for ( const size_t target : targets )
             {
                 graph.addDependency( static_cast<uint32>( index ), static_cast<uint32>( target ) );
             }
         }
-        for ( const uint32 index : graph.findCycle( listCandidate ) )
+        for ( const uint32 index : graph.findCycle( candidates ) )
         {
-            outListCycle.push_back( listItem[index]._id );
+            outCycles.push_back( items[index]._id );
         }
-        return outListCycle.empty() == false;
+        return outCycles.empty() == false;
     }
 } // namespace sw

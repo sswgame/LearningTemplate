@@ -30,10 +30,10 @@ namespace sw
     class SW_GAME_API HPACKEncoder
     {
     public:
-        /** @brief @p listHeader 를 @p outListBlock 뒤에 붙입니다. 이름이 비었거나 대문자가 든 헤더가 있으면 아무것도 쓰지 않고 false 입니다(HTTP/2 는 소문자 이름만 허용한다). */
-        [[nodiscard]] static bool encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock );
+        /** @brief @p headers 를 @p outBlocks 뒤에 붙입니다. 이름이 비었거나 대문자가 든 헤더가 있으면 아무것도 쓰지 않고 false 입니다(HTTP/2 는 소문자 이름만 허용한다). */
+        [[nodiscard]] static bool encode( const vector<HTTPHeader>& headers, SecretBuffer& outBlocks );
         /** @brief 접두사 @p prefixBits 비트 정수(RFC 7541 5.1)를 쓰고, 첫 바이트의 윗 비트는 @p firstByteFlags 로 채웁니다. */
-        static void writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock );
+        static void writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outBlocks );
     };
 
     /** @class HPACKDecoder @brief 헤더 블록 바이트를 읽습니다. 동적 표를 연결 하나 동안 들고 있으므로 연결마다 하나를 둡니다. */
@@ -53,14 +53,14 @@ namespace sw
         explicit HPACKDecoder( uint32 maxDynamicTableSize = kDefaultTableSize, uint32 maxHeaderListBytes = kDefaultHeaderListBytes );
 
         /**
-         * @brief 헤더 블록 하나를 읽어 @p outListHeader 를 채웁니다. 깨졌거나 허프만 문자열이 틀렸거나 색인이 표 밖이거나 푼 목록이 상한을 넘으면 그 이유입니다(목록은 비운다).
+         * @brief 헤더 블록 하나를 읽어 @p outHeaders 를 채웁니다. 깨졌거나 허프만 문자열이 틀렸거나 색인이 표 밖이거나 푼 목록이 상한을 넘으면 그 이유입니다(목록은 비운다).
          * @details 동적 표는 읽는 도중 바뀌므로 실패한 블록 뒤의 연결은 쓸 수 없다(RFC 7541 은 압축 상태 오류를 연결 오류로 본다) — 부르는 쪽이 연결을 닫는다.
          */
-        [[nodiscard]] expected<void> decode( const uint8* pBlock, size_t size, vector<HTTPHeader>& outListHeader );
+        [[nodiscard]] expected<void> decode( const uint8* pBlock, size_t size, vector<HTTPHeader>& outHeaders );
 
     private:
-        /** @brief 블록의 헤더를 차례로 풀어 @p outListHeader 에 더합니다. 실패하면 부른 쪽(`decode`)이 목록을 비웁니다. */
-        [[nodiscard]] expected<void>   decodeHeaders( const uint8* pBlock, size_t size, vector<HTTPHeader>& outListHeader );
+        /** @brief 블록의 헤더를 차례로 풀어 @p outHeaders 에 더합니다. 실패하면 부른 쪽(`decode`)이 목록을 비웁니다. */
+        [[nodiscard]] expected<void>   decodeHeaders( const uint8* pBlock, size_t size, vector<HTTPHeader>& outHeaders );
         [[nodiscard]] expected<uint32> readInteger( const uint8*& pCursor, const uint8* pEnd, int32 prefixBits ) const;
         [[nodiscard]] expected<void>   readString( const uint8*& pCursor, const uint8* pEnd, string& outText ) const;
         /** @brief 허프만 부호화된 문자열(RFC 7541 5.2)을 풉니다. 패딩이 7 비트를 넘거나 1 이 아니면, EOS 가 들었거나 부호표에 없는 부호면 오류입니다. */
@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        deque<HTTPHeader> _listDynamic; ///< 앞이 가장 새 항목(색인 62). 테스트만 개발 구성 칸으로 읽는다
+        deque<HTTPHeader> _dynamicList; ///< 앞이 가장 새 항목(색인 62). 테스트만 개발 구성 칸으로 읽는다
         PROPERTY( Transient )
         uint32 _dynamicSize;  ///< 동적 표 항목 크기의 합. 테스트만 개발 구성 칸으로 읽는다
         uint32 _currentLimit; ///< 상대가 표 크기 갱신으로 정한 지금 상한

@@ -42,7 +42,7 @@ namespace sw
         for ( int32 floor = 0; floor < _floorCount; ++floor )
         {
             const hashed_string forcedKind = getForcedKind( floor );
-            const bool          bAllowed   = ContainerUtil::containsIf( _listRule, [&kind, floor]( const RunNodeRule& rule )
+            const bool          bAllowed   = ContainerUtil::containsIf( _ruleList, [&kind, floor]( const RunNodeRule& rule )
             { return rule._kind == kind && RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
             if ( forcedKind.empty() ? bAllowed : forcedKind == kind )
                 return true;
@@ -70,7 +70,7 @@ namespace sw
         {
             RunMapRules& _settings;
 
-            bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._listRule ); }
+            bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._ruleList ); }
             bool loadFloor( const XMLNode& node, ValidationContext& context )
             {
                 auto [forced, bForcedRead] = XMLFields::readProperties<RunForcedFloorDef>( node, context );
@@ -84,14 +84,14 @@ namespace sw
                 return true;
             }
         };
-        using Element                          = XMLCatalogElement<RunMapElementReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<RunMapElementReader>;
+        static constexpr Element kElements[] = {
             Element::of<&RunMapElementReader::loadNode>( "Node" ).uncounted(),
             Element::of<&RunMapElementReader::loadFloor>( "Floor" ).uncounted(),
         };
         RunMapElementReader reader{ settings };
-        bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean();
-        if ( settings._listRule.empty() )
+        bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ document, root }, context, kElements ).isClean();
+        if ( settings._ruleList.empty() )
         {
             context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node kind=\"...\"/>" );
             bValid = false;
@@ -102,14 +102,14 @@ namespace sw
 
     int32 RunMap::getOrCreateNode( int32 floor, int32 column )
     {
-        int32& cell = _listCell[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( column )];
+        int32& cell = _cellList[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( column )];
         if ( cell < 0 )
         {
             RunNode node;
             node._floor  = floor;
             node._column = column;
-            cell         = static_cast<int32>( _listNode.size() );
-            _listNode.push_back( node );
+            cell         = static_cast<int32>( _nodes.size() );
+            _nodes.push_back( node );
         }
         return cell;
     }
@@ -119,14 +119,14 @@ namespace sw
         if ( fromColumn == toColumn )
             return false;
         // 옆 열에서 거꾸로 이어진 선이 있으면 X 자로 엇갈린다.
-        const int32 neighborIndex = _listCell[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
+        const int32 neighborIndex = _cellList[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
         if ( neighborIndex < 0 )
             return false;
-        const int32 targetIndex = _listCell[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
+        const int32 targetIndex = _cellList[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
         if ( targetIndex < 0 )
             return false;
-        const vector<int32>& listNext = _listNode[static_cast<size_t>( neighborIndex )]._listNext;
-        return VectorUtil::contains( listNext, targetIndex );
+        const vector<int32>& nextList = _nodes[static_cast<size_t>( neighborIndex )]._nextList;
+        return VectorUtil::contains( nextList, targetIndex );
     }
 
     hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, DeterministicRandom32& random ) const
@@ -140,7 +140,7 @@ namespace sw
         for ( int32 attempt = 0; attempt < 2 && total <= 0.0f; ++attempt )
         {
             blockedKind = attempt == 0 ? previousKind : hashed_string{};
-            for ( const RunNodeRule& rule : settings._listRule )
+            for ( const RunNodeRule& rule : settings._ruleList )
             {
                 total += RunMapInternal::allowsKind( rule, floor, blockedKind ) ? rule._weight : 0.0f;
             }
@@ -148,7 +148,7 @@ namespace sw
         SW_ASSERT( total > 0.0f );
         float32       pick = random.nextFloat() * total;
         hashed_string lastAllowed;
-        for ( const RunNodeRule& rule : settings._listRule )
+        for ( const RunNodeRule& rule : settings._ruleList )
         {
             if ( RunMapInternal::allowsKind( rule, floor, blockedKind ) == false )
                 continue;
@@ -173,7 +173,7 @@ namespace sw
         for ( int32 floor = 0; floor < settings._floorCount; ++floor )
         {
             const bool bForced  = settings.getForcedKind( floor ).empty() == false;
-            const bool bCovered = ContainerUtil::containsIf( settings._listRule, [floor]( const RunNodeRule& rule )
+            const bool bCovered = ContainerUtil::containsIf( settings._ruleList, [floor]( const RunNodeRule& rule )
             { return RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
             if ( bForced || bCovered )
                 continue;
@@ -184,8 +184,8 @@ namespace sw
         _floorCount  = settings._floorCount;
         _columnCount = settings._columnCount;
         _current     = kStart;
-        _listNode.clear();
-        _listCell.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
+        _nodes.clear();
+        _cellList.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
 
         // 길을 아래에서 위로 긋는다. 마지막 층 바로 아래까지 긋는다. 첫 두 길은 서로 다른 열에서 시작한다.
         const int32 lastFloor  = _floorCount - 1;
@@ -205,72 +205,72 @@ namespace sw
                 if ( intersectsExisting( floor, column, nextColumn ) )
                     nextColumn = column; // 엇갈리면 곧게 편다
                 const int32    nextIndex = getOrCreateNode( floor + 1, nextColumn );
-                vector<int32>& listNext  = _listNode[static_cast<size_t>( nodeIndex )]._listNext;
-                VectorUtil::addUnique( listNext, nextIndex );
+                vector<int32>& nextList  = _nodes[static_cast<size_t>( nodeIndex )]._nextList;
+                VectorUtil::addUnique( nextList, nextIndex );
                 nodeIndex = nextIndex;
                 column    = nextColumn;
             }
         }
         // 마지막 층은 가운데 노드 하나로 모은다.
         const int32 bossIndex = getOrCreateNode( lastFloor, _columnCount / 2 );
-        for ( RunNode& node : _listNode )
+        for ( RunNode& node : _nodes )
         {
             if ( node._floor == lastFloor - 1 )
-                node._listNext.push_back( bossIndex );
+                node._nextList.push_back( bossIndex );
         }
         // 종류는 층 순서대로 정한다. 들어오는 노드 중 하나의 종류를 "바로 앞" 으로 본다.
-        vector<int32> listOrder;
-        for ( size_t index = 0; index < _listNode.size(); ++index )
+        vector<int32> orders;
+        for ( size_t index = 0; index < _nodes.size(); ++index )
         {
-            listOrder.push_back( static_cast<int32>( index ) );
+            orders.push_back( static_cast<int32>( index ) );
         }
-        VectorUtil::sort<SortStability::Stable>( listOrder, [this]( int32 lhs, int32 rhs )
+        VectorUtil::sort<SortStability::Stable>( orders, [this]( int32 lhs, int32 rhs )
         {
-            const RunNode& lhsNode = _listNode[static_cast<size_t>( lhs )];
-            const RunNode& rhsNode = _listNode[static_cast<size_t>( rhs )];
+            const RunNode& lhsNode = _nodes[static_cast<size_t>( lhs )];
+            const RunNode& rhsNode = _nodes[static_cast<size_t>( rhs )];
             return lhsNode._floor != rhsNode._floor ? lhsNode._floor < rhsNode._floor : lhsNode._column < rhsNode._column;
         } );
-        vector<hashed_string> listPreviousKind( _listNode.size(), hashed_string{} );
-        for ( const int32 index : listOrder )
+        vector<hashed_string> previousKinds( _nodes.size(), hashed_string{} );
+        for ( const int32 index : orders )
         {
-            RunNode& node = _listNode[static_cast<size_t>( index )];
-            node._kind    = pickKind( settings, node._floor, listPreviousKind[static_cast<size_t>( index )], random );
-            for ( const int32 nextIndex : node._listNext )
+            RunNode& node = _nodes[static_cast<size_t>( index )];
+            node._kind    = pickKind( settings, node._floor, previousKinds[static_cast<size_t>( index )], random );
+            for ( const int32 nextIndex : node._nextList )
             {
-                listPreviousKind[static_cast<size_t>( nextIndex )] = node._kind;
+                previousKinds[static_cast<size_t>( nextIndex )] = node._kind;
             }
         }
-        for ( RunNode& node : _listNode )
+        for ( RunNode& node : _nodes )
         {
-            VectorUtil::sort( node._listNext, [this]( int32 lhs, int32 rhs )
+            VectorUtil::sort( node._nextList, [this]( int32 lhs, int32 rhs )
             {
-                return _listNode[static_cast<size_t>( lhs )]._column < _listNode[static_cast<size_t>( rhs )]._column;
+                return _nodes[static_cast<size_t>( lhs )]._column < _nodes[static_cast<size_t>( rhs )]._column;
             } );
         }
         return true;
     }
 
-    void RunMap::collectChoices( vector<int32>& outListNode ) const
+    void RunMap::collectChoices( vector<int32>& outNodes ) const
     {
-        outListNode.clear();
+        outNodes.clear();
         if ( _current == kStart )
         {
             for ( int32 column = 0; column < _columnCount; ++column )
             {
-                const int32 index = _listCell.empty() ? constant::invalid_index::kInt32 : _listCell[static_cast<size_t>( column )];
+                const int32 index = _cellList.empty() ? constant::invalid_index::kInt32 : _cellList[static_cast<size_t>( column )];
                 if ( index >= 0 )
-                    outListNode.push_back( index );
+                    outNodes.push_back( index );
             }
             return;
         }
-        outListNode = _listNode[static_cast<size_t>( _current )]._listNext;
+        outNodes = _nodes[static_cast<size_t>( _current )]._nextList;
     }
 
     bool RunMap::moveTo( int32 nodeIndex )
     {
-        vector<int32> listChoice;
-        collectChoices( listChoice );
-        if ( VectorUtil::contains( listChoice, nodeIndex ) == false )
+        vector<int32> choices;
+        collectChoices( choices );
+        if ( VectorUtil::contains( choices, nodeIndex ) == false )
             return false;
         _current = nodeIndex;
         return true;
@@ -278,12 +278,12 @@ namespace sw
 
     const RunNode* RunMap::findNode( int32 nodeIndex ) const
     {
-        return VectorUtil::isValidIndex( _listNode, nodeIndex ) ? &_listNode[static_cast<size_t>( nodeIndex )] : nullptr;
+        return VectorUtil::isValidIndex( _nodes, nodeIndex ) ? &_nodes[static_cast<size_t>( nodeIndex )] : nullptr;
     }
 
     bool RunMap::isFinished() const
     {
-        return _current >= 0 && _listNode[static_cast<size_t>( _current )]._floor == _floorCount - 1;
+        return _current >= 0 && _nodes[static_cast<size_t>( _current )]._floor == _floorCount - 1;
     }
 
     void RunMap::serializeState( StateIO& io )
@@ -294,16 +294,16 @@ namespace sw
     void RunMap::validateRead( ValidationContext& context ) const
     {
         // 칸의 번호는 고를 수 있는 노드가 되어 `_current` 로 들어간다. 노드 밖이면 다음 조회가 범위 밖을 읽는다.
-        const int32 nodeCount = static_cast<int32>( _listNode.size() );
-        bool        bValid    = static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _listCell.size() ) && _current < nodeCount;
-        for ( const int32 cell : _listCell )
+        const int32 nodeCount = static_cast<int32>( _nodes.size() );
+        bool        bValid    = static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _cellList.size() ) && _current < nodeCount;
+        for ( const int32 cell : _cellList )
         {
             bValid = bValid && cell < nodeCount;
         }
-        for ( const RunNode& node : _listNode )
+        for ( const RunNode& node : _nodes )
         {
             bValid = bValid && node._floor < _floorCount && node._column < _columnCount;
-            for ( const int32 next : node._listNext )
+            for ( const int32 next : node._nextList )
             {
                 bValid = bValid && next < nodeCount;
             }

@@ -63,16 +63,16 @@ SW_TEST_CASE( RemotePawnTableTest, KeepsVisibleEntryTheGameSkipped )
     { ++added._spawnCount; };
     const auto destroy = [&destroyedCount]( const TestRemote& )
     { ++destroyedCount; };
-    const vector<uint32> listVisible{ 3, 7, 40 }; // 자기 폰(3) · 기믹(40) 같은 다른 id 가 섞인다
+    const vector<uint32> visibleList{ 3, 7, 40 }; // 자기 폰(3) · 기믹(40) 같은 다른 id 가 섞인다
 
-    table.retainVisible( listVisible, destroy );
+    table.retainVisible( visibleList, destroy );
     (void)table.acquire( 7, spawn );
 
-    table.retainVisible( listVisible, destroy ); // 이 프레임은 표본을 읽지 못해 acquire 하지 않는다
+    table.retainVisible( visibleList, destroy ); // 이 프레임은 표본을 읽지 못해 acquire 하지 않는다
     SW_EXPECT_EQUAL( 0u, destroyedCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), table.getCount() );
 
-    table.retainVisible( listVisible, destroy );
+    table.retainVisible( visibleList, destroy );
     const TestRemote& seven = table.acquire( 7, spawn );
     SW_EXPECT_EQUAL( 1u, seven._spawnCount );
     SW_EXPECT_EQUAL( 0u, destroyedCount );

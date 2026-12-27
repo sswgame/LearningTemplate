@@ -277,24 +277,24 @@ namespace sw
     {
         static_assert( 2 <= kCount && kCount <= 4, "묶음은 2 ~ 4 개다" );
 
-        TScalar _arrValue[kCount]{};
+        TScalar _valueArray[kCount]{};
 
         /** @brief 실수 @p kCount 개를 성분마다 양자화합니다. */
-        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &arrValue )[kCount] ) noexcept
+        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &values )[kCount] ) noexcept
         {
             NormalizedVector result{};
             for ( uint32 index = 0; index < kCount; ++index )
             {
-                result._arrValue[index] = TScalar::fromFloat( arrValue[index] );
+                result._valueArray[index] = TScalar::fromFloat( values[index] );
             }
             return result;
         }
         /** @brief 성분마다 실수로 풉니다. */
-        constexpr void toFloats( float32 ( &outArrValue )[kCount] ) const noexcept
+        constexpr void toFloats( float32 ( &outValues )[kCount] ) const noexcept
         {
             for ( uint32 index = 0; index < kCount; ++index )
             {
-                outArrValue[index] = _arrValue[index].toFloat();
+                outValues[index] = _valueArray[index].toFloat();
             }
         }
 
@@ -302,40 +302,40 @@ namespace sw
         [[nodiscard]] static constexpr NormalizedVector fromFloat2( const float2& value ) noexcept
         {
             static_assert( kCount == 2, "fromFloat2 는 두 개짜리 묶음의 것이다" );
-            const float32 arrValue[2]{ value._x, value._y };
-            return fromFloats( arrValue );
+            const float32 values[2]{ value._x, value._y };
+            return fromFloats( values );
         }
         /** @brief `float3` 에서 만듭니다(세 개짜리 묶음만). */
         [[nodiscard]] static constexpr NormalizedVector fromFloat3( const float3& value ) noexcept
         {
             static_assert( kCount == 3, "fromFloat3 는 세 개짜리 묶음의 것이다" );
-            const float32 arrValue[3]{ value._x, value._y, value._z };
-            return fromFloats( arrValue );
+            const float32 values[3]{ value._x, value._y, value._z };
+            return fromFloats( values );
         }
         /** @brief `float4`(x, y, z, w)에서 만듭니다(네 개짜리 묶음만). */
         [[nodiscard]] static constexpr NormalizedVector fromFloat4( const float4& value ) noexcept
         {
             static_assert( kCount == 4, "fromFloat4 는 네 개짜리 묶음의 것이다" );
-            const float32 arrValue[4]{ value._x, value._y, value._z, value._w };
-            return fromFloats( arrValue );
+            const float32 values[4]{ value._x, value._y, value._z, value._w };
+            return fromFloats( values );
         }
         /** @brief `float2` 로 풉니다(두 개짜리 묶음만). */
         [[nodiscard]] constexpr float2 toFloat2() const noexcept
         {
             static_assert( kCount == 2, "toFloat2 는 두 개짜리 묶음의 것이다" );
-            return float2{ _arrValue[0].toFloat(), _arrValue[1].toFloat() };
+            return float2{ _valueArray[0].toFloat(), _valueArray[1].toFloat() };
         }
         /** @brief `float3` 으로 풉니다(세 개짜리 묶음만). */
         [[nodiscard]] constexpr float3 toFloat3() const noexcept
         {
             static_assert( kCount == 3, "toFloat3 는 세 개짜리 묶음의 것이다" );
-            return float3{ _arrValue[0].toFloat(), _arrValue[1].toFloat(), _arrValue[2].toFloat() };
+            return float3{ _valueArray[0].toFloat(), _valueArray[1].toFloat(), _valueArray[2].toFloat() };
         }
         /** @brief `float4` 로 풉니다(네 개짜리 묶음만). */
         [[nodiscard]] constexpr float4 toFloat4() const noexcept
         {
             static_assert( kCount == 4, "toFloat4 는 네 개짜리 묶음의 것이다" );
-            return float4{ _arrValue[0].toFloat(), _arrValue[1].toFloat(), _arrValue[2].toFloat(), _arrValue[3].toFloat() };
+            return float4{ _valueArray[0].toFloat(), _valueArray[1].toFloat(), _valueArray[2].toFloat(), _valueArray[3].toFloat() };
         }
     };
 
@@ -681,7 +681,7 @@ namespace sw
     {
         static constexpr uint32 kMaxCount = 4;
 
-        float32 _arrValue[kMaxCount]{};
+        float32 _valueArray[kMaxCount]{};
 
         /**
          * @brief 앞쪽 `kComponentCount` 개 성분이 모두 `T` 의 범위 안(경계 포함)인지입니다. NaN 과 무한대는 범위 밖입니다.
@@ -721,10 +721,10 @@ namespace sw
         [[nodiscard]] static constexpr PackedFloats toFloats( const T& value ) noexcept
         {
             PackedFloats result{};
-            result._arrValue[0] = value.toFloat();
+            result._valueArray[0] = value.toFloat();
             return result;
         }
-        [[nodiscard]] static constexpr T fromFloats( const PackedFloats& floats ) noexcept { return T::fromFloat( floats._arrValue[0] ); }
+        [[nodiscard]] static constexpr T fromFloats( const PackedFloats& floats ) noexcept { return T::fromFloat( floats._valueArray[0] ); }
     };
 
     template <>
@@ -769,7 +769,7 @@ namespace sw
             PackedFloats result{};
             for ( uint32 index = 0; index < kCount; ++index )
             {
-                result._arrValue[index] = value._arrValue[index].toFloat();
+                result._valueArray[index] = value._valueArray[index].toFloat();
             }
             return result;
         }
@@ -778,7 +778,7 @@ namespace sw
             Value result{};
             for ( uint32 index = 0; index < kCount; ++index )
             {
-                result._arrValue[index] = TScalar::fromFloat( floats._arrValue[index] );
+                result._valueArray[index] = TScalar::fromFloat( floats._valueArray[index] );
             }
             return result;
         }
@@ -796,13 +796,13 @@ namespace sw
         [[nodiscard]] static constexpr PackedFloats toFloats( const OctahedralNormal& value ) noexcept
         {
             PackedFloats result{};
-            result._arrValue[0] = value._u.toFloat();
-            result._arrValue[1] = value._v.toFloat();
+            result._valueArray[0] = value._u.toFloat();
+            result._valueArray[1] = value._v.toFloat();
             return result;
         }
         [[nodiscard]] static constexpr OctahedralNormal fromFloats( const PackedFloats& floats ) noexcept
         {
-            return OctahedralNormal{ snorm16::fromFloat( floats._arrValue[0] ), snorm16::fromFloat( floats._arrValue[1] ) };
+            return OctahedralNormal{ snorm16::fromFloat( floats._valueArray[0] ), snorm16::fromFloat( floats._valueArray[1] ) };
         }
     };
 
@@ -819,15 +819,15 @@ namespace sw
         {
             const float4 rgba = value.toFloat4();
             PackedFloats result{};
-            result._arrValue[0] = rgba._x;
-            result._arrValue[1] = rgba._y;
-            result._arrValue[2] = rgba._z;
-            result._arrValue[3] = rgba._w;
+            result._valueArray[0] = rgba._x;
+            result._valueArray[1] = rgba._y;
+            result._valueArray[2] = rgba._z;
+            result._valueArray[3] = rgba._w;
             return result;
         }
         [[nodiscard]] static constexpr RGB10A2 fromFloats( const PackedFloats& floats ) noexcept
         {
-            return RGB10A2::fromFloat4( float4{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] } );
+            return RGB10A2::fromFloat4( float4{ floats._valueArray[0], floats._valueArray[1], floats._valueArray[2], floats._valueArray[3] } );
         }
     };
 
@@ -850,7 +850,7 @@ namespace sw
         {
             const float64 degrees = static_cast<float64>( value.radians() ) * Radians::kDegreesPerRadian;
             PackedFloats  result{};
-            result._arrValue[0]     = static_cast<float32>( degrees );
+            result._valueArray[0]   = static_cast<float32>( degrees );
             const bool bSearchShort = MathUtil::isFinite( degrees ) && degrees != 0.0;
             if ( bSearchShort == false )
                 return result;
@@ -861,13 +861,13 @@ namespace sw
                 const float32 candidate = static_cast<float32>( MathUtil::round( degrees * scale ) / scale );
                 if ( Radians::fromDegrees( candidate ) == value )
                 {
-                    result._arrValue[0] = candidate;
+                    result._valueArray[0] = candidate;
                     break;
                 }
             }
             return result;
         }
-        [[nodiscard]] static constexpr Radians fromFloats( const PackedFloats& floats ) noexcept { return Radians::fromDegrees( floats._arrValue[0] ); }
+        [[nodiscard]] static constexpr Radians fromFloats( const PackedFloats& floats ) noexcept { return Radians::fromDegrees( floats._valueArray[0] ); }
     };
 
     /** @brief 오일러 회전의 바깥 표현은 도 셋(피치, 요, 롤)입니다(`Radians.h`). 성분마다 `PackedValueTraits<Radians>` 와 같은 규칙이다. */
@@ -884,14 +884,14 @@ namespace sw
         [[nodiscard]] static PackedFloats toFloats( const EulerAngles& value ) noexcept
         {
             PackedFloats result{};
-            result._arrValue[0] = AngleTraits::toFloats( value.getPitch() )._arrValue[0];
-            result._arrValue[1] = AngleTraits::toFloats( value.getYaw() )._arrValue[0];
-            result._arrValue[2] = AngleTraits::toFloats( value.getRoll() )._arrValue[0];
+            result._valueArray[0] = AngleTraits::toFloats( value.getPitch() )._valueArray[0];
+            result._valueArray[1] = AngleTraits::toFloats( value.getYaw() )._valueArray[0];
+            result._valueArray[2] = AngleTraits::toFloats( value.getRoll() )._valueArray[0];
             return result;
         }
         [[nodiscard]] static EulerAngles fromFloats( const PackedFloats& floats ) noexcept
         {
-            return EulerAngles::fromDegrees( float3{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] } );
+            return EulerAngles::fromDegrees( float3{ floats._valueArray[0], floats._valueArray[1], floats._valueArray[2] } );
         }
     };
     /**
@@ -910,13 +910,13 @@ namespace sw
         [[nodiscard]] static constexpr PackedFloats toFloats( const int2& value ) noexcept
         {
             PackedFloats result{};
-            result._arrValue[0] = static_cast<float32>( value._x );
-            result._arrValue[1] = static_cast<float32>( value._y );
+            result._valueArray[0] = static_cast<float32>( value._x );
+            result._valueArray[1] = static_cast<float32>( value._y );
             return result;
         }
         [[nodiscard]] static constexpr int2 fromFloats( const PackedFloats& floats ) noexcept
         {
-            return int2{ static_cast<int32>( floats._arrValue[0] ), static_cast<int32>( floats._arrValue[1] ) };
+            return int2{ static_cast<int32>( floats._valueArray[0] ), static_cast<int32>( floats._valueArray[1] ) };
         }
     };
 
@@ -935,7 +935,7 @@ namespace sw
         using Traits = PackedValueTraits<T>;
         for ( uint32 index = 0; index < Traits::kComponentCount; ++index )
         {
-            const float32 value = _arrValue[index];
+            const float32 value = _valueArray[index];
             if ( ( Traits::kRangeMin <= value && value <= Traits::kRangeMax ) == false )
                 return false;
             if constexpr ( HasIntegerPackedComponents<T>::value )

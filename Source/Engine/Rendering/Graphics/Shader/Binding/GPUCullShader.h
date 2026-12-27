@@ -392,7 +392,7 @@ namespace sw
      */
     struct ComputePassShader
     {
-        static constexpr ComputeRWTextureSlot kOutputSlot     = ComputeRWTextureSlot::Slot0;
-        static constexpr ComputeRWTextureSlot kArrInputSlot[] = { ComputeRWTextureSlot::Slot1, ComputeRWTextureSlot::Slot2 };
+        static constexpr ComputeRWTextureSlot kOutputSlot   = ComputeRWTextureSlot::Slot0;
+        static constexpr ComputeRWTextureSlot kInputSlots[] = { ComputeRWTextureSlot::Slot1, ComputeRWTextureSlot::Slot2 };
     };
 } // namespace sw

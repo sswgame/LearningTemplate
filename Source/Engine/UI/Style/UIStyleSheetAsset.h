@@ -33,7 +33,7 @@ namespace sw
     {
         hashed_string         _typeName{};     ///< 정확한 위젯 타입 이름입니다(파생 타입은 맞지 않으며, USS 와 같습니다).
         hashed_string         _name{};         ///< `#이름` 조건입니다.
-        vector<hashed_string> _listClass{};    ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
+        vector<hashed_string> _classes{};      ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
         uint32                _stateMask{ 0 }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
     };
 
@@ -44,7 +44,7 @@ namespace sw
      */
     struct SW_API UIStyleSelector
     {
-        vector<UIStyleSelectorPart> _listPart{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
+        vector<UIStyleSelectorPart> _parts{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
         uint32                      _specificity{ 0 };
 
         /** @brief 선택자 문자열을 읽습니다. 모르는 문법이나 상태 이름이면 false 를 반환하고 @p outError 에 이유를 둡니다. */
@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Required, ExternalKey = "_selector" )
         string _selector{};
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _listEntry{};
+        vector<NamedText> _entryList{};
     };
 
     /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
@@ -112,14 +112,14 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _listEntry{};
+        vector<NamedText> _entryList{};
     };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */
     struct UIStyleRule
     {
         UIStyleSelector           _selector{};
-        vector<UIStyleAssignment> _listAssignment{};
+        vector<UIStyleAssignment> _assignments{};
         uint32                    _sourceLine{ 0 };
     };
 
@@ -151,7 +151,7 @@ namespace sw
         static constexpr utf8                 kRootElementName[] = "UIStyleSheet";
 
         string              _path{};
-        vector<UIStyleRule> _listRule{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).
+        vector<UIStyleRule> _ruleList{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).
 
         // 스타일 시트 텍스트를 읽고, 규칙 필드를 계산된 스타일에 씁니다.
         /** @brief 스타일 시트 텍스트를 읽습니다. 실패하면 false 를 반환하고 오류는 `<경로>:<줄>: <이유>` 형식입니다. */

@@ -20,7 +20,7 @@ namespace
 
     const sw::UserSettingsFileEntry* findEntry( const sw::UserSettingsFileContent& content, const char* pKey )
     {
-        for ( const sw::UserSettingsFileEntry& entry : content._listEntry )
+        for ( const sw::UserSettingsFileEntry& entry : content._entryList )
         {
             if ( entry._key == pKey )
                 return &entry;
@@ -85,8 +85,8 @@ SW_TEST_CASE( UserSettingsFileEntryTest, NewerFileIsNotRewrittenAsOlder )
     sw::UserSettingsFileContent content;
     SW_EXPECT_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": 3, "game": 1 }, "values": { "audio.master": 0.4 } })", "test", schema, content ) ==
                     sw::UserSettingsFileReadResult::NewerThanBuild );
-    SW_EXPECT_TRUE( content._listEntry.empty() );
-    SW_EXPECT_TRUE( content._listForeignOwner.empty() );
+    SW_EXPECT_TRUE( content._entryList.empty() );
+    SW_EXPECT_TRUE( content._foreignOwners.empty() );
 
     // 이 빌드가 쓰는 파일은 자기 판을 주인별로 적는다 — 읽지 않은 새 파일의 값이 섞이지 않는다.
     const sw::expected<sw::string> text = sw::UserSettingsFileEntry::makeJSON( schema, {}, content );
@@ -109,16 +109,16 @@ SW_TEST_CASE( UserSettingsFileEntryTest, UnknownKeysAndOwnersAreKeptAsWritten )
     sw::UserSettingsFileContent content;
     SW_REQUIRE_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": 1, "debughud": 4 }, "values": { "audio.master": 0.5, "debug.hud": true, "debug.list": [ 1, 2 ] } })",
                                                            "test", schema, content ) == sw::UserSettingsFileReadResult::Read );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, content._listForeignOwner.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, content._foreignOwners.size() );
 
     // 관리자처럼 아는 키는 쓸 목록으로, 모르는 키는 보관 몫으로 나눈다.
     const sw::UserSettingDef* pMaster = schema.findSetting( sw::hashed_string( "audio.master" ) );
     SW_REQUIRE_TRUE( pMaster != nullptr );
-    sw::UserSettingsFileContent carried{ {}, content._listForeignOwner };
-    for ( const sw::UserSettingsFileEntry& entry : content._listEntry )
+    sw::UserSettingsFileContent carried{ {}, content._foreignOwners };
+    for ( const sw::UserSettingsFileEntry& entry : content._entryList )
     {
         if ( schema.findSetting( sw::hashed_string( entry._key ) ) == nullptr )
-            carried._listEntry.push_back( entry );
+            carried._entryList.push_back( entry );
     }
     const sw::expected<sw::string> text = sw::UserSettingsFileEntry::makeJSON( schema, {
                                                                                            sw::UserSettingsWriteEntry{ *pMaster, "0.25" }
@@ -154,7 +154,7 @@ SW_TEST_CASE( UserSettingsFileEntryTest, ValuesBecomeTextByTheirWrittenType )
         const char* _pValue;
         const char* _pRaw;
     };
-    const ExpectedValue arrExpected[] = {
+    const ExpectedValue expectedArray[] = {
         { "a",  "x\"\n", R"("x\"\n")" },
         { "b",   "0.5",     "0.5" },
         { "c", "false",   "false" },
@@ -162,7 +162,7 @@ SW_TEST_CASE( UserSettingsFileEntryTest, ValuesBecomeTextByTheirWrittenType )
         { "e",      "",     "[1]" },
         { "f",  "true", R"("true")" },
     };
-    for ( const ExpectedValue& expected : arrExpected )
+    for ( const ExpectedValue& expected : expectedArray )
     {
         const sw::UserSettingsFileEntry* pEntry = findEntry( content, expected._pKey );
         SW_REQUIRE_TRUE( pEntry != nullptr );

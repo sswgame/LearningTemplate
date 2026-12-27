@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="16,4,-20"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -18,12 +18,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent"
 					                                   _bActive="true"
 					                                   _stageID="combat-1"
@@ -33,7 +33,7 @@
 					                                   _pickupRadius="0.6"
 					                                   _comboID="slash"
 					                                   _moveDataPath="guid:3619c921b61f4f53aec89588484139d3">
-						<_listTerrainRow>
+						<_terrainRows>
 							<item>................................</item>
 							<item>................O...............</item>
 							<item>...............................#</item>
@@ -41,13 +41,13 @@
 							<item>...............................#</item>
 							<item>...............................#</item>
 							<item>################################</item>
-						</_listTerrainRow>
-						<_listEnemyPlacement>
+						</_terrainRows>
+						<_enemyPlacements>
 							<ActionPlatformerEnemyPlacement _patternID="dummy" _position="6,1.45" _health="3" />
 							<ActionPlatformerEnemyPlacement _patternID="dummy" _position="10,1.45" _health="1" />
 							<ActionPlatformerEnemyPlacement _patternID="dummy" _position="14,1.45" _health="1" />
 							<ActionPlatformerEnemyPlacement _patternID="shooter" _position="24,1.45" _health="1" />
-						</_listEnemyPlacement>
+						</_enemyPlacements>
 					</ActionPlatformerGameModeComponent>
 					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent"
 					                                 _bActive="true"
@@ -66,12 +66,12 @@
 					                                 _enemyColor="0.9,0.25,0.2,1"
 					                                 _projectileColor="1,0.9,0.3,1"
 					                                 _strikeColor="1,1,1,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -86,7 +86,7 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

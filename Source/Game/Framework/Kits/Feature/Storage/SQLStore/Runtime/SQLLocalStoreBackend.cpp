@@ -62,52 +62,52 @@ namespace sw
     LocalStoreResult SQLLocalStoreBackend::readEnvelopeColumn( string_view query, const string& slot, vector<uint8>& outEnvelopeBytes )
     {
         // 어떤 봉투보다 큰 값은 DB 에서 꺼내지 않는다(파일 바닥과 같은 상한 — 밖에서 고친 DB 파일 하나가 크기만큼 메모리를 잡지 않게). 큰 값은 NULL 로 온다.
-        const SQLValue arrParam[2] = { SQLValue::makeInt64( static_cast<int64>( LocalSealContext::kMaxEnvelopeSize ) ), SQLValue::makeText( slot ) };
+        const SQLValue params[2] = { SQLValue::makeInt64( static_cast<int64>( LocalSealContext::kMaxEnvelopeSize ) ), SQLValue::makeText( slot ) };
         SQLRowSet      rowSet;
-        if ( _connection->execute( query, arrParam, 2, &rowSet ) != SQLResult::Ok )
+        if ( _connection->execute( query, params, 2, &rowSet ) != SQLResult::Ok )
             return LocalStoreResult::IOError;
-        if ( rowSet._listRow.empty() || rowSet._listRow[0][0]._integer != 0 )
+        if ( rowSet._rows.empty() || rowSet._rows[0][0]._integer != 0 )
             return LocalStoreResult::NotFound;
-        if ( rowSet._listRow[0][1]._type == SQLValueType::Null )
+        if ( rowSet._rows[0][1]._type == SQLValueType::Null )
             return LocalStoreResult::Corrupt;
-        outEnvelopeBytes = rowSet._listRow[0][1]._bytes.release(); // 봉투는 이미 봉인된 바이트라 사본 없이 블록째 넘긴다
+        outEnvelopeBytes = rowSet._rows[0][1]._bytes.release(); // 봉투는 이미 봉인된 바이트라 사본 없이 블록째 넘긴다
         return LocalStoreResult::Ok;
     }
 
     LocalStoreResult SQLLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
-        const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
-                                        SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
-        const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
-                                                            "ON CONFLICT ( slot ) DO UPDATE SET previous_bytes = sw_local_slot.bytes, bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
-                                                            arrParam, 3, nullptr );
+        const SQLValue  params[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
+                                      SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
+        const SQLResult result    = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
+                                                          "ON CONFLICT ( slot ) DO UPDATE SET previous_bytes = sw_local_slot.bytes, bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
+                                                          params, 3, nullptr );
         return result == SQLResult::Ok ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult SQLLocalStoreBackend::eraseSlot( const string& slot )
     {
-        const SQLValue arrParam[1] = { SQLValue::makeText( slot ) };
+        const SQLValue params[1] = { SQLValue::makeText( slot ) };
         SQLRowSet      rowSet;
-        if ( _connection->execute( "DELETE FROM sw_local_slot WHERE slot = ?", arrParam, 1, &rowSet ) != SQLResult::Ok )
+        if ( _connection->execute( "DELETE FROM sw_local_slot WHERE slot = ?", params, 1, &rowSet ) != SQLResult::Ok )
             return LocalStoreResult::IOError;
         return rowSet._affectedRowCount > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
     }
 
-    LocalStoreResult SQLLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
+    LocalStoreResult SQLLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos )
     {
         // 접두어는 슬롯 규칙에 맞는 ASCII 글자뿐이므로 LIKE 의 와일드카드(% _)를 피해 범위 [접두어, 범위 끝)로 조회한다.
-        const string   upperBound  = ServiceKeyUtil::makePrefixUpperBound( groupPrefix );
-        const SQLValue arrParam[2] = { SQLValue::makeText( groupPrefix ), SQLValue::makeText( upperBound ) };
+        const string   upperBound = ServiceKeyUtil::makePrefixUpperBound( groupPrefix );
+        const SQLValue params[2]  = { SQLValue::makeText( groupPrefix ), SQLValue::makeText( upperBound ) };
         SQLRowSet      rowSet;
-        if ( _connection->execute( "SELECT slot, length( bytes ), written_at_ms FROM sw_local_slot WHERE slot >= ? AND slot < ? ORDER BY slot", arrParam, 2, &rowSet ) !=
+        if ( _connection->execute( "SELECT slot, length( bytes ), written_at_ms FROM sw_local_slot WHERE slot >= ? AND slot < ? ORDER BY slot", params, 2, &rowSet ) !=
              SQLResult::Ok )
             return LocalStoreResult::IOError;
-        for ( const vector<SQLValue>& listRow : rowSet._listRow )
+        for ( const vector<SQLValue>& rows : rowSet._rows )
         {
-            LocalSlotEntry& slotInfo = outListSlotInfo.emplace_back();
-            slotInfo._slot           = string( listRow[0].getText() );
-            slotInfo._byteCount      = listRow[1]._integer;
-            slotInfo._writtenAt      = FileTimeMilliseconds{ listRow[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
+            LocalSlotEntry& slotInfo = outSlotInfos.emplace_back();
+            slotInfo._slot           = string( rows[0].getText() );
+            slotInfo._byteCount      = rows[1]._integer;
+            slotInfo._writtenAt      = FileTimeMilliseconds{ rows[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
         }
         return LocalStoreResult::Ok;
     }

@@ -78,7 +78,7 @@ namespace sw
         , _pendingAction{}
         , _pendingFadeInDuration{ kDefaultFadeDuration }
         , _phase{ Phase::None }
-        , _arrReserved{ 0 }
+        , _reservedArray{ 0 }
     {
     }
 

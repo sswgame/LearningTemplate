@@ -1,5 +1,5 @@
 <AssetMeta _guid="7a713fdd51ec68a1e88839ac2154c305" _source="artillery_shell.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="9d0b19dfecfd337b1ea436b64a64f9d6" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

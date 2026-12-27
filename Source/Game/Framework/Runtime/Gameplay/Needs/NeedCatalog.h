@@ -76,8 +76,8 @@ namespace sw
         PROPERTY()
         hashed_string _effect{}; ///< 이 구간에 있는 동안 거는 `AbilityEffect` id(없으면 비운다)
 
-        vector<NeedModifierDef> _listModifier;
-        vector<NeedDriftDef>    _listDrift;
+        vector<NeedModifierDef> _modifiers;
+        vector<NeedDriftDef>    _drifts;
     };
 
     /** @brief 수치 하나의 정의입니다. */
@@ -104,8 +104,8 @@ namespace sw
         PROPERTY()
         bool _bProgressOnceHurt{ false };
 
-        vector<NeedLevelDef>  _listStage;
-        vector<NeedStressDef> _listStress;
+        vector<NeedLevelDef>  _stageList;
+        vector<NeedStressDef> _stresses;
     };
 
     /** @brief 행동 하나가 바꾸는 수치 한 줄입니다. */
@@ -135,7 +135,7 @@ namespace sw
         PROPERTY()
         hashed_string _spoiled{};
 
-        vector<NeedChangeDef> _listChange;
+        vector<NeedChangeDef> _changes;
     };
 
     /**
@@ -172,10 +172,10 @@ namespace sw
         friend class XMLCatalog<NeedCatalog>;
 
     public:
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".needs.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "NeedCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "NeedCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         NeedCatalog();
 
@@ -188,9 +188,9 @@ namespace sw
 
         const NeedDef*                    findNeed( const hashed_string& needID ) const;
         const NeedActionDef*              findAction( const hashed_string& actionID ) const;
-        const vector<NeedDef>&            getNeeds() const { return _listNeed; }
-        const vector<NeedActionDef>&      getActions() const { return _listAction; }
-        const vector<NeedBodyChannelDef>& getBodyChannels() const { return _listBodyChannel; }
+        const vector<NeedDef>&            getNeeds() const { return _needs; }
+        const vector<NeedActionDef>&      getActions() const { return _actions; }
+        const vector<NeedBodyChannelDef>& getBodyChannels() const { return _bodyChannels; }
 
     private:
         static constexpr const utf8* kXMLRootName = "NeedCatalog";
@@ -203,9 +203,9 @@ namespace sw
         const utf8*          findProblem( const NeedActionDef& def ) const;
 
     private:
-        vector<NeedDef>            _listNeed;   ///< 적은 순서
-        vector<NeedActionDef>      _listAction; ///< 적은 순서
-        vector<NeedBodyChannelDef> _listBodyChannel;
+        vector<NeedDef>            _needs;   ///< 적은 순서
+        vector<NeedActionDef>      _actions; ///< 적은 순서
+        vector<NeedBodyChannelDef> _bodyChannels;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, NeedCatalog );

@@ -115,7 +115,7 @@ namespace sw::editor
             {
                 const int32     currentValue = info.getValue<int32>();
                 const EnumInfo* pEnumInfo    = GlobalVariablesViewModel::findEnumInfo( info._enumType );
-                if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
+                if ( pEnumInfo == nullptr || pEnumInfo->_enumerators.empty() )
                     return drawInt32Widget( model, info );
 
                 int64 value = currentValue;
@@ -136,7 +136,7 @@ namespace sw::editor
              * @brief 타입별 값 위젯 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서이며, 새 타입은 여기 행 하나를 더합니다.
              * @details Core 는 에디터를 모르므로 위젯은 에디터가 자기 테이블로 가집니다(Core 의 처리 테이블과 같은 열거자로 고른다).
              */
-            static constexpr auto kArrWidgetRow = EnumArray<GlobalVariableType, WidgetRow>::makeKeyed( {
+            static constexpr auto kWidgetRows = EnumArray<GlobalVariableType, WidgetRow>::makeKeyed( {
                 { GlobalVariableType::Boolean, { &drawBooleanWidget }},
                 {   GlobalVariableType::Int32,   { &drawInt32Widget }},
                 {   GlobalVariableType::Float,   { &drawFloatWidget }},
@@ -156,7 +156,7 @@ namespace sw::editor
                     return false;
                 }
                 // 등록이 범위 밖 타입을 거절하므로 인덱스는 늘 행 안이다.
-                return kArrWidgetRow[info._type]._draw( model, info );
+                return kWidgetRows[info._type]._draw( model, info );
             }
         };
     } // namespace
@@ -181,9 +181,9 @@ namespace sw::editor
         return GlobalVariablesViewModel::saveSessionPreset( writer );
     }
 
-    void GlobalVariablesPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void GlobalVariablesPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
-        GlobalVariablesViewModel::collectFilesToSave( outListPath );
+        GlobalVariablesViewModel::collectFilesToSave( outPaths );
     }
 
     void GlobalVariablesPanel::revertDocument()
@@ -199,14 +199,14 @@ namespace sw::editor
         drawVariableToolbar(); // 관리자는 ViewModel 이 찾는다 — 이 창은 변수 줄 값과 명령만 본다
 
         // 2) 변수 목록 — 등록 세대나 검색 글이 바뀐 프레임에만 다시 짓는다.
-        const vector<GlobalVariableInfo*>& listFiltered = _model.refreshVariableList( _searchFilter.c_str() );
+        const vector<GlobalVariableInfo*>& filteredList = _model.refreshVariableList( _searchFilter.c_str() );
 
-        EditorWidgets::drawCountLabel( static_cast<uint32>( listFiltered.size() ), _model.getTotalVariableCount(), SW_LOCKEY( "EdWidget", "Variables" ) );
+        EditorWidgets::drawCountLabel( static_cast<uint32>( filteredList.size() ), _model.getTotalVariableCount(), SW_LOCKEY( "EdWidget", "Variables" ) );
 
         drawPinnedSection();
 
         // 필터에 걸러져서 0건인 것과 애초에 없는 것은 다르게 안내한다.
-        if ( listFiltered.empty() )
+        if ( filteredList.empty() )
         {
             const EditorListFilter filter{ _searchFilter.c_str() };
             if ( filter.isActive() )
@@ -216,7 +216,7 @@ namespace sw::editor
             return;
         }
 
-        drawVariableTable( listFiltered );
+        drawVariableTable( filteredList );
     }
 
     void GlobalVariablesPanel::drawVariableToolbar()
@@ -311,7 +311,7 @@ namespace sw::editor
         }
     }
 
-    void GlobalVariablesPanel::drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered )
+    void GlobalVariablesPanel::drawVariableTable( const vector<GlobalVariableInfo*>& filteredList )
     {
         // 4) 메인 변수 테이블. 모듈별 그룹이거나 평면이다
         if ( _bGroupByModule == SW_TRUE )
@@ -330,7 +330,7 @@ namespace sw::editor
                     {
                         for ( int32 rowOffset = virtualList.getBegin(); rowOffset < virtualList.getEnd(); ++rowOffset )
                         {
-                            GlobalVariableInfo&  info = *listFiltered[range._begin + static_cast<uint32>( rowOffset )];
+                            GlobalVariableInfo&  info = *filteredList[range._begin + static_cast<uint32>( rowOffset )];
                             const ScopedEditorID idScope( info._name.c_str() );
                             drawVariableRow( info, true );
                         }
@@ -342,12 +342,12 @@ namespace sw::editor
         {
             if ( const ScopedEditorTable table = GlobalVariablesPanelInternal::beginVariableTable( "GlobalVarsTable", kGlobalVarTableFlags, -1.0f ) )
             {
-                EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 등록된 전역 변수 전부 — 보이는 줄만 그린다
+                EditorVirtualList virtualList( static_cast<int32>( filteredList.size() ) ); // 등록된 전역 변수 전부 — 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        GlobalVariableInfo&  info = *listFiltered[static_cast<size_t>( rowIndex )];
+                        GlobalVariableInfo&  info = *filteredList[static_cast<size_t>( rowIndex )];
                         const ScopedEditorID idScope( info._name.c_str() );
                         drawVariableRow( info, true );
                     }

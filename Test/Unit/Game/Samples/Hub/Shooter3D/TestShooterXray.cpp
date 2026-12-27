@@ -36,11 +36,11 @@ SW_TEST_CASE( ShooterXrayTest, BonesNearTheBulletPathBreakAndFollowTheOrigin )
     KillcamHit killcamHit;
     killcamHit._position        = hit;
     killcamHit._distance        = 10.0f;
-    killcamHit._listBoneSegment = { float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f } };
+    killcamHit._boneSegments = { float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f } };
     SW_REQUIRE_TRUE( shot.addHit( killcamHit ) );
     shot.applyWorldOffset( float3{ 100.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, shot.getHits()[0]._listBoneSegment.size() );
-    SW_EXPECT_NEAR( 100.0f, shot.getHits()[0]._listBoneSegment[1]._x, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, shot.getHits()[0]._boneSegments.size() );
+    SW_EXPECT_NEAR( 100.0f, shot.getHits()[0]._boneSegments[1]._x, 1e-5f );
 }
 
 SW_TEST_FILE_END()

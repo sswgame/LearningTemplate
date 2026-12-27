@@ -20,8 +20,8 @@ SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
     writer.writeUint64( 0x0123456789ABCDEFull );
     writer.writeInt64( -1234567890123ll );
     writer.writeFloat32( -2.5f );
-    const uint8 arrTail[3] = { 1, 2, 3 };
-    writer.writeBytes( arrTail, sizeof( arrTail ) );
+    const uint8 tails[3] = { 1, 2, 3 };
+    writer.writeBytes( tails, sizeof( tails ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 + 2 + 4 + 8 + 8 + 4 + 3 ), writer.getByteCount() );
     SW_EXPECT_EQUAL( static_cast<uint8>( 0xEF ), bytes[1] ); // 낮은 바이트가 앞
 
@@ -32,9 +32,9 @@ SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
     SW_EXPECT_EQUAL( 0x0123456789ABCDEFull, reader.readUint64() );
     SW_EXPECT_EQUAL( -1234567890123ll, reader.readInt64() );
     SW_EXPECT_EQUAL( -2.5f, reader.readFloat32() );
-    uint8 arrRead[3] = {};
-    SW_EXPECT_TRUE( reader.readBytes( arrRead, sizeof( arrRead ) ) );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 3 ), arrRead[2] );
+    uint8 reads[3] = {};
+    SW_EXPECT_TRUE( reader.readBytes( reads, sizeof( reads ) ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 3 ), reads[2] );
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), reader.getRemainingByteCount() );
     SW_EXPECT_FALSE( reader.hasFailed() );
 }
@@ -77,21 +77,21 @@ SW_TEST_CASE( ByteStreamTest, ListReadsRefuseCraftedCountsAndTruncation )
     };
     {
         ByteReader     reader{ bytes.data(), bytes.size() };
-        vector<uint32> listValue;
-        SW_REQUIRE_TRUE( reader.readCountedList( listValue, sizeof( uint32 ), [&]( uint32& outValue )
+        vector<uint32> values;
+        SW_REQUIRE_TRUE( reader.readCountedList( values, sizeof( uint32 ), [&]( uint32& outValue )
         { readValue( reader, outValue ); } ) );
-        SW_REQUIRE_EQUAL( size_t{ 3 }, listValue.size() );
-        SW_EXPECT_EQUAL( 30u, listValue[2] );
+        SW_REQUIRE_EQUAL( size_t{ 3 }, values.size() );
+        SW_EXPECT_EQUAL( 30u, values[2] );
         SW_EXPECT_TRUE( reader.isFullyRead() );
     }
     // 모든 길이의 잘림: 어느 길이에서도 목록이 비고 실패다.
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         ByteReader     reader{ bytes.data(), length };
-        vector<uint32> listValue{ 99u };
-        SW_EXPECT_FALSE( reader.readCountedList( listValue, sizeof( uint32 ), [&]( uint32& outValue )
+        vector<uint32> values{ 99u };
+        SW_EXPECT_FALSE( reader.readCountedList( values, sizeof( uint32 ), [&]( uint32& outValue )
         { readValue( reader, outValue ); } ) );
-        SW_EXPECT_TRUE( listValue.empty() );
+        SW_EXPECT_TRUE( values.empty() );
         SW_EXPECT_TRUE( reader.hasFailed() );
     }
     // 위조된 개수: 원소를 부르기 전에 멈춘다(할당하지 않는다).
@@ -101,38 +101,38 @@ SW_TEST_CASE( ByteStreamTest, ListReadsRefuseCraftedCountsAndTruncation )
         craftedWriter.writeUint32( 0xFFFFFFFFu );
         craftedWriter.writeUint32( 1 );
         ByteReader     reader{ crafted.data(), crafted.size() };
-        vector<uint64> listValue;
+        vector<uint64> values;
         uint32         callCount = 0;
-        SW_EXPECT_FALSE( reader.readCountedList( listValue, sizeof( uint64 ), [&]( uint64& )
+        SW_EXPECT_FALSE( reader.readCountedList( values, sizeof( uint64 ), [&]( uint64& )
         { ++callCount; } ) );
         SW_EXPECT_EQUAL( 0u, callCount );
     }
     // 원소가 거절하면 그 자리에서 멈춘다.
     {
         ByteReader     reader{ bytes.data(), bytes.size() };
-        vector<uint32> listValue;
+        vector<uint32> values;
         uint32         callCount = 0;
-        SW_EXPECT_FALSE( reader.readCountedList( listValue, sizeof( uint32 ), [&]( uint32& outValue ) -> bool
+        SW_EXPECT_FALSE( reader.readCountedList( values, sizeof( uint32 ), [&]( uint32& outValue ) -> bool
         {
             ++callCount;
             outValue = reader.readUint32();
             return outValue != 20u;
         } ) );
         SW_EXPECT_EQUAL( 2u, callCount );
-        SW_EXPECT_TRUE( listValue.empty() );
+        SW_EXPECT_TRUE( values.empty() );
     }
     // POD 표: 개수 × 크기가 넘치는 값도 거른다.
     {
         ByteReader     reader{ bytes.data(), bytes.size() };
-        vector<uint32> listValue;
-        SW_EXPECT_FALSE( reader.readPodList( listValue, uint64{ 1 } << 62 ) );
-        SW_EXPECT_TRUE( listValue.empty() );
+        vector<uint32> values;
+        SW_EXPECT_FALSE( reader.readPodList( values, uint64{ 1 } << 62 ) );
+        SW_EXPECT_TRUE( values.empty() );
     }
     {
         ByteReader     reader{ bytes.data(), bytes.size() };
-        vector<uint32> listValue;
-        SW_REQUIRE_TRUE( reader.readPodList( listValue, 4 ) );
-        SW_EXPECT_EQUAL( 3u, listValue[0] );
+        vector<uint32> values;
+        SW_REQUIRE_TRUE( reader.readPodList( values, 4 ) );
+        SW_EXPECT_EQUAL( 3u, values[0] );
         SW_EXPECT_TRUE( reader.isFullyRead() );
     }
 }
@@ -164,8 +164,8 @@ SW_TEST_CASE( ByteStreamTest, FloatReadRefusesNonFinite )
 
 SW_TEST_CASE( ByteStreamTest, ShortReadOverflowsWithoutMoving )
 {
-    const uint8 arrByte[3] = { 0x01, 0x02, 0x03 };
-    ByteReader  reader{ arrByte, sizeof( arrByte ) };
+    const uint8 byteArray[3] = { 0x01, 0x02, 0x03 };
+    ByteReader  reader{ byteArray, sizeof( byteArray ) };
     SW_EXPECT_EQUAL( 0u, reader.readUint32() ); // 3 바이트뿐이라 읽지 않는다
     SW_EXPECT_TRUE( reader.hasFailed() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), reader.getOffset() );
@@ -203,7 +203,7 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     uint64            unsignedValue = 0;
     int32             signedValue   = 0;
     sw::string        text;
-    sw::vector<uint8> listByte;
+    sw::vector<uint8> byteList;
     Header            header{};
     SW_EXPECT_EQUAL( 7u, reader.readUint32() );
     unsignedValue = reader.readVarUint();
@@ -212,14 +212,14 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     SW_REQUIRE_FALSE( reader.hasFailed() );
     text = reader.readString();
     SW_REQUIRE_FALSE( reader.hasFailed() );
-    listByte = reader.readByteVector();
+    byteList = reader.readByteVector();
     SW_REQUIRE_FALSE( reader.hasFailed() );
     header = reader.readPod<Header>();
     SW_REQUIRE_FALSE( reader.hasFailed() );
     SW_EXPECT_EQUAL( uint64{ 300 }, unsignedValue );
     SW_EXPECT_EQUAL( -5, signedValue );
     SW_EXPECT_TRUE( text == "hello" );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listByte.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, byteList.size() );
     SW_EXPECT_EQUAL( 0xABCDu, header._magic );
     SW_EXPECT_EQUAL( 2.5f, header._scale );
     SW_EXPECT_FALSE( reader.hasFailed() );
@@ -277,8 +277,8 @@ SW_TEST_CASE( ByteStreamTest, WriteBytesWithoutDataFails )
     SW_EXPECT_TRUE( bytes.empty() );
 
     // 읽기도 받을 자리 없이 길이만 주면 실패이고 읽는 자리는 그대로다
-    const uint8 arrSource[2] = { 7, 9 };
-    ByteReader  reader{ arrSource, 2 };
+    const uint8 sources[2] = { 7, 9 };
+    ByteReader  reader{ sources, 2 };
     SW_EXPECT_FALSE( reader.readBytes( nullptr, 1 ) );
     SW_EXPECT_TRUE( reader.hasFailed() );
     SW_EXPECT_EQUAL( size_t( 2 ), reader.getRemainingByteCount() );

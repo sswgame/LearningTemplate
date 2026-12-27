@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "scales", Min = 0 )
-        vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
+        vector<float32> _scales{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
         PROPERTY( Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 80 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "scales", Min = 0 )
-        vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
+        vector<float32> _scales{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
         PROPERTY( Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 16 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -301,12 +301,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.asymhorror.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "asymhorror";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AsymmetricHorrorRulesCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".asymhorror.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AsymmetricHorrorRules.cpp` 의 줄이 로더를 더한다). 팩의 `*.asymhorror.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         AsymmetricHorrorRulesCatalog();
 
@@ -328,7 +328,7 @@ namespace sw
         AsymmetricHorrorRules                  _rules;
         TimingJudge                            _judge;
         GameCatalog<AsymmetricHorrorKillerDef> _catalogKiller;
-        vector<AsymmetricHorrorScoreRule>      _listScoreRule;
+        vector<AsymmetricHorrorScoreRule>      _scoreRules;
         StatBlock                              _categoryCap;
     };
 

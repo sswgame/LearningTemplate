@@ -46,8 +46,8 @@ namespace sw
 
     span<const utf8* const> UIAccessibilitySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     void UIAccessibilitySubsystem::setBridge( unique_ptr<IUIAccessibilityBridge> bridge )
@@ -76,32 +76,32 @@ namespace sw
         }
     } // namespace
 
-    void UIAccessibilitySubsystem::collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& listScreen, vector<UIScreen*>& outListScreen )
+    void UIAccessibilitySubsystem::collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& screens, vector<UIScreen*>& outScreens )
     {
-        outListScreen.clear();
-        const uint32 floor = UIScreenStack::getInputBarrierIndex( listScreen );
-        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
+        outScreens.clear();
+        const uint32 floor = UIScreenStack::getInputBarrierIndex( screens );
+        for ( uint32 index = static_cast<uint32>( screens.size() ); index > floor; --index )
         {
-            UIScreen& screen = *listScreen[index - 1];
+            UIScreen& screen = *screens[index - 1];
             if ( screen.receivesInput() )
-                outListScreen.push_back( &screen );
+                outScreens.push_back( &screen );
         }
     }
 
     void UIAccessibilitySubsystem::populateSnapshot( const UISubsystem& ui, UIAccessibilitySnapshot& outSnapshot )
     {
         outSnapshot.clear();
-        const vector<unique_ptr<UIScreen>>& listScreen = ui.getScreens();
-        vector<UIScreen*>                   listInteractive;
-        collectInteractiveScreens( listScreen, listInteractive );
-        for ( const UIScreen* pScreen : listInteractive )
+        const vector<unique_ptr<UIScreen>>& screens = ui.getScreens();
+        vector<UIScreen*>                   interactiveList;
+        collectInteractiveScreens( screens, interactiveList );
+        for ( const UIScreen* pScreen : interactiveList )
         {
             appendScreen( ui, *pScreen, outSnapshot );
         }
         // 오버레이(알림, 자막): 입력을 받지 않지만 읽을 글이다. 맨 뒤에 둔다.
-        for ( size_t index = listScreen.size(); index > 0; --index )
+        for ( size_t index = screens.size(); index > 0; --index )
         {
-            const UIScreen& screen = *listScreen[index - 1];
+            const UIScreen& screen = *screens[index - 1];
             if ( screen.isClosing() == false && screen.receivesPointer() == false )
                 appendScreen( ui, screen, outSnapshot );
         }

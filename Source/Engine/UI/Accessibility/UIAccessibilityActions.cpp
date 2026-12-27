@@ -29,9 +29,9 @@ namespace sw
             /** @brief 사람이 입력할 수 있는 화면만 찾습니다. 스크린 리더가 쥔 요소는 낡을 수 있어(뒤에 모달이 떴다) 시킬 때 다시 본다. */
             static UIScreen* findInteractiveScreen( const UISubsystem& ui, uint32 screen )
             {
-                vector<UIScreen*> listScreen;
-                UIAccessibilitySubsystem::collectInteractiveScreens( ui.getScreens(), listScreen );
-                for ( UIScreen* pScreen : listScreen )
+                vector<UIScreen*> screens;
+                UIAccessibilitySubsystem::collectInteractiveScreens( ui.getScreens(), screens );
+                for ( UIScreen* pScreen : screens )
                 {
                     if ( pScreen->getHandle() == UIScreenHandle{ screen } )
                         return pScreen;

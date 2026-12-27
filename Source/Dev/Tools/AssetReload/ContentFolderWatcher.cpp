@@ -17,16 +17,16 @@ namespace sw
     struct ContentFolderWatcher::Watch
     {
         uint64               _id{ 0 };
-        vector<Subscription> _listMatch{};
+        vector<Subscription> _matches{};
         ChangedDelegate      _onChanged{};
         bool                 _bChanged{ SW_FALSE };
 
-        void onFileChanged( const vector<FileChangeEvent>& /*listEvent*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
+        void onFileChanged( const vector<FileChangeEvent>& /*events*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
     };
 
     ContentFolderWatcher::ContentFolderWatcher( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
-        , _listWatch{}
+        , _watches{}
         , _watchIDAllocator{}
         , _bKindSourceArmed{ SW_FALSE }
         , _bInBroadcast{ SW_FALSE }
@@ -35,27 +35,27 @@ namespace sw
 
     ContentFolderWatcher::~ContentFolderWatcher() = default;
 
-    Subscription ContentFolderWatcher::watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged )
+    Subscription ContentFolderWatcher::watchAssetFolder( string_view folderID, const vector<string>& extensions, const ChangedDelegate& onChanged )
     {
-        vector<DiskPath> listDiskFolder;
-        engine::getSubsystem<AssetPaths>().collectLooseFolders( folderID, listDiskFolder );
-        if ( listDiskFolder.empty() )
+        vector<DiskPath> diskFolders;
+        engine::getSubsystem<AssetPaths>().collectLooseFolders( folderID, diskFolders );
+        if ( diskFolders.empty() )
         {
             SW_LOG_INFO_ID( "ContentFolderWatch.NotDiskLooseFiles", "'%#' is not on disk as loose files (packed data) - it is not watched", folderID );
             return {};
         }
         unique_ptr<Watch> watch = make_unique<Watch>();
-        for ( const DiskPath& diskFolder : listDiskFolder )
+        for ( const DiskPath& diskFolder : diskFolders )
         {
-            Subscription match = _fileWatch.watch( diskFolder, ScanDepth::Recursive, listExtension, SW_DELEGATE_METHOD( FileChangeDelegate, &Watch::onFileChanged, watch.get() ) );
+            Subscription match = _fileWatch.watch( diskFolder, ScanDepth::Recursive, extensions, SW_DELEGATE_METHOD( FileChangeDelegate, &Watch::onFileChanged, watch.get() ) );
             if ( match.isActive() == false )
                 return {}; // 감시 창구가 이유를 남겼다
-            watch->_listMatch.push_back( std::move( match ) );
+            watch->_matches.push_back( std::move( match ) );
         }
         watch->_id        = _watchIDAllocator.allocate();
         watch->_onChanged = onChanged;
         const uint64 id   = watch->_id;
-        _listWatch.push_back( std::move( watch ) );
+        _watches.push_back( std::move( watch ) );
         return _subscriptions.issue( id );
     }
 
@@ -73,9 +73,9 @@ namespace sw
         // 그 자리에서 지우면 부르는 중인 델리게이트가 사라지고 뒤 감시가 한 칸 당겨져 건너뛴다. 새 감시는 끝에 붙고 인덱스로 돌아 함께 본다.
         _bInBroadcast = SW_TRUE;
         // NOLINTNEXTLINE(modernize-loop-convert): 알림 안에서 새 감시가 끝에 붙을 수 있어 인덱스로 돈다(위 주석) — 범위 for 는 반복자가 무효가 된다
-        for ( size_t index = 0; index < _listWatch.size(); ++index )
+        for ( size_t index = 0; index < _watches.size(); ++index )
         {
-            Watch& watch = *_listWatch[index];
+            Watch& watch = *_watches[index];
             if ( watch._id == 0 || watch._bChanged == false )
                 continue;
             watch._bChanged = SW_FALSE;
@@ -83,22 +83,22 @@ namespace sw
                 watch._onChanged();
         }
         _bInBroadcast = SW_FALSE;
-        (void)VectorUtil::removeIf( _listWatch, []( const unique_ptr<Watch>& pWatch )
+        (void)VectorUtil::removeIf( _watches, []( const unique_ptr<Watch>& pWatch )
         { return pWatch->_id == 0; } );
     }
 
     void ContentFolderWatcher::releaseWatch( uint64 id )
     {
-        for ( size_t index = 0; index < _listWatch.size(); ++index )
+        for ( size_t index = 0; index < _watches.size(); ++index )
         {
-            if ( _listWatch[index]->_id != id )
+            if ( _watches[index]->_id != id )
                 continue;
             if ( _bInBroadcast )
             {
-                _listWatch[index]->_id = 0; // `update` 가 다 돈 뒤 지운다
+                _watches[index]->_id = 0; // `update` 가 다 돈 뒤 지운다
                 return;
             }
-            VectorUtil::removeAt( _listWatch, index );
+            VectorUtil::removeAt( _watches, index );
             return;
         }
     }

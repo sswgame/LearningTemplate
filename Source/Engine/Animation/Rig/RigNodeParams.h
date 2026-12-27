@@ -108,7 +108,7 @@ namespace sw
         PROPERTY( Name = "settle", Min = 0.0, Units = s )
         Duration _settleTime{};
         PROPERTY( ChildElement, Required, NonEmpty, Name = "parents" )
-        vector<hashed_string> _listParent{};
+        vector<hashed_string> _parents{};
     };
 
     /** @brief 거리 제한(`Distance`)의 칸입니다. `min <= max` 는 노드가 본다. */
@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Name = "axis" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<RigBoneWeightParams> _listBone{};
+        vector<RigBoneWeightParams> _boneList{};
     };
 
     /** @brief 본 스케일(`ScaleBone`)의 칸입니다. 성분이 음수가 아닌지는 노드가 본다. */
@@ -257,9 +257,9 @@ namespace sw
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _listBone{};
+        vector<hashed_string> _boneList{};
         PROPERTY( ChildElement, Name = "limits" )
-        vector<RigJointLimitParams> _listLimit{};
+        vector<RigJointLimitParams> _limits{};
     };
 
     /** @brief CCD 사슬 IK(`CCDChain`)의 칸입니다 — 한 관절이 한 번에 도는 상한을 더 받는다. */
@@ -320,7 +320,7 @@ namespace sw
         PROPERTY( Name = "up_axis" )
         float3 _upAxis{};
         PROPERTY( ChildElement, Name = "chain" )
-        vector<RigAimChainParams> _listChain{};
+        vector<RigAimChainParams> _chains{};
     };
 
     /** @brief 다리 하나(`<feet><item root mid end/>`)의 칸입니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. */
@@ -363,7 +363,7 @@ namespace sw
         PROPERTY( Name = "high_step_gain", Min = 0.0 )
         float32 _highStepGain{ 1.0f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "feet" )
-        vector<RigLegParams> _listFoot{};
+        vector<RigLegParams> _feet{};
     };
 
     /** @brief 보폭 워핑(`StrideWarping`)의 칸입니다. 모두 필수다. `0 < min_scale <= max_scale` 은 노드가 본다. */
@@ -386,7 +386,7 @@ namespace sw
         PROPERTY( Name = "max_pelvis_drop", Required, Min = 0.0, Units = m )
         float32 _maxPelvisDrop{ 0.0f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "feet" )
-        vector<RigLegParams> _listFoot{};
+        vector<RigLegParams> _feet{};
     };
 
     /** @brief 전신 IK 사슬(`<chains><item …>`) 하나의 칸입니다. */
@@ -402,7 +402,7 @@ namespace sw
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _listBone{};
+        vector<hashed_string> _boneList{};
     };
 
     /** @brief 전신 IK(`FullBodyIK`)의 칸입니다. */
@@ -418,7 +418,7 @@ namespace sw
         PROPERTY( Name = "pelvis_iterations", Min = 1 )
         uint32 _pelvisIterations{ 4 };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "chains" )
-        vector<RigFullBodyChainParams> _listChain{};
+        vector<RigFullBodyChainParams> _chains{};
         PROPERTY( Name = "iterations", Min = 1 )
         uint32 _iterations{ RigChainSettings{}._iterationCount };
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
@@ -472,11 +472,11 @@ namespace sw
         PROPERTY( Name = "gravity" )
         optional<float3> _gravity{};
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _listBone{};
+        vector<hashed_string> _boneList{};
         PROPERTY( ChildElement, Name = "colliders" )
-        vector<RigSpringColliderParams> _listCollider{};
+        vector<RigSpringColliderParams> _colliders{};
         PROPERTY( ChildElement, Name = "joints" )
-        vector<RigSpringJointParams> _listJoint{};
+        vector<RigSpringJointParams> _jointList{};
     };
 
     /** @brief 지글 노드(`type="Jiggle"`)의 속성 칸입니다. */
@@ -490,7 +490,7 @@ namespace sw
         PROPERTY( Name = "use_shared_colliders" )
         bool _bUseSharedColliders{ false };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "bones" )
-        vector<hashed_string> _listBone{};
+        vector<hashed_string> _boneList{};
     };
 
     /** @brief 포즈의 모프 가중치(`<morphs><item morph weight/>`) 하나입니다. */
@@ -530,9 +530,9 @@ namespace sw
         PROPERTY( Name = "rotation", Required )
         EulerAngles _rotation{};
         PROPERTY( ChildElement, Name = "morphs" )
-        vector<RigDriverMorphParams> _listMorph{};
+        vector<RigDriverMorphParams> _morphs{};
         PROPERTY( ChildElement, Name = "bones" )
-        vector<RigCorrectiveBoneParams> _listBone{};
+        vector<RigCorrectiveBoneParams> _boneList{};
     };
 
     /** @brief 포즈 구동(`PoseDriver`)의 칸입니다. */
@@ -549,6 +549,6 @@ namespace sw
         PROPERTY( Name = "weight_threshold", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _weightThreshold{ 0.001f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "poses" )
-        vector<RigDriverPoseParams> _listPose{};
+        vector<RigDriverPoseParams> _poses{};
     };
 } // namespace sw

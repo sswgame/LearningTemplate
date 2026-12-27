@@ -91,12 +91,12 @@ SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
     SW_EXPECT_FALSE( cache.isCached( "7" ) );
     SW_EXPECT_FALSE( cache.reloadComposed( "7" ) );
 
-    vector<AssetMemoryEntry> listEntry;
-    cache.collectMemoryEntries( listEntry );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( string( "TestAssetCacheBuilt#0" ), listEntry[0]._path );
-    SW_EXPECT_EQUAL( uint64( sizeof( FakeValue ) ), listEntry[0]._cpuBytes );
-    SW_EXPECT_EQUAL( uint32( 2 ), listEntry[0]._referenceCount );
+    vector<AssetMemoryEntry> entries;
+    cache.collectMemoryEntries( entries );
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_EQUAL( string( "TestAssetCacheBuilt#0" ), entries[0]._path );
+    SW_EXPECT_EQUAL( uint64( sizeof( FakeValue ) ), entries[0]._cpuBytes );
+    SW_EXPECT_EQUAL( uint32( 2 ), entries[0]._referenceCount );
 
     cache.clear();
     SW_EXPECT_EQUAL( size_t( 0 ), cache.getCachedCount() );
@@ -130,10 +130,10 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
     SW_EXPECT_EQUAL( size_t( 1 ), cache.resetGameInstanceValues() );
     SW_EXPECT_EQUAL( 210, pHeld->_value );
 
-    vector<AssetMemoryEntry> listEntry;
-    cache.collectMemoryEntries( listEntry );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( string( "probe.fake" ), listEntry[0]._path );
+    vector<AssetMemoryEntry> entries;
+    cache.collectMemoryEntries( entries );
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_EQUAL( string( "probe.fake" ), entries[0]._path );
 
     cache.clear();
     SW_EXPECT_FALSE( cache.isCached( "probe.fake" ) );
@@ -182,13 +182,13 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
 
     AssetCache<FakeBuiltPolicy>       cache;
     WeakInternTable<int32, FakeValue> baseline{ FakeBuiltPolicy::kMemoryTag };
-    vector<shared_ptr<FakeValue>>     listHeld;
-    listHeld.reserve( static_cast<size_t>( kKeyCount ) * 2 );
+    vector<shared_ptr<FakeValue>>     heldList;
+    heldList.reserve( static_cast<size_t>( kKeyCount ) * 2 );
     for ( int32 key = 0; key < kKeyCount; ++key )
     {
-        listHeld.push_back( cache.acquire( key, []( int32 k )
+        heldList.push_back( cache.acquire( key, []( int32 k )
         { return sw::make_shared<FakeValue>( FakeValue{ k } ); } ) );
-        listHeld.push_back( baseline.insertOrGetLive( key, sw::make_shared<FakeValue>( FakeValue{ key } ) ) );
+        heldList.push_back( baseline.insertOrGetLive( key, sw::make_shared<FakeValue>( FakeValue{ key } ) ) );
     }
 
     int64           checksum = 0;

@@ -75,13 +75,13 @@ namespace sw
         bool   reloadComposed( string_view relativePath ) override;
         size_t getCachedCount() const override { return _table.countLive(); }
         /** @brief 읽어 둔 에셋마다 한 줄입니다. 파싱한 형식을 모르는 칸(`shared_ptr<const void>`)이라 CPU 바이트는 0 이다 — 그 몫은 메모리 태그(UI) 줄에 있다. */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override
         {
             // 쥔 쪽은 칸이 아니라 안의 에셋을 받는다(`acquireAsset`) — 쥔 수는 에셋의 것에서 칸이 쥔 하나를 뺀다.
-            _table.forEachLive( [&outListEntry]( const string& key, const Entry& entry, uint32 /*referenceCount*/ )
+            _table.forEachLive( [&outEntries]( const string& key, const Entry& entry, uint32 /*referenceCount*/ )
             {
                 const uint32 useCount = static_cast<uint32>( entry._asset.use_count() );
-                outListEntry.push_back( AssetMemoryEntry{ key, 0, 0, useCount > 1 ? useCount - 1 : 0 } );
+                outEntries.push_back( AssetMemoryEntry{ key, 0, 0, useCount > 1 ? useCount - 1 : 0 } );
             } );
         }
         /** @brief 읽어 둔 에셋과 메모리 글을 모두 비웁니다. */
@@ -128,8 +128,8 @@ namespace sw
         void hold( const string& key, Entry entry );
 
     private:
-        AssetLoadTable<EntryPolicy>   _table;               ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
-        unordered_map<string, string> _mapPathToMemoryText; ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
+        AssetLoadTable<EntryPolicy>   _table;            ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
+        unordered_map<string, string> _pathToMemoryText; ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
         UIAssetReloadedEvent          _onReloaded;
         const utf8*                   _pAssetKindName;
         const utf8*                   _pAssetLabel;

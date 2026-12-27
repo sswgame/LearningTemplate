@@ -27,24 +27,24 @@ namespace sw
         struct SubsystemCollectionInternal
         {
             /** @brief 이름의 노드 자리입니다. 없으면 비어 있습니다. 글자로 견준다(`string_view` 쪽 `==`, 포인터 견주기가 아니다). */
-            [[nodiscard]] static optional<uint32> findNodeIndex( const vector<SubsystemNode>& listNode, string_view name )
+            [[nodiscard]] static optional<uint32> findNodeIndex( const vector<SubsystemNode>& nodes, string_view name )
             {
-                return VectorUtil::findIndexBy<&SubsystemNode::_pName, uint32>( listNode, name );
+                return VectorUtil::findIndexBy<&SubsystemNode::_pName, uint32>( nodes, name );
             }
 
             /** @brief 의존 이름을 노드 자리로 풉니다. 모르는 이름이면 `ErrorKind::NotFound`(대상 `A -> B`)입니다. */
-            [[nodiscard]] static expected<void> resolveDependencies( const vector<SubsystemNode>& listNode, uint32 nodeIndex, vector<uint32>& outListDependency )
+            [[nodiscard]] static expected<void> resolveDependencies( const vector<SubsystemNode>& nodes, uint32 nodeIndex, vector<uint32>& outDependencies )
             {
-                for ( const utf8* const pDependencyName : listNode[nodeIndex]._listDependency )
+                for ( const utf8* const pDependencyName : nodes[nodeIndex]._dependencies )
                 {
-                    const optional<uint32> dependencyIndex = findNodeIndex( listNode, pDependencyName );
+                    const optional<uint32> dependencyIndex = findNodeIndex( nodes, pDependencyName );
                     if ( dependencyIndex.has_value() == false )
                     {
-                        Error error{ ErrorKind::NotFound, "Subsystem depends on an unknown subsystem", listNode[nodeIndex]._pName };
+                        Error error{ ErrorKind::NotFound, "Subsystem depends on an unknown subsystem", nodes[nodeIndex]._pName };
                         error.appendDetail( " -> " ).appendDetail( pDependencyName );
                         return unexpected( error );
                     }
-                    outListDependency.push_back( *dependencyIndex );
+                    outDependencies.push_back( *dependencyIndex );
                 }
                 return {};
             }
@@ -68,17 +68,17 @@ namespace sw
     } // namespace
 
     SubsystemCollection::SubsystemCollection( const ISubsystemLocator* pParent )
-        : _listOwned{}
-        , _listOrder{}
-        , _listDependency{}
-        , _listAddedDependency{}
-        , _listInitialized{}
-        , _listStopped{}
-        , _listInitTiming{}
-        , _listShutdownTiming{}
+        : _ownedList{}
+        , _orders{}
+        , _dependencies{}
+        , _addedDependencies{}
+        , _initializedList{}
+        , _stoppedList{}
+        , _initTimings{}
+        , _shutdownTimings{}
         , _error{}
-        , _listEntry{}
-        , _listMounted{}
+        , _entryList{}
+        , _mountedList{}
         , _pParent{ pParent }
         , _bSorted{ SW_FALSE }
         , _bTimingEnabled{ SW_FALSE }
@@ -92,19 +92,19 @@ namespace sw
 
     void SubsystemCollection::addInternal( const OwnedSubsystem& owned )
     {
-        _listOwned.push_back( owned );
+        _ownedList.push_back( owned );
         _bSorted = SW_FALSE;
     }
 
     void SubsystemCollection::addDependency( const Subsystem& dependent, const Subsystem& dependency )
     {
         const auto isOwned = [this]( const Subsystem& subsystem )
-        { return ContainerUtil::containsIf( _listOwned, [&subsystem]( const OwnedSubsystem& owned )
+        { return ContainerUtil::containsIf( _ownedList, [&subsystem]( const OwnedSubsystem& owned )
           { return owned._pSubsystem == &subsystem; } ); };
         const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
         if ( &dependent == &dependency || bBothOwned == false )
             ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        _listAddedDependency.push_back( AddedDependency{ &dependent, &dependency } );
+        _addedDependencies.push_back( AddedDependency{ &dependent, &dependency } );
         _bSorted = SW_FALSE;
     }
 
@@ -112,38 +112,38 @@ namespace sw
     {
         _bSorted = SW_TRUE;
         _error.clear();
-        _listOrder.clear();
-        _listDependency.clear();
+        _orders.clear();
+        _dependencies.clear();
 
         // 적은 간선(`addDependency`)은 선언한 의존 이름에 합친다. 정렬 · 순환 · 호스트 판정은 선언한 의존과 같은 길을 지난다.
-        vector<vector<const utf8*>> listMergedDependency( _listOwned.size() );
-        for ( const AddedDependency& added : _listAddedDependency )
+        vector<vector<const utf8*>> mergedDependencies( _ownedList.size() );
+        for ( const AddedDependency& added : _addedDependencies )
         {
-            const OwnedSubsystem* const pDependent = VectorUtil::findIf( _listOwned, [&added]( const OwnedSubsystem& owned )
+            const OwnedSubsystem* const pDependent = VectorUtil::findIf( _ownedList, [&added]( const OwnedSubsystem& owned )
             { return owned._pSubsystem == added._pDependent; } );
-            vector<const utf8*>&        listName   = listMergedDependency[static_cast<size_t>( pDependent - _listOwned.data() )]; // 적을 때 소유를 확인했다
-            if ( listName.empty() )
+            vector<const utf8*>&        nameList   = mergedDependencies[static_cast<size_t>( pDependent - _ownedList.data() )]; // 적을 때 소유를 확인했다
+            if ( nameList.empty() )
             {
                 for ( const utf8* const pName : added._pDependent->getSubsystemDependencies() )
                 {
-                    listName.push_back( pName );
+                    nameList.push_back( pName );
                 }
             }
             const string_view dependencyName{ added._pDependency->getSubsystemName() };
-            if ( ContainerUtil::containsIf( listName, [dependencyName]( const utf8* pName )
+            if ( ContainerUtil::containsIf( nameList, [dependencyName]( const utf8* pName )
             { return string_view{ pName } == dependencyName; } ) == false )
-                listName.push_back( added._pDependency->getSubsystemName() );
+                nameList.push_back( added._pDependency->getSubsystemName() );
         }
-        vector<SubsystemNode> listNode;
-        listNode.reserve( _listOwned.size() );
-        for ( uint32 index = 0; index < static_cast<uint32>( _listOwned.size() ); ++index )
+        vector<SubsystemNode> nodes;
+        nodes.reserve( _ownedList.size() );
+        for ( uint32 index = 0; index < static_cast<uint32>( _ownedList.size() ); ++index )
         {
-            const Subsystem&              subsystem      = *_listOwned[index]._pSubsystem;
-            const vector<const utf8*>&    listMerged     = listMergedDependency[index];
-            const span<const utf8* const> listDependency = listMerged.empty() ? subsystem.getSubsystemDependencies() : span<const utf8* const>{ listMerged.data(), listMerged.size() };
-            listNode.push_back( { subsystem.getSubsystemName(), listDependency, subsystem.getSubsystemDependents() } );
+            const Subsystem&              subsystem    = *_ownedList[index]._pSubsystem;
+            const vector<const utf8*>&    mergedList   = mergedDependencies[index];
+            const span<const utf8* const> dependencies = mergedList.empty() ? subsystem.getSubsystemDependencies() : span<const utf8* const>{ mergedList.data(), mergedList.size() };
+            nodes.push_back( { subsystem.getSubsystemName(), dependencies, subsystem.getSubsystemDependents() } );
         }
-        expected<SubsystemGraph> result = computeGraph( listNode );
+        expected<SubsystemGraph> result = computeGraph( nodes );
         if ( result.has_value() == false )
         {
             _error = toString( result.error() );
@@ -152,27 +152,27 @@ namespace sw
         SubsystemGraph graph = std::move( result ).value();
 
         // 서브시스템이 도는 호스트마다 그 의존도 돌아야 한다(서버에서 도는 것이 클라이언트 전용에 기대면 서버 기동이 빈 자리를 본다).
-        for ( uint32 index = 0; index < static_cast<uint32>( _listOwned.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _ownedList.size() ); ++index )
         {
-            const SubsystemHostMask selfHost = _listOwned[index]._pSubsystem->getSubsystemHost();
-            for ( const uint32 dependencyIndex : graph._listDependency[index] )
+            const SubsystemHostMask selfHost = _ownedList[index]._pSubsystem->getSubsystemHost();
+            for ( const uint32 dependencyIndex : graph._dependencies[index] )
             {
-                if ( SubsystemCollectionInternal::isHostCovered( selfHost, _listOwned[dependencyIndex]._pSubsystem->getSubsystemHost() ) )
+                if ( SubsystemCollectionInternal::isHostCovered( selfHost, _ownedList[dependencyIndex]._pSubsystem->getSubsystemHost() ) )
                     continue;
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "Subsystem '%#' runs on a host where its dependency '%#' does not", listNode[index]._pName, listNode[dependencyIndex]._pName );
+                errorBuilder.appendFormat( "Subsystem '%#' runs on a host where its dependency '%#' does not", nodes[index]._pName, nodes[dependencyIndex]._pName );
                 _error = errorBuilder.toString();
                 return false;
             }
         }
-        _listOrder      = std::move( graph._listOrder );
-        _listDependency = std::move( graph._listDependency );
+        _orders       = std::move( graph._orders );
+        _dependencies = std::move( graph._dependencies );
         return true;
     }
 
     SubsystemInitResult SubsystemCollection::initializeAt( uint32 index )
     {
-        Subsystem&               subsystem = *_listOwned[index]._pSubsystem;
+        Subsystem&               subsystem = *_ownedList[index]._pSubsystem;
         const ScopedMemoryTag    subsystemMemoryTag{ subsystem.getSubsystemMemoryTag() };
         SubsystemInitializeFrame frame{ this, index, nullptr, t_pInitializeFrame };
         t_pInitializeFrame               = &frame;
@@ -195,16 +195,16 @@ namespace sw
     vector<uint8> SubsystemCollection::computeDependentFlags( uint32 dependencyIndex ) const
     {
         // 위상 순서로 훑으며 의존을 따라 표시한다 — 의존이 늘 먼저 오므로 한 번에 닫힌다(간접 의존 포함).
-        vector<uint8> listDependent( _listOwned.size(), SW_FALSE );
-        for ( const uint32 index : _listOrder )
+        vector<uint8> dependentList( _ownedList.size(), SW_FALSE );
+        for ( const uint32 index : _orders )
         {
-            for ( const uint32 next : _listDependency[index] )
+            for ( const uint32 next : _dependencies[index] )
             {
-                if ( next == dependencyIndex || listDependent[next] == SW_TRUE )
-                    listDependent[index] = SW_TRUE;
+                if ( next == dependencyIndex || dependentList[next] == SW_TRUE )
+                    dependentList[index] = SW_TRUE;
             }
         }
-        return listDependent;
+        return dependentList;
     }
 
     SubsystemCollection::ScopedHostedCommandlet::ScopedHostedCommandlet()
@@ -224,9 +224,9 @@ namespace sw
         if ( pFrame == nullptr || pFrame->_pUndeclared != nullptr )
             return;
         const SubsystemCollection& collection = *pFrame->_pCollection;
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( collection._listOwned.size() ); ++targetIndex )
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( collection._ownedList.size() ); ++targetIndex )
         {
-            if ( collection._listOwned[targetIndex]._pSubsystem != &target )
+            if ( collection._ownedList[targetIndex]._pSubsystem != &target )
                 continue;
             if ( targetIndex != pFrame->_index && collection.computeDependentFlags( targetIndex )[pFrame->_index] == SW_FALSE )
                 pFrame->_pUndeclared = &target;
@@ -236,48 +236,48 @@ namespace sw
 
     bool SubsystemCollection::initializeAll( SubsystemHostMask host )
     {
-        _listInitialized.clear();
-        _listStopped.clear();
-        _listInitTiming.clear();
+        _initializedList.clear();
+        _stoppedList.clear();
+        _initTimings.clear();
         if ( _bSorted == false )
             (void)sort(); // 오류는 바로 아래에서 돌려준다
         if ( _error.empty() == false )
             return false;
 
         // 건너뛴 것(그리고 `SkipDependents` 를 돌려준 것)을 표시한다. 위상 순서로 돌므로 의존을 먼저 본다.
-        vector<uint8> listBlocked( _listOwned.size(), SW_FALSE );
-        for ( const uint32 index : _listOrder )
+        vector<uint8> blockedList( _ownedList.size(), SW_FALSE );
+        for ( const uint32 index : _orders )
         {
             // 이 호스트의 것이 아니면 돌리지 않는다. 그에 의존하는 것도 같은 호스트뿐이다(정렬의 호스트 검사).
-            if ( overlapsHostMask( _listOwned[index]._pSubsystem->getSubsystemHost(), host ) == false )
+            if ( overlapsHostMask( _ownedList[index]._pSubsystem->getSubsystemHost(), host ) == false )
             {
-                listBlocked[index] = SW_TRUE;
+                blockedList[index] = SW_TRUE;
                 continue;
             }
             bool bBlocked = false;
-            for ( const uint32 dependencyIndex : _listDependency[index] )
+            for ( const uint32 dependencyIndex : _dependencies[index] )
             {
-                if ( listBlocked[dependencyIndex] == SW_TRUE )
+                if ( blockedList[dependencyIndex] == SW_TRUE )
                     bBlocked = true;
             }
             if ( bBlocked )
             {
-                listBlocked[index] = SW_TRUE;
+                blockedList[index] = SW_TRUE;
                 continue;
             }
 
             const MonotonicNanoseconds start  = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             const SubsystemInitResult  result = initializeAt( index );
             if ( _bTimingEnabled )
-                _listInitTiming.push_back( { _listOwned[index]._pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() } );
+                _initTimings.push_back( { _ownedList[index]._pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() } );
             if ( result == SubsystemInitResult::Failed )
             {
-                SubsystemCollectionInternal::setFailureMessage( _error, _listOwned[index]._pSubsystem->getSubsystemName(), "initialize" );
+                SubsystemCollectionInternal::setFailureMessage( _error, _ownedList[index]._pSubsystem->getSubsystemName(), "initialize" );
                 return false;
             }
-            _listInitialized.push_back( index );
+            _initializedList.push_back( index );
             if ( result == SubsystemInitResult::SkipDependents )
-                listBlocked[index] = SW_TRUE;
+                blockedList[index] = SW_TRUE;
         }
         return true;
     }
@@ -292,26 +292,26 @@ namespace sw
     {
         // 모두를 멈춘 뒤에 놓는다 — 한 서브시스템이 비우는 남은 일(완료 콜백)이 먼저 놓인 다른 서브시스템을 부르지 않게.
         // 시계가 없는 범위(코어)는 재지 않고 목록도 잡지 않는다 — 코어 범위의 소멸이 종료 누수 보고를 하므로 그때 산 목록이 보고에 찍힌다.
-        _listShutdownTiming.clear();
-        const size_t ownedCount = _listInitialized.size();
+        _shutdownTimings.clear();
+        const size_t ownedCount = _initializedList.size();
         if ( _bTimingEnabled )
-            _listShutdownTiming.resize( ownedCount );
+            _shutdownTimings.resize( ownedCount );
         for ( size_t order = ownedCount; order > 0; --order )
         {
-            Subsystem* const           pSubsystem = _listOwned[_listInitialized[order - 1]]._pSubsystem;
+            Subsystem* const           pSubsystem = _ownedList[_initializedList[order - 1]]._pSubsystem;
             const MonotonicNanoseconds start      = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             pSubsystem->stopSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[ownedCount - order] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
+                _shutdownTimings[ownedCount - order] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
         }
-        while ( _listInitialized.empty() == false )
+        while ( _initializedList.empty() == false )
         {
-            const uint32 index = _listInitialized.back();
-            _listInitialized.pop_back();
+            const uint32 index = _initializedList.back();
+            _initializedList.pop_back();
             const MonotonicNanoseconds start = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
-            _listOwned[index]._pSubsystem->shutdownSubsystem();
+            _ownedList[index]._pSubsystem->shutdownSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[ownedCount - 1 - _listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
+                _shutdownTimings[ownedCount - 1 - _initializedList.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
         }
     }
 
@@ -319,38 +319,38 @@ namespace sw
     {
         destroyMountedScopes();
         // 조회 칸을 먼저 지운다. 소멸자가 같은 컬렉션을 조회해도 지워지는 서브시스템을 돌려주지 않는다.
-        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        VectorUtil::removeIf( _entryList, []( const Entry& entry )
         { return entry._pOwner != nullptr; } );
         // 빌린 칸까지 모두 빠졌으면 저장소도 놓는다(아래 목록과 같은 이유: 기동 뒤에 자란 칸이 종료 누수 보고에 남지 않게).
-        if ( _listEntry.empty() )
-            _listEntry.shrink_to_fit();
+        if ( _entryList.empty() )
+            _entryList.shrink_to_fit();
         // 소멸은 늘 종료 뒤다. 종료하지 않은 것이 남았으면 여기서 먼저 내린다.
         shutdownOwned();
-        _listStopped.clear();
+        _stoppedList.clear();
         // 초기화 순서의 역순으로 모두 지운다. 정렬이 안 됐으면(오류) 추가의 역순으로라도 지운다 — 소유한 객체는 기동이 어디서 멈췄든 놓아야 한다.
-        const bool bOrderComputed = _bSorted && _listOrder.size() == _listOwned.size();
-        for ( size_t order = _listOwned.size(); order > 0; --order )
+        const bool bOrderComputed = _bSorted && _orders.size() == _ownedList.size();
+        for ( size_t order = _ownedList.size(); order > 0; --order )
         {
-            OwnedSubsystem& owned = _listOwned[bOrderComputed ? _listOrder[order - 1] : static_cast<uint32>( order - 1 )];
+            OwnedSubsystem& owned = _ownedList[bOrderComputed ? _orders[order - 1] : static_cast<uint32>( order - 1 )];
             owned._pDestroy( owned._pSubsystem );
             owned._pSubsystem = nullptr;
         }
         // 저장소까지 놓는다. 범위 객체는 호스트 멤버라 소멸이 엔진의 종료 누수 보고보다 늦을 수 있다 — 기동 뒤에 자란 목록(부품 · 다시 세운 순서)이
         // 그때까지 살아 있으면 보고에 "늘었다" 로 남는다.
-        _listOwned.clear();
-        _listOwned.shrink_to_fit();
-        _listOrder.clear();
-        _listOrder.shrink_to_fit();
-        _listDependency.clear();
-        _listDependency.shrink_to_fit();
-        _listAddedDependency.clear();
-        _listAddedDependency.shrink_to_fit();
-        _listInitialized.shrink_to_fit(); // `shutdownAll` 이 비웠다
-        _listStopped.shrink_to_fit();
-        _listInitTiming.clear();
-        _listInitTiming.shrink_to_fit();
-        _listShutdownTiming.clear();
-        _listShutdownTiming.shrink_to_fit();
+        _ownedList.clear();
+        _ownedList.shrink_to_fit();
+        _orders.clear();
+        _orders.shrink_to_fit();
+        _dependencies.clear();
+        _dependencies.shrink_to_fit();
+        _addedDependencies.clear();
+        _addedDependencies.shrink_to_fit();
+        _initializedList.shrink_to_fit(); // `shutdownAll` 이 비웠다
+        _stoppedList.shrink_to_fit();
+        _initTimings.clear();
+        _initTimings.shrink_to_fit();
+        _shutdownTimings.clear();
+        _shutdownTimings.shrink_to_fit();
         _bSorted = SW_FALSE;
     }
 
@@ -358,129 +358,129 @@ namespace sw
     {
         // 소유하지 않은 서브시스템이면 자리가 목록 끝이라 아무 의존과도 맞지 않아 내릴 것이 없다.
         uint32 subsystemIndex = 0;
-        while ( subsystemIndex < static_cast<uint32>( _listOwned.size() ) && _listOwned[subsystemIndex]._pSubsystem != &subsystem )
+        while ( subsystemIndex < static_cast<uint32>( _ownedList.size() ) && _ownedList[subsystemIndex]._pSubsystem != &subsystem )
         {
             ++subsystemIndex;
         }
-        const vector<uint8> listDependent = computeDependentFlags( subsystemIndex );
+        const vector<uint8> dependentList = computeDependentFlags( subsystemIndex );
 
         // 내릴 것을 초기화 순서로 나누고, `shutdownAll` 과 같이 역순으로 모두 멈춘 뒤 역순으로 모두 종료한다.
-        vector<uint32> listStopped;
-        vector<uint32> listRemaining;
-        for ( const uint32 index : _listInitialized )
+        vector<uint32> stoppedList;
+        vector<uint32> remainingList;
+        for ( const uint32 index : _initializedList )
         {
-            ( listDependent[index] == SW_TRUE ? listStopped : listRemaining ).push_back( index );
+            ( dependentList[index] == SW_TRUE ? stoppedList : remainingList ).push_back( index );
         }
-        for ( size_t order = listStopped.size(); order > 0; --order )
+        for ( size_t order = stoppedList.size(); order > 0; --order )
         {
-            _listOwned[listStopped[order - 1]]._pSubsystem->stopSubsystem();
+            _ownedList[stoppedList[order - 1]]._pSubsystem->stopSubsystem();
         }
-        for ( size_t order = listStopped.size(); order > 0; --order )
+        for ( size_t order = stoppedList.size(); order > 0; --order )
         {
-            _listOwned[listStopped[order - 1]]._pSubsystem->shutdownSubsystem();
+            _ownedList[stoppedList[order - 1]]._pSubsystem->shutdownSubsystem();
         }
-        _listInitialized = std::move( listRemaining );
-        _listStopped     = std::move( listStopped );
+        _initializedList = std::move( remainingList );
+        _stoppedList     = std::move( stoppedList );
     }
 
     bool SubsystemCollection::restartStopped()
     {
-        vector<uint32> listStopped = std::move( _listStopped );
-        _listStopped.clear();
+        vector<uint32> stoppedList = std::move( _stoppedList );
+        _stoppedList.clear();
         bool bRestarted = true;
-        for ( const uint32 index : listStopped )
+        for ( const uint32 index : stoppedList )
         {
             if ( initializeAt( index ) == SubsystemInitResult::Failed )
             {
-                SubsystemCollectionInternal::setFailureMessage( _error, _listOwned[index]._pSubsystem->getSubsystemName(), "restart" );
+                SubsystemCollectionInternal::setFailureMessage( _error, _ownedList[index]._pSubsystem->getSubsystemName(), "restart" );
                 bRestarted = false;
                 break;
             }
-            _listInitialized.push_back( index );
+            _initializedList.push_back( index );
         }
         // 종료가 역순으로 돌도록 초기화한 것을 초기화 순서로 되돌린다(다시 세운 것은 끝에 붙었다).
-        vector<uint32> listOrdered;
-        listOrdered.reserve( _listInitialized.size() );
-        for ( const uint32 orderIndex : _listOrder )
+        vector<uint32> orderedList;
+        orderedList.reserve( _initializedList.size() );
+        for ( const uint32 orderIndex : _orders )
         {
-            for ( const uint32 initializedIndex : _listInitialized )
+            for ( const uint32 initializedIndex : _initializedList )
             {
                 if ( initializedIndex == orderIndex )
                 {
-                    listOrdered.push_back( orderIndex );
+                    orderedList.push_back( orderIndex );
                     break;
                 }
             }
         }
-        _listInitialized = std::move( listOrdered );
+        _initializedList = std::move( orderedList );
         return bRestarted;
     }
 
-    expected<SubsystemGraph> SubsystemCollection::computeGraph( const vector<SubsystemNode>& listNode )
+    expected<SubsystemGraph> SubsystemCollection::computeGraph( const vector<SubsystemNode>& nodes )
     {
-        const uint32   nodeCount = static_cast<uint32>( listNode.size() );
+        const uint32   nodeCount = static_cast<uint32>( nodes.size() );
         SubsystemGraph subsystemGraph{};
-        subsystemGraph._listDependency.resize( nodeCount );
+        subsystemGraph._dependencies.resize( nodeCount );
 
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
-            if ( SubsystemCollectionInternal::findNodeIndex( listNode, listNode[nodeIndex]._pName ) != nodeIndex )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "Subsystem is declared twice", listNode[nodeIndex]._pName } );
-            expected<void> resolved = SubsystemCollectionInternal::resolveDependencies( listNode, nodeIndex, subsystemGraph._listDependency[nodeIndex] );
+            if ( SubsystemCollectionInternal::findNodeIndex( nodes, nodes[nodeIndex]._pName ) != nodeIndex )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "Subsystem is declared twice", nodes[nodeIndex]._pName } );
+            expected<void> resolved = SubsystemCollectionInternal::resolveDependencies( nodes, nodeIndex, subsystemGraph._dependencies[nodeIndex] );
             if ( resolved.has_value() == false )
                 return unexpected( std::move( resolved ).error() );
         }
         // 역방향 의존: 노드가 적은 뒤에 설 이름은 그 이름의 의존이 된다. 이 목록에 없는 이름은 건너뛴다(그 호스트에 없는 서브시스템).
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
-            for ( const utf8* const pDependentName : listNode[nodeIndex]._listDependent )
+            for ( const utf8* const pDependentName : nodes[nodeIndex]._dependentList )
             {
-                const optional<uint32> dependentIndex = SubsystemCollectionInternal::findNodeIndex( listNode, pDependentName );
+                const optional<uint32> dependentIndex = SubsystemCollectionInternal::findNodeIndex( nodes, pDependentName );
                 if ( dependentIndex.has_value() == false )
                     continue;
-                vector<uint32>& listDependency = subsystemGraph._listDependency[*dependentIndex];
-                VectorUtil::addUnique( listDependency, nodeIndex );
+                vector<uint32>& dependencies = subsystemGraph._dependencies[*dependentIndex];
+                VectorUtil::addUnique( dependencies, nodeIndex );
             }
         }
 
         // 남은 의존이 0 인 노드 중 이름이 가장 앞인 것을 고른다(`DependencyGraph::sortByName` — 모듈 적재 순서와 같은 규칙). 목록 순서를 보지 않으므로
         // 순서는 의존만이 정한다 — 추가한 순서는 뜻이 없다.
-        vector<string_view> listName;
-        listName.reserve( nodeCount );
+        vector<string_view> nameList;
+        nameList.reserve( nodeCount );
         DependencyGraph graph{ nodeCount };
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
-            listName.push_back( listNode[nodeIndex]._pName );
-            for ( const uint32 dependency : subsystemGraph._listDependency[nodeIndex] )
+            nameList.push_back( nodes[nodeIndex]._pName );
+            for ( const uint32 dependency : subsystemGraph._dependencies[nodeIndex] )
             {
                 graph.addDependency( nodeIndex, dependency );
             }
         }
-        DependencyOrder order = graph.sortByName( listName );
+        DependencyOrder order = graph.sortByName( nameList );
         if ( order.isSorted() == false )
         {
             // 남은 노드는 모두 서로를 기다린다 — 순환(이나 순환에 매달린 노드)이다.
             Error error{ ErrorKind::Cycle, "Subsystems in or behind a dependency cycle" };
-            for ( const uint32 nodeIndex : order._listUnsorted )
+            for ( const uint32 nodeIndex : order._unsortedList )
             {
-                error.appendDetail( error.detail().empty() ? "" : " " ).appendDetail( listNode[nodeIndex]._pName );
+                error.appendDetail( error.detail().empty() ? "" : " " ).appendDetail( nodes[nodeIndex]._pName );
             }
             return unexpected( error );
         }
-        subsystemGraph._listOrder = std::move( order._listOrder );
+        subsystemGraph._orders = std::move( order._orders );
         return subsystemGraph;
     }
 
     void SubsystemCollection::destroyMountedScopes()
     {
         // 자식 서브시스템은 이 컬렉션을 부모로 찾으므로, 이 컬렉션의 서브시스템보다 먼저 내려가야 한다. 매단 역순이다.
-        while ( _listMounted.empty() == false )
+        while ( _mountedList.empty() == false )
         {
-            unique_ptr<SubsystemCollection> child = std::move( _listMounted.back()._scope );
-            _listMounted.pop_back();
+            unique_ptr<SubsystemCollection> child = std::move( _mountedList.back()._scope );
+            _mountedList.pop_back();
             child.reset();
         }
-        _listMounted.shrink_to_fit();
+        _mountedList.shrink_to_fit();
     }
 
     void* SubsystemCollection::findInScope( uint64 typeHash ) const
@@ -494,7 +494,7 @@ namespace sw
     void* SubsystemCollection::findInMounted( uint64 typeHash ) const
     {
         // 매단 자식이 공개한 칸을 매단 순서로 본다(자식끼리 같은 타입을 공개하면 먼저 매단 쪽이 이긴다).
-        for ( const ScopedMount& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _mountedList )
         {
             void* const pPublished = mounted._scope->findPublished( typeHash );
             if ( pPublished != nullptr )
@@ -509,7 +509,7 @@ namespace sw
         if ( pEntry != nullptr )
             return pEntry->_moduleVisibility == SubsystemModuleVisibility::HostModules ? resolveEntry( *pEntry ) : nullptr;
         // 매단 자식(모듈 서브시스템)의 선언한 칸. 공개(`publish`)와 따로 선언 하나로 보인다
-        for ( const ScopedMount& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _mountedList )
         {
             void* const pVisible = mounted._scope->findHostModuleVisibleInScope( typeHash );
             if ( pVisible != nullptr )
@@ -518,26 +518,26 @@ namespace sw
         return nullptr;
     }
 
-    void SubsystemCollection::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem ) const
+    void SubsystemCollection::collectInitializedSubsystems( vector<Subsystem*>& outSubsystems ) const
     {
-        for ( const uint32 index : _listInitialized )
+        for ( const uint32 index : _initializedList )
         {
-            outListSubsystem.push_back( _listOwned[index]._pSubsystem );
+            outSubsystems.push_back( _ownedList[index]._pSubsystem );
         }
-        for ( const ScopedMount& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _mountedList )
         {
-            mounted._scope->collectInitializedSubsystems( outListSubsystem );
+            mounted._scope->collectInitializedSubsystems( outSubsystems );
         }
     }
 
     Subsystem* SubsystemCollection::findInitializedByName( string_view name ) const
     {
-        for ( const uint32 index : _listInitialized )
+        for ( const uint32 index : _initializedList )
         {
-            if ( name == _listOwned[index]._pSubsystem->getSubsystemName() )
-                return _listOwned[index]._pSubsystem;
+            if ( name == _ownedList[index]._pSubsystem->getSubsystemName() )
+                return _ownedList[index]._pSubsystem;
         }
-        for ( const ScopedMount& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _mountedList )
         {
             if ( Subsystem* const pSubsystem = mounted._scope->findInitializedByName( name ) )
                 return pSubsystem;
@@ -547,7 +547,7 @@ namespace sw
 
     const SubsystemCollection::Entry* SubsystemCollection::findOwnEntry( uint64 typeHash ) const
     {
-        return VectorUtil::findBy<&Entry::_typeHash>( _listEntry, typeHash );
+        return VectorUtil::findBy<&Entry::_typeHash>( _entryList, typeHash );
     }
 
     void* SubsystemCollection::findPublished( uint64 typeHash ) const
@@ -565,13 +565,13 @@ namespace sw
             return false;
         Entry entry{ typeHash, pObject, pOwner };
         entry._moduleVisibility = moduleVisibility;
-        _listEntry.push_back( entry );
+        _entryList.push_back( entry );
         return true;
     }
 
     bool SubsystemCollection::publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner )
     {
-        Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _listEntry, typeHash );
+        Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _entryList, typeHash );
         if ( pEntry != nullptr )
         {
             if ( pEntry->_pObject != pObject )
@@ -581,7 +581,7 @@ namespace sw
         }
         Entry entry{ typeHash, pObject, pOwner };
         entry._bPublished = true;
-        _listEntry.push_back( entry );
+        _entryList.push_back( entry );
         return true;
     }
 
@@ -589,38 +589,38 @@ namespace sw
     {
         if ( SubsystemCollection* const pFound = findChildScope( name ) )
             return *pFound;
-        _listMounted.push_back( ScopedMount{ string{ name }, make_unique<SubsystemCollection>( this ) } );
-        return *_listMounted.back()._scope;
+        _mountedList.push_back( ScopedMount{ string{ name }, make_unique<SubsystemCollection>( this ) } );
+        return *_mountedList.back()._scope;
     }
 
     void SubsystemCollection::unmountChildScope( string_view name )
     {
         // 목록에서 먼저 빼고, 꺼낸 임시 값은 이 줄 끝에서 지워진다. 자식 서브시스템의 소멸자가 이 컬렉션을 조회해도 지워지는 자식의 칸을 돌려주지 않는다.
-        (void)VectorUtil::extractBy<&ScopedMount::_name>( _listMounted, name );
+        (void)VectorUtil::extractBy<&ScopedMount::_name>( _mountedList, name );
     }
 
     SubsystemCollection* SubsystemCollection::findChildScope( string_view name ) const
     {
-        const ScopedMount* pMounted = VectorUtil::findBy<&ScopedMount::_name>( _listMounted, name );
+        const ScopedMount* pMounted = VectorUtil::findBy<&ScopedMount::_name>( _mountedList, name );
         return pMounted != nullptr ? pMounted->_scope.get() : nullptr;
     }
 
-    void SubsystemCollection::collectBoundTypes( vector<uint64>& outListTypeHash ) const
+    void SubsystemCollection::collectBoundTypes( vector<uint64>& outTypeHashes ) const
     {
-        outListTypeHash.clear();
-        for ( const Entry& entry : _listEntry )
+        outTypeHashes.clear();
+        for ( const Entry& entry : _entryList )
         {
-            outListTypeHash.push_back( entry._typeHash );
+            outTypeHashes.push_back( entry._typeHash );
         }
     }
 
     void SubsystemCollection::unregisterBorrowedEntry( uint64 typeHash )
     {
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        for ( size_t index = 0; index < _entryList.size(); ++index )
         {
-            if ( _listEntry[index]._typeHash == typeHash && _listEntry[index]._pOwner == nullptr )
+            if ( _entryList[index]._typeHash == typeHash && _entryList[index]._pOwner == nullptr )
             {
-                VectorUtil::removeAt( _listEntry, index );
+                VectorUtil::removeAt( _entryList, index );
                 return;
             }
         }

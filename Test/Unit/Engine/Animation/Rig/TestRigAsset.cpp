@@ -264,9 +264,9 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
     xml.appendFormat( "<RetargetProfile _base=\"%#\"><pelvis target=\"pelvis_b\" /></RetargetProfile>", baseID );
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml.view(), "child.retarget.xml" ) );
     SW_EXPECT_EQUAL( baseID, profile.getBaseID() );
-    vector<RetargetBonePair> listPair = profile.getBonePairs();
-    listPair.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "head_b" ) } );
-    profile.setBonePairs( std::move( listPair ) );
+    vector<RetargetBonePair> pairs = profile.getBonePairs();
+    pairs.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "head_b" ) } );
+    profile.setBonePairs( std::move( pairs ) );
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.retarget.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );
@@ -291,9 +291,9 @@ SW_TEST_CASE( RigAssetTest, RejectedNodeTypeDoesNotDropLaterTypes )
     RigNodeRegistrySubsystem registry;
     SW_EXPECT_TRUE( registry.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const RigNodeFactory createNothing = []() -> unique_ptr<RigNode> { return nullptr; };
-    const RigNodeType    arrType[]     = { { "TwoBoneIK", createNothing }, { "TestLaterType", createNothing } };
+    const RigNodeType    types[]     = { { "TwoBoneIK", createNothing }, { "TestLaterType", createNothing } };
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_FALSE( registry.registerNodes( arrType ) );
+    SW_EXPECT_FALSE( registry.registerNodes( types ) );
     SW_EXPECT_TRUE( VectorUtil::contains( registry.getTypeNames(), hashed_string( "TestLaterType" ) ) );
 }
 

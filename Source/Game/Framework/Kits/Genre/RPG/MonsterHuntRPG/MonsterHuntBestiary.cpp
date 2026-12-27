@@ -57,17 +57,17 @@ namespace sw
         return pEntry != nullptr ? pEntry->_killCount : 0;
     }
 
-    void MonsterHuntBestiary::collectKnownWeaknesses( const hashed_string& monsterID, vector<const MonsterHuntWeakness*>& outListWeakness ) const
+    void MonsterHuntBestiary::collectKnownWeaknesses( const hashed_string& monsterID, vector<const MonsterHuntWeakness*>& outWeaknesses ) const
     {
-        outListWeakness.clear();
+        outWeaknesses.clear();
         const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         if ( pMonster == nullptr )
             return;
         const int32 knowledge = getKnowledge( monsterID );
-        for ( const MonsterHuntWeakness& weakness : pMonster->_listWeakness )
+        for ( const MonsterHuntWeakness& weakness : pMonster->_weaknesses )
         {
             if ( weakness._knowledge <= knowledge )
-                outListWeakness.push_back( &weakness );
+                outWeaknesses.push_back( &weakness );
         }
     }
 
@@ -77,27 +77,27 @@ namespace sw
         const bool                   bNoElementMultiplier = pMonster == nullptr || attackElement.empty();
         if ( bNoElementMultiplier )
             return 1.0f;
-        return _pChart->computeMultiplier( attackElement, pMonster->_listElement );
+        return _pChart->computeMultiplier( attackElement, pMonster->_elements );
     }
 
-    void MonsterHuntBestiary::pollEvents( vector<MonsterHuntBestiaryEvent>& outListEvent )
+    void MonsterHuntBestiary::pollEvents( vector<MonsterHuntBestiaryEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     MonsterHuntBestiary::Entry& MonsterHuntBestiary::getOrCreateEntry( const hashed_string& monsterID )
     {
-        Entry* pEntry = VectorUtil::findBy<&Entry::_monsterID>( _listEntry, monsterID );
+        Entry* pEntry = VectorUtil::findBy<&Entry::_monsterID>( _entryList, monsterID );
         if ( pEntry != nullptr )
             return *pEntry;
-        Entry& entry     = _listEntry.emplace_back();
+        Entry& entry     = _entryList.emplace_back();
         entry._monsterID = monsterID;
         return entry;
     }
 
     const MonsterHuntBestiary::Entry* MonsterHuntBestiary::findEntry( const hashed_string& monsterID ) const
     {
-        return VectorUtil::findBy<&Entry::_monsterID>( _listEntry, monsterID );
+        return VectorUtil::findBy<&Entry::_monsterID>( _entryList, monsterID );
     }
 
     bool MonsterHuntBestiary::raiseKnowledge( const hashed_string& monsterID, int32 level )
@@ -114,7 +114,7 @@ namespace sw
         raised._monsterID = monsterID;
         raised._value     = newLevel;
         _eventBuffer.push( raised );
-        for ( const MonsterHuntWeakness& weakness : pMonster->_listWeakness )
+        for ( const MonsterHuntWeakness& weakness : pMonster->_weaknesses )
         {
             if ( weakness._knowledge <= oldLevel || weakness._knowledge > newLevel )
                 continue;
@@ -133,7 +133,7 @@ namespace sw
         io.reflected( *this );
         if ( io.isWriting() )
             return;
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             io.validate( _pCatalog->findMonster( entry._monsterID ) != nullptr ); // 카탈로그 검사만 손으로 — 수의 범위는 `PROPERTY( Min )` 이 지킨다
         }

@@ -45,16 +45,16 @@ namespace sw
 
     optional<float32> AbilityEffectSpec::getSetByCallerMagnitude( const hashed_string& name ) const
     {
-        const auto mapIter = _mapSetByCaller.find( name );
-        if ( mapIter == _mapSetByCaller.end() )
+        const auto mapIter = _setByCallerMap.find( name );
+        if ( mapIter == _setByCallerMap.end() )
             return nullopt;
         return mapIter->second;
     }
 
     bool AbilityEffectSpec::tryGetSourceAttribute( const hashed_string& name, float32& outValue ) const
     {
-        const auto mapIter = _mapSourceAttribute.find( name );
-        if ( mapIter == _mapSourceAttribute.end() )
+        const auto mapIter = _sourceAttributeMap.find( name );
+        if ( mapIter == _sourceAttributeMap.end() )
             return false;
         outValue = mapIter->second;
         return true;
@@ -79,7 +79,7 @@ namespace sw
         _baseDamage             = baseDamage;
     }
 
-    void DamageExecution::execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const
+    void DamageExecution::execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outModifiers ) const
     {
         if ( params._pSpec == nullptr || params._pTarget == nullptr )
             return;
@@ -106,7 +106,7 @@ namespace sw
         modifier._attribute = CombatAttributes::incomingDamage();
         modifier._op        = AttributeModOp::Add;
         modifier._magnitude = mitigatedDamage;
-        outListModifier.push_back( modifier );
+        outModifiers.push_back( modifier );
     }
 
     void ActiveEffect::assignGrantedTags()

@@ -63,11 +63,11 @@ namespace sw
         /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
         static HTTPHeader makeBearerAuthorization( string_view token );
         /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가리지 않습니다(RFC 9110 5.1). */
-        static const HTTPHeader* find( const vector<HTTPHeader>& listHeader, string_view name );
+        static const HTTPHeader* find( const vector<HTTPHeader>& headers, string_view name );
         /** @brief 쌍 목록을 `이름=값&…`(application/x-www-form-urlencoded, 쿼리)으로 @p outBytes 에 씁니다. 폼에 코드 · 검증자 · 어서션이 실리므로 지우는 버퍼에 바로 쓴다. */
-        static void encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes );
+        static void encodeForm( const vector<HTTPHeader>& pairs, SecretBuffer& outBytes );
         /** @brief `이름=값&…` 을 쌍 목록으로 풉니다(`+` 는 공백). 틀린 퍼센트 인코딩이 있으면 false 입니다. */
-        [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
+        [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outPairs );
     };
 
     /** @brief HTTP 상한 값들입니다. */
@@ -123,7 +123,7 @@ namespace sw
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
     struct SW_API HTTPClientResponse
     {
-        vector<HTTPHeader> _listHeader{};
+        vector<HTTPHeader> _headers{};
         SecretBuffer       _bodyBytes{}; ///< 토큰 응답(OAuth 액세스 토큰 · 서비스 계정 토큰)이 실린다. 응답이 사라질 때 지워지고 복사되지 않는다
         uint64             _requestID{ 0 };
 
@@ -171,8 +171,8 @@ namespace sw
     /** @brief 서버가 받은 요청 하나입니다. 루프백 리다이렉트와 테스트 서버가 씁니다. */
     struct SW_API HTTPServerRequest
     {
-        vector<HTTPHeader> _listHeader{};
-        vector<HTTPHeader> _listQuery{}; ///< 경로 뒤 `?` 의 이름 = 값(퍼센트 풀림)
+        vector<HTTPHeader> _headers{};
+        vector<HTTPHeader> _queries{};   ///< 경로 뒤 `?` 의 이름 = 값(퍼센트 풀림)
         SecretBuffer       _bodyBytes{}; ///< 파서가 받은 몸을 그대로 옮긴다(폼에 비밀이 실릴 수 있다)
         string             _path{};      ///< `?` 앞(퍼센트 그대로)
         HTTPMethod         _method{ HTTPMethod::Get };
@@ -185,7 +185,7 @@ namespace sw
     /** @brief 서버가 돌려줄 응답입니다. */
     struct SW_API HTTPServerResponse
     {
-        vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` 은 서버가 붙인다(목록의 같은 이름과 `Host` · `Transfer-Encoding` 은 쓰지 않는다)
+        vector<HTTPHeader> _headers{}; ///< `Content-Length` · `Connection` 은 서버가 붙인다(목록의 같은 이름과 `Host` · `Transfer-Encoding` 은 쓰지 않는다)
         vector<uint8>      _bodyBytes{};
         int32              _statusCode{ HTTPConstant::kStatusOk };
 
@@ -204,9 +204,9 @@ namespace sw
     /** @brief 나가는 요청 하나입니다. */
     struct SW_API HTTPClientRequest
     {
-        vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
-        SecretBuffer       _bodyBytes{};  ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
-        SecureURL          _url{};        ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
+        vector<HTTPHeader> _headers{};   ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
+        SecretBuffer       _bodyBytes{}; ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
+        SecureURL          _url{};       ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
         Duration           _timeout{ HTTPConstant::kDefaultTimeout };
         HTTPMethod         _method{ HTTPMethod::Get };
         HTTPProtocolMode   _protocolMode{ HTTPProtocolMode::Negotiated };
@@ -254,8 +254,8 @@ namespace sw
         int32                     getStatusCode() const { return _statusCode; }
         HTTPMethod                getMethod() const { return _method; }
         const string&             getTarget() const { return _target; }
-        const vector<HTTPHeader>& getHeaders() const { return _listHeader; }
-        vector<HTTPHeader>&       getHeaders() { return _listHeader; } // 끝난 응답의 머리를 옮겨 가는 쪽이 쓴다(`getBody` 와 같다)
+        const vector<HTTPHeader>& getHeaders() const { return _headers; }
+        vector<HTTPHeader>&       getHeaders() { return _headers; } // 끝난 응답의 머리를 옮겨 가는 쪽이 쓴다(`getBody` 와 같다)
         SecretBuffer&             getBody() { return _bodyBytes; }
 
     private:
@@ -289,7 +289,7 @@ namespace sw
         bool advanceChunkSize();
 
     private:
-        vector<HTTPHeader> _listHeader;
+        vector<HTTPHeader> _headers;
         SecretBuffer       _buffer; ///< 아직 해석하지 않은 바이트. 앞을 덜 때 밀려 빈 꼬리를 지운다(머리 · 몸에 토큰이 실린다)
         SecretBuffer       _bodyBytes;
         string             _target;

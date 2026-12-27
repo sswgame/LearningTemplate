@@ -4,16 +4,16 @@
 	<gameObjects>
 		<node id="6" name="Fog">
 			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
-				<_listComponent>
+				<_components>
 					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9,1" _inscatterColor="1,0.9,0.7,1">
 						<_settings _density="0.03" _heightFalloff="0.05" _baseHeight="0" _startDistance="0" _maxOpacity="1" _inscatterIntensity="0" _inscatterExponent="8" _bVolumetric="true" _volumeDistance="64" _scattering="6" _anisotropy="0.3" />
 					</FogComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="FogLamp">
 			<GameObject _schemaVersion="0" _name="FogLamp" _bActive="false">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,10"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -22,12 +22,12 @@
 					                     _color="1,0.45,0.2,1"
 					                     _intensity="8"
 					                     _radius="12" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="9" name="FogBox">
 			<GameObject _schemaVersion="0" _name="FogBox" _bActive="true">
-				<_listComponent>
+				<_components>
 					<LocalFogVolumeComponent _localID="7351908246615203871" _localPosition="0,2,12"
 					                         _localRotation="0,0.4,0"
 					                         _localScale="6,4,6"
@@ -36,7 +36,7 @@
 					                         _color="0.95,0.35,0.25,1"
 					                         _density="0.6"
 					                         _heightFalloff="0.3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -100,7 +100,7 @@ namespace sw
 
     /**
      * @struct ExtensionProgramDesc
-     * @brief 패스가 그릴 때 쓰는 셰이더와 고정 상태입니다. 셰이더 경로는 파이프라인 XML 의 `_listExtensionShader` 에 올라 있어야 합니다(쿠커가 구우므로).
+     * @brief 패스가 그릴 때 쓰는 셰이더와 고정 상태입니다. 셰이더 경로는 파이프라인 XML 의 `_extensionShaders` 에 올라 있어야 합니다(쿠커가 구우므로).
      * @details 렌더 타깃 포맷은 패스의 첫 쓰기 첨부 선언이 정하고, 깊이 테스트는 패스가 깊이 첨부(`_depthAttachment`)를 선언했는지가 정합니다(어긋나면 렌더 패스가 비호환).
      *          진입점은 스테이지 기본값(VSMain · PSMain)이고 퍼뮤테이션 define 은 없습니다(쿠커가 그 한 벌만 굽는다).
      *          셰이더 경로가 비면 프로그램이 없는 패스입니다(그리기 호출은 실패하고 오류를 한 번 남긴다).
@@ -145,8 +145,8 @@ namespace sw
     {
         string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Extension.<이름>").
         ExtensionInjectionPoint   _injectionPoint{ ExtensionInjectionPoint::PrePostProcess };
-        vector<ExtensionPassRead> _listRead{};
-        vector<hashed_string>     _listWrite{};
+        vector<ExtensionPassRead> _reads{};
+        vector<hashed_string>     _writes{};
         hashed_string             _depthAttachment{};
         ExtensionProgramDesc      _program{};
     };
@@ -195,26 +195,26 @@ namespace sw
         /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistrySubsystem::refreshDeclarations`). */
         void append( const ExtensionPassBuilder& other )
         {
-            _listEntry.insert( _listEntry.end(), other._listEntry.begin(), other._listEntry.end() );
-            for ( const ExtensionTextureDesc& texture : other._listTexture )
+            _entryList.insert( _entryList.end(), other._entryList.begin(), other._entryList.end() );
+            for ( const ExtensionTextureDesc& texture : other._textureList )
             {
                 upsertTexture( texture );
             }
         }
 
         /** @brief 패스를 더합니다. 더한 순서가 같은 자리(`_injectionPoint`)의 패스끼리의 선언 순서입니다(쓰기 사슬 순서). */
-        void addPass( ExtensionPassParams params, ExtensionPassExecuteFunction execute ) { _listEntry.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
+        void addPass( ExtensionPassParams params, ExtensionPassExecuteFunction execute ) { _entryList.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
 
-        const vector<Entry>&                getEntries() const { return _listEntry; }
-        const vector<ExtensionTextureDesc>& getTextures() const { return _listTexture; }
+        const vector<Entry>&                getEntries() const { return _entryList; }
+        const vector<ExtensionTextureDesc>& getTextures() const { return _textureList; }
 
     private:
         /** @brief 같은 이름의 앞 요청을 대체하거나 새로 더합니다(@p texture 의 이름은 이미 첨부 이름이다). */
-        void upsertTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _listTexture, texture ); }
+        void upsertTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _textureList, texture ); }
 
     private:
-        vector<Entry>                _listEntry;
-        vector<ExtensionTextureDesc> _listTexture;
+        vector<Entry>                _entryList;
+        vector<ExtensionTextureDesc> _textureList;
     };
 
     /** @brief 메시 배치 요소 하나입니다 — 메시 하나를 월드 행렬 하나로 인스턴스 수만큼 그립니다. 모두 값입니다. */
@@ -232,7 +232,7 @@ namespace sw
          * @brief 이 요소를 그릴 때만 쓰는 상수입니다. 선형 값이라 적는 색은 `Color::decodeSRGB` 로 풀어 넣는다. 셰이더는 `SW_ROOT( g_SwDrawConstants )[번호]` 로 읽는다.
          * @details 이름(PassCB 칸)으로 넘기면 요소마다 PassCB 칸을 새로 잡아야 해서 자리로 넘긴다. 언리얼 Custom Primitive Data 도 번호로 읽는다.
          */
-        float4 _arrConstant[kConstantCount]{};
+        float4 _constants[kConstantCount]{};
     };
 
     /** @brief `IExtensionSceneProxy::collectDrawElements` 가 요소를 내는 곳입니다. 규칙을 어긴 요소는 오류를 남기고 거절합니다. */
@@ -241,12 +241,12 @@ namespace sw
     public:
         /** @brief 요소를 더합니다. 메시 ID 가 비었거나 인스턴스 수가 범위 밖이면 거절하고 false 입니다. */
         [[nodiscard]] bool                  add( const ExtensionDrawElement& element );
-        const vector<ExtensionDrawElement>& getElements() const { return _listElement; }
+        const vector<ExtensionDrawElement>& getElements() const { return _elements; }
         /** @brief 요소를 비웁니다(용량은 남는다 — 렌더러가 수집기를 프레임마다 다시 쓴다). */
-        void clear() { _listElement.clear(); }
+        void clear() { _elements.clear(); }
 
     private:
-        vector<ExtensionDrawElement> _listElement;
+        vector<ExtensionDrawElement> _elements;
     };
 
     /**

@@ -51,10 +51,10 @@ namespace sw
         static vector<RHIFrameCompletionDelegate> takeFrameCompletions( IRHIDevice& device )
         {
             RHIReleaseQueue&                   releaseQueue = test::ReflectedFieldRead::edit<RHIReleaseQueue>( device, "_releaseQueue" );
-            vector<RHIFrameCompletionDelegate> listCompletion;
+            vector<RHIFrameCompletionDelegate> completions;
             ScopedLock<SpinLock>               lock{ test::ReflectedFieldRead::edit<SpinLock>( releaseQueue, "_spinLock" ) };
-            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).takeAll( listCompletion );
-            return listCompletion;
+            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_completionEntries" ).takeAll( completions );
+            return completions;
         }
     };
 
@@ -90,14 +90,14 @@ namespace sw::test
         uint32                       _endCount{ 0 };             /**< `endCommandList` 횟수 */
         uint8                        _bOpen : 1;                 /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
         hashed_string                _passName;                  /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
-        vector<hashed_string>        _listPassName;              /**< 이 기록 범위에 기록한 패스 전부(기록 차례) — 콜백이 적고 다시 열면 비운다 */
+        vector<hashed_string>        _passNames;              /**< 이 기록 범위에 기록한 패스 전부(기록 차례) — 콜백이 적고 다시 열면 비운다 */
         uint32                       _transitionBatchCount{ 0 }; /**< `transitionBuffers` 호출 수 */
         uint32                       _transitionCount{ 0 };      /**< `transitionBuffers` 로 받은 전이 수의 합 */
         uint32                       _uavBarrierCount{ 0 };      /**< `uavBarrier` 호출 수 */
         uint32                       _fullBarrierCount{ 0 };     /**< `fullBarrier` 호출 수 */
-        vector<RHITextureTransition> _listTextureTransition;     /**< `transitionTextures` 로 받은 텍스처 전이(받은 순서) */
-        vector<RHITextureHandle>     _listTextureUAVBarrier;     /**< `uavBarrierTexture` 로 받은 텍스처(받은 순서) */
-        vector<RHIBufferTransition>  _listBufferTransition;      /**< `transitionBuffer` 로 받은 단일 버퍼 전이(받은 순서) */
+        vector<RHITextureTransition> _textureTransitions;     /**< `transitionTextures` 로 받은 텍스처 전이(받은 순서) */
+        vector<RHITextureHandle>     _textureUAVBarriers;     /**< `uavBarrierTexture` 로 받은 텍스처(받은 순서) */
+        vector<RHIBufferTransition>  _bufferTransitions;      /**< `transitionBuffer` 로 받은 단일 버퍼 전이(받은 순서) */
         /** @brief `copyBufferRegion` 한 번입니다. */
         struct BufferCopy
         {
@@ -107,7 +107,7 @@ namespace sw::test
             uint64          _sourceOffset{ 0 };
             uint64          _sizeBytes{ 0 };
         };
-        vector<BufferCopy> _listBufferCopy; /**< 기록한 버퍼 구간 복사(받은 순서) */
+        vector<BufferCopy> _bufferCopies; /**< 기록한 버퍼 구간 복사(받은 순서) */
         /** @brief 디바이스가 몇 번째로 만든 리스트인지와 함께 만듭니다. */
         explicit FakeRHICommandList( uint32 creationIndex )
             : _creationIndex{ creationIndex }
@@ -119,7 +119,7 @@ namespace sw::test
         {
             ++_beginCount;
             _bOpen = SW_TRUE;
-            _listPassName.clear();
+            _passNames.clear();
         }
         void                setViewport( const RHIViewport& ) override {}
         void                setScissorRect( const RHIScissorRect& ) override {}
@@ -148,20 +148,20 @@ namespace sw::test
         void                transitionTextureToRenderTarget( RHITextureHandle ) override {}
         void                transitionTextureToUnorderedAccess( RHITextureHandle ) override {}
         void                beginTextureAlias( RHITextureHandle ) override {}
-        void                transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _listTextureTransition.insert( _listTextureTransition.end(), pTransition, pTransition + count ); }
+        void                transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _textureTransitions.insert( _textureTransitions.end(), pTransition, pTransition + count ); }
         void                blitTexture( RHITextureHandle, RHITextureHandle ) override {}
         void                drawIndirect( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override {}
         void                dispatchIndirect( RHIBufferHandle, uint32 ) override {}
-        void                transitionBuffer( RHIBufferHandle buffer, RHIBufferState state ) override { _listBufferTransition.push_back( RHIBufferTransition{ buffer, state } ); }
+        void                transitionBuffer( RHIBufferHandle buffer, RHIBufferState state ) override { _bufferTransitions.push_back( RHIBufferTransition{ buffer, state } ); }
         void                transitionBuffers( const RHIBufferTransition*, uint32 count ) override
         {
             ++_transitionBatchCount;
             _transitionCount += count;
         }
         void copyBufferToReadback( RHIBufferHandle, RHIBufferHandle, uint32 ) override {}
-        void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override { _listBufferCopy.push_back( BufferCopy{ destination, destinationOffset, source, sourceOffset, sizeBytes } ); }
+        void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override { _bufferCopies.push_back( BufferCopy{ destination, destinationOffset, source, sourceOffset, sizeBytes } ); }
         void uavBarrier( RHIBufferHandle ) override { ++_uavBarrierCount; }
-        void uavBarrierTexture( RHITextureHandle texture ) override { _listTextureUAVBarrier.push_back( texture ); }
+        void uavBarrierTexture( RHITextureHandle texture ) override { _textureUAVBarriers.push_back( texture ); }
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrier() override { ++_fullBarrierCount; }
 #endif
@@ -195,15 +195,15 @@ namespace sw::test
         using IRHIDevice::_frameFenceRing;                                                                      /**< 가짜 펜스 — 재사용 테스트가 시리얼을 내고 끝낸다 */
         uint32                      _maxCreatable{ 0xFFFFFFFFu };                                               /**< 이만큼 만든 뒤로는 만들지 못한다 */
         uint32                      _createdCount{ 0 };                                                         /**< 지금까지 만든 리스트 수 */
-        vector<FakeRHICommandList*> _listExecuted;                                                              /**< 제출된 순서 그대로의 리스트 */
-        vector<const utf8*>         _listShutdownStep;                                                          /**< 불린 종료 단계 훅 이름(부른 순서) — 테스트 자원의 `releaseRHI` 도 여기 적는다 */
+        vector<FakeRHICommandList*> _executedList;                                                              /**< 제출된 순서 그대로의 리스트 */
+        vector<const utf8*>         _shutdownSteps;                                                          /**< 불린 종료 단계 훅 이름(부른 순서) — 테스트 자원의 `releaseRHI` 도 여기 적는다 */
         void*                       _pNativeDevice{ nullptr };                                                  /**< `getNativeDevice` 가 돌려줄 값 */
         mutable uint32              _nativeHandleQueryCount{ 0 };                                               /**< 백엔드 훅 `queryNativeHandlesInternal` 이 불린 횟수 */
         uint32                      _releaseCountInShutdown{ 0 };                                               /**< 종료 4단계(`shutdownInternal`)가 넣을 해제 수 — 종료 단언 테스트가 정한다 */
         uint32                      _deviceFaultReportCount{ 0 };                                               /**< `reportDeviceFaultInternal` 이 불린 횟수 — 손실 보고가 처음 한 번만 부르는지 본다 */
-        vector<RHIDescriptorIndex>  _listLiveTextureIndex;                                                      /**< `isBindlessIndexLive` 가 살아 있다고 답할 텍스처 번호 */
-        vector<RHIDescriptorIndex>  _listLiveBufferIndex;                                                       /**< `isBindlessIndexLive` 가 살아 있다고 답할 버퍼 번호 */
-        vector<RHIFormat>           _listUnsupportedFormat;                                                     /**< `supportsTextureFormat` 이 거짓으로 답할 형식(나머지는 참) */
+        vector<RHIDescriptorIndex>  _liveTextureIndices;                                                      /**< `isBindlessIndexLive` 가 살아 있다고 답할 텍스처 번호 */
+        vector<RHIDescriptorIndex>  _liveBufferIndices;                                                       /**< `isBindlessIndexLive` 가 살아 있다고 답할 버퍼 번호 */
+        vector<RHIFormat>           _unsupportedFormats;                                                     /**< `supportsTextureFormat` 이 거짓으로 답할 형식(나머지는 참) */
         uint8                       _bIdleConfirmed{ SW_TRUE };                                                 /**< `waitIdleInternal` 이 유휴를 확인했다고 답할지 */
         uint8                       _bAsyncCompute{ SW_FALSE };                                                 /**< 능력 `_bAsyncCompute` 로 답할 값 */
         uint8                       _bParallelRecording{ SW_TRUE };                                             /**< 능력 `_bParallelCommandRecording` */
@@ -224,12 +224,12 @@ namespace sw::test
             uint64 _value;
         };
         /** @brief 큐 사건의 순서입니다. 큐 계획의 실행 테스트가 본다. */
-        vector<QueueEvent> _listQueueEvent;
+        vector<QueueEvent> _queueEvents;
         uint64             _asyncSubmitCount{ 0 }; /**< 지금까지 낸 비동기 제출 수(포크 번호) */
         // 자원 몸이 낼 값과 센 수(상수 버퍼만 CPU 메모리에 내용을 받고, 나머지 버퍼는 핸들만 낸다)
         uint64                         _nextBuffer{ 1 };     /**< 다음에 낼 버퍼 핸들의 packed 값 */
-        unordered_set<RHIBufferHandle> _uniqueLiveBuffer;    /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
-        vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
+        unordered_set<RHIBufferHandle> _liveBufferSet;    /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
+        vector<RHIBufferHandle>        _destroyedBuffers; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
         uint32                         _bufferUpdateCount{ 0 };                          /**< 백엔드에 닿은 `updateBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
         uint64                         _bufferUpdateBytes{ 0 };                          /**< 받아들인 `updateBufferRegions` 의 바이트 합(풀 업로드 양 테스트가 본다) */
@@ -248,25 +248,25 @@ namespace sw::test
         uint8                          _bFailBufferUAV     : 1;                          /**< 버퍼 UAV 등록이 실패한다 */
         uint8                          _bFailPipelineState : 1;                          /**< PSO 생성이 실패한다(셰이더는 컴파일됐는데 드라이버가 거절한 것처럼 — 0 핸들을 낸다) */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
-        vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
+        vector<RHIPipelineStateHandle> _destroyedPipelineStates;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
         /** @brief 가짜 PSO 하나가 기억하는 서술입니다. 렌더러가 고른 PSO 의 대상 포맷을 테스트가 본다. */
         struct FakePipelineState
         {
             RHIPipelineStateHandle _handle{ 0 };
             uint8                  _bCompute{ SW_FALSE };
             uint32                 _numRenderTargets{ 0 };
-            RHIFormat              _arrRTVFormat[kMaxColorAttachments]{};
+            RHIFormat              _rtvFormats[kMaxColorAttachments]{};
             RHIFormat              _depthStencilFormat{ RHIFormat::Unknown };
         };
-        vector<FakePipelineState> _listLivePipelineState;  /**< 만들고 아직 파괴하지 않은 PSO(만든 순서) */
+        vector<FakePipelineState> _livePipelineStates;  /**< 만들고 아직 파괴하지 않은 PSO(만든 순서) */
         uint64                    _nextPipelineState{ 1 }; /**< 다음에 낼 PSO 핸들의 packed 값 */
         /** @brief 가짜 상수 버퍼(페이지 포함) 하나의 CPU 메모리입니다. 구간 쓰기가 여기에 닿아 테스트가 내용을 읽는다. */
         struct FakeConstantBuffer
         {
             RHIBufferHandle _handle{ 0 };
-            vector<uint8>   _listByte;
+            vector<uint8>   _bytes;
         };
-        vector<FakeConstantBuffer> _listLiveConstantBuffer; /**< 만들고 아직 놓지 않은 상수 버퍼(만든 순서) */
+        vector<FakeConstantBuffer> _liveConstantBuffers; /**< 만들고 아직 놓지 않은 상수 버퍼(만든 순서) */
 
         uint64                   _nextTexture{ 1 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값(placed 텍스처도 이 번호). 0 이면 텍스처를 만들지 못한다 */
         uint64                   _nextTransientHeap{ 1 };                           /**< 다음에 낼 트랜지언트 힙 핸들의 packed 값 */
@@ -274,11 +274,11 @@ namespace sw::test
         uint32                   _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
         RHIBufferSRVIndex        _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
         RHITextureInfo           _textureInfo{ makeTextureInfo() };                 /**< 산 텍스처가 답할 등록 조건 */
-        vector<RHITextureHandle> _listDepthTexture;                                 /**< 깊이 · 스텐실로 답할 텍스처(컬러 렌더 타깃 용도는 끈다) — 깊이 타깃 패스 테스트가 넣는다 */
+        vector<RHITextureHandle> _depthTextures;                                 /**< 깊이 · 스텐실로 답할 텍스처(컬러 렌더 타깃 용도는 끈다) — 깊이 타깃 패스 테스트가 넣는다 */
         uint64                   _allocationBytes{ kRHIMemoryUnknownBytes };        /**< 만든 자원마다 답할 할당 바이트 */
         uint64                   _textureTransferSerial{ 0 };                       /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
         uint32*                  _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
-        vector<const utf8*>      _listReleaseStep;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        vector<const utf8*>      _releaseSteps;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
         uint32                   _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
         uint32                   _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
         RHISubmitResult          _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
@@ -297,7 +297,7 @@ namespace sw::test
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& ) override { return true; }
         void               shutdownInternal() override
         {
-            _listShutdownStep.push_back( "shutdownInternal" );
+            _shutdownSteps.push_back( "shutdownInternal" );
             for ( uint32 index = 0; index < _releaseCountInShutdown; ++index )
             {
                 enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, []() {} ) );
@@ -333,7 +333,7 @@ namespace sw::test
 
         bool supportsTextureFormat( RHIFormat format ) const override
         {
-            return VectorUtil::contains( _listUnsupportedFormat, format ) == false;
+            return VectorUtil::contains( _unsupportedFormats, format ) == false;
         }
 
         unique_ptr<IRHICommandList> createCommandList() override
@@ -345,7 +345,7 @@ namespace sw::test
 
         unique_ptr<IRHICommandList> createAsyncComputeCommandList() override { return createCommandList(); }
 
-        void waitForAsyncCompute( RHIQueueSyncPoint point ) override { _listQueueEvent.push_back( QueueEvent{ 'J', point._value } ); }
+        void waitForAsyncCompute( RHIQueueSyncPoint point ) override { _queueEvents.push_back( QueueEvent{ 'J', point._value } ); }
 
         /** @brief GPU 가 지금까지 낸 프레임을 모두 끝낸 것으로 보고 해제 · 통지를 부릅니다. */
         void completeGPUFrames()
@@ -365,25 +365,25 @@ namespace sw::test
         }
 
 #if !defined( SW_SHIPPING )
-        /** @brief `_listLiveTextureIndex` · `_listLiveBufferIndex` 에 든 번호만 살아 있다고 답합니다. */
+        /** @brief `_liveTextureIndices` · `_liveBufferIndices` 에 든 번호만 살아 있다고 답합니다. */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override
         {
-            const vector<RHIDescriptorIndex>& listLive = ( space == RHIBindlessIndexSpace::Texture ) ? _listLiveTextureIndex : _listLiveBufferIndex;
-            return VectorUtil::contains( listLive, index );
+            const vector<RHIDescriptorIndex>& liveList = ( space == RHIBindlessIndexSpace::Texture ) ? _liveTextureIndices : _liveBufferIndices;
+            return VectorUtil::contains( liveList, index );
         }
 #endif
 
     protected:
         void executeCommandListInternal( IRHICommandList* pCmdList ) override
         {
-            _listExecuted.push_back( static_cast<FakeRHICommandList*>( pCmdList ) );
-            _listQueueEvent.push_back( QueueEvent{ 'G', 0 } );
+            _executedList.push_back( static_cast<FakeRHICommandList*>( pCmdList ) );
+            _queueEvents.push_back( QueueEvent{ 'G', 0 } );
         }
 
         RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* ) override
         {
             const uint64 value = ++_asyncSubmitCount;
-            _listQueueEvent.push_back( QueueEvent{ 'F', value } );
+            _queueEvents.push_back( QueueEvent{ 'F', value } );
             return RHIQueueSyncPoint{ value };
         }
 
@@ -396,10 +396,10 @@ namespace sw::test
 
         bool waitIdleInternal() override
         {
-            _listShutdownStep.push_back( "waitIdleInternal" );
+            _shutdownSteps.push_back( "waitIdleInternal" );
             return _bIdleConfirmed != SW_FALSE;
         }
-        void detachCommandRecordingInternal() override { _listShutdownStep.push_back( "detachCommandRecordingInternal" ); }
+        void detachCommandRecordingInternal() override { _shutdownSteps.push_back( "detachCommandRecordingInternal" ); }
 
         [[nodiscard]] bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const override
         {
@@ -442,7 +442,7 @@ namespace sw::test
         RHIBufferHandle makeBuffer( RHIBufferKind kind = RHIBufferKind::Structured )
         {
             const RHIBufferHandle buffer{ _nextBuffer++ };
-            _uniqueLiveBuffer.insert( buffer );
+            _liveBufferSet.insert( buffer );
             recordBufferKind( buffer, kind );
             return buffer;
         }
@@ -451,13 +451,13 @@ namespace sw::test
         /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
         const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
         {
-            return VectorUtil::findIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
+            return VectorUtil::findIf( _liveConstantBuffers, [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } );
         }
         /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
         const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
         {
-            return VectorUtil::findIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
+            return VectorUtil::findIf( _livePipelineStates, [pso]( const FakePipelineState& state )
             { return state._handle == pso; } );
         }
 
@@ -475,9 +475,9 @@ namespace sw::test
                 case RHIBufferKind::Constant:
                 case RHIBufferKind::ConstantPage:
                 {
-                    FakeConstantBuffer& constant = _listLiveConstantBuffer.emplace_back();
+                    FakeConstantBuffer& constant = _liveConstantBuffers.emplace_back();
                     constant._handle             = makeBuffer( RHIBufferKind::Constant );
-                    constant._listByte.assign( desc._sizeBytes, uint8{ 0 } );
+                    constant._bytes.assign( desc._sizeBytes, uint8{ 0 } );
                     return constant._handle;
                 }
                 case RHIBufferKind::Structured:
@@ -518,7 +518,7 @@ namespace sw::test
         uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const override
         {
             const FakeConstantBuffer* const pConstant = findConstantBuffer( buffer );
-            return pConstant != nullptr ? pConstant->_listByte.size() : _bufferAccessBytes;
+            return pConstant != nullptr ? pConstant->_bytes.size() : _bufferAccessBytes;
         }
         RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
         {
@@ -551,10 +551,10 @@ namespace sw::test
         {
             if ( _bFailPipelineState != SW_FALSE )
                 return RHIPipelineStateHandle{};
-            FakePipelineState& state = _listLivePipelineState.emplace_back();
+            FakePipelineState& state = _livePipelineStates.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._numRenderTargets  = desc._numRenderTargets;
-            std::copy( std::begin( desc._arrRTVFormat ), std::end( desc._arrRTVFormat ), std::begin( state._arrRTVFormat ) );
+            std::copy( std::begin( desc._rtvFormats ), std::end( desc._rtvFormats ), std::begin( state._rtvFormats ) );
             state._depthStencilFormat = desc._depthStencilFormat;
             return state._handle;
         }
@@ -562,7 +562,7 @@ namespace sw::test
         {
             if ( _bFailPipelineState != SW_FALSE )
                 return RHIPipelineStateHandle{};
-            FakePipelineState& state = _listLivePipelineState.emplace_back();
+            FakePipelineState& state = _livePipelineStates.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._bCompute          = SW_TRUE;
             return state._handle;
@@ -571,12 +571,12 @@ namespace sw::test
         void writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
         {
             ++_constantSliceWriteCount;
-            FakeConstantBuffer* const pConstant = VectorUtil::findIf( _listLiveConstantBuffer, [&write]( const FakeConstantBuffer& constant )
+            FakeConstantBuffer* const pConstant = VectorUtil::findIf( _liveConstantBuffers, [&write]( const FakeConstantBuffer& constant )
             { return constant._handle == write.getBuffer(); } );
             if ( pConstant == nullptr )
                 return; // 테스트가 손으로 지은 핸들(종류만 적은 고정 번호)이다
             const uint8* const pSource = static_cast<const uint8*>( write.getData() );
-            std::copy( pSource, pSource + write.getSize(), pConstant->_listByte.begin() + write.getOffset() );
+            std::copy( pSource, pSource + write.getSize(), pConstant->_bytes.begin() + write.getOffset() );
         }
         [[nodiscard]] bool readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override
         {
@@ -595,7 +595,7 @@ namespace sw::test
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
-            if ( VectorUtil::contains( _listDepthTexture, texture ) )
+            if ( VectorUtil::contains( _depthTextures, texture ) )
             {
                 outInfo._format        = constant::render::kDepthStencilFormat;
                 outInfo._bRenderTarget = SW_FALSE;
@@ -605,7 +605,7 @@ namespace sw::test
         }
         bool unregisterBindlessTextureNative( RHITextureSRVIndex ) override
         {
-            _listReleaseStep.push_back( "srv" );
+            _releaseSteps.push_back( "srv" );
             return true;
         }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return _bufferSRV != kInvalidDescriptorIndex ? _bufferSRV : RHIBufferSRVIndex{ _nextBufferView++ }; }
@@ -618,19 +618,19 @@ namespace sw::test
         RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return RHIUnorderedAccessIndex{ makeTextureView( true ) }; }
         bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override
         {
-            _listReleaseStep.push_back( "uav" );
+            _releaseSteps.push_back( "uav" );
             return true;
         }
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
-            _listDestroyedBuffer.push_back( buffer );
-            VectorUtil::removeIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
+            _destroyedBuffers.push_back( buffer );
+            VectorUtil::removeIf( _liveConstantBuffers, [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } );
-            return _uniqueLiveBuffer.erase( buffer ) != 0;
+            return _liveBufferSet.erase( buffer ) != 0;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& outReleased ) override
         {
-            _listReleaseStep.push_back( "texture" );
+            _releaseSteps.push_back( "texture" );
             outReleased._transferSerial = _textureTransferSerial;
             outReleased._release        = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pReleasedCount = _pReleasedCount]()
                    {
@@ -642,9 +642,9 @@ namespace sw::test
         [[nodiscard]] bool destroyTransientHeapNative( RHITransientHeapHandle ) override { return true; }
         [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& ) override
         {
-            _listDestroyedPipelineState.push_back( pso );
+            _destroyedPipelineStates.push_back( pso );
             // 손으로 지은 핸들(테스트의 고정 번호)도 받는다 — 산 목록에 있으면 뺀다.
-            VectorUtil::removeIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
+            VectorUtil::removeIf( _livePipelineStates, [pso]( const FakePipelineState& state )
             { return state._handle == pso; } );
             return true;
         }
@@ -672,7 +672,7 @@ namespace sw::test
         RHIRenderPassBeginResult _beginResult{ RHIRenderPassBeginResult::Begun }; /**< `beginRenderPassNative` 가 답할 결과(타깃을 못 건 백엔드 흉내) */
         RHIViewport              _viewport{ 0.0f, 0.0f };                         /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
         RHIScissorRect           _scissor{};                                      /**< 백엔드에 닿은 마지막 가위 */
-        vector<RHITextureHandle> _listTransitionTexture;                          /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        vector<RHITextureHandle> _transitionTextures;                          /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
         uint32                   _insideSuspendedPassMask{ 0 };                   /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */
         uint32                   _markerNativeCount{ 0 };                         /**< 공용 입구를 지나 백엔드에 닿은 표지 · 브레드크럼 수 */
         uint8                    _bNativeStream : 1;                              /**< `hasNativeStream` 이 답할 값(SW_FALSE 면 빌리지 못한 리스트 흉내) */
@@ -725,7 +725,7 @@ namespace sw::test
         {
             for ( uint32 index = 0; index < count; ++index )
             {
-                _listTransitionTexture.push_back( pTransition[index]._texture );
+                _transitionTextures.push_back( pTransition[index]._texture );
             }
         }
         void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
@@ -738,7 +738,7 @@ namespace sw::test
         }
         void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }
         void   uavBarrierNative( const RHICheckedUAVBarrier& ) override { ++_uavBarrierNativeCount; }
-        void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
+        void   uavBarrierTextureNative( RHITextureHandle texture ) override { _transitionTextures.push_back( texture ); }
         void   fullBarrierNative() override {}
         void   updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
         bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override { return ( _insideSuspendedPassMask & ( 1u << static_cast<uint32>( command ) ) ) != 0; }

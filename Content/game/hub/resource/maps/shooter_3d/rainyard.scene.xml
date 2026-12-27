@@ -12,7 +12,7 @@
 		<node id="37" _op="Remove" />
 		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ShooterGameModeComponent _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
 					                          _bActive="true"
 					                          _effectPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e"
@@ -27,7 +27,7 @@
 					                          _tracerPoolSize="24"
 					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
-						<_listEnemyKind>
+						<_enemyKinds>
 							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
 							</ShooterEnemyKind>
@@ -43,12 +43,12 @@
 							<ShooterEnemyKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
 							</ShooterEnemyKind>
-						</_listEnemyKind>
+						</_enemyKinds>
 						<_eliteEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
 							<_pool _maxIdleCount="8" />
 						</_eliteEnemyKind>
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
-						<_listSpawnPoint>
+						<_spawnPoints>
 							<item>42</item>
 							<item>43</item>
 							<item>44</item>
@@ -57,112 +57,112 @@
 							<item>47</item>
 							<item>48</item>
 							<item>49</item>
-						</_listSpawnPoint>
+						</_spawnPoints>
 					</ShooterGameModeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="300" name="DirtPad">
 			<GameObject _schemaVersion="0" _name="DirtPad" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Dirt" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.01,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Dirt">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:957c306f190d4c88aa615b3e1b90ef94" _boundsRadius="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="301" name="StoneGround">
 			<GameObject _schemaVersion="0" _name="StoneGround" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="-3.5,0.004,-12" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:952f4ad9eb6f433abc3a46e1b31032a5" _boundsRadius="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="302" name="Puddle">
 			<GameObject _schemaVersion="0" _name="Puddle" _bActive="true">
-				<_listComponent>
+				<_components>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0.04,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="3,4" _cellSize="0.5" _shallowColor="0.506,0.547,0.547,0.25" _deepColor="0.349,0.41,0.437,0.6" _deepDepth="2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="303" name="MudPad">
 			<GameObject _schemaVersion="0" _name="MudPad" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Mud" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.01,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Mud">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:4318d5b5973d4f06bd5623c7b2f74fb3" _boundsRadius="3" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="304" name="Walker">
 			<GameObject _schemaVersion="0" _name="Walker" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="16,0.05,-18" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Walking_A" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<AnimationNotifyComponent _localID="3803990792213876096" _notifyTablePath="guid:41d588160a20a771c2a97324cfa7aca3" />
 					<GroundSurfaceComponent _localID="15610695408950179667" _probeLength="0.6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="305" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:f4d756b52a404f1b90e435883e0c93c3" _startWeather="clear" _seed="7" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="306" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkyComponent _localID="14376368575749838118" _zenithColor="0.42,0.45,0.5,1" _horizonColor="0.78,0.8,0.82,1" _groundColor="0.16,0.15,0.14,1" _intensity="1" _horizonExponent="2" _mode="Gradient" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 비 오는 마당 — 렌즈에 맺히는 물방울. -->
 		<node id="307" name="LensWater">
 			<GameObject _schemaVersion="0" _name="LensWater" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
-							<_listBlendable>
+							<_blendableList>
 								<PostProcessBlendable _materialPath="guid:6e422487acb7775e9772b48ba917f848" _weight="0.6" _location="AfterTonemap" />
-							</_listBlendable>
+							</_blendableList>
 						</_values>
 						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 빗마당 동쪽 처마 — 그 아래에서는 물이 새는 유리 너머로 본다. -->
 		<node id="308" name="LeakingPane">
 			<GameObject _schemaVersion="0" _name="LeakingPane" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="8,1.5,-16" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _kind="Box" _halfExtents="2,2.5,2" _radius="1" />
 						<_values>
-							<_listBlendable>
+							<_blendableList>
 								<PostProcessBlendable _materialPath="guid:2a2265f381344d3f6b832547c6b86116" _weight="1" _location="BeforeTonemap" />
-							</_listBlendable>
+							</_blendableList>
 						</_values>
 						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

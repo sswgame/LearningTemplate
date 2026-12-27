@@ -7,7 +7,7 @@
 namespace sw::editor
 {
     SceneViewSubsystem::SceneViewSubsystem()
-        : _listRequest{}
+        : _requests{}
         , _pPropertyShapeSession{ make_unique<PropertyShapeHandleSession>() }
     {
     }
@@ -16,16 +16,16 @@ namespace sw::editor
 
     void SceneViewSubsystem::resetToFreshEditor()
     {
-        _listRequest.clear();
+        _requests.clear();
         _pPropertyShapeSession = make_unique<PropertyShapeHandleSession>();
     }
 
     bool SceneViewSubsystem::popRequest( SceneViewRequest& outRequest )
     {
-        if ( _listRequest.empty() )
+        if ( _requests.empty() )
             return false;
-        outRequest = _listRequest.front();
-        _listRequest.erase( _listRequest.begin() );
+        outRequest = _requests.front();
+        _requests.erase( _requests.begin() );
         return true;
     }
 } // namespace sw::editor

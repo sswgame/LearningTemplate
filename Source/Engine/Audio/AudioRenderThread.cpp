@@ -13,7 +13,7 @@ namespace sw
     AudioRenderThread::AudioRenderThread( AudioEngine& engine )
         : _engine{ engine }
         , _pRing{}
-        , _listRender{}
+        , _renders{}
         , _thread{}
         , _wakeWord{ 0 }
         , _underrunCount{ 0 }
@@ -35,7 +35,7 @@ namespace sw
         _channelCount      = channelCount;
         _targetSampleCount = ( maxReadFrameCount + kSpareFrameCount ) * channelCount;
         _pRing             = make_unique<RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>>( _targetSampleCount );
-        _listRender.assign( static_cast<size_t>( kRenderFrameCount ) * channelCount, 0.0f );
+        _renders.assign( static_cast<size_t>( kRenderFrameCount ) * channelCount, 0.0f );
         _underrunCount.store( 0, std::memory_order_relaxed );
         // 첫 콜백이 빈 링을 보지 않게 여기서 채운다. 그 뒤로는 렌더 스레드가 오디오 스레드 역할을 맡는다(첫 렌더가 역할을 받는다).
         while ( hasRoom() )
@@ -86,8 +86,8 @@ namespace sw
 
     void AudioRenderThread::renderNext()
     {
-        _engine.render( _listRender.data(), kRenderFrameCount );
-        [[maybe_unused]] const uint32 pushed = _pRing->push( _listRender );
-        SW_ASSERT( pushed == static_cast<uint32>( _listRender.size() ) ); // 콜백은 자리를 늘리기만 하므로 `hasRoom` 이 본 자리가 그대로 있다
+        _engine.render( _renders.data(), kRenderFrameCount );
+        [[maybe_unused]] const uint32 pushed = _pRing->push( _renders );
+        SW_ASSERT( pushed == static_cast<uint32>( _renders.size() ) ); // 콜백은 자리를 늘리기만 하므로 `hasRoom` 이 본 자리가 그대로 있다
     }
 } // namespace sw

@@ -58,13 +58,13 @@ namespace sw
             {
                 MSDFEdgeKind _kind{ MSDFEdgeKind::Linear };
                 uint8        _channels{ MSDFChannel::kWhite };
-                Vec          _arrPoint[4]{};
+                Vec          _pointArray[4]{};
                 Vec          _boundsMin{};
                 Vec          _boundsMax{};
 
                 Vec getLastPoint() const
                 {
-                    return _arrPoint[MSDFEdge::getPointCount( _kind ) - 1];
+                    return _pointArray[MSDFEdge::getPointCount( _kind ) - 1];
                 }
 
                 Vec evaluate( float64 t ) const
@@ -73,12 +73,12 @@ namespace sw
                     switch ( _kind )
                     {
                         case MSDFEdgeKind::Linear:
-                            return lerp( _arrPoint[0], _arrPoint[1], t );
+                            return lerp( _pointArray[0], _pointArray[1], t );
                         case MSDFEdgeKind::Quadratic:
-                            return add( add( scale( _arrPoint[0], mt * mt ), scale( _arrPoint[1], 2.0 * mt * t ) ), scale( _arrPoint[2], t * t ) );
+                            return add( add( scale( _pointArray[0], mt * mt ), scale( _pointArray[1], 2.0 * mt * t ) ), scale( _pointArray[2], t * t ) );
                         case MSDFEdgeKind::Cubic:
-                            return add( add( scale( _arrPoint[0], mt * mt * mt ), scale( _arrPoint[1], 3.0 * mt * mt * t ) ),
-                                        add( scale( _arrPoint[2], 3.0 * mt * t * t ), scale( _arrPoint[3], t * t * t ) ) );
+                            return add( add( scale( _pointArray[0], mt * mt * mt ), scale( _pointArray[1], 3.0 * mt * mt * t ) ),
+                                        add( scale( _pointArray[2], 3.0 * mt * t * t ), scale( _pointArray[3], t * t * t ) ) );
                     }
                     return Vec{};
                 }
@@ -89,12 +89,12 @@ namespace sw
                     switch ( _kind )
                     {
                         case MSDFEdgeKind::Linear:
-                            return sub( _arrPoint[1], _arrPoint[0] );
+                            return sub( _pointArray[1], _pointArray[0] );
                         case MSDFEdgeKind::Quadratic:
-                            return scale( add( scale( sub( _arrPoint[1], _arrPoint[0] ), mt ), scale( sub( _arrPoint[2], _arrPoint[1] ), t ) ), 2.0 );
+                            return scale( add( scale( sub( _pointArray[1], _pointArray[0] ), mt ), scale( sub( _pointArray[2], _pointArray[1] ), t ) ), 2.0 );
                         case MSDFEdgeKind::Cubic:
-                            return scale( add( add( scale( sub( _arrPoint[1], _arrPoint[0] ), mt * mt ), scale( sub( _arrPoint[2], _arrPoint[1] ), 2.0 * mt * t ) ),
-                                               scale( sub( _arrPoint[3], _arrPoint[2] ), t * t ) ),
+                            return scale( add( add( scale( sub( _pointArray[1], _pointArray[0] ), mt * mt ), scale( sub( _pointArray[2], _pointArray[1] ), 2.0 * mt * t ) ),
+                                               scale( sub( _pointArray[3], _pointArray[2] ), t * t ) ),
                                           3.0 );
                     }
                     return Vec{};
@@ -110,12 +110,12 @@ namespace sw
                         }
                         case MSDFEdgeKind::Quadratic:
                         {
-                            return scale( add( sub( _arrPoint[2], scale( _arrPoint[1], 2.0 ) ), _arrPoint[0] ), 2.0 );
+                            return scale( add( sub( _pointArray[2], scale( _pointArray[1], 2.0 ) ), _pointArray[0] ), 2.0 );
                         }
                         case MSDFEdgeKind::Cubic:
                         {
-                            const Vec first  = add( sub( _arrPoint[2], scale( _arrPoint[1], 2.0 ) ), _arrPoint[0] );
-                            const Vec second = add( sub( _arrPoint[3], scale( _arrPoint[2], 2.0 ) ), _arrPoint[1] );
+                            const Vec first  = add( sub( _pointArray[2], scale( _pointArray[1], 2.0 ) ), _pointArray[0] );
+                            const Vec second = add( sub( _pointArray[3], scale( _pointArray[2], 2.0 ) ), _pointArray[1] );
                             return scale( add( scale( first, 1.0 - t ), scale( second, t ) ), 6.0 );
                         }
                     }
@@ -128,7 +128,7 @@ namespace sw
                     const uint32 last = MSDFEdge::getPointCount( _kind ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
                     {
-                        const Vec direction = bAtEnd ? sub( _arrPoint[last], _arrPoint[last - step] ) : sub( _arrPoint[step], _arrPoint[0] );
+                        const Vec direction = bAtEnd ? sub( _pointArray[last], _pointArray[last - step] ) : sub( _pointArray[step], _pointArray[0] );
                         if ( dot( direction, direction ) > 0.0 )
                             return direction;
                     }
@@ -180,12 +180,12 @@ namespace sw
                     EdgeHit hit{};
                     if ( _kind == MSDFEdgeKind::Linear )
                     {
-                        const Vec     edge     = sub( _arrPoint[1], _arrPoint[0] );
-                        const Vec     toward   = sub( point, _arrPoint[0] );
+                        const Vec     edge     = sub( _pointArray[1], _pointArray[0] );
+                        const Vec     toward   = sub( point, _pointArray[0] );
                         const float64 length2  = dot( edge, edge );
                         const float64 t        = length2 > 0.0 ? dot( toward, edge ) / length2 : 0.0;
                         const float64 clamped  = MathUtil::clamp( t, 0.0, 1.0 );
-                        const Vec     offset   = sub( point, lerp( _arrPoint[0], _arrPoint[1], clamped ) );
+                        const Vec     offset   = sub( point, lerp( _pointArray[0], _pointArray[1], clamped ) );
                         const float64 distance = length( offset );
                         hit._distance          = cross( edge, offset ) >= 0.0 ? distance : -distance;
                         hit._orthogonality     = ( 0.0 < t && t < 1.0 ) ? 0.0 : MathUtil::abs( dot( normalize( edge ), normalize( offset ) ) );
@@ -212,7 +212,7 @@ namespace sw
                     if ( hit._param <= kParamEpsilon )
                     {
                         const Vec     direction = normalize( computeEndDirection( false ) );
-                        const Vec     toward    = sub( point, _arrPoint[0] );
+                        const Vec     toward    = sub( point, _pointArray[0] );
                         const float64 along     = dot( toward, direction );
                         if ( along < 0.0 )
                         {
@@ -250,16 +250,16 @@ namespace sw
                 curve._kind             = edge._kind;
                 curve._channels         = edge._channels;
                 const uint32 pointCount = MSDFEdge::getPointCount( edge._kind );
-                curve._boundsMin        = makeVector( edge._arrPoint[0] );
+                curve._boundsMin        = makeVector( edge._pointArray[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
                 {
-                    const Vec point        = makeVector( edge._arrPoint[index] );
-                    curve._arrPoint[index] = point;
-                    curve._boundsMin._x    = MathUtil::min( curve._boundsMin._x, point._x );
-                    curve._boundsMin._y    = MathUtil::min( curve._boundsMin._y, point._y );
-                    curve._boundsMax._x    = MathUtil::max( curve._boundsMax._x, point._x );
-                    curve._boundsMax._y    = MathUtil::max( curve._boundsMax._y, point._y );
+                    const Vec point          = makeVector( edge._pointArray[index] );
+                    curve._pointArray[index] = point;
+                    curve._boundsMin._x      = MathUtil::min( curve._boundsMin._x, point._x );
+                    curve._boundsMin._y      = MathUtil::min( curve._boundsMin._y, point._y );
+                    curve._boundsMax._x      = MathUtil::max( curve._boundsMax._x, point._x );
+                    curve._boundsMax._y      = MathUtil::max( curve._boundsMax._y, point._y );
                 }
                 return curve;
             }
@@ -300,32 +300,32 @@ namespace sw
                 MSDFEdge part{};
                 part._kind     = edge._kind;
                 part._channels = edge._channels;
-                Vec arrPoint[4]{};
+                Vec points[4]{};
                 for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._kind ); ++index )
                 {
-                    arrPoint[index] = makeVector( edge._arrPoint[index] );
+                    points[index] = makeVector( edge._pointArray[index] );
                 }
                 switch ( edge._kind )
                 {
                     case MSDFEdgeKind::Linear:
                     {
-                        part._arrPoint[0] = toFloat2( lerp( arrPoint[0], arrPoint[1], t0 ) );
-                        part._arrPoint[1] = toFloat2( lerp( arrPoint[0], arrPoint[1], t1 ) );
+                        part._pointArray[0] = toFloat2( lerp( points[0], points[1], t0 ) );
+                        part._pointArray[1] = toFloat2( lerp( points[0], points[1], t1 ) );
                         break;
                     }
                     case MSDFEdgeKind::Quadratic:
                     {
-                        part._arrPoint[0] = toFloat2( blossom2( arrPoint, t0, t0 ) );
-                        part._arrPoint[1] = toFloat2( blossom2( arrPoint, t0, t1 ) );
-                        part._arrPoint[2] = toFloat2( blossom2( arrPoint, t1, t1 ) );
+                        part._pointArray[0] = toFloat2( blossom2( points, t0, t0 ) );
+                        part._pointArray[1] = toFloat2( blossom2( points, t0, t1 ) );
+                        part._pointArray[2] = toFloat2( blossom2( points, t1, t1 ) );
                         break;
                     }
                     case MSDFEdgeKind::Cubic:
                     {
-                        part._arrPoint[0] = toFloat2( blossom3( arrPoint, t0, t0, t0 ) );
-                        part._arrPoint[1] = toFloat2( blossom3( arrPoint, t0, t0, t1 ) );
-                        part._arrPoint[2] = toFloat2( blossom3( arrPoint, t0, t1, t1 ) );
-                        part._arrPoint[3] = toFloat2( blossom3( arrPoint, t1, t1, t1 ) );
+                        part._pointArray[0] = toFloat2( blossom3( points, t0, t0, t0 ) );
+                        part._pointArray[1] = toFloat2( blossom3( points, t0, t0, t1 ) );
+                        part._pointArray[2] = toFloat2( blossom3( points, t0, t1, t1 ) );
+                        part._pointArray[3] = toFloat2( blossom3( points, t1, t1, t1 ) );
                         break;
                     }
                 }
@@ -357,8 +357,8 @@ namespace sw
                 }
                 if ( inoutColor == 0 || inoutColor == MSDFChannel::kWhite )
                 {
-                    static constexpr uint8 kArrStart[3] = { MSDFChannel::kCyan, MSDFChannel::kMagenta, MSDFChannel::kYellow };
-                    inoutColor                          = kArrStart[inoutSeed % 3];
+                    static constexpr uint8 kStarts[3] = { MSDFChannel::kCyan, MSDFChannel::kMagenta, MSDFChannel::kYellow };
+                    inoutColor                        = kStarts[inoutSeed % 3];
                     inoutSeed /= 3;
                     return;
                 }
@@ -369,69 +369,69 @@ namespace sw
 
             static void colorContour( MSDFContour& inoutContour, float64 crossThreshold, uint64& inoutSeed )
             {
-                vector<MSDFEdge>& listEdge = inoutContour._listEdge;
-                if ( listEdge.empty() )
+                vector<MSDFEdge>& edges = inoutContour._edges;
+                if ( edges.empty() )
                     return;
                 // 1) 모서리: 앞 간선의 끝 방향과 뒤 간선의 시작 방향이 꺾이는 간선 번호
-                vector<size_t> listCorner;
-                Vec            previousDirection = normalize( makeCurve( listEdge.back() ).computeEndDirection( true ) );
-                for ( size_t index = 0; index < listEdge.size(); ++index )
+                vector<size_t> corners;
+                Vec            previousDirection = normalize( makeCurve( edges.back() ).computeEndDirection( true ) );
+                for ( size_t index = 0; index < edges.size(); ++index )
                 {
-                    const Curve curve = makeCurve( listEdge[index] );
+                    const Curve curve = makeCurve( edges[index] );
                     if ( isCorner( previousDirection, normalize( curve.computeEndDirection( false ) ), crossThreshold ) )
-                        listCorner.push_back( index );
+                        corners.push_back( index );
                     previousDirection = normalize( curve.computeEndDirection( true ) );
                 }
                 // 2) 모서리가 없으면 모두 흰색(일반 SDF 와 같다)
-                if ( listCorner.empty() )
+                if ( corners.empty() )
                 {
-                    for ( MSDFEdge& edge : listEdge )
+                    for ( MSDFEdge& edge : edges )
                     {
                         edge._channels = MSDFChannel::kWhite;
                     }
                     return;
                 }
                 // 3) 모서리가 하나(물방울 모양): 세 구역으로 칠한다. 간선이 셋보다 적으면 삼등분한다.
-                if ( listCorner.size() == 1 )
+                if ( corners.size() == 1 )
                 {
-                    uint8 arrColor[3] = { MSDFChannel::kWhite, MSDFChannel::kWhite, 0 };
-                    switchColor( arrColor[0], inoutSeed );
-                    arrColor[2] = arrColor[0];
-                    switchColor( arrColor[2], inoutSeed );
-                    const size_t corner = listCorner[0];
-                    const size_t count  = listEdge.size();
+                    uint8 colors[3] = { MSDFChannel::kWhite, MSDFChannel::kWhite, 0 };
+                    switchColor( colors[0], inoutSeed );
+                    colors[2] = colors[0];
+                    switchColor( colors[2], inoutSeed );
+                    const size_t corner = corners[0];
+                    const size_t count  = edges.size();
                     if ( count >= 3 )
                     {
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const int32 colorIndex                         = MathUtil::roundToInt<int32>( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) - 3;
-                            listEdge[( corner + index ) % count]._channels = arrColor[colorIndex + 1];
+                            const int32 colorIndex                      = MathUtil::roundToInt<int32>( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) - 3;
+                            edges[( corner + index ) % count]._channels = colors[colorIndex + 1];
                         }
                         return;
                     }
-                    MSDFEdge arrPart[6]{};
+                    MSDFEdge parts[6]{};
                     if ( count == 1 )
                     {
-                        splitInThirds( listEdge[0], arrPart[0], arrPart[1], arrPart[2] );
-                        arrPart[0]._channels = arrColor[0];
-                        arrPart[1]._channels = arrColor[1];
-                        arrPart[2]._channels = arrColor[2];
-                        listEdge.assign( arrPart, arrPart + 3 );
+                        splitInThirds( edges[0], parts[0], parts[1], parts[2] );
+                        parts[0]._channels = colors[0];
+                        parts[1]._channels = colors[1];
+                        parts[2]._channels = colors[2];
+                        edges.assign( parts, parts + 3 );
                         return;
                     }
                     // 간선 둘: 모서리 쪽 간선의 조각이 먼저 오게 놓고 두 색씩 나눈다.
-                    splitInThirds( listEdge[0], arrPart[3 * corner], arrPart[3 * corner + 1], arrPart[3 * corner + 2] );
-                    splitInThirds( listEdge[1], arrPart[3 - 3 * corner], arrPart[4 - 3 * corner], arrPart[5 - 3 * corner] );
-                    arrPart[0]._channels = arrPart[1]._channels = arrColor[0];
-                    arrPart[2]._channels = arrPart[3]._channels = arrColor[1];
-                    arrPart[4]._channels = arrPart[5]._channels = arrColor[2];
-                    listEdge.assign( arrPart, arrPart + 6 );
+                    splitInThirds( edges[0], parts[3 * corner], parts[3 * corner + 1], parts[3 * corner + 2] );
+                    splitInThirds( edges[1], parts[3 - 3 * corner], parts[4 - 3 * corner], parts[5 - 3 * corner] );
+                    parts[0]._channels = parts[1]._channels = colors[0];
+                    parts[2]._channels = parts[3]._channels = colors[1];
+                    parts[4]._channels = parts[5]._channels = colors[2];
+                    edges.assign( parts, parts + 6 );
                     return;
                 }
                 // 4) 모서리가 여럿: 모서리를 지날 때마다 색을 바꾼다. 마지막 구역은 처음 색과 겹치지 않게 한다.
-                const size_t cornerCount = listCorner.size();
-                const size_t count       = listEdge.size();
-                const size_t start       = listCorner[0];
+                const size_t cornerCount = corners.size();
+                const size_t count       = edges.size();
+                const size_t start       = corners[0];
                 size_t       spline      = 0;
                 uint8        color       = MSDFChannel::kWhite;
                 switchColor( color, inoutSeed );
@@ -439,12 +439,12 @@ namespace sw
                 for ( size_t index = 0; index < count; ++index )
                 {
                     const size_t edgeIndex = ( start + index ) % count;
-                    if ( spline + 1 < cornerCount && listCorner[spline + 1] == edgeIndex )
+                    if ( spline + 1 < cornerCount && corners[spline + 1] == edgeIndex )
                     {
                         ++spline;
                         switchColor( color, inoutSeed, spline == cornerCount - 1 ? initialColor : static_cast<uint8>( 0 ) );
                     }
-                    listEdge[edgeIndex]._channels = color;
+                    edges[edgeIndex]._channels = color;
                 }
             }
 
@@ -473,15 +473,15 @@ namespace sw
                 return false;
             }
 
-            static void correctArtifacts( vector<float32>& inoutListField, uint32 width, uint32 height )
+            static void correctArtifacts( vector<float32>& inoutFieldList, uint32 width, uint32 height )
             {
-                static constexpr int32 kArrNeighbor[4][2] = {
+                static constexpr int32 kNeighbors[4][2] = {
                     { 1, 0},
                     { 0, 1},
                     { 1, 1},
                     {-1, 1}
                 };
-                vector<uint8> listMarked( static_cast<size_t>( width ) * height, 0 );
+                vector<uint8> markedList( static_cast<size_t>( width ) * height, 0 );
                 for ( int32 pass = 0; pass < kMaxCorrectionPass; ++pass )
                 {
                     bool bFound = false;
@@ -490,7 +490,7 @@ namespace sw
                         for ( uint32 column = 0; column < width; ++column )
                         {
                             const size_t index = static_cast<size_t>( row ) * width + column;
-                            for ( const auto& neighbor : kArrNeighbor )
+                            for ( const auto& neighbor : kNeighbors )
                             {
                                 const int32 nextColumn = static_cast<int32>( column ) + neighbor[0];
                                 const int32 nextRow    = static_cast<int32>( row ) + neighbor[1];
@@ -499,10 +499,10 @@ namespace sw
                                 if ( bColumnOut || bRowOut )
                                     continue;
                                 const size_t other = static_cast<size_t>( nextRow ) * width + static_cast<uint32>( nextColumn );
-                                if ( hasInterpolationArtifact( &inoutListField[index * 4], &inoutListField[other * 4] ) )
+                                if ( hasInterpolationArtifact( &inoutFieldList[index * 4], &inoutFieldList[other * 4] ) )
                                 {
-                                    listMarked[index] = 1;
-                                    listMarked[other] = 1;
+                                    markedList[index] = 1;
+                                    markedList[other] = 1;
                                     bFound            = true;
                                 }
                             }
@@ -511,14 +511,14 @@ namespace sw
                     if ( bFound == false )
                         return;
                     // 표시한 텍셀은 세 채널을 중앙값으로 접는다(일반 SDF). 접은 텍셀끼리는 거짓 윤곽이 없다.
-                    for ( size_t index = 0; index < listMarked.size(); ++index )
+                    for ( size_t index = 0; index < markedList.size(); ++index )
                     {
-                        if ( listMarked[index] == 0 )
+                        if ( markedList[index] == 0 )
                             continue;
-                        float32*      pTexel = &inoutListField[index * 4];
+                        float32*      pTexel = &inoutFieldList[index * 4];
                         const float32 median = getMedian( pTexel[0], pTexel[1], pTexel[2] );
                         pTexel[0] = pTexel[1] = pTexel[2] = median;
-                        listMarked[index]                 = 0;
+                        markedList[index]                 = 0;
                     }
                 }
             }
@@ -528,7 +528,7 @@ namespace sw
     void MSDFShape::colorEdges( MSDFShape& inoutShape, float32 cornerAngle, uint64 seed )
     {
         const float64 crossThreshold = MathUtil::sin( static_cast<float64>( cornerAngle ) );
-        for ( MSDFContour& contour : inoutShape._listContour )
+        for ( MSDFContour& contour : inoutShape._contours )
         {
             MSDFShapeInternal::colorContour( contour, crossThreshold, seed );
         }
@@ -542,12 +542,12 @@ namespace sw
         if ( texelCount == 0 )
             return;
 
-        vector<Internal::Curve> listCurve;
-        for ( const MSDFContour& contour : shape._listContour )
+        vector<Internal::Curve> curves;
+        for ( const MSDFContour& contour : shape._contours )
         {
-            for ( const MSDFEdge& edge : contour._listEdge )
+            for ( const MSDFEdge& edge : contour._edges )
             {
-                listCurve.push_back( Internal::makeCurve( edge ) );
+                curves.push_back( Internal::makeCurve( edge ) );
             }
         }
 
@@ -560,17 +560,17 @@ namespace sw
             {
                 const Internal::Vec    point{ static_cast<float64>( params._origin._x ) + static_cast<float64>( column ) + 0.5,
                                               static_cast<float64>( params._origin._y ) - static_cast<float64>( row ) - 0.5 };
-                Internal::EdgeHit      arrBest[3]{};
-                const Internal::Curve* arrBestCurve[3] = { nullptr, nullptr, nullptr };
+                Internal::EdgeHit      bestArray[3]{};
+                const Internal::Curve* bestCurves[3] = { nullptr, nullptr, nullptr };
                 Internal::EdgeHit      allBest{};
-                for ( const Internal::Curve& curve : listCurve )
+                for ( const Internal::Curve& curve : curves )
                 {
                     // 이 간선이 낄 채널들의 지금 최선보다 경계 상자가 멀면 이길 수 없다(의사 거리는 이긴 뒤에만 쓰므로 경계 거리로 걸러도 정확하다).
                     float64 threshold = 0.0;
                     for ( uint32 channel = 0; channel < 3; ++channel )
                     {
                         if ( ( curve._channels & ( 1u << channel ) ) != 0 )
-                            threshold = MathUtil::max( threshold, MathUtil::abs( arrBest[channel]._distance ) );
+                            threshold = MathUtil::max( threshold, MathUtil::abs( bestArray[channel]._distance ) );
                     }
                     if ( curve.computeBoundsDistance( point ) > threshold )
                         continue;
@@ -579,17 +579,17 @@ namespace sw
                         allBest = hit;
                     for ( uint32 channel = 0; channel < 3; ++channel )
                     {
-                        if ( ( curve._channels & ( 1u << channel ) ) != 0 && Internal::isCloser( hit, arrBest[channel] ) )
+                        if ( ( curve._channels & ( 1u << channel ) ) != 0 && Internal::isCloser( hit, bestArray[channel] ) )
                         {
-                            arrBest[channel]      = hit;
-                            arrBestCurve[channel] = &curve;
+                            bestArray[channel]  = hit;
+                            bestCurves[channel] = &curve;
                         }
                     }
                 }
                 float32* pTexel = &field[( static_cast<size_t>( row ) * params._width + column ) * 4];
                 for ( uint32 channel = 0; channel < 3; ++channel )
                 {
-                    const float64 distance = arrBestCurve[channel] != nullptr ? ( *arrBestCurve[channel] ).toPseudoDistance( point, arrBest[channel] ) : -range;
+                    const float64 distance = bestCurves[channel] != nullptr ? ( *bestCurves[channel] ).toPseudoDistance( point, bestArray[channel] ) : -range;
                     pTexel[channel]        = static_cast<float32>( 0.5 + distance * invRange2 );
                 }
                 const float64 trueDistance = allBest._distance == Internal::kInfinity ? -range : allBest._distance;

@@ -96,7 +96,7 @@ namespace sw
         struct EmitterRecord
         {
             AudioEmitterState        _state{};
-            vector<EmitterParameter> _listParameter{};
+            vector<EmitterParameter> _parameterList{};
             bool                     _bRemoved{ false }; ///< 지워 달라고 요청했다. 이 에미터의 보이스가 끝나면 지운다.
         };
 
@@ -249,10 +249,10 @@ namespace sw
         bool isPlaying( SoundPlayingID playingID ) const;
         /** @brief 마지막 블록의 상태입니다. */
         AudioEngineStats getStats() const;
-        /** @brief 믹서 버스마다 마지막 블록의 상태(사용자 볼륨 · 음소거 · 솔로 · 피크)를 @p outListStatus 에 담습니다(비우고 채웁니다). 오디오 스레드가 블록마다 게시한 사본입니다. */
-        void getBusStatuses( vector<AudioBusStatus>& outListStatus ) const;
-        /** @brief 로드한 라이브러리의 이벤트 이름을 @p outListName 에 담습니다(비우고 채웁니다). 라이브러리 로드 순서는 정해져 있지 않습니다. */
-        void collectEventNames( vector<hashed_string>& outListName ) const;
+        /** @brief 믹서 버스마다 마지막 블록의 상태(사용자 볼륨 · 음소거 · 솔로 · 피크)를 @p outStatuses 에 담습니다(비우고 채웁니다). 오디오 스레드가 블록마다 게시한 사본입니다. */
+        void getBusStatuses( vector<AudioBusStatus>& outStatuses ) const;
+        /** @brief 로드한 라이브러리의 이벤트 이름을 @p outNames 에 담습니다(비우고 채웁니다). 라이브러리 로드 순서는 정해져 있지 않습니다. */
+        void collectEventNames( vector<hashed_string>& outNames ) const;
         /** @brief 이벤트 라이브러리를 로드하거나 내릴 때마다 오르는 세대입니다. 이름 목록을 캐시하는 쪽(오디오 믹서 창)이 이것이 바뀔 때만 다시 모읍니다. */
         uint32 getEventLibraryGeneration() const { return _libraryGeneration.load( std::memory_order_acquire ); }
         /**
@@ -262,13 +262,13 @@ namespace sw
          */
         [[nodiscard]] bool findEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
                                           AudioAttenuationDef* pOutAttenuation = nullptr ) const;
-        /** @brief 살아 있는 이벤트 인스턴스마다 마지막 블록의 상태(이벤트 · 버스 · 남은 시간 · 가상 보이스 수)를 @p outListStatus 에 담습니다(비우고 채웁니다). */
-        void getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const;
+        /** @brief 살아 있는 이벤트 인스턴스마다 마지막 블록의 상태(이벤트 · 버스 · 남은 시간 · 가상 보이스 수)를 @p outStatuses 에 담습니다(비우고 채웁니다). */
+        void getInstanceStatuses( vector<AudioInstanceStatus>& outStatuses ) const;
         /**
-         * @brief 자막 키를 가진 클립이 시작했다는 신호를 시작한 순서대로 @p outListCue 에 옮기고 비웁니다(비우고 채웁니다).
+         * @brief 자막 키를 가진 클립이 시작했다는 신호를 시작한 순서대로 @p outCues 에 옮기고 비웁니다(비우고 채웁니다).
          * @details 엔진 프레임이 UI 갱신 직전에 한 번 가져가 자막 서비스에 올린다(`Engine.cpp`). 가져가는 곳은 하나다 — 둘이면 한쪽만 받는다.
          */
-        void takeSubtitleCues( vector<AudioSubtitleCue>& outListCue );
+        void takeSubtitleCues( vector<AudioSubtitleCue>& outCues );
 
         // --- 오디오 스레드 --------------------------------------------------------------------------------------------------
 
@@ -461,10 +461,10 @@ namespace sw
          */
         SoundPlayingID pushCommand( Command&& command );
         /**
-         * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outListError 에 모으고, 넣었으면 @p outLibrary 가 그 라이브러리입니다.
+         * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outErrors 에 모으고, 넣었으면 @p outLibrary 가 그 라이브러리입니다.
          * @details 로그 · 클립 요청 · 명령은 부르는 쪽이 잠금을 놓은 뒤에 한다(잠금은 잎 잠금, 결정 5-3).
          */
-        void loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outListError,
+        void loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outErrors,
                                      shared_ptr<const AudioEventLibrary>& outLibrary ) SW_REQUIRES_LOCK( _libraryMutex );
 
         // AudioEngine.cpp: 이벤트, 파라미터, 보이스 제한
@@ -507,11 +507,11 @@ namespace sw
 
         AudioClipCache _clipStore; /**< 경로에서 클립으로 가는 캐시입니다. */
         // 게임 스레드
-        ThreadRole                          _gameThread;                    ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
-        atomic<thread::id>                  _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
-        mutable mutex                       _stagingMutex;                  ///< `_listStagedCommand` 를 지킵니다. 생산자 쪽(게임 스레드 · 워커)만 잡는다 — 오디오 스레드는 잡지 않는다
-        vector<Command> _listStagedCommand  SW_GUARDED_BY( _stagingMutex ); /**< 큐에 들어가기 전의 요청입니다(쌓은 순서 = 재생 id 순서). */
-        vector<Command> _listPendingCommand SW_GUARDED_BY( _gameThread );   /**< 큐가 차서 다음에 넣을 요청입니다(대기 목록에서 옮긴 것, 순서 그대로). */
+        ThreadRole                       _gameThread;                    ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
+        atomic<thread::id>               _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
+        mutable mutex                    _stagingMutex;                  ///< `_stagedCommands` 를 지킵니다. 생산자 쪽(게임 스레드 · 워커)만 잡는다 — 오디오 스레드는 잡지 않는다
+        vector<Command> _stagedCommands  SW_GUARDED_BY( _stagingMutex ); /**< 큐에 들어가기 전의 요청입니다(쌓은 순서 = 재생 id 순서). */
+        vector<Command> _pendingCommands SW_GUARDED_BY( _gameThread );   /**< 큐가 차서 다음에 넣을 요청입니다(대기 목록에서 옮긴 것, 순서 그대로). */
         /** @brief 명령 큐입니다(게임 스레드 → 오디오 스레드, 잠금 없음). 칸이 커서 힙에 둔다 — 테스트가 엔진을 지역 변수로 만든다. */
         unique_ptr<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pCommandQueue;
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
@@ -519,27 +519,27 @@ namespace sw
         ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
         Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
         DevCounter                                                                                                 _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
-        LibraryMap _mapGameLibrary                                                                                 SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
+        LibraryMap _gameLibraryMap                                                                                 SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
         shared_ptr<const AudioMixerDef> _pGameMixerDesc                                                            SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
-        mutable mutex                                                                                              _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
-        atomic<uint32>                                                                                             _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
+        mutable mutex                                                                                              _libraryMutex;                  /**< `_gameLibraryMap` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
+        atomic<uint32>                                                                                             _libraryGeneration;             /**< `_gameLibraryMap` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
         IDAllocator<uint64, IDPolicy::AtomicMonotonic>                                                             _playingIDs;                    /**< 재생 id 공간입니다. 매기기는 `_stagingMutex` 안, 다음 값 읽기(`isPlaying`)는 잠금 밖입니다. */
         // 오디오 스레드
-        shared_ptr<AudioMixer>      _pMixer;          /**< 지금 그래프입니다. */
-        AudioVoicePool              _voicePool;       /**< 보이스 슬롯과 가상화 정책입니다. */
-        vector<EventInstance>       _listInstance;    /**< 이벤트 인스턴스 슬롯입니다. */
-        AudioBlockBuffer            _blockOutput;     /**< 마지막 블록의 출력입니다(평면). */
-        vector<AudioAttenuationDef> _listAttenuation; /**< 감쇠 테이블입니다. 그래프 프리셋과 라이브러리 프리셋을 합쳤습니다. */
+        shared_ptr<AudioMixer>      _pMixer;       /**< 지금 그래프입니다. */
+        AudioVoicePool              _voicePool;    /**< 보이스 슬롯과 가상화 정책입니다. */
+        vector<EventInstance>       _instances;    /**< 이벤트 인스턴스 슬롯입니다. */
+        AudioBlockBuffer            _blockOutput;  /**< 마지막 블록의 출력입니다(평면). */
+        vector<AudioAttenuationDef> _attenuations; /**< 감쇠 테이블입니다. 그래프 프리셋과 라이브러리 프리셋을 합쳤습니다. */
         PROPERTY( Transient )
         AudioSnapshotMixer _snapshotMixer; /**< 켜 둔 스냅샷과 버스 사용자 상태입니다(그래프를 바꿔도 이름으로 남는다). */
         AudioMusicPlayer   _musicPlayer;   /**< 적응형 음악의 재생 위치 · 전환 예약 · 레이어 게인입니다. */
-        LibraryMap         _mapLibrary;    /**< 로드한 라이브러리입니다. */
-        EventMap           _mapEventState; /**< 이벤트 이름에서 상태로 가는 맵입니다. */
-        ParameterMap       _mapParameter;  /**< 파라미터 이름에서 상태로 가는 맵입니다. */
+        LibraryMap         _libraryMap;    /**< 로드한 라이브러리입니다. */
+        EventMap           _eventStateMap; /**< 이벤트 이름에서 상태로 가는 맵입니다. */
+        ParameterMap       _parameterMap;  /**< 파라미터 이름에서 상태로 가는 맵입니다. */
         PROPERTY( Transient )
-        unordered_map<AudioEmitterID, EmitterRecord> _mapEmitter; /**< 에미터 id 에서 상태로 가는 맵입니다. */
+        unordered_map<AudioEmitterID, EmitterRecord> _emitterMap; /**< 에미터 id 에서 상태로 가는 맵입니다. */
         PROPERTY( Transient )
-        array<AudioListenerState, kMaxListenerCount> _arrListener;            /**< 리스너입니다(C 배열은 개발 구성 칸이 없어 `array`). */
+        array<AudioListenerState, kMaxListenerCount> _listeners;              /**< 리스너입니다(C 배열은 개발 구성 칸이 없어 `array`). */
         bool                                         _bGamePaused{ false };   /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
         DeterministicRandom64                        _random;                 /**< 컨테이너와 범위가 쓰는 난수입니다(시드는 `setRandomSeed`). */
         uint64                                       _renderedFrameCount;     /**< 지금까지 렌더한 프레임입니다. */

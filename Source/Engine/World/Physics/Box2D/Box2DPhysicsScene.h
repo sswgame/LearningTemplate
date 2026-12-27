@@ -49,7 +49,7 @@ namespace sw
         void                                 step( float32 fixedDeltaTime ) override;
         void                                 beginPartialStep( const IPhysicsStepFilter& filter ) override;
         void                                 endPartialStep() override;
-        const vector<PhysicsContactEvent2D>& getContactEvents() const override { return _listContactEvent; }
+        const vector<PhysicsContactEvent2D>& getContactEvents() const override { return _contactEvents; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
         void                                 setGravity( const float2& gravity ) override;
         float2                               getGravity() const override;
@@ -60,13 +60,13 @@ namespace sw
         void destroyShape( PhysicsShapeHandle shape ) override;
 
         void   destroyBody( PhysicsBodyHandle body ) override;
-        void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
+        void   destroyBodies( span<const PhysicsBodyHandle> bodies ) override;
         uint32 getBodyCount() const override;
         void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
 
-        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
+        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _movedBodies; }
         bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
-        void                             readBodyStates( span<const PhysicsBodyHandle> listBody, span<PhysicsBodyState2D> outListState ) const override;
+        void                             readBodyStates( span<const PhysicsBodyHandle> bodies, span<PhysicsBodyState2D> outStates ) const override;
         void                             setBodyTransform( PhysicsBodyHandle body, const float2& position, const float32& rotation ) override;
         void                             applyWorldOffset( const float2& delta ) override;
         void                             moveKinematic( PhysicsBodyHandle body, const float2& targetPosition, const float32& targetRotation, float32 deltaTime ) override;
@@ -98,7 +98,7 @@ namespace sw
 
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
         PhysicsCharacterState2D moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
-        void                    moveCharacters( span<const PhysicsCharacterMove2D> listMove, float32 deltaTime ) override;
+        void                    moveCharacters( span<const PhysicsCharacterMove2D> moves, float32 deltaTime ) override;
         PhysicsCharacterState2D replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float2& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
@@ -110,19 +110,19 @@ namespace sw
         bool   shapeCast( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const float2& direction, float32 maxDistance,
                           const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const override;
         uint32 raycastAll( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
-                           vector<PhysicsCastHit2D>& outListHit ) const override;
+                           vector<PhysicsCastHit2D>& outHits ) const override;
         uint32 shapeCastAll( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const float2& direction, float32 maxDistance,
-                             const PhysicsQueryFilter& filter, vector<PhysicsCastHit2D>& outListHit ) const override;
+                             const PhysicsQueryFilter& filter, vector<PhysicsCastHit2D>& outHits ) const override;
         uint32 overlapShape( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const PhysicsQueryFilter& filter,
-                             vector<PhysicsBodyHandle>& outListBody ) const override;
+                             vector<PhysicsBodyHandle>& outBodies ) const override;
 
     private:
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
-        PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc2D> shapeList, const hashed_string& material ) override;
+        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> children ) override;
         PhysicsBodyHandle      createBodyImpl( const PhysicsBodyDesc2D& desc ) override;
-        void                   createBodiesImpl( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
+        void                   createBodiesImpl( span<const PhysicsBodyDesc2D> descs, vector<PhysicsBodyHandle>& outBodies ) override;
+        bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> shapeList, const hashed_string& material, float32 mass ) override;
         PhysicsJointHandle     createJointImpl( const PhysicsJointDesc2D& desc ) override;
         PhysicsCharacterHandle createCharacterImpl( const PhysicsCharacterDesc2D& desc ) override;
         bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
@@ -134,8 +134,8 @@ namespace sw
 
         struct BodyRecord : PhysicsBodyRecord<PhysicsDimension2D>
         {
-            vector<b2ShapeId> _listShapeID;
-            vector<b2ChainId> _listChainID;
+            vector<b2ShapeId> _shapeIDs;
+            vector<b2ChainId> _chainIDs;
             b2BodyId          _bodyID{};
             float32           _mass{ 0.0f };          ///< 지정한 질량(kg)이다. 0 이면 셰이프로 센 값. Box2D 는 종류를 바꾸면 셰이프로 다시 세므로 기록해 둔다.
             bool              _bOverlapOnly{ false }; ///< 트리거가 아닌 센서다(`PhysicsBodyDesc::_bOverlapOnly`)
@@ -161,7 +161,7 @@ namespace sw
 
         struct ShapeRecord
         {
-            shared_ptr<const ShapeDescList> _pListShape;
+            shared_ptr<const ShapeDescList> _pShapes;
             hashed_string                   _material{};
         };
 
@@ -212,8 +212,8 @@ namespace sw
         const ShapeOwner* findShapeOwner( b2ShapeId shapeID ) const;
         /** @brief 이번 스텝의 고체 시작 · 유지 사건에 두 바디의 상대 속도(접점 · 중심)를 채웁니다. */
         void fillContactVelocity();
-        /** @brief 쌍 예외 필터 관절 테이블에서 @p uniqueBody(`PhysicsBodyHandle::packed`)의 바디가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). 한 번 훑는다. */
-        void removePairJoints( const unordered_set<uint64>& uniqueBody );
+        /** @brief 쌍 예외 필터 관절 테이블에서 @p bodySet(`PhysicsBodyHandle::packed`)의 바디가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). 한 번 훑는다. */
+        void removePairJoints( const unordered_set<uint64>& bodySet );
         /** @brief 스텝이 낸 Box2D 이벤트를 추적기에 넣고 충격량을 채웁니다. */
         void flushEvents();
         /** @brief 두 바디 사이 접촉이 이번 스텝에 받은 법선 충격량입니다(마지막 서브 스텝 × 서브 스텝 수). */
@@ -233,16 +233,16 @@ namespace sw
         SlotHandleTable<JointRecord>              _joints;
         SlotHandleTable<CharacterRecord>          _characters;
         SlotHandleTable<ShapeRecord>              _shapes;
-        unordered_map<uint64, ShapeOwner>         _mapShapeToBody;     ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디 · 재질로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
-        map<PhysicsBodyPairKey, b2JointId>        _mapPairToJoint;     ///< 충돌을 끈 바디 쌍에서 필터 관절로 가는 맵이다.
-        mutable vector<b2ContactData>             _listContactScratch; ///< 충격량을 읽을 때 쓰는 버퍼다(할당을 재사용한다).
+        unordered_map<uint64, ShapeOwner>         _shapeToBody;        ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디 · 재질로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
+        map<PhysicsBodyPairKey, b2JointId>        _pairToJoint;        ///< 충돌을 끈 바디 쌍에서 필터 관절로 가는 맵이다.
+        mutable vector<b2ContactData>             _contactScratchList; ///< 충격량을 읽을 때 쓰는 버퍼다(할당을 재사용한다).
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;
-        vector<PhysicsContactEvent2D>             _listContactEvent;
-        vector<PhysicsBodyHandle>                 _listMovedBody;            ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
-        unordered_set<uint64>                     _uniqueDestroyScratch;     ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
-        vector<PhysicsBodyHandle>                 _listDestroyedScratch;     ///< `destroyBodies` 가 실제로 꺼낸 바디(용량을 다시 쓴다)
-        vector<BodyRecord>                        _listDestroyRecordScratch; ///< `destroyBodies` 가 꺼낸 기록 — 끝에서 비운다
-        vector<FrozenBody>                        _listFrozenBody;           ///< 일부만 흐르는 걸음에서 세운 바디(`endPartialStep` 이 비운다)
+        vector<PhysicsContactEvent2D>             _contactEvents;
+        vector<PhysicsBodyHandle>                 _movedBodies;              ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
+        unordered_set<uint64>                     _destroyScratchSet;        ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        vector<PhysicsBodyHandle>                 _destroyedScratchList;     ///< `destroyBodies` 가 실제로 꺼낸 바디(용량을 다시 쓴다)
+        vector<BodyRecord>                        _destroyRecordScratchList; ///< `destroyBodies` 가 꺼낸 기록 — 끝에서 비운다
+        vector<FrozenBody>                        _frozenBodies;             ///< 일부만 흐르는 걸음에서 세운 바디(`endPartialStep` 이 비운다)
         const IPhysicsStepFilter*                 _pStepFilter{ nullptr };   ///< 일부만 흐르는 걸음 중이면 그 거름, 아니면 nullptr
     };
 } // namespace sw

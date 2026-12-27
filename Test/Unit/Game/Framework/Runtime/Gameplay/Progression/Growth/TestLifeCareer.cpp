@@ -37,7 +37,7 @@ namespace
         {
             LifeCareerLevelDef level;
             level._pay = pay;
-            career._listLevel.push_back( level );
+            career._levels.push_back( level );
         }
         life.addCareer( career );
         life.advanceDay( 0 );

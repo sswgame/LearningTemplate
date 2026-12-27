@@ -91,7 +91,7 @@ namespace sw
          * @details 못 실은 새 입력은 다음 메시지가 싣는다.
          *          입력이 `NetClientServerMessage::kMaxInputBytes` 를 넘으면 넣지도 보내지도 않고 false 를 반환한다. 같은 틱을 다시 내면 처음 값이 남는다.
          */
-        bool sendInput( uint32 tick, span<const uint8> listInput );
+        bool sendInput( uint32 tick, span<const uint8> inputs );
         /**
          * @brief 폰을 조종하는 게임의 입력입니다 — 의도 하나와 이 입력 틱의 근접 맞음 주장을 한 형식으로 써서 `sendInput` 으로 보냅니다.
          * @details 바이트를 게임이 직접 짓지 않으므로 서버의 `ReplicationServer::popIntent` 와 형식이 어긋날 수 없습니다. 주장의 `_frame` 은 입력 틱이다 — 서버 프레임은 서버만 안다.
@@ -99,7 +99,7 @@ namespace sw
          * @param pawnNetObjectID 이 의도를 낸 폰의 복제 객체 id 입니다(폰이 하나인 게임은 0). 버튼 비트는 폰 스키마의 차례라, 빙의가 바뀌는 사이(탈것에 타고 내림)의 의도를
          *        서버가 다른 폰의 버튼으로 읽지 않게 한다 — 언리얼이 확인되지 않은 폰(`AcknowledgedPawn`)의 이동을 받지 않는 자리다.
          */
-        [[nodiscard]] bool sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnNetObjectID = 0 );
+        [[nodiscard]] bool sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> claims, uint32 pawnNetObjectID = 0 );
 
         /**
          * @brief 종류가 @p typeID 인 복제 객체의 화면 시각 표본입니다 — 앞뒤 스냅샷의 상태를 칸 선언(`ReplicatedLayout`)으로 읽고, 순간 이동 번호(`_teleportCount`)까지 보아 잇는 규칙을 정합니다.
@@ -125,7 +125,7 @@ namespace sw
             return sample;
         }
         /** @brief 렌더 시각에 보이는 복제 객체 id 를 모읍니다. 앞 스냅샷을 기준으로 합니다. */
-        void collectVisibleNetObjects( vector<uint32>& outListNetObject ) const;
+        void collectVisibleNetObjects( vector<uint32>& outNetObjects ) const;
 
         const NetSnapshot* getLatest() const;
         /** @brief 가장 새 스냅샷에 실린 내 복제 객체의 상태와 그 입력 틱입니다. 클라이언트 예측의 `reconcile` 에 넘깁니다. 서버가 아직 정하지 않았으면 nullptr 입니다. */
@@ -154,7 +154,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
+        KeyedRingBuffer<NetSnapshot> _snapshots;     ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
         NetSnapshot                  _decodeScratch; ///< 받은 델타를 복원하는 버퍼. 링 버퍼 슬롯과 맞바꿔 밀려난 스냅샷의 버퍼를 다음 복원이 재사용하므로 기준 슬롯을 덮어쓰지 않는다
         NetInputSendWindow           _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다
         ReplicationClientDesc        _settings;

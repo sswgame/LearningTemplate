@@ -8,7 +8,7 @@
 namespace sw
 {
     PingBoard::PingBoard()
-        : _listMark{}
+        : _marks{}
         , _cooldown{}
     {
     }
@@ -19,13 +19,13 @@ namespace sw
             return MarkResult::TooSoon;
         _cooldown.start( rules._cooldown );
         const float32 radiusSquared = rules._toggleRadius * rules._toggleRadius;
-        for ( size_t index = 0; index < _listMark.size(); ++index )
+        for ( size_t index = 0; index < _marks.size(); ++index )
         {
-            const bool bHere = target.isValid() ? _listMark[index]._target == target : float3::getDistanceSquared( position, _listMark[index]._position ) <= radiusSquared;
-            const bool bSame = _listMark[index]._kind == kind && bHere;
+            const bool bHere = target.isValid() ? _marks[index]._target == target : float3::getDistanceSquared( position, _marks[index]._position ) <= radiusSquared;
+            const bool bSame = _marks[index]._kind == kind && bHere;
             if ( bSame == false )
                 continue;
-            _listMark.erase( _listMark.begin() + static_cast<ptrdiff_t>( index ) );
+            _marks.erase( _marks.begin() + static_cast<ptrdiff_t>( index ) );
             return MarkResult::Removed;
         }
         Mark mark{};
@@ -33,33 +33,33 @@ namespace sw
         mark._kind     = kind;
         mark._target   = target;
         mark._remaining.start( rules._lifetime );
-        VectorUtil::pushKeepingLast( _listMark, mark, rules._maxMarks );
+        VectorUtil::pushKeepingLast( _marks, mark, rules._maxMarks );
         return MarkResult::Placed;
     }
 
     bool PingBoard::updateTargetPosition( size_t index, const optional<float3>& position )
     {
-        if ( index >= _listMark.size() )
+        if ( index >= _marks.size() )
             return false;
         if ( position.has_value() )
         {
-            _listMark[index]._position = *position;
+            _marks[index]._position = *position;
             return false;
         }
-        _listMark.erase( _listMark.begin() + static_cast<ptrdiff_t>( index ) );
+        _marks.erase( _marks.begin() + static_cast<ptrdiff_t>( index ) );
         return true;
     }
 
     bool PingBoard::advance( GameSeconds deltaTime )
     {
         (void)_cooldown.update( deltaTime );
-        const size_t before = _listMark.size();
-        for ( Mark& mark : _listMark )
+        const size_t before = _marks.size();
+        for ( Mark& mark : _marks )
         {
             (void)mark._remaining.update( deltaTime );
         }
-        VectorUtil::removeIf( _listMark, []( const Mark& mark )
+        VectorUtil::removeIf( _marks, []( const Mark& mark )
         { return mark._remaining.isActive() == false; } );
-        return _listMark.size() != before;
+        return _marks.size() != before;
     }
 } // namespace sw

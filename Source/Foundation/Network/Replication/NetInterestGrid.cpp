@@ -39,9 +39,9 @@ namespace sw
         _grid.remove( makeKey( netObjectID ) );
     }
 
-    void NetInterestGrid::queryEntering( const float3& center, vector<SlotHandle>& outListKey ) const
+    void NetInterestGrid::queryEntering( const float3& center, vector<SlotHandle>& outKeys ) const
     {
-        _grid.queryCircle( center._x, center._z, _enterRadius, outListKey );
+        _grid.queryCircle( center._x, center._z, _enterRadius, outKeys );
     }
 
     bool NetInterestGrid::isOutsideLeaveRadius( const float3& center, const float3& position ) const

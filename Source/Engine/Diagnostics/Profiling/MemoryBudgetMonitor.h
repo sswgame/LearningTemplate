@@ -54,7 +54,7 @@ namespace sw
 
     private:
         /** @brief 태그마다 FrameProfilerSubsystem 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다(슬롯 수에 한도가 있다). */
-        array<uint32, kMemoryTagCount> _arrTagCounterSlot;
+        array<uint32, kMemoryTagCount> _tagCounterSlots;
         uint32                         _liveCounterSlot;
     };
 } // namespace sw

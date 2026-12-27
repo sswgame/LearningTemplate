@@ -9,7 +9,7 @@
 namespace sw::editor
 {
     ListSelection::ListSelection()
-        : _listIndex{}
+        : _indexList{}
         , _anchor{ kNone }
         , _active{ kNone }
         , _bRange{ SW_FALSE }
@@ -29,7 +29,7 @@ namespace sw::editor
         {
             case SelectionMode::Replace:
             {
-                _listIndex.clear();
+                _indexList.clear();
                 _anchor = index;
                 _active = index;
                 _bRange = SW_TRUE;
@@ -38,9 +38,9 @@ namespace sw::editor
             case SelectionMode::Add:
             {
                 commitRange();
-                const auto it = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
-                if ( it == _listIndex.end() || *it != index )
-                    _listIndex.insert( it, index );
+                const auto it = std::lower_bound( _indexList.begin(), _indexList.end(), index );
+                if ( it == _indexList.end() || *it != index )
+                    _indexList.insert( it, index );
                 _anchor = index;
                 _active = index;
                 return;
@@ -48,9 +48,9 @@ namespace sw::editor
             case SelectionMode::Remove:
             {
                 commitRange();
-                const auto it = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
-                if ( it != _listIndex.end() && *it == index )
-                    _listIndex.erase( it );
+                const auto it = std::lower_bound( _indexList.begin(), _indexList.end(), index );
+                if ( it != _indexList.end() && *it == index )
+                    _indexList.erase( it );
                 _anchor = index;
                 refreshActive();
                 return;
@@ -62,7 +62,7 @@ namespace sw::editor
             }
             case SelectionMode::Extend:
             {
-                _listIndex.clear();
+                _indexList.clear();
                 extendTo( index );
                 return;
             }
@@ -88,7 +88,7 @@ namespace sw::editor
 
     void ListSelection::clear()
     {
-        _listIndex.clear();
+        _indexList.clear();
         _anchor = kNone;
         _active = kNone;
         _bRange = SW_FALSE;
@@ -101,17 +101,17 @@ namespace sw::editor
         const bool bInRange = _bRange && getRangeFirst() <= index && index <= getRangeLast();
         if ( bInRange )
             return true;
-        return std::binary_search( _listIndex.begin(), _listIndex.end(), index );
+        return std::binary_search( _indexList.begin(), _indexList.end(), index );
     }
 
     uint32 ListSelection::getCount() const
     {
-        uint32 count = static_cast<uint32>( _listIndex.size() );
+        uint32 count = static_cast<uint32>( _indexList.size() );
         if ( _bRange )
         {
             const int32     first   = getRangeFirst();
             const int32     last    = getRangeLast();
-            const ptrdiff_t overlap = std::upper_bound( _listIndex.begin(), _listIndex.end(), last ) - std::lower_bound( _listIndex.begin(), _listIndex.end(), first );
+            const ptrdiff_t overlap = std::upper_bound( _indexList.begin(), _indexList.end(), last ) - std::lower_bound( _indexList.begin(), _indexList.end(), first );
             count += static_cast<uint32>( last - first + 1 - overlap );
         }
         return count;
@@ -119,7 +119,7 @@ namespace sw::editor
 
     int32 ListSelection::getFirst() const
     {
-        const int32 listFirst = _listIndex.empty() ? kNone : _listIndex.front();
+        const int32 listFirst = _indexList.empty() ? kNone : _indexList.front();
         if ( _bRange == false )
             return listFirst;
         return listFirst != kNone && listFirst < getRangeFirst() ? listFirst : getRangeFirst();
@@ -127,7 +127,7 @@ namespace sw::editor
 
     int32 ListSelection::getLast() const
     {
-        const int32 listLast = _listIndex.empty() ? kNone : _listIndex.back();
+        const int32 listLast = _indexList.empty() ? kNone : _indexList.back();
         if ( _bRange == false )
             return listLast;
         return listLast > getRangeLast() ? listLast : getRangeLast();
@@ -141,7 +141,7 @@ namespace sw::editor
             return;
         }
         const int32 lastIndex = static_cast<int32>( count ) - 1;
-        _listIndex.erase( std::upper_bound( _listIndex.begin(), _listIndex.end(), lastIndex ), _listIndex.end() );
+        _indexList.erase( std::upper_bound( _indexList.begin(), _indexList.end(), lastIndex ), _indexList.end() );
         _anchor = MathUtil::min( _anchor, lastIndex );
         if ( _bRange )
         {
@@ -157,9 +157,9 @@ namespace sw::editor
     {
         if ( index < 0 )
             return;
-        const auto it        = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
-        const auto shiftFrom = _listIndex.erase( it, it != _listIndex.end() && *it == index ? it + 1 : it );
-        for ( auto shiftIt = shiftFrom; shiftIt != _listIndex.end(); ++shiftIt )
+        const auto it        = std::lower_bound( _indexList.begin(), _indexList.end(), index );
+        const auto shiftFrom = _indexList.erase( it, it != _indexList.end() && *it == index ? it + 1 : it );
+        for ( auto shiftIt = shiftFrom; shiftIt != _indexList.end(); ++shiftIt )
         {
             --*shiftIt;
         }
@@ -207,9 +207,9 @@ namespace sw::editor
         const int32 last  = getRangeLast();
         for ( int32 index = first; index <= last; ++index )
         {
-            _listIndex.push_back( index );
+            _indexList.push_back( index );
         }
-        VectorUtil::sortUnique( _listIndex );
+        VectorUtil::sortUnique( _indexList );
         _bRange = SW_FALSE;
     }
 
@@ -217,6 +217,6 @@ namespace sw::editor
     {
         if ( _active != kNone && isSelected( _active ) )
             return;
-        _active = _listIndex.empty() ? kNone : _listIndex.back();
+        _active = _indexList.empty() ? kNone : _indexList.back();
     }
 } // namespace sw::editor

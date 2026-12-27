@@ -84,7 +84,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return result;
                 static_cast<ServerDirectorySettings&>( _settings ) = kitConfig._refresh;
-                _settings._listServerKind                          = std::move( kitConfig._listServerKind );
+                _settings._serverKinds                             = std::move( kitConfig._serverKinds );
                 _channelSettings                                   = std::move( kitConfig._channel );
                 // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
                 const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;

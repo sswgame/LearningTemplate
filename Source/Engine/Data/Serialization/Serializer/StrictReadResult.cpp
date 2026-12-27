@@ -8,17 +8,17 @@
 
 namespace sw
 {
-    StrictReadResult::StrictReadResult( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing )
+    StrictReadResult::StrictReadResult( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> orphans, vector<string> missingList )
         : _pTypeInfo{ &typeInfo }
-        , _listOrphan{ std::move( listOrphan ) }
-        , _listMissing{ std::move( listMissing ) }
+        , _orphans{ std::move( orphans ) }
+        , _missingList{ std::move( missingList ) }
         , _result{ result }
     {
     }
 
     bool StrictReadResult::isRead() const noexcept
     {
-        return _result == SerializeReadResult::Read && _listOrphan.empty() && _listMissing.empty();
+        return _result == SerializeReadResult::Read && _orphans.empty() && _missingList.empty();
     }
 
     bool StrictReadResult::report( const string_view sourceName ) const
@@ -30,11 +30,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Serialization.NotRead", "%#: not a readable <%#> document", sourceName, pTypeName );
             return false;
         }
-        for ( const SchemaOrphanValue& orphan : _listOrphan )
+        for ( const SchemaOrphanValue& orphan : _orphans )
         {
             SW_LOG_ERROR_ID( "Serialization.OrphanValue", "%#: '%#' is unknown to %# or its value '%#' cannot be read", sourceName, orphan.getDisplayName(), pTypeName, orphan._text.c_str() );
         }
-        for ( const string& missingPath : _listMissing )
+        for ( const string& missingPath : _missingList )
         {
             SW_LOG_ERROR_ID( "Serialization.RequiredMissing", "%#: <%#> has no required '%#' or it is empty (PROPERTY( Required ) - the initial value is not a default)", sourceName, pTypeName,
                              missingPath.c_str() );
@@ -54,13 +54,13 @@ namespace sw
         if ( _result == SerializeReadResult::NotParsed )
             return string( "not a readable document" );
         StringBuilder<constant::buffer::kMax512> problem;
-        for ( const SchemaOrphanValue& orphan : _listOrphan )
+        for ( const SchemaOrphanValue& orphan : _orphans )
         {
             if ( problem.view().empty() == false )
                 problem.append( "; " );
             problem.appendFormat( "unknown key '%#' or a value that cannot be read (%#)", orphan.getDisplayName(), orphan._text );
         }
-        for ( const string& missingPath : _listMissing )
+        for ( const string& missingPath : _missingList )
         {
             if ( problem.view().empty() == false )
                 problem.append( "; " );

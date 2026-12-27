@@ -304,7 +304,7 @@ namespace sw
 
     const TrainingDrillDef* TrainingComponent::findDrill( const hashed_string& drillID ) const
     {
-        return VectorUtil::findBy<&TrainingDrillDef::_id>( _listDrill, drillID );
+        return VectorUtil::findBy<&TrainingDrillDef::_id>( _drills, drillID );
     }
 
     TrainingDummyComponent* TrainingComponent::findTrialDummy( const TrainingDrillDef& drill ) const

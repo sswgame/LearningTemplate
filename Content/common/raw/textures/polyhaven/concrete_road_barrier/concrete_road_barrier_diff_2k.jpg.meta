@@ -1,8 +1,8 @@
 <AssetMeta _guid="2503792352bd6fad7e1d126468572509" _source="concrete_road_barrier_diff_2k.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="1617cae094e16e1cb21d523a635a0967" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

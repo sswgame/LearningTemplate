@@ -38,7 +38,7 @@ namespace sw
 
         void issue( int32 member, const hashed_string& action, int32 target )
         {
-            for ( PauseOrder& order : _listOrder )
+            for ( PauseOrder& order : _orders )
             {
                 if ( order._member == member )
                 {
@@ -47,20 +47,20 @@ namespace sw
                     return;
                 }
             }
-            _listOrder.push_back( PauseOrder{ action, member, target } );
+            _orders.push_back( PauseOrder{ action, member, target } );
         }
 
-        /** @brief 모은 명령을 낸 순서대로 @p outListOrder 에 옮기고 비웁니다. */
-        void takeAll( vector<PauseOrder>& outListOrder )
+        /** @brief 모은 명령을 낸 순서대로 @p outOrders 에 옮기고 비웁니다. */
+        void takeAll( vector<PauseOrder>& outOrders )
         {
-            outListOrder = _listOrder;
-            _listOrder.clear();
+            outOrders = _orders;
+            _orders.clear();
         }
 
-        int32 getCount() const { return static_cast<int32>( _listOrder.size() ); }
+        int32 getCount() const { return static_cast<int32>( _orders.size() ); }
 
     private:
         PROPERTY( RuntimeState )
-        vector<PauseOrder> _listOrder{};
+        vector<PauseOrder> _orders{};
     };
 } // namespace sw

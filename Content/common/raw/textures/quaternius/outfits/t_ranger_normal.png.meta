@@ -1,8 +1,8 @@
 <AssetMeta _guid="052918677c1e3e23fece4c73c2f26862" _source="t_ranger_normal.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="ed7da782638e748f0985d9ea53f028b9" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

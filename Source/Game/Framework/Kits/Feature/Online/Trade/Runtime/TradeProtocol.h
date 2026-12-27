@@ -79,7 +79,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<LedgerAssetAmount> _listLeg{};
+        vector<LedgerAssetAmount> _legs{};
         PROPERTY()
         uint64 _tradeID{ 0 };
     };
@@ -108,7 +108,7 @@ namespace sw
         PROPERTY()
         TradeSnapshot _snapshot{};
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<LedgerBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
+        vector<LedgerBalance> _balances{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
         PROPERTY()
         TradeResult _result{ TradeResult::Ok };
     };
@@ -122,7 +122,7 @@ namespace sw
         PROPERTY()
         TradeSnapshot _snapshot{};
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<LedgerBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
+        vector<LedgerBalance> _balances{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
     };
 
     /** @brief Trade 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */

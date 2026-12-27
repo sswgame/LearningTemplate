@@ -46,20 +46,20 @@ class AssetIdentityCasesTest(unittest.TestCase):
         root = get_project_root()
         rules = load_rules(root)
         document = json.loads((root / IDENTITY_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listCase"])
-        for case in document["_listCase"]:
+        self.assertTrue(document["_cases"])
+        for case in document["_cases"]:
             with self.subTest(case=case["_name"]):
-                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_listFile"]}
+                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_fileList"]}
                 list_issue, map_guid = evaluate_identities(map_text, rules)
                 actual = sorted((issue.kind, issue.asset_id, issue.other) for issue in list_issue)
-                expected = sorted((entry["_kind"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_listIssue"])
+                expected = sorted((entry["_kind"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_issues"])
                 self.assertEqual(actual, expected)
-                self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_mapGUID"].items()})
+                self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_guidMap"].items()})
 
     def test_redirect_table_id(self) -> None:
         document = json.loads((get_project_root() / IDENTITY_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listRedirectTableCase"])
-        for case in document["_listRedirectTableCase"]:
+        self.assertTrue(document["_redirectTableCases"])
+        for case in document["_redirectTableCases"]:
             self.assertEqual(make_redirect_table_id(case["_assetID"]), case["_tableID"], case["_assetID"])
 
 
@@ -75,11 +75,11 @@ class AssetReferenceCasesTest(unittest.TestCase):
         root = get_project_root()
         config = load_config(root)
         document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listCase"])
-        for case in document["_listCase"]:
+        self.assertTrue(document["_cases"])
+        for case in document["_cases"]:
             with self.subTest(syntax=case["_syntax"]):
                 actual = [(ref.line, ref.field, ref.start, ref.end - ref.start, ref.path) for ref in extract_references(case["_path"], case["_text"], config)]
-                expected = [(ref["_line"], ref["_field"], ref["_offset"], ref["_length"], ref["_path"]) for ref in case["_listReference"]]
+                expected = [(ref["_line"], ref["_field"], ref["_offset"], ref["_length"], ref["_path"]) for ref in case["_references"]]
                 self.assertEqual(actual, expected)
 
     def test_config_patterns_matching_no_asset_are_reported(self) -> None:
@@ -87,11 +87,11 @@ class AssetReferenceCasesTest(unittest.TestCase):
         root = get_project_root()
         config = load_config(root)
         document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listPatternCase"])
-        for case in document["_listPatternCase"]:
+        self.assertTrue(document["_patternCases"])
+        for case in document["_patternCases"]:
             with self.subTest(path=case["_path"]):
-                actual = find_unmatched_patterns(case["_path"], case["_text"], AssetSet(case["_listAsset"]), config)
-                self.assertEqual(actual, [(miss["_keyPath"], miss["_pattern"]) for miss in case["_listMiss"]])
+                actual = find_unmatched_patterns(case["_path"], case["_text"], AssetSet(case["_assets"]), config)
+                self.assertEqual(actual, [(miss["_keyPath"], miss["_pattern"]) for miss in case["_misses"]])
         # 설정 파일도 경로 칸을 훑는다 — 산출물 자리를 옮긴 뒤 스플래시 텍스처 경로가 옛 자리를 가리켰다(8bc0cd635e)
         self.assertTrue(is_referrer("Config/Engine/EngineConfig.json", config))
         self.assertTrue(is_referrer("Config/Game/Hub.json", config))
@@ -102,10 +102,10 @@ class AssetReferenceCasesTest(unittest.TestCase):
         root = get_project_root()
         config = load_config(root)
         document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listPatternRewriteCase"])
-        for case in document["_listPatternRewriteCase"]:
+        self.assertTrue(document["_patternRewriteCases"])
+        for case in document["_patternRewriteCases"]:
             with self.subTest(comment=case["_comment"]):
-                text, count = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_listRule"]], config)
+                text, count = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_ruleList"]], config)
                 self.assertEqual((text, count), (case["_expectedText"], case["_rewriteCount"]))
 
     def test_undeclared_path_shaped_config_values_are_reported(self) -> None:
@@ -113,11 +113,11 @@ class AssetReferenceCasesTest(unittest.TestCase):
         root = get_project_root()
         config = load_config(root)
         document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listUndeclaredCase"])
-        for case in document["_listUndeclaredCase"]:
+        self.assertTrue(document["_undeclaredCases"])
+        for case in document["_undeclaredCases"]:
             with self.subTest(path=case["_path"]):
                 actual = find_undeclared_path_values(case["_path"], case["_text"], config)
-                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_listValue"]])
+                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_valueList"]])
 
 
 # ------------------------------------------------------------------------------

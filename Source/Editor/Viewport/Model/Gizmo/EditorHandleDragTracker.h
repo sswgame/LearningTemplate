@@ -46,7 +46,7 @@ namespace sw::editor
          * @brief 끄는 중의 한 프레임입니다. 대상이 없어졌으면(@p bAvailable false) 커밋 없이, 단추를 놓았으면 커밋으로 닫는다. 아니면 @p pRay 가 있을 때 끌기를 낸다.
          * @return 끌기가 이어지면 true, 이 프레임에 닫았으면 false 입니다(끄지 않는 중이면 @p bAvailable).
          */
-        bool step( bool bAvailable, bool bMouseDown, const Ray* pRay, vector<Command>& outListCommand )
+        bool step( bool bAvailable, bool bMouseDown, const Ray* pRay, vector<Command>& outCommands )
         {
             if ( _bDragging == 0 )
                 return bAvailable;
@@ -56,7 +56,7 @@ namespace sw::editor
                 command._kind    = EditorDragCommandKind::End;
                 command._object  = _object;
                 command._bCommit = bAvailable; // 놓았으면 남기고, 대상이 사라졌거나 편집이 막혔으면 버린다
-                outListCommand.push_back( command );
+                outCommands.push_back( command );
                 _bDragging = 0;
                 _object    = GameObjectHandle{};
                 return false;
@@ -68,19 +68,19 @@ namespace sw::editor
                 command._object = _object;
                 command._handle = _active;
                 command._ray    = *pRay;
-                outListCommand.push_back( command );
+                outCommands.push_back( command );
             }
             return true;
         }
 
         /** @brief 손잡이 @p handle 을 눌렀습니다 — 잡기 명령을 내고 끌기를 시작한다. */
-        void press( GameObjectHandle object, const THandle& handle, vector<Command>& outListCommand )
+        void press( GameObjectHandle object, const THandle& handle, vector<Command>& outCommands )
         {
             Command command{};
             command._kind   = EditorDragCommandKind::Capture;
             command._object = object;
             command._handle = handle;
-            outListCommand.push_back( command );
+            outCommands.push_back( command );
             _object    = object;
             _active    = handle;
             _bDragging = 1;

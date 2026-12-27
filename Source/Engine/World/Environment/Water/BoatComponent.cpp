@@ -34,8 +34,8 @@ namespace sw
         , _bManualSailTrim{ SW_FALSE }
         , _input{}
         , _state{}
-        , _arrRollPeak{ 0.0f, 0.0f }
-        , _arrPitchPeak{ 0.0f, 0.0f }
+        , _rollPeaks{ 0.0f, 0.0f }
+        , _pitchPeaks{ 0.0f, 0.0f }
         , _peakSpan{ kPeakWindowSeconds }
     {
     }
@@ -43,7 +43,7 @@ namespace sw
     void BoatComponent::onBeginPlay()
     {
         PhysicsComponent::onBeginPlay();
-        if ( _sailArea > 0.0f && _sailEfficiency._listKey.empty() )
+        if ( _sailArea > 0.0f && _sailEfficiency._keys.empty() )
             SW_LOG_ERROR_ID( "Boat.SailCurveEmpty", "'%#' has a sail (area %# m2) without Sail Efficiency keys - the sail gives no force", getOwnerName().c_str(), _sailArea );
     }
 
@@ -157,13 +157,13 @@ namespace sw
     {
         if ( _peakSpan.updateRepeat( deltaTime, kPeakWindowSeconds, true ) )
         {
-            _arrRollPeak[0]  = _arrRollPeak[1];
-            _arrPitchPeak[0] = _arrPitchPeak[1];
-            _arrRollPeak[1]  = 0.0f;
-            _arrPitchPeak[1] = 0.0f;
+            _rollPeaks[0]  = _rollPeaks[1];
+            _pitchPeaks[0] = _pitchPeaks[1];
+            _rollPeaks[1]  = 0.0f;
+            _pitchPeaks[1] = 0.0f;
         }
-        _arrRollPeak[1]  = MathUtil::max( _arrRollPeak[1], MathUtil::abs( roll ) );
-        _arrPitchPeak[1] = MathUtil::max( _arrPitchPeak[1], MathUtil::abs( pitch ) );
+        _rollPeaks[1]  = MathUtil::max( _rollPeaks[1], MathUtil::abs( roll ) );
+        _pitchPeaks[1] = MathUtil::max( _pitchPeaks[1], MathUtil::abs( pitch ) );
     }
 
     void BoatComponent::onRegister( GameObjectManager& manager )
@@ -234,7 +234,7 @@ namespace sw
         // 추진: 노 · 엔진은 조타 입력 그대로, 돛은 편 만큼(양수만) 겉보기 바람을 받는다.
         float32    thrust    = _engineThrust * _input._throttle * submergedRatio;
         const bool bSailOpen = _sailArea > 0.0f && _input._throttle > 0.0f;
-        if ( bSailOpen && _sailEfficiency._listKey.empty() == false )
+        if ( bSailOpen && _sailEfficiency._keys.empty() == false )
         {
             // 천과 같은 바람이다 — 바람 컴포넌트가 없는 씬은 바람이 없어 돛은 제 속도의 맞바람만 받는다.
             const float3 windVelocity = pManager->getSubsystem<ForceFieldSubsystem>().computeWindVelocity( bodyPosition );

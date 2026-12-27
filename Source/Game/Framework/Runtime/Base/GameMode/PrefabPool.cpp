@@ -18,7 +18,7 @@ namespace sw
     PrefabPool::PrefabPool( string prefabPath, uint32 maxIdleCount, SpawnLifetime lifetime )
         : _prefabPath{ std::move( prefabPath ) }
         , _spawner{}
-        , _listIdle{}
+        , _idleList{}
         , _busyOrder{}
         , _maxIdleCount{ maxIdleCount }
         , _lifetime{ lifetime }
@@ -39,16 +39,16 @@ namespace sw
     const Component* PrefabPool::resetHierarchy( GameObject& object )
     {
         // 되돌리기가 컴포넌트를 떼거나(외형의 합친 구간) 자식을 거둘 수 있다 — 목록을 베껴 돌고, 아직 붙어 있는 것만 부른다(포인터는 비교만 한다).
-        const vector<Component*> listComponent( object.getComponents().begin(), object.getComponents().end() );
-        for ( Component* pComponent : listComponent )
+        const vector<Component*> components( object.getComponents().begin(), object.getComponents().end() );
+        for ( Component* pComponent : components )
         {
             const bool bAttached = pComponent != nullptr && VectorUtil::contains( object.getComponents(), pComponent ) && pComponent->isPendingDestroy() == false;
             if ( bAttached && pComponent->resetToSpawnState() == SpawnStateReset::Unsupported )
                 return pComponent;
         }
-        vector<GameObject*> listChild;
-        object.getChildren( listChild );
-        for ( GameObject* pChild : listChild )
+        vector<GameObject*> children;
+        object.getChildren( children );
+        for ( GameObject* pChild : children )
         {
             const Component* pUnsupported = pChild != nullptr && pChild->isPendingDestroy() == false ? resetHierarchy( *pChild ) : nullptr;
             if ( pUnsupported != nullptr )
@@ -127,10 +127,10 @@ namespace sw
     {
         // 지워진 핸들(씬이 지웠다)은 걷어 내며 살아 있는 것을 찾는다.
         GameObject* pObject = nullptr;
-        while ( pObject == nullptr && _listIdle.empty() == false )
+        while ( pObject == nullptr && _idleList.empty() == false )
         {
-            pObject = findLive( manager, _listIdle.back() );
-            _listIdle.pop_back();
+            pObject = findLive( manager, _idleList.back() );
+            _idleList.pop_back();
             if ( pObject != nullptr )
                 pObject->setActive( true );
         }
@@ -194,15 +194,15 @@ namespace sw
             return;
         }
         pObject->setActive( false );
-        _listIdle.push_back( pObject->getHandle() );
+        _idleList.push_back( pObject->getHandle() );
     }
 
     void PrefabPool::trimIdle( GameObjectManager& manager )
     {
-        while ( _listIdle.size() > _maxIdleCount )
+        while ( _idleList.size() > _maxIdleCount )
         {
-            const GameObjectHandle handle = _listIdle.back();
-            _listIdle.pop_back();
+            const GameObjectHandle handle = _idleList.back();
+            _idleList.pop_back();
             manager.destroyGameObject( handle );
         }
     }
@@ -211,13 +211,13 @@ namespace sw
     {
         const uint32 target  = count < _maxIdleCount ? count : _maxIdleCount;
         uint32       created = 0;
-        while ( _listIdle.size() < target )
+        while ( _idleList.size() < target )
         {
             GameObject* pObject = spawnInstance( manager, pInstanceName );
             if ( pObject == nullptr )
                 break; // 프리팹을 읽지 못했다 — 같은 실패를 되풀이하지 않는다
             pObject->setActive( false );
-            _listIdle.push_back( pObject->getHandle() );
+            _idleList.push_back( pObject->getHandle() );
             ++created;
         }
         recordUsage( manager );
@@ -226,7 +226,7 @@ namespace sw
 
     void PrefabPool::clear( GameObjectManager& manager )
     {
-        manager.destroyGameObjects( _listIdle );
+        manager.destroyGameObjects( _idleList );
         recordUsage( manager );
     }
 

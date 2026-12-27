@@ -48,7 +48,7 @@ namespace sw
         bool   hasReceived() const { return _bHasReceived == SW_TRUE; }
 
     private:
-        static constexpr uint64 kBitsPerWord = 64; ///< `_arrBit` 한 칸의 비트 수
+        static constexpr uint64 kBitsPerWord = 64; ///< `_bits` 한 칸의 비트 수
         static constexpr int32  kWordCount   = static_cast<int32>( kWindowSize / kBitsPerWord );
 
         bool isMarked( uint64 packetNumber ) const;
@@ -56,7 +56,7 @@ namespace sw
         void clearBits();
 
     private:
-        uint64 _arrBit[kWordCount];
+        uint64 _bits[kWordCount];
         uint64 _highest;
         uint8  _bHasReceived;
     };
@@ -64,8 +64,8 @@ namespace sw
     /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */
     struct NetDirectionKeys
     {
-        uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
-        uint8 _arrIv[NetSecurityConstant::kAEADNonceSize]{};
+        uint8 _keyArray[NetSecurityConstant::kAEADKeySize]{};
+        uint8 _ivs[NetSecurityConstant::kAEADNonceSize]{};
     };
 
     /** @brief 한 연결의 두 방향 키입니다. 연결이 끝나면 `secureZero`. */
@@ -96,9 +96,9 @@ namespace sw
      */
     struct NetReceiveCryptContext
     {
-        unique_ptr<INetAEAD> _aead{};                                       ///< 받는 방향 키로 초기화한 AEAD. 없으면 키가 없다.
-        NetReplayWindow      _replayWindow{};                               ///< 받은 패킷 번호의 재전송 방지 윈도우.
-        uint8                _arrIv[NetSecurityConstant::kAEADNonceSize]{}; ///< 받는 방향 IV(nonce = IV XOR 패킷 번호).
+        unique_ptr<INetAEAD> _aead{};                                     ///< 받는 방향 키로 초기화한 AEAD. 없으면 키가 없다.
+        NetReplayWindow      _replayWindow{};                             ///< 받은 패킷 번호의 재전송 방지 윈도우.
+        uint8                _ivs[NetSecurityConstant::kAEADNonceSize]{}; ///< 받는 방향 IV(nonce = IV XOR 패킷 번호).
 
         /** @brief IV 를 지우고 AEAD 를 놓고 윈도우를 처음으로 돌립니다(연결이 끝났을 때). */
         SW_API void secureZero();
@@ -115,7 +115,7 @@ namespace sw
         unique_ptr<INetAEAD>   _sendAEAD{}; ///< 보내는 방향 키로 초기화한 AEAD.
         NetReceiveCryptContext _receive{};  ///< 받는 방향 상태. 키를 만든 뒤 `NetEndpoint` 가 `update` 스레드 소유로 옮겨 가므로 그 뒤에는 비어 있다.
         uint64                 _sendPacketNumber{ 0 };
-        uint8                  _arrKeyConfirmTag[NetSecurityConstant::kAEADTagSize]{}; ///< 서버 전용. 수락을 다시 보낼 때 같은 태그를 쓰기 위해 보관한다.
+        uint8                  _keyConfirmTags[NetSecurityConstant::kAEADTagSize]{}; ///< 서버 전용. 수락을 다시 보낼 때 같은 태그를 쓰기 위해 보관한다.
         uint8                  _bKeysReady{ SW_FALSE };
     };
 
@@ -170,7 +170,7 @@ namespace sw
         [[nodiscard]] static bool deriveClientKeys( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const uint8* pServerPublicKey, const NetSessionSecret* pSecret,
                                                     uint64 clientSalt, uint64 serverSalt, uint32 protocolID, NetSlotSecurity& inoutSecurity );
 
-        /** @brief 서버가 키 확인 태그(서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값)를 `_arrKeyConfirmTag` 에 만듭니다. */
+        /** @brief 서버가 키 확인 태그(서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값)를 `_keyConfirmTags` 에 만듭니다. */
         [[nodiscard]] static bool sealKeyConfirmTag( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt );
         /** @brief 클라이언트가 수락에 든 키 확인 태그를 검사합니다. 틀리면 서버가 다른 키(중간자이거나 틀린 비밀)를 가진 것입니다. */
         [[nodiscard]] static bool isKeyConfirmTagValid( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt, const uint8* pTag );
@@ -186,6 +186,6 @@ namespace sw
                                                    const uint8* pToken, int32 tokenSize, const uint8* pTag );
 
     private:
-        vector<uint8> _listSealScratch; ///< 봉인한 암호문과 태그.
+        vector<uint8> _sealScratchBytes; ///< 봉인한 암호문과 태그.
     };
 } // namespace sw

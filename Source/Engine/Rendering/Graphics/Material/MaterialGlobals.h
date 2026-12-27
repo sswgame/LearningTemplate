@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    /** @brief 전역 머티리얼 값 하나입니다(`MaterialGlobals::_arrValue` 의 칸, FrameCB `g_MaterialGlobal<열거자>`). 차례는 파라미터 묶음이 먹이는 값 → 씬이 모으는 값이다. */
+    /** @brief 전역 머티리얼 값 하나입니다(`MaterialGlobals::_valueArray` 의 칸, FrameCB `g_MaterialGlobal<열거자>`). 차례는 파라미터 묶음이 먹이는 값 → 씬이 모으는 값이다. */
     ENUM()
     enum class MaterialGlobal : uint8
     {
@@ -60,14 +60,14 @@ namespace sw
         static constexpr uint32 kCollectionGlobalMask = 0u SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_BIT );
 #undef SW_MATERIAL_GLOBAL_BIT
 
-        EnumArray<MaterialGlobal, float4> _arrValue{}; ///< 값마다의 뜻은 목록 줄의 주석(engine_constants.hlsli)
+        EnumArray<MaterialGlobal, float4> _valueArray{}; ///< 값마다의 뜻은 목록 줄의 주석(engine_constants.hlsli)
 
         /** @brief 묶음의 전역 칸 @p slot(`None` 이 아니다)이 먹이는 값입니다. 두 열거가 묶음 목록의 같은 줄에서 나와 `None` 한 칸만 어긋난다. */
         [[nodiscard]] static constexpr MaterialGlobal getGlobal( MaterialGlobalSlot slot ) { return static_cast<MaterialGlobal>( static_cast<uint32>( slot ) - 1u ); }
 
         /** @brief 식생을 눕히는 구 @p slot 번째(`kFoliageInfluencerCount` 미만) 칸입니다 — xyz 중심, w 반지름(0 이면 빈 칸, `FoliageInfluencerComponent::collectNearest`). */
-        [[nodiscard]] float4&       getFoliageInfluencer( uint32 slot ) { return _arrValue[getFoliageInfluencerKey( slot )]; }
-        [[nodiscard]] const float4& getFoliageInfluencer( uint32 slot ) const { return _arrValue[getFoliageInfluencerKey( slot )]; }
+        [[nodiscard]] float4&       getFoliageInfluencer( uint32 slot ) { return _valueArray[getFoliageInfluencerKey( slot )]; }
+        [[nodiscard]] const float4& getFoliageInfluencer( uint32 slot ) const { return _valueArray[getFoliageInfluencerKey( slot )]; }
 
         /**
          * @brief 지난번 그린 값 @p previous 와 이번 값 @p current 로 화면 속도가 쓸 지난 환경 시간을 고릅니다(FrameCB `g_PreviousEnvironmentTime`).
@@ -76,8 +76,8 @@ namespace sw
          */
         [[nodiscard]] static float32 selectPreviousEnvironmentTime( const MaterialGlobals& previous, const MaterialGlobals& current )
         {
-            const float32 previousTime = previous._arrValue[MaterialGlobal::Environment]._w;
-            const float32 currentTime  = current._arrValue[MaterialGlobal::Environment]._w;
+            const float32 previousTime = previous._valueArray[MaterialGlobal::Environment]._w;
+            const float32 currentTime  = current._valueArray[MaterialGlobal::Environment]._w;
             return ( 0.0f < previousTime && previousTime <= currentTime ) ? previousTime : currentTime;
         }
 

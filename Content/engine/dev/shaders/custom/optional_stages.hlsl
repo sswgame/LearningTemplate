@@ -11,14 +11,14 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 }
 
 // 지오메트리: 삼각형 하나를 받아 줄여서 낸다.
-[maxvertexcount( 3 )] void GSMain( triangle PSInput arrInput[3], uint primitiveID : SV_PrimitiveID, inout TriangleStream<PSInput> outStream )
+[maxvertexcount( 3 )] void GSMain( triangle PSInput inputs[3], uint primitiveID : SV_PrimitiveID, inout TriangleStream<PSInput> outStream )
 {
     SW_GPU_MESSAGE_PRIMITIVE( message, primitiveID );
-    SW_GPU_PRINT_TEXT( message, "geometry stage: first corner %f %f", arrInput[0]._position.xy );
+    SW_GPU_PRINT_TEXT( message, "geometry stage: first corner %f %f", inputs[0]._position.xy );
 
     for ( uint vertexIndex = 0; vertexIndex < 3; ++vertexIndex )
     {
-        PSInput output = arrInput[vertexIndex];
+        PSInput output = inputs[vertexIndex];
         output._position.xy *= 0.5f;
         outStream.Append( output );
     }
@@ -45,17 +45,17 @@ ControlPoint VSPatchMain( uint vertexID : SV_VertexID )
 
 struct PatchConstants
 {
-    float _arrEdge[3] : SV_TessFactor;
+    float _edges[3] : SV_TessFactor;
     float _inside : SV_InsideTessFactor;
 };
 
 PatchConstants PatchConstantMain()
 {
     PatchConstants constants;
-    constants._arrEdge[0] = 2.0f;
-    constants._arrEdge[1] = 2.0f;
-    constants._arrEdge[2] = 2.0f;
-    constants._inside     = 2.0f;
+    constants._edges[0] = 2.0f;
+    constants._edges[1] = 2.0f;
+    constants._edges[2] = 2.0f;
+    constants._inside   = 2.0f;
     return constants;
 }
 

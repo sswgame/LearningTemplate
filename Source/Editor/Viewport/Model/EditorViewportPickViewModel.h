@@ -37,7 +37,7 @@ namespace sw::editor
         float2                                         _canvasPosition{};
         float2                                         _canvasSize{};
         uint64                                         _skipObjectID{ 0 };                       ///< 화면을 그리는 에디터 카메라의 오브젝트(상자 선택이 고르지 않는다)
-        const vector<EditorVisualizerScreenBillboard>* _pListScreenBillboard{ nullptr };         ///< 이번 프레임에 그은 아이콘 배지(빌보드 시각화를 끄면 비었다)
+        const vector<EditorVisualizerScreenBillboard>* _pScreenBillboards{ nullptr };            ///< 이번 프레임에 그은 아이콘 배지(빌보드 시각화를 끄면 비었다)
         ViewDimension                                  _viewDimension{ ViewDimension::Scene3D }; ///< 도구 막대의 2D/3D 고르기(2D 는 스프라이트 · 콜라이더를 먼저 집는다)
     };
 
@@ -48,7 +48,7 @@ namespace sw::editor
     struct SW_EDITOR_API EditorViewportPickViewModel
     {
         /** @brief 화면 점 @p point 에서 배지 반지름 안의 가장 가까운 배지 위치입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
-        [[nodiscard]] static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point );
+        [[nodiscard]] static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& billboards, const float2& point );
         /**
          * @brief 마우스 아래 오브젝트를 찾습니다. 배지를 먼저 보고(메시가 없어 레이로 집히지 않는다 — 언리얼 빌보드 · 유니티 Gizmo 아이콘 클릭) 레이 피킹(`EditorViewportRayPick`)을 한다.
          * @details 잠근 오브젝트의 배지가 맞으면 그 자리는 빈 곳이다(뒤의 레이 피킹으로 넘기지 않는다). 잠그거나 숨긴 오브젝트는 빈 곳으로 처리한다.
@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief @p objectID 가 메인 선택에 들었으면 true 입니다(호버가 이미 고른 것을 강조하지 않는다). */
         [[nodiscard]] static bool isSelected( uint64 objectID );
         /** @brief 메인 선택의 오브젝트 id 들입니다(우클릭 메뉴가 받는다). */
-        static void getSelectedIDs( vector<uint64>& outListID );
+        static void getSelectedIDs( vector<uint64>& outIDs );
         /** @brief 메인 선택을 @p objectID 하나로 바꿉니다(선택 밖 오브젝트 위에서 연 우클릭 메뉴 — R2). */
         static void selectOnly( uint64 objectID );
     };

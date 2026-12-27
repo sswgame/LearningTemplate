@@ -9,10 +9,10 @@
 
 namespace sw
 {
-    AccountConnectAuthenticator::AccountConnectAuthenticator( const LoginTicketAuthority* pAuthority, const hashed_string& serverID, span<const IConnectAdmission* const> listAdmission )
+    AccountConnectAuthenticator::AccountConnectAuthenticator( const LoginTicketAuthority* pAuthority, const hashed_string& serverID, span<const IConnectAdmission* const> admissions )
         : _serverID{ serverID }
         , _pAuthority{ pAuthority }
-        , _listAdmission( listAdmission.begin(), listAdmission.end() )
+        , _admissions( admissions.begin(), admissions.end() )
         , _now{}
     {
     }
@@ -22,13 +22,13 @@ namespace sw
         NetGameTicketClaim claim;
         if ( _pAuthority == nullptr || _pAuthority->verifyTicket( pToken, tokenSize, _serverID, _now.load( std::memory_order_relaxed ), claim ) == false )
             return false;
-        for ( const IConnectAdmission* pAdmission : _listAdmission )
+        for ( const IConnectAdmission* pAdmission : _admissions )
         {
             if ( pAdmission->isAccepted( claim._accountID ) == false )
                 return false; // 티켓은 맞지만 이 서버가 받지 않는 계정이다(매칭 배정 밖 · 점검 중)
         }
-        static_assert( sizeof( outSecret._arrByte ) == NetGameTicket::kSecretSize );
-        Memory::copy( outSecret._arrByte, claim._secret.reveal(), NetGameTicket::kSecretSize ); // claim 의 사본은 claim 이 사라질 때 지워진다
+        static_assert( sizeof( outSecret._byteArray ) == NetGameTicket::kSecretSize );
+        Memory::copy( outSecret._byteArray, claim._secret.reveal(), NetGameTicket::kSecretSize ); // claim 의 사본은 claim 이 사라질 때 지워진다
         outPrincipalID = claim._accountID;
         return true;
     }

@@ -43,8 +43,8 @@ namespace sw
         , _bag{}
         , _wallet{}
         , _mansion{}
-        , _listGhostEvent{}
-        , _listMansionEvent{}
+        , _ghostEvents{}
+        , _mansionEvents{}
     {
     }
 
@@ -139,12 +139,12 @@ namespace sw
         if ( pArea == nullptr )
             return;
         const float2                 center     = pArea->getCenter();
-        const vector<GhostInstance>& listGhost  = requireMansion().getEncounter().getGhosts();
-        const float32                ghostCount = static_cast<float32>( listGhost.size() );
-        for ( size_t index = 0; index < listGhost.size(); ++index )
+        const vector<GhostInstance>& ghosts     = requireMansion().getEncounter().getGhosts();
+        const float32                ghostCount = static_cast<float32>( ghosts.size() );
+        for ( size_t index = 0; index < ghosts.size(); ++index )
         {
             const float32 column = static_cast<float32>( index ) - ( ghostCount - 1.0f ) * 0.5f;
-            requireMansion().getEncounter().setGhostPosition( listGhost[index]._id, float3{ center._x + column * _ghostSpacing, 0.0f, center._y + pArea->_height * GhostHuntGameModeComponentInternal::kGhostDepthRatio } );
+            requireMansion().getEncounter().setGhostPosition( ghosts[index]._id, float3{ center._x + column * _ghostSpacing, 0.0f, center._y + pArea->_height * GhostHuntGameModeComponentInternal::kGhostDepthRatio } );
         }
     }
 
@@ -294,24 +294,24 @@ namespace sw
 
     void GhostHuntGameModeComponent::settle()
     {
-        _listGhostEvent.clear();
-        requireMansion().pollGhostEvents( _listGhostEvent );
-        for ( const GhostEvent& event : _listGhostEvent )
+        _ghostEvents.clear();
+        requireMansion().pollGhostEvents( _ghostEvents );
+        for ( const GhostEvent& event : _ghostEvents )
         {
             const GhostInstance* const pGhost = requireMansion().getEncounter().findGhost( event._ghostID );
             const bool                 bHit   = event._type == GhostEventKind::AttackLanded && pGhost != nullptr &&
                                                 float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletionUtil::take( _health, event._amount ); // 다했는지는 아래에서 본다
-            const hashed_string& ghostSound = bHit ? _hurtSound : _arrGhostSound[event._type];
+            const hashed_string& ghostSound = bHit ? _hurtSound : _ghostSounds[event._type];
             getSoundQueue().queueEvent( ghostSound );
         }
-        _listMansionEvent.clear();
-        requireMansion().pollEvents( _listMansionEvent );
+        _mansionEvents.clear();
+        requireMansion().pollEvents( _mansionEvents );
         bool bAllLit = false; // 방은 RoomLit 사건으로만 켜져 사건이 온 걸음에만 센다(걸음마다 모든 방을 훑지 않는다)
-        for ( const GhostMansionEvent& event : _listMansionEvent )
+        for ( const GhostMansionEvent& event : _mansionEvents )
         {
-            getSoundQueue().queueEvent( _arrMansionSound[event._type] );
+            getSoundQueue().queueEvent( _mansionSounds[event._type] );
             if ( event._type == GhostMansionEventKind::RoomLit )
             {
                 const int32 litCount  = countLitRooms();
@@ -335,9 +335,9 @@ namespace sw
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }
 
-    void GhostHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
+    void GhostHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
     {
-        MinigameResultValue::addMoney( outListValue, getCoins() );
+        MinigameResultValue::addMoney( outValues, getCoins() );
     }
 
     bool GhostHuntGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

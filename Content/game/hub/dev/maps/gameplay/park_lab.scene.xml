@@ -3,7 +3,7 @@
 	<gameObjects>
 		<node id="18" name="ParkGameMode">
 			<GameObject _schemaVersion="0" _name="ParkGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,0,0"
@@ -21,7 +21,7 @@
 					                       _walkCellSize="1"
 					                       _walkClearance="1.2"
 					                       _bAutoPlay="false" _blockedSound="ParkBlocked" _builtSound="ParkBuilt">
-						<_listWalkBlocker>
+						<_walkBlockers>
 							<item>5</item>
 							<item>6</item>
 							<item>7</item>
@@ -34,7 +34,7 @@
 							<item>14</item>
 							<item>15</item>
 							<item>16</item>
-						</_listWalkBlocker>
+						</_walkBlockers>
 					</ParkGameModeComponent>
 					<ParkViewComponent _localID="6184027395518830417" _componentName="ParkViewComponent"
 					                   _bActive="true"
@@ -77,7 +77,7 @@
 					                   _animalColor="1,1,1,1"
 					                   _selectSound="ParkSelect" />
 					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

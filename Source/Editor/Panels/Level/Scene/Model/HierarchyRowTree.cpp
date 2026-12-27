@@ -86,17 +86,17 @@ namespace sw::editor
     } // namespace
 
     HierarchyRowTree::HierarchyRowTree()
-        : _listRoot{}
-        , _uniqueFilterMatchID{}
+        : _roots{}
+        , _filterMatchIDSet{}
         , _filterText{}
         , _pManager{ nullptr }
         , _structureGeneration{ 0 }
         , _tagGeneration{ 0 }
         , _hiddenRootID{ 0 }
         , _rebuildCount{ 0 }
-        , _uniqueExpandedObjectID{}
-        , _uniqueExpandedComponentID{}
-        , _listRow{}
+        , _expandedObjectIDSet{}
+        , _expandedComponentIDSet{}
+        , _rows{}
         , _objectRowCount{ 0 }
         , _visibleRootCount{ 0 }
         , _bFilterActive{ SW_FALSE }
@@ -114,23 +114,23 @@ namespace sw::editor
         return HierarchyFilterQuery{ pFilter }.matches( pObject );
     }
 
-    void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
+    void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outNames )
     {
-        outListName.clear();
+        outNames.clear();
         // 큰 씬에서 메뉴를 열 때 멈칫하지 않게 컴포넌트마다 글 사본을 만들지 않는다 — 처음 보는 이름만 담는다(오브젝트 수 × 컴포넌트 수 번의 할당을 형식 수 번으로).
-        unordered_set<hashed_string> uniqueName;
-        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListName, &uniqueName]( const GameObject* pObject )
+        unordered_set<hashed_string> nameSet;
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outNames, &nameSet]( const GameObject* pObject )
         {
             for ( Component* pComp : pObject->getComponents() )
             {
                 if ( pComp == nullptr )
                     continue;
                 const hashed_string typeName = pComp->getTypeName();
-                if ( uniqueName.insert( typeName ).second )
-                    outListName.emplace_back( typeName.view() );
+                if ( nameSet.insert( typeName ).second )
+                    outNames.emplace_back( typeName.view() );
             }
         } );
-        VectorUtil::sort( outListName );
+        VectorUtil::sort( outNames );
     }
 
     optional<string_view> HierarchyFilter::findTypeFilter( string_view filter )
@@ -154,7 +154,7 @@ namespace sw::editor
                 rebuildRows();
             return;
         }
-        // 구조 · 태그만 바뀌었으면 예산이 찬 동안 앞 행을 그대로 둔다. 펼침이 바뀌었으면 행을 다시 펴야 하는데 `_listRoot` 가 앞 구조의 주소라 미루지 못한다.
+        // 구조 · 태그만 바뀌었으면 예산이 찬 동안 앞 행을 그대로 둔다. 펼침이 바뀌었으면 행을 다시 펴야 하는데 `_roots` 가 앞 구조의 주소라 미루지 못한다.
         const bool bStructureOnly = bSameView && _bRowsDirty == SW_FALSE;
         if ( bStructureOnly && rebuildBudget.isExhausted() )
             return;
@@ -163,8 +163,8 @@ namespace sw::editor
         // 다른 매니저(다른 씬)의 펼침은 다른 오브젝트의 id 다.
         if ( bSameManager == false )
         {
-            _uniqueExpandedObjectID.clear();
-            _uniqueExpandedComponentID.clear();
+            _expandedObjectIDSet.clear();
+            _expandedComponentIDSet.clear();
         }
         _pManager            = &manager;
         _structureGeneration = structureGeneration;
@@ -172,20 +172,20 @@ namespace sw::editor
         _filterText          = filterText;
         _hiddenRootID        = hiddenRootID;
         ++_rebuildCount;
-        EditorSceneCommands::collectRootsInOrder( manager, _listRoot ); // 루트만 형제 순서로 모은다. 지우고 되돌려도 위치가 그대로다
-        _uniqueFilterMatchID.clear();
+        EditorSceneCommands::collectRootsInOrder( manager, _roots ); // 루트만 형제 순서로 모은다. 지우고 되돌려도 위치가 그대로다
+        _filterMatchIDSet.clear();
         _bFilterActive = EditorListFilter{ _filterText.c_str() }.isActive();
         if ( _bFilterActive )
         {
             const HierarchyFilterQuery query{ _filterText.c_str() };
-            unordered_set<uint64>&     uniqueMatch = _uniqueFilterMatchID;
-            manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&query, &uniqueMatch]( GameObject* pObject )
+            unordered_set<uint64>&     matchSet = _filterMatchIDSet;
+            manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&query, &matchSet]( GameObject* pObject )
             {
                 if ( query.matches( pObject ) == false )
                     return;
                 for ( const GameObject* pCursor = pObject; pCursor != nullptr; pCursor = pCursor->getParent() )
                 {
-                    if ( uniqueMatch.insert( pCursor->getObjectID() ).second == false )
+                    if ( matchSet.insert( pCursor->getObjectID() ).second == false )
                         break;
                 }
             } );
@@ -196,13 +196,13 @@ namespace sw::editor
 
     bool HierarchyRowTree::isRowVisible( const GameObject* pObject ) const
     {
-        return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObject->getObjectID() );
+        return _bFilterActive == false || ContainerUtil::contains( _filterMatchIDSet, pObject->getObjectID() );
     }
 
     void HierarchyRowTree::setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded )
     {
-        unordered_set<uint64>& uniqueExpanded = kind == HierarchyRowKind::Object ? _uniqueExpandedObjectID : _uniqueExpandedComponentID;
-        const bool             bChanged       = bExpanded ? uniqueExpanded.insert( id ).second : uniqueExpanded.erase( id ) > 0;
+        unordered_set<uint64>& expandedSet = kind == HierarchyRowKind::Object ? _expandedObjectIDSet : _expandedComponentIDSet;
+        const bool             bChanged    = bExpanded ? expandedSet.insert( id ).second : expandedSet.erase( id ) > 0;
         if ( bChanged )
             _bRowsDirty = SW_TRUE;
     }
@@ -220,8 +220,8 @@ namespace sw::editor
         _bRowsDirty       = SW_FALSE;
         _objectRowCount   = 0;
         _visibleRootCount = 0;
-        _listRow.clear();
-        for ( GameObject* pRoot : _listRoot )
+        _rows.clear();
+        for ( GameObject* pRoot : _roots )
         {
             if ( pRoot->getObjectID() == _hiddenRootID || isRowVisible( pRoot ) == false )
                 continue;
@@ -235,8 +235,8 @@ namespace sw::editor
         row._objectRowsBefore = _objectRowCount;
         if ( row._kind == HierarchyRowKind::Object )
             ++_objectRowCount;
-        _listRow.push_back( row );
-        return static_cast<uint32>( _listRow.size() - 1 );
+        _rows.push_back( row );
+        return static_cast<uint32>( _rows.size() - 1 );
     }
 
     void HierarchyRowTree::appendObjectRows( GameObject* pObject, uint32 parentRow, uint16 depth )
@@ -248,14 +248,14 @@ namespace sw::editor
         row._depth            = depth;
         row._kind             = HierarchyRowKind::Object;
         row._bLeaf            = pObject->hasChildren() == false && pObject->getComponentCount() == 0;
-        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedObjectID, row._id );
+        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _expandedObjectIDSet, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;
 
-        vector<GameObject*> listChild; // 펼친 오브젝트에서만, 다시 펼 때만 만든다
-        EditorSiblingOrder::collectChildrenInOrder( *pObject, listChild );
-        for ( GameObject* pChild : listChild )
+        vector<GameObject*> children; // 펼친 오브젝트에서만, 다시 펼 때만 만든다
+        EditorSiblingOrder::collectChildrenInOrder( *pObject, children );
+        for ( GameObject* pChild : children )
         {
             if ( isRowVisible( pChild ) )
                 appendObjectRows( pChild, rowIndex, static_cast<uint16>( depth + 1 ) );
@@ -293,7 +293,7 @@ namespace sw::editor
         row._depth            = depth;
         row._kind             = HierarchyRowKind::SceneComponent;
         row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObject, pScene ) == false;
-        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedComponentID, row._id );
+        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _expandedComponentIDSet, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;
@@ -309,28 +309,28 @@ namespace sw::editor
         const optional<uint32> row = findRowOfObject( objectID );
         if ( row.has_value() == false )
             return nullopt;
-        return _listRow[*row]._objectRowsBefore;
+        return _rows[*row]._objectRowsBefore;
     }
 
     optional<uint32> HierarchyRowTree::findRowOfObject( uint64 objectID ) const
     {
-        for ( size_t rowIndex = 0; rowIndex < _listRow.size(); ++rowIndex )
+        for ( size_t rowIndex = 0; rowIndex < _rows.size(); ++rowIndex )
         {
-            const HierarchyTreeRow& row = _listRow[rowIndex];
+            const HierarchyTreeRow& row = _rows[rowIndex];
             if ( row._kind == HierarchyRowKind::Object && row._id == objectID )
                 return static_cast<uint32>( rowIndex );
         }
         return nullopt;
     }
 
-    void HierarchyRowTree::collectObjectRowIDs( vector<uint64>& outListID ) const
+    void HierarchyRowTree::collectObjectRowIDs( vector<uint64>& outIDs ) const
     {
-        outListID.clear();
-        outListID.reserve( _objectRowCount );
-        for ( const HierarchyTreeRow& row : _listRow )
+        outIDs.clear();
+        outIDs.reserve( _objectRowCount );
+        for ( const HierarchyTreeRow& row : _rows )
         {
             if ( row._kind == HierarchyRowKind::Object )
-                outListID.push_back( row._id );
+                outIDs.push_back( row._id );
         }
     }
 
@@ -343,11 +343,11 @@ namespace sw::editor
 
     uint32 HierarchyRowTree::findRowAtOffset( float32 offset, const HierarchyRowMetrics& stride ) const
     {
-        if ( _listRow.empty() )
+        if ( _rows.empty() )
             return 0;
         // 위치는 행 번호에 따라 늘어난다 — offset 이하인 마지막 행을 찾는다.
         uint32 low  = 0;
-        uint32 high = static_cast<uint32>( _listRow.size() - 1 );
+        uint32 high = static_cast<uint32>( _rows.size() - 1 );
         while ( low < high )
         {
             const uint32 mid = low + ( high - low + 1 ) / 2;

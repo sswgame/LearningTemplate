@@ -173,7 +173,7 @@ namespace
     };
 
     /**
-     * @brief 초기화에서 같은 범위의 @p TTarget 을 찾는 서브시스템입니다 — 의존 선언(@p listDependency)이 그 조회를 덮는지 본다. 종료가 불리면 @p pShutDown 을 켭니다.
+     * @brief 초기화에서 같은 범위의 @p TTarget 을 찾는 서브시스템입니다 — 의존 선언(@p dependencies)이 그 조회를 덮는지 본다. 종료가 불리면 @p pShutDown 을 켭니다.
      * @tparam TTag 한 범위에 둘을 걸 때 타입을 가른다 — 범위는 타입마다 하나만 등록한다.
      */
     template <int32 TTag, class TTarget = ScopeProbeSubsystem>
@@ -182,10 +182,10 @@ namespace
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
-        ScopeLookupSubsystem( const SubsystemCollection& scope, const utf8* pName, vector<const utf8*> listDependency, bool* pShutDown )
+        ScopeLookupSubsystem( const SubsystemCollection& scope, const utf8* pName, vector<const utf8*> dependencies, bool* pShutDown )
             : _scope{ scope }
             , _pName{ pName }
-            , _listDependency{ std::move( listDependency ) }
+            , _dependencies{ std::move( dependencies ) }
             , _pShutDown{ pShutDown }
         {
         }
@@ -196,12 +196,12 @@ namespace
         }
         void                    shutdownSubsystem() override { *_pShutDown = true; }
         const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
 
     private:
         const SubsystemCollection& _scope;
         const utf8*                _pName;
-        vector<const utf8*>        _listDependency;
+        vector<const utf8*>        _dependencies;
         bool*                      _pShutDown;
     };
 
@@ -212,8 +212,8 @@ namespace
         SW_SUBSYSTEM_NAME( "ScopeRelay", MemoryTag::EngineMisc );
         span<const utf8* const> getSubsystemDependencies() const override
         {
-            static constexpr const utf8* kArrDependency[] = { "ScopeProbe" };
-            return kArrDependency;
+            static constexpr const utf8* kDependencies[] = { "ScopeProbe" };
+            return kDependencies;
         }
     };
 } // namespace
@@ -555,9 +555,9 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
     SubsystemCollection&    child    = parent.mountChildScope( "ModuleA" );
     ScopeInstanceSubsystem& instance = child.emplaceSubsystem<ScopeInstanceSubsystem>();
 
-    vector<Subsystem*> listSubsystem;
-    parent.collectInitializedSubsystems( listSubsystem );
-    SW_EXPECT_TRUE( listSubsystem.empty() );                                                    // 아직 아무것도 서지 않았다
+    vector<Subsystem*> subsystems;
+    parent.collectInitializedSubsystems( subsystems );
+    SW_EXPECT_TRUE( subsystems.empty() );                                                    // 아직 아무것도 서지 않았다
     SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == nullptr ); // 이름 조회도 같은 규칙이다
 
     SW_REQUIRE_TRUE( parent.initializeAll( SubsystemHostMask::All ) );
@@ -565,18 +565,18 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
     SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == &probe );
     SW_EXPECT_TRUE( parent.findInitializedByName( instance.getSubsystemName() ) == &instance ); // 매단 자식의 것
     SW_EXPECT_TRUE( parent.findInitializedByName( "NoSuchSubsystem" ) == nullptr );
-    parent.collectInitializedSubsystems( listSubsystem );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSubsystem.size() );
-    SW_EXPECT_TRUE( listSubsystem[0] == &probe );
-    SW_EXPECT_TRUE( listSubsystem[1] == &instance );
+    parent.collectInitializedSubsystems( subsystems );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, subsystems.size() );
+    SW_EXPECT_TRUE( subsystems[0] == &probe );
+    SW_EXPECT_TRUE( subsystems[1] == &instance );
 
     instance._queuedCount = 3;
-    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceStateName() != nullptr );
-    for ( Subsystem* const pSubsystem : listSubsystem )
+    SW_EXPECT_TRUE( subsystems[1]->findGameInstanceStateName() != nullptr );
+    for ( Subsystem* const pSubsystem : subsystems )
     {
         pSubsystem->resetGameInstanceState( GameInstanceBoundary::Ended );
     }
-    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceStateName() == nullptr );
+    SW_EXPECT_TRUE( subsystems[1]->findGameInstanceStateName() == nullptr );
 }
 
 /**

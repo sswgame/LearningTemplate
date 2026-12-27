@@ -40,7 +40,7 @@ namespace sw
     /** @brief 만료 등록 정리 한 번의 결과입니다. */
     struct EconomyMarketSweepStats
     {
-        vector<LedgerBalanceChange> _listChange{};       ///< 돌려받아 잔액이 바뀐 계정이다. 서비스가 그 계정에 알린다
+        vector<LedgerBalanceChange> _changes{};          ///< 돌려받아 잔액이 바뀐 계정이다. 서비스가 그 계정에 알린다
         int32                       _returnedCount{ 0 }; ///< 이번에 판 사람에게 돌려준 등록 수. 다른 서버가 먼저 돌려준 등록 · 소각한 등록은 세지 않는다
         ServiceTTLDuePass           _pass{};             ///< 다음 묶음에 넘길 바퀴다. 남긴 줄은 다음 바퀴가 다시 한다
     };
@@ -55,9 +55,9 @@ namespace sw
 
         static EconomyServiceResult sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
                                           EconomyPurchaseReply& outReply );
-        /** @brief 삽니다. 판 사람이 있으면 @p outSellerID 와 바뀐 잔액 @p outListSellerChange 를 돌려줘 서비스가 알림을 보냅니다. */
+        /** @brief 삽니다. 판 사람이 있으면 @p outSellerID 와 바뀐 잔액 @p outSellerChanges 를 돌려줘 서비스가 알림을 보냅니다. */
         static EconomyServiceResult buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
-                                         EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange );
+                                         EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outSellerChanges );
         static EconomyServiceResult cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
                                             EconomyPurchaseReply& outReply );
         /** @brief 판매처 안의 목록을 읽습니다. 기간이 끝난 남의 등록은 빠지고, `_bMineOnly` 면 내 등록 전부입니다. */

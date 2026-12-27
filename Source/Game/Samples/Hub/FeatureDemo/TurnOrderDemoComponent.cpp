@@ -28,15 +28,15 @@ namespace sw
 
     bool TurnOrderDemoComponent::startGame()
     {
-        if ( _listSpeed.empty() )
+        if ( _speeds.empty() )
         {
             SW_LOG_ERROR_ID( "FeatureDemo.TurnOrderNoActors", "Turn order demo needs at least one actor speed" );
             return false;
         }
         _order.initialize( _mode, _seed );
-        for ( size_t combatantIndex = 0; combatantIndex < _listSpeed.size(); ++combatantIndex )
+        for ( size_t combatantIndex = 0; combatantIndex < _speeds.size(); ++combatantIndex )
         {
-            _order.addCombatant( static_cast<int32>( combatantIndex ), _listSpeed[combatantIndex] );
+            _order.addCombatant( static_cast<int32>( combatantIndex ), _speeds[combatantIndex] );
         }
         refreshState();
         return true;
@@ -44,10 +44,10 @@ namespace sw
 
     void TurnOrderDemoComponent::refreshState()
     {
-        vector<int32> listCombatant;
-        _order.previewOrder( _previewCount, listCombatant );
+        vector<int32> combatants;
+        _order.previewOrder( _previewCount, combatants );
         StringBuilder<constant::buffer::kMax128> text;
-        StringUtil::appendJoined( text, listCombatant, "," ); // StringBuilder::append( int32 ) 가 수를 바로 쓴다
+        StringUtil::appendJoined( text, combatants, "," ); // StringBuilder::append( int32 ) 가 수를 바로 쓴다
         _orderText = text.toString();
         _round     = _order.getRound();
     }

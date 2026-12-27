@@ -117,8 +117,8 @@ namespace sw
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )
-        vector<Component*> _listNearScratch{};
+        vector<Component*> _nearScratchList{};
         PROPERTY( Transient )
-        vector<AIDirectorEvent> _listEventScratch{};
+        vector<AIDirectorEvent> _eventScratchList{};
     };
 } // namespace sw

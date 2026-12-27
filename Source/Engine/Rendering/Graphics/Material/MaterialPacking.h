@@ -57,10 +57,10 @@ namespace sw
          */
         static bool packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer );
         /**
-         * @brief 선형 RGB · 알파 @p arrLinear 를 Color 칸에 sRGB 풀기 없이 묶습니다. 1 넘는 HDR 값도 그대로 간다(언리얼 `FLinearColor` 벡터 파라미터).
+         * @brief 선형 RGB · 알파 @p linearArray 를 Color 칸에 sRGB 풀기 없이 묶습니다. 1 넘는 HDR 값도 그대로 간다(언리얼 `FLinearColor` 벡터 파라미터).
          * @details Color 가 아닌 칸이면 오류를 남기고 false 입니다.
          */
-        static bool packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &arrLinear )[4], vector<uint8>& buffer );
+        static bool packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &linearArray )[4], vector<uint8>& buffer );
 
         /** @brief float 값을 저장 · 표시용 글로 만듭니다(공백으로 나눈 최단 왕복 표현). */
         static string formatFloats( const float32* pValue, uint32 count );

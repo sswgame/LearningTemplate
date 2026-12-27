@@ -24,8 +24,8 @@ namespace
         static NavMeshSettings makeSettings( NavAgentTypeDef& outAgentType, NavObstacleMode obstacleMode )
         {
             NavMeshSettings settings                 = test::NavTestSettings::makeSingleAgent();
-            settings._listAgentType[0]._obstacleMode = obstacleMode;
-            outAgentType                             = settings._listAgentType[0];
+            settings._agentTypes[0]._obstacleMode = obstacleMode;
+            outAgentType                             = settings._agentTypes[0];
             return settings;
         }
 
@@ -90,12 +90,12 @@ SW_TEST_CASE( RecastNavMeshTest, RejectedTileKeepsTheOldTile )
     SW_EXPECT_LOG( "RecastNavMesh.NavmeshRejectedTileBytes" );
     SW_EXPECT_LOG( "RecastTileCache.NavTileLayerRejected" );
     // 다시 베이크 타일은 `dtMeshHeader` 의 표(첫 4 바이트)를, 층 묶음은 첫 층의 표(묶음 머리 표 · 판 · 층 수 · 층 크기 뒤 16 바이트째)를 깬다.
-    const NavObstacleMode arrMode[2]        = { NavObstacleMode::RebakeTiles, NavObstacleMode::TileCache };
-    const size_t          arrMagicOffset[2] = { 0, 16 };
+    const NavObstacleMode modes[2]        = { NavObstacleMode::RebakeTiles, NavObstacleMode::TileCache };
+    const size_t          magicOffsets[2] = { 0, 16 };
     for ( size_t caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         NavAgentTypeDef       agentType;
-        const NavMeshSettings settings = Util::makeSettings( agentType, arrMode[caseIndex] );
+        const NavMeshSettings settings = Util::makeSettings( agentType, modes[caseIndex] );
         NavMeshGeometry       geometry;
         SW_REQUIRE_TRUE( geometry.addBox( float3{ 3.0f, 0.5f, 3.0f }, float4x4::makeTranslation( float3{ 3.0f, 0.0f, 3.0f } ), 0 ) );
         unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
@@ -104,12 +104,12 @@ SW_TEST_CASE( RecastNavMeshTest, RejectedTileKeepsTheOldTile )
         SW_REQUIRE_TRUE( NavMeshAsset::bakeAllTiles( *pNavMesh, geometry ) );
         const uint32 polygonCount = pNavMesh->getPolygonCount();
         SW_REQUIRE_TRUE( polygonCount > 0u );
-        vector<NavTileData> listTile;
-        pNavMesh->collectTiles( listTile );
-        SW_REQUIRE_TRUE( listTile.empty() == false );
+        vector<NavTileData> tiles;
+        pNavMesh->collectTiles( tiles );
+        SW_REQUIRE_TRUE( tiles.empty() == false );
 
-        NavTileData broken = listTile[0];
-        const size_t magicOffset = arrMagicOffset[caseIndex];
+        NavTileData broken = tiles[0];
+        const size_t magicOffset = magicOffsets[caseIndex];
         SW_REQUIRE_TRUE( broken._bytes.size() > magicOffset );
         broken._bytes[magicOffset] = static_cast<uint8>( broken._bytes[magicOffset] ^ 0xFFu );
         SW_EXPECT_FALSE( pNavMesh->replaceTile( broken ) );

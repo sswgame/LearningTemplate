@@ -65,7 +65,7 @@ namespace sw
                 for ( DWORD modeIndex = 0; EnumDisplaySettingsW( info.szDevice, modeIndex, &mode ) != FALSE; ++modeIndex )
                 {
                     if ( mode.dmBitsPerPel >= 32 )
-                        monitor._listResolution.push_back( int2{ static_cast<int32>( mode.dmPelsWidth ), static_cast<int32>( mode.dmPelsHeight ) } );
+                        monitor._resolutions.push_back( int2{ static_cast<int32>( mode.dmPelsWidth ), static_cast<int32>( mode.dmPelsHeight ) } );
                 }
                 monitor.normalizeResolutions();
                 reinterpret_cast<vector<WindowMonitor>*>( userData )->push_back( std::move( monitor ) );
@@ -123,7 +123,7 @@ namespace sw
         _height = height;
         if ( storeTitle( pTitle ) == false )
             return false; // 오류는 storeTitle 이 남겼다
-        const wstring titleW = StringUtil::utf8ToUTF16( _arrTitle );
+        const wstring titleW = StringUtil::utf8ToUTF16( _titles );
 
         HINSTANCE hInstance = GetModuleHandleW( nullptr );
 
@@ -183,7 +183,7 @@ namespace sw
     void Win32Window::applyTitle()
     {
         if ( _hWnd != nullptr )
-            SetWindowTextW( _hWnd, StringUtil::utf8ToUTF16( _arrTitle ).c_str() );
+            SetWindowTextW( _hWnd, StringUtil::utf8ToUTF16( _titles ).c_str() );
     }
 
     void Win32Window::applyWindowVisibility( bool bShow )
@@ -217,14 +217,14 @@ namespace sw
         return dpi > 0 ? static_cast<float32>( dpi ) / kReferenceDPI : 1.0f;
     }
 
-    bool Win32Window::tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const
+    bool Win32Window::tryGetMonitors( vector<WindowMonitor>& outMonitors ) const
     {
-        outListMonitor.clear();
+        outMonitors.clear();
         if ( _hWnd == nullptr )
             return false;
-        if ( EnumDisplayMonitors( nullptr, nullptr, &Win32WindowInternal::onEnumMonitor, reinterpret_cast<LPARAM>( &outListMonitor ) ) == FALSE )
+        if ( EnumDisplayMonitors( nullptr, nullptr, &Win32WindowInternal::onEnumMonitor, reinterpret_cast<LPARAM>( &outMonitors ) ) == FALSE )
             SW_LOG_WARNING_ID( "Win32Window.EnumDisplayMonitorsFailed", "EnumDisplayMonitors failed (error %#) - the monitor list is incomplete", GetLastError() );
-        WindowMonitor::orderPrimaryFirst( outListMonitor );
+        WindowMonitor::orderPrimaryFirst( outMonitors );
         return true;
     }
 
@@ -452,7 +452,7 @@ namespace sw
             if ( DragQueryFileW( hDrop, fileIndex, wide.data(), length + 1 ) == 0 )
                 continue;
             wide.resize( length );
-            event._listPath.push_back( StringUtil::utf16ToUTF8( wide.c_str() ) );
+            event._paths.push_back( StringUtil::utf16ToUTF8( wide.c_str() ) );
         }
         DragFinish( hDrop ); // 셸이 준 핸들은 받는 쪽이 놓는다
         dispatchFileDrop( event );

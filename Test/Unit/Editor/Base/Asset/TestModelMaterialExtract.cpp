@@ -123,9 +123,9 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_EXPECT_TRUE( StringUtil::contains( text, AssetIndex::makeReferenceText( *templateGUID ) ) );
 
     const AssetMeta meta = model.readMeta();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listMaterialRemap.size() );
-    SW_EXPECT_EQUAL( string( "body" ), meta._listMaterialRemap[0]._slot );
-    SW_EXPECT_EQUAL( AssetIndex::makeReferenceText( *materialGUID ), meta._listMaterialRemap[0]._material );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, meta._materialRemaps.size() );
+    SW_EXPECT_EQUAL( string( "body" ), meta._materialRemaps[0]._slot );
+    SW_EXPECT_EQUAL( AssetIndex::makeReferenceText( *materialGUID ), meta._materialRemaps[0]._material );
 
     // 다시 임포트 — 슬롯이 손 머티리얼을 가리킨다. 표에는 리맵이 보이고 다시 꺼낼 것은 없다.
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );
@@ -133,7 +133,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_EXPECT_EQUAL( string( "scratch/extractmat/materials/crate_body.material" ), DataInheritance::findBasePath( text ) ); // 꺼낸 머티리얼은 색인에 올라 있어 GUID 참조가 경로로 풀린다
     const expected<vector<ModelMaterialSlot>> after = ModelMaterialExtract::collectSlots( model._sourcePath );
     SW_REQUIRE_TRUE( after.has_value() && after->size() == 1 );
-    SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, ( *after )[0]._material );
+    SW_EXPECT_EQUAL( meta._materialRemaps[0]._material, ( *after )[0]._material );
     const expected<uint32> again = ModelMaterialExtract::extract( model._sourcePath );
     SW_REQUIRE_TRUE( again.has_value() );
     SW_EXPECT_EQUAL( uint32{ 0 }, *again );
@@ -162,7 +162,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     SW_REQUIRE_FALSE( refused.has_value() );
     SW_EXPECT_TRUE( refused.error().kind() == ErrorKind::AlreadyExists );
     SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtract::makeExtractPath( model._sourcePath, "metal" ) ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, model.readMeta()._listMaterialRemap.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.readMeta()._materialRemaps.size() );
     string handText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( taken, handText ).has_value() );
     SW_EXPECT_EQUAL( string( "hand" ), handText );
@@ -174,8 +174,8 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     SW_EXPECT_EQUAL( uint32{ 2 }, *extracted );
     SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtract::makeExtractPath( model._sourcePath, "body" ) ) );
     const AssetMeta meta = model.readMeta();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, meta._listMaterialRemap.size() );
-    SW_EXPECT_EQUAL( remap._material, meta._listMaterialRemap[0]._material );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, meta._materialRemaps.size() );
+    SW_EXPECT_EQUAL( remap._material, meta._materialRemaps[0]._material );
 }
 
 SW_TEST_FILE_END()

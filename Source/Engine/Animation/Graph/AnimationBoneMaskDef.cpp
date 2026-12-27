@@ -17,16 +17,16 @@ namespace sw
 {
     bool AnimationBoneMaskDef::assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context )
     {
-        _listEntry.clear();
-        for ( const AnimationBoneMaskEntryParams& root : params._listRoot )
+        _entryList.clear();
+        for ( const AnimationBoneMaskEntryParams& root : params._roots )
         {
-            _listEntry.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
+            _entryList.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
         }
-        for ( const AnimationBoneMaskEntryParams& bone : params._listBone )
+        for ( const AnimationBoneMaskEntryParams& bone : params._boneList )
         {
-            _listEntry.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
+            _entryList.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
         }
-        if ( _listEntry.empty() )
+        if ( _entryList.empty() )
         {
             context.addError( "AnimationBoneMask.BoneMaskNeitherRoots", "bone mask '%#' has neither 'roots' nor 'bones'", _name.c_str() );
             return false;
@@ -66,51 +66,51 @@ namespace sw
     AnimationBoneMaskRootParams AnimationBoneMaskDef::makeParams() const
     {
         AnimationBoneMaskRootParams params;
-        for ( const AnimationBoneMaskEntry& entry : _listEntry )
+        for ( const AnimationBoneMaskEntry& entry : _entryList )
         {
             AnimationBoneMaskEntryParams entryParams;
             entryParams._bone   = entry._bone;
             entryParams._weight = entry._weight;
-            ( entry._bPropagate == SW_TRUE ? params._listRoot : params._listBone ).push_back( entryParams );
+            ( entry._bPropagate == SW_TRUE ? params._roots : params._boneList ).push_back( entryParams );
         }
         return params;
     }
 
-    bool AnimationBoneMaskDef::computeBoneWeights( const Skeleton& skeleton, vector<float32>& outListWeight ) const
+    bool AnimationBoneMaskDef::computeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const
     {
         const uint32 boneCount = skeleton.getBoneCount();
-        outListWeight.assign( boneCount, 0.0f );
+        outWeights.assign( boneCount, 0.0f );
         // 본마다 그 본에서 시작하는 root 의 가중치다(-1 은 root 가 아님).
-        vector<float32>          listRootWeight( boneCount, -1.0f );
-        vector<optional<uint32>> listSingleBone( _listEntry.size() ); // 퍼뜨리지 않는 항목의 본(퍼뜨리는 항목은 없음)
-        for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        vector<float32>          rootWeights( boneCount, -1.0f );
+        vector<optional<uint32>> singleBones( _entryList.size() ); // 퍼뜨리지 않는 항목의 본(퍼뜨리는 항목은 없음)
+        for ( size_t entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
         {
-            const AnimationBoneMaskEntry& entry     = _listEntry[entryIndex];
+            const AnimationBoneMaskEntry& entry     = _entryList[entryIndex];
             const optional<uint32>        boneIndex = skeleton.findBoneIndex( entry._bone );
             if ( boneIndex.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskNamesBone", "Bone mask '%#' names bone '%#' that is not in the skeleton", _name.c_str(), entry._bone.c_str() );
-                outListWeight.assign( boneCount, 0.0f );
+                outWeights.assign( boneCount, 0.0f );
                 return false;
             }
             if ( entry._bPropagate == SW_TRUE )
-                listRootWeight[*boneIndex] = entry._weight;
+                rootWeights[*boneIndex] = entry._weight;
             else
-                listSingleBone[entryIndex] = boneIndex;
+                singleBones[entryIndex] = boneIndex;
         }
         // 부모가 자식보다 앞이므로 한 번 훑으면 root 의 값이 자손에 퍼진다(가까운 root 가 이긴다).
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const int32 parentIndex = skeleton.getBone( boneIndex )._parentIndex;
-            if ( listRootWeight[boneIndex] >= 0.0f )
-                outListWeight[boneIndex] = listRootWeight[boneIndex];
+            if ( rootWeights[boneIndex] >= 0.0f )
+                outWeights[boneIndex] = rootWeights[boneIndex];
             else if ( parentIndex >= 0 )
-                outListWeight[boneIndex] = outListWeight[static_cast<uint32>( parentIndex )];
+                outWeights[boneIndex] = outWeights[static_cast<uint32>( parentIndex )];
         }
-        for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        for ( size_t entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
         {
-            if ( listSingleBone[entryIndex].has_value() )
-                outListWeight[*listSingleBone[entryIndex]] = _listEntry[entryIndex]._weight;
+            if ( singleBones[entryIndex].has_value() )
+                outWeights[*singleBones[entryIndex]] = _entryList[entryIndex]._weight;
         }
         return true;
     }

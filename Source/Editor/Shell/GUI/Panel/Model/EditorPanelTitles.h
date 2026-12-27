@@ -45,7 +45,7 @@ namespace sw::editor
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Panel and popup windows" )
-        vector<EditorPanelTitles> _listPanel;
+        vector<EditorPanelTitles> _panels;
     };
 
     /**
@@ -67,8 +67,8 @@ namespace sw::editor
         const ShownTitle* acquireRow( const utf8* pTitle );
 
     private:
-        vector<ShownTitle> _listRow{};        ///< 제목 순(반으로 나눠 찾는다)
-        vector<string>     _listReported{};   ///< 줄이 없다고 이미 알린 제목(프레임마다 같은 오류를 남기지 않는다)
+        vector<ShownTitle> _rows{};           ///< 제목 순(반으로 나눠 찾는다)
+        vector<string>     _reportedList{};   ///< 줄이 없다고 이미 알린 제목(프레임마다 같은 오류를 남기지 않는다)
         uint32             _revision{ 0 };    ///< 푼 때의 현지화 글 판
         bool               _bLoaded{ false }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
     };

@@ -51,14 +51,14 @@ namespace sw::editor
 
     string CharacterEditorStoreSubsystem::makeThumbnailSlot( const UserAppearancePresetStore& store, string_view presetName )
     {
-        const vector<UserAppearancePresetRecord>& listPreset = store.getPresets();
-        const UserAppearancePresetRecord*         pPreset    = store.findPresetByName( presetName );
+        const vector<UserAppearancePresetRecord>& presets = store.getPresets();
+        const UserAppearancePresetRecord*         pPreset = store.findPresetByName( presetName );
         if ( pPreset != nullptr && pPreset->_thumbnailSlot.empty() == false )
             return pPreset->_thumbnailSlot;
         // 프리셋 수 + 1 개의 번호 가운데 하나는 반드시 비어 있다.
-        return EditorNaming::makeNumbered( CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, "", 0, [&listPreset]( string_view slot )
+        return EditorNaming::makeNumbered( CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, "", 0, [&presets]( string_view slot )
         {
-            return ContainerUtil::containsIf( listPreset, [slot]( const UserAppearancePresetRecord& preset )
+            return ContainerUtil::containsIf( presets, [slot]( const UserAppearancePresetRecord& preset )
             { return string_view( preset._thumbnailSlot.c_str() ) == slot; } );
         } );
     }

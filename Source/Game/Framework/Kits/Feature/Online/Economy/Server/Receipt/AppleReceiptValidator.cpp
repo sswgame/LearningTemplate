@@ -174,8 +174,8 @@ namespace sw
         HTTPClientRequest request;
         request._url     = std::move( *url );
         request._timeout = _settings._requestTimeout;
-        request._listHeader.push_back( *pAuthorization );
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        request._headers.push_back( *pAuthorization );
+        request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( bRefundPage == false )
             return request;
         string     body;
@@ -190,7 +190,7 @@ namespace sw
         writer.endObject();
         request._method = HTTPMethod::Post;
         request._bodyBytes.append( body );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
+        request._headers.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;
     }
 
@@ -207,8 +207,8 @@ namespace sw
             SW_LOG_ERROR_ID( "AppleReceiptValidator.SignedTransactionAppleDoes", "The signed transaction %# from Apple does not verify - check rootCertificateFile", call._query._transactionID.c_str() );
             return;
         }
-        vector<string>                                   listIgnoredKey;
-        const PropertyReadResult<AppleSignedTransaction> read = JSONFields::readExternal<AppleSignedTransaction>( verified->getClaims(), "apple signed transaction", listIgnoredKey );
+        vector<string>                                   ignoredKeys;
+        const PropertyReadResult<AppleSignedTransaction> read = JSONFields::readExternal<AppleSignedTransaction>( verified->getClaims(), "apple signed transaction", ignoredKeys );
         if ( read._bValid == false )
         {
             outInfo._status      = ReceiptStatus::Invalid; // 애플이 이런 꼴을 서명하지 않는다(오류는 JSONFields 가 키 이름과 함께 남겼다)
@@ -218,7 +218,7 @@ namespace sw
         const AppleSignedTransaction& transaction = read._value;
         outInfo._transactionID                    = transaction._transactionID;
         outInfo._storeBuyerID                     = transaction._buyerToken;
-        outInfo._listItem.push_back( ReceiptLineItem{ transaction._productID, transaction._quantity } );
+        outInfo._itemList.push_back( ReceiptLineItem{ transaction._productID, transaction._quantity } );
         if ( transaction._purchaseTime.has_value() )
             outInfo._purchaseTime = UnixMilliseconds{ *transaction._purchaseTime };
         if ( transaction._bundleID != _settings._bundleID )
@@ -259,8 +259,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "AppleReceiptValidator.AppleNotificationDoesNot", "An Apple notification does not verify against the Apple root - the next poll reads it again" );
                 continue;
             }
-            vector<string>                              listIgnoredKey;
-            const PropertyReadResult<AppleNotification> notificationRead = JSONFields::readExternal<AppleNotification>( notification->getClaims(), "apple notification", listIgnoredKey );
+            vector<string>                              ignoredKeys;
+            const PropertyReadResult<AppleNotification> notificationRead = JSONFields::readExternal<AppleNotification>( notification->getClaims(), "apple notification", ignoredKeys );
             const AppleNotification&                    claims           = notificationRead._value;
             const bool                                  bOurRefund       = notificationRead._bValid && claims._notificationType == "REFUND" && claims._data._bundleID == _settings._bundleID && claims._data._environment == pOurEnvironment &&
                                                                            claims._data._signedTransaction.empty() == false;
@@ -273,7 +273,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AppleReceiptValidator.AppleRefundTransactionDoesNot", "The transaction of an Apple refund notification does not verify - the next poll reads it again" );
                 continue;
             }
-            const PropertyReadResult<AppleSignedTransaction> transactionRead     = JSONFields::readExternal<AppleSignedTransaction>( transaction->getClaims(), "apple refunded transaction", listIgnoredKey );
+            const PropertyReadResult<AppleSignedTransaction> transactionRead     = JSONFields::readExternal<AppleSignedTransaction>( transaction->getClaims(), "apple refunded transaction", ignoredKeys );
             const AppleSignedTransaction&                    refundedTransaction = transactionRead._value;
             const bool                                       bOurTransaction     = transactionRead._bValid && isNumericID( refundedTransaction._transactionID ) && refundedTransaction._bundleID == _settings._bundleID;
             if ( bOurTransaction == false ) // 지급 때의 거래 id 는 늘 숫자 글이다 — 다른 모양 · 다른 앱은 깨진 줄이다
@@ -281,8 +281,8 @@ namespace sw
             const UnixMilliseconds refunded = refundedTransaction._revocationTime.has_value() ? UnixMilliseconds{ *refundedTransaction._revocationTime } : now;
             addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), refundedTransaction._transactionID, refunded ) ); // 애플 환불은 거래 전체다
         }
-        vector<string>                             listIgnoredKey;
-        const PropertyReadResult<AppleHistoryPage> page            = JSONFields::readExternal<AppleHistoryPage>( root, "apple notification history", listIgnoredKey, { "notificationHistory" } );
+        vector<string>                             ignoredKeys;
+        const PropertyReadResult<AppleHistoryPage> page            = JSONFields::readExternal<AppleHistoryPage>( root, "apple notification history", ignoredKeys, { "notificationHistory" } );
         const bool                                 bCannotContinue = page._value._bHasMore && page._value._paginationToken.empty();
         if ( page._bValid == false || bCannotContinue )
         {

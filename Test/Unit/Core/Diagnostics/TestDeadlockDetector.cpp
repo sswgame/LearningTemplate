@@ -21,7 +21,7 @@ namespace sw
             // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
             const ScopedMutexHookReentry hookGuard;
             ScopedLock<mutex>       lock{ detector._mutex };
-            return detector._mapThreadState.find( threadID ) != detector._mapThreadState.end();
+            return detector._threadStateMap.find( threadID ) != detector._threadStateMap.end();
         }
     };
 } // namespace sw
@@ -73,15 +73,15 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
 
-    int32 arrLock[3]{};
-    for ( int32& lock : arrLock )
+    int32 locks[3]{};
+    for ( int32& lock : locks )
     {
         s_deadlockDetectorUnderTest.recordLockAttempt( &lock, LockMode::Exclusive );
         s_deadlockDetectorUnderTest.recordLockAcquired( &lock, LockMode::Exclusive );
     }
     for ( int32 index = 2; index >= 0; --index )
     {
-        s_deadlockDetectorUnderTest.recordLockReleased( &arrLock[index] );
+        s_deadlockDetectorUnderTest.recordLockReleased( &locks[index] );
     }
 
     s_deadlockDetectorUnderTest.shutdown();

@@ -34,7 +34,7 @@ namespace sw
     } // namespace
 
     CanvasMarkerProjection::CanvasMarkerProjection()
-        : _listMarkerRowScratch{}
+        : _markerRowScratchList{}
         , _markerRowBuffer{}
         , _markerCount{ 0 }
         , _bMarkerReadsInstances{ SW_FALSE }
@@ -49,30 +49,30 @@ namespace sw
         using Internal         = CanvasMarkerProjectionInternal;
         _markerCount           = 0;
         _bMarkerReadsInstances = SW_FALSE;
-        if ( frame._listMarker.empty() )
+        if ( frame._markers.empty() )
             return;
         // 입력 행 배치는 canvas_marker.hlsl 의 kRow* 와 1:1 이다(뷰 · 투영 4행 · 카메라 · 뷰포트 · 한계 · 여백 1행 뒤에 마커마다 두 행).
         const CanvasMarkerView& view        = frame._markerView;
-        const uint32            markerCount = static_cast<uint32>( frame._listMarker.size() );
+        const uint32            markerCount = static_cast<uint32>( frame._markers.size() );
         const uint32            rowCount    = Internal::kRowFirstMarker + markerCount * Internal::kMarkerRowCount;
-        _listMarkerRowScratch.assign( rowCount, float4{} );
+        _markerRowScratchList.assign( rowCount, float4{} );
         const float32* pMatrix = view._viewProjection.data(); // 행 우선 16 개 — 행 벡터 규약 그대로 올린다(셰이더가 행 곱으로 푼다)
         for ( uint32 row = 0; row < 4; ++row )
         {
-            _listMarkerRowScratch[Internal::kRowViewProjection + row] = float4{ pMatrix[static_cast<size_t>( row ) * 4], pMatrix[static_cast<size_t>( row ) * 4 + 1], pMatrix[static_cast<size_t>( row ) * 4 + 2], pMatrix[static_cast<size_t>( row ) * 4 + 3] };
+            _markerRowScratchList[Internal::kRowViewProjection + row] = float4{ pMatrix[static_cast<size_t>( row ) * 4], pMatrix[static_cast<size_t>( row ) * 4 + 1], pMatrix[static_cast<size_t>( row ) * 4 + 2], pMatrix[static_cast<size_t>( row ) * 4 + 3] };
         }
-        _listMarkerRowScratch[Internal::kRowCamera]   = float4{ view._cameraPosition._x, view._cameraPosition._y, view._cameraPosition._z, BitUtil::bitsToFloat( markerCount ) };
-        _listMarkerRowScratch[Internal::kRowViewport] = float4{ view._viewportSize._x, view._viewportSize._y, view._uiScale, view._edgeMargin };
-        _listMarkerRowScratch[Internal::kRowLimits]   = float4{ view._minClipW, view._minDistanceScale, view._maxDistanceScale, 0.0f };
+        _markerRowScratchList[Internal::kRowCamera]   = float4{ view._cameraPosition._x, view._cameraPosition._y, view._cameraPosition._z, BitUtil::bitsToFloat( markerCount ) };
+        _markerRowScratchList[Internal::kRowViewport] = float4{ view._viewportSize._x, view._viewportSize._y, view._uiScale, view._edgeMargin };
+        _markerRowScratchList[Internal::kRowLimits]   = float4{ view._minClipW, view._minDistanceScale, view._maxDistanceScale, 0.0f };
         bool bAnyInstanceSlot                         = false;
         for ( uint32 index = 0; index < markerCount; ++index )
         {
-            const CanvasMarkerRecord& record = frame._listMarker[index];
+            const CanvasMarkerRecord& record = frame._markers[index];
             const uint32              rowAt  = Internal::kRowFirstMarker + index * Internal::kMarkerRowCount;
             const uint32              bits   = record._flags | ( record._bActive != 0 ? Internal::kMarkerFlagActive : 0u );
-            _listMarkerRowScratch[rowAt]     = float4{ record._worldPosition._x, record._worldPosition._y, record._worldPosition._z, record._maxDistance };
-            _listMarkerRowScratch[rowAt + 1] = float4{ record._screenOffset._x, record._screenOffset._y, record._referenceDistance, BitUtil::bitsToFloat( bits ) };
-            _listMarkerRowScratch[rowAt + 2] = float4{ record._worldOffset._x, record._worldOffset._y, record._worldOffset._z, BitUtil::bitsToFloat( record._instanceSlot.value_or( Internal::kNoInstanceSlot ) ) };
+            _markerRowScratchList[rowAt]     = float4{ record._worldPosition._x, record._worldPosition._y, record._worldPosition._z, record._maxDistance };
+            _markerRowScratchList[rowAt + 1] = float4{ record._screenOffset._x, record._screenOffset._y, record._referenceDistance, BitUtil::bitsToFloat( bits ) };
+            _markerRowScratchList[rowAt + 2] = float4{ record._worldOffset._x, record._worldOffset._y, record._worldOffset._z, BitUtil::bitsToFloat( record._instanceSlot.value_or( Internal::kNoInstanceSlot ) ) };
             bAnyInstanceSlot                 = bAnyInstanceSlot || record._instanceSlot.has_value();
         }
         if ( _markerRowBuffer.ensureCapacity( &device, sizeof( float4 ), rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
@@ -80,7 +80,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasMarker", "Failed to create the canvas marker input buffer (%# rows) - GPU-projected markers are not placed", rowCount );
             return;
         }
-        (void)_markerRowBuffer.upload( phase, _listMarkerRowScratch.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+        (void)_markerRowBuffer.upload( phase, _markerRowScratchList.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _markerCount           = markerCount;
         _bMarkerReadsInstances = bAnyInstanceSlot;
     }

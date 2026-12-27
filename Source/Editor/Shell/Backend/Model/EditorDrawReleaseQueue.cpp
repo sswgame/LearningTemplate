@@ -9,7 +9,7 @@
 namespace sw::editor
 {
     EditorDrawReleaseQueue::EditorDrawReleaseQueue()
-        : _listEntry{}
+        : _entryList{}
         , _mutex{}
         , _lastPublishedSequence{ 0 }
     {
@@ -23,7 +23,7 @@ namespace sw::editor
             return;
 
         ScopedLock<mutex> lock{ _mutex };
-        _listEntry.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
+        _entryList.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
     }
 
     void EditorDrawReleaseQueue::markSnapshotPublished( uint64 snapshotSequence )
@@ -37,30 +37,30 @@ namespace sw::editor
         if ( renderedSnapshotSequence == 0 )
             return 0;
 
-        vector<RHIResourceReleaseDelegate> listReady;
+        vector<RHIResourceReleaseDelegate> readyList;
         {
             UniqueLock<mutex> lock{ _mutex };
-            _listEntry.extractReadyReserving( lock, renderedSnapshotSequence, listReady );
+            _entryList.extractReadyReserving( lock, renderedSnapshotSequence, readyList );
         }
 
-        for ( RHIResourceReleaseDelegate& releaseDelegate : listReady )
+        for ( RHIResourceReleaseDelegate& releaseDelegate : readyList )
         {
             device.enqueueGPURelease( std::move( releaseDelegate ) );
         }
-        return static_cast<uint32>( listReady.size() );
+        return static_cast<uint32>( readyList.size() );
     }
 
     void EditorDrawReleaseQueue::flushAll()
     {
-        RetireList<RHIResourceReleaseDelegate> listFlush;
+        RetireList<RHIResourceReleaseDelegate> flushes;
         {
             ScopedLock<mutex> lock{ _mutex };
-            listFlush.swap( _listEntry );
+            flushes.swap( _entryList );
         }
 
-        vector<RHIResourceReleaseDelegate> listReady;
-        listFlush.takeAll( listReady );
-        for ( const RHIResourceReleaseDelegate& releaseDelegate : listReady )
+        vector<RHIResourceReleaseDelegate> readyList;
+        flushes.takeAll( readyList );
+        for ( const RHIResourceReleaseDelegate& releaseDelegate : readyList )
         {
             releaseDelegate();
         }
@@ -69,6 +69,6 @@ namespace sw::editor
     uint32 EditorDrawReleaseQueue::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<uint32>( _listEntry.size() );
+        return static_cast<uint32>( _entryList.size() );
     }
 } // namespace sw::editor

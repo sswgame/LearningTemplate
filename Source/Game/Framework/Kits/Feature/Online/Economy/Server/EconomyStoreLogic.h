@@ -159,7 +159,7 @@ namespace sw
         /** @brief 이번 달 결제 금액을 읽습니다. 레코드가 없거나 지난 달이면 0 이고, 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readMonthPaid( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64& outAmount );
         /** @brief 한도 있는 상품마다 이번 주기에 산 수를 읽습니다(0 인 것은 담지 않는다). 읽지 못하면 false 입니다. */
-        [[nodiscard]] static bool readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outListUse );
+        [[nodiscard]] static bool readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outUses );
         /**
          * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds`, 산 장비를 손댔거나 갖고 있지 않으면 `ItemUsed` 입니다.
          * @details 분개 키는 구매 키에서 만들어(`shop.refund/<구매 키의 16 진>`) 한 번만 적용된다. 구매 한도의 산 수는 같은 주기 안의 환불만 되돌린다.
@@ -196,7 +196,7 @@ namespace sw
         /** @brief 스토어의 환불 조회 기준 시각을 씁니다. 서버 여럿이 조건 없이 쓴다 — 뒤처진 값이 이겨도 겹쳐 읽을 뿐이다. */
         [[nodiscard]] static ServiceStoreResult writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds lastRead );
 
-        /** @brief 구매를 처리합니다. @p outReply 의 `_listBalance` 는 이 계정의 바뀐 잔액입니다. */
+        /** @brief 구매를 처리합니다. @p outReply 의 `_balances` 는 이 계정의 바뀐 잔액입니다. */
         static EconomyServiceResult purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyPurchaseInput& input,
                                               EconomyPurchaseReply& outReply );
         /** @brief 검증이 끝난 영수증으로 지급합니다. 구매자가 이 계정이 아니면 `NotPurchaser` 입니다. */
@@ -204,7 +204,7 @@ namespace sw
                                                    EconomyRedeemReply& outReply );
         /**
          * @brief 스토어 환불 알림으로 지급한 재화를 회수합니다. 사유는 "refund.revoke" 입니다.
-         * @param outListChange 회수로 잔액이 바뀐 계정과 그 잔액입니다. 회수하지 않았으면(이미 환불했거나 지급 전이다) 비어 있습니다.
+         * @param outChanges 회수로 잔액이 바뀐 계정과 그 잔액입니다. 회수하지 않았으면(이미 환불했거나 지급 전이다) 비어 있습니다.
          * @details 영수증 상태 레코드(`getReceiptTable`)를 읽은 버전으로 바꾸는 쓰기와 회수 분개를 한 트랜잭션에 넣으므로 두 번 오면 아무것도 하지 않는다(AlreadyRefunded).
          *          지급 전에 환불이 먼저 오면 상태만 "지급 전 환불" 로 남기고, 뒤에 온 지급은 ReceiptRefunded 로 거절된다. 청약철회한 거래면 이미 돌려받았으므로 상태만 본다.
          *          지급 뒤면 지급 분개(`rcpt.<스토어>` 범위, 거래 id 토큰)의 다리를 거꾸로 소각으로 보내며, 양은 @p recovery 가 정한다(`Debt` 는 모두 · 빚 허용, `Unspent` 는 남은 잔액 안에서).
@@ -213,9 +213,9 @@ namespace sw
          *          받은 계정이 탈퇴로 지워졌으면(`LedgerResult::AccountDeleted` — 잔액은 탈퇴 때 소각됐다) 회수하지 않고 상태만 바꾼다.
          */
         static EconomyServiceResult revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                  EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );
+                                                  EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outChanges );
         /**
-         * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 장비는 손대지 않고 가방에 둔 개체만 돌려받습니다. 회수한 양은 `_listWithdrawn` 입니다.
+         * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 장비는 손대지 않고 가방에 둔 개체만 돌려받습니다. 회수한 양은 `_withdrawnList` 입니다.
          * @details 사유는 "iap.withdraw" 이고 분개 키는 `withdraw.<스토어>` 범위의 거래 id 토큰이라 다시 와도 한 번만 적용된다. 실제 결제 환불은 스토어나 결제 대행이 회수한 양으로 한다.
          */
         static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyWithdrawInput& input,
@@ -242,7 +242,7 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         static EconomyServiceResult             readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply );
         /** @brief 이동 결과에서 @p accountID 의 잔액만 골라냅니다. */
-        static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outListBalance );
+        static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outBalances );
         /**
          * @brief 같은 분개 키의 분개가 이미 있으면 그 결과이고 없으면 빈 값입니다. 재생이면 Ok 이고 @p outReply 에 그 이동 뒤의 잔액을 넣습니다. 다른 내용에 쓴 키이면 `kInvalidRequest` 입니다.
          * @details 상점 · 창고 · 거래소가 다른 판정보다 먼저 부른다. 지금 잔액 · 새 난수로는 처음 분개를 다시 짤 수 없다(재원이 비었거나 다른 개체를 뽑는다). 그래서 키 · 사유 · 메모(@p request)로
@@ -253,14 +253,14 @@ namespace sw
         {
             LedgerJournalEntry       entry;
             LedgerTransferResult     replay;
-            const ServiceStoreResult found = LedgerStore::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
+            const ServiceStoreResult found = LedgerStore::findJournal( connection, request._journalKey, entry, &replay._holderBalances );
             if ( ServiceStoreResultInfo::isReadAnswered( found ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             if ( found == ServiceStoreResult::NotFound )
                 return nullopt;
             if ( entry._reason != request._reason || entry._memo != request._memo )
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-            collectAccountBalances( replay, accountID, outReply._listBalance );
+            collectAccountBalances( replay, accountID, outReply._balances );
             outReply._bReplayed = SW_TRUE;
             return EconomyServiceResult{ EconomyResult::Ok };
         }

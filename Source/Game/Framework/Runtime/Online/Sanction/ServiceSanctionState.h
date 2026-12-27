@@ -48,7 +48,7 @@ namespace sw
         static constexpr const utf8* kLayout = "server.%x";
     };
 
-    /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_arrUntil` 입니다. */
+    /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_untilArray` 입니다. */
     REFLECT()
     struct SW_GAME_API ServiceScopedSanction
     {
@@ -76,13 +76,13 @@ namespace sw
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
         PROPERTY( Name = "_arrUntilMs" )
-        EnumArray<ServiceSanctionKind, UnixMilliseconds> _arrUntil{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        EnumArray<ServiceSanctionKind, UnixMilliseconds> _untilArray{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
         /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
         PROPERTY()
-        EnumArray<ServiceSanctionKind, int32> _arrAppealCount{};
+        EnumArray<ServiceSanctionKind, int32> _appealCounts{};
         static constexpr int32                kMaxScopedCount = 32; ///< 계정 하나에 동시에 걸 수 있는 범위 제재 수. 차면 새 제재를 거절한다
         PROPERTY( MaxCount = kMaxScopedCount )
-        vector<ServiceScopedSanction> _listScoped{};        ///< 범위 제재. 끝난 것은 다음에 쓸 때 지운다
+        vector<ServiceScopedSanction> _scopedList{};        ///< 범위 제재. 끝난 것은 다음에 쓸 때 지운다
         uint64                        _version{ 0 };        ///< 레코드 판(0 = 레코드 없음). 저장하지 않는다
         ServiceRecordUnknownFields    _unknownProperties{}; ///< 제재 표(`service_sanction`) 레코드가 이 빌드가 모르는 칸을 든다
     };

@@ -76,11 +76,11 @@ namespace sw
         /**
          * @brief @p folder 아래에서 확장자가 맞는 변경이 있을 때 묶음마다 @p onMatch 를 한 번 부르게 하고 그 구독을 돌려줍니다. 구독이 사라지면 감시가 빠지고, 루트의 마지막 감시가 빠지면 감시자를 내립니다.
          * @param folder 절대 경로입니다(사건의 경로와 그대로 맞춰 본다). 비었으면 경고하고 빈 구독이다(팩만 실린 실행 — 콘텐츠 폴더가 없다).
-         * @param listExtension 점을 포함한 접미사(`.prefab.xml` 같은 복합 접미사도). 비면 모든 파일이다. 대소문자를 가리지 않는다.
+         * @param extensions 점을 포함한 접미사(`.prefab.xml` 같은 복합 접미사도). 비면 모든 파일이다. 대소문자를 가리지 않는다.
          * @return OS 감시를 걸지 못했거나 정책을 읽지 못하면 빈 구독입니다(이유를 로그에 남긴다).
          * @details 작업 시스템을 쓰지 않는다(첫 스냅숏은 다음 `update` 가 낸다) — 서브시스템 초기화에서 불러도 Task 의존이 생기지 않는다.
          */
-        [[nodiscard]] Subscription watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch );
+        [[nodiscard]] Subscription watch( const DiskPath& folder, ScanDepth depth, const vector<string>& extensions, const FileChangeDelegate& onMatch );
 
         /**
          * @brief 프레임에 한 번. 감시자의 변경을 루트마다 모으고, 잠잠해진 루트의 묶음을 워커에 넘기고, 워커가 끝낸 묶음을 나눠 줍니다.
@@ -94,7 +94,7 @@ namespace sw
         void waitForScan();
 
         /** @brief 지금 열린 OS 감시자(루트) 수입니다. */
-        [[nodiscard]] size_t getRootCount() const { return _listRoot.size(); }
+        [[nodiscard]] size_t getRootCount() const { return _roots.size(); }
         /**
          * @brief 아직 나눠 주지 않은 변경을 든 루트 수입니다(조용해지기를 기다리는 사건 · 리스캔 신호 · 사건을 펼치는 훑기). 첫 스냅숏 짓기는 세지 않는다.
          * @details 시나리오의 정지 대기(`<EditorWaitStable/>`)와 끝(`<Pass/>`)이 이 수가 0 이 되기를 기다린다 — 바깥 쓰기 뒤 고정 프레임 수를 세지 않는다.
@@ -114,7 +114,7 @@ namespace sw
             ScanDepth               _depth{ ScanDepth::Recursive };
             unique_ptr<FileWatcher> _pWatcher;                ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
             shared_ptr<RootScan>    _pScan;                   ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
-            vector<FileChangeEvent> _listPending;             ///< 조용해지기를 기다리는 사건
+            vector<FileChangeEvent> _pendingList;             ///< 조용해지기를 기다리는 사건
             MonotonicNanoseconds    _firstPending{};          ///< 모으기 시작한 시각
             MonotonicNanoseconds    _lastEvent{};             ///< 마지막으로 사건을 받은 시각
             bool                    _bRescanPending{ false }; ///< 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
@@ -129,7 +129,7 @@ namespace sw
             DiskPath           _folder;
             ComparableDiskPath _comparableFolder; ///< 등록할 때 한 번 접는다 — 사건마다 다시 만들지 않는다
             ScanDepth          _depth{ ScanDepth::Recursive };
-            vector<string>     _listExtension;
+            vector<string>     _extensions;
             FileChangeDelegate _onMatch;
         };
 
@@ -137,22 +137,22 @@ namespace sw
         [[nodiscard]] optional<uint64> acquireRoot( const DiskPath& folder, ScanDepth depth );
         /** @brief 정책을 처음 한 번 읽습니다. 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePolicy();
-        /** @brief 루트 감시자의 큐를 비워 `_listPending` 에 더합니다. */
+        /** @brief 루트 감시자의 큐를 비워 `_pendingList` 에 더합니다. */
         void collectEvents( Root& root, MonotonicNanoseconds now );
         /** @brief 모은 사건이 잠잠해졌거나 오래 묵었으면 true 입니다. */
         [[nodiscard]] bool isReadyToScan( const Root& root, MonotonicNanoseconds now ) const;
         /** @brief 모은 사건을 워커에 넘깁니다(@p bBuildOnly 면 첫 스냅숏만 짓는다). */
         void startScan( Root& root, bool bBuildOnly );
-        /** @brief 루트 @p rootID 의 사건을 맞는 감시마다 한 묶음으로 넘깁니다. 마지막으로 쓰는 감시에 사건을 옮겨 주므로 @p inoutListEvent 는 그 뒤 비어 있을 수 있다. */
-        void        dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent );
+        /** @brief 루트 @p rootID 의 사건을 맞는 감시마다 한 묶음으로 넘깁니다. 마지막으로 쓰는 감시에 사건을 옮겨 주므로 @p inoutEvents 는 그 뒤 비어 있을 수 있다. */
+        void        dispatch( uint64 rootID, vector<FileChangeEvent>& inoutEvents );
         void        releaseWatch( uint64 id );
         static bool isExtensionAllowed( const WatchEntry& entry, string_view filename );
 
     private:
         CreateWatcherDelegate     _createWatcher;
         optional<FileWatchPolicy> _policy;
-        vector<Root>              _listRoot;
-        vector<WatchEntry>        _listWatch;
+        vector<Root>              _roots;
+        vector<WatchEntry>        _watches;
         IDAllocator<uint64>       _idAllocator;
         TaskGroupHandle           _scanStage; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

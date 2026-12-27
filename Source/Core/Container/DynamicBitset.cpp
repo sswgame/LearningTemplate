@@ -11,11 +11,11 @@ namespace sw
 {
 
     DynamicBitset::DynamicBitset( const uint32 size )
-        : _listBlock{}
+        : _blockList{}
         , _bitCount{ size }
     {
         const uint32 blockCount = computeBlockCount( size );
-        _listBlock.resize( blockCount, 0 );
+        _blockList.resize( blockCount, 0 );
     }
 
     bool DynamicBitset::parse( const string_view text, DynamicBitset& outValue )
@@ -28,7 +28,7 @@ namespace sw
         const uint32  bitCount = static_cast<uint32>( text.length() );
         DynamicBitset value( bitCount );
         const utf8*   pText      = text.data();
-        BlockType*    pBlock     = value._listBlock.data();
+        BlockType*    pBlock     = value._blockList.data();
         const uint32  blockCount = computeBlockCount( bitCount );
         for ( uint32 blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
@@ -53,8 +53,8 @@ namespace sw
     DynamicBitset::DynamicBitset( const uint32 size, const uint64 value )
         : DynamicBitset( size )
     {
-        if ( _listBlock.empty() == false )
-            _listBlock[0] = value;
+        if ( _blockList.empty() == false )
+            _blockList[0] = value;
         sanitize();
     }
 
@@ -64,13 +64,13 @@ namespace sw
         const uint32 newBlockCount = computeBlockCount( newSize );
 
         _bitCount = newSize;
-        _listBlock.resize( newBlockCount, value ? ~static_cast<BlockType>( 0 ) : 0 );
+        _blockList.resize( newBlockCount, value ? ~static_cast<BlockType>( 0 ) : 0 );
 
         // 새 블록은 위에서 채웠다. 옛 마지막 블록의 남는 비트(불변식으로 0)만 켜고, 새 크기 밖은 sanitize 가 지운다.
         const uint32 oldRestBits = oldBitCount & kBlockMask;
         const bool   bGrowOn     = value && newSize > oldBitCount;
         if ( bGrowOn && oldRestBits != 0 )
-            _listBlock[getBlockIndex( oldBitCount )] |= ~( ( static_cast<BlockType>( 1 ) << oldRestBits ) - 1 );
+            _blockList[getBlockIndex( oldBitCount )] |= ~( ( static_cast<BlockType>( 1 ) << oldRestBits ) - 1 );
 
         sanitize();
     }
@@ -84,11 +84,11 @@ namespace sw
         }
 
         const uint32 bitPosition = _bitCount;
-        if ( getBlockIndex( bitPosition ) == _listBlock.size() )
-            _listBlock.push_back( 0 );
+        if ( getBlockIndex( bitPosition ) == _blockList.size() )
+            _blockList.push_back( 0 );
         ++_bitCount;
         if ( value )
-            _listBlock[getBlockIndex( bitPosition )] |= bitMask( bitPosition );
+            _blockList[getBlockIndex( bitPosition )] |= bitMask( bitPosition );
     }
 
     void DynamicBitset::reportOutOfRange( [[maybe_unused]] const uint32 bitPosition, [[maybe_unused]] const uint32 bitCount )
@@ -98,20 +98,20 @@ namespace sw
 
     DynamicBitset& DynamicBitset::set()
     {
-        std::fill( _listBlock.begin(), _listBlock.end(), ~static_cast<BlockType>( 0 ) );
+        std::fill( _blockList.begin(), _blockList.end(), ~static_cast<BlockType>( 0 ) );
         sanitize();
         return *this;
     }
 
     DynamicBitset& DynamicBitset::reset()
     {
-        std::fill( _listBlock.begin(), _listBlock.end(), 0 );
+        std::fill( _blockList.begin(), _blockList.end(), 0 );
         return *this;
     }
 
     DynamicBitset& DynamicBitset::flip()
     {
-        for ( BlockType& block : _listBlock )
+        for ( BlockType& block : _blockList )
         {
             block = ~block;
         }
@@ -128,7 +128,7 @@ namespace sw
 
         for ( uint32 blockIndex = 0; blockIndex < fullBlockCount; ++blockIndex )
         {
-            if ( _listBlock[blockIndex] != ~static_cast<BlockType>( 0 ) )
+            if ( _blockList[blockIndex] != ~static_cast<BlockType>( 0 ) )
                 return false;
         }
 
@@ -136,7 +136,7 @@ namespace sw
         if ( restBits != 0 )
         {
             const BlockType mask = ( static_cast<BlockType>( 1 ) << restBits ) - 1;
-            if ( ( _listBlock[fullBlockCount] & mask ) != mask )
+            if ( ( _blockList[fullBlockCount] & mask ) != mask )
                 return false;
         }
 
@@ -145,14 +145,14 @@ namespace sw
 
     bool DynamicBitset::any() const
     {
-        return ContainerUtil::containsIf( _listBlock, [&]( const BlockType& block )
+        return ContainerUtil::containsIf( _blockList, [&]( const BlockType& block )
         { return block != 0; } );
     }
 
     uint32 DynamicBitset::count() const
     {
         uint32 result{ 0 };
-        for ( const BlockType& block : _listBlock )
+        for ( const BlockType& block : _blockList )
         {
             result += MathUtil::countSetBits( block );
         }
@@ -164,7 +164,7 @@ namespace sw
         // 글자를 하나씩 덧붙이지 않고 크기를 잡은 뒤 블록에서 바로 쓴다(맨 왼쪽이 가장 높은 비트).
         string           result( _bitCount, '0' );
         utf8*            pText  = result.data();
-        const BlockType* pBlock = _listBlock.data();
+        const BlockType* pBlock = _blockList.data();
         for ( uint32 bitIndex = 0; bitIndex < _bitCount; ++bitIndex )
         {
             const BlockType bit             = ( pBlock[bitIndex >> kBlockShift] >> ( bitIndex & kBlockMask ) ) & 1;
@@ -184,16 +184,16 @@ namespace sw
     DynamicBitset& DynamicBitset::combineBlocks( const DynamicBitset& other, TBlockOp blockOp )
     {
         // 크기가 다르면 아무것도 하지 않는다. assert 는 검사 구성(배포가 아닌 구성)에서만 멈추므로, 그 밖의 빌드에서 아래 루프가 돌면 짧은 쪽
-        // `_listBlock` 의 범위 밖을 읽는다. 계약 위반이 메모리 오류로 번지는 것이다.
+        // `_blockList` 의 범위 밖을 읽는다. 계약 위반이 메모리 오류로 번지는 것이다.
         if ( _bitCount != other._bitCount )
         {
             SW_LOW_LEVEL_ASSERT( false, "Bitset sizes must match (%u vs %u)", _bitCount, other._bitCount );
             return *this;
         }
 
-        BlockType*       pBlock      = _listBlock.data();
-        const BlockType* pOtherBlock = other._listBlock.data();
-        const size_t     blockCount  = _listBlock.size();
+        BlockType*       pBlock      = _blockList.data();
+        const BlockType* pOtherBlock = other._blockList.data();
+        const size_t     blockCount  = _blockList.size();
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
             pBlock[blockIndex] = blockOp( pBlock[blockIndex], pOtherBlock[blockIndex] );
@@ -252,8 +252,8 @@ namespace sw
         const uint32 bitShift   = shift & kBlockMask;
 
         // shift < _bitCount 이므로 blockShift < blockCount 다.
-        BlockType*   pBlock     = _listBlock.data();
-        const size_t blockCount = _listBlock.size();
+        BlockType*   pBlock     = _blockList.data();
+        const size_t blockCount = _blockList.size();
         if ( blockShift > 0 )
         {
             Memory::move( pBlock + blockShift, pBlock, ( blockCount - blockShift ) * sizeof( BlockType ) );
@@ -289,8 +289,8 @@ namespace sw
         const uint32 bitShift   = shift & kBlockMask;
 
         // shift < _bitCount 이므로 blockShift < blockCount 다.
-        BlockType*   pBlock     = _listBlock.data();
-        const size_t blockCount = _listBlock.size();
+        BlockType*   pBlock     = _blockList.data();
+        const size_t blockCount = _blockList.size();
         const size_t keptCount  = blockCount - blockShift;
         if ( blockShift > 0 )
         {
@@ -332,9 +332,9 @@ namespace sw
             return false;
         // 크기가 같으면 블록 수도 같다. 처음 다른 블록에서 멈추지 않고 차이를 OR 로 모은다 — 벡터화되어 65536 비트에서 원소 비교
         // 루프보다 4 배 넘게 빠르고, memcmp 호출과 달리 블록 하나짜리에서도 호출 비용이 없다.
-        const BlockType* pBlock      = _listBlock.data();
-        const BlockType* pOtherBlock = other._listBlock.data();
-        const size_t     blockCount  = _listBlock.size();
+        const BlockType* pBlock      = _blockList.data();
+        const BlockType* pOtherBlock = other._blockList.data();
+        const size_t     blockCount  = _blockList.size();
         BlockType        difference{ 0 };
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
@@ -348,10 +348,10 @@ namespace sw
         if ( _bitCount != other._bitCount )
             return _bitCount < other._bitCount;
 
-        for ( uint32 blockIndex = static_cast<uint32>( _listBlock.size() ); blockIndex > 0; --blockIndex )
+        for ( uint32 blockIndex = static_cast<uint32>( _blockList.size() ); blockIndex > 0; --blockIndex )
         {
-            if ( _listBlock[blockIndex - 1] != other._listBlock[blockIndex - 1] )
-                return _listBlock[blockIndex - 1] < other._listBlock[blockIndex - 1];
+            if ( _blockList[blockIndex - 1] != other._blockList[blockIndex - 1] )
+                return _blockList[blockIndex - 1] < other._blockList[blockIndex - 1];
         }
         return false;
     }
@@ -364,15 +364,15 @@ namespace sw
 
     void DynamicBitset::sanitize()
     {
-        if ( _bitCount == 0 || _listBlock.empty() )
+        if ( _bitCount == 0 || _blockList.empty() )
             return;
 
         const uint32 restBits = _bitCount & kBlockMask;
         if ( restBits != 0 )
         {
-            const uint32    lastBlockIndex = static_cast<uint32>( _listBlock.size() - 1 );
+            const uint32    lastBlockIndex = static_cast<uint32>( _blockList.size() - 1 );
             const BlockType mask           = ( static_cast<BlockType>( 1 ) << restBits ) - 1;
-            _listBlock[lastBlockIndex] &= mask;
+            _blockList[lastBlockIndex] &= mask;
         }
     }
 } // namespace sw

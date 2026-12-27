@@ -40,7 +40,7 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
     EditorViewportVisualizerArgs args;
     EditorVisualizerDrawList     drawList;
     pVisualizer->_pGather( args, drawList );
-    SW_EXPECT_TRUE( drawList._listLine.empty() );
+    SW_EXPECT_TRUE( drawList._lines.empty() );
 
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Rail" ) );
@@ -56,9 +56,9 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
     manager.beginPlay();
     args._pObjectManager = &manager;
     pVisualizer->_pGather( args, drawList );
-    SW_REQUIRE_FALSE( drawList._listLine.empty() );
-    const EditorVisualizerLine& first = drawList._listLine.front();
-    const EditorVisualizerLine& last  = drawList._listLine.back();
+    SW_REQUIRE_FALSE( drawList._lines.empty() );
+    const EditorVisualizerLine& first = drawList._lines.front();
+    const EditorVisualizerLine& last  = drawList._lines.back();
     SW_EXPECT_NEAR( 10.0f, first._from._x, 1.0e-3f );
     SW_EXPECT_NEAR( 1.0f, first._from._y, 1.0e-3f );
     SW_EXPECT_NEAR( 14.0f, last._to._x, 1.0e-3f );
@@ -67,7 +67,7 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
     drawList.clear();
     pObject->setActive( false );
     pVisualizer->_pGather( args, drawList );
-    SW_EXPECT_TRUE( drawList._listLine.empty() );
+    SW_EXPECT_TRUE( drawList._lines.empty() );
 }
 
 SW_TEST_FILE_END()

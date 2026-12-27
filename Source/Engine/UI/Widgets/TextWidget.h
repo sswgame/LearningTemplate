@@ -27,14 +27,14 @@ namespace sw
      */
     struct UITextLayoutRequest
     {
-        string_view                 _text{};               ///< 위젯이 든 평문(위젯을 고치기 전까지 유효)
-        TextLayoutStyle             _style{};              ///< 배치 스타일
-        float32                     _maxWidth{ 0.0f };     ///< 픽셀 맞춤 여유를 더한 너비
-        const vector<RichTextSpan>* _pListSpan{ nullptr }; ///< 리치 텍스트 구간(없으면 nullptr)
-        TextLayoutResult*           _pOutput{ nullptr };   ///< 위젯의 배치 캐시
+        string_view                 _text{};             ///< 위젯이 든 평문(위젯을 고치기 전까지 유효)
+        TextLayoutStyle             _style{};            ///< 배치 스타일
+        float32                     _maxWidth{ 0.0f };   ///< 픽셀 맞춤 여유를 더한 너비
+        const vector<RichTextSpan>* _pSpans{ nullptr };  ///< 리치 텍스트 구간(없으면 nullptr)
+        TextLayoutResult*           _pOutput{ nullptr }; ///< 위젯의 배치 캐시
 
         /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
-        void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _maxWidth, *_pOutput, _pListSpan ); }
+        void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _maxWidth, *_pOutput, _pSpans ); }
     };
 
     /**

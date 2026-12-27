@@ -49,7 +49,7 @@ namespace sw
         static bool isTextViewType( CXType type );
         /** @brief 정규 형식 철자입니다. 참조와 앞 `const ` 를 뗀다(인자의 `_canonicalTypeName` 과 기본 생성 판정이 같은 꼴을 쓴다). */
         static string makeCanonicalTypeName( CXType type );
-        /** @brief 이름 · 경로 칸 형식(글 · `typeidentity::kArrNameFieldType`)이거나 그 `vector` 면 true 입니다 — 형식의 정체로 가른다(소스 철자를 보지 않는다). */
+        /** @brief 이름 · 경로 칸 형식(글 · `typeidentity::kNameFieldTypes`)이거나 그 `vector` 면 true 입니다 — 형식의 정체로 가른다(소스 철자를 보지 않는다). */
         static bool isNameFieldType( CXType type );
         /** @brief 템플릿 특수화 @p type 의 @p index 번째 형식 인자를 적힌 철자 그대로(별칭 유지) 돌려줍니다. 없으면 빈 문자열입니다. */
         static string getTemplateArgumentSpelling( CXType type, uint32 index );
@@ -70,14 +70,14 @@ namespace sw
          */
         static CXCursor getTypeDefinition( CXType type );
 
-        /** @brief 열거형 선언의 열거자 이름 · 값을 @p outListEnumerator 에 더합니다. 더한 열거자의 커서를 같은 순서로 돌려줍니다(ENUMERATOR 애노테이션을 읽는 쪽이 쓴다). */
-        static vector<CXCursor> collectEnumerators( CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator );
+        /** @brief 열거형 선언의 열거자 이름 · 값을 @p outEnumerators 에 더합니다. 더한 열거자의 커서를 같은 순서로 돌려줍니다(ENUMERATOR 애노테이션을 읽는 쪽이 쓴다). */
+        static vector<CXCursor> collectEnumerators( CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outEnumerators );
 
         /**
          * @brief 개수 표식 열거자 이름입니다. `ENUM( Count = … )` 에 적은 이름이 있으면 그것, 없으면 끝 열거자가 `Count` 일 때 `Count`(비트 플래그 제외), 아니면 빈 글입니다.
          * @details 등록기(`AstVisitor`)와 레이아웃 스키마(`LayoutTypeAnalyzer`)이 같은 규칙을 쓰도록 한 곳에 둔다 — 갈리면 한쪽만 개수를 안다.
          */
-        static string resolveCountEnumerator( string_view annotatedCount, const vector<ParsedEnumeratorInfo>& listEnumerator, bool bIsBitFlag );
+        static string resolveCountEnumerator( string_view annotatedCount, const vector<ParsedEnumeratorInfo>& enumerators, bool bIsBitFlag );
 
         // 소스 토큰 — 인자 이름 · 기본 인자처럼 AST 타입에 남지 않는 것을 커서 범위의 토큰에서 읽는다.
         /** @brief 커서 선언의 소스 토큰에 식별자 @p name 이 그대로 적혀 있는지 봅니다(매크로가 만든 이름이면 false). */
@@ -124,7 +124,7 @@ namespace sw
         //   형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것이다.
         /** @brief 자식 속성 중 머리 글 @p prefix 로 시작하는 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다(글 중간에 든 머리 글은 보지 않는다). */
         static string findAnnotateAttribute( CXCursor cursor, string_view prefix );
-        /** @brief 선언에 `[[maybe_unused]]` · `__attribute__( ( unused ) )` 가 붙었는지 봅니다(`annotation::kArrUnusedAttribute`). */
+        /** @brief 선언에 `[[maybe_unused]]` · `__attribute__( ( unused ) )` 가 붙었는지 봅니다(`annotation::kUnusedAttributes`). */
         [[nodiscard]] static bool hasUnusedAttribute( CXCursor cursor );
 
         /**

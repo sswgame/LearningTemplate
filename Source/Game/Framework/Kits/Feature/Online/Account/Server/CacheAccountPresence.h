@@ -121,10 +121,10 @@ namespace sw
         CacheValue             makeNameValue( const AccountIdentity& identity ) const;
 
     private:
-        PendingRequestTable<uint64, AccountPresenceResult> _lookupTable;          ///< 부른 쪽에 준 번호 → 찾기(주인 몫의 번호가 주인이다)
-        unordered_map<AccountID, AccountIdentity>          _mapAccountToIdentity; ///< 이 프로세스에 접속한 계정이다
-        vector<AccountPresenceResult>                      _listDeferredLookup;   ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `update` 에 알린다
-        vector<AccountID>                                  _listRefreshPending;   ///< 이번 주기에 아직 다시 기록하지 않은 계정이다. `update` 가 틱마다 일정 수만 비운다
+        PendingRequestTable<uint64, AccountPresenceResult> _lookupTable;        ///< 부른 쪽에 준 번호 → 찾기(주인 몫의 번호가 주인이다)
+        unordered_map<AccountID, AccountIdentity>          _accountToIdentity;  ///< 이 프로세스에 접속한 계정이다
+        vector<AccountPresenceResult>                      _deferredLookups;    ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `update` 에 알린다
+        vector<AccountID>                                  _refreshPendingList; ///< 이번 주기에 아직 다시 기록하지 않은 계정이다. `update` 가 틱마다 일정 수만 비운다
         CacheAccountPresenceConfig                         _settings;
         OnlineServiceHost*                                 _pHost;
         const OnlinePushRelayLog*                          _pRelayLog;  ///< `attach` 가 받은 중계 거절 기록이다. 붙은 동안만 쓴다

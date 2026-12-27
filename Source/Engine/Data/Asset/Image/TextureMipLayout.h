@@ -34,7 +34,7 @@ namespace sw
         /** @brief 머리의 최대 바이트입니다 — 매직 4 + 머리 124 + DX10 머리 20. 이만큼 읽으면 `parse` 에 넉넉하다. */
         static constexpr uint32 kMaxHeaderBytes = 148;
 
-        vector<MipRange> _listMip; ///< 0 = 가장 큰 밉
+        vector<MipRange> _mips; ///< 0 = 가장 큰 밉
         uint32           _dxgiFormat{ 0 };
         uint8            _bOpaqueAlpha{ 0 }; ///< 읽은 구간의 알파를 채워야 한다(`DDSHeaderInfo::_bOpaqueAlpha`)
 

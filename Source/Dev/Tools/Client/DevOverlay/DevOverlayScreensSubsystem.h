@@ -104,9 +104,9 @@ namespace sw
 
     private:
         UISubsystem*                 _pUI;
-        vector<unique_ptr<UIScreen>> _listScreen;         ///< 칠하는 순서(뒤가 위). 소유 값이 찾는 열쇠는 화면의 핸들 값이다(문서 묶음의 `registerExternalScreen` 이 코드로 지은 화면에도 핸들을 낸다)
+        vector<unique_ptr<UIScreen>> _screens;            ///< 칠하는 순서(뒤가 위). 소유 값이 찾는 열쇠는 화면의 핸들 값이다(문서 묶음의 `registerExternalScreen` 이 코드로 지은 화면에도 핸들을 낸다)
         Subscription                 _updateSubscription; ///< UI 갱신의 화면 틱 뒤 칸(`UISubsystem::onUpdateAfterScreens`) 구독
-        vector<uint64>               _listTickScratch;    ///< `update` 가 틱 앞에 모으는 열쇠입니다(프레임마다 할당하지 않는다)
+        vector<uint64>               _tickScratchList;    ///< `update` 가 틱 앞에 모으는 열쇠입니다(프레임마다 할당하지 않는다)
         SubscriptionList<>           _screenReleases;     ///< 소유 값의 구독입니다. 맨 끝 멤버라 다른 멤버보다 먼저 닫힌다
     };
 } // namespace sw

@@ -25,13 +25,13 @@ namespace
     /** @brief 지형의 청크 목록 · 메시 만든 수를 `PROPERTY( Transient )` 칸으로 읽습니다. */
     struct TerrainComponentTestAccess
     {
-        static constexpr const utf8* kChunkListField      = "_listChunk";
+        static constexpr const utf8* kChunkListField      = "_chunkList";
         static constexpr const utf8* kMeshBuildCountField = "_chunkMeshBuildCount";
 
         static uint32 getChunkVertexCount( const TerrainComponent& terrain, uint32 chunkX, uint32 chunkZ )
         {
-            const vector<TerrainComponent::Chunk>& listChunk = test::ReflectedFieldRead::readReference<vector<TerrainComponent::Chunk>>( terrain, kChunkListField );
-            return listChunk[static_cast<size_t>( chunkZ ) * terrain.getChunkLayout()._chunkCountX + chunkX]._vertexCount;
+            const vector<TerrainComponent::Chunk>& chunks = test::ReflectedFieldRead::readReference<vector<TerrainComponent::Chunk>>( terrain, kChunkListField );
+            return chunks[static_cast<size_t>( chunkZ ) * terrain.getChunkLayout()._chunkCountX + chunkX]._vertexCount;
         }
         /** @brief 지금까지 CPU 로 새로 만든 청크 메시 수입니다(들고 있던 메시를 꺼낸 것은 세지 않는다). */
         static uint64 getChunkMeshBuildCount( const TerrainComponent& terrain ) { return test::ReflectedFieldRead::readReference<DevCounter>( terrain, kMeshBuildCountField ).get(); }
@@ -78,11 +78,11 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) > TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 3, 3 ) ); // 꺼낸 메시의 정점 수도 그 LOD 의 것이다
 
     // 높이를 쓴 청크는 들고 있던 메시를 버린다 — 멀리 가면 그 청크만 새로 만든다(나머지는 들고 있던 먼 메시다).
-    vector<float32>   listHeight = pTerrain->getHeightfield().getHeightSamples();
+    vector<float32>   heights = pTerrain->getHeightfield().getHeightSamples();
     TerrainSampleRect editedRect{};
     editedRect.include( 5, 5 );
-    listHeight[static_cast<size_t>( 5 ) * Util::kResolution + 5] = 3.0f;
-    SW_REQUIRE_TRUE( pTerrain->writeHeights( listHeight, editedRect ) );
+    heights[static_cast<size_t>( 5 ) * Util::kResolution + 5] = 3.0f;
+    SW_REQUIRE_TRUE( pTerrain->writeHeights( heights, editedRect ) );
     SW_REQUIRE_EQUAL( 0u, pTerrain->getStaleChunkCount() );
     const uint64 builtBeforeFar = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain );
     (void)pTerrain->updateLODs( farPosition );
@@ -133,7 +133,7 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._tags = "bench", ._disabledReason 
     const test::ScopedScratchDomain domain;
     HeightfieldAsset                asset;
     asset._resolution = kResolution;
-    asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
+    asset._heights.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
     vector<uint8> bytes;
     asset.saveToMemory( bytes );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bench.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );

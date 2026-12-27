@@ -264,11 +264,11 @@ namespace sw
         static constexpr float32 kReferenceDPI = 96.0f;
 
         /**
-         * @brief 창 시스템의 모니터를 @p outListMonitor 에 담습니다(주 모니터가 0 번). OS 에 묻는 일이라 프레임마다 부르지 않는다 - `getMonitorGeneration` 이 바뀔 때 다시 읽는다.
+         * @brief 창 시스템의 모니터를 @p outMonitors 에 담습니다(주 모니터가 0 번). OS 에 묻는 일이라 프레임마다 부르지 않는다 - `getMonitorGeneration` 이 바뀔 때 다시 읽는다.
          * @details Win32 는 `EnumDisplayMonitors`, X11 은 RandR(없으면 X screen 하나 - `X11Monitors.h`), Wayland 는 `wl_output` 이다.
          * @return 창이 없어 물을 곳이 없으면 false 입니다. true 인데 목록이 비면 그 창 시스템에 지금 출력이 없는 것이다(모니터 없는 Wayland 컴포지터는 정상이다). 받는 쪽은 값을 지어내지 않는다.
          */
-        [[nodiscard]] virtual bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const = 0;
+        [[nodiscard]] virtual bool tryGetMonitors( vector<WindowMonitor>& outMonitors ) const = 0;
         /** @brief 모니터 값이 바뀌거나(모니터 연결 · 해상도 · 작업 영역 · 배율) 창이 다른 모니터로 옮겨질 때마다 올라가는 수입니다. 값을 들고 있는 쪽은 이것이 달라질 때 `tryGetMonitors` 를 다시 부릅니다. */
         [[nodiscard]] uint32 getMonitorGeneration() const { return _monitorGeneration; }
 
@@ -387,7 +387,7 @@ namespace sw
         friend class MainWindowSubsystem;
         /**
          * @brief 창 제목을 바꿉니다(UTF-8). 같은 제목이거나 빈 제목이면 아무것도 하지 않습니다. 창 스레드(메인 스레드)에서만 부릅니다.
-         * @details 제목은 `_arrTitle` 에 남아 `recreate` 가 같은 제목으로 다시 만듭니다(빈 제목은 `recreate` 가 거절하므로 받지 않습니다).
+         * @details 제목은 `_titles` 에 남아 `recreate` 가 같은 제목으로 다시 만듭니다(빈 제목은 `recreate` 가 거절하므로 받지 않습니다).
          *          `kTitleCapacity` 를 넘는 제목은 오류를 남기고 받지 않습니다(지금 제목이 그대로 남습니다).
          */
         void setTitle( const utf8* pTitle );
@@ -399,7 +399,7 @@ namespace sw
          */
         void setInitialPosition( int32 x, int32 y ) { _restorePosition = int2{ x, y }; }
         /** @brief 지금 제목입니다(UTF-8, 널 종료). 창이 직접 들고 있어 힙을 쓰지 않습니다. */
-        const utf8* getTitle() const { return _arrTitle; }
+        const utf8* getTitle() const { return _titles; }
         /** @brief 제목이 담기는 최대 바이트(널 포함)입니다. 넘는 제목은 `setTitle` · `initializeWindow` 가 오류로 거절합니다. */
         static constexpr uint32 kTitleCapacity = constant::buffer::kMax256;
 
@@ -517,7 +517,7 @@ namespace sw
             inoutWidth  = inoutWidth < _minClientWidth ? _minClientWidth : inoutWidth;
             inoutHeight = inoutHeight < _minClientHeight ? _minClientHeight : inoutHeight;
         }
-        /** @brief `_arrTitle` 을 플랫폼 창의 제목 줄에 겁니다. 창이 아직 없으면 아무것도 하지 않습니다(만들 때 `_arrTitle` 로 겁니다). */
+        /** @brief `_titles` 을 플랫폼 창의 제목 줄에 겁니다. 창이 아직 없으면 아무것도 하지 않습니다(만들 때 `_titles` 로 겁니다). */
         virtual void applyTitle() {}
         /**
          * @brief 입력기를 켜거나 끕니다(모바일 · 웹은 화면 키보드). 값이 바뀔 때만 불린다. 창을 만들 때는 플랫폼의 `initializeWindow` 가 `isTextInputWanted` 로 맞춘다.
@@ -537,7 +537,7 @@ namespace sw
         void dispatchFileDrop( const WindowFileDropEvent& event );
 
         /**
-         * @brief @p pTitle 을 `_arrTitle` 에 담습니다(nullptr 은 빈 제목). 플랫폼의 `initializeWindow` 가 처음에 부릅니다.
+         * @brief @p pTitle 을 `_titles` 에 담습니다(nullptr 은 빈 제목). 플랫폼의 `initializeWindow` 가 처음에 부릅니다.
          * @return `kTitleCapacity` 를 넘으면 오류를 남기고 false 입니다(제목을 자르지 않는다 — 창을 만들지 않는다).
          */
         [[nodiscard]] bool storeTitle( const utf8* pTitle );
@@ -567,7 +567,7 @@ namespace sw
          * @brief `recreate` 가 같은 제목으로 다시 만들 제목입니다.
          * @details 창 안의 고정 버퍼다. 창은 엔진 종료 뒤에 파괴되므로, 힙 문자열이면 기동 뒤에 바꾼 제목(에디터)이 엔진 종료 누수 보고에 그 태그의 증가로 남았다.
          */
-        utf8                                            _arrTitle[kTitleCapacity];
+        utf8                                            _titles[kTitleCapacity];
         DelegateSlot<WindowMessageHandlerDelegate>      _customHandler;
         DelegateSlot<WindowAccessibilityQueryDelegate>  _accessibilityQuery;
         DelegateSlot<WindowLifecycleDelegate>           _onLifecycle;
@@ -592,7 +592,7 @@ namespace sw
         uint8               _bMotionSensorWanted : 1; /**< 마지막 `requestMotionSensor` 의 값. */
         WindowDisplayMode   _displayMode;             /**< 마지막 `setDisplayMode` 가 고른 방식. */
         uint8               _textInputClientMask;     /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
-        uint8               _arrReserved[5];
+        uint8               _reservedArray[5];
         WindowTextInputArea _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
         /** @brief 다음 `initializeWindow` 가 놓을 위치입니다(`setInitialPosition` · `recreate`). 없으면 플랫폼이 놓습니다. */
         optional<int2> _restorePosition;

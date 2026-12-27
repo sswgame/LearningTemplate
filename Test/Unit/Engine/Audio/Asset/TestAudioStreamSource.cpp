@@ -77,12 +77,12 @@ namespace
         static void writeTag( ByteWriter& writer, const utf8* pTag ) { writer.writeBytes( reinterpret_cast<const uint8*>( pTag ), 4 ); }
 
         /** @brief fmt(16 바이트) · data 청크만 있는 WAV 입니다. */
-        static vector<uint8> makeWAV( uint16 tag, uint16 channelCount, uint32 sampleRate, uint16 bitsPerSample, const vector<uint8>& listData )
+        static vector<uint8> makeWAV( uint16 tag, uint16 channelCount, uint32 sampleRate, uint16 bitsPerSample, const vector<uint8>& dataBytes )
         {
-            vector<uint8> listByte;
-            ByteWriter    writer{ listByte };
+            vector<uint8> byteList;
+            ByteWriter    writer{ byteList };
             writeTag( writer, "RIFF" );
-            writer.writeUint32( static_cast<uint32>( 36u + listData.size() ) );
+            writer.writeUint32( static_cast<uint32>( 36u + dataBytes.size() ) );
             writeTag( writer, "WAVE" );
             writeTag( writer, "fmt " );
             writer.writeUint32( 16 );
@@ -93,19 +93,19 @@ namespace
             writer.writeUint16( static_cast<uint16>( channelCount * ( bitsPerSample / 8u ) ) );
             writer.writeUint16( bitsPerSample );
             writeTag( writer, "data" );
-            writer.writeUint32( static_cast<uint32>( listData.size() ) );
-            writer.writeBytes( listData.data(), listData.size() );
-            return listByte;
+            writer.writeUint32( static_cast<uint32>( dataBytes.size() ) );
+            writer.writeBytes( dataBytes.data(), dataBytes.size() );
+            return byteList;
         }
 
         /** @brief 확장형 fmt(40 바이트, 하위 형식 PCM) 의 16 비트 WAV 입니다. 채널 마스크를 적습니다. */
-        static vector<uint8> makeExtensibleWAV( uint16 channelCount, uint32 channelMask, const vector<uint8>& listData )
+        static vector<uint8> makeExtensibleWAV( uint16 channelCount, uint32 channelMask, const vector<uint8>& dataBytes )
         {
-            static constexpr uint8 kArrSubFormatTail[12] = { 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
-            vector<uint8>          listByte;
-            ByteWriter             writer{ listByte };
+            static constexpr uint8 kSubFormatTails[12] = { 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
+            vector<uint8>          byteList;
+            ByteWriter             writer{ byteList };
             writeTag( writer, "RIFF" );
-            writer.writeUint32( static_cast<uint32>( 60u + listData.size() ) );
+            writer.writeUint32( static_cast<uint32>( 60u + dataBytes.size() ) );
             writeTag( writer, "WAVE" );
             writeTag( writer, "fmt " );
             writer.writeUint32( 40 );
@@ -119,33 +119,33 @@ namespace
             writer.writeUint16( 16 );
             writer.writeUint32( channelMask );
             writer.writeUint32( kTagPCM );
-            writer.writeBytes( kArrSubFormatTail, sizeof( kArrSubFormatTail ) );
+            writer.writeBytes( kSubFormatTails, sizeof( kSubFormatTails ) );
             writeTag( writer, "data" );
-            writer.writeUint32( static_cast<uint32>( listData.size() ) );
-            writer.writeBytes( listData.data(), listData.size() );
-            return listByte;
+            writer.writeUint32( static_cast<uint32>( dataBytes.size() ) );
+            writer.writeBytes( dataBytes.data(), dataBytes.size() );
+            return byteList;
         }
 
-        static vector<uint8> makePCM16Data( const vector<int16>& listSample )
+        static vector<uint8> makePCM16Data( const vector<int16>& samples )
         {
-            vector<uint8> listByte;
-            ByteWriter    writer{ listByte };
-            for ( const int16 sample : listSample )
+            vector<uint8> byteList;
+            ByteWriter    writer{ byteList };
+            for ( const int16 sample : samples )
             {
                 writer.writeUint16( static_cast<uint16>( sample ) );
             }
-            return listByte;
+            return byteList;
         }
 
-        static vector<uint8> makeFloatData( const vector<float32>& listSample )
+        static vector<uint8> makeFloatData( const vector<float32>& samples )
         {
-            vector<uint8> listByte;
-            ByteWriter    writer{ listByte };
-            for ( const float32 sample : listSample )
+            vector<uint8> byteList;
+            ByteWriter    writer{ byteList };
+            for ( const float32 sample : samples )
             {
                 writer.writeFloat32( sample );
             }
-            return listByte;
+            return byteList;
         }
 
         /** @brief 무음 16 비트 모노 @p frameCount 프레임 WAV 입니다. */
@@ -159,15 +159,15 @@ namespace
 /** @brief [AudioStreamTest] WAV 는 신뢰 경계다 — 어느 길이로 잘려도 소스를 만들지 않고 호출자의 바이트를 남긴다 */
 SW_TEST_CASE( AudioStreamTest, WAVRejectsEveryTruncatedLength )
 {
-    const vector<uint8> listFull = Util::makeSilentMonoWAV( 8, 1000 );
-    for ( size_t length = 0; length < listFull.size(); ++length )
+    const vector<uint8> fullList = Util::makeSilentMonoWAV( 8, 1000 );
+    for ( size_t length = 0; length < fullList.size(); ++length )
     {
-        vector<uint8> listPrefix( listFull.begin(), listFull.begin() + static_cast<ptrdiff_t>( length ) );
-        SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listPrefix, Duration::zero() ) );
-        SW_EXPECT_EQUAL( length, listPrefix.size() );
+        vector<uint8> prefixes( fullList.begin(), fullList.begin() + static_cast<ptrdiff_t>( length ) );
+        SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", prefixes, Duration::zero() ) );
+        SW_EXPECT_EQUAL( length, prefixes.size() );
     }
-    vector<uint8> listWhole = listFull;
-    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", listWhole, Duration::zero() ) );
+    vector<uint8> wholeBytes = fullList;
+    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", wholeBytes, Duration::zero() ) );
 }
 
 /** @brief [AudioStreamTest] 청크 길이가 파일 끝을 넘으면(data · fmt) 믿지 않는다 */
@@ -175,68 +175,68 @@ SW_TEST_CASE( AudioStreamTest, ChunkSizePastTheEndIsRejected )
 {
     static constexpr size_t kFormatSizeOffset = 16;
     static constexpr size_t kDataSizeOffset   = 40;
-    const vector<uint8>     listFull          = Util::makeSilentMonoWAV( 8, 1000 );
-    vector<uint8>           listData          = listFull;
-    Util::patchUint32( listData, kDataSizeOffset, 0xFFFFFFFFu );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listData, Duration::zero() ) );
-    vector<uint8> listFormat = listFull;
-    Util::patchUint32( listFormat, kFormatSizeOffset, 0xFFFFFFFFu );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listFormat, Duration::zero() ) );
+    const vector<uint8>     fullList          = Util::makeSilentMonoWAV( 8, 1000 );
+    vector<uint8>           dataBytes          = fullList;
+    Util::patchUint32( dataBytes, kDataSizeOffset, 0xFFFFFFFFu );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", dataBytes, Duration::zero() ) );
+    vector<uint8> formats = fullList;
+    Util::patchUint32( formats, kFormatSizeOffset, 0xFFFFFFFFu );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", formats, Duration::zero() ) );
 }
 
 /** @brief [AudioStreamTest] 스트리밍하지 않는 형식과 틀린 머리말은 만들지 않는다(호출자가 통째로 푼다) */
 SW_TEST_CASE( AudioStreamTest, UnsupportedFormatsAreRejected )
 {
-    const vector<uint8> listData( 72, 0 );
-    vector<uint8>       listAdpcm = Util::makeWAV( Util::kTagAdpcm, 1, 1000, 16, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listAdpcm, Duration::zero() ) );
-    vector<uint8> listPCM8 = Util::makeWAV( Util::kTagPCM, 1, 1000, 8, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listPCM8, Duration::zero() ) );
-    vector<uint8> listPCM24 = Util::makeWAV( Util::kTagPCM, 1, 1000, 24, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listPCM24, Duration::zero() ) );
-    vector<uint8> listFloat16 = Util::makeWAV( Util::kTagFloat, 1, 1000, 16, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listFloat16, Duration::zero() ) );
-    vector<uint8> listNoChannel = Util::makeWAV( Util::kTagPCM, 0, 1000, 16, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listNoChannel, Duration::zero() ) );
-    vector<uint8> listNineChannel = Util::makeWAV( Util::kTagPCM, 9, 1000, 16, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listNineChannel, Duration::zero() ) );
-    vector<uint8> listNoRate = Util::makeWAV( Util::kTagPCM, 1, 0, 16, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listNoRate, Duration::zero() ) );
+    const vector<uint8> dataBytes( 72, 0 );
+    vector<uint8>       adpcmBytes = Util::makeWAV( Util::kTagAdpcm, 1, 1000, 16, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", adpcmBytes, Duration::zero() ) );
+    vector<uint8> pcm8List = Util::makeWAV( Util::kTagPCM, 1, 1000, 8, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", pcm8List, Duration::zero() ) );
+    vector<uint8> pcm24List = Util::makeWAV( Util::kTagPCM, 1, 1000, 24, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", pcm24List, Duration::zero() ) );
+    vector<uint8> float16List = Util::makeWAV( Util::kTagFloat, 1, 1000, 16, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", float16List, Duration::zero() ) );
+    vector<uint8> noChannels = Util::makeWAV( Util::kTagPCM, 0, 1000, 16, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", noChannels, Duration::zero() ) );
+    vector<uint8> nineChannels = Util::makeWAV( Util::kTagPCM, 9, 1000, 16, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", nineChannels, Duration::zero() ) );
+    vector<uint8> noRates = Util::makeWAV( Util::kTagPCM, 1, 0, 16, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", noRates, Duration::zero() ) );
 
-    vector<uint8> listWave = Util::makeSilentMonoWAV( 8, 1000 );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.mp3", listWave, Duration::zero() ) );
-    listWave[0] = 'X';
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listWave, Duration::zero() ) );
+    vector<uint8> waves = Util::makeSilentMonoWAV( 8, 1000 );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.mp3", waves, Duration::zero() ) );
+    waves[0] = 'X';
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", waves, Duration::zero() ) );
 }
 
 /** @brief [AudioStreamTest] 한 프레임도 못 되는 data 청크는 길이 0 의 소리라 만들지 않는다 */
 SW_TEST_CASE( AudioStreamTest, DataShorterThanOneFrameIsRejected )
 {
-    vector<uint8> listByte = Util::makeWAV( Util::kTagPCM, 2, 1000, 16, vector<uint8>( 3, 0 ) );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() ) );
-    SW_EXPECT_FALSE( listByte.empty() );
+    vector<uint8> byteList = Util::makeWAV( Util::kTagPCM, 2, 1000, 16, vector<uint8>( 3, 0 ) );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() ) );
+    SW_EXPECT_FALSE( byteList.empty() );
 }
 
 /** @brief [AudioStreamTest] 깨진 OGG 는 호출자의 바이트를 남기고 만들지 않는다 */
 SW_TEST_CASE( AudioStreamTest, BrokenOggIsRejected )
 {
-    vector<uint8> listEmpty;
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.ogg", listEmpty, Duration::zero() ) );
-    vector<uint8> listJunk = { 'O', 'g', 'g', 'S', 0, 0, 0, 0, 1, 2, 3 };
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.ogg", listJunk, Duration::zero() ) );
-    SW_EXPECT_EQUAL( 11u, static_cast<uint32>( listJunk.size() ) );
+    vector<uint8> emptyList;
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.ogg", emptyList, Duration::zero() ) );
+    vector<uint8> junkBytes = { 'O', 'g', 'g', 'S', 0, 0, 0, 0, 1, 2, 3 };
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.ogg", junkBytes, Duration::zero() ) );
+    SW_EXPECT_EQUAL( 11u, static_cast<uint32>( junkBytes.size() ) );
 }
 
 /** @brief [AudioStreamTest] 만들면 바이트를 가져가고 형식을 머리말대로 적는다. 스테레오는 재생도 2 채널이고 다운믹스가 없다 */
 SW_TEST_CASE( AudioStreamTest, CreateTakesTheBytesAndReadsTheFormat )
 {
-    const vector<uint8> listData = Util::makePCM16Data( { 1, 2, 3, 4, 5, 6 } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagPCM, 2, 44100, 16, listData );
-    const size_t        byteSize = listByte.size();
+    const vector<uint8> dataBytes = Util::makePCM16Data( { 1, 2, 3, 4, 5, 6 } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagPCM, 2, 44100, 16, dataBytes );
+    const size_t        byteSize = byteList.size();
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "Music.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "Music.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
-    SW_EXPECT_TRUE( listByte.empty() );
+    SW_EXPECT_TRUE( byteList.empty() );
     SW_EXPECT_EQUAL( byteSize, pSource->getByteCount() );
     SW_EXPECT_EQUAL( 44100u, pSource->getInfo()._sampleRate );
     SW_EXPECT_EQUAL( 3u, pSource->getInfo()._frameCount );
@@ -248,21 +248,21 @@ SW_TEST_CASE( AudioStreamTest, CreateTakesTheBytesAndReadsTheFormat )
 /** @brief [AudioStreamTest] 길이 기준은 경계값을 받는다 — 정확히 그 길이는 만들고, 한 프레임 모자라면 만들지 않는다. 0 은 길이를 보지 않는다 */
 SW_TEST_CASE( AudioStreamTest, MinSecondsBoundary )
 {
-    vector<uint8> listExact = Util::makeSilentMonoWAV( 500, 1000 );
-    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", listExact, Duration::fromMilliseconds( 500 ) ) );
-    vector<uint8> listShort = Util::makeSilentMonoWAV( 499, 1000 );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listShort, Duration::fromMilliseconds( 500 ) ) );
-    SW_EXPECT_FALSE( listShort.empty() );
-    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", listShort, Duration::zero() ) );
+    vector<uint8> exactBytes = Util::makeSilentMonoWAV( 500, 1000 );
+    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", exactBytes, Duration::fromMilliseconds( 500 ) ) );
+    vector<uint8> shortList = Util::makeSilentMonoWAV( 499, 1000 );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", shortList, Duration::fromMilliseconds( 500 ) ) );
+    SW_EXPECT_FALSE( shortList.empty() );
+    SW_EXPECT_NOT_NULL( AudioStreamSource::tryCreate( "a.wav", shortList, Duration::zero() ) );
 }
 
 /** @brief [AudioStreamTest] 3 채널 이상은 재생이 2 채널이고, 창이 프레임을 읽을 때 행렬로 줄인다(FL FR FC, 마스크 없음은 아래 비트부터) */
 SW_TEST_CASE( AudioStreamTest, ThreeChannelsAreDownmixedWhenRead )
 {
-    const vector<uint8> listData = Util::makeFloatData( { 1.0f, 0.5f, 0.25f } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagFloat, 3, 1000, 32, listData );
+    const vector<uint8> dataBytes = Util::makeFloatData( { 1.0f, 0.5f, 0.25f } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagFloat, 3, 1000, 32, dataBytes );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pSource->getInfo()._channelCount ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pSource->getPlaybackChannelCount() ) );
@@ -281,16 +281,16 @@ SW_TEST_CASE( AudioStreamTest, ThreeChannelsAreDownmixedWhenRead )
 SW_TEST_CASE( AudioStreamTest, ChannelMaskMustPlaceEveryChannel )
 {
     SW_EXPECT_LOG( "Audio.DownmixMaskShort" );
-    const vector<uint8> listData  = Util::makePCM16Data( { 16384, 0, 0 } );
-    vector<uint8>       listShort = Util::makeExtensibleWAV( 3, 0x3u, listData );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listShort, Duration::zero() ) );
-    SW_EXPECT_FALSE( listShort.empty() );
+    const vector<uint8> dataBytes  = Util::makePCM16Data( { 16384, 0, 0 } );
+    vector<uint8>       shortList = Util::makeExtensibleWAV( 3, 0x3u, dataBytes );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", shortList, Duration::zero() ) );
+    SW_EXPECT_FALSE( shortList.empty() );
 
     // BC(0x100) 는 양쪽 0.5 다 — 마스크 값이 실제로 쓰였는지 FC(마스크 없을 때의 셋째)와 가른다.
-    const vector<uint8> listBackCenter = Util::makePCM16Data( { 0, 0, 16384 } );
-    vector<uint8>       listByte       = Util::makeExtensibleWAV( 3, 0x103u, listBackCenter );
+    const vector<uint8> backCenters = Util::makePCM16Data( { 0, 0, 16384 } );
+    vector<uint8>       byteList       = Util::makeExtensibleWAV( 3, 0x103u, backCenters );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     AudioStreamWindow window;
     SW_REQUIRE_TRUE( window.open( *pSource ) );
@@ -304,48 +304,48 @@ SW_TEST_CASE( AudioStreamTest, ChannelMaskMustPlaceEveryChannel )
 /** @brief [AudioStreamTest] 16 비트 정수는 32768 로 나눈다(-32768 이 정확히 -1). 끝에서 요청보다 적게 주고, 더 없으면 0 이다 */
 SW_TEST_CASE( AudioStreamTest, PCM16DecoderScalesAndStopsAtTheEnd )
 {
-    const vector<uint8> listData = Util::makePCM16Data( { -32768, 16384, 0 } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagPCM, 1, 1000, 16, listData );
+    const vector<uint8> dataBytes = Util::makePCM16Data( { -32768, 16384, 0 } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagPCM, 1, 1000, 16, dataBytes );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     unique_ptr<IAudioStreamDecoder> pDecoder = pSource->openDecoder();
     SW_REQUIRE_NOT_NULL( pDecoder );
 
-    float32 arrOut[8]{};
-    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( arrOut, 2 ) );
-    SW_EXPECT_NEAR( -1.0f, arrOut[0], 0.0f );
-    SW_EXPECT_NEAR( 0.5f, arrOut[1], 0.0f );
-    SW_EXPECT_EQUAL( 1u, pDecoder->readFrames( arrOut, 8 ) );
-    SW_EXPECT_EQUAL( 0u, pDecoder->readFrames( arrOut, 8 ) );
+    float32 outArray[8]{};
+    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( outArray, 2 ) );
+    SW_EXPECT_NEAR( -1.0f, outArray[0], 0.0f );
+    SW_EXPECT_NEAR( 0.5f, outArray[1], 0.0f );
+    SW_EXPECT_EQUAL( 1u, pDecoder->readFrames( outArray, 8 ) );
+    SW_EXPECT_EQUAL( 0u, pDecoder->readFrames( outArray, 8 ) );
 }
 
 /** @brief [AudioStreamTest] 디코더 되감기는 끝 자리까지 되고(그 뒤 읽기는 0), 끝 너머는 거절하고 위치를 그대로 둔다 */
 SW_TEST_CASE( AudioStreamTest, DecoderSeekBoundary )
 {
-    const vector<uint8> listData = Util::makeFloatData( { 0.1f, 0.2f, 0.3f } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagFloat, 1, 1000, 32, listData );
+    const vector<uint8> dataBytes = Util::makeFloatData( { 0.1f, 0.2f, 0.3f } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagFloat, 1, 1000, 32, dataBytes );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     unique_ptr<IAudioStreamDecoder> pDecoder = pSource->openDecoder();
     SW_REQUIRE_NOT_NULL( pDecoder );
 
-    float32 arrOut[4]{};
+    float32 outArray[4]{};
     SW_EXPECT_TRUE( pDecoder->seekToFrame( 3 ) );
-    SW_EXPECT_EQUAL( 0u, pDecoder->readFrames( arrOut, 4 ) );
+    SW_EXPECT_EQUAL( 0u, pDecoder->readFrames( outArray, 4 ) );
     SW_EXPECT_TRUE( pDecoder->seekToFrame( 1 ) );
     SW_EXPECT_FALSE( pDecoder->seekToFrame( 4 ) );
-    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( arrOut, 4 ) );
-    SW_EXPECT_NEAR( 0.2f, arrOut[0], 0.00001f );
-    SW_EXPECT_NEAR( 0.3f, arrOut[1], 0.00001f );
+    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( outArray, 4 ) );
+    SW_EXPECT_NEAR( 0.2f, outArray[0], 0.00001f );
+    SW_EXPECT_NEAR( 0.3f, outArray[1], 0.00001f );
 }
 
 /** @brief [AudioStreamTest] data 앞의 홀수 길이 청크는 채움 바이트까지 건너뛴다 — 샘플이 정렬되지 않은 자리여도 값이 같다 */
 SW_TEST_CASE( AudioStreamTest, OddChunkBeforeDataIsPaddedOver )
 {
-    vector<uint8> listByte;
-    ByteWriter    writer{ listByte };
+    vector<uint8> byteList;
+    ByteWriter    writer{ byteList };
     Util::writeTag( writer, "RIFF" );
     writer.writeUint32( 0 ); // 파서는 RIFF 길이를 보지 않는다
     Util::writeTag( writer, "WAVE" );
@@ -371,7 +371,7 @@ SW_TEST_CASE( AudioStreamTest, OddChunkBeforeDataIsPaddedOver )
     writer.writeUint32( 4 );
     writer.writeFloat32( 0.75f );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     unique_ptr<IAudioStreamDecoder> pDecoder = pSource->openDecoder();
     SW_REQUIRE_NOT_NULL( pDecoder );
@@ -383,19 +383,19 @@ SW_TEST_CASE( AudioStreamTest, OddChunkBeforeDataIsPaddedOver )
 /** @brief [AudioStreamTest] 디코더는 소스보다 오래 살아도 된다 — 압축 바이트를 함께 쥔다 */
 SW_TEST_CASE( AudioStreamTest, DecoderKeepsTheBytesAliveAfterTheSource )
 {
-    const vector<uint8> listData = Util::makeFloatData( { 0.25f, -0.25f } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagFloat, 1, 1000, 32, listData );
+    const vector<uint8> dataBytes = Util::makeFloatData( { 0.25f, -0.25f } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagFloat, 1, 1000, 32, dataBytes );
 
-    shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     unique_ptr<IAudioStreamDecoder> pDecoder = pSource->openDecoder();
     SW_REQUIRE_NOT_NULL( pDecoder );
     pSource.reset();
 
-    float32 arrOut[2]{};
-    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( arrOut, 2 ) );
-    SW_EXPECT_NEAR( 0.25f, arrOut[0], 0.0f );
-    SW_EXPECT_NEAR( -0.25f, arrOut[1], 0.0f );
+    float32 outArray[2]{};
+    SW_REQUIRE_EQUAL( 2u, pDecoder->readFrames( outArray, 2 ) );
+    SW_EXPECT_NEAR( 0.25f, outArray[0], 0.0f );
+    SW_EXPECT_NEAR( -0.25f, outArray[1], 0.0f );
 }
 
 /** @brief [AudioStreamTest] 창 바로 뒤를 읽으면 되감지 않고 이어 푼다. 남긴 두 프레임은 다시 읽을 수 있고, 그보다 앞은 되감는다 */
@@ -522,10 +522,10 @@ SW_TEST_CASE( AudioStreamTest, OpenDecoderRejectsBadArguments )
 /** @brief [AudioStreamTest] 닫으면 읽지 못하고, 다시 열면 앞 소스의 다운믹스와 창을 물려받지 않는다 */
 SW_TEST_CASE( AudioStreamTest, ReopenDropsTheDownmixAndTheWindow )
 {
-    const vector<uint8> listData = Util::makeFloatData( { 1.0f, 0.5f, 0.25f } );
-    vector<uint8>       listByte = Util::makeWAV( Util::kTagFloat, 3, 1000, 32, listData );
+    const vector<uint8> dataBytes = Util::makeFloatData( { 1.0f, 0.5f, 0.25f } );
+    vector<uint8>       byteList = Util::makeWAV( Util::kTagFloat, 3, 1000, 32, dataBytes );
 
-    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", listByte, Duration::zero() );
+    const shared_ptr<const AudioStreamSource> pSource = AudioStreamSource::tryCreate( "a.wav", byteList, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pSource );
     AudioStreamWindow window;
     SW_REQUIRE_TRUE( window.open( *pSource ) );

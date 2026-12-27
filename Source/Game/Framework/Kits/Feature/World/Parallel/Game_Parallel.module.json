@@ -2,16 +2,16 @@
     "_name": "Game_Parallel",
     "_kind": "Kit",
     "_description": "Parallel 키트 — 두 세계를 오가는 전환과 인과",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

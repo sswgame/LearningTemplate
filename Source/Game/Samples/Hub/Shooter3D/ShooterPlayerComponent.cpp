@@ -110,7 +110,7 @@ namespace sw
             /** @brief 총구 섬광 구가 보이는 시간입니다. */
             static constexpr Duration kMuzzleFlashLifetimeSeconds = Duration::fromMilliseconds( 50 );
 
-            static constexpr const utf8* kArrWeaponAction[ShooterPlayerComponent::kWeaponCount] = { "Weapon1", "Weapon2", "Weapon3" };
+            static constexpr const utf8* kWeaponActions[ShooterPlayerComponent::kWeaponCount] = { "Weapon1", "Weapon2", "Weapon3" };
             // 폰 스키마의 버튼과 아날로그 이름이다(플레이어는 같은 이름의 입력 맵 액션을 쓰고, 자동 플레이 AI 는 그 이름을 누른다).
             static constexpr const utf8* kFireButton         = "Fire";
             static constexpr const utf8* kMeleeButton        = "Melee";
@@ -192,7 +192,7 @@ namespace sw
              *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
              */
             static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
-                                       float32 reach, vector<PhysicsCastHit3D>& inoutListCastScratch )
+                                       float32 reach, vector<PhysicsCastHit3D>& inoutCastScratchList )
             {
                 float3 surfacePoint  = point;
                 float3 surfaceNormal = normal;
@@ -202,7 +202,7 @@ namespace sw
                     hit._point     = point;
                     hit._direction = direction;
                     CharacterHitResult surface;
-                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, inoutListCastScratch, surface ) == false )
+                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, inoutCastScratchList, surface ) == false )
                         return;
                     surfacePoint  = surface._point;
                     surfaceNormal = surface._normal;
@@ -223,7 +223,7 @@ namespace sw
                 const ItemVisualDef* pVisual = pItem != nullptr ? database.getVisuals().findVisual( pItem->_visualID ) : nullptr;
                 if ( pVisual == nullptr )
                     return hashed_string{};
-                for ( const AppearancePartDef& part : pVisual->_listPart )
+                for ( const AppearancePartDef& part : pVisual->_parts )
                 {
                     if ( part._socketSet.empty() == false )
                         return part._socketSet.getKey();
@@ -247,11 +247,11 @@ namespace sw
         {
         public:
             ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, uint32 hitboxMask, const GameObject& owner, const float3& wind, ShooterNetPawnComponent* pRewindPawn,
-                              const vector<ShooterBulletRewind>& listRewind )
+                              const vector<ShooterBulletRewind>& rewinds )
                 : _manager{ manager }
                 , _gameMode{ gameMode }
                 , _owner{ owner }
-                , _listRewind{ listRewind }
+                , _rewinds{ rewinds }
                 , _pRewindPawn{ pRewindPawn }
                 , _hitboxMask{ hitboxMask }
                 , _wind{ wind }
@@ -264,7 +264,7 @@ namespace sw
                 const uint64 ownerID = _owner.getObjectID();
                 if ( _pRewindPawn == nullptr )
                     return CharacterHitResult::raycast3D( _manager, ray._origin, ray._direction, maxDistance, _hitboxMask, ownerID, outHit ) && outHit._pObject != nullptr;
-                const ShooterBulletRewind* pRewind = VectorUtil::findBy<&ShooterBulletRewind::_bulletID>( _listRewind, bulletID );
+                const ShooterBulletRewind* pRewind = VectorUtil::findBy<&ShooterBulletRewind::_bulletID>( _rewinds, bulletID );
                 const float64              ticks   = pRewind != nullptr ? pRewind->_ticks : 0.0;
                 return _pRewindPawn->traceRewound( _manager, _owner, ray, maxDistance, _hitboxMask, ownerID, ticks, outHit );
             }
@@ -315,7 +315,7 @@ namespace sw
             GameObjectManager&                 _manager;
             const ShooterGameModeComponent&    _gameMode;
             const GameObject&                  _owner;
-            const vector<ShooterBulletRewind>& _listRewind;
+            const vector<ShooterBulletRewind>& _rewinds;
             ShooterNetPawnComponent*           _pRewindPawn;
             uint32                             _hitboxMask;
             float3                             _wind;
@@ -325,16 +325,16 @@ namespace sw
     ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _bullets{}
-        , _listBulletRewind{}
+        , _bulletRewinds{}
         , _weaponSockets{}
-        , _listPendingShot{}
-        , _listPendingSwing{}
-        , _listMeleeCurrent{}
+        , _pendingShots{}
+        , _pendingSwings{}
+        , _meleeCurrentList{}
         , _meleeScratch{}
-        , _listDecalCastScratch{}
-        , _listMeleeHitTarget{}
-        , _listPendingEffect{}
-        , _listPendingTracer{}
+        , _decalCastScratchList{}
+        , _meleeHitTargets{}
+        , _pendingEffects{}
+        , _pendingTracers{}
         , _soundQueue{}
         , _body{}
         , _restore{}
@@ -535,7 +535,7 @@ namespace sw
 
         _lookYaw = pCamera->getLook().getYaw();
         placeViewCamera( *pCamera );
-        _arrWeapon[_weaponIndex].queueSound( _soundQueue ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
+        _weapons[_weaponIndex].queueSound( _soundQueue ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
         // HUD 는 틱이 끝난 뒤 넣는다(위젯은 게임 스레드만 고친다). 탄약, 체력, 맞음 표시가 거의 매 프레임 바뀐다.
         scheduleFlush();
     }
@@ -565,16 +565,16 @@ namespace sw
         const bool            bSwitchHasSign  = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
         const bool            bSwitchRequired = bSwitchHasSign && intent.wasTriggered( pPawn->findButton( switchName ) );
         if ( bSwitchRequired )
-            frame._switchDirection = intent._arrAnalog[*analogIndex] > 0.0f ? 1 : -1;
+            frame._switchDirection = intent._analogArray[*analogIndex] > 0.0f ? 1 : -1;
 
         const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
         frame._bGamepad              = pInput != nullptr && pInput->getActiveGlyphStyle() != InputGlyphStyle::KeyboardMouse;
 
-        vector<LockOnCandidate> listCandidate;
+        vector<LockOnCandidate> candidates;
         if ( frame._bAim )
-            pGameMode->collectAimCandidates( frame._eye, listCandidate );
+            pGameMode->collectAimCandidates( frame._eye, candidates );
         const uint64 previousTarget = pAssist->getTarget();
-        const float2 delta          = pAssist->update( frame, listCandidate );
+        const float2 delta          = pAssist->update( frame, candidates );
         pPawn->addControlRotationOffset( delta._x, delta._y );
         // 매크로(`_bNeedsTarget` · 거리 조건)에 조준 대상을 알린다. 놓으면 false 다.
         GameMacroComponent* const pMacro = getOwner().getComponent<GameMacroComponent>();
@@ -583,7 +583,7 @@ namespace sw
         // 새로 잡거나 넘긴 대상 위에 표시 구를 잠깐 띄운다. 끌어당기지 않는 마우스도 누구를 쥐었는지 보인다.
         if ( pAssist->getTarget() == previousTarget )
             return;
-        const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, pAssist->getTarget() );
+        const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, pAssist->getTarget() );
         if ( pHeld == nullptr )
             return;
         const float3 markerPoint = pManager->getWorldOrigin().toLocal( pHeld->_position + float3{ 0.0f, pAssist->getMarkerLift(), 0.0f } );
@@ -592,7 +592,7 @@ namespace sw
 
     void ShooterPlayerComponent::advanceWeapons( GameSeconds frameTime )
     {
-        for ( WeaponState& weapon : _arrWeapon )
+        for ( WeaponState& weapon : _weapons )
         {
             weapon.update( frameTime );
         }
@@ -610,7 +610,7 @@ namespace sw
         const bool            bCanShoot   = _bFlashlight == SW_FALSE && bHandsFull == false;
         bool                  bPressed    = false;
         bool                  bMelee      = false;
-        for ( const ControlTrigger& trigger : intent._listTrigger )
+        for ( const ControlTrigger& trigger : intent._triggers )
         {
             bMelee = bMelee || ( meleeButton.has_value() && trigger.getButton() == *meleeButton );
             if ( fireButton.has_value() == false || trigger.getButton() != *fireButton )
@@ -630,12 +630,12 @@ namespace sw
         {
             _bMeleeActive = SW_TRUE;
             _meleeElapsed = 0.0f;
-            _listMeleePrevious.clear();
-            _listMeleeHitTarget.clear();
+            _meleePreviousList.clear();
+            _meleeHitTargets.clear();
         }
         if ( _bMeleeActive == SW_FALSE )
             return;
-        PendingSwing& swing = _listPendingSwing.emplace_back();
+        PendingSwing& swing = _pendingSwings.emplace_back();
         swing._viewTick     = intent._viewTick;
         swing._eye          = computeAimOrigin();
         swing._yaw          = intent._controlYaw;
@@ -767,7 +767,7 @@ namespace sw
 
     void ShooterPlayerComponent::addWaveAmmo()
     {
-        for ( WeaponState& weapon : _arrWeapon )
+        for ( WeaponState& weapon : _weapons )
         {
             weapon.addReserveAmmo( weapon.getDef()._magazineSize * 2 );
         }
@@ -780,7 +780,7 @@ namespace sw
 
     float32 ShooterPlayerComponent::computeAmmoShortage() const
     {
-        const WeaponState& weapon   = _arrWeapon[_weaponIndex];
+        const WeaponState& weapon   = _weapons[_weaponIndex];
         const float32      wanted   = static_cast<float32>( MathUtil::max( 1, weapon.getDef()._magazineSize * 4 ) );
         const float32      carrying = static_cast<float32>( weapon.getMagazineAmmo() + weapon.getReserveAmmo() );
         return MathUtil::clamp( 1.0f - carrying / wanted, 0.0f, 1.0f );
@@ -871,7 +871,7 @@ namespace sw
     hashed_string ShooterPlayerComponent::getWeaponItem( int32 weaponIndex ) const
     {
         const bool bInRange = 0 <= weaponIndex && weaponIndex < kWeaponCount;
-        return bInRange ? _arrWeapon[weaponIndex].getDef()._itemID.key() : hashed_string{};
+        return bInRange ? _weapons[weaponIndex].getDef()._itemID.key() : hashed_string{};
     }
 
     // ------------------------------------------------------------------------------
@@ -887,10 +887,10 @@ namespace sw
             return false;
         }
         const size_t slotCount = static_cast<size_t>( kWeaponCount );
-        if ( _listWeaponID.size() != slotCount )
+        if ( _weaponIDs.size() != slotCount )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.PlayerNeedsWeaponIds", "[Shooter] the player needs %# weapon ids (has %#) - the player cannot be armed", kWeaponCount,
-                             static_cast<uint32>( _listWeaponID.size() ) );
+                             static_cast<uint32>( _weaponIDs.size() ) );
             return false;
         }
         _pBoundWeapons     = pCatalog;
@@ -898,7 +898,7 @@ namespace sw
         bool bArmed        = true;
         for ( int32 weaponIndex = 0; weaponIndex < kWeaponCount; ++weaponIndex )
         {
-            const CatalogKey<WeaponDef>& weaponID = _listWeaponID[static_cast<size_t>( weaponIndex )];
+            const CatalogKey<WeaponDef>& weaponID = _weaponIDs[static_cast<size_t>( weaponIndex )];
             const WeaponDef*             pDef     = pCatalog->find( weaponID.key() );
             if ( pDef == nullptr )
             {
@@ -915,8 +915,8 @@ namespace sw
             // 기본 탄과 받음은 게임이 기동할 때 봤다(`WeaponCatalog::validateProjectiles`). 여기서 틀리면 그 슬롯이 서지 않는다.
             // 받은 상태는 장전 뒤에 열려 탄약 · 쿨다운 · 퍼짐 난수를 덮는다(정의 · 탄은 지금 데이터 그대로다).
             const ProjectileDef* pProjectile = pProjectiles->find( pDef->_projectileID.key() );
-            const bool           bEquipped   = pProjectile != nullptr && _arrWeapon[weaponIndex].equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2,
-                                                                                                        WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) );
+            const bool           bEquipped   = pProjectile != nullptr && _weapons[weaponIndex].equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2,
+                                                                                                      WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) );
             bArmed                           = bArmed && bEquipped;
         }
         return bArmed;
@@ -925,7 +925,7 @@ namespace sw
     bool ShooterPlayerComponent::loadProjectile( const hashed_string& projectileID )
     {
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        WeaponState&             weapon       = _arrWeapon[_weaponIndex];
+        WeaponState&             weapon       = _weapons[_weaponIndex];
         const hashed_string&     wanted       = projectileID.empty() ? weapon.getDef()._projectileID.key() : projectileID;
         const ProjectileDef*     pProjectile  = pProjectiles != nullptr ? pProjectiles->find( wanted ) : nullptr;
         if ( pProjectile == nullptr )
@@ -945,9 +945,9 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterPlayer.AttachmentUnknown", "[Shooter] 부착물 '%#' 이 무기 표에 없다", attachmentID.c_str() );
             return false;
         }
-        if ( _arrWeapon[_weaponIndex].attach( *pAttachment ) == false )
+        if ( _weapons[_weaponIndex].attach( *pAttachment ) == false )
         {
-            SW_LOG_ERROR_ID( "ShooterPlayer.AttachmentRefused", "[Shooter] 부착물 '%#' 은 '%#' 에 맞지 않는다", attachmentID.c_str(), _arrWeapon[_weaponIndex].getDef()._name.c_str() );
+            SW_LOG_ERROR_ID( "ShooterPlayer.AttachmentRefused", "[Shooter] 부착물 '%#' 은 '%#' 에 맞지 않는다", attachmentID.c_str(), _weapons[_weaponIndex].getDef()._name.c_str() );
             return false;
         }
         return true;
@@ -961,22 +961,22 @@ namespace sw
             return;
         _pBoundWeapons     = pCatalog;
         _pBoundProjectiles = pProjectiles;
-        for ( WeaponState& weapon : _arrWeapon )
+        for ( WeaponState& weapon : _weapons )
         {
             const WeaponDef*     pDef        = pCatalog->find( weapon.getDef()._id );
             const ProjectileDef* pProjectile = pProjectiles->find( weapon.getShot()._id );
             if ( pDef == nullptr || pProjectile == nullptr )
                 continue;
-            vector<WeaponAttachmentDef> listAttachment;
+            vector<WeaponAttachmentDef> attachments;
             for ( const hashed_string& id : weapon.getAttachmentIDs() )
             {
                 const WeaponAttachmentDef* pAttachment = pCatalog->findAttachment( id );
                 if ( pAttachment != nullptr )
-                    listAttachment.push_back( *pAttachment );
+                    attachments.push_back( *pAttachment );
                 else
                     SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 든 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
             }
-            if ( weapon.replaceDefinition( *pDef, *pProjectile, listAttachment ) == false )
+            if ( weapon.replaceDefinition( *pDef, *pProjectile, attachments ) == false )
                 SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 든 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
         }
     }
@@ -997,7 +997,7 @@ namespace sw
         int32 nextWeapon = currentSlot;
         for ( int32 weaponIndex = 0; weaponIndex < kWeaponCount; ++weaponIndex )
         {
-            if ( intent.wasTriggered( pawn.findButton( hashed_string( Internal::kArrWeaponAction[weaponIndex] ) ) ) )
+            if ( intent.wasTriggered( pawn.findButton( hashed_string( Internal::kWeaponActions[weaponIndex] ) ) ) )
                 nextWeapon = weaponIndex;
         }
         // SwitchWeapon 은 축(Q는 -1, E는 +1)이라 버튼으로는 "발동"만 온다. 방향은 같은 이름의 아날로그 부호가 정한다.
@@ -1007,7 +1007,7 @@ namespace sw
                                                      *analogIndex < ControlIntent::kAnalogCount;
         if ( bWeaponSwitchRequested )
         {
-            const float32 direction = intent._arrAnalog[*analogIndex];
+            const float32 direction = intent._analogArray[*analogIndex];
             if ( direction > 0.0f )
                 nextWeapon = ( currentSlot + 1 ) % kWeaponCount;
             else if ( direction < 0.0f )
@@ -1021,7 +1021,7 @@ namespace sw
         switchWeapon( chooseWeaponSlot( pawn, intent, _weaponIndex ) );
         if ( intent.wasTriggered( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kReloadButton ) ) ) == false )
             return;
-        WeaponState& weapon = _arrWeapon[_weaponIndex];
+        WeaponState& weapon = _weapons[_weaponIndex];
         switch ( weapon.pressReload() )
         {
             case WeaponReloadResult::Started:
@@ -1049,7 +1049,7 @@ namespace sw
     void ShooterPlayerComponent::applyHandlingIntent( const ShooterGameModeComponent& gameMode, const PawnComponent& pawn, const ControlIntent& intent, float32 step )
     {
         using Internal         = ShooterPlayerComponentInternal;
-        WeaponState& weapon    = _arrWeapon[_weaponIndex];
+        WeaponState& weapon    = _weapons[_weaponIndex];
         const auto   triggered = [&]( const utf8* pName )
         { return intent.wasTriggered( pawn.findButton( hashed_string( pName ) ) ); };
 
@@ -1097,7 +1097,7 @@ namespace sw
 
     float3 ShooterPlayerComponent::computeAimDirection( float32 yaw, float32 pitch ) const
     {
-        const WeaponState&  weapon = _arrWeapon[_weaponIndex];
+        const WeaponState&  weapon = _weapons[_weaponIndex];
         const ResolvedShot& shot   = weapon.getShot();
         const float2        sway   = _handling.computeSway( weapon.getDef() );
         float32             lift   = 0.0f;
@@ -1164,10 +1164,10 @@ namespace sw
     {
         using Internal                        = ShooterPlayerComponentInternal;
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const bool               bCannotThrow = _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _arrThrowCount[_throwKind] <= 0 || pProjectiles == nullptr;
+        const bool               bCannotThrow = _throwableIDs.size() != static_cast<size_t>( kThrowCount ) || _throwCounts[_throwKind] <= 0 || pProjectiles == nullptr;
         if ( bCannotThrow )
             return;
-        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( _throwKind )].key() );
+        const ProjectileDef* pDef = pProjectiles->find( _throwableIDs[static_cast<size_t>( _throwKind )].key() );
         if ( pDef == nullptr || pDef->_speed <= 0.0f )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throwKind );
@@ -1177,7 +1177,7 @@ namespace sw
         ProjectileState    projectile = ProjectileState::launch( shot, computeAimOrigin(), direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
         projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throwKind );
         (void)_bullets.spawn( projectile );
-        --_arrThrowCount[_throwKind];
+        --_throwCounts[_throwKind];
     }
 
     float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const
@@ -1197,12 +1197,12 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
         if ( pGameMode == nullptr || direction.getLengthSquared() <= MathUtil::kEpsilon )
             return;
-        const ResolvedShot&               loaded     = _arrWeapon[_weaponIndex].getShot();
+        const ResolvedShot&               loaded     = _weapons[_weaponIndex].getShot();
         const float3                      origin     = computeAimOrigin();
         ProjectileState                   projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
         const optional<uint32>            mask       = Internal::findLayerMask( manager, _hitboxLayer );
-        const vector<ShooterBulletRewind> listNoRewind; // 예상 탄착은 지금의 몸을 본다
-        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( 0u ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, listNoRewind );
+        const vector<ShooterBulletRewind> noRewinds; // 예상 탄착은 지금의 몸을 본다
+        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( 0u ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, noRewinds );
         projectile._payload = static_cast<uint32>( _weaponIndex );
         // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
         const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
@@ -1214,7 +1214,7 @@ namespace sw
         marker._size     = MathUtil::max( Internal::kPredictMarkerSize, _predictedImpactDistance * Internal::kPredictMarkerSizePerMeter );
         marker._color    = _predictMarkerColor;
         marker._lifetime = Internal::kPredictMarkerLifetime;
-        _listPendingEffect.push_back( marker );
+        _pendingEffects.push_back( marker );
     }
 
     void ShooterPlayerComponent::stepBullets( GameObjectManager& manager, float32 seconds )
@@ -1231,7 +1231,7 @@ namespace sw
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         GameObject&              owner      = getOwner();
-        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), owner, wind, bRewound ? pNetPawn : nullptr, _listBulletRewind );
+        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), owner, wind, bRewound ? pNetPawn : nullptr, _bulletRewinds );
         for ( float32 left = seconds; left > 0.0f; left -= Internal::kBulletStep )
         {
             for ( const ProjectileEvent& event : _bullets.step( MathUtil::min( left, Internal::kBulletStep ), world ) )
@@ -1246,18 +1246,18 @@ namespace sw
                 const bool bNotAHit = event._kind != ProjectileEvent::Kind::Hit || projectile._payload >= static_cast<uint32>( kWeaponCount );
                 if ( bNotAHit )
                     continue;
-                const ResolvedShot& shot      = _arrWeapon[projectile._payload].getShot();
+                const ResolvedShot& shot      = _weapons[projectile._payload].getShot();
                 const float3        direction = float3{ projectile._velocity }.normalized();
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, event._hit._position ) );
                 if ( shot._tracerWidth > 0.0f )
-                    _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
+                    _pendingTracers.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
                 if ( event._hit._kind == ProjectileHitKind::Surface )
                 {
                     EffectRequest effect;
                     effect._position = event._hit._position;
                     effect._color    = shot._tracerColor;
                     effect._lifetime = _hitEffectLifetime;
-                    _listPendingEffect.push_back( effect );
+                    _pendingEffects.push_back( effect );
                     _soundQueue.queueEvent( _hitCoverSound );
                     if ( bPredicted == false )
                         strikeProp( manager, event._hit._objectID, shot.computeDamage( projectile._travelled, false ) );
@@ -1322,18 +1322,18 @@ namespace sw
                     continue;
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, projectile._position ) );
                 if ( bPredicted == false )
-                    suppressEnemies( manager, projectile._previousPosition, projectile._position, _arrWeapon[projectile._payload].getDef() );
+                    suppressEnemies( manager, projectile._previousPosition, projectile._position, _weapons[projectile._payload].getDef() );
             }
         }
-        VectorUtil::removeIf( _listBulletRewind, [this]( const ShooterBulletRewind& rewind )
+        VectorUtil::removeIf( _bulletRewinds, [this]( const ShooterBulletRewind& rewind )
         { return VectorUtil::findBy<&ProjectileState::_id>( _bullets.getProjectiles(), rewind._bulletID ) == nullptr; } );
         for ( const ProjectileState& projectile : _bullets.getProjectiles() )
         {
             if ( projectile._payload >= static_cast<uint32>( kWeaponCount ) )
                 continue;
-            const ResolvedShot& shot = _arrWeapon[projectile._payload].getShot();
+            const ResolvedShot& shot = _weapons[projectile._payload].getShot();
             if ( shot._tracerWidth > 0.0f )
-                _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, projectile._position, shot._tracerWidth } );
+                _pendingTracers.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, projectile._position, shot._tracerWidth } );
         }
     }
 
@@ -1383,7 +1383,7 @@ namespace sw
             if ( selfDistance < radius )
                 takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kBlastFalloff * ( 1.0f - selfDistance / radius ) );
         }
-        _listPendingEffect.push_back( effect );
+        _pendingEffects.push_back( effect );
     }
 
     void ShooterPlayerComponent::strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const
@@ -1407,21 +1407,21 @@ namespace sw
             return;
         }
         pScene->setLocalPosition( position );
-        _listThrownObject.push_back( pObject->getHandle() );
+        _thrownObjects.push_back( pObject->getHandle() );
     }
 
     const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 kind ) const
     {
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
-        return bUnknownKind ? nullptr : pProjectiles->find( _listThrowableID[static_cast<size_t>( kind )].key() );
+        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _throwableIDs.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
+        return bUnknownKind ? nullptr : pProjectiles->find( _throwableIDs[static_cast<size_t>( kind )].key() );
     }
 
     void ShooterPlayerComponent::refillThrows()
     {
-        for ( int32& count : _arrThrowCount )
+        for ( int32& count : _throwCounts )
         {
-            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
+            count = _throwableIDs.empty() ? 0 : _throwsPerKind;
         }
     }
 
@@ -1429,8 +1429,8 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listThrownObject );
-        _listThrownObject.clear();
+            pManager->destroyGameObjects( _thrownObjects );
+        _thrownObjects.clear();
     }
 
     void ShooterPlayerComponent::suppressEnemies( GameObjectManager& manager, const float3& from, const float3& to, const WeaponDef& weapon )
@@ -1497,7 +1497,7 @@ namespace sw
         fire._color    = pDef->_tracerColor;
         fire._size     = pDef->_blastRadius;
         fire._lifetime = ShooterPlayerComponentInternal::kFireTick;
-        _listPendingEffect.push_back( fire );
+        _pendingEffects.push_back( fire );
     }
 
     void ShooterPlayerComponent::applyFlashlight()
@@ -1509,7 +1509,7 @@ namespace sw
 
     void ShooterPlayerComponent::fireWeapon( const ShooterGameModeComponent& gameMode, FirstPersonCameraComponent& camera, const float3& aimDirection, ControlViewTick viewTick, bool bJustPressed )
     {
-        WeaponState& weapon = _arrWeapon[_weaponIndex];
+        WeaponState& weapon = _weapons[_weaponIndex];
         Ray          aim;
         aim._origin    = computeAimOrigin();
         aim._direction = aimDirection;
@@ -1545,7 +1545,7 @@ namespace sw
             flash._size     = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
             flash._color    = _muzzleFlashColor;
             flash._lifetime = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
-            _listPendingEffect.push_back( flash );
+            _pendingEffects.push_back( flash );
         }
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
         const ResolvedShot&                 loaded    = weapon.getShot();
@@ -1557,7 +1557,7 @@ namespace sw
         const bool               bNetDriven = pMovement != nullptr && pMovement->isNetDriven();
         GameObjectManager*       pManager   = bBallistic && bNetDriven ? findMutableManager() : nullptr;
         ShooterNetPawnComponent* pNetPawn   = pManager != nullptr ? findNetPawn( *pManager ) : nullptr;
-        for ( const Ray& ray : shot._listRay )
+        for ( const Ray& ray : shot._rays )
         {
             if ( bBallistic )
             {
@@ -1567,7 +1567,7 @@ namespace sw
                 projectile._bounceLeft     = 0;
                 const uint32 bulletID      = _bullets.spawn( projectile );
                 if ( pNetPawn != nullptr && pNetPawn->isServer() )
-                    _listBulletRewind.push_back( ShooterBulletRewind{ bulletID, pNetPawn->computeRewindTicks( viewTick ) } );
+                    _bulletRewinds.push_back( ShooterBulletRewind{ bulletID, pNetPawn->computeRewindTicks( viewTick ) } );
                 continue;
             }
             PendingShot pending;
@@ -1583,7 +1583,7 @@ namespace sw
             pending._volley        = _shotCount;
             pending._viewTick      = viewTick;
             pending._bHasMuzzle    = bHasMuzzle;
-            _listPendingShot.push_back( pending );
+            _pendingShots.push_back( pending );
         }
         // 반동은 위로 튀고 옆으로 살짝 흔든다.
         const float32 recoilScale = _handling.isRested() ? def._restedRecoilScale : 1.0f;
@@ -1602,7 +1602,7 @@ namespace sw
     void ShooterPlayerComponent::resolveShots( GameObjectManager& manager )
     {
         using Internal = ShooterPlayerComponentInternal;
-        if ( _listPendingShot.empty() )
+        if ( _pendingShots.empty() )
             return;
         const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
         const bool             bHasMask        = foundHitboxMask.has_value();
@@ -1618,15 +1618,15 @@ namespace sw
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         size_t                   shotHead   = 0;
-        while ( shotHead < _listPendingShot.size() )
+        while ( shotHead < _pendingShots.size() )
         {
             // 한 방아쇠(산탄은 광선 여럿)에 소리 · 맞음 수는 하나만 낸다. 적을 맞혔으면 쇳소리, 상자나 벽을 맞혔으면 나무 소리다.
-            const uint32 volley    = _listPendingShot[shotHead]._volley;
+            const uint32 volley    = _pendingShots[shotHead]._volley;
             bool         bAnyHit   = false;
             bool         bHitCover = false;
-            for ( ; shotHead < _listPendingShot.size() && _listPendingShot[shotHead]._volley == volley; ++shotHead )
+            for ( ; shotHead < _pendingShots.size() && _pendingShots[shotHead]._volley == volley; ++shotHead )
             {
-                const PendingShot&   shot        = _listPendingShot[shotHead];
+                const PendingShot&   shot        = _pendingShots[shotHead];
                 const ProjectileDef* pProjectile = pProjectiles != nullptr ? pProjectiles->find( shot._projectileID ) : nullptr;
                 float32              distance    = shot._coverDistance;
                 bool                 bHitBody    = false;
@@ -1662,7 +1662,7 @@ namespace sw
                         break;
                     }
                     const float32 hitDistance = travelled + rayHit._distance;
-                    const float32 damage      = _arrWeapon[shot._weaponIndex].getShot().computeDamage( hitDistance, false );
+                    const float32 damage      = _weapons[shot._weaponIndex].getShot().computeDamage( hitDistance, false );
                     distance                  = hitDistance;
                     bHitBody                  = true;
                     hitNormal                 = rayHit._normal;
@@ -1697,13 +1697,13 @@ namespace sw
                         }
                         // 탄의 맞음 동작은 맞은 적의 태그 문맥으로 부른다(상태 이상 · 표시 같은 탄 고유 반응).
                         const GameObject& enemyObject   = pEnemy->getOwner();
-                        const bool        bHasHitAction = pProjectile != nullptr && pProjectile->_listHitAction.empty() == false;
+                        const bool        bHasHitAction = pProjectile != nullptr && pProjectile->_hitActions.empty() == false;
                         if ( bHasHitAction )
                         {
                             ActionContext context;
                             context._world.set<SubjectTagsSlot>( &enemyObject.getTags() );
                             context._pOwner = this;
-                            ProjectileDef::runHitActions( pProjectile->_listHitAction, context );
+                            ProjectileDef::runHitActions( pProjectile->_hitActions, context );
                         }
                     }
                     (void)record.addHit( killcamHit ); // 상한(`KillcamShot::kMaxHits`)을 넘는 명중은 연출에 싣지 않는다
@@ -1721,11 +1721,11 @@ namespace sw
                 const float3 end = shot._ray.getPoint( distance );
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( shot._ray._origin, end ) ); // 탄도가 지난 자리의 연막이 잠시 걷힌다
                 if ( bPredicted == false )
-                    suppressEnemies( manager, shot._ray._origin, end, _arrWeapon[shot._weaponIndex].getDef() );
+                    suppressEnemies( manager, shot._ray._origin, end, _weapons[shot._weaponIndex].getDef() );
                 // 탄도선은 총구에서 맞은 위치까지 이은 선이다. 색 · 두께는 탄의 궤적이다. 1인칭이면 시점 총의 총구라 총 앞에서 시작해 화면에 보인다.
                 if ( shot._bHasMuzzle )
                 {
-                    _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, shot._muzzle, end, shot._tracerWidth } );
+                    _pendingTracers.push_back( TracerRequest{ shot._tracerColor, shot._muzzle, end, shot._tracerWidth } );
                     _lastTracerWidth      = shot._tracerWidth;
                     _lastTracerStartAhead = ( shot._muzzle - shot._ray._origin ).dot( shot._ray._direction );
                 }
@@ -1747,13 +1747,13 @@ namespace sw
                     effect._size     = pImpact->_effectSize;
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
-                    _listPendingEffect.push_back( effect );
+                    _pendingEffects.push_back( effect );
                     ++_impactCount;
                     if ( pImpact->_decal.empty() == false )
-                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
+                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _decalCastScratchList );
                 }
                 if ( bHitBody == false && bPredicted == false )
-                    strikeProp( manager, shot._coverBlockerID, _arrWeapon[shot._weaponIndex].getShot().computeDamage( distance, false ) );
+                    strikeProp( manager, shot._coverBlockerID, _weapons[shot._weaponIndex].getShot().computeDamage( distance, false ) );
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );
             }
@@ -1767,7 +1767,7 @@ namespace sw
                 _soundQueue.queueEvent( _hitCoverSound );
             }
         }
-        _listPendingShot.clear();
+        _pendingShots.clear();
     }
 
     void ShooterPlayerComponent::recordKillcamShot( GameObjectManager& manager, const KillcamShot& record )
@@ -1790,24 +1790,24 @@ namespace sw
     {
         using Internal    = ShooterPlayerComponentInternal;
         GameObject& owner = getOwner();
-        if ( _listPendingSwing.empty() )
+        if ( _pendingSwings.empty() )
             return;
         const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
         if ( foundHitboxMask.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.MeleeHitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - melee cannot hit enemies", _hitboxLayer.c_str() );
             _bMeleeActive = SW_FALSE;
-            _listPendingSwing.clear();
+            _pendingSwings.clear();
             return;
         }
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
-        for ( const PendingSwing& swing : _listPendingSwing )
+        for ( const PendingSwing& swing : _pendingSwings )
         {
             // 칼날은 눈에서 시선 앞으로 뻗은 선이고, 창 동안 요로 호를 그린다. 시선은 서버 · 클라이언트가 같은 의도에서 온다.
             const float32 yaw     = swing._yaw + ( swing._fraction - 0.5f ) * _meleeArc.radians();
             const float3  forward = OrientationUtil::computeLookDirection( yaw, swing._pitch );
-            MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * 0.25f ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
+            MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * 0.25f ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _meleeCurrentList );
 
             MeleeHitParams params;
             params._kind          = hashed_string( Internal::kMeleeButton );
@@ -1816,8 +1816,8 @@ namespace sw
             params._impulse       = _meleeImpulse;
             params._layerMask     = *foundHitboxMask;
             params._step          = swing._step;
-            const uint32 hitCount = MeleeHit::sweep( owner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, _meleeScratch );
-            for ( const MeleeHit& hit : _meleeScratch._listHit )
+            const uint32 hitCount = MeleeHit::sweep( owner, _meleePreviousList, _meleeCurrentList, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _meleeHitTargets, _meleeScratch );
+            for ( const MeleeHit& hit : _meleeScratch._hits )
             {
                 // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
                 const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, hit._target );
@@ -1828,22 +1828,22 @@ namespace sw
             if ( pNetPawn != nullptr && pNetPawn->isServer() )
             {
                 // 다른 플레이어는 히트박스가 없다 — 사격과 같은 되감은 캡슐로 판정한다. 창 하나에 한 번이다.
-                vector<GameObjectHandle> listPlayer;
-                pNetPawn->collectRewoundMelee( manager, owner, _listMeleePrevious, _listMeleeCurrent, _meleeRadius, swing._viewTick, listPlayer );
-                for ( const GameObjectHandle target : listPlayer )
+                vector<GameObjectHandle> players;
+                pNetPawn->collectRewoundMelee( manager, owner, _meleePreviousList, _meleeCurrentList, _meleeRadius, swing._viewTick, players );
+                for ( const GameObjectHandle target : players )
                 {
                     GameObject*             pTarget = manager.resolveGameObject( target );
                     ShooterPlayerComponent* pVictim = pTarget != nullptr ? pTarget->getComponent<ShooterPlayerComponent>() : nullptr;
-                    if ( pVictim == nullptr || VectorUtil::addUnique( _listMeleeHitTarget, target ) == false )
+                    if ( pVictim == nullptr || VectorUtil::addUnique( _meleeHitTargets, target ) == false )
                         continue;
                     bHitLanded = strikePlayer( *pNetPawn, *pVictim, _meleeDamage ) || bHitLanded;
                 }
             }
             if ( bHitLanded )
                 recordMeleeHit();
-            _listMeleePrevious.swap( _listMeleeCurrent );
+            _meleePreviousList.swap( _meleeCurrentList );
         }
-        _listPendingSwing.clear();
+        _pendingSwings.clear();
     }
 
     bool ShooterPlayerComponent::strikePlayer( const ShooterNetPawnComponent& netPawn, ShooterPlayerComponent& inoutVictim, float32 damage )
@@ -1917,11 +1917,11 @@ namespace sw
         const bool bInvalidWeaponSwitch = weaponIndex == _weaponIndex || weaponIndex < 0 || weaponIndex >= kWeaponCount;
         if ( bInvalidWeaponSwitch )
             return;
-        _arrWeapon[_weaponIndex].cancelReload(); // 넣은 총은 뒤에서 장전되지 않는다. 새 총은 제 연사 간격만 따라 바로 쏜다
+        _weapons[_weaponIndex].cancelReload(); // 넣은 총은 뒤에서 장전되지 않는다. 새 총은 제 연사 간격만 따라 바로 쏜다
         _weaponIndex       = weaponIndex;
         _bWeaponModelDirty = SW_TRUE;
-        SW_LOG_INFO_ID( "Shooter.WeaponEquipped", "[Shooter] %# - %#/%#", _arrWeapon[weaponIndex].getDef()._name.c_str(), _arrWeapon[weaponIndex].getMagazineAmmo(),
-                        _arrWeapon[weaponIndex].getReserveAmmo() );
+        SW_LOG_INFO_ID( "Shooter.WeaponEquipped", "[Shooter] %# - %#/%#", _weapons[weaponIndex].getDef()._name.c_str(), _weapons[weaponIndex].getMagazineAmmo(),
+                        _weapons[weaponIndex].getReserveAmmo() );
     }
 
     bool ShooterPlayerComponent::isViewCameraFirstPerson() const
@@ -2015,7 +2015,7 @@ namespace sw
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
     {
         Component::onWorldOriginShifted( delta );
-        for ( float3& point : _listMeleePrevious )
+        for ( float3& point : _meleePreviousList )
         {
             point = point + delta; // 지난 프레임의 칼날은 씬 자리다
         }
@@ -2101,9 +2101,9 @@ namespace sw
         _downTimer           = 0.0f;
         _bRoundJustRestarted = SW_TRUE;
         _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
-        _listPendingSwing.clear();
+        _pendingSwings.clear();
         _bullets.clear();
-        _listBulletRewind.clear();
+        _bulletRewinds.clear();
         _fireZone.clear();
         _bInCover = SW_FALSE;
         destroyThrownObjects();
@@ -2115,7 +2115,7 @@ namespace sw
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
             pMovement->teleport( AbsolutePosition{ _spawnPosition } );
-        for ( WeaponState& weapon : _arrWeapon )
+        for ( WeaponState& weapon : _weapons )
         {
             weapon.addReserveAmmo( weapon.getDef()._maxReserveAmmo );
         }
@@ -2159,17 +2159,17 @@ namespace sw
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )
         {
-            for ( const EffectRequest& effect : _listPendingEffect )
+            for ( const EffectRequest& effect : _pendingEffects )
             {
                 pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
             }
-            for ( const TracerRequest& tracer : _listPendingTracer )
+            for ( const TracerRequest& tracer : _pendingTracers )
             {
                 pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetime );
             }
         }
-        _listPendingEffect.clear();
-        _listPendingTracer.clear();
+        _pendingEffects.clear();
+        _pendingTracers.clear();
         _soundQueue.playAll();
         if ( _bWeaponModelDirty == SW_TRUE )
         {

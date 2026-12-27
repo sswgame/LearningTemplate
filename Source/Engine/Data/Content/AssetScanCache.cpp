@@ -24,7 +24,7 @@ namespace sw
     } // namespace
 
     AssetScanCache::AssetScanCache( uint32 payloadVersion )
-        : _mapEntry{}
+        : _entryMap{}
         , _payloadVersion{ payloadVersion }
         , _usedCount{ 0 }
         , _bChanged{ SW_FALSE }
@@ -39,7 +39,7 @@ namespace sw
     expected<void> AssetScanCache::load( const AbsolutePath& cachePath )
     {
         using Internal = AssetScanCacheInternal;
-        _mapEntry.clear();
+        _entryMap.clear();
         _usedCount = 0;
         _bChanged  = SW_FALSE;
         if ( FileUtil::isRegularFile( cachePath ) == false )
@@ -64,8 +64,8 @@ namespace sw
             string _key;
             Entry  _entry;
         };
-        vector<LoadedEntry> listLoaded;
-        const bool          bRead = reader.readCountedList( listLoaded, Internal::kMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
+        vector<LoadedEntry> loadedList;
+        const bool          bRead = reader.readCountedList( loadedList, Internal::kMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
         {
             outLoaded._key                        = reader.readString();
             outLoaded._entry._fileStat._sizeBytes = reader.readUint64();
@@ -74,10 +74,10 @@ namespace sw
         } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "asset scan cache is truncated or malformed", cachePath.str() } );
-        _mapEntry.reserve( listLoaded.size() );
-        for ( LoadedEntry& loaded : listLoaded )
+        _entryMap.reserve( loadedList.size() );
+        for ( LoadedEntry& loaded : loadedList )
         {
-            _mapEntry.emplace( std::move( loaded._key ), std::move( loaded._entry ) );
+            _entryMap.emplace( std::move( loaded._key ), std::move( loaded._entry ) );
         }
         return {};
     }
@@ -85,7 +85,7 @@ namespace sw
     expected<void> AssetScanCache::save( const AbsolutePath& cachePath ) const
     {
         using Internal = AssetScanCacheInternal;
-        if ( _bChanged == SW_FALSE && _usedCount == _mapEntry.size() )
+        if ( _bChanged == SW_FALSE && _usedCount == _entryMap.size() )
             return {}; // 실은 그대로다
         vector<uint8> bytes;
         ByteWriter    writer{ bytes };
@@ -94,7 +94,7 @@ namespace sw
         const size_t hashOffset = writer.getByteCount();
         writer.writeUint64( 0 );
         writer.writeUint32( _usedCount );
-        for ( const auto& [key, entry] : _mapEntry )
+        for ( const auto& [key, entry] : _entryMap )
         {
             if ( entry._bUsed == false )
                 continue; // 사라진 파일
@@ -110,8 +110,8 @@ namespace sw
 
     const vector<uint8>* AssetScanCache::find( const string& key, const FileStat& fileStat )
     {
-        const auto found = _mapEntry.find( key );
-        if ( found == _mapEntry.end() || found->second._fileStat != fileStat )
+        const auto found = _entryMap.find( key );
+        if ( found == _entryMap.end() || found->second._fileStat != fileStat )
             return nullptr;
         if ( found->second._bUsed == false )
         {
@@ -125,7 +125,7 @@ namespace sw
     {
         if ( ContentHash::isStatStable( fileStat ) == false )
             return;
-        Entry& entry = _mapEntry[key];
+        Entry& entry = _entryMap[key];
         if ( entry._bUsed == false )
             ++_usedCount;
         entry     = Entry{ fileStat, std::move( payload ), true };

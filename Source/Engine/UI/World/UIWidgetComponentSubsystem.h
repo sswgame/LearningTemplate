@@ -40,10 +40,10 @@ namespace sw
 
         /**
          * @brief @p ray 가 맞힌 가장 가까운 World 위젯에 @p event(위치 · 변화량은 이 함수가 위젯 좌표로 바꿔 채운다)를 보냅니다.
-         * @param listComponent 후보입니다(입력을 받지 않는 것은 건너뛴다).
+         * @param components 후보입니다(입력을 받지 않는 것은 건너뛴다).
          * @return 위젯이 이벤트를 처리했으면 true 입니다(부르는 쪽이 그 마우스 버튼을 소비한다).
          */
-        bool route( const vector<WidgetComponent*>& listComponent, const Ray& ray, UIPointerEvent event );
+        bool route( const vector<WidgetComponent*>& components, const Ray& ray, UIPointerEvent event );
         /**
          * @brief 포인터를 잡은 위젯이 받을 자리입니다. 광선이 평면을 맞혔으면(@p bHitPlane) 그 점, 빗나갔으면(평행 · 뒤 · 가림) @p lastPoint 입니다.
          * @details 잡기 중에는 빗나가도 이벤트를 그 위젯에 보낸다. 안 보내면 Up 이 어디에도 가지 않아 잡기가 풀리지 않는다(언리얼 Slate 의 마우스 캡처도 커서 위치와 무관하게 잡은 위젯이 받는다).
@@ -106,7 +106,7 @@ namespace sw
         /** @brief 위젯 컴포넌트를 등록합니다. 컴포넌트가 시작할 때 부르며, UI 갱신이 레이아웃 앞에서 화면 마커 위치를 갱신합니다. 이미 있으면 아무것도 하지 않습니다. */
         void   registerComponent( WidgetComponent& component );
         void   unregisterComponent( WidgetComponent& component );
-        uint32 getComponentCount() const { return static_cast<uint32>( _listComponent.size() ); }
+        uint32 getComponentCount() const { return static_cast<uint32>( _components.size() ); }
 
         // --- 화면 마커(WidgetComponent Screen) -------------------------------------------
         /**
@@ -135,7 +135,7 @@ namespace sw
          */
         bool routeWorldPointer( const Ray& ray, const UIPointerEvent& event );
         /** @brief World 위젯 컴포넌트의 렌더 텍스처 목록을 덧붙입니다. 렌더 패킷이 캔버스의 대상 목록에 넣으며, 렌더러가 장면 앞에서 그립니다. */
-        void appendWorldCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const;
+        void appendWorldCanvases( vector<CanvasTargetDrawList>& inoutTargets ) const;
 
     private:
         /** @brief 포인터 처리 뒤 칸입니다 — 이번 프레임의 마우스 이벤트 중 화면 위젯 아래가 아닌 것을 게임 카메라 광선으로 바꿔 World 위젯으로 보냅니다. */
@@ -147,7 +147,7 @@ namespace sw
 
     private:
         UISubsystem*             _pUI;                      ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
-        vector<WidgetComponent*> _listComponent;            ///< 등록된 위젯 컴포넌트입니다(소유하지 않으며, 끝날 때 스스로 뺍니다).
+        vector<WidgetComponent*> _components;               ///< 등록된 위젯 컴포넌트입니다(소유하지 않으며, 끝날 때 스스로 뺍니다).
         UIScreenMarkers          _markers;                  ///< 화면 마커 화면과 앵커 표입니다.
         UIWorldPointerRouter     _worldPointer;             ///< World 위젯의 광선 입력 상태입니다.
         Subscription             _pointerSubscription;      ///< 포인터 처리 뒤 칸(`UISubsystem::onPointerProcessed`) 구독

@@ -86,21 +86,21 @@ namespace sw
             };
 
             /** @brief @p pInterface 는 포트 창(`bPort`)의 인터페이스이고 형식 칸이면 nullptr 입니다. */
-            EntryView( const vector<Entry>& listEntry, const TypeInfo* pInterface )
-                : _pListEntry{ &listEntry }
+            EntryView( const vector<Entry>& entries, const TypeInfo* pInterface )
+                : _pEntries{ &entries }
                 , _pInterface{ pInterface }
             {
             }
-            Iterator begin() const { return Iterator( _pListEntry->data(), _pInterface ); }
-            Iterator end() const { return Iterator( _pListEntry->data() + _pListEntry->size(), _pInterface ); }
-            size_t   size() const { return _pListEntry->size(); }
-            bool     empty() const { return _pListEntry->empty(); }
+            Iterator begin() const { return Iterator( _pEntries->data(), _pInterface ); }
+            Iterator end() const { return Iterator( _pEntries->data() + _pEntries->size(), _pInterface ); }
+            size_t   size() const { return _pEntries->size(); }
+            bool     empty() const { return _pEntries->empty(); }
             /** @brief 등록 순서로 @p index 번째입니다. */
-            T* operator[]( size_t index ) const { return project( ( *_pListEntry )[index], _pInterface ); }
+            T* operator[]( size_t index ) const { return project( ( *_pEntries )[index], _pInterface ); }
             /** @brief 등록 순서로 @p index 번째의 핸들입니다. */
-            ComponentHandle getHandle( size_t index ) const { return ( *_pListEntry )[index]._handle; }
+            ComponentHandle getHandle( size_t index ) const { return ( *_pEntries )[index]._handle; }
             /** @brief 등록 순서로 @p index 번째 항목의 컴포넌트입니다(로그 · 핸들용 — 포트 창의 계약은 `T*` 로 쓴다). */
-            const Component* getComponent( size_t index ) const { return ( *_pListEntry )[index]._pComponent; }
+            const Component* getComponent( size_t index ) const { return ( *_pEntries )[index]._pComponent; }
 
         private:
             static T* project( const Entry& entry, const TypeInfo* pInterface )
@@ -111,7 +111,7 @@ namespace sw
                     return static_cast<T*>( entry._pComponent );
             }
 
-            const vector<Entry>* _pListEntry;
+            const vector<Entry>* _pEntries;
             const TypeInfo*      _pInterface;
         };
         /** @brief 형식 T 의 칸을 `T*` 로 보는 창입니다(`getAll`). */
@@ -202,8 +202,8 @@ namespace sw
         /** @brief 한 (타입, 칸) 의 목록입니다. */
         struct Bucket
         {
-            vector<Entry>                           _listEntry{};            ///< 등록 순서
-            unordered_map<const Component*, uint64> _mapComponentToSerial{}; ///< 컴포넌트 → 등록 순번. 등록 여부를 목록을 훑지 않고 안다
+            vector<Entry>                           _entryList{};         ///< 등록 순서
+            unordered_map<const Component*, uint64> _componentToSerial{}; ///< 컴포넌트 → 등록 순번. 등록 여부를 목록을 훑지 않고 안다
             uint64                                  _nextSerial{ 0 };
         };
 
@@ -219,7 +219,7 @@ namespace sw
 
     private:
         /** @brief (타입, 칸) 마다 하나입니다(키 = `makeBucketKey`). 주소가 움직이지 않게 따로 잡습니다 — 받아 간 창이 다른 칸의 등록으로 무너지지 않는다. */
-        unordered_map<uint64, unique_ptr<Bucket>> _mapBucket;
+        unordered_map<uint64, unique_ptr<Bucket>> _bucketMap;
         /** @brief 등록 · 해제를 지킵니다(가장 안쪽 락). */
         mutable mutex _mutex;
     };

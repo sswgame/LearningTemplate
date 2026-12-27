@@ -51,12 +51,12 @@ SW_TEST_CASE( AutomationRunResultTest, KindDecidesTheResult )
 /** @brief [AutomationRunResultTest] 처리하지 않은 로그만 남은 통과는 `UnhandledLog` 이고 까닭은 첫 줄과 남은 수다 */
 SW_TEST_CASE( AutomationRunResultTest, UnhandledLogsBecomeTheReason )
 {
-    const vector<string>      listLine{ "[Warning] (id=Shadow.AtlasFull) atlas full", "[Warning] (id=Shadow.AtlasFull) atlas full", "[Error] (id=X.Y) z" };
-    const AutomationRunResult runResult = AutomationRunResult::passed().concludeWithUnhandledLogs( listLine );
+    const vector<string>      lines{ "[Warning] (id=Shadow.AtlasFull) atlas full", "[Warning] (id=Shadow.AtlasFull) atlas full", "[Error] (id=X.Y) z" };
+    const AutomationRunResult runResult = AutomationRunResult::passed().concludeWithUnhandledLogs( lines );
     SW_EXPECT_TRUE( runResult.getResult() == AutomationResult::UnhandledLog );
     SW_EXPECT_EQUAL( string( "UnhandledLog - [Warning] (id=Shadow.AtlasFull) atlas full (+2)" ), runResult.describe() );
     // 이미 진 판정은 바꾸지 않는다 — 원인은 단언이다.
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", {} ).concludeWithUnhandledLogs( listLine ).getFailureKind() == AutomationFailureKind::Assertion );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", {} ).concludeWithUnhandledLogs( lines ).getFailureKind() == AutomationFailureKind::Assertion );
 }
 
 /**
@@ -157,31 +157,31 @@ SW_TEST_CASE( AutomationRunResultTest, WindowCloseKeepsTheChainResult )
  */
 SW_TEST_CASE( AutomationRunResultTest, PassedStagesAreRemovedExceptTheFirst )
 {
-    const vector<string> listPath{ "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml", "game/d.scenario.xml" };
-    const vector<string> listPassed{ "game/a.scenario.xml", "game/c.scenario.xml", "game/x.scenario.xml" };
-    vector<string>       listRemoved;
-    const vector<string> listKept = AutomationScenarioChain::removePassedStages( listPath, listPassed, listRemoved );
-    SW_EXPECT_TRUE( listKept == ( vector<string>{ "game/a.scenario.xml", "game/b.scenario.xml", "game/d.scenario.xml" } ) );
-    SW_EXPECT_TRUE( listRemoved == ( vector<string>{ "game/c.scenario.xml" } ) );
-    vector<string> listRemovedAgain;
-    SW_EXPECT_TRUE( AutomationScenarioChain::removePassedStages( listKept, listPassed, listRemovedAgain ) == listKept );
-    SW_EXPECT_TRUE( listRemovedAgain.empty() );
+    const vector<string> paths{ "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml", "game/d.scenario.xml" };
+    const vector<string> passedList{ "game/a.scenario.xml", "game/c.scenario.xml", "game/x.scenario.xml" };
+    vector<string>       removedList;
+    const vector<string> keptList = AutomationScenarioChain::removePassedStages( paths, passedList, removedList );
+    SW_EXPECT_TRUE( keptList == ( vector<string>{ "game/a.scenario.xml", "game/b.scenario.xml", "game/d.scenario.xml" } ) );
+    SW_EXPECT_TRUE( removedList == ( vector<string>{ "game/c.scenario.xml" } ) );
+    vector<string> removedAgainList;
+    SW_EXPECT_TRUE( AutomationScenarioChain::removePassedStages( keptList, passedList, removedAgainList ) == keptList );
+    SW_EXPECT_TRUE( removedAgainList.empty() );
 }
 
 /** @brief [AutomationRunResultTest] 부모 요약은 (단계 · 종류 · 까닭)이 같은 실패를 백엔드로 접는다 — 모든 백엔드가 진 것(전제)과 하나만 진 것(백엔드)이 갈린다 */
 SW_TEST_CASE( AutomationRunResultTest, ParentFoldsTheSameFailureAcrossBackends )
 {
-    const vector<AutomationStageFailure> listStageFailure{
+    const vector<AutomationStageFailure> stageFailures{
         {"game.vfxsort", "dx11", "GoldenMismatch",        "differs"},
         {"game.vfxsort", "dx12", "GoldenMismatch",        "differs"},
         {   "game.ssgi",   "vk",      "Assertion", "frame 3: got 2"},
         {"game.vfxsort",   "vk", "GoldenMismatch",        "differs"},
         {"game.vfxsort",   "gl", "GoldenMismatch",        "differs"},
     };
-    const vector<string> listLine = AutomationPerBackend::foldFailures( listStageFailure );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listLine.size() ) );
-    SW_EXPECT_EQUAL( string( "game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs" ), listLine[0] );
-    SW_EXPECT_EQUAL( string( "game.ssgi: Assertion vk - frame 3: got 2" ), listLine[1] );
+    const vector<string> lines = AutomationPerBackend::foldFailures( stageFailures );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lines.size() ) );
+    SW_EXPECT_EQUAL( string( "game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs" ), lines[0] );
+    SW_EXPECT_EQUAL( string( "game.ssgi: Assertion vk - frame 3: got 2" ), lines[1] );
 }
 
 /** @brief [AutomationRunResultTest] 부모의 끝 줄은 종료 코드가 결과 이름을 정하고 단계 수를 싣는다(`WINDOWS_OK=` 와 같은 꼴) */

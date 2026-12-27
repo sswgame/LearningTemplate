@@ -1,11 +1,11 @@
 {
     "_comment": "에셋 참조 칸 추출의 공통 사례 — C++ AssetReferenceFields::extract(Test/Unit/Dev/Engine/Data/Asset/Reference/TestAssetReferenceFields.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 extract_references(Scripts/Test/assets/test_asset_references.py)가 같은 파일을 읽어 같은 참조를 내는지 본다. 칸 이름은 리플렉션이 낸 표(build/Cache/AssetReferenceFields.generated.json), 규칙은 Config/Dev/AssetReferenceFields.json 이다. _offset · _length 는 글자 자리라 글은 ASCII 로만 쓴다. GUID 참조(guid:)는 경로 칸 · 글 칸 어디서든 색인의 일이라 파이썬은 내지 않고 C++ 테스트는 견주지 않는다(글 칸의 guid: 는 GUIDReferencesInTagAttributesAreFollowed 가 본다). 따옴표(')로 감싼 경로는 따옴표 밖의 낱말이다(로그 글 contains=\"'경로' (2 objects)\"). CMake 인자 값을 따옴표로 감싼 꼴(--render-portraits=\"…\")은 두 쪽 모두 뽑지 않는다 — CMake 는 따옴표 없는 인자 안의 따옴표를 글자 그대로 넘겨 App 이 받는 값이 에셋 id 가 아니고, 실제 테스트 CMake 도 따옴표 없이 적는다(Test/Integration/CMakeLists.txt).",
-    "_listCase": [
+    "_cases": [
         {
             "_syntax": "XML",
             "_path": "Content/game/hub/resource/x/b.prefab.xml",
             "_text": "<?note > <Mesh _albedoTexture=\"common/textures/hidden.dds\" /> ?>\n<Prefab>\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" />\n</Prefab>\n",
-            "_listReference": [
+            "_references": [
                 {
                     "_line": 3,
                     "_field": "_albedoTexture",
@@ -18,8 +18,8 @@
         {
             "_syntax": "XML",
             "_path": "Content/game/hub/resource/x/a.prefab.xml",
-            "_text": "<?xml version=\"1.0\" encoding=\"utf-8\"           ?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_listCliffPrefab>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_listCliffPrefab>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
-            "_listReference": [
+            "_text": "<?xml version=\"1.0\" encoding=\"utf-8\"           ?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_cliffPrefabs>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_cliffPrefabs>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
+            "_references": [
                 {
                     "_line": 3,
                     "_field": "_albedoTexture",
@@ -29,29 +29,29 @@
                 },
                 {
                     "_line": 6,
-                    "_field": "_listCliffPrefab",
-                    "_offset": 263,
+                    "_field": "_cliffPrefabs",
+                    "_offset": 260,
                     "_length": 33,
                     "_path": "game/x/prefabs/cliff_a.prefab.xml"
                 },
                 {
                     "_line": 7,
-                    "_field": "_listCliffPrefab",
-                    "_offset": 312,
+                    "_field": "_cliffPrefabs",
+                    "_offset": 309,
                     "_length": 33,
                     "_path": "game/x/prefabs/cliff_b.prefab.xml"
                 },
                 {
                     "_line": 9,
                     "_field": "_defaultMap",
-                    "_offset": 395,
+                    "_offset": 389,
                     "_length": 27,
                     "_path": "game/x/scenes/hub.scene.xml"
                 },
                 {
                     "_line": 9,
                     "_field": "_defaultMap",
-                    "_offset": 424,
+                    "_offset": 418,
                     "_length": 29,
                     "_path": "game/x/scenes/arena.scene.xml"
                 }
@@ -60,8 +60,8 @@
         {
             "_syntax": "JSON",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_defaultMap\": \"game/x/scenes/hub.scene.xml\",\n    \"_listDataPath\": [\"common/data/a.xml\", \"engine/data/b.xml\"],\n    \"_other\": \"common/data/c.xml\"\n}\n",
-            "_listReference": [
+            "_text": "{\n    \"_defaultMap\": \"game/x/scenes/hub.scene.xml\",\n    \"_dataPaths\": [\"common/data/a.xml\", \"engine/data/b.xml\"],\n    \"_other\": \"common/data/c.xml\"\n}\n",
+            "_references": [
                 {
                     "_line": 2,
                     "_field": "_defaultMap",
@@ -71,15 +71,15 @@
                 },
                 {
                     "_line": 3,
-                    "_field": "_listDataPath",
-                    "_offset": 75,
+                    "_field": "_dataPaths",
+                    "_offset": 72,
                     "_length": 17,
                     "_path": "common/data/a.xml"
                 },
                 {
                     "_line": 3,
-                    "_field": "_listDataPath",
-                    "_offset": 96,
+                    "_field": "_dataPaths",
+                    "_offset": 93,
                     "_length": 17,
                     "_path": "engine/data/b.xml"
                 }
@@ -89,7 +89,7 @@
             "_syntax": "CMake",
             "_path": "Test/Integration/CMakeLists.txt",
             "_text": "add_test(NAME x COMMAND App -scenario=dev/engine/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/engine/automation/x/b.scenario.xml)\n",
-            "_listReference": [
+            "_references": [
                 {
                     "_line": 1,
                     "_field": "-scenario",
@@ -103,7 +103,7 @@
             "_syntax": "XML",
             "_path": "Content/engine/dev/automation/x/a.scenario.xml",
             "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n\t<Launch variable=\"gv_renderPipeline\" value=\"guid:0123456789abcdef0000000000000003\"/>\n\t<DevCommand line=\"netplay.start dedicated 1 scene=guid:0123456789abcdef0000000000000004\"/>\n\t<ExpectLog id=\"Scene.Opened\" contains=\"'game/x/maps/c.scene.xml' (2 objects)\" count=\"1\"/>\n\t<Expect watch=\"VFX.PoolPlayed\" key=\"game/x/vfx/d.vfx.xml\" atLeast=\"1\"/>\n\t<Variable name=\"gv_editorWatchAsset\" value=\"game/x/materials/e.material\"/>\n</Scenario>\n",
-            "_listReference": [
+            "_references": [
                 {
                     "_line": 2,
                     "_field": "value",
@@ -138,7 +138,7 @@
             "_syntax": "XML",
             "_path": "Content/common/resource/zones/a.zone.xml",
             "_text": "<Zone>\n\t<ZoneCaseDef _do=\"object.replace(prefab=common/p/a.prefab.xml)\"/>\n</Zone>\n",
-            "_listReference": [
+            "_references": [
                 {
                     "_line": 2,
                     "_field": "_do",
@@ -152,7 +152,7 @@
             "_syntax": "XML",
             "_path": "Content/common/resource/x/text_fields.xml",
             "_text": "<Scenario>\n\t<GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=common/p/a.prefab.xml; offset=0 1 0\"/>\n\t<EditorText value=\"common/data/a.items.xml\"/>\n\t<EditorText value=\"knight\"/>\n\t<MaterialGraphValue _name=\"File\" _value=\"dev/engine/shaders/custom/a.hlsli\"/>\n\t<Node id=\"s\" kind=\"Spawner\" prefab=\"common/p/b.prefab.xml\"/>\n\t<Node id=\"b\" kind=\"Sound\" sound=\"common/s/c.ogg\"/>\n</Scenario>\n",
-            "_listReference": [
+            "_references": [
                 {
                     "_line": 2,
                     "_field": "_params",
@@ -191,60 +191,60 @@
             ]
         }
     ],
-    "_listPatternCase": [
+    "_patternCases": [
         {
-            "_comment": "음성 대조 - models/_shared 폴더를 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
+            "_comment": "음성 대조 - models/_shared 폴더를 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _configPatterns(Config/Game/*.json 줄)이다.",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/materials/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/materials/a/skin.material", "raw/game/x/unit/models/a.glb" ],
-            "_listMiss": [
-                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/models/_shared/**" },
-                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/materials/**" }
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/materials/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_assets": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/materials/a/skin.material", "raw/game/x/unit/models/a.glb" ],
+            "_misses": [
+                { "_keyPath": "_cookRules._alwaysCooks._excludePatterns", "_pattern": "game/x/unit/models/_shared/**" },
+                { "_keyPath": "_cookRules._alwaysCooks._excludePatterns", "_pattern": "game/x/unit/materials/**" }
             ]
         }
     ],
-    "_listPatternRewriteCase": [
+    "_patternRewriteCases": [
         {
             "_comment": "옮기기가 게임 설정의 에셋 id 패턴을 새 자리로 고친다. 와일드카드 앞 앞머리만 맞춘다.",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listRule": [
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_ruleList": [
                 [
                     "game/x/unit/models",
                     "game/x/units/models",
                     true
                 ]
             ],
-            "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/units/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/units/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/units/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/units/models/b/**\" ] }\n        ]\n    }\n}\n",
             "_rewriteCount": 2
         },
         {
             "_comment": "게임 설정의 패턴은 에셋 id 라(뿌리 칸이 없다) 다른 팩(game/y)으로 옮겨도 고쳐 쓴다. 그 팩이 게임 몫의 팩 밖이면 쿠킹의 규칙 합치기가 멈춘다(PackCookRules.PatternOutsideGamePacks).",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listRule": [
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_ruleList": [
                 [
                     "game/x/unit/models",
                     "game/y/unit/models",
                     true
                 ]
             ],
-            "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/y/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/y/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/y/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/y/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
             "_rewriteCount": 2
         }
     ],
-    "_listUndeclaredCase": [
+    "_undeclaredCases": [
         {
-            "_comment": "선언 밖 경로 모양 칸 — 값이 도메인 경로이거나 * 가 든 글인데 리플렉션 경로 칸(_splashImage)도 _listConfigPattern 도 아닌 칸만 걸린다. 빈칸이 든 설명 글과 도메인 없는 글은 보지 않는다.",
+            "_comment": "선언 밖 경로 모양 칸 — 값이 도메인 경로이거나 * 가 든 글인데 리플렉션 경로 칸(_splashImage)도 _configPatterns 도 아닌 칸만 걸린다. 빈칸이 든 설명 글과 도메인 없는 글은 보지 않는다.",
             "_path": "Config/Engine/x.json",
-            "_text": "{\n    \"_splashImage\": \"editor/textures/a.dds\",\n    \"_newTexture\": \"common/textures/b.dds\",\n    \"_listNewGlob\": [ \"engine/**/*.xml\", \"data/items.xml\" ],\n    \"_note\": \"see engine/x for * details\"\n}\n",
-            "_listValue": [
+            "_text": "{\n    \"_splashImage\": \"editor/textures/a.dds\",\n    \"_newTexture\": \"common/textures/b.dds\",\n    \"_newGlobs\": [ \"engine/**/*.xml\", \"data/items.xml\" ],\n    \"_note\": \"see engine/x for * details\"\n}\n",
+            "_valueList": [
                 {
                     "_keyPath": "_newTexture",
                     "_value": "common/textures/b.dds"
                 },
                 {
-                    "_keyPath": "_listNewGlob",
+                    "_keyPath": "_newGlobs",
                     "_value": "engine/**/*.xml"
                 }
             ]
@@ -253,7 +253,7 @@
             "_comment": "결함: 원본 뿌리 id(raw/…)는 참조 도메인 목록에 없어 경로로 보지 않았다 — 모델 임포트 규칙처럼 원본 경로를 든 새 칸이 선언을 비켜 갔다. 원본 뿌리 id 도 경로 모양이다. 도메인 이름만 든 값(raw)은 형식 이름일 수 있어 경로로 보지 않는다.",
             "_path": "Config/Engine/x.json",
             "_text": "{\n    \"_sourceModel\": \"raw/game/x/models/a.glb\",\n    \"_rawName\": \"rawhide\",\n    \"_format\": \"raw\"\n}\n",
-            "_listValue": [
+            "_valueList": [
                 {
                     "_keyPath": "_sourceModel",
                     "_value": "raw/game/x/models/a.glb"

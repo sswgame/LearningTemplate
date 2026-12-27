@@ -25,8 +25,8 @@ namespace sw
      * @class ShardedNetPeers
      * @brief 빌려 쓰는 `NetEndpoint` 여럿을 `INetPeers` 하나로 보입니다. 엔드포인트는 이 묶음보다 오래 살아야 합니다.
      * @code
-     *     vector<NetEndpoint*> listShard = { &first, &second };
-     *     if ( shardedPeers.initialize( listShard, settings._maxConnections ) == false ) return false;
+     *     vector<NetEndpoint*> shards = { &first, &second };
+     *     if ( shardedPeers.initialize( shards, settings._maxConnections ) == false ) return false;
      *     router.poll( shardedPeers );                          // 두 샤드의 사건 · 메시지 — 연결 ID 는 접어 넣은 값
      *     (void)shardedPeers.send( NetSendTarget::connection( connectionID ), ... ); // ID 가 샤드를 고른다
      * @endcode
@@ -41,12 +41,12 @@ namespace sw
          * @brief 샤드를 정합니다. @p connectionStride 는 샤드 하나의 연결 상한이며 모든 샤드가 같은 엔드포인트 설정을 쓴다는 약속입니다.
          * @details 샤드가 없거나, nullptr 가 있거나, 간격이 1 보다 작거나, 접은 ID 가 int32 를 넘으면 오류 로그와 false 다(묶음은 빈 채로 남는다).
          */
-        [[nodiscard]] bool initialize( const vector<NetEndpoint*>& listShard, int32 connectionStride );
+        [[nodiscard]] bool initialize( const vector<NetEndpoint*>& shards, int32 connectionStride );
         void               shutdown();
 
-        int32 getShardCount() const { return static_cast<int32>( _listShard.size() ); }
+        int32 getShardCount() const { return static_cast<int32>( _shards.size() ); }
         /** @brief 샤드 하나의 엔드포인트입니다. @p shardIndex 는 0 ~ `getShardCount() - 1` 입니다. */
-        NetEndpoint& getShard( int32 shardIndex ) const { return *_listShard[static_cast<size_t>( shardIndex )]; }
+        NetEndpoint& getShard( int32 shardIndex ) const { return *_shards[static_cast<size_t>( shardIndex )]; }
         /** @brief 샤드 번호와 샤드 안의 연결 ID 를 묶음의 연결 ID 로 접습니다. */
         int32 makeConnectionID( int32 shardIndex, int32 localConnectionID ) const { return shardIndex * _connectionStride + localConnectionID; }
         /** @brief 묶음의 연결 ID 가 든 샤드 번호입니다. 범위 밖이면 비었습니다. */
@@ -63,7 +63,7 @@ namespace sw
         int32              getConnectedCount() const override;
         /** @brief 샤드 하나(클라이언트)면 그 엔드포인트의 번호, 샤드 여럿(서버)이면 비어 있습니다. */
         [[nodiscard]] optional<int32> getClientIndex() const override;
-        void                          collectConnected( vector<int32>& outListConnection ) const override;
+        void                          collectConnected( vector<int32>& outConnections ) const override;
         bool                          isConnectionSaturated( int32 connectionID ) const override;
         void                          addSentKindStats( NetMessageKindStatsTable& outTable ) const override;
 
@@ -79,7 +79,7 @@ namespace sw
         TResult callShard( int32 connectionID, TResult fallback, TMethod pMethod, TArgs&&... args ) const;
 
     private:
-        vector<NetEndpoint*> _listShard;
+        vector<NetEndpoint*> _shards;
         NetInbound           _shardInbound; ///< `pollInbound` 가 샤드마다 다시 쓴다(게임 스레드 전용)
         int32                _connectionStride;
     };

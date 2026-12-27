@@ -1,5 +1,5 @@
 <LiveLinkFaceLayout _packetVersion="6">
-	<_listChannel>
+	<_channelList>
 		<item>EyeBlinkLeft</item>
 		<item>EyeLookDownLeft</item>
 		<item>EyeLookInLeft</item>
@@ -61,5 +61,5 @@
 		<item>RightEyeYaw</item>
 		<item>RightEyePitch</item>
 		<item>RightEyeRoll</item>
-	</_listChannel>
+	</_channelList>
 </LiveLinkFaceLayout>

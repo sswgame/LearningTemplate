@@ -1,9 +1,9 @@
 <AssetMeta _guid="47715d9692a297d27d1a16c30c0866d5" _source="t_trim_cloth_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="846420bd6edb790d148babe5cccaf93d" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

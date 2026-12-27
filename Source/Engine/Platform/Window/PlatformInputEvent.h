@@ -41,7 +41,7 @@ namespace sw
         GamepadGyro,         ///< 패드 칸 `_pointerIndex` 의 자체 자이로(도/초, 커널 드라이버의 축 순서): `_relativeX` · `_relativeY` · `_wheel` = X · Y · Z, `_keyCode` = 패드의 USB vendor id
     };
 
-    /** @brief 플랫폼 입력 하나입니다. 키 번호의 뜻은 플랫폼마다다(웹은 `_arrText` 에 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`, Wayland 는 `_keySym` · `_keyCode`). */
+    /** @brief 플랫폼 입력 하나입니다. 키 번호의 뜻은 플랫폼마다다(웹은 `_texts` 에 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`, Wayland 는 `_keySym` · `_keyCode`). */
     struct PlatformInputEvent
     {
         PlatformInputKind _kind{ PlatformInputKind::PointerMove };
@@ -55,7 +55,7 @@ namespace sw
         float32           _horizontalWheel{ 0.0f }; ///< `Wheel` 의 가로 칸 수(오른쪽이 +)
         float32           _relativeX{ 0.0f };       ///< `PointerRelative` 의 가로 이동량(물리 픽셀)
         float32           _relativeY{ 0.0f };       ///< 세로 이동량(아래가 +)
-        utf8              _arrText[32]{};           ///< 웹 키의 DOM code("KeyA" · "ArrowLeft")
+        utf8              _texts[32]{};             ///< 웹 키의 DOM code("KeyA" · "ArrowLeft")
 
         /** @brief 마우스 · 손가락 이동 · 버튼 · 휠 입력인지 반환합니다(손가락도 포인터 입력이다 — 에디터 UI(ImGui)가 마우스로 받는다). */
         [[nodiscard]] bool isMouse() const

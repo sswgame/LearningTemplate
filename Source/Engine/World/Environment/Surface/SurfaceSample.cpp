@@ -45,11 +45,11 @@ namespace sw
                         heaviest  = layer;
                     }
                 }
-                const vector<TerrainLayer>& listLayer = pTerrain->getLayers();
-                if ( heaviest >= listLayer.size() || listLayer[heaviest]._physicsMaterial.empty() )
+                const vector<TerrainLayer>& layers = pTerrain->getLayers();
+                if ( heaviest >= layers.size() || layers[heaviest]._physicsMaterial.empty() )
                     return;
-                inoutSample._material     = listLayer[heaviest]._physicsMaterial;
-                inoutSample._wetness      = MathUtil::max( inoutSample._wetness, listLayer[heaviest]._wetness );
+                inoutSample._material     = layers[heaviest]._physicsMaterial;
+                inoutSample._wetness      = MathUtil::max( inoutSample._wetness, layers[heaviest]._wetness );
                 inoutSample._terrainLayer = static_cast<uint8>( heaviest );
                 inoutSample._source       = SurfaceSource::TerrainLayer;
             }

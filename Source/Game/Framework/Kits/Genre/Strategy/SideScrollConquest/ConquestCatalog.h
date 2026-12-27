@@ -61,7 +61,7 @@ namespace sw
         PROPERTY()
         hashed_string _produces{}; ///< 만드는 자원이다(비어 있으면 생산하지 않는다)
         PROPERTY( Name = "trains" )
-        vector<hashed_string> _listTrainable{}; ///< 훈련할 수 있는 병종
+        vector<hashed_string> _trainableList{}; ///< 훈련할 수 있는 병종
         PROPERTY( Min = 0.1, Units = s )
         Duration _cycleTime{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
         PROPERTY( Name = "amount", Min = 0 )
@@ -123,7 +123,7 @@ namespace sw
         hashed_string _id{};
         StatBlock     _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
         PROPERTY( Name = "garrison" )
-        vector<ConquestGarrisonDef> _listGarrison{};
+        vector<ConquestGarrisonDef> _garrisons{};
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY( Min = 0.5 )
@@ -216,12 +216,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "conquest";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ConquestCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".conquest.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ConquestCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.conquest.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataKind, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         ConquestCatalog();
 

@@ -47,7 +47,7 @@ SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
     CommandStack             modelStack{ kTestLimit };
     PairedAnimationEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._listNotify.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._notifies.size() );
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
 
     model.selectNotify( 1 ); // 범위 밖은 고름을 푼다

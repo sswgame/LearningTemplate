@@ -505,16 +505,16 @@ namespace sw
         }
 
         /**
-         * @brief 표시 배열 @p listMarked 가 0 이 아닌 자리의 원소를 지우고 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다.
+         * @brief 표시 배열 @p markedList 가 0 이 아닌 자리의 원소를 지우고 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다.
          * @details 반복 중에는 표시만 하고 다 돈 뒤 한 번에 지울 때 쓴다(반복 차례가 결과에 드는 곳 · 지우면서 번호를 쓰는 곳). 두 배열의 길이는 같아야 한다.
          */
         template <typename TVector, typename TMarks>
-        static size_t removeMarked( TVector& list, const TMarks& listMarked )
+        static size_t removeMarked( TVector& list, const TMarks& markedList )
         {
-            SW_ASSERT( list.size() == listMarked.size() );
+            SW_ASSERT( list.size() == markedList.size() );
             size_t index = 0;
-            return removeIf( list, [&listMarked, &index]( const auto& )
-            { return listMarked[index++] != 0; } ); // `removeIf` 는 원소마다 앞에서부터 한 번씩 부른다
+            return removeIf( list, [&markedList, &index]( const auto& )
+            { return markedList[index++] != 0; } ); // `removeIf` 는 원소마다 앞에서부터 한 번씩 부른다
         }
 
         /**

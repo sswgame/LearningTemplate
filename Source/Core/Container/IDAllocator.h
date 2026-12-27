@@ -126,7 +126,7 @@ namespace sw
 
     public:
         IDAllocator()
-            : _listIndex{}
+            : _indexList{}
         {
         }
 
@@ -137,10 +137,10 @@ namespace sw
          */
         [[nodiscard]] bool tryPop( TID& outIndex )
         {
-            if ( _listIndex.empty() )
+            if ( _indexList.empty() )
                 return false;
-            outIndex = _listIndex.back();
-            _listIndex.pop_back();
+            outIndex = _indexList.back();
+            _indexList.pop_back();
             return true;
         }
 
@@ -150,22 +150,22 @@ namespace sw
          *          `allocate` 대신 이것을 씁니다. 등록 컨테이너는 `size()` 만 읽으므로 vector 가 아니어도 됩니다.
          */
         template <typename TContainer>
-        [[nodiscard]] TID reserve( const TContainer& listRegistered )
+        [[nodiscard]] TID reserve( const TContainer& registeredList )
         {
             TID index{ 0 };
             if ( tryPop( index ) )
                 return index;
-            return static_cast<TID>( listRegistered.size() );
+            return static_cast<TID>( registeredList.size() );
         }
 
         /** @brief 빈 슬롯을 재사용하거나 새로 늘려서 value 를 저장하고 인덱스를 반환합니다. */
         template <typename T>
-        TID allocate( vector<T>& listRegistered, T value )
+        TID allocate( vector<T>& registeredList, T value )
         {
-            const TID index = reserve( listRegistered );
-            if ( index >= listRegistered.size() )
-                listRegistered.resize( index + 1 );
-            listRegistered[index] = std::move( value );
+            const TID index = reserve( registeredList );
+            if ( index >= registeredList.size() )
+                registeredList.resize( index + 1 );
+            registeredList[index] = std::move( value );
             return index;
         }
 
@@ -177,20 +177,20 @@ namespace sw
          * @note `T` 는 `clearValue` 와 `==` 로 비교할 수 있어야 합니다. "비었다" 를 알아야 하기 때문입니다.
          */
         template <typename T>
-        T release( vector<T>& listRegistered, TID index, T clearValue = T{} )
+        T release( vector<T>& registeredList, TID index, T clearValue = T{} )
         {
-            if ( index >= listRegistered.size() )
+            if ( index >= registeredList.size() )
                 return clearValue;
 
-            if ( listRegistered[index] == clearValue )
+            if ( registeredList[index] == clearValue )
             {
                 SW_ASSERT( false && "IDAllocator<Reuse>::release: the slot is already free; ignoring the duplicate release" );
                 return clearValue;
             }
 
-            T old                 = std::move( listRegistered[index] );
-            listRegistered[index] = clearValue;
-            _listIndex.push_back( index );
+            T old                 = std::move( registeredList[index] );
+            registeredList[index] = clearValue;
+            _indexList.push_back( index );
             return old;
         }
 
@@ -199,19 +199,19 @@ namespace sw
          * @details "이미 비었는가" 를 등록 값으로 물을 수 없는 표(세대 · 점유 비트를 슬롯에 따로 드는 표, 등록 값이 여럿으로 갈린 표)가
          *          점유를 푼 바로 그 자리에서 부릅니다. 이중 반납은 그 표의 세대 · 점유 검사가 막습니다. 등록 값으로 물을 수 있으면 `release` 를 씁니다.
          */
-        void push( TID index ) { _listIndex.push_back( index ); }
+        void push( TID index ) { _indexList.push_back( index ); }
 
-        size_t size() const { return _listIndex.size(); }
-        bool   empty() const { return _listIndex.empty(); }
+        size_t size() const { return _indexList.size(); }
+        bool   empty() const { return _indexList.empty(); }
         /** @brief 빈 슬롯을 모두 잊습니다(등록 컨테이너를 함께 비우는 쪽이 부릅니다). */
-        void clear() { _listIndex.clear(); }
+        void clear() { _indexList.clear(); }
 
         /** @brief 빈 슬롯 스택(아래가 먼저 반납된 것)입니다. 저장 · 검사가 읽습니다. */
-        const vector<TID>& getIndices() const { return _listIndex; }
+        const vector<TID>& getIndices() const { return _indexList; }
         /** @brief 저장본에서 읽은 스택으로 바꿉니다. 등록 컨테이너와 맞는지(범위 · 중복 · 빈 칸)는 부르는 쪽이 먼저 확인합니다. */
-        void restore( vector<TID>&& listIndex ) { _listIndex = std::move( listIndex ); }
+        void restore( vector<TID>&& indices ) { _indexList = std::move( indices ); }
 
     private:
-        vector<TID> _listIndex; ///< 빈 슬롯 인덱스. 끝이 다음에 나갈 것이다(LIFO)
+        vector<TID> _indexList; ///< 빈 슬롯 인덱스. 끝이 다음에 나갈 것이다(LIFO)
     };
 } // namespace sw

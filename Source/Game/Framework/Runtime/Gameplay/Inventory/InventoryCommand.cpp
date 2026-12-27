@@ -28,7 +28,7 @@ namespace sw
             static InventoryCommandResult toResult( EquipResult result )
             {
                 // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
+                static constexpr auto kResults = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
                     {                EquipResult::Ok,          InventoryCommandResult::Ok},
                     // Ok
                     {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},
@@ -47,7 +47,7 @@ namespace sw
                     // EmptySlot
                     {          EquipResult::Excluded,     InventoryCommandResult::Refused},
                 } ); // Excluded
-                return kArrResult[result];
+                return kResults[result];
             }
         };
     } // namespace
@@ -158,7 +158,7 @@ namespace sw
         return InventoryCommandResult::InvalidSlot;
     }
 
-    InventoryCommandResult InventoryCommand::apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const
+    InventoryCommandResult InventoryCommand::apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outDroppedList ) const
     {
         using Internal                       = InventoryCommandInternal;
         const InventoryCommandResult checked = validate( bag, equipment );
@@ -176,7 +176,7 @@ namespace sw
             }
             case InventoryCommandKind::Drop:
             {
-                outListDropped.push_back( bag.takeFromSlot( _fromSlot, _count ) );
+                outDroppedList.push_back( bag.takeFromSlot( _fromSlot, _count ) );
                 return InventoryCommandResult::Ok;
             }
             case InventoryCommandKind::Equip:
@@ -240,8 +240,8 @@ namespace sw
 
     bool InventoryCommand::write( BitWriter& writer ) const
     {
-        const std::initializer_list<const hashed_string*> listName = { &_equipSlot, &_itemID, &_pickupName, &_value._parameter, &_value._option };
-        for ( const hashed_string* pName : listName )
+        const std::initializer_list<const hashed_string*> names = { &_equipSlot, &_itemID, &_pickupName, &_value._parameter, &_value._option };
+        for ( const hashed_string* pName : names )
         {
             // 월드 오브젝트 이름(`_pickupName`)은 길이 상한이 없다. 읽기가 거절할 바이트를 남기면 재생 · 서버가 그 명령을 못 읽는다.
             if ( pName->view().size() > static_cast<size_t>( kMaxNameBytes ) )
@@ -254,7 +254,7 @@ namespace sw
         writer.writeVarInt( _fromSlot );
         writer.writeVarInt( _toSlot );
         writer.writeVarInt( _count );
-        for ( const hashed_string* pName : listName )
+        for ( const hashed_string* pName : names )
         {
             const string_view name = pName->view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );

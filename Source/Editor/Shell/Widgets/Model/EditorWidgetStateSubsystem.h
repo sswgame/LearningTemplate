@@ -42,7 +42,7 @@ namespace sw::editor
     struct EditorSearchHintRecord
     {
         uint32                        _filteredHintFrame{ 0 };   ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
-        unordered_map<uint32, uint32> _mapEmptyStateIconFrame{}; ///< ImGui 창 id → 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그 창에 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
+        unordered_map<uint32, uint32> _emptyStateIconFrameMap{}; ///< ImGui 창 id → 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그 창에 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
         uint32                        _assetKindIconFrame{ 0 };  ///< 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetKindIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
         LocalizedFormatCache<string>  _text{};                   ///< 0건 안내 글(검색어가 키)
     };
@@ -58,7 +58,7 @@ namespace sw::editor
     /** @brief 타입 → 아이콘 줄 캐시입니다. 뷰포트 빌보드가 프레임마다 모든 컴포넌트를 묻는다(오브젝트 8000 개면 메타 조회가 수백만 번). 타입 테이블 세대가 바뀌면 비운다. */
     struct EditorComponentIconCache
     {
-        unordered_map<const TypeInfo*, EditorComponentIconName> _mapRow{};
+        unordered_map<const TypeInfo*, EditorComponentIconName> _rowMap{};
         EditorComponentIconName                                 _objectRow{}; ///< 빌보드 컴포넌트가 없는 오브젝트 줄 — 계층 패널이 줄마다 묻는다(색 키를 줄마다 이어 붙이지 않게)
         uint32                                                  _generation{ constant::invalid_index::kUint32 };
         bool                                                    _bObjectRow{ false };

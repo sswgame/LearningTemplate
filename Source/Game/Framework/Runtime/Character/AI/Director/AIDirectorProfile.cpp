@@ -20,8 +20,8 @@ namespace sw
 {
     AIDirectorProfile::AIDirectorProfile()
         : _intensity{}
-        , _listPhase{}
-        , _listPool{}
+        , _phases{}
+        , _pools{}
         , _startPhase{}
         , _startPhaseIndex{}
     {
@@ -49,29 +49,29 @@ namespace sw
     void AIDirectorProfile::clear()
     {
         _intensity = AIDirectorIntensityDef{};
-        _listPhase.clear();
-        _listPool.clear();
+        _phases.clear();
+        _pools.clear();
         _startPhase      = hashed_string{};
         _startPhaseIndex = nullopt;
     }
 
     optional<int32> AIDirectorProfile::findPhaseIndex( const hashed_string& phaseID ) const
     {
-        return VectorUtil::findIndexBy<&AIDirectorPhaseDef::_id, int32>( _listPhase, phaseID );
+        return VectorUtil::findIndexBy<&AIDirectorPhaseDef::_id, int32>( _phases, phaseID );
     }
 
     optional<int32> AIDirectorIntensityDef::findSignalIndex( const hashed_string& signalID ) const
     {
-        return VectorUtil::findIndexBy<&AIDirectorSignalDef::_id, int32>( _listSignal, signalID );
+        return VectorUtil::findIndexBy<&AIDirectorSignalDef::_id, int32>( _signals, signalID );
     }
 
-    void AIDirectorProfile::collectEncounterIDs( vector<hashed_string>& outListID ) const
+    void AIDirectorProfile::collectEncounterIDs( vector<hashed_string>& outIDs ) const
     {
-        for ( const AIDirectorPoolDef& pool : _listPool )
+        for ( const AIDirectorPoolDef& pool : _pools )
         {
-            for ( const AIDirectorEncounterDef& encounter : pool._listEncounter )
+            for ( const AIDirectorEncounterDef& encounter : pool._encounters )
             {
-                VectorUtil::addUnique( outListID, encounter._id );
+                VectorUtil::addUnique( outIDs, encounter._id );
             }
         }
     }
@@ -99,23 +99,23 @@ namespace sw
             bool loadPool( const XMLNode& node, ValidationContext& context ) { return _profile.readPool( node, _conditionSchema, context ); }
         };
         // 조건 이름 표는 풀보다 먼저 읽는다(파일 안 순서와 상관없이).
-        using Element                          = XMLCatalogElement<DirectorElementReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<DirectorElementReader>;
+        static constexpr Element kElements[] = {
             Element::of<&DirectorElementReader::loadCalendar>( "Calendar" ).uncounted(),
             Element::of<&DirectorElementReader::loadIntensity>( "Intensity" ).uncounted(),
             Element::of<&DirectorElementReader::loadPhase>( "Phase" ).uncounted(),
             Element::of<&DirectorElementReader::loadPool>( "Pool" ).uncounted(),
         };
         DirectorElementReader reader{ *this, {} };
-        bValid = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
+        bValid = XMLCatalogLoader::readInTableOrder( reader, root, context, kElements ).isClean() && bValid;
         bValid = resolveReferences( context ) && bValid;
         return bValid;
     }
 
     bool AIDirectorProfile::readIntensity( const XMLNode& node, ValidationContext& context )
     {
-        static constexpr const utf8* kArrIntensityChild[] = { "Signal" };
-        bool                         bValid               = node.reportUnknownChildren( kArrIntensityChild, context );
+        static constexpr const utf8* kIntensityChildren[] = { "Signal" };
+        bool                         bValid               = node.reportUnknownChildren( kIntensityChildren, context );
         auto [intensity, bIntensityRead]                  = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
         _intensity                                        = std::move( intensity );
         bValid                                            = bIntensityRead && bValid;
@@ -130,32 +130,32 @@ namespace sw
             }
             return read;
         };
-        bValid = GameDataXML::readChildrenInto( node, "Signal", _intensity._listSignal, readSignal ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Signal", _intensity._signals, readSignal ) && bValid;
         return bValid;
     }
 
     bool AIDirectorProfile::readPhase( const XMLNode& node, ValidationContext& context )
     {
-        static constexpr const utf8* kArrPhaseChild[] = { "Curve", "Exit" };
-        bool                         bValid           = node.reportUnknownChildren( kArrPhaseChild, context );
+        static constexpr const utf8* kPhaseChildren[] = { "Curve", "Exit" };
+        bool                         bValid           = node.reportUnknownChildren( kPhaseChildren, context );
         auto [phase, bPhaseRead]                      = XMLFields::readProperties<AIDirectorPhaseDef>( node, context );
         if ( bPhaseRead == false )
             return false;
         bValid = GameDataXML::readFloatCurve( node, "Curve", 0.0f, phase._spawnCurve, context ) && bValid; // 키가 없으면 곡선이 대체값을 쓴다
-        bValid = GameDataXML::readChildrenInto( node, "Exit", context, phase._listExit ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Exit", context, phase._exits ) && bValid;
         if ( findPhaseIndex( phase._id ).has_value() )
         {
             context.addError( "AIDirectorProfile.PhaseDeclaredTwice", "phase '%#' is declared twice", phase._id.c_str() );
             return false;
         }
-        _listPhase.push_back( phase );
+        _phases.push_back( phase );
         return bValid;
     }
 
     bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context )
     {
-        static constexpr const utf8* kArrPoolChild[] = { "Encounter" };
-        bool                         bValid          = node.reportUnknownChildren( kArrPoolChild, context );
+        static constexpr const utf8* kPoolChildren[] = { "Encounter" };
+        bool                         bValid          = node.reportUnknownChildren( kPoolChildren, context );
         // 종류는 적지 않으면 조우 풀이다(Def 초기값). 계기는 반드시 적는다 — 둘 다 ENUM() 이름이다.
         auto [pool, bPoolRead] = XMLFields::readProperties<AIDirectorPoolDef>( node, context );
         if ( bPoolRead == false )
@@ -175,31 +175,31 @@ namespace sw
                 continue;
             }
             bValid = encounter._condition.load( child, conditionSchema, context, encounter._id.c_str() ) && bValid;
-            if ( VectorUtil::containsBy<&AIDirectorEncounterDef::_id>( pool._listEncounter, encounter._id ) )
+            if ( VectorUtil::containsBy<&AIDirectorEncounterDef::_id>( pool._encounters, encounter._id ) )
             {
                 context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), encounter._id.c_str() );
                 bValid = false;
             }
-            pool._listEncounter.push_back( encounter );
+            pool._encounters.push_back( encounter );
         }
-        if ( pool._listEncounter.empty() )
+        if ( pool._encounters.empty() )
         {
             context.addError( "AIDirectorProfile.PoolNoEncounter", "pool '%#' has no <Encounter>", pool._id.c_str() );
             bValid = false;
         }
-        if ( VectorUtil::containsBy<&AIDirectorPoolDef::_id>( _listPool, pool._id ) )
+        if ( VectorUtil::containsBy<&AIDirectorPoolDef::_id>( _pools, pool._id ) )
         {
             context.addError( "AIDirectorProfile.PoolDeclaredTwice", "pool '%#' is declared twice", pool._id.c_str() );
             bValid = false;
         }
-        _listPool.push_back( pool );
+        _pools.push_back( pool );
         return bValid;
     }
 
-    bool AIDirectorProfile::validatePacingNames( const vector<hashed_string>& listPacing, const hashed_string& ownerID, ValidationContext& context ) const
+    bool AIDirectorProfile::validatePacingNames( const vector<hashed_string>& pacingList, const hashed_string& ownerID, ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( const hashed_string& phaseID : listPacing )
+        for ( const hashed_string& phaseID : pacingList )
         {
             if ( findPhaseIndex( phaseID ).has_value() )
                 continue;
@@ -212,7 +212,7 @@ namespace sw
     bool AIDirectorProfile::resolveReferences( ValidationContext& context )
     {
         bool bValid = true;
-        if ( _listPhase.empty() )
+        if ( _phases.empty() )
         {
             context.addError( "AI.DirectorNoPhase", "no <Phase>" );
             return false;
@@ -224,9 +224,9 @@ namespace sw
             bValid = false;
         }
         // 단계 이름은 나가는 길 · 풀 · 항목이 가리킨다 — 모르는 이름은 쓰는 쪽에서 조용히 "늘 거짓" 이 되므로 여기서 막는다.
-        for ( AIDirectorPhaseDef& phase : _listPhase )
+        for ( AIDirectorPhaseDef& phase : _phases )
         {
-            for ( AIDirectorExitDef& exit : phase._listExit )
+            for ( AIDirectorExitDef& exit : phase._exits )
             {
                 exit._toIndex = findPhaseIndex( exit._to );
                 if ( exit._toIndex.has_value() )
@@ -235,12 +235,12 @@ namespace sw
                 bValid = false;
             }
         }
-        for ( AIDirectorPoolDef& pool : _listPool )
+        for ( AIDirectorPoolDef& pool : _pools )
         {
-            bValid = validatePacingNames( pool._listPacing, pool._id, context ) && bValid;
-            for ( const AIDirectorEncounterDef& encounter : pool._listEncounter )
+            bValid = validatePacingNames( pool._pacingList, pool._id, context ) && bValid;
+            for ( const AIDirectorEncounterDef& encounter : pool._encounters )
             {
-                bValid = validatePacingNames( encounter._listPacing, encounter._id, context ) && bValid;
+                bValid = validatePacingNames( encounter._pacingList, encounter._id, context ) && bValid;
             }
             if ( pool._trigger == AIDirectorPoolTrigger::PhaseEnter )
             {

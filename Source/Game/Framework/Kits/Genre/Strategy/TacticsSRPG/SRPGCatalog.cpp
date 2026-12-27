@@ -45,7 +45,7 @@ namespace sw
     {
         // 단계는 기력 오름차순이다(카탈로그 읽기가 본다) — 닿지 못한 첫 단계에서 멈춘다.
         int32 count = 0;
-        while ( count < static_cast<int32>( _listMoraleTier.size() ) && _listMoraleTier[static_cast<size_t>( count )]._morale <= morale )
+        while ( count < static_cast<int32>( _moraleTiers.size() ) && _moraleTiers[static_cast<size_t>( count )]._morale <= morale )
         {
             ++count;
         }
@@ -61,16 +61,16 @@ namespace sw
         , _unitCurve{}
         , _rules{}
         , _pElementRules{}
-        , _listSurfaceName{}
-        , _listElementName{}
+        , _surfaceNames{}
+        , _elementNames{}
     {
     }
 
     XMLElementReadResult SRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                          = XMLCatalogElement<SRPGCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<SRPGCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&SRPGCatalog::_rules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
             Element::of<&SRPGCatalog::_pilotCurve>( "PilotCurve" ).uncounted(),
             Element::of<&SRPGCatalog::_unitCurve>( "UnitCurve" ).uncounted(),
@@ -79,7 +79,7 @@ namespace sw
             Element::of<&SRPGCatalog::loadUnit>( "Unit" ),
             Element::of<&SRPGCatalog::loadPilot>( "Pilot" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         // 칸 읽기는 칸 하나씩의 범위만 안다. 기력 순서(하한 <= 시작 <= 상한)는 칸 사이 관계라 읽은 뒤 한 번 본다(틀린 칸 오류는 읽기가 이미 남겼다).
         if ( _rules._moraleMin > _rules._moraleStart || _rules._moraleStart > _rules._moraleMax )
         {
@@ -87,11 +87,11 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         }
         // 사기 단계도 칸 사이 관계다: 기력이 오름차순이어야 닿은 단계 수가 곧 단계 번호다.
-        for ( size_t index = 1; index < _rules._listMoraleTier.size(); ++index )
+        for ( size_t index = 1; index < _rules._moraleTiers.size(); ++index )
         {
-            if ( _rules._listMoraleTier[index - 1]._morale < _rules._listMoraleTier[index]._morale )
+            if ( _rules._moraleTiers[index - 1]._morale < _rules._moraleTiers[index]._morale )
                 continue;
-            context.addError( "SRPGCatalog.MoraleTiersOutOfOrder", "<Rules> moraleTiers 는 기력 오름차순이어야 한다(%# 다음에 %#)", _rules._listMoraleTier[index - 1]._morale, _rules._listMoraleTier[index]._morale );
+            context.addError( "SRPGCatalog.MoraleTiersOutOfOrder", "<Rules> moraleTiers 는 기력 오름차순이어야 한다(%# 다음에 %#)", _rules._moraleTiers[index - 1]._morale, _rules._moraleTiers[index]._morale );
             return XMLElementReadResult::makeFailed();
         }
         if ( bindElementRules( context ) == false )
@@ -102,7 +102,7 @@ namespace sw
 
     bool SRPGCatalog::bindElementRules( ValidationContext& context )
     {
-        const bool bUsesSurface = _listSurfaceName.empty() == false || _listElementName.empty() == false;
+        const bool bUsesSurface = _surfaceNames.empty() == false || _elementNames.empty() == false;
         if ( _rules._elementTable.empty() )
         {
             if ( bUsesSurface )
@@ -116,11 +116,11 @@ namespace sw
             return false;
         }
         bool bValid = _pElementRules->findStatus( hashed_string( ElementRuleCatalog::kBurningStatus ) ).has_value();
-        for ( const hashed_string& surface : _listSurfaceName )
+        for ( const hashed_string& surface : _surfaceNames )
         {
             bValid = _pElementRules->findMaterial( surface ).has_value() && bValid;
         }
-        for ( const hashed_string& element : _listElementName )
+        for ( const hashed_string& element : _elementNames )
         {
             bValid = _pElementRules->findStimulus( element ).has_value() && bValid;
         }
@@ -133,7 +133,7 @@ namespace sw
     {
         const auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
         if ( def._surface.empty() == false )
-            _listSurfaceName.push_back( def._surface );
+            _surfaceNames.push_back( def._surface );
         return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
     }
 
@@ -143,20 +143,20 @@ namespace sw
         if ( def.isMap() )
         {
             // MAP 병기의 범위는 반드시 적는다(기준 셀 하나로 물러나지 않는다). 읽지 못한 범위는 읽기가 이미 알렸다.
-            if ( bValid && def._listMapOffset.empty() )
+            if ( bValid && def._mapOffsets.empty() )
             {
                 context.addError( "SRPGCatalog.MAPWeaponNeedsPattern", "MAP weapon '%#' needs pattern=\"x,y ...\"", def._id.c_str() );
                 bValid = false;
             }
             def._bCounter = false; // MAP 병기로는 반격하지 않는다(규칙이다)
         }
-        else if ( def._listMapOffset.empty() == false )
+        else if ( def._mapOffsets.empty() == false )
         {
             context.addError( "SRPGCatalog.WeaponPatternButNo", "weapon '%#' has a pattern but no map=\"Self|Target\"", def._id.c_str() );
             bValid = false;
         }
         if ( def._element.empty() == false )
-            _listElementName.push_back( def._element );
+            _elementNames.push_back( def._element );
         return bValid && GameDataXML::addUnique( def, context, _weaponCatalog );
     }
 

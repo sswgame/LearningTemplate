@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="10,-6,-10"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -37,12 +37,12 @@
 					                             _bCropX="true"
 					                             _bCropY="true"
 					                             _bPixelSnapping="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -54,12 +54,12 @@
 					                          _orderInLayer="-20"
 					                          _colliderLayer="0"
 					                          _bGenerateColliders="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Hero">
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0.5,-0.9,-0.075"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,2,1"
@@ -79,23 +79,23 @@
 					               _aiControllerPrefab=""
 					               _maxPitch="80.21409"
 					               _autoPossess="Player0">
-						<_listButton>
+						<_buttons>
 							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
+						</_buttons>
+						<_analogList />
 					</PawnComponent>
 					<ReputationComponent _localID="3720458819265507101" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
 					                     _catalogPath="guid:c07a5d3e1f2b4968a4d1e8357b90cf2a" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="TownGameMode">
 			<GameObject _schemaVersion="0" _name="TownGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<OverworldGameModeComponent _localID="5813994512679157748" _ground="2" _hero="4" _interactButton="Interact" _encounterMinigame="classicjrpg">
 						<_moverSettings _moveDeadZone="0.5" _encounterRate="1" _step="0.18" />
 					</OverworldGameModeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

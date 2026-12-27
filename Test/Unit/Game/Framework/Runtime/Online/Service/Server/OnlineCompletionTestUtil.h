@@ -23,20 +23,20 @@ namespace sw::test
         template <typename TCompletion, typename TService>
         static TCompletion takeSingle( TService& service, uint64 tag )
         {
-            vector<TCompletion> listCompletion;
-            service.takeCompletions( listCompletion );
-            if ( listCompletion.empty() == false )
-                SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return takeOnly( listCompletion );
+            vector<TCompletion> completions;
+            service.takeCompletions( completions );
+            if ( completions.empty() == false )
+                SW_EXPECT_EQUAL( tag, completions[0]._requestTag );
+            return takeOnly( completions );
         }
 
         /** @brief @p service 가 쌓은 알림을 모두 꺼냅니다. */
         template <typename TNotification, typename TService>
         static vector<TNotification> takeNotifications( TService& service )
         {
-            vector<TNotification> listNotification;
-            service.pollNotifications( listNotification );
-            return listNotification;
+            vector<TNotification> notifications;
+            service.pollNotifications( notifications );
+            return notifications;
         }
     };
 } // namespace sw::test

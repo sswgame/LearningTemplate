@@ -27,7 +27,7 @@ namespace sw
         uint32                     _space{ 0 };
         uint32                     _registerIndex{ 0 };
         uint32                     _arrayCount{ 1 };
-        vector<ShaderVariableInfo> _listCbMember; ///< kind==ConstantBuffer 일 때만 채웁니다
+        vector<ShaderVariableInfo> _cbMembers; ///< kind==ConstantBuffer 일 때만 채웁니다
         uint32                     _cbTotalSize{ 0 };
         /**
          * @brief StructuredBuffer<T> 원소 하나의 바이트 수입니다(kind==StructuredBuffer/RwStructuredBuffer 일 때만, 모르면 0).
@@ -39,7 +39,7 @@ namespace sw
          */
         uint32 _elementStride{ 0 };
         /// @brief StructuredBuffer<T> 원소의 멤버(이름, 타입, 오프셋)입니다. `_elementStride` 와 같이 채웁니다.
-        vector<ShaderVariableInfo> _listElementMember;
+        vector<ShaderVariableInfo> _elementMembers;
     };
 
     /**
@@ -66,7 +66,7 @@ namespace sw
      */
     struct ShaderEngineCbPlan
     {
-        vector<ShaderEngineCbMember> _listMember;
+        vector<ShaderEngineCbMember> _members;
         uint32                       _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
         uint64                       _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
         bool                         _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
@@ -96,7 +96,7 @@ namespace sw
     {
     public:
         /** @brief 스테이지별 리플렉션 데이터를 합쳐 레이아웃을 만듭니다. */
-        static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection );
+        static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& stageReflections );
 
         /** @brief 셰이더 선언 이름으로 슬롯을 찾습니다(없으면 nullptr). */
         const ShaderBindingSlot* find( hashed_string name ) const;
@@ -104,9 +104,9 @@ namespace sw
         const ShaderBindingSlot* find( EngineStructuredBuffer buffer ) const;
 
         /** @brief 전체 슬롯 목록입니다. */
-        const vector<ShaderBindingSlot>& getSlots() const { return _listSlot; }
+        const vector<ShaderBindingSlot>& getSlots() const { return _slots; }
         /** @brief 슬롯이 하나도 없으면 true 입니다(컴파일이나 리플렉션 실패 등). */
-        bool isEmpty() const { return _listSlot.empty(); }
+        bool isEmpty() const { return _slots.empty(); }
         /**
          * @brief 이 레이아웃 한 벌의 정체성입니다. 레이아웃을 키로 쓰는 표는 주소 대신 이것을 든다.
          * @details 핫 리로드가 지운 레이아웃 자리(캐시 항목)에 다시 지은 레이아웃은 주소가 같아도 정체성이 다르다. 그래서 옛 레이아웃으로 만든 값을 집지 않는다.
@@ -121,7 +121,7 @@ namespace sw
          * @details 배치 해시가 같으면 같은 값에서 같은 바이트가 나온다 — 한 패스에서 PSO 가 바뀌어도 슬롯을 다시 쓸지, 뷰 · 프레임 버퍼를 나눠 쓸지 가른다.
          *          엔진 버퍼가 아닌 cbuffer(컴퓨트 매개변수 · 루트 상수 에뮬)는 어느 계획에도 들지 않는다.
          */
-        const ShaderEngineCbPlan& getEngineCbPlan( EngineConstantBuffer buffer ) const { return _arrEngineCbPlan[buffer]; }
+        const ShaderEngineCbPlan& getEngineCbPlan( EngineConstantBuffer buffer ) const { return _engineCbPlans[buffer]; }
         /** @brief 머티리얼 CB 슬롯을 거는 셰이더인지입니다. 거는 셰이더에서만 머티리얼 CB 가 멀티 드로우 병합 키다. */
         bool usesMaterialCb() const { return _bUsesMaterialCb == SW_TRUE; }
         /**
@@ -137,7 +137,7 @@ namespace sw
          */
         [[nodiscard]] bool canReadMaterialDataPackedFor( const ShaderBindingLayout& packed ) const;
         /** @brief 엔진 구조 버퍼 슬롯의 바인딩 목록입니다. */
-        const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
+        const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _resourceBindOps; }
 
     private:
         void rebuildIndex();
@@ -145,15 +145,15 @@ namespace sw
         void computeBindPlan();
 
     private:
-        vector<ShaderBindingSlot>            _listSlot;
-        unordered_map<hashed_string, uint32> _mapNameToSlot;
-        /// @brief 엔진 구조 버퍼마다 `_listSlot` 번호 + 1 입니다. 0 이 "선언 없음" 이라 기본 생성한 레이아웃도 값 초기화만으로 비어 있다. `rebuildIndex` 가 채운다.
-        EnumArray<EngineStructuredBuffer, uint32> _arrEngineBufferSlotPlusOne{};
+        vector<ShaderBindingSlot>            _slots;
+        unordered_map<hashed_string, uint32> _nameToSlot;
+        /// @brief 엔진 구조 버퍼마다 `_slots` 번호 + 1 입니다. 0 이 "선언 없음" 이라 기본 생성한 레이아웃도 값 초기화만으로 비어 있다. `rebuildIndex` 가 채운다.
+        EnumArray<EngineStructuredBuffer, uint32> _engineBufferSlotPlusOneArray{};
 
-        EnumArray<EngineConstantBuffer, ShaderEngineCbPlan> _arrEngineCbPlan;
+        EnumArray<EngineConstantBuffer, ShaderEngineCbPlan> _engineCbPlans;
         uint8                                               _bUsesMaterialCb{ SW_FALSE };
         uint8                                               _bUsesMaterialData{ SW_FALSE };
-        vector<ShaderResourceBindOp>                        _listResourceBindOp;
+        vector<ShaderResourceBindOp>                        _resourceBindOps;
         IdentityToken                                       _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
     };
 } // namespace sw

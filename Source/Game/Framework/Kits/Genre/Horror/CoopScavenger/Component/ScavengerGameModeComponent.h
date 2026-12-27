@@ -102,7 +102,7 @@ namespace sw
         explicit ScavengerGameModeComponent( GameObject& owner );
         ~ScavengerGameModeComponent() override;
 
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -121,7 +121,7 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
-        const vector<ScavengerThreat>& getThreats() const { return _listThreat; }
+        const vector<ScavengerThreat>& getThreats() const { return _threats; }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         bool isHuman( int32 player ) const;
@@ -164,7 +164,7 @@ namespace sw
         FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
         optional<int32> findGroundScrapCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getGroundScrapCount ); }
         FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
-        int32 getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
+        int32 getThreatCount() const { return static_cast<int32>( _threats.size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
         bool isPlayerInShip() const;
         FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
@@ -191,7 +191,7 @@ namespace sw
         FUNCTION( Watch = "Scavenger.PlayerWarningSteps", Tooltip = "Areas between crew member 0 and the warned threat; no value without a warning" )
         optional<int32> findPlayerWarningSteps() const;
         FUNCTION( Watch = "Scavenger.Noise", Tooltip = "Sounds that threats can still hear" )
-        int32 getNoiseCount() const { return static_cast<int32>( _listNoise.size() ); }
+        int32 getNoiseCount() const { return static_cast<int32>( _noises.size() ); }
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
         FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
         bool canUnlockDoor() const { return _storage.has_value() && _storage->hasItem( _unlockItem.key() ); }
@@ -312,7 +312,7 @@ namespace sw
         PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01, Units = s )
         Duration _threatLife{ Duration::fromSeconds( 60 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
+        EnumArray<ScavengerEventKind, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
         hashed_string _pickupSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Loaded Sound" )
@@ -349,17 +349,17 @@ namespace sw
         PROPERTY( CustomState )
         optional<ScavengerExpedition> _expedition; ///< 판이 열렸을 때만 있다(위 셋을 빌린다)
         PROPERTY( RuntimeState )
-        vector<ScavengerCommand> _listCommand{}; ///< 승무원마다 받아 둔 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다. 수는 승무원 수와 같다(손 본문이 본다)
+        vector<ScavengerCommand> _commands{}; ///< 승무원마다 받아 둔 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( Transient )
-        vector<ScavengerEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
+        vector<ScavengerEvent> _events; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
-        vector<ScavengerThreat> _listThreat{};
+        vector<ScavengerThreat> _threats{};
         PROPERTY( RuntimeState )
-        vector<ScavengerNoise> _listNoise{}; ///< 아직 들리는 소리
+        vector<ScavengerNoise> _noises{}; ///< 아직 들리는 소리
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
-        vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
+        vector<Countdown> _steps{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fine{ 0 }; ///< 벌금을 낸 마지막 이륙의 벌금
         PROPERTY( RuntimeState, Min = 0 )

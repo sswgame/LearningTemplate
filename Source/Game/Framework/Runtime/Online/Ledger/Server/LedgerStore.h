@@ -81,9 +81,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
-        vector<LedgerPosting> _listPosting{};
+        vector<LedgerPosting> _postings{};
         PROPERTY( MaxCount = LedgerConstant::kMaxHolderBalanceCount )
-        vector<LedgerJournalBalance> _listHolderBalance{};
+        vector<LedgerJournalBalance> _holderBalances{};
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{};
         PROPERTY( MaxCount = LedgerConstant::kMaxStoredTextSize )
@@ -203,11 +203,11 @@ namespace sw
          */
         static void requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction );
         /**
-         * @brief 묘비가 선(탈퇴를 마친) 계정을 계정 id 순으로 @p cursorKey 다음부터 @p maxCount 개까지 @p outListAccountID 뒤에 붙입니다. 다음 쪽 커서는 결과의 `_nextCursor` 입니다.
+         * @brief 묘비가 선(탈퇴를 마친) 계정을 계정 id 순으로 @p cursorKey 다음부터 @p maxCount 개까지 @p outAccountIDs 뒤에 붙입니다. 다음 쪽 커서는 결과의 `_nextCursor` 입니다.
          * @details 계정 키트의 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionHook`)만 부른다. 다른 키트는 묘비를 읽지 않고 판 있는 탈퇴 훅(`IAccountDeletionHook`)으로 받는다.
          *          유예 중인 탈퇴 예약은 묘비가 없어 들지 않는다(취소할 수 있다). 키가 깨진 묘비는 건너뛴다.
          */
-        [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID );
+        [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outAccountIDs );
         /**
          * @brief 소각 대기의 계정을 키 순으로 훑어 @p maxCount 개를 다 소각할 때까지 남은 잔액을 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
          * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다.
@@ -222,12 +222,12 @@ namespace sw
          */
         [[nodiscard]] static ServiceTTLRule makeJournalTTLRule( Duration retention );
         /**
-         * @brief 분개 @p entry 의 발행 · 소각 다리를 자산별로 @p inoutMapSupply 에 더합니다. 이월과 감사(`LedgerAuditReport`)가 같은 셈을 씁니다.
+         * @brief 분개 @p entry 의 발행 · 소각 다리를 자산별로 @p inoutSupplyMap 에 더합니다. 이월과 감사(`LedgerAuditReport`)가 같은 셈을 씁니다.
          * @details 자산 id 로 찾는 맵이다 — 감사는 분개 전부(보존 기간만큼)를 더하므로 목록을 훑으면 분개 수 × 자산 수였다.
          */
-        static void addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply );
-        /** @brief 이월 레코드를 모두 읽어 @p inoutMapSupply 에 더합니다. 읽지 못한 레코드는 @p outUnreadableCount 에 셉니다. */
-        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount );
+        static void addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutSupplyMap );
+        /** @brief 이월 레코드를 모두 읽어 @p inoutSupplyMap 에 더합니다. 읽지 못한 레코드는 @p outUnreadableCount 에 셉니다. */
+        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutSupplyMap, int32& outUnreadableCount );
 
         /**
          * @brief 이동을 @p inoutTransaction 에 붙입니다. 커밋은 하지 않으며, 자기 레코드와 한 트랜잭션에 넣는 쪽(거래, 우편 수령, 구매 한도)이 씁니다.
@@ -271,7 +271,7 @@ namespace sw
         {
             using ServiceResult = OnlineServiceResult<TResult>;
             // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-            static constexpr auto kArrResult = EnumArray<LedgerResult, ServiceResult>::makeKeyed( {
+            static constexpr auto kResults = EnumArray<LedgerResult, ServiceResult>::makeKeyed( {
                 {               LedgerResult::Ok,                                            TResult::Ok},
                 // Ok
                 {LedgerResult::InsufficientFunds, ServiceResult::fail( OnlineError::kInsufficientFunds )},
@@ -288,32 +288,32 @@ namespace sw
                 // Unavailable
                 {   LedgerResult::AccountDeleted,    ServiceResult::fail( OnlineError::kInvalidRequest )},
             } ); // AccountDeleted
-            return kArrResult[result];
+            return kResults[result];
         }
 
-        /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outListBalance 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */
-        [[nodiscard]] static ServiceStoreResult listBalances( IServiceStoreConnection& connection, const LedgerHolder& holder, vector<LedgerBalance>& outListBalance );
-        /** @brief 보유자가 이미 든 자산이거나 자산 종류가 @p maxKindCount 보다 적으면 true 입니다(@p listBalance 는 그 보유자의 잔액 전부). 창고의 칸 판정입니다. */
-        [[nodiscard]] static bool hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxKindCount );
+        /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outBalances 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */
+        [[nodiscard]] static ServiceStoreResult listBalances( IServiceStoreConnection& connection, const LedgerHolder& holder, vector<LedgerBalance>& outBalances );
+        /** @brief 보유자가 이미 든 자산이거나 자산 종류가 @p maxKindCount 보다 적으면 true 입니다(@p balances 는 그 보유자의 잔액 전부). 창고의 칸 판정입니다. */
+        [[nodiscard]] static bool hasRoomForAsset( const vector<LedgerBalance>& balances, const LedgerAssetID& assetID, int32 maxKindCount );
         /**
          * @brief 맡김 @p holder 의 잔액을 모두 소각합니다(탈퇴 정리 · 해산). 분개는 자산 `kMaxPostingCount` 개씩, 키는 @p journalPrefix + 첫 자산, 사유는 "account.delete" 입니다.
          * @details 단계마다 커밋하고 멱등입니다. 충돌이면 `Conflict`, 저장소 장애면 `Unavailable` 입니다.
          */
         [[nodiscard]] static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view journalPrefix, UnixMilliseconds now );
         /**
-         * @brief 계정이나 맡김의 잔액을 자산 id 순으로 @p afterAssetID 다음부터 @p maxCount 개까지 @p outListBalance 뒤에 붙입니다(키셋 쪽 읽기 — 빈 글이면 처음부터).
+         * @brief 계정이나 맡김의 잔액을 자산 id 순으로 @p afterAssetID 다음부터 @p maxCount 개까지 @p outBalances 뒤에 붙입니다(키셋 쪽 읽기 — 빈 글이면 처음부터).
          * @details 붙인 수가 @p maxCount 이면 뒤가 더 있을 수 있다 — 마지막 자산 id 가 다음 쪽의 커서다. @p maxCount 가 1 보다 작으면 `Invalid` 입니다. 커서는 검증된 자산 id 이고 처음 쪽은 비어 있다.
          */
         [[nodiscard]] static ServiceStoreResult listBalancePage( IServiceStoreConnection& connection, const LedgerHolder& holder, const optional<LedgerAssetID>& afterAssetID, int32 maxCount,
-                                                                 vector<LedgerBalance>& outListBalance );
+                                                                 vector<LedgerBalance>& outBalances );
         /** @brief 잔액 하나를 읽습니다. 레코드가 없으면 `Ok` 와 0(버전 0)을 반환합니다. */
         [[nodiscard]] static ServiceStoreResult readBalance( IServiceStoreConnection& connection, const LedgerHolder& holder, const LedgerAssetID& assetID, LedgerBalance& outBalance );
         /** @brief 최근 것부터 분개를 읽습니다. @p cursor 는 앞 쪽이 반환한 @p outNextCursor 이며 처음은 빈 글입니다. 다 읽었으면 @p outNextCursor 가 빕니다. */
         [[nodiscard]] static ServiceStoreResult listHistory( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view cursor, int32 maxCount,
-                                                             vector<LedgerJournalEntry>& outListEntry, string& outNextCursor );
-        /** @brief 분개 하나를 읽습니다. 없으면 `NotFound`, 키가 규칙 밖이면 `Invalid` 입니다. @p pOutListHolderBalance 를 주면 그 이동 뒤의 보유자 잔액도 채웁니다(재시도의 재생 답). */
+                                                             vector<LedgerJournalEntry>& outEntries, string& outNextCursor );
+        /** @brief 분개 하나를 읽습니다. 없으면 `NotFound`, 키가 규칙 밖이면 `Invalid` 입니다. @p pOutHolderBalances 를 주면 그 이동 뒤의 보유자 잔액도 채웁니다(재시도의 재생 답). */
         [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry,
-                                                             vector<LedgerTransferResult::HolderBalance>* pOutListHolderBalance = nullptr );
+                                                             vector<LedgerTransferResult::HolderBalance>* pOutHolderBalances = nullptr );
         /** @brief `listHistory` 가 @p before 보다 앞선 분개부터 읽게 하는 첫 커서입니다. 보유자 키를 만들 수 없으면 없음입니다. */
         [[nodiscard]] static optional<string> tryMakeHistoryCursor( const LedgerHolder& holder, UnixMilliseconds before );
 

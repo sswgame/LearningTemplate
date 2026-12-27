@@ -23,8 +23,8 @@ namespace sw
     class SW_API ScopedStartupTypeRegistry
     {
     public:
-        /** @brief @p listStructFQN 은 이 범위에서 읽고 쓸 구조체의 이름(`typeFqn<T>()`)입니다. 등록자가 없는 이름이면 멈춥니다. */
-        ScopedStartupTypeRegistry( std::initializer_list<hashed_string> listStructFQN );
+        /** @brief @p structFQNs 은 이 범위에서 읽고 쓸 구조체의 이름(`typeFqn<T>()`)입니다. 등록자가 없는 이름이면 멈춥니다. */
+        ScopedStartupTypeRegistry( std::initializer_list<hashed_string> structFQNs );
         ~ScopedStartupTypeRegistry();
 
         ScopedStartupTypeRegistry( const ScopedStartupTypeRegistry& )            = delete;

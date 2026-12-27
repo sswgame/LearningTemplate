@@ -48,12 +48,12 @@ namespace sw
 
     void FrameBarrierClient::reportFrame( Duration elapsed )
     {
-        utf8         arrLine[FrameBarrierClientInternal::kLineCapacity];
-        const uint32 length = formatTruncated( arrLine, FrameBarrierClientInternal::kLineCapacity, "done %# %#\n", _name.c_str(), elapsed.toNanoseconds() );
+        utf8         lines[FrameBarrierClientInternal::kLineCapacity];
+        const uint32 length = formatTruncated( lines, FrameBarrierClientInternal::kLineCapacity, "done %# %#\n", _name.c_str(), elapsed.toNanoseconds() );
         uint32       sent   = 0;
         while ( sent < length )
         {
-            const int32 count = PlatformSocketUtil::sendStream( _socket, reinterpret_cast<const uint8*>( arrLine ) + sent, static_cast<int32>( length - sent ) );
+            const int32 count = PlatformSocketUtil::sendStream( _socket, reinterpret_cast<const uint8*>( lines ) + sent, static_cast<int32>( length - sent ) );
             const bool  bGone = count < 0 || ( count == 0 && PlatformSocketUtil::waitWritable( _socket, FrameBarrierClientInternal::kSendTimeoutMilli ) == false );
             if ( bGone )
                 reportFatalError( "frame barrier: cannot report a frame of '%#' to the coordinator", _name.c_str() );
@@ -65,9 +65,9 @@ namespace sw
     {
         if ( PlatformSocketUtil::waitReadable( _socket, maxWait.toWaitMilliseconds() ) == false )
             return false;
-        uint8                     arrRelease[FrameBarrierClientInternal::kReleaseLength];
+        uint8                     releases[FrameBarrierClientInternal::kReleaseLength];
         int32                     size   = 0;
-        const SocketReceiveResult result = PlatformSocketUtil::receiveStream( _socket, arrRelease, FrameBarrierClientInternal::kReleaseLength - _receivedCount, size );
+        const SocketReceiveResult result = PlatformSocketUtil::receiveStream( _socket, releases, FrameBarrierClientInternal::kReleaseLength - _receivedCount, size );
         if ( result == SocketReceiveResult::WouldBlock )
             return false;
         if ( result != SocketReceiveResult::Received || size == 0 )

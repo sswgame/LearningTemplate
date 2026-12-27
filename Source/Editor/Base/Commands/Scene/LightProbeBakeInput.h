@@ -38,7 +38,7 @@ namespace sw
     {
         const IPhysicsScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
         SkyGradient            _sky{};                ///< 빈 방향의 하늘(`SkyComponent::findSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
-        vector<GPULight>       _listLight;            ///< 씬 라이트(`GPULightBuffer::collectSceneLights` 와 같은 원소)
+        vector<GPULight>       _lights;               ///< 씬 라이트(`GPULightBuffer::collectSceneLights` 와 같은 원소)
         uint32                 _sampleCount{ 0 };     ///< 프로브마다 레이 수(0 이면 베이크하지 않는다)
         float32                _bounceAlbedo{ 0.0f }; ///< 레이가 닿은 면의 반사율
 
@@ -90,14 +90,14 @@ namespace sw
         /** @brief 베이크한 프로브 수입니다. */
         uint32 getBakedProbeCount() const { return _nextProbeIndex; }
         /** @brief 격자의 프로브 수입니다(`begin` 전이면 0). */
-        uint32 getProbeCount() const { return static_cast<uint32>( _grid._listProbe.size() ); }
+        uint32 getProbeCount() const { return static_cast<uint32>( _grid._probes.size() ); }
         /** @brief 다 베이크한 격자를 넘깁니다. 아직 덜 구웠으면 false 이고 @p outGrid 는 그대로입니다. 넘긴 뒤 작업은 비어 있다. */
         [[nodiscard]] bool takeGrid( LightProbeGrid& outGrid );
 
     private:
         LightProbeBakeInput _input;
         LightProbeGrid      _grid;
-        vector<float3>      _listDirection;
+        vector<float3>      _directions;
         float32             _weight;
         uint32              _nextProbeIndex;
         uint8               _bBegun : 1;

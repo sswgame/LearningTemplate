@@ -175,16 +175,16 @@ namespace sw
         hashed_string findChosenForm() const;
 
     private:
-        vector<InventorySlotWidget*>         _listSlotWidget; ///< 가방 칸 순서(트리가 소유)
-        WeakRef<CharacterEquipmentComponent> _character;      ///< 장비 컴포넌트(씬 소유) — 먼저 사라지면 화면이 닫힌다
-        hashed_string                        _filter;         ///< 거르는 분류(비면 모두)
-        float32                              _pressSeconds;   ///< 지금 누른 칸을 누른 시간(길게 누르기)
-        int32                                _pressedSlot;    ///< 포인터로 누른 칸
-        int32                                _heldSlot;       ///< 집은 칸(놓을 곳을 기다린다)
-        int32                                _menuSlot;       ///< 동작 메뉴가 열린 칸
-        int32                                _gemSlot;        ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
-        int32                                _formChoice;     ///< 고른 진화 분기 번호(`actNextForm`)
-        int32                                _lockChoice;     ///< 누른 횟수(`actNextLock`)
+        vector<InventorySlotWidget*>         _slotWidgets;  ///< 가방 칸 순서(트리가 소유)
+        WeakRef<CharacterEquipmentComponent> _character;    ///< 장비 컴포넌트(씬 소유) — 먼저 사라지면 화면이 닫힌다
+        hashed_string                        _filter;       ///< 거르는 분류(비면 모두)
+        float32                              _pressSeconds; ///< 지금 누른 칸을 누른 시간(길게 누르기)
+        int32                                _pressedSlot;  ///< 포인터로 누른 칸
+        int32                                _heldSlot;     ///< 집은 칸(놓을 곳을 기다린다)
+        int32                                _menuSlot;     ///< 동작 메뉴가 열린 칸
+        int32                                _gemSlot;      ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
+        int32                                _formChoice;   ///< 고른 진화 분기 번호(`actNextForm`)
+        int32                                _lockChoice;   ///< 누른 횟수(`actNextLock`)
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)

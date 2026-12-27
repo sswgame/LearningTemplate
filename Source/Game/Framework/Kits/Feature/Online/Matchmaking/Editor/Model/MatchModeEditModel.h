@@ -28,24 +28,24 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 카탈로그입니다. 읽지 못한 문서면 비어 있다. */
         const MatchModeCatalog& getCatalog() const { return _catalog; }
         /** @brief 모드마다의 `<Mode>` 원소 번호입니다. */
-        const vector<int32>& getModeElements() const { return _listModeElement; }
+        const vector<int32>& getModeElements() const { return _modeElements; }
 
         /** @brief 겹치지 않는 id 의 모드를 끝에 더합니다. 경기 시한은 기본값이 없는 필수 칸이라 마지막 모드의 것을 잇는다. */
         [[nodiscard]] bool addMode();
         [[nodiscard]] bool removeMode( uint32 mode );
 
         /**
-         * @brief 모드 @p mode 의 티켓이 기다린 초(0 · 1 · … · `_maxWait`)마다 받는 실력 차이를 @p outListWindow 에 담습니다(먼저 비운다).
+         * @brief 모드 @p mode 의 티켓이 기다린 초(0 · 1 · … · `_maxWait`)마다 받는 실력 차이를 @p outWindows 에 담습니다(먼저 비운다).
          * @details 매칭 대기열도 온전한 초마다 넓히므로 초 하나가 표본 하나다. 그런 모드가 없으면 비어 있다.
          */
-        void collectRatingWindows( uint32 mode, vector<float32>& outListWindow ) const;
+        void collectRatingWindows( uint32 mode, vector<float32>& outWindows ) const;
 
     private:
         bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        MatchModeCatalog _catalog;         ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<int32>    _listModeElement; ///< `<Mode>` 원소 번호(문서 순서)
+        MatchModeCatalog _catalog;      ///< 지금 원문을 런타임 로더로 읽은 사본
+        vector<int32>    _modeElements; ///< `<Mode>` 원소 번호(문서 순서)
     };
 } // namespace sw::editor

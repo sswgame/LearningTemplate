@@ -110,13 +110,13 @@ namespace sw::editor
         static_cast<SceneComponent&>( component ).setLocalScale( scale );
     }
 
-    void InspectorComponentEditModel::collectTags( const TagContainer& tags, vector<string>& outListTag )
+    void InspectorComponentEditModel::collectTags( const TagContainer& tags, vector<string>& outTags )
     {
-        outListTag.clear();
+        outTags.clear();
         for ( const TagID& tag : tags.getTags() )
         {
             if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
-                outListTag.emplace_back( tag.getString() );
+                outTags.emplace_back( tag.getString() );
         }
     }
 
@@ -186,11 +186,11 @@ namespace sw::editor
         { setLocalScale( component, scale ); } );
     }
 
-    void InspectorComponentEditModel::collectTags( const EditorPropertyGridTarget& target, vector<string>& outListTag )
+    void InspectorComponentEditModel::collectTags( const EditorPropertyGridTarget& target, vector<string>& outTags )
     {
-        outListTag.clear();
+        outTags.clear();
         if ( const Component* pComponent = findComponent( target ) )
-            collectTags( static_cast<const TagComponent*>( pComponent )->getTags(), outListTag );
+            collectTags( static_cast<const TagComponent*>( pComponent )->getTags(), outTags );
     }
 
     void InspectorComponentEditModel::openSpriteClipTool()

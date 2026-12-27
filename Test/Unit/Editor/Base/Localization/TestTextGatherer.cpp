@@ -50,9 +50,9 @@ namespace
             return nullptr;
         }
 
-        static bool hasIssueContaining( const sw::vector<sw::TextGatherIssue>& listIssue, sw::string_view fragment, sw::LogLevel severity )
+        static bool hasIssueContaining( const sw::vector<sw::TextGatherIssue>& issues, sw::string_view fragment, sw::LogLevel severity )
         {
-            for ( const sw::TextGatherIssue& issue : listIssue )
+            for ( const sw::TextGatherIssue& issue : issues )
             {
                 const bool bMatches = issue._severity == severity && ( issue._message.find( sw::string( fragment ) ) != sw::string::npos || issue._location.find( sw::string( fragment ) ) != sw::string::npos );
                 if ( bMatches )
@@ -61,9 +61,9 @@ namespace
             return false;
         }
 
-        static bool contains( const sw::vector<sw::string>& listValue, sw::string_view value )
+        static bool contains( const sw::vector<sw::string>& values, sw::string_view value )
         {
-            for ( const sw::string& existing : listValue )
+            for ( const sw::string& existing : values )
             {
                 if ( existing == value )
                     return true;
@@ -101,8 +101,8 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
     const sw::GatheredText* pStart = TextGathererTestInternal::tryGetText( gatherer, "Menu.Start" );
     SW_REQUIRE_NOT_NULL( pStart );
     SW_EXPECT_EQUAL( sw::string( "Start Game" ), pStart->_source );
-    SW_REQUIRE_TRUE( pStart->_listOrigin.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Source/Test/Probe.cpp" ), pStart->_listOrigin.front() );
+    SW_REQUIRE_TRUE( pStart->_origins.empty() == false );
+    SW_EXPECT_EQUAL( sw::string( "Source/Test/Probe.cpp" ), pStart->_origins.front() );
     const sw::GatheredText* pQuote = TextGathererTestInternal::tryGetText( gatherer, "Menu.Quote" );
     const sw::GatheredText* pRaw   = TextGathererTestInternal::tryGetText( gatherer, "Menu.Raw" );
     SW_REQUIRE_TRUE( pQuote != nullptr && pRaw != nullptr );
@@ -233,26 +233,26 @@ SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRow
     gatherer.addTextOrKey( "Manual.Only", "Sign.text", "game/x/maps/a.scene.xml" );
 
     const sw::TextGatherReport report = gatherer.mergeInto( gatherTable, { &otherTable } );
-    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._listAdded, "Menu.Quit" ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._listAdded, "Welcome, traveler!" ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._listChanged, "Menu.Start" ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._listRemoved, "Menu.Gone" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._addedList, "Menu.Quit" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._addedList, "Welcome, traveler!" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._changedList, "Menu.Start" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._removedList, "Menu.Gone" ) );
     SW_EXPECT_TRUE( report.hasTextChanges() );
     SW_EXPECT_TRUE( report.hasErrors() ); // settings.unknown
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "settings.unknown", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._issues, "settings.unknown", sw::LogLevel::Error ) );
 
     const sw::SourceTextEntry* pStart = gatherTable.findEntry( "Menu.Start" );
     SW_REQUIRE_NOT_NULL( pStart );
     SW_EXPECT_EQUAL( sw::string( "Start Game" ), pStart->_source );
     SW_EXPECT_EQUAL( sw::string( "Main menu" ), pStart->_comment );
     SW_EXPECT_EQUAL( uint32( 12 ), pStart->_maxLength );
-    SW_REQUIRE_TRUE( pStart->_listOrigin.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Menu.cpp" ), pStart->_listOrigin.front() );
+    SW_REQUIRE_TRUE( pStart->_origins.empty() == false );
+    SW_EXPECT_EQUAL( sw::string( "Menu.cpp" ), pStart->_origins.front() );
 
     const sw::SourceTextEntry* pManual = gatherTable.findEntry( "Manual.Only" );
     SW_REQUIRE_NOT_NULL( pManual ); // 손으로 넣은 줄은 남고, 참조되면 자리를 단다
     SW_EXPECT_EQUAL( sw::string( "Hand written" ), pManual->_source );
-    SW_EXPECT_EQUAL( size_t( 1 ), pManual->_listOrigin.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), pManual->_origins.size() );
 
     const sw::SourceTextEntry* pWelcome = gatherTable.findEntry( "Welcome, traveler!" );
     SW_REQUIRE_NOT_NULL( pWelcome );
@@ -289,15 +289,15 @@ SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource
 </SourceStringTable>)",
                                                  "gather" ) );
     const sw::TextGatherReport report = gatherer.mergeInto( table, {} );
-    SW_EXPECT_TRUE( report._listAdded.empty() );
-    SW_EXPECT_TRUE( report._listChanged.empty() );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "EditorTip.Missing", sw::LogLevel::Error ) );       // 표가 정의하지 않은 키
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "must be string literals", sw::LogLevel::Error ) ); // 동적 키
+    SW_EXPECT_TRUE( report._addedList.empty() );
+    SW_EXPECT_TRUE( report._changedList.empty() );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._issues, "EditorTip.Missing", sw::LogLevel::Error ) );       // 표가 정의하지 않은 키
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._issues, "must be string literals", sw::LogLevel::Error ) ); // 동적 키
     const sw::SourceTextEntry* pEntry = table.findEntry( "EditorTip.Known" );
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_EXPECT_EQUAL( sw::string( "Hand written text" ), pEntry->_source ); // 코드가 원문을 덮지 않는다
-    SW_REQUIRE_TRUE( pEntry->_listOrigin.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Source/Test/Probe.cpp" ), pEntry->_listOrigin.front() );
+    SW_REQUIRE_TRUE( pEntry->_origins.empty() == false );
+    SW_EXPECT_EQUAL( sw::string( "Source/Test/Probe.cpp" ), pEntry->_origins.front() );
 }
 
 /**
@@ -308,7 +308,7 @@ SW_TEST_CASE( TextGathererTest, TextChangesCountAddedChangedOrRemovedRows )
     sw::TextGatherReport report;
     report._unchangedCount = 4;
     SW_EXPECT_FALSE( report.hasTextChanges() );
-    report._listRemoved.push_back( "Menu.Gone" );
+    report._removedList.push_back( "Menu.Gone" );
     SW_EXPECT_TRUE( report.hasTextChanges() );
 }
 
@@ -333,10 +333,10 @@ SW_TEST_CASE( TextGathererTest, GatherErrorsKeepStaleRows )
     gatherer.addIssue( "Broken.cpp", "file cannot be read", sw::LogLevel::Error );
 
     const sw::TextGatherReport report = gatherer.mergeInto( gatherTable, {} );
-    SW_EXPECT_TRUE( report._listRemoved.empty() );
+    SW_EXPECT_TRUE( report._removedList.empty() );
     SW_EXPECT_NOT_NULL( gatherTable.findEntry( "Menu.Broken" ) );
     SW_EXPECT_TRUE( report.hasErrors() );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "not removed", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._issues, "not removed", sw::LogLevel::Error ) );
 }
 
 /**

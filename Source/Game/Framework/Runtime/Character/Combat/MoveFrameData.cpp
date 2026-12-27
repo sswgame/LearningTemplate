@@ -17,8 +17,8 @@
 namespace sw
 {
     MoveFrameData::MoveFrameData()
-        : _listHitbox{}
-        , _listCancel{}
+        : _hitboxes{}
+        , _cancels{}
         , _bLauncher{ SW_FALSE }
         , _bKnockdown{ SW_FALSE }
         , _bWallSplat{ SW_FALSE }
@@ -41,12 +41,12 @@ namespace sw
 
     XMLElementReadResult MoveCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<MoveCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<MoveCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
             Element::of<&MoveCatalog::loadCombo>( "Combo" ).uncounted(), // 기술 없이 콤보만 있는 파일은 빈 파일이다
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 콤보는 기술을 다 읽은 뒤에 이름을 본다
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements ); // 콤보는 기술을 다 읽은 뒤에 이름을 본다
     }
 
     bool MoveCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
@@ -54,15 +54,15 @@ namespace sw
         auto [combo, bComboRead] = XMLFields::readProperties<MoveComboDef>( node, context );
         if ( bComboRead == false )
             return false;
-        if ( combo._listMove.empty() )
+        if ( combo._moveList.empty() )
         {
             context.addError( "FrameData.ComboNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
             return false;
         }
-        vector<hashed_string> listName = combo._listMove;
+        vector<hashed_string> names = combo._moveList;
         if ( combo._switchMove.empty() == false )
-            listName.push_back( combo._switchMove );
-        for ( const hashed_string& moveID : listName )
+            names.push_back( combo._switchMove );
+        for ( const hashed_string& moveID : names )
         {
             if ( find( moveID ) != nullptr )
                 continue;
@@ -86,7 +86,7 @@ namespace sw
             move._name = pID;
         const int32 lastFrame = move.getTotalFrames();
 
-        bValid = GameDataXML::readChildrenInto( node, "Hitbox", move._listHitbox, [&]( const XMLNode& child, MoveHitbox& outHitbox )
+        bValid = GameDataXML::readChildrenInto( node, "Hitbox", move._hitboxes, [&]( const XMLNode& child, MoveHitbox& outHitbox )
         {
             // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값). readProperties 는 적지 않은 칸을 0 으로 되돌리므로 덮어쓰기로 읽는다.
             outHitbox._fromFrame = move._startup;
@@ -101,14 +101,14 @@ namespace sw
             return true;
         } ) && bValid;
 
-        bValid = GameDataXML::readChildrenInto( node, "Cancel", move._listCancel, [&]( const XMLNode& child, MoveCancelWindow& outWindow )
+        bValid = GameDataXML::readChildrenInto( node, "Cancel", move._cancels, [&]( const XMLNode& child, MoveCancelWindow& outWindow )
         {
             // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
             outWindow._fromFrame = move.getLastActiveFrame() + 1;
             outWindow._toFrame   = lastFrame;
             if ( XMLFields::overlayProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
                 return false;
-            if ( outWindow._listMoveID.empty() || outWindow._toFrame < outWindow._fromFrame )
+            if ( outWindow._moveIDs.empty() || outWindow._toFrame < outWindow._fromFrame )
             {
                 context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
                 return false;
@@ -210,30 +210,30 @@ namespace sw
         return MovePhase::Recovery;
     }
 
-    uint32 MoveTimeline::collectActiveHitboxes( vector<MoveHitbox>& outListHitbox ) const
+    uint32 MoveTimeline::collectActiveHitboxes( vector<MoveHitbox>& outHitboxes ) const
     {
-        outListHitbox.clear();
+        outHitboxes.clear();
         if ( _bPlaying == SW_FALSE )
             return 0;
-        for ( const MoveHitbox& hitbox : _move._listHitbox )
+        for ( const MoveHitbox& hitbox : _move._hitboxes )
         {
             if ( hitbox._fromFrame <= _frame && _frame <= hitbox._toFrame )
-                outListHitbox.push_back( hitbox );
+                outHitboxes.push_back( hitbox );
         }
-        return static_cast<uint32>( outListHitbox.size() );
+        return static_cast<uint32>( outHitboxes.size() );
     }
 
     bool MoveTimeline::canCancelInto( const hashed_string& moveID ) const
     {
         if ( _bPlaying == SW_FALSE )
             return false;
-        for ( const MoveCancelWindow& window : _move._listCancel )
+        for ( const MoveCancelWindow& window : _move._cancels )
         {
             if ( _frame < window._fromFrame || _frame > window._toFrame )
                 continue;
             if ( window._bOnHitOnly == SW_TRUE && _bContact == SW_FALSE )
                 continue;
-            if ( VectorUtil::contains( window._listMoveID, moveID ) )
+            if ( VectorUtil::contains( window._moveIDs, moveID ) )
                 return true;
         }
         return false;

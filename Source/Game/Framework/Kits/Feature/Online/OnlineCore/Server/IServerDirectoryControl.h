@@ -21,7 +21,7 @@ namespace sw
     /** @brief 점검 창 하나의 변경입니다. 범위는 `all` 이거나 서버 종류 이름입니다. */
     struct ServerDirectoryMaintenanceChange
     {
-        vector<AccountID> _listAllowedAccount{}; ///< 점검 중에도 들어갈 수 있는 계정(GM, 테스터)이다
+        vector<AccountID> _allowedAccounts{}; ///< 점검 중에도 들어갈 수 있는 계정(GM, 테스터)이다
         string            _scope{};
         string            _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다
         UnixMilliseconds  _start{};
@@ -58,7 +58,7 @@ namespace sw
         virtual void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )                            = 0;
         virtual void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                = 0;
         virtual void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                                        = 0;
-        /** @brief 끝난 변경을 @p outListCompletion 뒤에 붙입니다. 규칙에 맞지 않는 값은 `kInvalidRequest`, 없는 공지나 점검은 `kNotFound`, 가드 거절은 `kForbidden` 이다. */
-        virtual void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) = 0;
+        /** @brief 끝난 변경을 @p outCompletions 뒤에 붙입니다. 규칙에 맞지 않는 값은 `kInvalidRequest`, 없는 공지나 점검은 `kNotFound`, 가드 거절은 `kForbidden` 이다. */
+        virtual void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) = 0;
     };
 } // namespace sw

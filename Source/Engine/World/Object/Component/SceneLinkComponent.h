@@ -188,6 +188,6 @@ namespace sw
         PROPERTY( RuntimeState )
         GameObjectHandle _resolvedExit{};
         PROPERTY( RuntimeState )
-        vector<SceneLinkPendingTraveler> _listPending{}; ///< 프레임을 넘는 대기열. 세이브 · 롤백에도 남아야 건너던 몸을 잊지 않는다
+        vector<SceneLinkPendingTraveler> _pendingList{}; ///< 프레임을 넘는 대기열. 세이브 · 롤백에도 남아야 건너던 몸을 잊지 않는다
     };
 } // namespace sw

@@ -65,13 +65,13 @@ namespace sw
         struct SceneSourceCache
         {
             SceneDocument     _doc{};
-            vector<CookInput> _listDocInput{};
+            vector<CookInput> _docInputs{};
             bool              _bDocTried{ false };
             bool              _bDocRead{ false };
 
             SceneDocument     _transformDoc{}; ///< 묶은 문서. 곁 출력의 오브젝트가 이것으로 지어졌다
             unique_ptr<Scene> _pTransformScene{};
-            vector<CookInput> _listTransformInput{};
+            vector<CookInput> _transformInputs{};
             CookOutputResult  _transformResult{ CookOutputResult::Failed };
             bool              _bTransformTried{ false };
 
@@ -88,9 +88,9 @@ namespace sw
                     _bDocRead = _doc.loadFromFile( scenePath );
                     if ( _bDocRead == false )
                         SW_LOG_ERROR_ID( "SceneCooker.SceneNotRead", "Scene cook: '%#' 를 읽지 못했다", scenePath.str() );
-                    _listDocInput = readJob.getInputs();
+                    _docInputs = readJob.getInputs();
                 }
-                CookJob::replayInputs( _listDocInput );
+                CookJob::replayInputs( _docInputs );
                 if ( _bDocRead == false )
                     return false;
                 outDoc = _doc;
@@ -104,15 +104,15 @@ namespace sw
                 {
                     _bTransformTried = true;
                     CookJob buildJob{ desc };
-                    _transformResult    = makeTransformScene( services, desc, scenePath );
-                    _listTransformInput = buildJob.getInputs();
+                    _transformResult = makeTransformScene( services, desc, scenePath );
+                    _transformInputs = buildJob.getInputs();
                 }
-                CookJob::replayInputs( _listTransformInput );
+                CookJob::replayInputs( _transformInputs );
                 if ( _transformResult != CookOutputResult::Written )
                     return _transformResult;
-                vector<SceneCookObject> listObject;
-                SceneCookProcessor::collectGameObjects( *_pTransformScene, _transformDoc, listObject );
-                return transform._pWrite( listObject, outputPath );
+                vector<SceneCookObject> objects;
+                SceneCookProcessor::collectGameObjects( *_pTransformScene, _transformDoc, objects );
+                return transform._pWrite( objects, outputPath );
             }
 
         private:
@@ -141,22 +141,22 @@ namespace sw
              * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
              *        (`sw_link_whole_archive_internal` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
              */
-            static constexpr CookerID kArrRequiredTransform[] = { CookerID::SceneSplineRoad, CookerID::SceneTerrainLayers, CookerID::SceneWaterSurface };
+            static constexpr CookerID kRequiredTransforms[] = { CookerID::SceneSplineRoad, CookerID::SceneTerrainLayers, CookerID::SceneWaterSurface };
 
             /** @brief 파일 id → 산 오브젝트 표에서 @p fileID 의 오브젝트입니다. 없으면 nullptr 입니다. */
-            static GameObject* findObject( const unordered_map<uint64, GameObject*>& mapObjectByFileID, uint64 fileID )
+            static GameObject* findObject( const unordered_map<uint64, GameObject*>& objectByFileID, uint64 fileID )
             {
-                const auto objectIt = mapObjectByFileID.find( fileID );
-                return objectIt != mapObjectByFileID.end() ? objectIt->second : nullptr;
+                const auto objectIt = objectByFileID.find( fileID );
+                return objectIt != objectByFileID.end() ? objectIt->second : nullptr;
             }
 
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( Scene& scene, const GameObject* pObject )
             {
-                ObjectSavedIDMap mapSavedID;
-                scene.collectSavedIDMap( mapSavedID );
+                ObjectSavedIDMap savedIDMap;
+                scene.collectSavedIDMap( savedIDMap );
                 ObjectSaveParams params{ SerializePurpose::Authoring };
-                params._pSavedIDMap = &mapSavedID;
+                params._pSavedIDMap = &savedIDMap;
                 return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             }
 
@@ -170,9 +170,9 @@ namespace sw
                 if ( pManager == nullptr )
                     return 0;
                 uint32              missingCount{ 0 };
-                vector<GameObject*> listObject;
-                pManager->getAllGameObjects( key, listObject );
-                for ( const GameObject* pObject : listObject )
+                vector<GameObject*> objects;
+                pManager->getAllGameObjects( key, objects );
+                for ( const GameObject* pObject : objects )
                 {
                     if ( pObject == nullptr )
                         continue;
@@ -188,11 +188,11 @@ namespace sw
                 return missingCount;
             }
 
-            /** @brief @p listLayerSet 이 @p listTargetLayer 를 모두 품으면 true 입니다. */
-            static bool containsLayers( const vector<string>& listLayerSet, const vector<string>& listTargetLayer )
+            /** @brief @p layerSets 이 @p targetLayers 를 모두 품으면 true 입니다. */
+            static bool containsLayers( const vector<string>& layerSets, const vector<string>& targetLayers )
             {
-                return VectorUtil::allOf( listTargetLayer, [&listLayerSet]( const string& layer )
-                { return VectorUtil::contains( listLayerSet, layer ); } );
+                return VectorUtil::allOf( targetLayers, [&layerSets]( const string& layer )
+                { return VectorUtil::contains( layerSets, layer ); } );
             }
 
             /**
@@ -201,17 +201,17 @@ namespace sw
              */
             [[nodiscard]] static bool validateDataLayerReferences( Scene& placement, const SceneDocument& doc, string_view scenePath )
             {
-                unordered_map<uint64, const SceneDocument::GameObjectNode*> mapNodeByFileID;
-                for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._listGameObjectNode )
+                unordered_map<uint64, const SceneDocument::GameObjectNode*> nodeByFileID;
+                for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._gameObjectNodes )
                 {
-                    mapNodeByFileID.emplace( gameObjectNode._fileID, &gameObjectNode );
+                    nodeByFileID.emplace( gameObjectNode._fileID, &gameObjectNode );
                 }
                 bool                               bValid = true;
-                unordered_map<uint64, GameObject*> mapObjectByFileID;
-                forEachReference( placement, doc, mapObjectByFileID, [&]( const SceneDocument::GameObjectNode& gameObjectNode, uint64 targetFileID )
+                unordered_map<uint64, GameObject*> objectByFileID;
+                forEachReference( placement, doc, objectByFileID, [&]( const SceneDocument::GameObjectNode& gameObjectNode, uint64 targetFileID )
                 {
-                    const auto targetIt = mapNodeByFileID.find( targetFileID );
-                    if ( targetIt == mapNodeByFileID.end() || containsLayers( gameObjectNode._listDataLayer, targetIt->second->_listDataLayer ) )
+                    const auto targetIt = nodeByFileID.find( targetFileID );
+                    if ( targetIt == nodeByFileID.end() || containsLayers( gameObjectNode._dataLayerList, targetIt->second->_dataLayerList ) )
                         return;
                     SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, gameObjectNode._name, targetIt->second->_name );
                     bValid = false;
@@ -220,27 +220,27 @@ namespace sw
             }
 
             /**
-             * @brief @p doc 의 씬 오브젝트마다, 그 오브젝트가 가리키는 씬 오브젝트(파일 id)를 @p onReference 에 넘깁니다. @p scene 은 @p doc 으로 지은 씬이고 @p outMapObjectByFileID 에 파일 id → 산 오브젝트를 돌려줍니다.
+             * @brief @p doc 의 씬 오브젝트마다, 그 오브젝트가 가리키는 씬 오브젝트(파일 id)를 @p onReference 에 넘깁니다. @p scene 은 @p doc 으로 지은 씬이고 @p outObjectByFileID 에 파일 id → 산 오브젝트를 돌려줍니다.
              * @details 레이어 · 셀 · 묶기가 같은 참조 읽기를 쓴다(저장 id → 파일 id 변환 포함). 참조만 모으고 상태는 쓰지 않는다.
              */
             template <typename TOnReference>
-            static void forEachReference( Scene& scene, const SceneDocument& doc, unordered_map<uint64, GameObject*>& outMapObjectByFileID, const TOnReference& onReference )
+            static void forEachReference( Scene& scene, const SceneDocument& doc, unordered_map<uint64, GameObject*>& outObjectByFileID, const TOnReference& onReference )
             {
-                scene.collectObjectsByFileID( outMapObjectByFileID );
-                ObjectSavedIDMap mapSavedID;
-                scene.collectSavedIDMap( mapSavedID );
-                vector<uint64> listReferencedID;
-                for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
+                scene.collectObjectsByFileID( outObjectByFileID );
+                ObjectSavedIDMap savedIDMap;
+                scene.collectSavedIDMap( savedIDMap );
+                vector<uint64> referencedIDs;
+                for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
                 {
-                    GameObject* const pObject = findObject( outMapObjectByFileID, node._fileID );
+                    GameObject* const pObject = findObject( outObjectByFileID, node._fileID );
                     if ( pObject == nullptr )
                         continue;
-                    listReferencedID.clear();
-                    (void)ObjectStateSerializer::collectReferencedIDs( pObject, &mapSavedID, listReferencedID ); // 참조만 모은다
-                    for ( const uint64 referencedObjectID : listReferencedID )
+                    referencedIDs.clear();
+                    (void)ObjectStateSerializer::collectReferencedIDs( pObject, &savedIDMap, referencedIDs ); // 참조만 모은다
+                    for ( const uint64 referencedObjectID : referencedIDs )
                     {
-                        const auto targetIt = mapSavedID.find( referencedObjectID );
-                        if ( targetIt != mapSavedID.end() )
+                        const auto targetIt = savedIDMap.find( referencedObjectID );
+                        if ( targetIt != savedIDMap.end() )
                             onReference( node, targetIt->second );
                     }
                 }
@@ -253,9 +253,9 @@ namespace sw
             {
                 if ( placement.getObjectManager() == nullptr )
                     return false;
-                vector<RenderPipelineFeature> listFeature;
-                SceneCooker::collectRenderFeatures( *placement.getObjectManager(), listFeature );
-                return featureCheck.validate( source.getPath().str(), listFeature );
+                vector<RenderPipelineFeature> features;
+                SceneCooker::collectRenderFeatures( *placement.getObjectManager(), features );
+                return featureCheck.validate( source.getPath().str(), features );
             }
 
             /**
@@ -264,8 +264,8 @@ namespace sw
              */
             [[nodiscard]] static bool validatePlacement( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
             {
-                const bool bCheckLayers   = ContainerUtil::containsIf( doc._listGameObjectNode, []( const SceneDocument::GameObjectNode& gameObjectNode )
-                { return gameObjectNode._listDataLayer.empty() == false; } );
+                const bool bCheckLayers   = ContainerUtil::containsIf( doc._gameObjectNodes, []( const SceneDocument::GameObjectNode& gameObjectNode )
+                { return gameObjectNode._dataLayerList.empty() == false; } );
                 const bool bCheckFeatures = featureCheck.shouldCheck( source.getAssetID() );
                 if ( bCheckLayers == false && bCheckFeatures == false )
                     return true;
@@ -297,7 +297,7 @@ namespace sw
                     return CookOutputResult::Failed;
                 // 쿠킹 전에 "상태가 있는 씬 오브젝트" 수를 세 둔다. 쿠킹하고 나면 XML 이 비워져 셀 수 없다.
                 uint32 statefulCount{ 0 };
-                for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._listGameObjectNode )
+                for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._gameObjectNodes )
                 {
                     if ( gameObjectNode._embeddedXML.empty() == false )
                         ++statefulCount;
@@ -359,15 +359,15 @@ namespace sw
                                            SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data );
                 if ( bMeshBuilt == false )
                     return CookOutputResult::Failed;
-                if ( data._listSection.empty() )
+                if ( data._sections.empty() )
                     return CookOutputResult::Skipped;
                 if ( MeshAssetFormat::saveToFile( outputPath, data ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneHLODMeshCookFailedWrite", "Scene HLOD mesh cook failed to write '%#'.", outputPath.str() );
                     return CookOutputResult::Failed;
                 }
-                SW_LOG_INFO_ID( "SceneCooker.CookedHLODMesh", "Cooked HLOD mesh '%#' (%# merged proxies, %# triangles)", outputPath.str(), static_cast<uint32>( data._listSection.size() ),
-                                static_cast<uint32>( data._listIndex.size() / 3 ) );
+                SW_LOG_INFO_ID( "SceneCooker.CookedHLODMesh", "Cooked HLOD mesh '%#' (%# merged proxies, %# triangles)", outputPath.str(), static_cast<uint32>( data._sections.size() ),
+                                static_cast<uint32>( data._indexList.size() / 3 ) );
                 return CookOutputResult::Written;
             }
 
@@ -387,9 +387,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookCould", "Scene preload cook could not build '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
                 }
-                vector<string> listPath;
-                ScenePreloadList::collect( key, *source.getObjectManager(), listPath );
-                if ( ScenePreloadList::write( outputPath, listPath ) == false )
+                vector<string> paths;
+                ScenePreloadList::collect( key, *source.getObjectManager(), paths );
+                if ( ScenePreloadList::write( outputPath, paths ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookFailed2", "Scene preload cook failed to write '%#'.", outputPath.str() );
                     return CookOutputResult::Failed;
@@ -412,7 +412,7 @@ namespace sw
         // 그 연결을 지운다(배포본에서 자식이 루트가 된다). 그래서 문서 전체를 `Scene::instantiate`(프리팹 스폰 · 묶음 부착까지 런타임과
         // 같은 길)로 짓고, 쿠킹된 문서를 다시 지어 씬 오브젝트마다 상태 전체를 비교한다(컴포넌트 타입 목록만 보면 값이 어긋나도 통과한다).
         // 씬 오브젝트는 파일 id 로 찾는다 — 쿠킹된 상태의 부착도 파일 id 로만 부모를 가리킨다. id 없는 씬 오브젝트는 읽는 쪽이 받지 않는 문서다.
-        for ( const SceneDocument::GameObjectNode& gameObjectNode : inoutDoc._listGameObjectNode )
+        for ( const SceneDocument::GameObjectNode& gameObjectNode : inoutDoc._gameObjectNodes )
         {
             if ( gameObjectNode._fileID == 0 )
             {
@@ -430,25 +430,25 @@ namespace sw
             *pOutMissingComponentCount = missingComponentCount;
         // 쿠킹 변환(구운 길 메시 …)은 산 오브젝트를 고친다. 프리팹 인스턴스 · 중첩 씬 멤버도 덮어쓰기까지 얹힌 오브젝트라 문서 글과 같은 길로 잡히고,
         // 고친 값은 아래 바이너리 상태에 실려 왕복 검증을 받는다.
-        vector<SceneCookObject> listCookObject;
-        SceneCookProcessor::collectGameObjects( source, inoutDoc, listCookObject );
-        if ( SceneCookProcessor::applyToObjects( listCookObject, cookedScenePath ) == false )
+        vector<SceneCookObject> cookObjects;
+        SceneCookProcessor::collectGameObjects( source, inoutDoc, cookObjects );
+        if ( SceneCookProcessor::applyToObjects( cookObjects, cookedScenePath ) == false )
             return nullopt;
-        unordered_map<uint64, GameObject*> mapSourceByFileID;
-        source.collectObjectsByFileID( mapSourceByFileID );
+        unordered_map<uint64, GameObject*> sourceByFileID;
+        source.collectObjectsByFileID( sourceByFileID );
 
-        ObjectSavedIDMap mapSourceSavedID;
-        source.collectSavedIDMap( mapSourceSavedID );
+        ObjectSavedIDMap sourceSavedIDMap;
+        source.collectSavedIDMap( sourceSavedIDMap );
         ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-        saveParams._pSavedIDMap   = &mapSourceSavedID;
+        saveParams._pSavedIDMap   = &sourceSavedIDMap;
         saveParams._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
 
         SceneDocument cooked = inoutDoc;
-        for ( SceneDocument::GameObjectNode& gameObjectNode : cooked._listGameObjectNode )
+        for ( SceneDocument::GameObjectNode& gameObjectNode : cooked._gameObjectNodes )
         {
             if ( gameObjectNode._embeddedXML.empty() )
                 continue;
-            GameObject* pSource = SceneCookerInternal::findObject( mapSourceByFileID, gameObjectNode._fileID );
+            GameObject* pSource = SceneCookerInternal::findObject( sourceByFileID, gameObjectNode._fileID );
             if ( pSource == nullptr )
                 continue;
             vector<uint8> stateBytes;
@@ -464,22 +464,22 @@ namespace sw
         Scene verify{ "SceneCooker.Verify", services };
         if ( verify.instantiateAllDataLayers( cooked ) == false )
             return nullopt;
-        unordered_map<uint64, GameObject*> mapVerifyByFileID;
-        verify.collectObjectsByFileID( mapVerifyByFileID );
+        unordered_map<uint64, GameObject*> verifyByFileID;
+        verify.collectObjectsByFileID( verifyByFileID );
 
         uint32 cookedCount{ 0 };
-        for ( size_t gameObjectIndex = 0; gameObjectIndex < inoutDoc._listGameObjectNode.size(); ++gameObjectIndex )
+        for ( size_t gameObjectIndex = 0; gameObjectIndex < inoutDoc._gameObjectNodes.size(); ++gameObjectIndex )
         {
-            SceneDocument::GameObjectNode&       gameObjectNode = inoutDoc._listGameObjectNode[gameObjectIndex];
-            const SceneDocument::GameObjectNode& cookedState    = cooked._listGameObjectNode[gameObjectIndex];
+            SceneDocument::GameObjectNode&       gameObjectNode = inoutDoc._gameObjectNodes[gameObjectIndex];
+            const SceneDocument::GameObjectNode& cookedState    = cooked._gameObjectNodes[gameObjectIndex];
             if ( cookedState._embeddedStateBytes.empty() )
             {
                 if ( gameObjectNode._embeddedXML.empty() == false )
                     SW_LOG_WARNING_ID( "SceneCooker.GameObjectCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", gameObjectNode._name );
                 continue;
             }
-            const GameObject* pSource = SceneCookerInternal::findObject( mapSourceByFileID, gameObjectNode._fileID );
-            const GameObject* pVerify = SceneCookerInternal::findObject( mapVerifyByFileID, gameObjectNode._fileID );
+            const GameObject* pSource = SceneCookerInternal::findObject( sourceByFileID, gameObjectNode._fileID );
+            const GameObject* pVerify = SceneCookerInternal::findObject( verifyByFileID, gameObjectNode._fileID );
             // 어느 쪽이든 글로 쓰지 못하면 같다고 볼 수 없다 — XML 을 둔다.
             const expected<string> sourceState    = pSource != nullptr ? SceneCookerInternal::makeStateText( source, pSource ) : expected<string>{ unexpected( Error{ ErrorKind::NotFound, "no source entity" } ) };
             const expected<string> verifyState    = pVerify != nullptr ? SceneCookerInternal::makeStateText( verify, pVerify ) : expected<string>{ unexpected( Error{ ErrorKind::NotFound, "no cooked entity" } ) };
@@ -493,7 +493,7 @@ namespace sw
             gameObjectNode._embeddedStateBytes = cookedState._embeddedStateBytes;
             // 둘 다 실으면 파일만 커진다. 바이너리가 기준이 된 순간 XML 은 뺀다. 인스턴스 덮어쓰기도 이미 얹힌 값이다.
             gameObjectNode._embeddedXML.clear();
-            gameObjectNode._listInstanceOverrideXML.clear();
+            gameObjectNode._instanceOverrideXMLs.clear();
             ++cookedCount;
         }
 
@@ -519,7 +519,7 @@ namespace sw
             return 0;
         }
 
-        for ( const CookerID transform : SceneCookerInternal::kArrRequiredTransform )
+        for ( const CookerID transform : SceneCookerInternal::kRequiredTransforms )
         {
             const utf8* const pTransformName = CookCodeDigest::getName( transform );
             if ( SceneCookProcessorRegistry::find( pTransformName ) != nullptr )
@@ -541,9 +541,9 @@ namespace sw
         int64               cookedNanoseconds  = 0;
         int64               slowestNanoseconds = 0;
         string              slowestScene;
-        vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        vector<string_view> sourceSuffixes;
+        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, sourceSuffixes );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, sourceSuffixes }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();
@@ -645,51 +645,51 @@ namespace sw
         } );
     }
 
-    ShippedRenderFeatureCheck::ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset )
-        : _listGap{ std::move( listGap ) }
+    ShippedRenderFeatureCheck::ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> gaps, const unordered_set<string>* pReachedAsset )
+        : _gaps{ std::move( gaps ) }
         , _pReachedAsset{ pReachedAsset }
     {
     }
 
     bool ShippedRenderFeatureCheck::collectShipped( const unordered_set<string>* pReachedAsset )
     {
-        _listGap.clear();
+        _gaps.clear();
         _pReachedAsset = pReachedAsset;
         // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookProvider`).
         IShaderCookProvider* const pService = IShaderCookProvider::find();
         if ( pService == nullptr )
             return true;
-        vector<ShippedRenderLayer> listLayer;
-        return ShippedRenderLayer::collect( listLayer ) && pService->findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, _listGap );
+        vector<ShippedRenderLayer> layers;
+        return ShippedRenderLayer::collect( layers ) && pService->findMissingRenderFeatures( layers, engine::getSubsystem<PackEngineSettings>()._requiredRenderFeatures, _gaps );
     }
 
     bool ShippedRenderFeatureCheck::shouldCheck( string_view assetID ) const
     {
-        return _listGap.empty() == false && ( _pReachedAsset == nullptr || _pReachedAsset->find( string( assetID ) ) != _pReachedAsset->end() );
+        return _gaps.empty() == false && ( _pReachedAsset == nullptr || _pReachedAsset->find( string( assetID ) ) != _pReachedAsset->end() );
     }
 
     uint64 ShippedRenderFeatureCheck::mixSettingsHash( uint64 settingsHash, string_view assetID ) const
     {
-        if ( _listGap.empty() )
+        if ( _gaps.empty() )
             return settingsHash; // 자리가 없으면(늘 그래야 한다) 키가 대조 전과 같다
         Hasher hasher;
         hasher.add( settingsHash );
-        for ( const SceneRenderFeatureGap& gap : _listGap )
+        for ( const SceneRenderFeatureGap& gap : _gaps )
         {
             hasher.add( static_cast<uint64>( gap._feature ) + 1u );
         }
         return hasher.add( shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } ).finish();
     }
 
-    bool ShippedRenderFeatureCheck::validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const
+    bool ShippedRenderFeatureCheck::validate( string_view sourcePath, const vector<RenderPipelineFeature>& features ) const
     {
         bool bValid = true;
-        for ( const SceneRenderFeatureGap& gap : _listGap )
+        for ( const SceneRenderFeatureGap& gap : _gaps )
         {
-            if ( VectorUtil::contains( listFeature, gap._feature ) == false )
+            if ( VectorUtil::contains( features, gap._feature ) == false )
                 continue;
             SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureNotDrawn",
-                             "Cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (*.gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _listUnsupportedFeature",
+                             "Cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (*.gamesettings.xml _requiredRenderFeatures), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _unsupportedFeatures",
                              sourcePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
             bValid = false;
         }
@@ -698,30 +698,30 @@ namespace sw
 
     bool ShippedRenderFeatureCheck::validateDataSources( const AbsolutePath& contentRoot ) const
     {
-        if ( _listGap.empty() )
+        if ( _gaps.empty() )
             return true;
         bool                          bValid = true;
-        vector<RenderPipelineFeature> listFeature;
+        vector<RenderPipelineFeature> features;
         for ( const RenderFeatureSource* pSource : RenderFeatureSource::getEntries().getItems() )
         {
-            vector<CookSourceFile> listSource;
-            if ( AssetCookPath::collectFilesToCook( contentRoot, { pSource->_extension }, listSource ) == false )
+            vector<CookSourceFile> sources;
+            if ( AssetCookPath::collectFilesToCook( contentRoot, { pSource->_extension }, sources ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceNotListed", "Cook: render feature source '%#' could not list '%#'", pSource->_pName, contentRoot.str() );
                 return false;
             }
-            for ( const CookSourceFile& source : listSource )
+            for ( const CookSourceFile& source : sources )
             {
                 if ( shouldCheck( source.getAssetID() ) == false )
                     continue;
-                listFeature.clear();
-                if ( pSource->_pCollect( source.getAssetID(), listFeature ) == false )
+                features.clear();
+                if ( pSource->_pCollect( source.getAssetID(), features ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceUnreadable", "Cook: '%#' could not be read to check its render features (source '%#')", source.getPath().str(), pSource->_pName );
                     bValid = false;
                     continue;
                 }
-                bValid = validate( source.getPath().str(), listFeature ) && bValid;
+                bValid = validate( source.getPath().str(), features ) && bValid;
             }
         }
         return bValid;
@@ -730,14 +730,14 @@ namespace sw
     bool SceneCooker::packStaticMeshes( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view scenePath )
     {
         // 묶을 주인: 묶는 씬을 넣은 앵커(파일 id)와, 문서 자신이 묶는 씬이면 맨 위(0).
-        unordered_set<uint64> uniquePackedAnchor;
-        for ( const SceneDocument::GameObjectNode& node : inoutDoc._listGameObjectNode )
+        unordered_set<uint64> packedAnchorSet;
+        for ( const SceneDocument::GameObjectNode& node : inoutDoc._gameObjectNodes )
         {
             if ( node._instancePacking == SceneInstancePacking::StaticMeshes )
-                uniquePackedAnchor.insert( node._fileID );
+                packedAnchorSet.insert( node._fileID );
         }
         const bool bPackTop = inoutDoc._sceneSettings.usesStaticMeshPacking();
-        if ( bPackTop == false && uniquePackedAnchor.empty() )
+        if ( bPackTop == false && packedAnchorSet.empty() )
             return true;
 
         // 층: 메시 형식은 위 층(Visual)이라 타입 표로 찾는다. 이름이 바뀌면 여기서 멈춘다(묶지 않고 넘어가지 않는다).
@@ -749,23 +749,23 @@ namespace sw
             return false;
         }
         // 읽는 칸의 차례: 메시 · 머티리얼 · 구간 · 정적 · 사용자 값 둘 · 로컬 위치 · 회전 · 스케일.
-        constexpr uint32             kMesh                      = 0;
-        constexpr uint32             kMaterial                  = 1;
-        constexpr uint32             kSection                   = 2;
-        constexpr uint32             kStatic                    = 3;
-        constexpr uint32             kCustomData0               = 4;
-        constexpr uint32             kCustomData1               = 5;
-        constexpr uint32             kPosition                  = 6;
-        constexpr uint32             kRotation                  = 7;
-        constexpr uint32             kScale                     = 8;
-        constexpr uint32             kMeshKeyCount              = 9;
-        static constexpr const utf8* kArrMeshKey[kMeshKeyCount] = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kCustomData0, SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale };
-        const PropertyInfo*          arrMeshProp[kMeshKeyCount] = {};
-        bool                         bPropertiesKnown           = true;
+        constexpr uint32             kMesh                    = 0;
+        constexpr uint32             kMaterial                = 1;
+        constexpr uint32             kSection                 = 2;
+        constexpr uint32             kStatic                  = 3;
+        constexpr uint32             kCustomData0             = 4;
+        constexpr uint32             kCustomData1             = 5;
+        constexpr uint32             kPosition                = 6;
+        constexpr uint32             kRotation                = 7;
+        constexpr uint32             kScale                   = 8;
+        constexpr uint32             kMeshKeyCount            = 9;
+        static constexpr const utf8* kMeshKeys[kMeshKeyCount] = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kCustomData0, SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale };
+        const PropertyInfo*          meshProps[kMeshKeyCount] = {};
+        bool                         bPropertiesKnown         = true;
         for ( uint32 keyIndex = 0; keyIndex < kMeshKeyCount; ++keyIndex )
         {
-            arrMeshProp[keyIndex] = pMeshType->findProperty( hashed_string( kArrMeshKey[keyIndex] ) );
-            bPropertiesKnown      = bPropertiesKnown && arrMeshProp[keyIndex] != nullptr;
+            meshProps[keyIndex] = pMeshType->findProperty( hashed_string( kMeshKeys[keyIndex] ) );
+            bPropertiesKnown    = bPropertiesKnown && meshProps[keyIndex] != nullptr;
         }
         // 패스 · 레이어 값은 형식(`PrimitiveRenderFlags`, 코어 층)으로 읽어 묶음 키에 넣고 인스턴스 메시에 그대로 옮긴다. 빠뜨리면 그림자를 끈 정적 메시가 묶인 뒤 그림자를 드리운다.
         const PropertyInfo* const pRenderFlagsProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kRenderFlags ) );
@@ -784,62 +784,62 @@ namespace sw
             return false;
         }
         // 가리켜지는 씬 오브젝트는 묶지 않는다 — 묶으면 그 오브젝트가 사라져 참조가 빈다(부착된 자식도 부모를 가리킨다).
-        unordered_map<uint64, GameObject*> mapObjectByFileID;
-        unordered_set<uint64>              uniqueReferenced;
-        SceneCookerInternal::forEachReference( packing, inoutDoc, mapObjectByFileID, [&uniqueReferenced]( const SceneDocument::GameObjectNode& node, uint64 targetFileID )
+        unordered_map<uint64, GameObject*> objectByFileID;
+        unordered_set<uint64>              referencedSet;
+        SceneCookerInternal::forEachReference( packing, inoutDoc, objectByFileID, [&referencedSet]( const SceneDocument::GameObjectNode& node, uint64 targetFileID )
         {
             if ( targetFileID != node._fileID )
-                uniqueReferenced.insert( targetFileID );
+                referencedSet.insert( targetFileID );
         } );
 
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         const float4            zeroData{};
-        const string            zeroDataText = ValueSerializer::formatValueText( ValueAddress{ &zeroData }, arrMeshProp[kCustomData0]->_typeName, context );
+        const string            zeroDataText = ValueSerializer::formatValueText( ValueAddress{ &zeroData }, meshProps[kCustomData0]->_typeName, context );
         struct PackGroup
         {
             uint64               _ownerFileID{ 0 };
-            vector<string>       _listDataLayer;
+            vector<string>       _dataLayerList;
             string               _meshText;
             string               _materialText;
             string               _sectionText;
             PrimitiveRenderFlags _renderFlags;
-            vector<string>       _listTransformText; ///< 인스턴스마다 위치 · 회전 · 스케일 글 셋
+            vector<string>       _transformTexts; ///< 인스턴스마다 위치 · 회전 · 스케일 글 셋
         };
-        vector<PackGroup>                     listGroup;
-        unordered_map<string, vector<size_t>> mapGroupByMesh; ///< 메시 글 → 그 메시의 묶음 번호(처음 나온 차례). 묶음 찾기가 묶음 수 전체를 돌지 않는다
-        unordered_set<uint64>                 uniquePackedFileID;
-        string                                arrText[kMeshKeyCount];
-        for ( const SceneDocument::GameObjectNode& node : inoutDoc._listGameObjectNode )
+        vector<PackGroup>                     groups;
+        unordered_map<string, vector<size_t>> groupByMesh; ///< 메시 글 → 그 메시의 묶음 번호(처음 나온 차례). 묶음 찾기가 묶음 수 전체를 돌지 않는다
+        unordered_set<uint64>                 packedFileIDSet;
+        string                                texts[kMeshKeyCount];
+        for ( const SceneDocument::GameObjectNode& node : inoutDoc._gameObjectNodes )
         {
-            const bool        bAnchorMember  = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
+            const bool        bAnchorMember  = node._instanceAnchorFileID != 0 && packedAnchorSet.count( node._instanceAnchorFileID ) != 0;
             const bool        bTopGameObject = bPackTop && node._instanceAnchorFileID == 0;
-            const GameObject* pObject        = SceneCookerInternal::findObject( mapObjectByFileID, node._fileID );
+            const GameObject* pObject        = SceneCookerInternal::findObject( objectByFileID, node._fileID );
             const bool        bPackScope     = bAnchorMember || bTopGameObject;
-            const bool        bFreeObject    = node._sceneInstance.empty() && uniqueReferenced.count( node._fileID ) == 0 && pObject != nullptr;
+            const bool        bFreeObject    = node._sceneInstance.empty() && referencedSet.count( node._fileID ) == 0 && pObject != nullptr;
             if ( bPackScope == false || bFreeObject == false )
                 continue;
-            const GameObject* pOwner   = bAnchorMember ? SceneCookerInternal::findObject( mapObjectByFileID, node._instanceAnchorFileID ) : nullptr;
+            const GameObject* pOwner   = bAnchorMember ? SceneCookerInternal::findObject( objectByFileID, node._instanceAnchorFileID ) : nullptr;
             const bool        bOneMesh = pObject->getComponents().size() == 1 && pObject->getComponents()[0] != nullptr && pObject->getComponents()[0]->getTypeInfo() == pMeshType;
             if ( bOneMesh == false || pObject->getParent() != pOwner )
                 continue;
             const Component* pMesh = pObject->getComponents()[0];
             for ( uint32 keyIndex = 0; keyIndex < kMeshKeyCount; ++keyIndex )
             {
-                arrText[keyIndex] = PropertySerializer::formatPropertyText( *arrMeshProp[keyIndex], ObjectAddress{ pMesh }, context );
+                texts[keyIndex] = PropertySerializer::formatPropertyText( *meshProps[keyIndex], ObjectAddress{ pMesh }, context );
             }
             // 묶은 인스턴스는 정적 그리기만 싣는다 — 움직이는 메시 · 사용자 값(인스턴스마다 다른 셰이더 값)은 그대로 둔다.
-            const bool bStaticPlainDraw = arrText[kStatic] == "true" && arrText[kCustomData0] == zeroDataText && arrText[kCustomData1] == zeroDataText;
+            const bool bStaticPlainDraw = texts[kStatic] == "true" && texts[kCustomData0] == zeroDataText && texts[kCustomData1] == zeroDataText;
             if ( bStaticPlainDraw == false )
                 continue;
-            const uint64                ownerFileID       = bAnchorMember ? node._instanceAnchorFileID : 0;
-            const PrimitiveRenderFlags& renderFlags       = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다
-            PackGroup*                  pGroup            = nullptr;
-            vector<size_t>&             listSameMeshGroup = mapGroupByMesh[arrText[kMesh]];
-            for ( const size_t groupIndex : listSameMeshGroup )
+            const uint64                ownerFileID    = bAnchorMember ? node._instanceAnchorFileID : 0;
+            const PrimitiveRenderFlags& renderFlags    = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다
+            PackGroup*                  pGroup         = nullptr;
+            vector<size_t>&             sameMeshGroups = groupByMesh[texts[kMesh]];
+            for ( const size_t groupIndex : sameMeshGroups )
             {
-                PackGroup& group = listGroup[groupIndex];
-                const bool bSame = group._ownerFileID == ownerFileID && group._listDataLayer == node._listDataLayer && group._materialText == arrText[kMaterial] &&
-                                   group._sectionText == arrText[kSection] && group._renderFlags == renderFlags;
+                PackGroup& group = groups[groupIndex];
+                const bool bSame = group._ownerFileID == ownerFileID && group._dataLayerList == node._dataLayerList && group._materialText == texts[kMaterial] &&
+                                   group._sectionText == texts[kSection] && group._renderFlags == renderFlags;
                 if ( bSame )
                 {
                     pGroup = &group;
@@ -848,40 +848,40 @@ namespace sw
             }
             if ( pGroup == nullptr )
             {
-                listSameMeshGroup.push_back( listGroup.size() );
-                pGroup = &listGroup.emplace_back( PackGroup{ ownerFileID, node._listDataLayer, arrText[kMesh], arrText[kMaterial], arrText[kSection], renderFlags, {} } );
+                sameMeshGroups.push_back( groups.size() );
+                pGroup = &groups.emplace_back( PackGroup{ ownerFileID, node._dataLayerList, texts[kMesh], texts[kMaterial], texts[kSection], renderFlags, {} } );
             }
-            pGroup->_listTransformText.push_back( arrText[kPosition] );
-            pGroup->_listTransformText.push_back( arrText[kRotation] );
-            pGroup->_listTransformText.push_back( arrText[kScale] );
-            uniquePackedFileID.insert( node._fileID );
+            pGroup->_transformTexts.push_back( texts[kPosition] );
+            pGroup->_transformTexts.push_back( texts[kRotation] );
+            pGroup->_transformTexts.push_back( texts[kScale] );
+            packedFileIDSet.insert( node._fileID );
         }
-        if ( listGroup.empty() )
+        if ( groups.empty() )
             return true;
 
         // 묶은 씬 오브젝트 하나 — 인스턴스 메시 컴포넌트 하나를 가진 오브젝트. 앵커 멤버면 앵커 범위의 넓은 id(내부 파일 id 와 겹치지 않는 높은 자리)로 앵커에 붙는다.
         constexpr uint64                      kPackedInnerIDBase = uint64{ 1 } << 62;
-        uint64                                nextTopFileID      = SceneDocument::computeMaxFileID( inoutDoc._listGameObjectNode ) + 1;
-        vector<SceneDocument::GameObjectNode> listPacked;
-        unordered_map<uint64, string_view>    mapAnchorName; ///< 앵커 파일 id → 이름(묶음마다 문서 전체를 다시 돌지 않는다)
-        for ( const SceneDocument::GameObjectNode& anchor : inoutDoc._listGameObjectNode )
+        uint64                                nextTopFileID      = SceneDocument::computeMaxFileID( inoutDoc._gameObjectNodes ) + 1;
+        vector<SceneDocument::GameObjectNode> packedList;
+        unordered_map<uint64, string_view>    anchorNameMap; ///< 앵커 파일 id → 이름(묶음마다 문서 전체를 다시 돌지 않는다)
+        for ( const SceneDocument::GameObjectNode& anchor : inoutDoc._gameObjectNodes )
         {
-            if ( uniquePackedAnchor.count( anchor._fileID ) != 0 )
-                mapAnchorName[anchor._fileID] = anchor._name;
+            if ( packedAnchorSet.count( anchor._fileID ) != 0 )
+                anchorNameMap[anchor._fileID] = anchor._name;
         }
-        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
+        for ( size_t groupIndex = 0; groupIndex < groups.size(); ++groupIndex )
         {
-            const PackGroup&                         group    = listGroup[groupIndex];
-            const auto                               anchorIt = group._ownerFileID != 0 ? mapAnchorName.find( group._ownerFileID ) : mapAnchorName.end();
+            const PackGroup&                         group    = groups[groupIndex];
+            const auto                               anchorIt = group._ownerFileID != 0 ? anchorNameMap.find( group._ownerFileID ) : anchorNameMap.end();
             StringBuilder<constant::buffer::kMax256> nodeName;
-            if ( anchorIt != mapAnchorName.end() )
+            if ( anchorIt != anchorNameMap.end() )
                 nodeName.appendFormat( "%#/", anchorIt->second );
             nodeName.appendFormat( "Packed%#", static_cast<uint64>( groupIndex ) );
             SceneDocument::GameObjectNode node{};
             node._name                 = nodeName.toString();
             node._fileID               = group._ownerFileID != 0 ? ( SceneDocument::computeInstanceIDScope( group._ownerFileID ) ^ ( kPackedInnerIDBase + groupIndex ) ) : nextTopFileID++;
             node._instanceAnchorFileID = group._ownerFileID;
-            node._listDataLayer        = group._listDataLayer;
+            node._dataLayerList        = group._dataLayerList;
 
             XMLDocument state;
             XMLNode     root = state.appendRoot( "GameObject" );
@@ -893,32 +893,32 @@ namespace sw
             component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( group._materialText ) );
             component.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
             SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
-            const XMLNode listInstance = component.appendChild( SceneMeshKeys::kInstanceList );
-            for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
+            const XMLNode instances = component.appendChild( SceneMeshKeys::kInstanceList );
+            for ( size_t textIndex = 0; textIndex + 2 < group._transformTexts.size(); textIndex += 3 )
             {
-                const XMLNode instance = listInstance.appendChild( SceneMeshTypeNames::kInstanceTransform );
-                instance.setAttribute( SceneMeshKeys::kPosition, string_view( group._listTransformText[textIndex] ) );
-                instance.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[textIndex + 1] ) );
-                instance.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[textIndex + 2] ) );
+                const XMLNode instance = instances.appendChild( SceneMeshTypeNames::kInstanceTransform );
+                instance.setAttribute( SceneMeshKeys::kPosition, string_view( group._transformTexts[textIndex] ) );
+                instance.setAttribute( SceneMeshKeys::kRotation, string_view( group._transformTexts[textIndex + 1] ) );
+                instance.setAttribute( SceneMeshKeys::kScale, string_view( group._transformTexts[textIndex + 2] ) );
             }
             node._embeddedXML = root.toString();
-            listPacked.push_back( std::move( node ) );
+            packedList.push_back( std::move( node ) );
         }
 
-        vector<SceneDocument::GameObjectNode> listKept;
-        listKept.reserve( inoutDoc._listGameObjectNode.size() + listPacked.size() );
-        for ( SceneDocument::GameObjectNode& node : inoutDoc._listGameObjectNode )
+        vector<SceneDocument::GameObjectNode> keptList;
+        keptList.reserve( inoutDoc._gameObjectNodes.size() + packedList.size() );
+        for ( SceneDocument::GameObjectNode& node : inoutDoc._gameObjectNodes )
         {
-            if ( uniquePackedFileID.count( node._fileID ) == 0 )
-                listKept.push_back( std::move( node ) );
+            if ( packedFileIDSet.count( node._fileID ) == 0 )
+                keptList.push_back( std::move( node ) );
         }
-        for ( SceneDocument::GameObjectNode& node : listPacked )
+        for ( SceneDocument::GameObjectNode& node : packedList )
         {
-            listKept.push_back( std::move( node ) );
+            keptList.push_back( std::move( node ) );
         }
-        inoutDoc._listGameObjectNode = std::move( listKept );
-        SW_LOG_INFO_ID( "SceneCooker.PackedStaticMeshes", "Scene cook: '%#' packed %# static mesh entities into %# instanced meshes", scenePath, static_cast<uint32>( uniquePackedFileID.size() ),
-                        static_cast<uint32>( listPacked.size() ) );
+        inoutDoc._gameObjectNodes = std::move( keptList );
+        SW_LOG_INFO_ID( "SceneCooker.PackedStaticMeshes", "Scene cook: '%#' packed %# static mesh entities into %# instanced meshes", scenePath, static_cast<uint32>( packedFileIDSet.size() ),
+                        static_cast<uint32>( packedList.size() ) );
         return true;
     }
 } // namespace sw

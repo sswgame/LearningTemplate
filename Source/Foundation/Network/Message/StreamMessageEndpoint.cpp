@@ -138,16 +138,16 @@ namespace sw
 
     StreamMessageEndpoint::StreamMessageEndpoint()
         : _tableMutex{}
-        , _mapConnection{}
-        , _mapUnopened{}
+        , _connectionMap{}
+        , _unopenedMap{}
         , _inboxMutex{}
-        , _listInbox{}
+        , _inboxes{}
         , _inboxBytes{}
         , _pollThread{}
-        , _listPolling{}
+        , _pollingList{}
         , _pollingBytes{}
         , _totalPendingBytes{ 0 }
-        , _mapLastPingTime{}
+        , _lastPingTimeMap{}
         , _nextSweepTime{}
         , _settings{}
         , _pTransport{}
@@ -169,16 +169,16 @@ namespace sw
     void StreamMessageEndpoint::shutdown()
     {
         // 전송을 먼저 종료한다(소유자의 일). 그 뒤에는 콜백이 오지 않으므로 테이블과 큐를 비운다.
-        StreamConnectionMap<Connection> mapConnection;
+        StreamConnectionMap<Connection> connectionMap;
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            mapConnection = std::move( _mapConnection );
-            _mapConnection.clear();
-            _mapUnopened.clear();
+            connectionMap = std::move( _connectionMap );
+            _connectionMap.clear();
+            _unopenedMap.clear();
         }
         // 다른 스레드의 `sendFrame` 이 표에서 찾은 연결을 쥐고 설정 · 전송을 읽는 중일 수 있다. 연결 잠금을 잡아 그 보내기가 끝나기를 기다리고 떼어 둔다 —
         // 잠금을 늦게 잡은 보내기는 뗀 것을 보고 Closed 로 돌아간다. 그 뒤에야 설정 · 전송을 놓는다.
-        mapConnection.forEach( []( Connection& connection )
+        connectionMap.forEach( []( Connection& connection )
         {
             ScopedLock<mutex> connectionLock{ connection._mutex };
             connection._bDetached = SW_TRUE;
@@ -186,12 +186,12 @@ namespace sw
         // 넘기지 못한 사건은 버린다 — 두면 다시 띄운 엔드포인트가 지난 연결의 프레임 · 닫힘을 새 소유자에게 넘긴다. 닫힘 사건이 지우던 핑 표도 함께 비운다.
         {
             ScopedLock<mutex> lock{ _inboxMutex };
-            StreamLimit::releaseScratch( _listInbox );
+            StreamLimit::releaseScratch( _inboxes );
             StreamLimit::releaseScratch( _inboxBytes );
         }
         _totalPendingBytes.store( 0, std::memory_order_relaxed );
         // `poll` 과 겹쳐 부르지 않는다(설정 · 전송을 놓는다) — poll 스레드 전용 칸도 여기서 처음으로 돌린다.
-        _mapLastPingTime.clear();
+        _lastPingTimeMap.clear();
         _nextSweepTime = MonotonicNanoseconds{};
         ScopedLock<mutex> lock{ _tableMutex };
         _pTransport.reset();
@@ -201,7 +201,7 @@ namespace sw
     shared_ptr<StreamMessageEndpoint::Connection> StreamMessageEndpoint::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _tableMutex };
-        return _mapConnection.find( handle );
+        return _connectionMap.find( handle );
     }
 
     bool StreamMessageEndpoint::pushEvent( Connection* pConnection, Event event, const uint8* pBody, int32 bodySize )
@@ -219,7 +219,7 @@ namespace sw
         event._size   = bodySize;
         if ( bodySize > 0 )
             _inboxBytes.append( pBody, static_cast<size_t>( bodySize ) );
-        _listInbox.push_back( event );
+        _inboxes.push_back( event );
         return true;
     }
 
@@ -260,9 +260,9 @@ namespace sw
         connection->_origin = origin;
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            _mapConnection.insert( handle, connection );
+            _connectionMap.insert( handle, connection );
             if ( _settings->_handshakeTimeout > Duration::zero() )
-                _mapUnopened[handle.getPacked()] = connection; // poll 의 핸드셰이크 시한이 이 표만 훑는다
+                _unopenedMap[handle.getPacked()] = connection; // poll 의 핸드셰이크 시한이 이 표만 훑는다
         }
         const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
         ScopedLock<mutex>       lock{ connection->_mutex };
@@ -467,8 +467,8 @@ namespace sw
         shared_ptr<Connection> connection;
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            connection = _mapConnection.take( handle );
-            _mapUnopened.erase( handle.getPacked() ); // 핸들로 바로 뺀다 — 목록을 훑으면 한꺼번에 끊길 때 연결 수의 제곱이다
+            connection = _connectionMap.take( handle );
+            _unopenedMap.erase( handle.getPacked() ); // 핸들로 바로 뺀다 — 목록을 훑으면 한꺼번에 끊길 때 연결 수의 제곱이다
         }
         const StreamCloseReason errorReason = connection != nullptr ? connection->_errorReason.load( std::memory_order_acquire ) : StreamCloseReason::None;
         const StreamCloseReason finalReason = errorReason != StreamCloseReason::None ? errorReason : reason;
@@ -596,17 +596,17 @@ namespace sw
         _pollThread.assertHeld(); // 받은 것을 꺼내 알리는 스레드는 하나다(엔드포인트 계약) — 꺼낸 목록은 그 스레드 것이다
         {
             ScopedLock<mutex> lock{ _inboxMutex }; // 바꿔 줄 목록 · 아레나는 지난 poll 끝에 비워 두었다
-            _listPolling.swap( _listInbox );
+            _pollingList.swap( _inboxes );
             _pollingBytes.swap( _inboxBytes );
         }
         int32 frameCount = 0;
-        for ( const Event& event : _listPolling )
+        for ( const Event& event : _pollingList )
         {
             switch ( event._kind )
             {
                 case EndpointEventKind::Opened:
                 {
-                    _mapLastPingTime[event._handle.getPacked()] = MonotonicClock::now();
+                    _lastPingTimeMap[event._handle.getPacked()] = MonotonicClock::now();
                     listener.onEndpointOpened( event._handle, event._remote, event._origin );
                     break;
                 }
@@ -640,14 +640,14 @@ namespace sw
                 }
                 case EndpointEventKind::Closed:
                 {
-                    _mapLastPingTime.erase( event._handle.getPacked() );
+                    _lastPingTimeMap.erase( event._handle.getPacked() );
                     listener.onEndpointClosed( event._handle, event._reason );
                     break;
                 }
             }
         }
         // 다 넘겼다. 다음 poll 까지 토큰을 들고 있지 않게 지금 지운다. 몰아 받은 뒤의 큰 블록은 놓는다 — 단단한 상한까지 찬 아레나를 계속 쥐지 않는다.
-        StreamLimit::releaseScratch( _listPolling, StreamMessageEndpointInternal::kMaxRetainedInboxBytes );
+        StreamLimit::releaseScratch( _pollingList, StreamMessageEndpointInternal::kMaxRetainedInboxBytes );
         StreamLimit::releaseScratch( _pollingBytes, StreamMessageEndpointInternal::kMaxRetainedInboxBytes );
         // 핸드셰이크 시한 — 수락한 뒤 상한 안에 열림(TLS 핸드셰이크 끝)이 알려지지 않은 연결은 닫는다. 위 층은 열림 전의 연결을 볼 수도 끊을 수도 없어서
         // 여기가 막아야 한다(nginx client_header_timeout · 언리얼 Stateless 핸드셰이크 자리, 감사 N-10).
@@ -663,19 +663,19 @@ namespace sw
         {
             const MonotonicNanoseconds     now   = sweepNow;
             const Duration                 limit = _settings->_handshakeTimeout;
-            vector<shared_ptr<Connection>> listConnection;
+            vector<shared_ptr<Connection>> connections;
             {
-                // 열림을 알리지 않은 연결만 훑는다(`_mapUnopened`). 알린 것은 여기서 뺀다.
+                // 열림을 알리지 않은 연결만 훑는다(`_unopenedMap`). 알린 것은 여기서 뺀다.
                 ScopedLock<mutex> lock{ _tableMutex };
-                ContainerUtil::removeIf( _mapUnopened, []( const auto& entry )
+                ContainerUtil::removeIf( _unopenedMap, []( const auto& entry )
                 { return entry.second->_bOpenAnnounced.load( std::memory_order_acquire ); } );
-                for ( [[maybe_unused]] const auto& [packed, connection] : _mapUnopened )
+                for ( [[maybe_unused]] const auto& [packed, connection] : _unopenedMap )
                 {
                     if ( now - connection->_streamOpenedTime > limit )
-                        listConnection.push_back( connection ); // 오래된 것만 — 닫기 전에 연결 잠금 안에서 한 번 더 본다
+                        connections.push_back( connection ); // 오래된 것만 — 닫기 전에 연결 잠금 안에서 한 번 더 본다
                 }
             }
-            for ( const shared_ptr<Connection>& pConnection : listConnection )
+            for ( const shared_ptr<Connection>& pConnection : connections )
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ pConnection->_mutex };
@@ -688,8 +688,8 @@ namespace sw
         {
             const MonotonicNanoseconds now      = sweepNow;
             const Duration             interval = _settings->_pingInterval;
-            uint8                      arrBody[StreamMessageEndpointInternal::kPingBodySize];
-            for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
+            uint8                      bodies[StreamMessageEndpointInternal::kPingBodySize];
+            for ( auto& [packed, lastPingNanoseconds] : _lastPingTimeMap )
             {
                 if ( now - lastPingNanoseconds < interval )
                     continue;
@@ -705,8 +705,8 @@ namespace sw
                     connection->closeForError( *this, StreamCloseReason::IdleTimeout );
                     continue;
                 }
-                ByteOrderCodec::writeInt64( arrBody, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)
-                (void)sendFrame( handle, StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
+                ByteOrderCodec::writeInt64( bodies, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)
+                (void)sendFrame( handle, StreamFrameKind::Ping, bodies, StreamMessageEndpointInternal::kPingBodySize );
             }
         }
         return frameCount;
@@ -722,11 +722,11 @@ namespace sw
         const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( settings._codec, pRegistry );
         if ( pCodec == nullptr )
             return false;
-        vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
-        listHeader.push_back( CompressionCodecKindInfo::toByte( settings._codec ) );
-        const size_t headerSize = 1 + VarIntUtil::encodeVarUint64( static_cast<uint64>( size ), listHeader );
+        vector<uint8> headers; // 코덱 표식 · 원래 크기 — 비밀이 아니다
+        headers.push_back( CompressionCodecKindInfo::toByte( settings._codec ) );
+        const size_t headerSize = 1 + VarIntUtil::encodeVarUint64( static_cast<uint64>( size ), headers );
         uint8* const pOut       = outBytes.resetForWrite( static_cast<size_t>( kMaxEnvelopeHeaderSize ) + pCodec->compressBound( static_cast<size_t>( size ) ) );
-        Memory::copy( pOut, listHeader.data(), headerSize );
+        Memory::copy( pOut, headers.data(), headerSize );
         size_t compressedSize = 0;
         if ( pCodec->compress( pData, static_cast<size_t>( size ), pOut + headerSize, outBytes.size() - headerSize, compressedSize, settings._level ) == false ||
              static_cast<int64>( compressedSize + headerSize ) >= static_cast<int64>( size ) )

@@ -90,8 +90,8 @@ namespace
         /** @brief 격자 칸 수입니다(`_topology` 는 `PROPERTY( Transient )` 칸). */
         static const sw::GridTopology& getTopology( const sw::ActionTerrainGrid& grid ) { return sw::test::ReflectedFieldRead::readReference<sw::GridTopology>( grid, "_topology" ); }
 
-        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_listGrapplePoint` 는 `PROPERTY( Transient )` 칸). */
-        static void addGrapplePoint( sw::ActionTerrainGrid& grid, const sw::float2& point ) { sw::test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( grid, "_listGrapplePoint" ).push_back( point ); }
+        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_grapplePoints` 는 `PROPERTY( Transient )` 칸). */
+        static void addGrapplePoint( sw::ActionTerrainGrid& grid, const sw::float2& point ) { sw::test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( grid, "_grapplePoints" ).push_back( point ); }
 
         static sw::ActionMotorInput makeDrillInput( float32 moveX, float32 moveY )
         {
@@ -582,9 +582,9 @@ SW_TEST_CASE( ActionPlatformerBodyTest, ReadRejectsBrokenBytes )
     target.setPosition( sw::float2{ 7.0f, 7.0f } );
     const auto expectRejected = [&]( size_t offset, const void* pValue, size_t valueSize )
     {
-        sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        sw::Memory::copy( listByte.data() + offset, pValue, valueSize );
-        sw::Archive reading( listByte.data(), listByte.size() );
+        sw::vector<uint8> byteList( written.getData(), written.getData() + size );
+        sw::Memory::copy( byteList.data() + offset, pValue, valueSize );
+        sw::Archive reading( byteList.data(), byteList.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_NEAR( 7.0f, target.getPosition()._x, kBodyTolerance );
     };

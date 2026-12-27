@@ -60,7 +60,7 @@ SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
     SW_EXPECT_TRUE( HashMix::hashTile( 1, 2, 0u ) != HashMix::hashTile( 2, 1, 0u ) );
     SW_EXPECT_TRUE( HashMix::hashTile( 1, 2, 0u ) != HashMix::hashTile( 1, 2, 1u ) );
 
-    uint32  arrRotationCount[4]{};
+    uint32  rotationCounts[4]{};
     float32 brightnessSum = 0.0f;
     for ( int32 tileY = -8; tileY < 8; ++tileY )
     {
@@ -70,11 +70,11 @@ SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
             SW_EXPECT_TRUE( 0.0f <= variation._offsetU && variation._offsetU < 1.0f );
             SW_EXPECT_TRUE( 0.0f <= variation._offsetV && variation._offsetV < 1.0f );
             SW_EXPECT_TRUE( variation._rotation < 4u );
-            ++arrRotationCount[variation._rotation];
+            ++rotationCounts[variation._rotation];
             brightnessSum += variation._brightness;
         }
     }
-    for ( const uint32 count : arrRotationCount )
+    for ( const uint32 count : rotationCounts )
     {
         SW_EXPECT_TRUE( count > 32u ); // 256 칸에 넷이면 평균 64 — 한쪽으로 몰리지 않는다
     }
@@ -87,7 +87,7 @@ SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
  */
 SW_TEST_CASE( MaterialProjectionTest, TriplanarFaceUVIsNeverMirrored )
 {
-    const float3 arrNormal[] = {
+    const float3 normals[] = {
         float3{ 1.0f,  0.0f,  0.0f},
         float3{-1.0f,  0.0f,  0.0f},
         float3{ 0.0f,  1.0f,  0.0f},
@@ -95,16 +95,16 @@ SW_TEST_CASE( MaterialProjectionTest, TriplanarFaceUVIsNeverMirrored )
         float3{ 0.0f,  0.0f,  1.0f},
         float3{ 0.0f,  0.0f, -1.0f}
     };
-    const uint32 arrAxis[] = { 0, 0, 1, 1, 2, 2 };
+    const uint32 axes[] = { 0, 0, 1, 1, 2, 2 };
     const float3 origin{ 0.3f, -0.7f, 1.1f };
     for ( uint32 face = 0; face < 6; ++face )
     {
-        const float3& normal   = arrNormal[face];
-        const float3  screenUp = arrAxis[face] == 1 ? float3{ 0.0f, 0.0f, 1.0f } : float3{ 0.0f, 1.0f, 0.0f };
+        const float3& normal   = normals[face];
+        const float3  screenUp = axes[face] == 1 ? float3{ 0.0f, 0.0f, 1.0f } : float3{ 0.0f, 1.0f, 0.0f };
         const float3  right    = screenUp.cross( -normal );
-        const float2  base     = MaterialProjection::computeTriplanarFaceUV( origin, normal, arrAxis[face] );
-        const float2  toRight  = MaterialProjection::computeTriplanarFaceUV( origin + right, normal, arrAxis[face] );
-        const float2  toUp     = MaterialProjection::computeTriplanarFaceUV( origin + screenUp, normal, arrAxis[face] );
+        const float2  base     = MaterialProjection::computeTriplanarFaceUV( origin, normal, axes[face] );
+        const float2  toRight  = MaterialProjection::computeTriplanarFaceUV( origin + right, normal, axes[face] );
+        const float2  toUp     = MaterialProjection::computeTriplanarFaceUV( origin + screenUp, normal, axes[face] );
         SW_EXPECT_NEAR( 1.0f, toRight._x - base._x, 1.0e-5f );
         SW_EXPECT_NEAR( 0.0f, toRight._y - base._y, 1.0e-5f );
         SW_EXPECT_NEAR( -1.0f, toUp._y - base._y, 1.0e-5f );

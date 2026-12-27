@@ -109,8 +109,8 @@ void stepStrand( uint strandIndex )
                 position = pushOutOfCapsule( position, g_Hair._strandHairHead.xyz, g_Hair._strandHairHead.xyz, g_Hair._strandHairHead.w );
                 for ( uint capsuleIndex = 0u; capsuleIndex < g_Hair._strandHairCapsuleCount; ++capsuleIndex )
                 {
-                    const float4 start = g_Hair._arrStrandHairCapsuleStart[capsuleIndex];
-                    position           = pushOutOfCapsule( position, start.xyz, g_Hair._arrStrandHairCapsuleEnd[capsuleIndex].xyz, start.w );
+                    const float4 start = g_Hair._strandHairCapsuleStarts[capsuleIndex];
+                    position           = pushOutOfCapsule( position, start.xyz, g_Hair._strandHairCapsuleEnds[capsuleIndex].xyz, start.w );
                 }
             }
         }

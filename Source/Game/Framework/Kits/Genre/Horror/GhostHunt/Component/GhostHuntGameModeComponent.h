@@ -78,7 +78,7 @@ namespace sw
         explicit GhostHuntGameModeComponent( GameObject& owner );
         ~GhostHuntGameModeComponent() override;
 
-        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
@@ -204,9 +204,9 @@ namespace sw
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Spacing", Tooltip = "Distance between the ghosts of a room where they first hide", Min = 0.0, Units = m )
         float32 _ghostSpacing{ 1.5f };
         PROPERTY( Required, Category = "Sound", DisplayName = "GhostEventKind Sounds", Tooltip = "Sound event per GhostEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<GhostEventKind, hashed_string> _arrGhostSound;
+        EnumArray<GhostEventKind, hashed_string> _ghostSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "GhostMansionEventKind Sounds", Tooltip = "Sound event per GhostMansionEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<GhostMansionEventKind, hashed_string> _arrMansionSound;
+        EnumArray<GhostMansionEventKind, hashed_string> _mansionSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
         hashed_string _hurtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coins Sound" )
@@ -229,9 +229,9 @@ namespace sw
         PROPERTY( RuntimeState )
         GhostHuntCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )
-        vector<GhostEvent> _listGhostEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
+        vector<GhostEvent> _ghostEvents; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( Transient )
-        vector<GhostMansionEvent> _listMansionEvent;
+        vector<GhostMansionEvent> _mansionEvents;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )

@@ -50,9 +50,9 @@ namespace sw
         params._bIntoValues     = SW_TRUE;
         params._bIntoContainers = SW_TRUE;
         const ReflectPropertyVisitor visitor{ typeRegistry, params };
-        vector<Scene*>               listScene;
-        sceneManager.collectAllScenes( listScene );
-        for ( const Scene* pScene : listScene )
+        vector<Scene*>               scenes;
+        sceneManager.collectAllScenes( scenes );
+        for ( const Scene* pScene : scenes )
         {
             if ( pScene->getObjectManager() == nullptr )
                 continue;

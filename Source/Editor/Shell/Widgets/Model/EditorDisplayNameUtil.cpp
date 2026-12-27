@@ -53,13 +53,13 @@ namespace sw::editor
              * @brief 낱말 하나로 쓰면 대문자로 읽는 약어입니다(`_uiScale` → "UI Scale", `_ideOpenCommand` → "IDE Open Command").
              * @details 언리얼 `FName::NameToDisplayString` 도 약어 처리를 코드에 둔다. 멤버 이름 규칙(낙타 표기)이 약어를 `Ui` 로 적게 하므로 표시에서만 되돌린다.
              */
-            static constexpr string_view kArrAcronym[] = { "AI", "API", "CPU", "FPS", "GI", "GPU", "HDR", "HUD", "ID", "IDE", "IK", "IP", "LOD", "NPC", "PBR", "RHI", "SDF", "UI", "URL", "UV", "VFX", "XP" };
+            static constexpr string_view kAcronyms[] = { "AI", "API", "CPU", "FPS", "GI", "GPU", "HDR", "HUD", "ID", "IDE", "IK", "IP", "LOD", "NPC", "PBR", "RHI", "SDF", "UI", "URL", "UV", "VFX", "XP" };
 
             /** @brief 첫 글자만 대문자로 만든 낱말 @p word 가 약어면 대문자로 바꿉니다. */
             static void upperIfAcronym( string& inoutText, size_t wordStart )
             {
                 const string_view word{ inoutText.data() + wordStart, inoutText.size() - wordStart };
-                for ( const string_view acronym : kArrAcronym )
+                for ( const string_view acronym : kAcronyms )
                 {
                     bool bSame = word.size() == acronym.size();
                     for ( size_t index = 0; bSame && index < word.size(); ++index )

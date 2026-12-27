@@ -13,7 +13,7 @@ namespace sw
     void FogOfWar::reset( int32 width, int32 height )
     {
         _topology = GridTopology{ width, height };
-        _listTeamCell.clear();
+        _teamCells.clear();
         _repaintTimer.clear();
     }
 
@@ -21,7 +21,7 @@ namespace sw
     {
         while ( getTeamCount() < teamCount )
         {
-            _listTeamCell.emplace_back( static_cast<size_t>( _topology.getCellCount() ), static_cast<uint8>( FogVisibility::Unexplored ) );
+            _teamCells.emplace_back( static_cast<size_t>( _topology.getCellCount() ), static_cast<uint8>( FogVisibility::Unexplored ) );
         }
     }
 
@@ -32,9 +32,9 @@ namespace sw
 
     void FogOfWar::beginRepaint()
     {
-        for ( vector<uint8>& listCell : _listTeamCell )
+        for ( vector<uint8>& cells : _teamCells )
         {
-            for ( uint8& visibility : listCell )
+            for ( uint8& visibility : cells )
             {
                 if ( visibility == static_cast<uint8>( FogVisibility::Visible ) )
                     visibility = static_cast<uint8>( FogVisibility::Explored );
@@ -44,7 +44,7 @@ namespace sw
 
     void FogOfWar::reveal( int32 team, const int2& center, float32 sight )
     {
-        vector<uint8>& listCell     = _listTeamCell[static_cast<size_t>( team )];
+        vector<uint8>& cells        = _teamCells[static_cast<size_t>( team )];
         const int32    radius       = static_cast<int32>( sight );
         const float32  sightSquared = sight * sight;
         const int32    minX         = MathUtil::max( 0, center._x - radius );
@@ -57,7 +57,7 @@ namespace sw
                 const float32 dx = static_cast<float32>( x - center._x );
                 const float32 dy = static_cast<float32>( y - center._y );
                 if ( dx * dx + dy * dy <= sightSquared )
-                    listCell[static_cast<size_t>( _topology.toIndex( x, y ) )] = static_cast<uint8>( FogVisibility::Visible );
+                    cells[static_cast<size_t>( _topology.toIndex( x, y ) )] = static_cast<uint8>( FogVisibility::Visible );
             }
         }
     }
@@ -68,18 +68,18 @@ namespace sw
         const bool             bKnownTeam = 0 <= team && team < getTeamCount();
         if ( bKnownTeam == false || cellIndex.has_value() == false )
             return FogVisibility::Unexplored;
-        return static_cast<FogVisibility>( _listTeamCell[static_cast<size_t>( team )][*cellIndex] );
+        return static_cast<FogVisibility>( _teamCells[static_cast<size_t>( team )][*cellIndex] );
     }
 
     void FogOfWar::serializeState( StateIO& io )
     {
-        io.list( _listTeamCell, sizeof( uint32 ), [&]( vector<uint8>& listCell )
+        io.list( _teamCells, sizeof( uint32 ), [&]( vector<uint8>& cells )
         {
-            io.value( listCell );
+            io.value( cells );
             if ( io.isWriting() )
                 return;
-            io.validate( listCell.size() == static_cast<size_t>( _topology.getCellCount() ) );
-            for ( const uint8 visibility : listCell )
+            io.validate( cells.size() == static_cast<size_t>( _topology.getCellCount() ) );
+            for ( const uint8 visibility : cells )
             {
                 io.validate( visibility <= static_cast<uint8>( FogVisibility::Visible ) );
             }

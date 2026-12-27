@@ -64,7 +64,7 @@ namespace sw
                 uint8                          _bMultisample;
             };
             // https://www.w3.org/TR/WGSL/#sampled-texture-type · #multisampled-texture-type · #texture-depth · #texture-storage
-            static constexpr TextureShapeRow kArrTextureShape[] = {
+            static constexpr TextureShapeRow kTextureShapes[] = {
                 {             "1d",        WebGPUShaderBinding::Dimension::D1, SW_FALSE},
                 {             "2d",        WebGPUShaderBinding::Dimension::D2, SW_FALSE},
                 {       "2d_array",   WebGPUShaderBinding::Dimension::D2Array, SW_FALSE},
@@ -77,7 +77,7 @@ namespace sw
             /** @brief `texture_` 뒤 꼬리 @p suffix 의 차원을 채웁니다. 모르는 꼬리면 false 입니다. */
             [[nodiscard]] static bool readTextureShape( string_view suffix, WebGPUShaderBinding& inoutBinding )
             {
-                for ( const TextureShapeRow& row : kArrTextureShape )
+                for ( const TextureShapeRow& row : kTextureShapes )
                 {
                     if ( row._suffix != suffix )
                         continue;
@@ -239,10 +239,10 @@ namespace sw
         return true;
     }
 
-    expected<void> WebGPUShaderContainer::collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outListBinding )
+    expected<void> WebGPUShaderContainer::collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outBindings )
     {
         using Internal = WebGPUShaderContainerInternal;
-        outListBinding.clear();
+        outBindings.clear();
         constexpr string_view kGroup   = "@group";
         size_t                position = wgsl.find( kGroup );
         while ( position != string_view::npos )
@@ -256,11 +256,11 @@ namespace sw
             {
                 if ( Internal::readDeclaration( cursor, binding ) == false )
                     return unexpected( cursor.makeError( "the WGSL group 0 binding is not a known buffer, sampler or texture declaration" ) );
-                outListBinding.push_back( binding );
+                outBindings.push_back( binding );
             }
             position = wgsl.find( kGroup, position + kGroup.size() );
         }
-        VectorUtil::sortUnique( outListBinding, []( const WebGPUShaderBinding& lhs, const WebGPUShaderBinding& rhs )
+        VectorUtil::sortUnique( outBindings, []( const WebGPUShaderBinding& lhs, const WebGPUShaderBinding& rhs )
         { return lhs._binding < rhs._binding; } );
         return {};
     }

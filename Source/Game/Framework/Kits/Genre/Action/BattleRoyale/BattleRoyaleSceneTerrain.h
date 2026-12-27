@@ -47,8 +47,8 @@ namespace sw
         bool hasLineOfSight( const float2& from, const float2& to ) const;
         /** @brief @p position 에 설 수 없으면(건물 안) 맵(0..@p mapSize) 안의 가장 가까운 설 자리를 고리로 넓혀 찾습니다. 어디에도 없으면 @p position 입니다. */
         float2 findStandingSpot( const float2& position, float32 mapSize ) const;
-        /** @brief 내비메시의 길에서 지날 점(시작은 뺀다)을 @p outListPoint 에 채웁니다(앞의 내용은 지운다). 내비메시가 없거나 길이 없으면 @p to 하나입니다 — 벽은 걷기가 막는다. */
-        void findRoute( const float2& from, const float2& to, vector<float2>& outListPoint ) const;
+        /** @brief 내비메시의 길에서 지날 점(시작은 뺀다)을 @p outPoints 에 채웁니다(앞의 내용은 지운다). 내비메시가 없거나 길이 없으면 @p to 하나입니다 — 벽은 걷기가 막는다. */
+        void findRoute( const float2& from, const float2& to, vector<float2>& outPoints ) const;
 
     private:
         /** @brief 판 좌표를 땅 위 @p height 의 씬(로컬) 자리로 옮깁니다. */

@@ -7,7 +7,7 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,16,-12"
@@ -28,12 +28,12 @@
 					                      _gameMode="10"
 					                      _offset="0,16,-12"
 					                      _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -48,12 +48,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -67,13 +67,13 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
 		<node id="10" name="Match">
 			<GameObject _schemaVersion="0" _name="Match" _bActive="true">
-				<_listComponent>
+				<_components>
 					<NetAsymmetricHorrorGameModeComponent _localID="4418207361950284713" _componentName="NetAsymmetricHorrorGameModeComponent"
 					                                   _bActive="true"
 					                                   _killer="trapper"
@@ -82,7 +82,7 @@
 					                                   _killerReleaseDuration="15"
 					                                   _resultHold="3"
 					                                   _escapeReward="10" _checkPassedSound="AsymmetricHorrorSkillCheckPassed" _checkFailedSound="AsymmetricHorrorSkillCheckFailed" _wonSound="AsymmetricHorrorWon" _lostSound="AsymmetricHorrorLost">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="Hit">AsymmetricHorrorHit</entry>
 							<entry key="Missed">AsymmetricHorrorMissed</entry>
 							<entry key="Downed">AsymmetricHorrorDowned</entry>
@@ -111,37 +111,37 @@
 							<entry key="WindowBlocked">AsymmetricHorrorWindowBlocked</entry>
 							<entry key="LockerGrab"></entry>
 							<entry key="KillerAbilityUsed">AsymmetricHorrorAbility</entry>
-						</_arrEventSound>
+						</_eventSounds>
 						<_stage _killerStart="20,0,0"
 						        _hatch="0,0,12"
 						        _halfExtent="24,14">
-							<_listSurvivorStart>
+							<_survivorStarts>
 								<item>-16,0,0</item>
 								<item>-16,0,-10</item>
-							</_listSurvivorStart>
-							<_listGenerator>
+							</_survivorStarts>
+							<_generators>
 								<item>16,0,8</item>
 								<item>-16,0,1.5</item>
 								<item>-16,0,-11.5</item>
-							</_listGenerator>
-							<_listHook>
+							</_generators>
+							<_hooks>
 								<item>0,0,6</item>
 								<item>0,0,-6</item>
-							</_listHook>
-							<_listGate>
+							</_hooks>
+							<_gates>
 								<item>-22,0,0</item>
 								<item>22,0,0</item>
-							</_listGate>
-							<_listPallet>
+							</_gates>
+							<_pallets>
 								<item>-6,0,4</item>
 								<item>6,0,-4</item>
-							</_listPallet>
-							<_listWindow>
+							</_pallets>
+							<_windows>
 								<item>8,0,4</item>
-							</_listWindow>
-							<_listLocker>
+							</_windows>
+							<_lockers>
 								<item>10,0,-10</item>
-							</_listLocker>
+							</_lockers>
 						</_stage>
 						<_botSettings _sightRange="14"
 						              _fleeRange="7"
@@ -169,7 +169,7 @@
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:b8153e942740444980bc3a2e1d31d107" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

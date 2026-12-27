@@ -29,7 +29,7 @@ namespace sw
     /** @brief 검사 결과 전체입니다. */
     struct SW_ONLINE_CORE_SERVER_API LedgerAuditReport
     {
-        vector<LedgerAssetAudit> _listAsset{}; ///< 자산 id 순
+        vector<LedgerAssetAudit> _assets{}; ///< 자산 id 순
         int32                    _negativeEscrowCount{ 0 };
         int32                    _debtBalanceCount{ 0 }; ///< 빚이 있는 계정 잔액 수(위반 아님)
         int32                    _unreadableRecordCount{ 0 };

@@ -51,8 +51,8 @@ SW_TEST_CASE( TextureStreamingDemandTest, RoundPublishesRaisedDemandWhenMeasured
         if ( slice._begin == 0 && bVisible )
             round.record( "wall", TextureStreamingDemand{ 0.5f, Priority::Normal } );
         round.endSlice();
-        const auto it = round._mapPublished.find( "wall" );
-        return it != round._mapPublished.end() ? it->second._screenSize : 0.0f;
+        const auto it = round._publishedMap.find( "wall" );
+        return it != round._publishedMap.end() ? it->second._screenSize : 0.0f;
     };
 
     SW_EXPECT_EQUAL( 0.0f, runFrame( false ) ); // 첫 바퀴 — 한 번에 잰다
@@ -91,7 +91,7 @@ SW_TEST_CASE( TextureStreamingDemandTest, RestartMeasuresEveryCellInTheNextSlice
     const TextureStreamingRound::Slice slice = round.beginSlice( 8, false );
     SW_EXPECT_EQUAL( 0u, slice._begin );
     SW_EXPECT_EQUAL( 8u, slice._count );
-    SW_EXPECT_TRUE( round._mapPublished.find( "wall" ) != round._mapPublished.end() );
+    SW_EXPECT_TRUE( round._publishedMap.find( "wall" ) != round._publishedMap.end() );
 }
 
 SW_TEST_FILE_END()

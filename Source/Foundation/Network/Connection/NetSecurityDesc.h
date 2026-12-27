@@ -54,15 +54,15 @@ namespace sw
     /** @brief 클라이언트가 연결 때 내미는 것 — 로그인 키트가 TLS 로 받은 세션 토큰과 세션 비밀입니다. */
     struct NetConnectCredentials
     {
-        uint8            _arrToken[NetSecurityConstant::kMaxTokenSize]{};
+        uint8            _tokens[NetSecurityConstant::kMaxTokenSize]{};
         int32            _tokenSize{ 0 };
         NetSessionSecret _secret{};
 
         /** @brief 토큰 · 세션 비밀을 지웁니다(키를 유도한 뒤 · 연결을 닫은 뒤). 값 대입은 컴파일러가 없앨 수 있어 `Memory::secureZero` 로 지운다. */
         void secureZero()
         {
-            Memory::secureZero( _arrToken, sizeof( _arrToken ) );
-            Memory::secureZero( _secret._arrByte, sizeof( _secret._arrByte ) );
+            Memory::secureZero( _tokens, sizeof( _tokens ) );
+            Memory::secureZero( _secret._byteArray, sizeof( _secret._byteArray ) );
             _tokenSize = 0;
         }
     };

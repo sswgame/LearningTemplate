@@ -52,16 +52,16 @@ namespace sw
 
         // 줄은 `SW_RHI_FORMAT_LIST` 의 Vulkan 칸이다. sRGB 짝은 Vulkan 1.0 코어 형식이다. 압축 짝은 선형 짝과 같은 기능(textureCompressionBC · ASTC_LDR · ETC2)에 묶이고, 지원은 `supportsTextureFormat` 이 형식마다 묻는다.
 #define SW_RHI_FORMAT_VULKAN_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, { vulkan } },
-        static constexpr auto kArrTextureFormatRow = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_VULKAN_ROW ) } );
+        static constexpr auto kTextureFormatRows = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_VULKAN_ROW ) } );
 #undef SW_RHI_FORMAT_VULKAN_ROW
-        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrTextureFormatRow, &TextureFormatRow::_vkFormat, VK_FORMAT_UNDEFINED ), "kArrTextureFormatRow: an sRGB row reuses its linear VkFormat" );
+        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kTextureFormatRows, &TextureFormatRow::_vkFormat, VK_FORMAT_UNDEFINED ), "kTextureFormatRows: an sRGB row reuses its linear VkFormat" );
 
         static VkFormat toVulkanTextureFormat( RHIFormat format )
         {
-            return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
+            return format < RHIFormat::Count ? kTextureFormatRows[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
-        static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, VkBlendFactor>::makeKeyed( {
+        static constexpr auto kBlendFactors = EnumArray<BlendFactor, VkBlendFactor>::makeKeyed( {
             {               BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
             {                BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
             {           BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
@@ -74,14 +74,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
             {   BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
         } );
-        static constexpr auto kArrBlendOp     = EnumArray<BlendOp, VkBlendOp>::makeKeyed( {
+        static constexpr auto kBlendOps     = EnumArray<BlendOp, VkBlendOp>::makeKeyed( {
             {            BlendOp::Add,              VK_BLEND_OP_ADD},
             {       BlendOp::Subtract,         VK_BLEND_OP_SUBTRACT},
             {BlendOp::ReverseSubtract, VK_BLEND_OP_REVERSE_SUBTRACT},
             {            BlendOp::Min,              VK_BLEND_OP_MIN},
             {            BlendOp::Max,              VK_BLEND_OP_MAX},
         } );
-        static constexpr auto kArrCompareOp   = EnumArray<CompareOp, VkCompareOp>::makeKeyed( {
+        static constexpr auto kCompareOps   = EnumArray<CompareOp, VkCompareOp>::makeKeyed( {
             {       CompareOp::Never,            VK_COMPARE_OP_NEVER},
             {        CompareOp::Less,             VK_COMPARE_OP_LESS},
             {       CompareOp::Equal,            VK_COMPARE_OP_EQUAL},
@@ -91,7 +91,7 @@ namespace sw
             {CompareOp::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
             {      CompareOp::Always,           VK_COMPARE_OP_ALWAYS},
         } );
-        static constexpr auto kArrStencilOp   = EnumArray<StencilOp, VkStencilOp>::makeKeyed( {
+        static constexpr auto kStencilOps   = EnumArray<StencilOp, VkStencilOp>::makeKeyed( {
             {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
             {          StencilOp::Zero,                VK_STENCIL_OP_ZERO},
             {       StencilOp::Replace,             VK_STENCIL_OP_REPLACE},
@@ -101,26 +101,26 @@ namespace sw
             { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
             { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
         } );
-        static constexpr auto kArrLoadOp      = EnumArray<RHIRenderPassLoadOp, VkAttachmentLoadOp>::makeKeyed( {
+        static constexpr auto kLoadOps      = EnumArray<RHIRenderPassLoadOp, VkAttachmentLoadOp>::makeKeyed( {
             {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
             {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
             {RHIRenderPassLoadOp::DontCare, VK_ATTACHMENT_LOAD_OP_DONT_CARE},
         } );
-        static constexpr auto kArrStoreOp     = EnumArray<RHIRenderPassStoreOp, VkAttachmentStoreOp>::makeKeyed( {
+        static constexpr auto kStoreOps     = EnumArray<RHIRenderPassStoreOp, VkAttachmentStoreOp>::makeKeyed( {
             {   RHIRenderPassStoreOp::Store,     VK_ATTACHMENT_STORE_OP_STORE},
             {RHIRenderPassStoreOp::DontCare, VK_ATTACHMENT_STORE_OP_DONT_CARE},
         } );
 
-        static VkBlendFactor       toVulkanBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
-        static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
-        static VkCompareOp         toVulkanCompareOp( CompareOp func ) { return kArrCompareOp[func]; }
-        static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
-        static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kArrLoadOp[loadOp]; }
-        static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kArrStoreOp[storeOp]; }
+        static VkBlendFactor       toVulkanBlendFactor( BlendFactor factor ) { return kBlendFactors[factor]; }
+        static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kBlendOps[op]; }
+        static VkCompareOp         toVulkanCompareOp( CompareOp func ) { return kCompareOps[func]; }
+        static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kStencilOps[op]; }
+        static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kLoadOps[loadOp]; }
+        static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kStoreOps[storeOp]; }
 
-        static bool hasExtension( const vector<VkExtensionProperties>& listAvailableExt, const utf8* pName )
+        static bool hasExtension( const vector<VkExtensionProperties>& availableExts, const utf8* pName )
         {
-            return ContainerUtil::containsIf( listAvailableExt, [&]( const VkExtensionProperties& ext )
+            return ContainerUtil::containsIf( availableExts, [&]( const VkExtensionProperties& ext )
             { return StringUtil::equals( ext.extensionName, pName ); } );
         }
 
@@ -129,9 +129,9 @@ namespace sw
         {
             uint32 familyCount{ 0 };
             vkGetPhysicalDeviceQueueFamilyProperties( device, &familyCount, nullptr );
-            vector<VkQueueFamilyProperties> listFamily( familyCount );
-            vkGetPhysicalDeviceQueueFamilyProperties( device, &familyCount, listFamily.data() );
-            return listFamily;
+            vector<VkQueueFamilyProperties> families( familyCount );
+            vkGetPhysicalDeviceQueueFamilyProperties( device, &familyCount, families.data() );
+            return families;
         }
     };
     /** @brief 확장 함수 포인터를 조회해 디버그 메신저를 만듭니다(없으면 EXTENSION_NOT_PRESENT). */

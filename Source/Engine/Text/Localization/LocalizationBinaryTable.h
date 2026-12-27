@@ -36,11 +36,11 @@ namespace sw
         static constexpr FormatDesc  kFormat{ "SWLR" };
         static constexpr const utf8* kExtension = ".locres";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationBinaryTable.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "LocalizationBinaryTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LocalizationBinaryTable", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /**
          * @brief 키(`Menu.Start`)의 글을 넣습니다. 같은 키는 바꿉니다.
@@ -55,11 +55,11 @@ namespace sw
 
         const string&              getCulture() const { return _culture; }
         void                       setCulture( string_view culture );
-        const map<uint64, string>& getTexts() const { return _mapText; }
+        const map<uint64, string>& getTexts() const { return _textMap; }
 
     private:
         string               _culture;
-        map<uint64, string>  _mapText;
+        map<uint64, string>  _textMap;
         LocalizationKeyIndex _keyIndex; ///< 쿠킹 쪽에서 넣은 키(`parse` 로 읽은 표는 키 글이 없어 비어 있다)
     };
 } // namespace sw

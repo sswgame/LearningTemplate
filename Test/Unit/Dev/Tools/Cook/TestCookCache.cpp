@@ -277,8 +277,8 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
     CookRecord         record;
     record._key        = 0x0123456789abcdefull;
     record._outputHash = 0xfedcba9876543210ull;
-    record._listInput.push_back( CookInput{ ._kind = CookInputKind::Asset, ._source = "game/a b/x.xml", ._extension = {}, ._contentHash = 7 } );
-    record._listInput.push_back( CookInput{ ._kind = CookInputKind::Listing, ._source = "game/folder", ._extension = ".material", ._contentHash = 9 } );
+    record._inputs.push_back( CookInput{ ._kind = CookInputKind::Asset, ._source = "game/a b/x.xml", ._extension = {}, ._contentHash = 7 } );
+    record._inputs.push_back( CookInput{ ._kind = CookInputKind::Listing, ._source = "game/folder", ._extension = ".material", ._contentHash = 9 } );
     const AbsolutePath path = root.join( "x.cookrec" );
     SW_REQUIRE_TRUE( record.write( path ) );
 
@@ -286,9 +286,9 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
     SW_REQUIRE_TRUE( CookRecord::read( path, readBack ) );
     SW_EXPECT_EQUAL( record._key, readBack._key );
     SW_EXPECT_EQUAL( record._outputHash, readBack._outputHash );
-    SW_REQUIRE_EQUAL( size_t( 2 ), readBack._listInput.size() );
-    SW_EXPECT_TRUE( record._listInput[0] == readBack._listInput[0] );
-    SW_EXPECT_TRUE( record._listInput[1] == readBack._listInput[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), readBack._inputs.size() );
+    SW_EXPECT_TRUE( record._inputs[0] == readBack._inputs[0] );
+    SW_EXPECT_TRUE( record._inputs[1] == readBack._inputs[1] );
 
     SW_EXPECT_FALSE( CookRecord::read( root.join( "missing.cookrec" ), readBack ) ); // 처음 굽는 작업 — 조용히 false
 

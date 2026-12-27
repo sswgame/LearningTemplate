@@ -42,7 +42,7 @@ namespace sw::editor
         string         _typeName{};
         string         _bones{};           ///< 쓰는 본을 "첫 본 (+n)" 으로 줄인 글
         string         _weightSlot{};      ///< 가중치 슬롯 이름(없으면 빈 글)
-        vector<uint32> _listBone{};        ///< 쓰는 본 번호
+        vector<uint32> _boneList{};        ///< 쓰는 본 번호
         float32        _weight{ 0.0f };    ///< 노드 가중치
         float32        _effective{ 0.0f }; ///< 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값
         uint8          _bEnabled{ SW_FALSE };
@@ -77,12 +77,12 @@ namespace sw::editor
     struct RigDebugViewState
     {
         RigDebugContent              _content{ RigDebugContent::NoRig };
-        vector<RigDebugNodeRow>      _listNode{};
-        vector<RigDebugTargetRow>    _listTarget{};
-        vector<RigDebugAttributeRow> _listAttribute{};      ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
-        vector<string>               _listBoneName{};       ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
-        vector<string>               _listTargetName{};     ///< 리그의 대상 이름(대상 고르기 목록)
-        vector<string>               _listNodeType{};       ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
+        vector<RigDebugNodeRow>      _nodes{};
+        vector<RigDebugTargetRow>    _targets{};
+        vector<RigDebugAttributeRow> _attributes{};         ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
+        vector<string>               _boneNames{};          ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
+        vector<string>               _targetNames{};        ///< 리그의 대상 이름(대상 고르기 목록)
+        vector<string>               _nodeTypes{};          ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
         string                       _status{};             ///< "Save to rig" · 노드 저작 결과 줄
         string                       _targetStatus{};       ///< 대상 기즈모 저장 결과 줄
         optional<uint32>             _selectedNode;         ///< 고른 노드 번호(없으면 비어 있다)
@@ -141,16 +141,16 @@ namespace sw::editor
         void refreshEditLists( const PoseModifierComponent& modifier, const RigInstance& instance );
 
     private:
-        unique_ptr<RigDebugEditRig>  _pEditRig;          ///< 플레이 밖에서 보이려고 묶어 둔 리그(`acquireShownInstance`)
-        string                       _status;            ///< 저장 결과 줄
-        vector<RigDebugAttributeRow> _listAttribute;     ///< 고른 노드의 칸(`refreshEditLists`)
-        vector<string>               _listBoneName;      ///< 유닛 스켈레톤의 본 이름
-        vector<string>               _listTargetName;    ///< 리그의 대상 이름
-        vector<string>               _listNodeType;      ///< 더할 수 있는 노드 종류
-        IdentityToken                _listRigContentID;  ///< 목록을 모은 리그의 내용 토큰(다시 읽히면 바뀐다)
-        IdentityToken                _listSkeletonID;    ///< 목록을 모은 스켈레톤의 내용 토큰
-        optional<uint32>             _listAttributeNode; ///< 칸을 모은 노드 번호
-        uint64                       _selectedObjectID;  ///< 고른 노드가 속한 오브젝트다(오브젝트가 바뀌면 노드 선택을 푼다)
-        optional<uint32>             _selectedNode;      ///< 고른 노드 번호다(없으면 비어 있다)
+        unique_ptr<RigDebugEditRig>  _pEditRig;         ///< 플레이 밖에서 보이려고 묶어 둔 리그(`acquireShownInstance`)
+        string                       _status;           ///< 저장 결과 줄
+        vector<RigDebugAttributeRow> _attributes;       ///< 고른 노드의 칸(`refreshEditLists`)
+        vector<string>               _boneNames;        ///< 유닛 스켈레톤의 본 이름
+        vector<string>               _targetNames;      ///< 리그의 대상 이름
+        vector<string>               _nodeTypes;        ///< 더할 수 있는 노드 종류
+        IdentityToken                _listRigContentID; ///< 목록을 모은 리그의 내용 토큰(다시 읽히면 바뀐다)
+        IdentityToken                _listSkeletonID;   ///< 목록을 모은 스켈레톤의 내용 토큰
+        optional<uint32>             _attributeNodes;   ///< 칸을 모은 노드 번호
+        uint64                       _selectedObjectID; ///< 고른 노드가 속한 오브젝트다(오브젝트가 바뀌면 노드 선택을 푼다)
+        optional<uint32>             _selectedNode;     ///< 고른 노드 번호다(없으면 비어 있다)
     };
 } // namespace sw::editor

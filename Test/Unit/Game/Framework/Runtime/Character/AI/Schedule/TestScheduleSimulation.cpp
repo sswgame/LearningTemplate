@@ -62,13 +62,13 @@ namespace
     class RecordingLocator final : public sw::IScheduleSlotProvider
     {
     public:
-        sw::vector<sw::ScheduleReservationSaveState> _listRestored;
-        sw::vector<uint32>                           _listReleased;
+        sw::vector<sw::ScheduleReservationSaveState> _restoredList;
+        sw::vector<uint32>                           _releasedList;
         uint32                                       _nextID;
 
         explicit RecordingLocator( uint32 firstID )
-            : _listRestored{}
-            , _listReleased{}
+            : _restoredList{}
+            , _releasedList{}
             , _nextID{ firstID }
         {
         }
@@ -79,14 +79,14 @@ namespace
             outReservationID = _nextID++;
             return true;
         }
-        void release( uint32 reservationID ) override { _listReleased.push_back( reservationID ); }
-        void fillState( sw::vector<sw::ScheduleReservationSaveState>& outListReservation ) const override
+        void release( uint32 reservationID ) override { _releasedList.push_back( reservationID ); }
+        void fillState( sw::vector<sw::ScheduleReservationSaveState>& outReservations ) const override
         {
-            outListReservation.clear();
-            outListReservation.push_back( sw::ScheduleReservationSaveState{} );
-            outListReservation.back()._id = _nextID;
+            outReservations.clear();
+            outReservations.push_back( sw::ScheduleReservationSaveState{} );
+            outReservations.back()._id = _nextID;
         }
-        void restoreState( const sw::vector<sw::ScheduleReservationSaveState>& listReservation ) override { _listRestored = listReservation; }
+        void restoreState( const sw::vector<sw::ScheduleReservationSaveState>& reservations ) override { _restoredList = reservations; }
     };
 
     void loadBenchCatalog( sw::ScheduleCatalog& outCatalog )
@@ -98,10 +98,10 @@ namespace
 
     int32 countEvents( sw::ScheduleSimulation& schedule, sw::ScheduleEvent::Kind kind )
     {
-        sw::vector<sw::ScheduleEvent> listEvent;
-        schedule.pollEvents( listEvent );
+        sw::vector<sw::ScheduleEvent> events;
+        schedule.pollEvents( events );
         int32 count = 0;
-        for ( const sw::ScheduleEvent& event : listEvent )
+        for ( const sw::ScheduleEvent& event : events )
         {
             count += event._kind == kind ? 1 : 0;
         }
@@ -399,9 +399,9 @@ SW_TEST_CASE( ScheduleSimulationTest, SwappingTheLocatorReturnsReservationsToThe
     const uint32 heldID = first._nextID - 1;
 
     schedule.setActivityLocator( &second );
-    SW_EXPECT_TRUE( sw::VectorUtil::contains( first._listReleased, heldID ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( first._releasedList, heldID ) );
     schedule.advanceTo( 6 * kHour + 1 );
-    SW_EXPECT_FALSE( sw::VectorUtil::contains( second._listReleased, heldID ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::contains( second._releasedList, heldID ) );
     schedule.shutdown();
 }
 
@@ -420,11 +420,11 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
 
     sw::ScheduleSaveState saved;
     schedule.fillSaveState( saved );
-    SW_REQUIRE_EQUAL( size_t( 1 ), saved._listReservation.size() );
-    const uint32 savedID = saved._listReservation.front()._id;
+    SW_REQUIRE_EQUAL( size_t( 1 ), saved._reservations.size() );
+    const uint32 savedID = saved._reservations.front()._id;
     schedule.restoreSaveState( saved );
-    SW_REQUIRE_EQUAL( size_t( 1 ), locator._listRestored.size() );
-    SW_EXPECT_EQUAL( savedID, locator._listRestored.front()._id );
+    SW_REQUIRE_EQUAL( size_t( 1 ), locator._restoredList.size() );
+    SW_EXPECT_EQUAL( savedID, locator._restoredList.front()._id );
     schedule.shutdown();
 }
 

@@ -17,7 +17,7 @@ namespace sw
         /** @brief 레이아웃에 따라 키심이 달라지는 글자 · 숫자 · 구두점 키를 evdev 번호(자판의 물리 자리, 미국 배열 이름)로 읽습니다. 그 밖의 키는 `Key::Unknown` 입니다. */
         Key mapPhysicalKeyCode( uint32 evdevCode )
         {
-            static const map<uint32, Key> s_mapEvdevKey{
+            static const map<uint32, Key> s_evdevKeyMap{
                 {         KEY_A,            Key::A},
                 {         KEY_B,            Key::B},
                 {         KEY_C,            Key::C},
@@ -66,8 +66,8 @@ namespace sw
                 {       KEY_DOT,       Key::Period},
                 {     KEY_SLASH,        Key::Slash},
             };
-            const auto iter = s_mapEvdevKey.find( evdevCode );
-            return iter != s_mapEvdevKey.end() ? iter->second : Key::Unknown;
+            const auto iter = s_evdevKeyMap.find( evdevCode );
+            return iter != s_evdevKeyMap.end() ? iter->second : Key::Unknown;
         }
     } // namespace
 
@@ -93,7 +93,7 @@ namespace sw
             return static_cast<Key>( static_cast<uint8>( Key::Digit0 ) + static_cast<uint8>( keySym - XK_0 ) );
         if ( XK_F1 <= keySym && keySym <= XK_F12 )
             return static_cast<Key>( static_cast<uint8>( Key::F1 ) + static_cast<uint8>( keySym - XK_F1 ) );
-        static const map<uint64, Key> s_mapKeySymKey{
+        static const map<uint64, Key> s_keySymKeyMap{
             {          XK_Escape,         Key::Escape},
             {             XK_Tab,            Key::Tab},
             {    XK_ISO_Left_Tab,            Key::Tab},
@@ -168,8 +168,8 @@ namespace sw
             {       XK_KP_Delete,  Key::NumpadDecimal},
             {        XK_KP_Enter,    Key::NumpadEnter},
         };
-        const auto iter = s_mapKeySymKey.find( keySym );
-        return iter != s_mapKeySymKey.end() ? iter->second : Key::Unknown;
+        const auto iter = s_keySymKeyMap.find( keySym );
+        return iter != s_keySymKeyMap.end() ? iter->second : Key::Unknown;
     }
 } // namespace sw
 #endif

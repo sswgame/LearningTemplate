@@ -34,15 +34,15 @@ SW_TEST_CASE( ServiceRecordReaderTest, PageCarriesTheNextCursor )
 {
     MemoryServiceDatabase database;
     seedRows( database, 5 );
-    vector<ServiceRecord>   listRecord;
-    const ServiceRecordPage first = ServiceRecordReader::readPage( database, kTable, "row/", "", 3, SortOrder::Ascending, listRecord );
+    vector<ServiceRecord>   records;
+    const ServiceRecordPage first = ServiceRecordReader::readPage( database, kTable, "row/", "", 3, SortOrder::Ascending, records );
     SW_REQUIRE_TRUE( first.isOk() );
     SW_EXPECT_TRUE( first.hasMore() );
     SW_EXPECT_EQUAL( string( "row/1002" ), first._nextCursor );
-    const ServiceRecordPage second = ServiceRecordReader::readPage( database, kTable, "row/", first._nextCursor, 3, SortOrder::Ascending, listRecord );
+    const ServiceRecordPage second = ServiceRecordReader::readPage( database, kTable, "row/", first._nextCursor, 3, SortOrder::Ascending, records );
     SW_REQUIRE_TRUE( second.isOk() );
     SW_EXPECT_FALSE( second.hasMore() );
-    SW_EXPECT_EQUAL( size_t( 5 ), listRecord.size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), records.size() );
 }
 
 /** @brief [ServiceRecordReaderTest] 다 읽기: 쪽 크기보다 많아도 끝까지 읽고, 상한에 닿으면 상한까지만 붙이고 잘림을 싣는다 — 정확히 상한이면 잘림이 아니다. 앞에 든 것은 남는다 */
@@ -51,34 +51,34 @@ SW_TEST_CASE( ServiceRecordReaderTest, ReadAllPagesThroughOrReportsTruncation )
     MemoryServiceDatabase database;
     seedRows( database, 7 );
     {
-        vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 100, SortOrder::Ascending, listRecord );
+        vector<ServiceRecord>   records;
+        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 100, SortOrder::Ascending, records );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_FALSE( read._bTruncated );
-        SW_EXPECT_EQUAL( size_t( 7 ), listRecord.size() );
+        SW_EXPECT_EQUAL( size_t( 7 ), records.size() );
     }
     {
-        vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 5, SortOrder::Ascending, listRecord );
+        vector<ServiceRecord>   records;
+        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 2, 5, SortOrder::Ascending, records );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_TRUE( read._bTruncated );
-        SW_REQUIRE_EQUAL( size_t( 5 ), listRecord.size() );
-        SW_EXPECT_EQUAL( string( "row/1004" ), listRecord.back()._key );
+        SW_REQUIRE_EQUAL( size_t( 5 ), records.size() );
+        SW_EXPECT_EQUAL( string( "row/1004" ), records.back()._key );
     }
     {
-        vector<ServiceRecord>   listRecord;
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 3, 7, SortOrder::Ascending, listRecord );
+        vector<ServiceRecord>   records;
+        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 3, 7, SortOrder::Ascending, records );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_FALSE( read._bTruncated );
-        SW_EXPECT_EQUAL( size_t( 7 ), listRecord.size() );
+        SW_EXPECT_EQUAL( size_t( 7 ), records.size() );
     }
     {
-        vector<ServiceRecord>   listRecord( 2 ); // 부른 쪽이 이미 든 것
-        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 4, 3, SortOrder::Descending, listRecord );
+        vector<ServiceRecord>   records( 2 ); // 부른 쪽이 이미 든 것
+        const ServiceRecordRead read = ServiceRecordReader::readAll( database, kTable, "row/", 4, 3, SortOrder::Descending, records );
         SW_REQUIRE_TRUE( read.isOk() );
         SW_EXPECT_TRUE( read._bTruncated );
-        SW_REQUIRE_EQUAL( size_t( 5 ), listRecord.size() );
-        SW_EXPECT_EQUAL( string( "row/1006" ), listRecord[2]._key ); // 내림차순
+        SW_REQUIRE_EQUAL( size_t( 5 ), records.size() );
+        SW_EXPECT_EQUAL( string( "row/1006" ), records[2]._key ); // 내림차순
     }
 }
 

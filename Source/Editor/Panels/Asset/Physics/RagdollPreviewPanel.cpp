@@ -77,7 +77,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Ragdoll Preview"; }
         /** @brief 지난 그리기에 세운 셰이프 크기 손잡이 수입니다(감시 값 `Editor.RagdollShapeHandleCount`). */
-        uint32 getShapeHandleCount() const { return static_cast<uint32>( _listShapeHandle.size() ); }
+        uint32 getShapeHandleCount() const { return static_cast<uint32>( _shapeHandles.size() ); }
 
         /** @brief 문서에서 읽은 물리 에셋의 바디 수입니다. 문서를 읽지 못했으면 false 입니다(감시 값 `Editor.RagdollPreviewDocumentBodies`). */
         [[nodiscard]] bool findDocumentBodyCount( uint32& outCount ) const;
@@ -123,9 +123,9 @@ namespace sw::editor
         RagdollPreviewState                                  _ragdollState; ///< 프레임마다 다시 채운다(값만)
         EditorPropertyGrid                                   _grid;
         EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
-        vector<PropertyShapeHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
-        vector<EditorHandleDragCommand<PropertyShapeHandle>> _listHandleCommand; ///< 이번 그리기의 명령(재사용 버퍼)
-        uint8                                                _bHandleCapturing;  ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
+        vector<PropertyShapeHandle>                          _shapeHandles;     ///< 이번 그리기의 손잡이(재사용 버퍼)
+        vector<EditorHandleDragCommand<PropertyShapeHandle>> _handleCommands;   ///< 이번 그리기의 명령(재사용 버퍼)
+        uint8                                                _bHandleCapturing; ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
     SW_EDITOR_PANEL( RagdollPreviewPanel, RagdollPreviewPanel::kPanelID, EditorPanelCategory::Tool, RagdollPreview );
@@ -148,8 +148,8 @@ namespace sw::editor
         , _ragdollState{}
         , _grid{}
         , _handleTracker{}
-        , _listShapeHandle{}
-        , _listHandleCommand{}
+        , _shapeHandles{}
+        , _handleCommands{}
         , _bHandleCapturing{ SW_FALSE }
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() );
@@ -193,14 +193,14 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize )
     {
-        _model.gatherShapeHandles( getPreviewScene(), _listShapeHandle );
-        const bool bAvailable = _handleTracker.isDragging() || _listShapeHandle.empty() == false;
+        _model.gatherShapeHandles( getPreviewScene(), _shapeHandles );
+        const bool bAvailable = _handleTracker.isDragging() || _shapeHandles.empty() == false;
         Ray        ray{};
         const bool bRay = bAvailable && EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), imagePosition, imageSize, ray );
-        _listHandleCommand.clear();
+        _handleCommands.clear();
         const bool bWasDragging = _handleTracker.isDragging();
-        (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _listHandleCommand ); // 이어지는지는 isDragging 이 답한다
-        for ( const EditorHandleDragCommand<PropertyShapeHandle>& command : _listHandleCommand )
+        (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _handleCommands ); // 이어지는지는 isDragging 이 답한다
+        for ( const EditorHandleDragCommand<PropertyShapeHandle>& command : _handleCommands )
         {
             if ( command._kind == EditorDragCommandKind::Drag )
                 _model.dragShapeHandle( command._handle, command._ray );
@@ -212,9 +212,9 @@ namespace sw::editor
         const PropertyShapeHandle& active          = _handleTracker.getActive();
         const PropertyShapeHandle* pHovered        = nullptr;
         float32                    hoveredDistance = kHandlePickRadius;
-        for ( size_t handleIndex = 0; handleIndex < _listShapeHandle.size(); ++handleIndex )
+        for ( size_t handleIndex = 0; handleIndex < _shapeHandles.size(); ++handleIndex )
         {
-            const PropertyShapeHandle& handle = _listShapeHandle[handleIndex];
+            const PropertyShapeHandle& handle = _shapeHandles[handleIndex];
             ImVec2                     screen;
             if ( EditorViewportProjectionUtil::projectHandle( viewProjection, handle._center, handle._direction, handle._position, imagePosition, imageSize, screen ) == false )
                 continue;
@@ -238,7 +238,7 @@ namespace sw::editor
         }
         _bHandleCapturing = _handleTracker.isDragging() || pHovered != nullptr ? SW_TRUE : SW_FALSE;
         if ( pHovered != nullptr && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
-            _handleTracker.press( GameObjectHandle{}, *pHovered, _listHandleCommand );
+            _handleTracker.press( GameObjectHandle{}, *pHovered, _handleCommands );
     }
 
     ScenePreviewPolicy RagdollPreviewPanel::getPreviewPolicy() const
@@ -311,7 +311,7 @@ namespace sw::editor
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
             EditorWidth::measured( ImGui::GetContentRegionAvail().x * 0.5f ).applyToNextItem();
             (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##ImpulseNs" ), &_model.editImpulse(), 0.0f, kMaxImpulse );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateBuiltBodiesAsleep", TextArgumentList().addText( "state", _ragdollState._pStateName ).addInteger( "bodyCount", static_cast<int64>( _ragdollState._listBuiltBody.size() ) ).addText( "settled", _ragdollState._bAsleep != SW_FALSE ? "yes" : "no" ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateBuiltBodiesAsleep", TextArgumentList().addText( "state", _ragdollState._pStateName ).addInteger( "bodyCount", static_cast<int64>( _ragdollState._builtBodies.size() ) ).addText( "settled", _ragdollState._bAsleep != SW_FALSE ? "yes" : "no" ) ).c_str() );
         }
         else
         {
@@ -347,8 +347,8 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawBodyTable()
     {
-        const vector<RagdollPreviewBodyRow>& listBodyRow = _model.getBodyRows();
-        if ( listBodyRow.empty() )
+        const vector<RagdollPreviewBodyRow>& bodyRows = _model.getBodyRows();
+        if ( bodyRows.empty() )
             return;
         const float32 height = kTableHeight.toScreen();
         // 줄 전체가 고르기다 — 몸의 칸 경계(양쪽 4 px × 모니터 DPI)가 누름을 먹지 않게 칸 폭은 머리에서만 끈다.
@@ -356,9 +356,9 @@ namespace sw::editor
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
                                                                               EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) } ) )
         {
-            for ( size_t rowIndex = 0; rowIndex < listBodyRow.size(); ++rowIndex )
+            for ( size_t rowIndex = 0; rowIndex < bodyRows.size(); ++rowIndex )
             {
-                const RagdollPreviewBodyRow& row = listBodyRow[rowIndex];
+                const RagdollPreviewBodyRow& row = bodyRows[rowIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
@@ -381,9 +381,9 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( row._hitZone.empty() ? "-" : row._hitZone.c_str() );
                 ImGui::TableSetColumnIndex( 5 );
-                if ( rowIndex < _ragdollState._listBuiltBody.size() )
+                if ( rowIndex < _ragdollState._builtBodies.size() )
                 {
-                    const RagdollPreviewBuiltBody& body = _ragdollState._listBuiltBody[rowIndex];
+                    const RagdollPreviewBuiltBody& body = _ragdollState._builtBodies[rowIndex];
                     ImGui::Text( "%.2f %s", body._weight, body._bDynamic != SW_FALSE ? "dynamic" : "kinematic" );
                 }
                 else
@@ -429,9 +429,9 @@ namespace sw::editor
     {
         RagdollPreviewState state;
         _model.gatherRagdoll( getPreviewScene(), state );
-        if ( state._listBuiltBody.empty() )
+        if ( state._builtBodies.empty() )
             return false;
-        outCount = static_cast<uint32>( state._listBuiltBody.size() );
+        outCount = static_cast<uint32>( state._builtBodies.size() );
         return true;
     }
 

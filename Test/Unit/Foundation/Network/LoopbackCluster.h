@@ -78,9 +78,9 @@ namespace sw::test
         /** @brief 서버가 본 연결이 하나뿐이면 그 번호, 아니면 -1 입니다(클라이언트 하나를 이은 판). */
         int32 findSingleServerConnection()
         {
-            vector<int32> listConnection;
-            getServer().collectConnected( listConnection );
-            return listConnection.size() == 1 ? listConnection.front() : -1;
+            vector<int32> connections;
+            getServer().collectConnected( connections );
+            return connections.size() == 1 ? connections.front() : -1;
         }
         /**
          * @brief @p stepCount 번 `step` 하며, 걸음마다 서버가 받은 메시지를 @p onServer( connectionID, buffer, channel ) 에, 클라이언트 0 이 받은 메시지를
@@ -125,16 +125,16 @@ namespace sw::test
         /** @brief 클라이언트 @p clientIndex(0 부터)는 엔드포인트 @p clientIndex + 1 입니다. */
         NetEndpoint&       getClient( int32 clientIndex ) { return getEndpoint( clientIndex + 1 ); }
         NetEndpointThread& getThread( int32 endpointIndex );
-        int32              getEndpointCount() const { return static_cast<int32>( _listEndpoint.size() ); }
-        int32              getClientCount() const { return _listEndpoint.empty() ? 0 : getEndpointCount() - 1; }
+        int32              getEndpointCount() const { return static_cast<int32>( _endpoints.size() ); }
+        int32              getClientCount() const { return _endpoints.empty() ? 0 : getEndpointCount() - 1; }
         /** @brief 클라이언트가 모두 서버(연결 0)에 연결됐으면 true 입니다. */
         bool isEveryLoopbackClientConnected() const;
 
     private:
         LoopbackNetwork                                       _network;
-        PagedArray<NetEmulationTransport, PagedArraySequence> _listEmulation; ///< 엔드포인트마다. 주소가 움직이지 않는다(엔드포인트가 들고 있다)
-        PagedArray<NetEndpoint, PagedArraySequence>           _listEndpoint;  ///< NetEndpoint 는 옮길 수 없다(잠금을 품는다)
-        PagedArray<NetEndpointThread, PagedArraySequence>     _listThread;    ///< `startThreads` 뒤에만. 엔드포인트와 같은 번호
+        PagedArray<NetEmulationTransport, PagedArraySequence> _emulations; ///< 엔드포인트마다. 주소가 움직이지 않는다(엔드포인트가 들고 있다)
+        PagedArray<NetEndpoint, PagedArraySequence>           _endpoints;  ///< NetEndpoint 는 옮길 수 없다(잠금을 품는다)
+        PagedArray<NetEndpointThread, PagedArraySequence>     _threads;    ///< `startThreads` 뒤에만. 엔드포인트와 같은 번호
         MonotonicNanoseconds                                  _time;
         uint32                                                _seed;
     };

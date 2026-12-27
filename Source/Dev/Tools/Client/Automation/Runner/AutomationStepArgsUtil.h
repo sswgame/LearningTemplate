@@ -46,7 +46,7 @@ namespace sw
     struct AutomationStepArgsUtil
     {
         /**
-         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
+         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kWatchRuleAttributes` 의 같은 순번이다.
          * @details 수 비교(목록의 실패 글 머리가 있는 줄)는 `NumberComparison` 이 그대로 쓴다. 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
          *          비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST` 한 줄(과 값을 든 `AutomationExpectParams` 의 칸), 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
          */
@@ -58,7 +58,7 @@ namespace sw
 #undef SW_AUTOMATION_WATCH_RULE_ENUMERATOR
         };
         /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
-        static constexpr const utf8* kArrWatchRuleAttribute[] = {
+        static constexpr const utf8* kWatchRuleAttributes[] = {
 #define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, attribute, field, bText, numberRule ) attribute,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ATTRIBUTE )
 #undef SW_AUTOMATION_WATCH_RULE_ATTRIBUTE
@@ -117,7 +117,7 @@ namespace sw
             }
         };
 
-        /** @brief 적은 비교 칸(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
+        /** @brief 적은 비교 칸(`kWatchRuleAttributes`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
         [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationExpectParams& params );
         /** @brief 값을 글 그대로 견주는 비교(`is` · `isAsset` · `isOneOf` · `sameAs` · `differsFrom`)인지입니다. 나머지는 수 감시 값에만 맞다. */
         static bool isTextComparison( WatchRule rule );

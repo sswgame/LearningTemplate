@@ -28,8 +28,8 @@ namespace sw
     } // namespace
 
     FriendList::FriendList()
-        : _listEntry{}
-        , _listPolled{}
+        : _entryList{}
+        , _polledList{}
         , _pClient{ nullptr }
         , _status{}
         , _pendingRequestCount{ 0 }
@@ -40,7 +40,7 @@ namespace sw
 
     void FriendList::fail( uint16 errorCode )
     {
-        _listEntry.clear(); // 낡은 목록을 새것처럼 남기지 않는다
+        _entryList.clear(); // 낡은 목록을 새것처럼 남기지 않는다
         _pendingRequestCount = 0;
         _status.fail( errorCode );
     }
@@ -82,23 +82,23 @@ namespace sw
     void FriendList::applyLinks( const SocialLinksReply& reply )
     {
         // 남은 친구는 앞서 받은 접속 상태를 이어 간다 — 비우면 접속 상태 답이 올 때까지 모두 접속 끊김으로 보인다.
-        vector<SocialPresence> listEntry;
+        vector<SocialPresence> entries;
         _pendingRequestCount = 0;
-        for ( const SocialLink& link : reply._listLink )
+        for ( const SocialLink& link : reply._linkList )
         {
             if ( link._state == SocialLinkState::Friend )
             {
-                const SocialPresence* const pKnown = VectorUtil::findBy<&SocialPresence::_accountID>( _listEntry, link._otherID );
+                const SocialPresence* const pKnown = VectorUtil::findBy<&SocialPresence::_accountID>( _entryList, link._otherID );
                 SocialPresence              entry  = pKnown != nullptr ? *pKnown : SocialPresence{};
                 entry._accountID                   = link._otherID;
-                listEntry.push_back( std::move( entry ) );
+                entries.push_back( std::move( entry ) );
             }
             else if ( link._state == SocialLinkState::Incoming )
             {
                 ++_pendingRequestCount;
             }
         }
-        _listEntry = std::move( listEntry );
+        _entryList = std::move( entries );
     }
 
     void FriendList::onPresenceReply( const OnlineResult<SocialPresenceReply>& reply )
@@ -108,12 +108,12 @@ namespace sw
             fail( reply._errorCode );
             return;
         }
-        for ( SocialPresence& entry : _listEntry ) // 답에 없는 친구는 접속하지 않았다
+        for ( SocialPresence& entry : _entryList ) // 답에 없는 친구는 접속하지 않았다
         {
             entry._status = SocialPresenceStatus::Offline;
             entry._activity.clear();
         }
-        for ( const SocialPresence& presence : reply._reply._listPresence )
+        for ( const SocialPresence& presence : reply._reply._presences )
         {
             (void)applyPresence( presence );
         }
@@ -168,16 +168,16 @@ namespace sw
         if ( _accountRevision != _pClient->getAccountRevision() ) // 앞 계정의 친구 · 신청 수를 비우고 아직 받지 않은 상태로 돌아간다
         {
             _accountRevision = _pClient->getAccountRevision();
-            _listEntry.clear();
+            _entryList.clear();
             _pendingRequestCount = 0;
             _bStale              = SW_FALSE;
             _status._state       = AsyncLoadState::Idle;
             _status._errorCode   = OnlineError::kOk;
             _status.touch();
         }
-        _listPolled.clear();
-        _pClient->makeNotificationPoller().takeAll( _consumerToken, _listPolled );
-        for ( const SocialNotification& notification : _listPolled )
+        _polledList.clear();
+        _pClient->makeNotificationPoller().takeAll( _consumerToken, _polledList );
+        for ( const SocialNotification& notification : _polledList )
         {
             applyNotification( notification );
         }
@@ -188,7 +188,7 @@ namespace sw
 
     bool FriendList::applyPresence( const SocialPresence& presence )
     {
-        SocialPresence* const pEntry = VectorUtil::findBy<&SocialPresence::_accountID>( _listEntry, presence._accountID );
+        SocialPresence* const pEntry = VectorUtil::findBy<&SocialPresence::_accountID>( _entryList, presence._accountID );
         if ( pEntry == nullptr )
             return false;
         *pEntry = presence;
@@ -197,6 +197,6 @@ namespace sw
 
     void FriendList::sortEntries()
     {
-        VectorUtil::sort( _listEntry, FriendListInternal::EntryOrder{} );
+        VectorUtil::sort( _entryList, FriendListInternal::EntryOrder{} );
     }
 } // namespace sw

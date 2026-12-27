@@ -120,10 +120,10 @@ SW_TEST_CASE( ForceFieldTest, GravityScaleIsReadInsideAndTallColumnIsKept )
     box._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
     forceField.publishFieldList( 2u, vector<shadermath::VFXForceField>( SW_VFX_MAX_FORCE_FIELD, box ) );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
-    vector<shadermath::VFXForceField> listCollected;
-    forceField.collectFieldList( float3{ 0.0f, 15.0f, 0.0f }, listCollected );
-    SW_REQUIRE_TRUE( listCollected.size() == SW_VFX_MAX_FORCE_FIELD );
-    SW_EXPECT_EQUAL( 20.0f, listCollected[0]._halfExtents._y );
+    vector<shadermath::VFXForceField> collectedList;
+    forceField.collectFieldList( float3{ 0.0f, 15.0f, 0.0f }, collectedList );
+    SW_REQUIRE_TRUE( collectedList.size() == SW_VFX_MAX_FORCE_FIELD );
+    SW_EXPECT_EQUAL( 20.0f, collectedList[0]._halfExtents._y );
 }
 
 /** @brief [ForceFieldTest] 게시자마다 필드를 바꿔 싣고, 상한을 넘으면 가까운 것부터 담는다 */
@@ -131,24 +131,24 @@ SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
 {
     GameObjectManager    manager;
     ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
-    vector<shadermath::VFXForceField> listField( SW_VFX_MAX_FORCE_FIELD + 2u );
-    for ( size_t index = 0; index < listField.size(); ++index )
+    vector<shadermath::VFXForceField> fieldList( SW_VFX_MAX_FORCE_FIELD + 2u );
+    for ( size_t index = 0; index < fieldList.size(); ++index )
     {
         // 먼 것부터 게시한다 — 고르기가 순서를 뒤집어야 한다
-        listField[index]._center      = float3{ static_cast<float32>( listField.size() - 1u - index ) * 10.0f, 0.0f, 0.0f };
-        listField[index]._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
+        fieldList[index]._center      = float3{ static_cast<float32>( fieldList.size() - 1u - index ) * 10.0f, 0.0f, 0.0f };
+        fieldList[index]._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
     }
-    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( listField ) );
-    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( listField ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listField.size() ), forceField.getFieldCount() );
+    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fieldList ) );
+    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fieldList ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( fieldList.size() ), forceField.getFieldCount() );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
 
-    vector<shadermath::VFXForceField> listCollected;
-    forceField.collectFieldList( float3{}, listCollected );
-    SW_REQUIRE_TRUE( listCollected.size() == SW_VFX_MAX_FORCE_FIELD );
-    for ( size_t index = 0; index < listCollected.size(); ++index )
+    vector<shadermath::VFXForceField> collectedList;
+    forceField.collectFieldList( float3{}, collectedList );
+    SW_REQUIRE_TRUE( collectedList.size() == SW_VFX_MAX_FORCE_FIELD );
+    for ( size_t index = 0; index < collectedList.size(); ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<float32>( index ) * 10.0f, listCollected[index]._center._x );
+        SW_EXPECT_EQUAL( static_cast<float32>( index ) * 10.0f, collectedList[index]._center._x );
     }
     forceField.removeFieldList( 1u );
     SW_EXPECT_EQUAL( 0u, forceField.getFieldCount() );
@@ -190,8 +190,8 @@ SW_TEST_CASE( ForceFieldTest, RestoredKeyContinuesTheSameForces )
     addWind( restoredManager );
     restored.update( frameSeconds );
     SW_EXPECT_TRUE( ( restored.computeWindVelocity( position ) - recorded.computeWindVelocity( position ) ).getLength() > 0.01f );
-    const unordered_map<uint64, uint64> mapObjectID;
-    SW_REQUIRE_TRUE( restored.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    const unordered_map<uint64, uint64> objectIDMap;
+    SW_REQUIRE_TRUE( restored.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
     vector<uint8> restoredBytes;
     SW_REQUIRE_TRUE( restored.writeSimulationState( restoredBytes ) );
     SW_EXPECT_TRUE( bytes == restoredBytes );
@@ -210,7 +210,7 @@ SW_TEST_CASE( ForceFieldTest, RestoredKeyContinuesTheSameForces )
     // 잘린 바이트는 거절하고 상태를 바꾸지 않는다.
     const float3 before = restored.computeWindVelocity( position );
     SW_EXPECT_LOG( "ForceFieldSubsystem.SimulationStateUnread" );
-    SW_EXPECT_FALSE( restored.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() - 1u }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_FALSE( restored.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() - 1u }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
     SW_EXPECT_TRUE( before == restored.computeWindVelocity( position ) );
 }
 

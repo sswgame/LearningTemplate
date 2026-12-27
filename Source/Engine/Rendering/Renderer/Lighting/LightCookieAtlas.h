@@ -52,13 +52,13 @@ namespace sw
         LightCookieAtlas& operator=( const LightCookieAtlas& ) = delete;
 
         /**
-         * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutListLight 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
-         * @param listCookie `GPULightBuffer::collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
+         * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutLights 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
+         * @param cookies `GPULightBuffer::collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
          */
-        void assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight );
+        void assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& cookies, vector<GPULight>& inoutLights );
         /** @brief 이번 프레임에 그릴 칸들입니다(새 칸 · 다시 읽힌 텍스처). `clearPendingDraws` 까지 남습니다. */
-        const vector<CellDraw>& getPendingDraws() const { return _listPendingDraw; }
-        void                    clearPendingDraws() { _listPendingDraw.clear(); }
+        const vector<CellDraw>& getPendingDraws() const { return _pendingDraws; }
+        void                    clearPendingDraws() { _pendingDraws.clear(); }
         /** @brief 아틀라스 렌더 타깃입니다. 쿠키가 하나도 없거나 만들지 못했으면 nullptr 입니다. */
         const Texture2D* findAtlas() const;
         /** @brief 이번 프레임에 칸을 받은 쿠키가 있는지입니다 — 없으면 역할 텍스처를 걸지 않는다. */
@@ -87,8 +87,8 @@ namespace sw
         uint32 findFreeCell() const;
 
     private:
-        vector<Entry>             _listEntry;
-        vector<CellDraw>          _listPendingDraw;
+        vector<Entry>             _entryList;
+        vector<CellDraw>          _pendingDraws;
         unique_ptr<Texture2D>     _atlas;
         RHITextureHandle          _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
         uint8                     _bHasCookies{ SW_FALSE };

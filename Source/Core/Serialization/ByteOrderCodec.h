@@ -124,9 +124,9 @@ namespace sw
         template <ByteOrder kOrder, typename T>
         static void append( vector<uint8>& inoutBytes, const T value )
         {
-            uint8 arrByte[sizeof( T )]{};
-            store<kOrder>( arrByte, value );
-            inoutBytes.insert( inoutBytes.end(), arrByte, arrByte + sizeof( T ) );
+            uint8 byteArray[sizeof( T )]{};
+            store<kOrder>( byteArray, value );
+            inoutBytes.insert( inoutBytes.end(), byteArray, byteArray + sizeof( T ) );
         }
 
         template <ByteOrder kOrder, typename T>
@@ -182,7 +182,7 @@ namespace sw
     // 클래스 밖에서 정의한다 — 클래스 안의 정의는 아직 정의되지 않은 `load` 를 상수식에서 부르게 된다(clang).
     constexpr uint32 ByteOrderCodec::makeFourCC( const utf8 ( &text )[5] ) noexcept
     {
-        const uint8 arrByte[4] = { static_cast<uint8>( text[0] ), static_cast<uint8>( text[1] ), static_cast<uint8>( text[2] ), static_cast<uint8>( text[3] ) };
-        return load<ByteOrder::Little, uint32>( arrByte );
+        const uint8 byteArray[4] = { static_cast<uint8>( text[0] ), static_cast<uint8>( text[1] ), static_cast<uint8>( text[2] ), static_cast<uint8>( text[3] ) };
+        return load<ByteOrder::Little, uint32>( byteArray );
     }
 } // namespace sw

@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="VoxelAutoPlay">
 	<GameObject _schemaVersion="0" _name="VoxelAutoPlay" _bActive="true">
-		<_listComponent>
+		<_components>
 			<VoxelAutoPlayControllerComponent _localID="8199746220104088750" _componentName="VoxelAutoPlayControllerComponent"
 			                                  _bActive="true"
 			                                  _behaviorTree="guid:00123f3c083c6edb920fbb45bc034aa2" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

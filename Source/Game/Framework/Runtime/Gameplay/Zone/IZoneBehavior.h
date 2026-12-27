@@ -78,9 +78,9 @@ namespace sw
         uint8                       _bConditionTrue{ SW_TRUE }; ///< 모듈 조건(`_condition`)이 이 대상에 참이다
 
         /** @brief 동작 목록을 이 문맥으로 부릅니다(대상 · 출처 · 값 칸이 든다). */
-        void invoke( const vector<GameActionCall>& listCall ) const;
-        /** @brief 경우 목록이 있으면 처음 맞는 경우의 동작을, 없으면 @p listDefault 를 부릅니다. */
-        void runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const;
+        void invoke( const vector<GameActionCall>& calls ) const;
+        /** @brief 경우 목록이 있으면 처음 맞는 경우의 동작을, 없으면 @p defaultList 를 부릅니다. */
+        void runFirstMatchingCase( const vector<GameActionCall>& defaultList ) const;
     };
 
     /**
@@ -101,7 +101,7 @@ namespace sw
         /** @brief 데이터가 적는 종류 이름입니다(`_kind`). */
         virtual const utf8* getKindName() const = 0;
         /** @brief 매개변수 표입니다. */
-        virtual void collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const = 0;
+        virtual void collectParamInfo( vector<ZoneParamInfo>& outInfos ) const = 0;
         /**
          * @brief 이 종류의 효과를 어느 월드가 판정하는지입니다(`GameplayAuthority`). 순수 가상이라 새 종류가 고르지 않으면 컴파일되지 않는다(기본값이 없다 — "월드마다 판정" 을 모르고 물려받지 않게).
          * @details 겹침 · 대상 기록은 모든 월드가 같이 하고, 처리기 사건(시작 · 진입 · 체류 · 이탈)만 이 값으로 거른다(`ZoneTracker`) — 언리얼은 오버랩이 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 돈다.
@@ -131,10 +131,10 @@ namespace sw
         /** @brief 대상이 나갔습니다(입력이 끝나도 남은 대상마다 불린다). */
         virtual void onExit( ZoneEventContext& /*context*/ ) const {}
         /**
-         * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outListField 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
+         * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outFieldList 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
          * @details 대상 속성 · 태그를 읽는 식은 값이 없어 칸의 기본값이 됩니다(바디는 지역이 대상마다 직접 주므로 영향이 없다).
          */
-        virtual void appendForceField( const ZoneCompiledBehavior& /*module*/, const shadermath::VFXForceField& /*volume*/, vector<shadermath::VFXForceField>& /*outListField*/ ) const
+        virtual void appendForceField( const ZoneCompiledBehavior& /*module*/, const shadermath::VFXForceField& /*volume*/, vector<shadermath::VFXForceField>& /*outFieldList*/ ) const
         {
         }
     };

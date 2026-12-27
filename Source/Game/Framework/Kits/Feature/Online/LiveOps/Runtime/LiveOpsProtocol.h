@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LiveOpsLimit::kMaxEventCount )
-        vector<LiveEventState> _listEvent{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
+        vector<LiveEventState> _events{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
     };
 
     /** @brief LiveOps 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */

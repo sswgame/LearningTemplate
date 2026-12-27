@@ -38,22 +38,22 @@ namespace sw
 
             /** @brief 저장된 행 id 목록을 지금 카탈로그의 행 번호로 옮긴 표입니다(없는 행은 -1). 쓸 때는 지금 행을 그대로 쓴다. */
             template <typename TDef>
-            static vector<int32> serializeRows( StateIO& io, const vector<TDef>& listDef )
+            static vector<int32> serializeRows( StateIO& io, const vector<TDef>& defs )
             {
-                vector<hashed_string> listID;
-                for ( const TDef& def : listDef )
+                vector<hashed_string> ids;
+                for ( const TDef& def : defs )
                 {
-                    listID.push_back( def._id );
+                    ids.push_back( def._id );
                 }
-                io.list( listID, sizeof( uint32 ), [&io]( hashed_string& id )
+                io.list( ids, sizeof( uint32 ), [&io]( hashed_string& id )
                 { io.value( id ); } );
-                vector<int32> listIndex;
-                for ( const hashed_string& id : listID )
+                vector<int32> indices;
+                for ( const hashed_string& id : ids )
                 {
-                    const optional<size_t> index = VectorUtil::findIndexBy<&TDef::_id>( listDef, id );
-                    listIndex.push_back( index.has_value() ? static_cast<int32>( *index ) : constant::invalid_index::kInt32 );
+                    const optional<size_t> index = VectorUtil::findIndexBy<&TDef::_id>( defs, id );
+                    indices.push_back( index.has_value() ? static_cast<int32>( *index ) : constant::invalid_index::kInt32 );
                 }
-                return listIndex;
+                return indices;
             }
 
             static int32 computeChebyshevDistance( const int2& tile, const int2& origin, int32 size )
@@ -90,14 +90,14 @@ namespace sw
             }
 
             /** @brief 읽은 타일과 건물이 서로 맞는지 봅니다. 타일의 번호는 건물 목록을 바로 찌르고, 살아 있는 건물의 발밑은 모두 그 건물을 가리킵니다. */
-            [[nodiscard]] static bool isEveryTileValid( const vector<CityTile>& listTile, const vector<CityBuilding>& listBuilding, const GridTopology& topology )
+            [[nodiscard]] static bool isEveryTileValid( const vector<CityTile>& tiles, const vector<CityBuilding>& buildings, const GridTopology& topology )
             {
-                const int32 buildingCount = static_cast<int32>( listBuilding.size() );
-                for ( const CityTile& tile : listTile )
+                const int32 buildingCount = static_cast<int32>( buildings.size() );
+                for ( const CityTile& tile : tiles )
                 {
-                    const bool bIndexValid = constant::invalid_index::kInt32 <= tile._buildingIndex && tile._buildingIndex < buildingCount && ( tile._buildingIndex < 0 || listBuilding[static_cast<size_t>( tile._buildingIndex )]._bAlive != SW_FALSE );
+                    const bool bIndexValid = constant::invalid_index::kInt32 <= tile._buildingIndex && tile._buildingIndex < buildingCount && ( tile._buildingIndex < 0 || buildings[static_cast<size_t>( tile._buildingIndex )]._bAlive != SW_FALSE );
                     // 도로 위에는 건물을 짓지 못한다(`placeBuilding`).
-                    const bool bComponentValid = -1 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( listTile.size() ); // 조각 수만큼 공급망 표를 잡는다
+                    const bool bComponentValid = -1 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( tiles.size() ); // 조각 수만큼 공급망 표를 잡는다
                     const bool bRoadValid      = tile._bRoad <= SW_TRUE && bComponentValid && ( tile._bRoad == SW_FALSE || tile._buildingIndex < 0 );
                     if ( bIndexValid == false || bRoadValid == false )
                         return false;
@@ -105,18 +105,18 @@ namespace sw
                 int32 footprintSum = 0;
                 for ( int32 buildingIndex = 0; buildingIndex < buildingCount; ++buildingIndex )
                 {
-                    const CityBuilding& building = listBuilding[static_cast<size_t>( buildingIndex )];
+                    const CityBuilding& building = buildings[static_cast<size_t>( buildingIndex )];
                     if ( building._bAlive == SW_FALSE )
                         continue;
                     const int32 size           = building._pDef->_size;
                     const auto  isOwnFootprint = [&]( int32 cellX, int32 cellY )
-                    { return listTile[topology.toOffset( cellX, cellY )]._buildingIndex == buildingIndex; };
+                    { return tiles[topology.toOffset( cellX, cellY )]._buildingIndex == buildingIndex; };
                     if ( GridTopology::isEveryCellInRect( building._origin, int2{ size, size }, isOwnFootprint ) == false )
                         return false;
                     footprintSum += size * size;
                 }
                 // 발밑이 모두 맞고 건물을 가리키는 타일 수가 발밑의 합이면, 남의 발밑 밖에서 건물을 가리키는 타일은 없다.
-                const int32 occupiedCount = ContainerUtil::countIf( listTile, []( const CityTile& tile )
+                const int32 occupiedCount = ContainerUtil::countIf( tiles, []( const CityTile& tile )
                 { return tile._buildingIndex >= 0; } );
                 return occupiedCount == footprintSum;
             }
@@ -125,23 +125,23 @@ namespace sw
              * @brief 읽은 일꾼 하나를 봅니다. 살아 있는 일꾼의 집과 목적지는 살아 있는 건물이다(`demolish` 가 함께 지운다). 집은 `startReturn` 이 바로 찌른다.
              * @details 진행은 걸음마다 1 을 빼 1 아래이다. 터무니없는 값은 `updateWalkers` 의 고리가 끝나지 않는다(1e30 - 1 == 1e30).
              */
-            [[nodiscard]] static bool isWalkerValid( const CityWalker& walker, const vector<CityBuilding>& listBuilding, const GridTopology& topology )
+            [[nodiscard]] static bool isWalkerValid( const CityWalker& walker, const vector<CityBuilding>& buildings, const GridTopology& topology )
             {
                 if ( walker._bAlive == SW_FALSE )
                     return true;
-                const bool bHomeAlive       = walker._homeBuilding >= 0 && listBuilding[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
-                const bool bTargetAlive     = walker._targetBuilding < 0 || listBuilding[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
+                const bool bHomeAlive       = walker._homeBuilding >= 0 && buildings[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
+                const bool bTargetAlive     = walker._targetBuilding < 0 || buildings[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
                 const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ -1, -1 } || topology.isInside( walker._previousTile ) );
                 const bool bLinksValid      = bHomeAlive && bTargetAlive && bTilesValid;
                 const bool bProgressInvalid = walker._progress < 0.0f || 1.0f <= walker._progress;
                 if ( bLinksValid == false || bProgressInvalid )
                     return false;
-                for ( const int2& tile : walker._listPath )
+                for ( const int2& tile : walker._paths )
                 {
                     if ( topology.isInside( tile ) == false )
                         return false;
                 }
-                for ( const int2& tile : walker._listVisited )
+                for ( const int2& tile : walker._visitedList )
                 {
                     if ( topology.isInside( tile ) == false )
                         return false;
@@ -152,9 +152,9 @@ namespace sw
     } // namespace
 
     CitySimulation::CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
-        : _listTile{}
-        , _listBuilding{}
-        , _listWalker{}
+        : _tiles{}
+        , _buildings{}
+        , _walkers{}
         , _eventBuffer{}
         , _roadSearch{}
         , _pCatalog{ &catalog }
@@ -165,7 +165,7 @@ namespace sw
         , _land{}
         , _bDesirabilityDirty{ SW_TRUE }
     {
-        _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
+        _tiles.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
         _stepTimer = FixedStepTimer( _settings._fixedStep, 5.0f );
         _random.setSeed( _settings._randomSeed );
         _disasterRandom.setSeed( _settings._randomSeed + 1u );
@@ -201,7 +201,7 @@ namespace sw
         if ( tileIndex.has_value() == false )
             return;
         SW_ASSERT( 0 <= terrainIndex && static_cast<size_t>( terrainIndex ) < _pCatalog->getTerrainRows().size() );
-        _listTile[*tileIndex]._terrain = static_cast<uint8>( terrainIndex );
+        _tiles[*tileIndex]._terrain = static_cast<uint8>( terrainIndex );
     }
 
     void CitySimulation::fillTerrain( int32 minX, int32 minY, int32 maxX, int32 maxY, int32 terrainIndex )
@@ -218,13 +218,13 @@ namespace sw
     const CityTile* CitySimulation::findTile( int32 x, int32 y ) const
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
-        return tileIndex.has_value() ? &_listTile[*tileIndex] : nullptr;
+        return tileIndex.has_value() ? &_tiles[*tileIndex] : nullptr;
     }
 
     const CityBuilding* CitySimulation::findBuildingAt( int32 x, int32 y ) const
     {
         const CityTile* pTile = findTile( x, y );
-        return pTile != nullptr && pTile->_buildingIndex >= 0 ? &_listBuilding[static_cast<size_t>( pTile->_buildingIndex )] : nullptr;
+        return pTile != nullptr && pTile->_buildingIndex >= 0 ? &_buildings[static_cast<size_t>( pTile->_buildingIndex )] : nullptr;
     }
 
     bool CitySimulation::isRoad( int32 x, int32 y ) const
@@ -252,7 +252,7 @@ namespace sw
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         if ( tileIndex.has_value() == false )
             return CityPlaceResult::OutOfBounds;
-        CityTile&  tile          = _listTile[*tileIndex];
+        CityTile&  tile          = _tiles[*tileIndex];
         const bool bTileOccupied = tile._bRoad != SW_FALSE || tile._buildingIndex >= 0 || _land.isUsable( x, y ) == false;
         if ( bTileOccupied )
             return CityPlaceResult::Occupied;
@@ -325,18 +325,18 @@ namespace sw
         (void)_land.claimRect( x, y, x + def._size - 1, y + def._size - 1, LandTraversal::Blocking ); // 부르는 쪽이 타일마다 확인했다
 
         // 허문 슬롯을 다시 쓴다. 타일이 가리키는 번호가 바뀌지 않도록 목록에서 지우지 않는다.
-        const int32 index = VectorUtil::findIndexBy<&CityBuilding::_bAlive, int32>( _listBuilding, SW_FALSE ).value_or( static_cast<int32>( _listBuilding.size() ) );
-        if ( index == static_cast<int32>( _listBuilding.size() ) )
-            _listBuilding.push_back( CityBuilding{} );
-        CityBuilding& building = _listBuilding[static_cast<size_t>( index )];
+        const int32 index = VectorUtil::findIndexBy<&CityBuilding::_bAlive, int32>( _buildings, SW_FALSE ).value_or( static_cast<int32>( _buildings.size() ) );
+        if ( index == static_cast<int32>( _buildings.size() ) )
+            _buildings.push_back( CityBuilding{} );
+        CityBuilding& building = _buildings[static_cast<size_t>( index )];
         building               = CityBuilding{};
         building._pDef         = &def;
         building._origin       = int2{ x, y };
         building._walkerTimer.start( def._walkerInterval ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
         building._immigrationTimer.start( _settings._immigrationInterval );
-        building._listLastServed.assign( _pCatalog->getServiceRows().size(), nullopt );
+        building._lastServedList.assign( _pCatalog->getServiceRows().size(), nullopt );
         GridTopology::forEachCellInRect( building._origin, int2{ def._size, def._size }, [&]( int32 cellX, int32 cellY )
-        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = index; } );
+        { _tiles[_topology.toOffset( cellX, cellY )]._buildingIndex = index; } );
         refreshAccess( building );
         _bDesirabilityDirty = SW_TRUE;
         return index;
@@ -353,7 +353,7 @@ namespace sw
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         if ( tileIndex.has_value() == false )
             return CityPlaceResult::OutOfBounds;
-        CityTile&   tile      = _listTile[*tileIndex];
+        CityTile&   tile      = _tiles[*tileIndex];
         const uint8 zoneValue = static_cast<uint8>( *zoneIndex + 1 );
         const bool  bOccupied = tile._bRoad != SW_FALSE || tile._buildingIndex >= 0 || tile._zone == zoneValue || _land.isUsable( x, y ) == false;
         if ( bOccupied )
@@ -368,14 +368,14 @@ namespace sw
 
     int32 CitySimulation::getZonedTileCount() const
     {
-        return ContainerUtil::countIf( _listTile, []( const CityTile& tile )
+        return ContainerUtil::countIf( _tiles, []( const CityTile& tile )
         { return tile._zone != 0; } );
     }
 
     int32 CitySimulation::computeJobCount() const
     {
         int32 jobs = 0;
-        for ( const CityBuilding& building : _listBuilding )
+        for ( const CityBuilding& building : _buildings )
         {
             jobs += building._bAlive != SW_FALSE && building.isHouse() == false ? building._pDef->_workers : 0;
         }
@@ -395,7 +395,7 @@ namespace sw
             case CityZoneDemand::Commercial:
             {
                 int32 count = 0;
-                for ( const CityBuilding& building : _listBuilding )
+                for ( const CityBuilding& building : _buildings )
                 {
                     count += building._bAlive != SW_FALSE && building._pDef->_id == zone._building ? 1 : 0;
                 }
@@ -411,24 +411,24 @@ namespace sw
 
     void CitySimulation::developZones()
     {
-        const vector<CityZoneDef>& listZone = _pCatalog->getZones();
-        for ( size_t zoneIndex = 0; zoneIndex < listZone.size(); ++zoneIndex )
+        const vector<CityZoneDef>& zones = _pCatalog->getZones();
+        for ( size_t zoneIndex = 0; zoneIndex < zones.size(); ++zoneIndex )
         {
             if ( computeZoneDemand( static_cast<int32>( zoneIndex ) ) <= 0 )
                 continue;
-            const CityBuildingDef& def       = *_pCatalog->findBuilding( listZone[zoneIndex]._building ); // 카탈로그 로드가 있는 건물인지 보았다
+            const CityBuildingDef& def       = *_pCatalog->findBuilding( zones[zoneIndex]._building ); // 카탈로그 로드가 있는 건물인지 보았다
             const uint8            zoneValue = static_cast<uint8>( zoneIndex + 1 );
             bool                   bBuilt    = false;
             for ( int32 y = 0; y < _topology._height && bBuilt == false; ++y )
             {
                 for ( int32 x = 0; x < _topology._width && bBuilt == false; ++x )
                 {
-                    if ( _listTile[_topology.toOffset( x, y )]._zone != zoneValue )
+                    if ( _tiles[_topology.toOffset( x, y )]._zone != zoneValue )
                         continue; // 칠하지 않은 칸이 거의 다라 먼저 거른다
                     if ( validateFootprint( def, x, y ) != CityPlaceResult::Ok )
                         continue;
                     const auto isZoned = [this, zoneValue]( int32 cellX, int32 cellY )
-                    { return _listTile[_topology.toOffset( cellX, cellY )]._zone == zoneValue; };
+                    { return _tiles[_topology.toOffset( cellX, cellY )]._zone == zoneValue; };
                     CityBuilding probe;
                     probe._pDef   = &def;
                     probe._origin = int2{ x, y };
@@ -448,17 +448,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CitySimulation::computeUtilities()
     {
-        const vector<CityUtilityDef>& listUtility  = _pCatalog->getUtilities();
-        const size_t                  utilityCount = listUtility.size();
+        const vector<CityUtilityDef>& utilities    = _pCatalog->getUtilities();
+        const size_t                  utilityCount = utilities.size();
         _utilityShortageCount                      = 0;
-        _listUtilityOk.clear();
+        _utilityOkList.clear();
         if ( utilityCount == 0 )
             return;
-        vector<float32>& listSupply = _listUtilitySupply;
-        vector<float32>& listDemand = _listUtilityDemand;
-        listSupply.assign( static_cast<size_t>( _roadComponentCount ) * utilityCount, 0.0f );
-        listDemand.assign( listSupply.size(), 0.0f );
-        for ( const CityBuilding& building : _listBuilding )
+        vector<float32>& supplies = _utilitySupplies;
+        vector<float32>& demands  = _utilityDemands;
+        supplies.assign( static_cast<size_t>( _roadComponentCount ) * utilityCount, 0.0f );
+        demands.assign( supplies.size(), 0.0f );
+        for ( const CityBuilding& building : _buildings )
         {
             const int32 component = building._bAlive != SW_FALSE ? getRoadComponent( building._accessTile ) : constant::invalid_index::kInt32;
             if ( component < 0 )
@@ -468,20 +468,20 @@ namespace sw
             {
                 for ( size_t utility = 0; utility < utilityCount; ++utility )
                 {
-                    listDemand[first + utility] += static_cast<float32>( building._population ) * listUtility[utility]._perPerson;
+                    demands[first + utility] += static_cast<float32>( building._population ) * utilities[utility]._perPerson;
                 }
             }
             else if ( building._pDef->_utilityIndex >= 0 && building._efficiency > 0.0f )
             {
-                listSupply[first + static_cast<size_t>( building._pDef->_utilityIndex )] += static_cast<float32>( building._pDef->_supply ) * building._efficiency;
+                supplies[first + static_cast<size_t>( building._pDef->_utilityIndex )] += static_cast<float32>( building._pDef->_supply ) * building._efficiency;
             }
         }
-        _listUtilityOk.assign( listSupply.size(), SW_FALSE );
-        for ( size_t index = 0; index < listSupply.size(); ++index )
+        _utilityOkList.assign( supplies.size(), SW_FALSE );
+        for ( size_t index = 0; index < supplies.size(); ++index )
         {
-            const bool bOk        = listSupply[index] > 0.0f && listSupply[index] >= listDemand[index];
-            _listUtilityOk[index] = bOk ? SW_TRUE : SW_FALSE;
-            _utilityShortageCount += bOk == false && listDemand[index] > 0.0f ? 1 : 0;
+            const bool bOk        = supplies[index] > 0.0f && supplies[index] >= demands[index];
+            _utilityOkList[index] = bOk ? SW_TRUE : SW_FALSE;
+            _utilityShortageCount += bOk == false && demands[index] > 0.0f ? 1 : 0;
         }
     }
 
@@ -491,7 +491,7 @@ namespace sw
         if ( component < 0 )
             return false;
         const size_t index = static_cast<size_t>( component ) * _pCatalog->getUtilities().size() + static_cast<size_t>( utilityIndex );
-        return index < _listUtilityOk.size() && _listUtilityOk[index] != SW_FALSE;
+        return index < _utilityOkList.size() && _utilityOkList[index] != SW_FALSE;
     }
 
     // ------------------------------------------------------------------------------
@@ -499,10 +499,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CitySimulation::rollDisasters()
     {
-        const vector<CityDisasterDef>& listDisaster = _pCatalog->getDisasters();
-        for ( size_t index = 0; index < listDisaster.size(); ++index )
+        const vector<CityDisasterDef>& disasters = _pCatalog->getDisasters();
+        for ( size_t index = 0; index < disasters.size(); ++index )
         {
-            const CityDisasterDef& disaster = listDisaster[index];
+            const CityDisasterDef& disaster = disasters[index];
             const bool             bArmed   = disaster._monthlyChance > 0.0f && getPopulation() >= disaster._minPopulation;
             if ( bArmed && _disasterRandom.nextRange( 0.0f, 1.0f ) < disaster._monthlyChance )
                 (void)strikeDisaster( static_cast<int32>( index ) );
@@ -514,21 +514,21 @@ namespace sw
         const CityDisasterDef* const pDisaster = VectorUtil::findAt( _pCatalog->getDisasters(), disasterIndex );
         if ( pDisaster == nullptr )
             return false;
-        vector<int32> listTarget;
-        for ( int32 index = 0; index < static_cast<int32>( _listBuilding.size() ); ++index )
+        vector<int32> targets;
+        for ( int32 index = 0; index < static_cast<int32>( _buildings.size() ); ++index )
         {
-            if ( _listBuilding[static_cast<size_t>( index )]._bAlive != SW_FALSE )
-                listTarget.push_back( index );
+            if ( _buildings[static_cast<size_t>( index )]._bAlive != SW_FALSE )
+                targets.push_back( index );
         }
-        if ( listTarget.empty() )
+        if ( targets.empty() )
             return false;
-        const int32 center     = listTarget[static_cast<size_t>( _disasterRandom.nextInt( 0, static_cast<int32>( listTarget.size() ) - 1 ) )];
-        const int2  origin     = _listBuilding[static_cast<size_t>( center )]._origin;
-        const int32 size       = _listBuilding[static_cast<size_t>( center )]._pDef->_size;
+        const int32 center     = targets[static_cast<size_t>( _disasterRandom.nextInt( 0, static_cast<int32>( targets.size() ) - 1 ) )];
+        const int2  origin     = _buildings[static_cast<size_t>( center )]._origin;
+        const int32 size       = _buildings[static_cast<size_t>( center )]._pDef->_size;
         int32       casualties = 0;
-        for ( const int32 index : listTarget )
+        for ( const int32 index : targets )
         {
-            CityBuilding& building   = _listBuilding[static_cast<size_t>( index )];
+            CityBuilding& building   = _buildings[static_cast<size_t>( index )];
             const bool    bSpared    = CitySimulationInternal::computeChebyshevDistance( building._origin, origin, size ) > pDisaster->_radius;
             const bool    bProtected = building.isHouse() && isHouseServed( building, pDisaster->_preventedServiceIndex );
             if ( bSpared || bProtected )
@@ -553,7 +553,7 @@ namespace sw
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         if ( tileIndex.has_value() == false )
             return false;
-        CityTile& tile = _listTile[*tileIndex];
+        CityTile& tile = _tiles[*tileIndex];
         if ( tile._bRoad != SW_FALSE )
         {
             tile._bRoad  = SW_FALSE;
@@ -568,15 +568,15 @@ namespace sw
             return bZoned;
         }
         const int32   index    = tile._buildingIndex;
-        CityBuilding& building = _listBuilding[static_cast<size_t>( index )];
+        CityBuilding& building = _buildings[static_cast<size_t>( index )];
         GridTopology::forEachCellInRect( building._origin, int2{ building._pDef->_size, building._pDef->_size },
                                          [this]( int32 cellX, int32 cellY )
-        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = constant::invalid_index::kInt32; } );
+        { _tiles[_topology.toOffset( cellX, cellY )]._buildingIndex = constant::invalid_index::kInt32; } );
         _land.releaseRect( building._origin._x, building._origin._y, building._origin._x + building._pDef->_size - 1, building._origin._y + building._pDef->_size - 1 );
         building._bAlive     = SW_FALSE;
         building._population = 0;
         // 집의 일꾼 수도 함께 내린다. 허문 창고로 가던 수레만 지우면 생산자가 수레가 아직 길에 있다고 보고 다시는 내보내지 않는다.
-        for ( CityWalker& walker : _listWalker )
+        for ( CityWalker& walker : _walkers )
         {
             if ( walker._homeBuilding == index || walker._targetBuilding == index )
                 removeWalker( walker );
@@ -615,7 +615,7 @@ namespace sw
 
     void CitySimulation::computeRoadComponents()
     {
-        for ( CityTile& tile : _listTile )
+        for ( CityTile& tile : _tiles )
         {
             tile._roadComponent = constant::invalid_index::kInt32;
         }
@@ -625,7 +625,7 @@ namespace sw
         {
             for ( int32 x = 0; x < _topology._width; ++x )
             {
-                CityTile& seed = _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                CityTile& seed = _tiles[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 if ( seed._bRoad == SW_FALSE || seed._roadComponent >= 0 )
                     continue;
                 seed._roadComponent = component;
@@ -640,7 +640,7 @@ namespace sw
                         const int2 next = GridTopology::getNeighbor( tile, direction );
                         if ( isRoad( next._x, next._y ) == false )
                             continue;
-                        CityTile& nextTile = _listTile[static_cast<size_t>( _topology.toIndex( next ) )];
+                        CityTile& nextTile = _tiles[static_cast<size_t>( _topology.toIndex( next ) )];
                         if ( nextTile._roadComponent >= 0 )
                             continue;
                         nextTile._roadComponent = component;
@@ -651,13 +651,13 @@ namespace sw
             }
         }
         _roadComponentCount = component;
-        for ( CityBuilding& building : _listBuilding )
+        for ( CityBuilding& building : _buildings )
         {
             if ( building._bAlive != SW_FALSE )
                 refreshAccess( building );
         }
         // 도로가 끊겨 지금 타일이 도로가 아닌 일꾼은 사라진다.
-        for ( CityWalker& walker : _listWalker )
+        for ( CityWalker& walker : _walkers )
         {
             if ( isRoad( walker._tile._x, walker._tile._y ) == false )
                 removeWalker( walker );
@@ -667,11 +667,11 @@ namespace sw
 
     void CitySimulation::computeDesirability()
     {
-        for ( CityTile& tile : _listTile )
+        for ( CityTile& tile : _tiles )
         {
             tile._desirability = 0;
         }
-        for ( const CityBuilding& building : _listBuilding )
+        for ( const CityBuilding& building : _buildings )
         {
             if ( building._bAlive == SW_FALSE || building._pDef->_desirability == 0 )
                 continue;
@@ -687,7 +687,7 @@ namespace sw
                     // 발밑과 바로 둘레는 다 받고, 반경 끝으로 갈수록 줄어든다.
                     const int32 distance = CitySimulationInternal::computeChebyshevDistance( int2{ x, y }, building._origin, size );
                     const int32 value    = building._pDef->_desirability * ( radius + 1 - MathUtil::max( 0, distance - 1 ) ) / ( radius + 1 );
-                    CityTile&   tile     = _listTile[*tileIndex];
+                    CityTile&   tile     = _tiles[*tileIndex];
                     tile._desirability   = static_cast<int16>( tile._desirability + value );
                 }
             }
@@ -722,7 +722,7 @@ namespace sw
         updateBuildings( deltaTime );
         updateWalkers( deltaTime );
         updateHouses( deltaTime );
-        VectorUtil::removeIf( _listWalker, []( const CityWalker& walker )
+        VectorUtil::removeIf( _walkers, []( const CityWalker& walker )
         { return walker._bAlive == SW_FALSE; } );
     }
 
@@ -731,12 +731,12 @@ namespace sw
         _workforce      = static_cast<int32>( static_cast<float32>( getPopulation() ) * _settings._workerRatio );
         _employed       = 0;
         int32 remaining = _workforce;
-        _listOpenStorage.clear();
+        _openStorages.clear();
         for ( int32 priority = 0; priority < 3; ++priority )
         {
-            for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
+            for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _buildings.size() ); ++buildingIndex )
             {
-                CityBuilding& building           = _listBuilding[static_cast<size_t>( buildingIndex )];
+                CityBuilding& building           = _buildings[static_cast<size_t>( buildingIndex )];
                 const bool    bSkipLaborBuilding = building._bAlive == SW_FALSE || building.isHouse() || CitySimulationInternal::computeLaborPriority( *_pCatalog, *building._pDef ) != priority;
                 if ( bSkipLaborBuilding )
                     continue;
@@ -748,16 +748,16 @@ namespace sw
                 _employed += building._assignedWorkers;
                 building._efficiency = bReachable ? ( needed > 0 ? static_cast<float32>( building._assignedWorkers ) / static_cast<float32>( needed ) : 1.0f ) : 0.0f;
                 if ( building._pDef->_kind == CityBuildingKind::Storage && building._efficiency > 0.0f )
-                    _listOpenStorage.push_back( buildingIndex ); // 창고는 모두 같은 차례라 번호 순서다
+                    _openStorages.push_back( buildingIndex ); // 창고는 모두 같은 차례라 번호 순서다
             }
         }
     }
 
     void CitySimulation::updateBuildings( float32 deltaTime )
     {
-        for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
+        for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _buildings.size() ); ++buildingIndex )
         {
-            CityBuilding& building          = _listBuilding[static_cast<size_t>( buildingIndex )];
+            CityBuilding& building          = _buildings[static_cast<size_t>( buildingIndex )];
             const bool    bInactiveBuilding = building._bAlive == SW_FALSE || building.isHouse() || building._efficiency <= 0.0f;
             if ( bInactiveBuilding )
                 continue;
@@ -776,9 +776,9 @@ namespace sw
                             const CityTile* pTile = findTile( x, y );
                             if ( pTile == nullptr || pTile->_buildingIndex < 0 )
                                 return;
-                            CityBuilding& house = _listBuilding[static_cast<size_t>( pTile->_buildingIndex )];
+                            CityBuilding& house = _buildings[static_cast<size_t>( pTile->_buildingIndex )];
                             if ( house.isHouse() && house._origin == int2{ x, y } )
-                                house._listLastServed[static_cast<size_t>( def._serviceIndex )] = _stepCount;
+                                house._lastServedList[static_cast<size_t>( def._serviceIndex )] = _stepCount;
                         } );
                         break;
                     }
@@ -793,10 +793,10 @@ namespace sw
                     const bool    bFlood    = def.needsTerrain() && _pCatalog->getTerrainRows()[static_cast<size_t>( def._terrainIndex )]._bFlood;
                     const float32 fertility = bFlood ? _floodFertility : 1.0f;
                     building._productionProgress += deltaTime * building._efficiency * fertility / def._production.toSecondsFloat32();
-                    if ( building._productionProgress >= 1.0f && def._listGood.empty() == false )
+                    if ( building._productionProgress >= 1.0f && def._goodList.empty() == false )
                     {
                         building._productionProgress -= 1.0f;
-                        building._stock.addItem( def._listGood.front(), def._productionAmount );
+                        building._stock.addItem( def._goodList.front(), def._productionAmount );
                     }
                     const bool bShouldSpawnCart = building._activeWalkerCount == 0 && building._stock.isEmpty() == false && building.hasRoadAccess();
                     if ( bShouldSpawnCart )
@@ -807,17 +807,17 @@ namespace sw
                 {
                     // 사 오기: 같은 도로망의 창고에서 파는 물자마다 상한의 일정 비율까지 사 온다.
                     const int32 component = getRoadComponent( building._accessTile );
-                    const int32 perGood   = def._listGood.empty() ? 0 : def._capacity / static_cast<int32>( def._listGood.size() );
-                    for ( const hashed_string& goodID : def._listGood )
+                    const int32 perGood   = def._goodList.empty() ? 0 : def._capacity / static_cast<int32>( def._goodList.size() );
+                    for ( const hashed_string& goodID : def._goodList )
                     {
                         if ( component < 0 )
                             break; // 도로망에 닿지 않은 시장은 살 곳이 없다 — 창고를 훑지 않는다
                         int32 want = perGood - building._stock.getItemCount( goodID );
-                        for ( const int32 storageIndex : _listOpenStorage )
+                        for ( const int32 storageIndex : _openStorages )
                         {
                             if ( want <= 0 )
                                 break;
-                            CityBuilding& storage = _listBuilding[static_cast<size_t>( storageIndex )];
+                            CityBuilding& storage = _buildings[static_cast<size_t>( storageIndex )];
                             if ( getRoadComponent( storage._accessTile ) != component )
                                 continue;
                             const int32 moved = MathUtil::min( want, storage._stock.getItemCount( goodID ) );
@@ -845,7 +845,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CitySimulation::spawnRoamer( int32 buildingIndex, CityWalkerKind kind )
     {
-        CityBuilding& building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        CityBuilding& building = _buildings[static_cast<size_t>( buildingIndex )];
         CityWalker    walker;
         walker._kind         = kind;
         walker._service      = building._pDef->_serviceIndex;
@@ -853,29 +853,29 @@ namespace sw
         walker._tile         = building._accessTile;
         walker._nextTile     = building._accessTile;
         walker._stepsLeft    = building._pDef->_range;
-        walker._listVisited.push_back( walker._tile );
+        walker._visitedList.push_back( walker._tile );
         ++building._activeWalkerCount;
-        _listWalker.push_back( walker );
-        serveAround( _listWalker.back() );
+        _walkers.push_back( walker );
+        serveAround( _walkers.back() );
     }
 
     void CitySimulation::spawnCart( int32 buildingIndex )
     {
-        CityBuilding&            building = _listBuilding[static_cast<size_t>( buildingIndex )];
-        const vector<ItemStack>& listItem = building._stock.getItems();
-        if ( listItem.empty() )
+        CityBuilding&            building = _buildings[static_cast<size_t>( buildingIndex )];
+        const vector<ItemStack>& items    = building._stock.getItems();
+        if ( items.empty() )
             return;
-        const hashed_string   goodID       = listItem.front()._itemID;
-        const int32           amount       = listItem.front()._count;
+        const hashed_string   goodID       = items.front()._itemID;
+        const int32           amount       = items.front()._count;
         const int32           component    = getRoadComponent( building._accessTile );
         const optional<int32> foundStorage = findStorageFor( goodID, component, building._accessTile, 1 );
         if ( foundStorage.has_value() == false )
             return;
         const int32 storage = *foundStorage;
         CityWalker  walker;
-        if ( tryGetRoadPath( building._accessTile, _listBuilding[static_cast<size_t>( storage )]._accessTile, walker._listPath ) == false )
+        if ( tryGetRoadPath( building._accessTile, _buildings[static_cast<size_t>( storage )]._accessTile, walker._paths ) == false )
             return;
-        const int32 load = MathUtil::min( amount, computeStorageFree( _listBuilding[static_cast<size_t>( storage )] ) );
+        const int32 load = MathUtil::min( amount, computeStorageFree( _buildings[static_cast<size_t>( storage )] ) );
         if ( load <= 0 || building._stock.removeItem( goodID, load ) == false )
             return;
         walker._kind           = CityWalkerKind::Cart;
@@ -886,8 +886,8 @@ namespace sw
         walker._tile           = building._accessTile;
         walker._nextTile       = building._accessTile;
         ++building._activeWalkerCount;
-        _listBuilding[static_cast<size_t>( storage )]._incomingCargo += load;
-        _listWalker.push_back( walker );
+        _buildings[static_cast<size_t>( storage )]._incomingCargo += load;
+        _walkers.push_back( walker );
     }
 
     int32 CitySimulation::computeStorageFree( const CityBuilding& storage )
@@ -901,10 +901,10 @@ namespace sw
         int32           bestDistance = 1 << 30;
         if ( roadComponent < 0 )
             return best;
-        for ( const int32 buildingIndex : _listOpenStorage )
+        for ( const int32 buildingIndex : _openStorages )
         {
-            const CityBuilding& storage   = _listBuilding[static_cast<size_t>( buildingIndex )];
-            const bool          bRejected = getRoadComponent( storage._accessTile ) != roadComponent || VectorUtil::contains( storage._pDef->_listGood, goodID ) == false;
+            const CityBuilding& storage   = _buildings[static_cast<size_t>( buildingIndex )];
+            const bool          bRejected = getRoadComponent( storage._accessTile ) != roadComponent || VectorUtil::contains( storage._pDef->_goodList, goodID ) == false;
             const int32         distance  = GridTopology::getManhattanDistance( storage._accessTile, from );
             const bool          bNoGain   = distance >= bestDistance || computeStorageFree( storage ) < amount;
             if ( bRejected || bNoGain )
@@ -915,9 +915,9 @@ namespace sw
         return best;
     }
 
-    bool CitySimulation::tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const
+    bool CitySimulation::tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outPaths ) const
     {
-        outListPath.clear();
+        outPaths.clear();
         const bool bNoRoadConnection = isRoad( from._x, from._y ) == false || isRoad( to._x, to._y ) == false || getRoadComponent( from ) != getRoadComponent( to );
         if ( bNoRoadConnection )
             return false;
@@ -943,14 +943,14 @@ namespace sw
         // 목적지부터 시작 타일 직전까지 담는다. 맨 뒤가 다음 타일이라 걸음마다 `pop_back` 으로 꺼낸다(앞에서 지우면 걸음마다 경로 길이만큼 옮긴다).
         for ( int32 index = goal; _roadSearch.getParent( index ) >= 0; index = _roadSearch.getParent( index ) )
         {
-            outListPath.push_back( _topology.toCell( index ) );
+            outPaths.push_back( _topology.toCell( index ) );
         }
         return true;
     }
 
     void CitySimulation::updateWalkers( float32 deltaTime )
     {
-        for ( CityWalker& walker : _listWalker )
+        for ( CityWalker& walker : _walkers )
         {
             if ( walker._bAlive == SW_FALSE )
                 continue;
@@ -978,12 +978,12 @@ namespace sw
 
         if ( walker._kind == CityWalkerKind::Cart || walker._bReturning != SW_FALSE )
         {
-            if ( walker._listPath.empty() )
+            if ( walker._paths.empty() )
             {
                 // 다 왔다. 수레는 창고에 내리고, 돌아가는 일꾼은 집에 들어간다.
                 if ( walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0 )
                 {
-                    CityBuilding& storage = _listBuilding[static_cast<size_t>( walker._targetBuilding )];
+                    CityBuilding& storage = _buildings[static_cast<size_t>( walker._targetBuilding )];
                     if ( storage._bAlive != SW_FALSE )
                     {
                         storage._stock.addItem( walker._cargoGood, walker._cargoAmount );
@@ -993,8 +993,8 @@ namespace sw
                 removeWalker( walker );
                 return;
             }
-            walker._nextTile = walker._listPath.back();
-            walker._listPath.pop_back();
+            walker._nextTile = walker._paths.back();
+            walker._paths.pop_back();
             return;
         }
 
@@ -1005,7 +1005,7 @@ namespace sw
             return;
         }
         // 갈림길에서는 안 가 본 도로 중에서 시드 난수로 고른다(파라오의 순회 일꾼처럼). 나갈 때마다 다른 쪽으로 가므로 시간이 지나면 고루 닿는다.
-        int2  arrCandidate[4];
+        int2  candidates[4];
         int32 candidateCount = 0;
         for ( int32 pass = 0; pass < 2 && candidateCount == 0; ++pass )
         {
@@ -1014,28 +1014,28 @@ namespace sw
                 const int2 next = GridTopology::getNeighbor( walker._tile, direction );
                 if ( isRoad( next._x, next._y ) == false || next == walker._previousTile )
                     continue;
-                const bool bVisited = VectorUtil::contains( walker._listVisited, next );
+                const bool bVisited = VectorUtil::contains( walker._visitedList, next );
                 if ( pass == 0 && bVisited )
                     continue; // 첫 바퀴는 안 가 본 타일만 고른다
-                arrCandidate[candidateCount++] = next;
+                candidates[candidateCount++] = next;
             }
         }
-        int2 best = candidateCount > 0 ? arrCandidate[_random.nextInt( 0, candidateCount - 1 )] : walker._previousTile;
+        int2 best = candidateCount > 0 ? candidates[_random.nextInt( 0, candidateCount - 1 )] : walker._previousTile;
         if ( isRoad( best._x, best._y ) == false )
             best = walker._tile; // 혼자 놓인 도로 타일이라 제자리에 있는다
         walker._nextTile = best;
-        walker._listVisited.push_back( best );
+        walker._visitedList.push_back( best );
     }
 
     void CitySimulation::startReturn( CityWalker& walker )
     {
-        const CityBuilding& home = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
+        const CityBuilding& home = _buildings[static_cast<size_t>( walker._homeBuilding )];
         walker._bReturning       = SW_TRUE;
-        if ( home._bAlive == SW_FALSE || tryGetRoadPath( walker._tile, home._accessTile, walker._listPath ) == false )
+        if ( home._bAlive == SW_FALSE || tryGetRoadPath( walker._tile, home._accessTile, walker._paths ) == false )
         {
             if ( walker._tile == home._accessTile && home._bAlive != SW_FALSE )
             {
-                walker._listPath.clear(); // 이미 집 앞이다
+                walker._paths.clear(); // 이미 집 앞이다
             }
             else
             {
@@ -1044,10 +1044,10 @@ namespace sw
             }
         }
         walker._nextTile = walker._tile;
-        if ( walker._listPath.empty() == false )
+        if ( walker._paths.empty() == false )
         {
-            walker._nextTile = walker._listPath.back();
-            walker._listPath.pop_back();
+            walker._nextTile = walker._paths.back();
+            walker._paths.pop_back();
         }
     }
 
@@ -1056,13 +1056,13 @@ namespace sw
         if ( walker._bAlive == SW_FALSE )
             return;
         walker._bAlive = SW_FALSE;
-        if ( 0 <= walker._homeBuilding && walker._homeBuilding < static_cast<int32>( _listBuilding.size() ) )
+        if ( 0 <= walker._homeBuilding && walker._homeBuilding < static_cast<int32>( _buildings.size() ) )
         {
-            CityBuilding& home      = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
+            CityBuilding& home      = _buildings[static_cast<size_t>( walker._homeBuilding )];
             home._activeWalkerCount = MathUtil::max( 0, home._activeWalkerCount - 1 );
         }
         if ( walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0 )
-            _listBuilding[static_cast<size_t>( walker._targetBuilding )]._incomingCargo -= walker._cargoAmount;
+            _buildings[static_cast<size_t>( walker._targetBuilding )]._incomingCargo -= walker._cargoAmount;
     }
 
     void CitySimulation::serveAround( CityWalker& walker )
@@ -1075,20 +1075,20 @@ namespace sw
                 const CityTile* pTile = findTile( x, y );
                 if ( pTile == nullptr || pTile->_buildingIndex < 0 )
                     continue;
-                CityBuilding& house = _listBuilding[static_cast<size_t>( pTile->_buildingIndex )];
+                CityBuilding& house = _buildings[static_cast<size_t>( pTile->_buildingIndex )];
                 if ( house.isHouse() == false || house._population <= 0 )
                     continue;
                 if ( walker._kind == CityWalkerKind::Service && walker._service >= 0 )
                 {
-                    house._listLastServed[static_cast<size_t>( walker._service )] = _stepCount;
+                    house._lastServedList[static_cast<size_t>( walker._service )] = _stepCount;
                     continue;
                 }
                 if ( walker._kind != CityWalkerKind::Trader )
                     continue;
                 // 상인은 시장 재고에서 집이 바라는 만큼(두 달치까지) 판다.
-                CityBuilding& market = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
+                CityBuilding& market = _buildings[static_cast<size_t>( walker._homeBuilding )];
                 const int32   target = CitySimulationInternal::computeStockTarget( house._population, _settings._goodsPerFourPeople );
-                for ( const hashed_string& goodID : market._pDef->_listGood )
+                for ( const hashed_string& goodID : market._pDef->_goodList )
                 {
                     const int32 want = MathUtil::min( target - house._stock.getItemCount( goodID ), market._stock.getItemCount( goodID ) );
                     if ( want > 0 )
@@ -1110,10 +1110,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool CitySimulation::isHouseServed( const CityBuilding& house, int32 serviceIndex ) const
     {
-        const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._listLastServed.size();
+        const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._lastServedList.size();
         if ( bKnown == false )
             return false;
-        const optional<CityStepCount>& lastServed = house._listLastServed[static_cast<size_t>( serviceIndex )];
+        const optional<CityStepCount>& lastServed = house._lastServedList[static_cast<size_t>( serviceIndex )];
         return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _stepTimer.getStep() ).count() <= _settings._serviceDuration.toSecondsFloat32();
     }
 
@@ -1122,17 +1122,17 @@ namespace sw
         const CityHouseLevelDef* pLevel = _pCatalog->findHouseLevel( level );
         if ( pLevel == nullptr )
             return false;
-        for ( const int32 serviceIndex : pLevel->_listServiceIndex )
+        for ( const int32 serviceIndex : pLevel->_serviceIndices )
         {
             if ( isHouseServed( house, serviceIndex ) == false )
                 return false;
         }
-        for ( const int32 utilityIndex : pLevel->_listUtilityIndex )
+        for ( const int32 utilityIndex : pLevel->_utilityIndices )
         {
             if ( isHouseSupplied( house, utilityIndex ) == false )
                 return false;
         }
-        for ( const hashed_string& goodID : pLevel->_listRequiredGood )
+        for ( const hashed_string& goodID : pLevel->_requiredGoodList )
         {
             if ( house._stock.getItemCount( goodID ) <= 0 )
                 return false;
@@ -1147,9 +1147,9 @@ namespace sw
         const int32   jobs        = computeJobCount();
         const float32 evolveDelay = _settings._evolveDelay.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
         const bool    bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
-        for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
+        for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _buildings.size() ); ++buildingIndex )
         {
-            CityBuilding& house = _listBuilding[static_cast<size_t>( buildingIndex )];
+            CityBuilding& house = _buildings[static_cast<size_t>( buildingIndex )];
             if ( house._bAlive == SW_FALSE || house.isHouse() == false )
                 continue;
             const CityHouseLevelDef* pLevel   = _pCatalog->findHouseLevel( house._level );
@@ -1184,27 +1184,27 @@ namespace sw
     void CitySimulation::settleMonth( bool bNewYear )
     {
         int32 income = 0;
-        for ( CityBuilding& house : _listBuilding )
+        for ( CityBuilding& house : _buildings )
         {
             const bool bSkipHouse = house._bAlive == SW_FALSE || house.isHouse() == false || house._population <= 0;
             if ( bSkipHouse )
                 continue;
             // 먹기: 가진 물자마다 네 사람에 하나를 먹는다.
             const int32           need = ( house._population + 3 ) / 4 * _settings._goodsPerFourPeople;
-            vector<hashed_string> listGood;
-            house._stock.getItemIDs( listGood );
-            for ( const hashed_string& goodID : listGood )
+            vector<hashed_string> goodList;
+            house._stock.getItemIDs( goodList );
+            for ( const hashed_string& goodID : goodList )
             {
                 // 재고가 0 이면 false 를 반환한다. 먹을 것이 없을 뿐이다
                 (void)house._stock.removeItem( goodID, MathUtil::min( need, house._stock.getItemCount( goodID ) ) );
             }
             // 세금: 세리가 다녀간 집만 낸다.
-            const CityHouseLevelDef*      pLevel      = _pCatalog->findHouseLevel( house._level );
-            const vector<CityServiceDef>& listService = _pCatalog->getServiceRows();
-            bool                          bTax        = false;
-            for ( size_t serviceIndex = 0; serviceIndex < listService.size(); ++serviceIndex )
+            const CityHouseLevelDef*      pLevel   = _pCatalog->findHouseLevel( house._level );
+            const vector<CityServiceDef>& services = _pCatalog->getServiceRows();
+            bool                          bTax     = false;
+            for ( size_t serviceIndex = 0; serviceIndex < services.size(); ++serviceIndex )
             {
-                bTax = bTax || ( listService[serviceIndex]._bTax && isHouseServed( house, static_cast<int32>( serviceIndex ) ) );
+                bTax = bTax || ( services[serviceIndex]._bTax && isHouseServed( house, static_cast<int32>( serviceIndex ) ) );
             }
             if ( pLevel != nullptr && bTax )
                 income += house._population * pLevel->_taxPerPerson;
@@ -1232,16 +1232,16 @@ namespace sw
 
     bool CitySimulation::stepTrade()
     {
-        const vector<CityTradeDef>& listTrade = _pCatalog->getTrades();
-        for ( const CityTradeDef& trade : listTrade )
+        const vector<CityTradeDef>& trades = _pCatalog->getTrades();
+        for ( const CityTradeDef& trade : trades )
         {
-            if ( VectorUtil::contains( _listOpenTrade, trade._id ) )
+            if ( VectorUtil::contains( _openTrades, trade._id ) )
                 continue;
-            _listOpenTrade.push_back( trade._id );
+            _openTrades.push_back( trade._id );
             return true;
         }
-        _listOpenTrade.clear();
-        return listTrade.empty() == false;
+        _openTrades.clear();
+        return trades.empty() == false;
     }
 
     int32 CitySimulation::settleTrades()
@@ -1249,14 +1249,14 @@ namespace sw
         int32 money = 0;
         for ( const CityTradeDef& trade : _pCatalog->getTrades() )
         {
-            if ( VectorUtil::contains( _listOpenTrade, trade._id ) == false )
+            if ( VectorUtil::contains( _openTrades, trade._id ) == false )
                 continue;
             const bool bExport   = trade._direction == CityTradeDirection::Export;
             int32      remaining = trade._amount;
-            for ( CityBuilding& storage : _listBuilding )
+            for ( CityBuilding& storage : _buildings )
             {
                 const bool bUsable = remaining > 0 && storage._bAlive != SW_FALSE && storage._pDef->_kind == CityBuildingKind::Storage &&
-                                     VectorUtil::contains( storage._pDef->_listGood, trade._good );
+                                     VectorUtil::contains( storage._pDef->_goodList, trade._good );
                 if ( bUsable == false )
                     continue;
                 int32 moved = 0;
@@ -1297,7 +1297,7 @@ namespace sw
     int32 CitySimulation::getPopulation() const
     {
         int32 population = 0;
-        for ( const CityBuilding& building : _listBuilding )
+        for ( const CityBuilding& building : _buildings )
         {
             population += building._bAlive != SW_FALSE && building.isHouse() ? building._population : 0;
         }
@@ -1306,20 +1306,20 @@ namespace sw
 
     float32 CitySimulation::computeCultureCoverage() const
     {
-        vector<int32> listCulture; // 문화 서비스의 행 번호
+        vector<int32> cultures; // 문화 서비스의 행 번호
         for ( size_t serviceIndex = 0; serviceIndex < _pCatalog->getServiceRows().size(); ++serviceIndex )
         {
             if ( _pCatalog->getServiceRows()[serviceIndex]._bCulture )
-                listCulture.push_back( static_cast<int32>( serviceIndex ) );
+                cultures.push_back( static_cast<int32>( serviceIndex ) );
         }
         int32 covered = 0;
         int32 total   = 0;
-        for ( const CityBuilding& house : _listBuilding )
+        for ( const CityBuilding& house : _buildings )
         {
             if ( house._bAlive == SW_FALSE || house.isHouse() == false )
                 continue;
             total += house._population;
-            const bool bCovered = listCulture.empty() == false && VectorUtil::allOf( listCulture, [this, &house]( int32 serviceIndex )
+            const bool bCovered = cultures.empty() == false && VectorUtil::allOf( cultures, [this, &house]( int32 serviceIndex )
             { return isHouseServed( house, serviceIndex ); } );
             if ( bCovered )
                 covered += house._population;
@@ -1331,7 +1331,7 @@ namespace sw
     {
         int32 weighted = 0;
         int32 total    = 0;
-        for ( const CityBuilding& house : _listBuilding )
+        for ( const CityBuilding& house : _buildings )
         {
             if ( house._bAlive == SW_FALSE || house.isHouse() == false )
                 continue;
@@ -1349,31 +1349,31 @@ namespace sw
         // 지도 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다. 줄어 밖에 건물 · 도로가 남으면 거절하고, 늘어난 칸은 지금 지형 그대로다(감사 A-6).
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         // 땅 · 서비스는 행 번호로 든다 — 행 id 를 앞에 적어, 행이 늘거나 자리가 바뀐 카탈로그(다시 읽기 · 패치)에서 지금 번호로 옮긴다. 없어진 땅은 거절하고 없어진 서비스는 버린다.
-        const vector<int32> listTerrainRow = CitySimulationInternal::serializeRows( io, _pCatalog->getTerrainRows() );
-        const vector<int32> listServiceRow = CitySimulationInternal::serializeRows( io, _pCatalog->getServiceRows() );
-        const vector<int32> listZoneRow    = CitySimulationInternal::serializeRows( io, _pCatalog->getZones() );
+        const vector<int32> terrainRows = CitySimulationInternal::serializeRows( io, _pCatalog->getTerrainRows() );
+        const vector<int32> serviceRows = CitySimulationInternal::serializeRows( io, _pCatalog->getServiceRows() );
+        const vector<int32> zoneRows    = CitySimulationInternal::serializeRows( io, _pCatalog->getZones() );
         // 칸마다 건물(4) + 도로 번호(4) + 매력(2) + 지형(1) + 도로(1) + 구역(1)
         GridTopologyIO::serializeCells(
-            io, _topology, savedTopology, _listTile, CitySimulationInternal::kMinTileStateBytes,
-            [&listTerrainRow, &listZoneRow]( StateIO& tileIO, CityTile& tile )
+            io, _topology, savedTopology, _tiles, CitySimulationInternal::kMinTileStateBytes,
+            [&terrainRows, &zoneRows]( StateIO& tileIO, CityTile& tile )
         {
             tileIO.value( tile._buildingIndex );
             tileIO.value( tile._roadComponent );
             tileIO.value( tile._desirability );
             tileIO.value( tile._terrain );
-            const bool bTerrainKnown = tile._terrain < listTerrainRow.size() && listTerrainRow[tile._terrain] >= 0;
+            const bool bTerrainKnown = tile._terrain < terrainRows.size() && terrainRows[tile._terrain] >= 0;
             if ( tileIO.isReading() && tileIO.validate( bTerrainKnown ) )
-                tile._terrain = static_cast<uint8>( listTerrainRow[tile._terrain] );
+                tile._terrain = static_cast<uint8>( terrainRows[tile._terrain] );
             tileIO.value( tile._bRoad );
             tileIO.value( tile._zone );
             // 없어진 구역의 칠은 지운다(땅과 달리 칠은 잃어도 건물이 남는다).
-            const bool bZoneRead = tileIO.isReading() && tileIO.validate( tile._zone <= listZoneRow.size() );
+            const bool bZoneRead = tileIO.isReading() && tileIO.validate( tile._zone <= zoneRows.size() );
             if ( bZoneRead && tile._zone > 0 )
-                tile._zone = static_cast<uint8>( listZoneRow[static_cast<size_t>( tile._zone - 1 )] + 1 );
+                tile._zone = static_cast<uint8>( zoneRows[static_cast<size_t>( tile._zone - 1 )] + 1 );
         },
             []( const CityTile& tile )
         { return tile._buildingIndex == constant::invalid_index::kInt32 && tile._bRoad == SW_FALSE; } );
-        io.list( _listBuilding, CitySimulationInternal::kMinBuildingStateBytes, [&]( CityBuilding& building )
+        io.list( _buildings, CitySimulationInternal::kMinBuildingStateBytes, [&]( CityBuilding& building )
         {
             io.reference( building._pDef, [this]( const hashed_string& defID )
             { return _pCatalog->findBuilding( defID ); } );
@@ -1383,16 +1383,16 @@ namespace sw
             io.value( building._efficiency );
             io.value( building._walkerTimer );
             io.value( building._productionProgress );
-            vector<optional<CityStepCount>> listLastServed( _pCatalog->getServiceRows().size(), nullopt );
-            for ( size_t savedIndex = 0; savedIndex < listServiceRow.size(); ++savedIndex )
+            vector<optional<CityStepCount>> lastServedList( _pCatalog->getServiceRows().size(), nullopt );
+            for ( size_t savedIndex = 0; savedIndex < serviceRows.size(); ++savedIndex )
             {
-                optional<CityStepCount> lastServed = io.isWriting() ? building._listLastServed[savedIndex] : nullopt;
+                optional<CityStepCount> lastServed = io.isWriting() ? building._lastServedList[savedIndex] : nullopt;
                 io.value( lastServed );
-                if ( listServiceRow[savedIndex] >= 0 )
-                    listLastServed[static_cast<size_t>( listServiceRow[savedIndex] )] = lastServed;
+                if ( serviceRows[savedIndex] >= 0 )
+                    lastServedList[static_cast<size_t>( serviceRows[savedIndex] )] = lastServed;
             }
             if ( io.isReading() )
-                building._listLastServed = std::move( listLastServed );
+                building._lastServedList = std::move( lastServedList );
             io.value( building._evolveTimer );
             io.value( building._devolveTimer );
             io.value( building._immigrationTimer );
@@ -1405,14 +1405,14 @@ namespace sw
                 io.validate( CitySimulationInternal::isBuildingValid( building, *_pCatalog, _topology ) );
         } );
         if ( io.isReading() && io.isOk() )
-            io.validate( CitySimulationInternal::isEveryTileValid( _listTile, _listBuilding, _topology ) );
-        const int32 buildingCount = static_cast<int32>( _listBuilding.size() );
+            io.validate( CitySimulationInternal::isEveryTileValid( _tiles, _buildings, _topology ) );
+        const int32 buildingCount = static_cast<int32>( _buildings.size() );
         const auto  serializeTile = [&]( int2& tile )
         { io.value( tile ); };
-        io.list( _listWalker, CitySimulationInternal::kMinWalkerStateBytes, [&]( CityWalker& walker )
+        io.list( _walkers, CitySimulationInternal::kMinWalkerStateBytes, [&]( CityWalker& walker )
         {
-            io.list( walker._listPath, sizeof( int32 ) * 2, serializeTile );
-            io.list( walker._listVisited, sizeof( int32 ) * 2, serializeTile );
+            io.list( walker._paths, sizeof( int32 ) * 2, serializeTile );
+            io.list( walker._visitedList, sizeof( int32 ) * 2, serializeTile );
             io.value( walker._cargoGood );
             io.value( walker._tile );
             io.value( walker._previousTile );
@@ -1424,32 +1424,32 @@ namespace sw
             io.value( walker._cargoAmount );
             io.enumValue( walker._kind, CityWalkerKind::Cart );
             io.value( walker._service );
-            const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() );
+            const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( serviceRows.size() );
             const bool bServiceRead    = io.isReading() && io.validate( bServiceInRange );
             if ( bServiceRead && walker._service >= 0 )
-                walker._service = listServiceRow[static_cast<size_t>( walker._service )];
+                walker._service = serviceRows[static_cast<size_t>( walker._service )];
             io.flag( walker._bReturning );
             io.flag( walker._bAlive );
             const bool bHomeInRange   = constant::invalid_index::kInt32 <= walker._homeBuilding && walker._homeBuilding < buildingCount;
             const bool bTargetInRange = constant::invalid_index::kInt32 <= walker._targetBuilding && walker._targetBuilding < buildingCount;
             const bool bLinksInRange  = bHomeInRange && bTargetInRange && 0 <= walker._cargoAmount;
             if ( io.validate( bLinksInRange ) && io.isReading() )
-                io.validate( CitySimulationInternal::isWalkerValid( walker, _listBuilding, _topology ) );
+                io.validate( CitySimulationInternal::isWalkerValid( walker, _buildings, _topology ) );
         } );
         io.reflected( *this );           // 도시 수 칸 · 걸음 타이머 · 난수 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 타일 · 건물 · 일꾼은 크기 맞춤 · 정의 포인터 · 행 번호 옮기기가 든 손 본문이다.
         io.validate( _wageDebt < 1.0f ); // 임금 빚은 정수 부분을 달마다 내어 1 아래이다(열린 상한이라 칸의 Max 로 적지 않는다)
         if ( io.isReading() == false )
             return;
         // 서비스를 받은 걸음은 지금 걸음보다 뒤일 수 없다(`getElapsedSince` 가 뒤 걸음에서 멈춘다).
-        for ( const CityBuilding& building : _listBuilding )
+        for ( const CityBuilding& building : _buildings )
         {
-            for ( const optional<CityStepCount>& lastServed : building._listLastServed )
+            for ( const optional<CityStepCount>& lastServed : building._lastServedList )
             {
                 io.validate( lastServed.has_value() == false || *lastServed <= _stepCount );
             }
         }
         _eventBuffer.clear();
-        _listUtilityOk.clear(); // 다음 걸음이 다시 센다
+        _utilityOkList.clear(); // 다음 걸음이 다시 센다
         _utilityShortageCount = 0;
         if ( io.isOk() )
             restoreDerivedCounts();
@@ -1458,19 +1458,19 @@ namespace sw
     void CitySimulation::restoreDerivedCounts()
     {
         _roadComponentCount = 0;
-        for ( const CityTile& tile : _listTile )
+        for ( const CityTile& tile : _tiles )
         {
             _roadComponentCount = MathUtil::max( _roadComponentCount, tile._roadComponent + 1 );
         }
-        for ( CityBuilding& building : _listBuilding )
+        for ( CityBuilding& building : _buildings )
         {
             building._incomingCargo = 0;
         }
-        for ( const CityWalker& walker : _listWalker )
+        for ( const CityWalker& walker : _walkers )
         {
             const bool bCart = walker._bAlive != SW_FALSE && walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0;
             if ( bCart )
-                _listBuilding[static_cast<size_t>( walker._targetBuilding )]._incomingCargo += walker._cargoAmount;
+                _buildings[static_cast<size_t>( walker._targetBuilding )]._incomingCargo += walker._cargoAmount;
         }
     }
 

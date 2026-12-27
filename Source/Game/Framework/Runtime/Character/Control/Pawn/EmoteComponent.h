@@ -52,7 +52,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 이모트 목록을 정합니다. 코드로 만든 폰 · 테스트가 시작 전에 부릅니다. 씬에 놓은 것은 PROPERTY 가 채웁니다. */
-        void setEmotes( const vector<EmoteDef>& listEmote ) { _listEmote = listEmote; }
+        void setEmotes( const vector<EmoteDef>& emotes ) { _emotes = emotes; }
         /** @brief 지금 튼 이모트의 동작 이름입니다. 없으면 빈 이름입니다. */
         const hashed_string& getActiveState() const { return _activeState; }
 
@@ -62,12 +62,12 @@ namespace sw
 
     private:
         PROPERTY( Category = "Emote", DisplayName = "Emotes" )
-        vector<EmoteDef> _listEmote{};
+        vector<EmoteDef> _emotes{};
         PROPERTY( RuntimeState, Category = "Emote", DisplayName = "Active State", Tooltip = "Runtime" )
         hashed_string _activeState{};
         PROPERTY( RuntimeState, Category = "Emote", DisplayName = "Resume State", Tooltip = "Animator state to return to (runtime)" )
         hashed_string _resumeState{};
         PROPERTY( Transient )
-        vector<optional<int32>> _listButtonIndex; ///< `_listEmote` 와 같은 차례의 버튼 번호
+        vector<optional<int32>> _buttonIndices; ///< `_emotes` 와 같은 차례의 버튼 번호
     };
 } // namespace sw

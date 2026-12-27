@@ -101,7 +101,7 @@ namespace sw
         , _onLoad{}
         , _pStore{ nullptr }
         , _pSaveBlockList{ nullptr }
-        , _listSlot{}
+        , _slots{}
         , _savingSlot{}
         , _pendingLabel{}
         , _lastCheckpointID{}
@@ -116,7 +116,7 @@ namespace sw
         , _pendingTrigger{ AutosaveTrigger::Manual }
         , _bPending{ SW_FALSE }
         , _bSaving{ SW_FALSE }
-        , _listScanRequest{}
+        , _scanRequests{}
         , _saveRequest{}
         , _infoRequest{}
     {
@@ -152,15 +152,15 @@ namespace sw
         _saveRequest = Subscription{};
         _infoRequest = Subscription{};
         // 슬롯 기록은 첫 프레임이 읽는다(`update`) — 편집 중인 에디터는 게임 프레임이 돌지 않아 여기서 맡기면 완료가 영영 안 넘어오고 시나리오가 자리를 잡지 못했다.
-        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
-        _listScanRequest.clear();
+        _slots.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
+        _scanRequests.clear();
         _scanPendingCount = _settings._slotCount;
         return true;
     }
 
     void AutosaveController::update( GameSeconds deltaTime )
     {
-        if ( isScanning() && _listScanRequest.empty() )
+        if ( isScanning() && _scanRequests.empty() )
             scanSlots();
         if ( deltaTime > GameSeconds{} )
         {
@@ -291,21 +291,21 @@ namespace sw
         _restoringSlot.clear();
     }
 
-    void AutosaveController::collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const
+    void AutosaveController::collectSlots( vector<AutosaveSlotRecord>& outSlots ) const
     {
-        outListSlot.clear();
-        for ( const AutosaveSlotRecord& slot : _listSlot )
+        outSlots.clear();
+        for ( const AutosaveSlotRecord& slot : _slots )
         {
             if ( slot._sequence != 0 )
-                outListSlot.push_back( slot );
+                outSlots.push_back( slot );
         }
-        VectorUtil::sort( outListSlot, Descending<&AutosaveSlotRecord::_sequence>{} );
+        VectorUtil::sort( outSlots, Descending<&AutosaveSlotRecord::_sequence>{} );
     }
 
     const AutosaveSlotRecord* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const
     {
         const AutosaveSlotRecord* pLatest = nullptr;
-        for ( const AutosaveSlotRecord& slot : _listSlot )
+        for ( const AutosaveSlotRecord& slot : _slots )
         {
             const bool bOfTrigger = slot._sequence != 0 && ( trigger.has_value() == false || slot._trigger == *trigger );
             const bool bNewer     = pLatest == nullptr || slot._sequence > pLatest->_sequence;
@@ -370,7 +370,7 @@ namespace sw
 
     bool AutosaveController::isStoreReady() const
     {
-        return _pStore != nullptr && _listSlot.empty() == false;
+        return _pStore != nullptr && _slots.empty() == false;
     }
 
     bool AutosaveController::performSave( AutosaveTrigger trigger, const hashed_string& label )
@@ -424,12 +424,12 @@ namespace sw
             // 상태 슬롯은 원자 쓰기라 옛 상태가 남았는데 기록은 새 순번으로 쓰였을 수 있다 - 기록을 지워 그 칸을 빈 칸으로 둔다(옛 상태를 새것으로 되돌리지 않는다).
             SW_LOG_WARNING_ID( "Autosave.WriteFailed", "Autosave (%#) to %# failed (local store result %#) - the previous slots are kept", getEnumName( info._trigger ), completion._slot.c_str(),
                                static_cast<int32>( completion._result ) );
-            _listSlot[static_cast<size_t>( info._slot )] = AutosaveSlotRecord{};
-            _infoRequest                                 = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
+            _slots[static_cast<size_t>( info._slot )] = AutosaveSlotRecord{};
+            _infoRequest                              = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
             return;
         }
-        _listSlot[static_cast<size_t>( info._slot )] = info;
-        _nextSequence                                = MathUtil::max( _nextSequence, info._sequence + 1 );
+        _slots[static_cast<size_t>( info._slot )] = info;
+        _nextSequence                             = MathUtil::max( _nextSequence, info._sequence + 1 );
         ++_saveCount;
         _lastSaveTime = _clock;
         _intervalTimer.start( _settings._interval ); // 간격은 마지막 저장부터 다시 잰다
@@ -449,13 +449,13 @@ namespace sw
 
     void AutosaveController::scanSlots()
     {
-        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
+        _slots.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
         _nextSequence = 1;
-        _listScanRequest.clear();
+        _scanRequests.clear();
         _scanPendingCount = _settings._slotCount;
         for ( int32 slot = 0; slot < _settings._slotCount; ++slot )
         {
-            _listScanRequest.push_back( _pStore->submitRead( _settings.makeInfoSlotName( slot ), LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoRead, this ) ) );
+            _scanRequests.push_back( _pStore->submitRead( _settings.makeInfoSlotName( slot ), LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoRead, this ) ) );
         }
     }
 
@@ -463,7 +463,7 @@ namespace sw
     {
         --_scanPendingCount;
         if ( _scanPendingCount == 0 )
-            _listScanRequest.clear();
+            _scanRequests.clear();
         if ( completion._result == LocalStoreResult::NotFound )
             return; // 아직 쓴 적 없는 칸
         int32 slot = 0;
@@ -480,10 +480,10 @@ namespace sw
                                static_cast<int32>( completion._result ) );
             return;
         }
-        info._slotName                         = _settings.makeSlotName( slot );
-        info._slot                             = slot;
-        _listSlot[static_cast<size_t>( slot )] = info;
-        _nextSequence                          = MathUtil::max( _nextSequence, info._sequence + 1 );
+        info._slotName                      = _settings.makeSlotName( slot );
+        info._slot                          = slot;
+        _slots[static_cast<size_t>( slot )] = info;
+        _nextSequence                       = MathUtil::max( _nextSequence, info._sequence + 1 );
     }
 
     bool AutosaveController::writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes )

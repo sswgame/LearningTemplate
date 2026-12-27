@@ -18,14 +18,14 @@ namespace sw
     VoiceCapture::VoiceCapture()
         : _microphone{}
         , _encoder{}
-        , _listSample{}
+        , _samples{}
         , _holdFrameLeft{ 0 }
     {
     }
 
     VoiceCapture::~VoiceCapture() = default;
 
-    void VoiceCapture::update( const GameObjectManager* pManager, bool bTalking, vector<vector<uint8>>& outListPacket )
+    void VoiceCapture::update( const GameObjectManager* pManager, bool bTalking, vector<vector<uint8>>& outPackets )
     {
         using Internal = VoiceCaptureInternal;
         if ( bTalking == false || ContentRulesComponent::canUseMicrophone( pManager ) == false )
@@ -35,9 +35,9 @@ namespace sw
         }
         if ( _microphone.open() == false )
             return;
-        const bool bSpeech = _microphone.pollLevel( &_listSample ) >= Internal::kSpeechLevel;
+        const bool bSpeech = _microphone.pollLevel( &_samples ) >= Internal::kSpeechLevel;
         size_t     start   = 0;
-        for ( ; _listSample.size() - start >= VoiceChatFormat::kFrameSamples; start += VoiceChatFormat::kFrameSamples )
+        for ( ; _samples.size() - start >= VoiceChatFormat::kFrameSamples; start += VoiceChatFormat::kFrameSamples )
         {
             if ( bSpeech )
                 _holdFrameLeft = Internal::kHoldFrameCount;
@@ -46,10 +46,10 @@ namespace sw
             else
                 --_holdFrameLeft;
             vector<uint8> packet;
-            if ( _encoder.encode( _listSample.data() + start, packet ) )
-                outListPacket.push_back( std::move( packet ) );
+            if ( _encoder.encode( _samples.data() + start, packet ) )
+                outPackets.push_back( std::move( packet ) );
         }
-        _listSample.erase( _listSample.begin(), _listSample.begin() + static_cast<ptrdiff_t>( start ) );
+        _samples.erase( _samples.begin(), _samples.begin() + static_cast<ptrdiff_t>( start ) );
     }
 
     void VoiceCapture::close()
@@ -57,7 +57,7 @@ namespace sw
         if ( _microphone.isOpen() )
             _encoder.reset();
         _microphone.close();
-        _listSample.clear();
+        _samples.clear();
         _holdFrameLeft = 0;
     }
 } // namespace sw

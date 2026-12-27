@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "slots" )
-        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
+        vector<hashed_string> _slots{}; ///< `slots="a,b"`
         PROPERTY( Required )
         hashed_string _id{};
     };

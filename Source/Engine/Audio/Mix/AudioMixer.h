@@ -53,42 +53,42 @@ namespace sw
         void process( const AudioBlockView& output );
 
         /** @brief 버스 수입니다. */
-        uint32 getBusCount() const { return static_cast<uint32>( _listBusState.size() ); }
+        uint32 getBusCount() const { return static_cast<uint32>( _busStates.size() ); }
         /** @brief 이름의 버스 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findBusIndex( const hashed_string& name ) const;
         /** @brief 버스 이름입니다. */
-        const hashed_string& getBusName( uint32 busIndex ) const { return _listBusState[busIndex]._name; }
+        const hashed_string& getBusName( uint32 busIndex ) const { return _busStates[busIndex]._name; }
         /** @brief 부모 버스의 번호입니다. master 는 비어 있습니다. */
-        optional<uint32> getBusParentIndex( uint32 busIndex ) const { return _listBusState[busIndex]._parentIndex; }
+        optional<uint32> getBusParentIndex( uint32 busIndex ) const { return _busStates[busIndex]._parentIndex; }
         /** @brief 게임 일시정지 중에도 이 버스의 소리가 나는가입니다(`AudioBusDef::_bPlaysInGamePause` — 부모가 나면 자식도 난다). */
-        bool shouldPlayInGamePause( uint32 busIndex ) const { return _listBusState[busIndex]._bPlaysInGamePause == SW_TRUE; }
+        bool shouldPlayInGamePause( uint32 busIndex ) const { return _busStates[busIndex]._bPlaysInGamePause == SW_TRUE; }
         /** @brief 데이터 볼륨(dB)입니다. 사용자 볼륨 · 스냅샷 오프셋은 들어 있지 않습니다. */
-        float32 getBusVolumeDb( uint32 busIndex ) const { return _listBusState[busIndex]._volumeDb; }
+        float32 getBusVolumeDb( uint32 busIndex ) const { return _busStates[busIndex]._volumeDb; }
         /** @brief 버스의 입력 블록(평면, 이번 블록 길이, 채널 수는 `getBusLayout`)을 반환합니다. 보이스가 여기에 더합니다. */
-        AudioBlockView getBusInput( uint32 busIndex ) { return _listBusState[busIndex]._input.makeView( _blockFrameCount ); }
+        AudioBlockView getBusInput( uint32 busIndex ) { return _busStates[busIndex]._input.makeView( _blockFrameCount ); }
         /** @brief 출력(master)의 채널 구성입니다. */
         AudioChannelLayout getChannelLayout() const { return _layout; }
         /** @brief 버스 하나의 채널 구성입니다(`AudioBusDef::_channels` 를 출력 레이아웃으로 푼 값). 보이스는 이 레이아웃으로 패닝합니다. */
-        AudioChannelLayout getBusLayout( uint32 busIndex ) const { return _listBusState[busIndex]._layout; }
+        AudioChannelLayout getBusLayout( uint32 busIndex ) const { return _busStates[busIndex]._layout; }
         /** @brief 데이터가 정한 보이스 상한과 들림 임계값을 반환합니다. */
         const AudioMixerDef& getDesc() const { return _desc; }
 
         /** @brief 사용자 볼륨(선형, [0, 1])을 정합니다. 설정 메뉴의 버스 볼륨입니다. */
         void setBusUserVolume( uint32 busIndex, float32 volume );
         /** @brief 사용자 볼륨입니다. */
-        float32 getBusUserVolume( uint32 busIndex ) const { return _listBusState[busIndex]._userVolume; }
+        float32 getBusUserVolume( uint32 busIndex ) const { return _busStates[busIndex]._userVolume; }
         /** @brief 음소거를 정합니다. */
         void setBusMuted( uint32 busIndex, bool bMuted );
         /** @brief 음소거 중인지입니다. */
-        bool isBusMuted( uint32 busIndex ) const { return _listBusState[busIndex]._bMuted == SW_TRUE; }
+        bool isBusMuted( uint32 busIndex ) const { return _busStates[busIndex]._bMuted == SW_TRUE; }
         /** @brief 솔로를 정합니다. 하나라도 솔로면, 솔로 버스의 조상이나 자손이 아닌 버스는 소리를 내지 않습니다. */
         void setBusSolo( uint32 busIndex, bool bSolo );
         /** @brief 솔로인지입니다. */
-        bool isBusSolo( uint32 busIndex ) const { return _listBusState[busIndex]._bSolo == SW_TRUE; }
+        bool isBusSolo( uint32 busIndex ) const { return _busStates[busIndex]._bSolo == SW_TRUE; }
         /** @brief 데이터 볼륨(dB) 위에 더하는 오프셋(dB)입니다. 스냅샷이 씁니다. */
-        void setBusVolumeOffsetDb( uint32 busIndex, float32 offsetDb ) { _listBusState[busIndex]._volumeOffsetDb = offsetDb; }
+        void setBusVolumeOffsetDb( uint32 busIndex, float32 offsetDb ) { _busStates[busIndex]._volumeOffsetDb = offsetDb; }
         /** @brief 스냅샷 오프셋(dB)입니다. */
-        float32 getBusVolumeOffsetDb( uint32 busIndex ) const { return _listBusState[busIndex]._volumeOffsetDb; }
+        float32 getBusVolumeOffsetDb( uint32 busIndex ) const { return _busStates[busIndex]._volumeOffsetDb; }
         /** @brief 센드 레벨(dB)을 바꿉니다. 그 센드가 없으면 false 입니다. */
         bool setSendLevelDb( uint32 busIndex, uint32 targetBusIndex, float32 levelDb );
 
@@ -98,9 +98,9 @@ namespace sw
         /** @brief 이 블록에서 정한 버스 페이더 게인(선형)을 반환합니다. 데이터 × 사용자 × 스냅샷 × 음소거/솔로입니다. */
         float32 computeBusGain( uint32 busIndex ) const;
         /** @brief 마지막 블록의 버스 출력 피크(절댓값 최대)입니다. */
-        float32 getBusPeak( uint32 busIndex ) const { return _listBusState[busIndex]._peak; }
+        float32 getBusPeak( uint32 busIndex ) const { return _busStates[busIndex]._peak; }
         /** @brief 사이드체인 덕이 지금 이 버스에 거는 눌림(dB, 0 이하)입니다. */
-        float32 getBusDuckDb( uint32 busIndex ) const { return _listBusState[busIndex]._duckDb; }
+        float32 getBusDuckDb( uint32 busIndex ) const { return _busStates[busIndex]._duckDb; }
 
     private:
         /** @brief 덕 소스 버스의 지난 블록 피크로 눌림 양을 한 블록만큼 옮깁니다. */
@@ -138,9 +138,9 @@ namespace sw
         struct Bus
         {
             AudioBlockBuffer                _input{};
-            vector<Send>                    _listSend{};
-            vector<Duck>                    _listDuck{};
-            vector<unique_ptr<AudioEffect>> _listEffect{};
+            vector<Send>                    _sends{};
+            vector<Duck>                    _ducks{};
+            vector<unique_ptr<AudioEffect>> _effectList{};
             hashed_string                   _name{};
             AudioDownmix                    _downmix{};     ///< 3 채널 이상인 버스가 두 채널 버스로 갈 때의 행렬이다(두 채널 버스는 비어 있다).
             optional<uint32>                _parentIndex{}; ///< 부모 버스(master 는 비어 있다)
@@ -170,8 +170,8 @@ namespace sw
         };
 
         AudioMixerDef      _desc;            /**< 만든 데이터입니다. 엔진이 보이스 상한과 임계값을 읽습니다. */
-        vector<Bus>        _listBusState;    /**< 버스입니다(데이터 순서). */
-        vector<uint32>     _listOrder;       /**< 처리 순서입니다. */
+        vector<Bus>        _busStates;       /**< 버스입니다(데이터 순서). */
+        vector<uint32>     _orders;          /**< 처리 순서입니다. */
         uint32             _masterIndex;     /**< master 버스 번호입니다. */
         uint32             _blockFrameCount; /**< 이번 블록 길이입니다. */
         AudioChannelLayout _layout;          /**< 버스 입력과 출력의 채널 구성입니다. */

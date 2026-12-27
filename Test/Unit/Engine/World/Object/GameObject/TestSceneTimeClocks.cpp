@@ -137,19 +137,19 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
 
     manager.update( kFrame );
 
-    SW_REQUIRE_EQUAL( size_t{ 4 }, pLeader->_listDeltaSeconds.size() );
-    for ( const float32 deltaSeconds : pLeader->_listDeltaSeconds )
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pLeader->_deltaSecondsList.size() );
+    for ( const float32 deltaSeconds : pLeader->_deltaSecondsList )
     {
         SW_EXPECT_EQUAL( kFrame.count(), deltaSeconds );
     }
-    SW_REQUIRE_EQUAL( size_t{ 4 }, pFollower->_listLeaderTickCount.size() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pFollower->_leaderTickCounts.size() );
     for ( uint32 pass = 0; pass < 4; ++pass )
     {
-        SW_EXPECT_EQUAL( pass + 1, pFollower->_listLeaderTickCount[pass] );
+        SW_EXPECT_EQUAL( pass + 1, pFollower->_leaderTickCounts[pass] );
     }
     SW_EXPECT_EQUAL( 3u, pLeader->_extraStepTickCount );
     SW_EXPECT_EQUAL( kFrame.count() * 4.0f, pRoot->getLocalPosition()._x );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_deltaSecondsList.size() );
     SW_EXPECT_EQUAL( 0u, pNormal->_extraStepTickCount );
     SW_EXPECT_FALSE( clocks.isExtraStep() ); // 프레임 사이의 게임 코드는 추가 걸음이 아니다
     SW_EXPECT_FALSE( clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) );
@@ -238,7 +238,7 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterFrameEqualsOneTimesFrames )
     for ( GameObject* const pObject : { pWorld, pClock } )
     {
         const TickStepRecorderTestComponent* const pRecorder = pObject->getComponent<TickStepRecorderTestComponent>();
-        SW_EXPECT_TRUE( pExpectedRecorder->_listDeltaSeconds == pRecorder->_listDeltaSeconds );
+        SW_EXPECT_TRUE( pExpectedRecorder->_deltaSecondsList == pRecorder->_deltaSecondsList );
         SW_EXPECT_EQUAL( expectedX, pObject->getComponent<SceneComponent>()->getLocalPosition()._x );
         SW_EXPECT_EQUAL( pExpectedRecorder->_deferredCount, pRecorder->_deferredCount );
     }
@@ -274,7 +274,7 @@ SW_TEST_CASE( SceneTimeClocksTest, SlowerClockInAFasterWorldJoinsEveryWorldStep 
     }
     fast.update( kFrame );
 
-    SW_EXPECT_TRUE( pExpected->getComponent<TickStepRecorderTestComponent>()->_listDeltaSeconds == pActual->getComponent<TickStepRecorderTestComponent>()->_listDeltaSeconds );
+    SW_EXPECT_TRUE( pExpected->getComponent<TickStepRecorderTestComponent>()->_deltaSecondsList == pActual->getComponent<TickStepRecorderTestComponent>()->_deltaSecondsList );
 }
 
 /**
@@ -328,8 +328,8 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterWorldRepeatsTheSceneStep )
     manager.update( kFrame );
 
     SW_EXPECT_EQUAL( uint64{ 4 }, manager.getRunningUpdateCount() );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, pRecorder->_listDeltaSeconds.size() );
-    for ( const float32 deltaSeconds : pRecorder->_listDeltaSeconds )
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pRecorder->_deltaSecondsList.size() );
+    for ( const float32 deltaSeconds : pRecorder->_deltaSecondsList )
     {
         SW_EXPECT_EQUAL( kFrame.count(), deltaSeconds );
     }
@@ -357,16 +357,16 @@ SW_TEST_CASE( SceneTimeClocksTest, FractionalClockSplitsEvenlyAndStoppedClockTic
 
     manager.update( kFrame );
 
-    SW_REQUIRE_EQUAL( size_t{ 3 }, pFast->_listDeltaSeconds.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, pFast->_deltaSecondsList.size() );
     float32 sum = 0.0f;
-    for ( const float32 deltaSeconds : pFast->_listDeltaSeconds )
+    for ( const float32 deltaSeconds : pFast->_deltaSecondsList )
     {
         SW_EXPECT_TRUE( deltaSeconds <= kFrame.count() );
         sum += deltaSeconds;
     }
     SW_EXPECT_NEAR( 1.25f, sum, 1.0e-5f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pStopped->_listDeltaSeconds.size() );
-    SW_EXPECT_EQUAL( 0.0f, pStopped->_listDeltaSeconds[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pStopped->_deltaSecondsList.size() );
+    SW_EXPECT_EQUAL( 0.0f, pStopped->_deltaSecondsList[0] );
 }
 
 /**
@@ -393,7 +393,7 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockFillsTheSameIntervals )
     }
 
     // 2 초(1 배속 128 프레임): 125 ms 주기 16 번, 500 ms 서브틱 4 번.
-    SW_EXPECT_EQUAL( size_t{ 16 }, pInterval->_listTickFrame.size() );
+    SW_EXPECT_EQUAL( size_t{ 16 }, pInterval->_tickFrames.size() );
     SW_EXPECT_EQUAL( 16u, pInterval->_tickCount );
     SW_EXPECT_NEAR( 2.0f, pInterval->_tickElapsedSeconds, 1.0e-5f );
     SW_EXPECT_EQUAL( 4u, pInterval->_slowCount );

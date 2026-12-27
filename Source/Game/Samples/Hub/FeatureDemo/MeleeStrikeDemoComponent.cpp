@@ -47,13 +47,13 @@ namespace sw
         if ( pManager == nullptr || bPlaced == false )
             return false;
         const float3       feet = pRoot->getWorldPosition();
-        vector<AIStimulus> listStimulus;
-        vector<Component*> listKey;
-        AIStimulusSourceComponent::collectStimuli( *pManager, pOwn->getTeam(), feet, _reach, 1.0f, listStimulus, listKey );
+        vector<AIStimulus> stimuli;
+        vector<Component*> keys;
+        AIStimulusSourceComponent::collectStimuli( *pManager, pOwn->getTeam(), feet, _reach, 1.0f, stimuli, keys );
 
         const GameObject* pTarget         = nullptr;
         float32           nearestDistance = _reach;
-        for ( const AIStimulus& stimulus : listStimulus )
+        for ( const AIStimulus& stimulus : stimuli )
         {
             const GameObject* const             pObject  = pManager->findGameObjectByID( stimulus.getID() );
             const AbilitySystemComponent* const pAbility = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;

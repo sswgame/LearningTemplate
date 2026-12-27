@@ -109,9 +109,9 @@ namespace sw
         /**
          * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
          * @details 검증에서 진 버퍼는 씬을 건드리지 않는다. 교체 중에 졌으면(씬이 일부만 섰다) 세이브 막기를 걸고, 다음 성공한 복원이 푼다(`readStateEnvelope`).
-         * @param pOutMapObjectID 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
+         * @param pOutObjectIDMap 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
          */
-        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
 
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
@@ -267,11 +267,11 @@ namespace sw
         void followScopedSubsystem( const SharedAssetRef<TCatalog>& ref )
         {
             const SharedAssetRef<TCatalog>* const pRef = &ref;
-            _listBoundCatalog.push_back( ref.snapshot() );
-            _listFollowedService.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pRef]()
+            _boundCatalogs.push_back( ref.snapshot() );
+            _followedServices.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pRef]()
             {
                 if ( _gameScope.rebindBorrowed( pRef->get() ) )
-                    _listBoundCatalog.push_back( pRef->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽(퀘스트 · 가방 · 평판)이 끊기지 않게
+                    _boundCatalogs.push_back( pRef->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽(퀘스트 · 가방 · 평판)이 끊기지 않게
             } ) );
         }
 
@@ -285,7 +285,7 @@ namespace sw
          *          세이브 목적에서 교체가 졌으면 그 씬을 디스크에서 다시 열고, 다시 서면 막기를 푼다.
          */
         [[nodiscard]] expected<void, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
-                                                                                unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+                                                                                unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
 
     private:
         /** @brief `IGameStateHost` 를 이 인스턴스의 같은 이름 함수로 잇는 창구입니다(GameInstance.cpp). 기반을 하나로 두려고 멤버로 든다. */
@@ -363,8 +363,8 @@ namespace sw
         unique_ptr<ScopedGameFeature>     _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
         unique_ptr<IGameDevSubsystem>     _pDevSubsystem;        ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevSubsystemFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
         string                            _loadedAudioEvents;    ///< `loadAudioEvents` 가 올린 사운드 이벤트 파일 — `shutdown` 이 내린다(비면 올린 것 없음)
-        vector<shared_ptr<const void>>    _listBoundCatalog;     ///< 범위의 칸에 건 카탈로그의 판들(`followScopedSubsystem` — 인스턴스와 함께 놓는다. 다시 읽기는 개발 구성에만 있다)
-        vector<Delegate<void()>>          _listFollowedService;  ///< 다시 읽힌 카탈로그를 범위의 칸에 다시 거는 일(`followScopedSubsystem`)
+        vector<shared_ptr<const void>>    _boundCatalogs;        ///< 범위의 칸에 건 카탈로그의 판들(`followScopedSubsystem` — 인스턴스와 함께 놓는다. 다시 읽기는 개발 구성에만 있다)
+        vector<Delegate<void()>>          _followedServices;     ///< 다시 읽힌 카탈로그를 범위의 칸에 다시 거는 일(`followScopedSubsystem`)
         uint8                             _bStarted        : 1;  ///< `initialize` 가 끝까지 섰다 — 종료 저장 · 세션 명령은 이때만
         uint8                             _bDerivedEntered : 1;  ///< `onInitialize` 에 들어갔다 — `onShutdown` 은 이때만(파생은 자기 부분 실패를 스스로 거둔다)
         uint8                             _bInputMapLoaded : 1;  ///< 엔진의 통합 입력 맵에 이 인스턴스의 묶음을 실었다 — 종료가 비운다(다음 게임 · 하네스가 앞 게임의 바인딩을 들고 돌지 않는다)

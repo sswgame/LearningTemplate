@@ -42,7 +42,7 @@ namespace sw
         /** @brief 표면은 화면 · 캔버스를 채운다 — 숨은 상태는 앱 멈춤(`isRenderPaused`)이 말한다. */
         bool isVisible() const override { return true; }
         /** @brief 모니터를 물을 곳이 없다(브라우저 · Android 는 표면 하나다). */
-        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override;
+        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outMonitors ) const override;
         /** @brief 청하지 않는다 — 브라우저 · 액티비티의 초점은 사용자 입력과 OS 가 정한다. */
         [[nodiscard]] bool requestInputFocus() override { return false; }
         /** @brief 창이 잇지 않는다 — 웹 · Android 클립보드는 `PlatformClipboard`(WebClipboard · AndroidClipboard)가 창 없이 연다. */
@@ -81,7 +81,7 @@ namespace sw
          */
         void queueTextInput( WindowTextInputKind kind, string_view text ) { _inputQueue.pushText( kind, text ); }
         /** @brief Android 입력 연결이 옮긴 동작들(조합 · 확정 글과 지우기 키)을 받은 차례대로 모읍니다. 여기 두어 데스크톱 테스트(`WindowTextInputTest`)가 Android 창 없이 같은 길을 본다. */
-        void queueTextActions( const vector<AndroidTextAction>& listAction );
+        void queueTextActions( const vector<AndroidTextAction>& actions );
         /**
          * @brief 창 포커스가 바뀌었습니다. 상태(`hasFocus` — 프레임 페이싱)를 적고, 값이 바뀌었으면 입력 관리자가 받을 포커스 입력을 모읍니다.
          * @details 상태만 적으면 입력 관리자가 몰라 포커스를 잃기 전에 눌린 키가 눌린 채 남는다(감사 P-3). 그래서 콜백 창에서는 `setFocusState` 를 숨기고 이것만 연다.
@@ -102,7 +102,7 @@ namespace sw
     private:
         static constexpr int64 kFreeTouchSlot = -1; ///< 손가락이 없는 칸
         PlatformInputQueue     _inputQueue;
-        int64                  _arrTouchID[kMaxTouchPointerCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
+        int64                  _touchIDs[kMaxTouchPointerCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
         float4                 _safeInsets;
         float32                _contentScale;
     };

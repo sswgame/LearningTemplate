@@ -17,17 +17,17 @@ using namespace sw;
 SW_TEST_CASE( TradeTypesTest, FindsSideByAccountAndNeedsBothConfirmations )
 {
     TradeSnapshot snapshot;
-    snapshot._arrSide[0]._accountID = 7;
-    snapshot._arrSide[1]._accountID = 9;
+    snapshot._sides[0]._accountID = 7;
+    snapshot._sides[1]._accountID = 9;
     SW_EXPECT_EQUAL( 0, snapshot.findSideIndex( 7 ).value_or( -1 ) );
     SW_EXPECT_EQUAL( 1, snapshot.findSideIndex( 9 ).value_or( -1 ) );
     SW_EXPECT_FALSE( snapshot.findSideIndex( 8 ).has_value() );
     SW_EXPECT_FALSE( snapshot.findSideIndex( kInvalidAccountID ).has_value() );
 
     SW_EXPECT_FALSE( snapshot.isBothConfirmed() );
-    snapshot._arrSide[0]._bConfirmed = SW_TRUE;
+    snapshot._sides[0]._bConfirmed = SW_TRUE;
     SW_EXPECT_FALSE( snapshot.isBothConfirmed() );
-    snapshot._arrSide[1]._bConfirmed = SW_TRUE;
+    snapshot._sides[1]._bConfirmed = SW_TRUE;
     SW_EXPECT_TRUE( snapshot.isBothConfirmed() );
 }
 
@@ -81,11 +81,11 @@ SW_TEST_CASE( TradeTypesTest, ServerItemSlotTradesByInstanceAsset )
         return true;
     };
 
-    vector<LedgerAssetAmount> listLeg;
-    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 0 }, toAssetID, listLeg ) == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLeg.size() );
-    SW_EXPECT_TRUE( listLeg[0]._assetID == LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" ) );
-    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, listLeg ) == TradeResult::NotTradable );
+    vector<LedgerAssetAmount> legs;
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 0 }, toAssetID, legs ) == TradeResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), legs.size() );
+    SW_EXPECT_TRUE( legs[0]._assetID == LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" ) );
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, legs ) == TradeResult::NotTradable );
 }
 
 /**
@@ -108,13 +108,13 @@ SW_TEST_CASE( TradeTypesTest, QualityStackIsNotTradable )
         return true;
     };
 
-    vector<LedgerAssetAmount> listLeg;
-    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 0 }, toAssetID, listLeg ) == TradeResult::NotTradable );
-    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1, 0 }, toAssetID, listLeg ) == TradeResult::NotTradable ); // 한 칸이라도 품질 묶음이면 올리지 못한다
-    SW_REQUIRE_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, listLeg ) == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLeg.size() );
-    SW_EXPECT_TRUE( listLeg[0]._assetID == LedgerAssetID::parseOrEmpty( "item.ore" ) );
-    SW_EXPECT_TRUE( listLeg[0]._amount == 3 );
+    vector<LedgerAssetAmount> legs;
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 0 }, toAssetID, legs ) == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1, 0 }, toAssetID, legs ) == TradeResult::NotTradable ); // 한 칸이라도 품질 묶음이면 올리지 못한다
+    SW_REQUIRE_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, legs ) == TradeResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), legs.size() );
+    SW_EXPECT_TRUE( legs[0]._assetID == LedgerAssetID::parseOrEmpty( "item.ore" ) );
+    SW_EXPECT_TRUE( legs[0]._amount == 3 );
 }
 
 SW_TEST_FILE_END()

@@ -39,7 +39,7 @@ namespace
         AsyncFileHandle open( const DiskPath& path ) const override { return _inner.open( path ); }
         bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
         bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override { return _inner.collectFiles( folder, outPaths ); }
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override
         {
             count( path.str() );
@@ -68,20 +68,20 @@ namespace
     MeshAssetData makeTriangle()
     {
         MeshAssetData data{};
-        data._listVertex.resize( 3 );
-        const float32 arrPosition[3][2] = {
+        data._vertexList.resize( 3 );
+        const float32 positions[3][2] = {
             {0.0f, 0.0f},
             {1.0f, 0.0f},
             {0.0f, 1.0f}
         };
         for ( uint32 index = 0; index < 3; ++index )
         {
-            data._listVertex[index]._arrPosition[0] = arrPosition[index][0];
-            data._listVertex[index]._arrPosition[1] = arrPosition[index][1];
-            data._listVertex[index]._arrNormal[2]   = 1.0f;
-            data._listVertex[index]._arrColor[3]    = 1.0f;
+            data._vertexList[index]._positionArray[0] = positions[index][0];
+            data._vertexList[index]._positionArray[1] = positions[index][1];
+            data._vertexList[index]._normalArray[2]   = 1.0f;
+            data._vertexList[index]._colorArray[3]    = 1.0f;
         }
-        data._listIndex = vector<uint32>{ 0, 1, 2 };
+        data._indexList = vector<uint32>{ 0, 1, 2 };
         return data;
     }
 } // namespace

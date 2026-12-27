@@ -49,7 +49,7 @@ namespace sw
     private:
         SpinLock                    _lock;                ///< 아래 칸과 구독의 `_link` · `_id` 를 지킨다
         SubscriptionSource*         _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
-        IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
+        IntrusiveList<Subscription> _subscriptions;       ///< 살아 있는 구독의 침입형 목록
         atomic<uint32>              _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
         atomic<uint32>              _releasingCount{ 0 }; ///< 잠금 밖 `releaseSubscription` 안에 있는 구독 수. 맨 위 비트는 닫는 쪽이 기다린다는 표시(서 있을 때만 해제가 깨운다)
     };
@@ -106,20 +106,20 @@ namespace sw
 
     bool SubscriptionControl::isLinkedLocked( const Subscription& subscription ) const noexcept
     {
-        return _listSubscription.contains( subscription._link );
+        return _subscriptions.contains( subscription._link );
     }
 
     void SubscriptionControl::unlinkLocked( Subscription& subscription ) noexcept
     {
-        _listSubscription.remove( subscription._link );
+        _subscriptions.remove( subscription._link );
         subscription._id = 0;
     }
 
     void SubscriptionControl::unlinkAllLocked() noexcept
     {
-        _listSubscription.forEach( []( Subscription& subscription )
+        _subscriptions.forEach( []( Subscription& subscription )
         { subscription._id = 0; } );
-        _listSubscription.clear();
+        _subscriptions.clear();
     }
 
     void SubscriptionControl::waitForReleases( uint32 ownReleaseCount ) noexcept
@@ -194,7 +194,7 @@ namespace sw
         if ( pControl->isLinkedLocked( other ) )
         {
             _id = other._id;
-            pControl->_listSubscription.replace( other._link, _link );
+            pControl->_subscriptions.replace( other._link, _link );
         }
         other._id = 0;
     }
@@ -248,7 +248,7 @@ namespace sw
         subscription._id       = id;
         {
             ScopedLock<SpinLock> lock{ pControl->_lock };
-            pControl->_listSubscription.pushFront( subscription._link );
+            pControl->_subscriptions.pushFront( subscription._link );
         }
         // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
         return subscription;
@@ -270,7 +270,7 @@ namespace sw
         if ( pControl == nullptr || pControl == getClosedControl() )
             return;
         ScopedLock<SpinLock> lock{ pControl->_lock };
-        Subscription* const  pFound = pControl->_listSubscription.findIf( [id]( const Subscription& subscription )
+        Subscription* const  pFound = pControl->_subscriptions.findIf( [id]( const Subscription& subscription )
         { return subscription._id == id; } );
         if ( pFound != nullptr )
             pControl->unlinkLocked( *pFound );

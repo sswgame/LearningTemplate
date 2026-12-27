@@ -19,17 +19,17 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 플랫폼이 가진 통계 값을 반사 개발 칸 `_mapStat` 으로 읽습니다. */
+    /** @brief 플랫폼이 가진 통계 값을 반사 개발 칸 `_statMap` 으로 읽습니다. */
     struct LocalPlatformServicesTestAccess
     {
-        static constexpr const utf8* kStatMapField = "_mapStat";
+        static constexpr const utf8* kStatMapField = "_statMap";
 
         /** @brief @p statID 의 값입니다. 없으면 0 입니다. */
         static int64 getStat( const LocalPlatformServices& platform, string_view statID )
         {
-            const map<string, int64>& mapStat = test::ReflectedFieldRead::readReference<map<string, int64>>( platform, kStatMapField );
-            const auto                statIt  = mapStat.find( string( statID ) );
-            return statIt == mapStat.end() ? 0 : statIt->second;
+            const map<string, int64>& statMap = test::ReflectedFieldRead::readReference<map<string, int64>>( platform, kStatMapField );
+            const auto                statIt  = statMap.find( string( statID ) );
+            return statIt == statMap.end() ? 0 : statIt->second;
         }
     };
 
@@ -56,17 +56,17 @@ namespace
         {
         }
 
-        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override
+        int32 pollCompletions( vector<LocalStoreCompletion>& outCompletions ) override
         {
-            const int32 count = static_cast<int32>( _listCompletion.size() );
-            for ( LocalStoreCompletion& completion : _listCompletion )
+            const int32 count = static_cast<int32>( _completions.size() );
+            for ( LocalStoreCompletion& completion : _completions )
             {
-                outListCompletion.push_back( std::move( completion ) );
+                outCompletions.push_back( std::move( completion ) );
             }
-            _listCompletion.clear();
+            _completions.clear();
             return count;
         }
-        int32 getPendingCount() const override { return static_cast<int32>( _listCompletion.size() ); }
+        int32 getPendingCount() const override { return static_cast<int32>( _completions.size() ); }
         void  waitForCompletion( Duration /*timeout*/ ) override {} // 맡는 자리에서 답을 쌓는다 — 기다릴 것이 없다
         void  shutdown() override {}
 
@@ -91,7 +91,7 @@ namespace
 
         void push( string_view slot, uint64 requestID, LocalStoreOperation operation, LocalStoreResult result )
         {
-            LocalStoreCompletion& completion = _listCompletion.emplace_back();
+            LocalStoreCompletion& completion = _completions.emplace_back();
             completion._slot                 = string( slot );
             completion._requestID            = requestID;
             completion._operation            = operation;
@@ -99,7 +99,7 @@ namespace
         }
 
     private:
-        vector<LocalStoreCompletion> _listCompletion;
+        vector<LocalStoreCompletion> _completions;
         int32&                       _rWriteCount;
         uint64                       _lastRequestID{ 0 };
         uint8                        _bDropReads : 1;
@@ -170,8 +170,8 @@ SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
         SW_REQUIRE_TRUE( platform->setStat( "kills", 7 ) );
         platform->update();
     } // 소멸이 남은 쓰기를 마친다
-    const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ fixture._root }.makeSlotPath( LocalPlatformServices::kStatsSlot ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    const uint8 garbageArray[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ fixture._root }.makeSlotPath( LocalPlatformServices::kStatsSlot ), garbageArray, sizeof( garbageArray ) ).has_value() );
     unique_ptr<LocalPlatformServices> restarted;
     {
         SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
@@ -212,8 +212,8 @@ SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
     SW_REQUIRE_TRUE( platform->writeCloudFile( "save.bin", bytes ) );
     SW_REQUIRE_TRUE( platform->readCloudFile( "save.bin", read ) == ReadResult::Read ); // 읽기는 앞서 맡긴 쓰기 뒤에 돈다
     SW_EXPECT_TRUE( read == bytes );
-    const utf8* arrOutside[] = { "", "../save.bin", "a/b", "a\\b", "C:save.bin", "save.bin:stream", "..", "Save.bin" };
-    for ( const utf8* pName : arrOutside )
+    const utf8* outsideArray[] = { "", "../save.bin", "a/b", "a\\b", "C:save.bin", "save.bin:stream", "..", "Save.bin" };
+    for ( const utf8* pName : outsideArray )
     {
         SW_EXPECT_FALSE_MSG( platform->writeCloudFile( pName, bytes ), pName );
         SW_EXPECT_TRUE_MSG( platform->readCloudFile( pName, read ) == ReadResult::Invalid, pName ); // 없는 파일(Missing)로 접지 않는다

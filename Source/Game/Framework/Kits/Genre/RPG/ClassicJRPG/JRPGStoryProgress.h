@@ -40,9 +40,9 @@ namespace sw
         PROPERTY( RuntimeState )
         PeriodicProgress _dungeon{};
         PROPERTY( RuntimeState )
-        vector<JRPGPassiveMastery> _listMastery{};
+        vector<JRPGPassiveMastery> _masteries{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listNPCDone{}; ///< 필드 커맨드를 끝낸 NPC
+        vector<hashed_string> _npcDoneList{}; ///< 필드 커맨드를 끝낸 NPC
         PROPERTY( RuntimeState, Min = 0 )
         int64 _fieldGold{ 0 }; ///< 필드 커맨드로 받은 돈의 합. NPC 는 계정에 한 번만 주므로 판이 져도 허브로 나간다
 

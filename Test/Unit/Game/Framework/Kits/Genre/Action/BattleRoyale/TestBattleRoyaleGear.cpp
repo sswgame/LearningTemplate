@@ -309,11 +309,11 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, ReadsSettingsAndSortsDropTimes )
     SW_REQUIRE_TRUE( catalogs.load() );
     const sw::BattleRoyaleCatalog& catalog = catalogs._catalog;
     SW_EXPECT_NEAR( 500.0f, catalog.getMapSize(), kGearTolerance );
-    SW_EXPECT_EQUAL( size_t( 1 ), catalog.getZoneSettings()._listPhase.size() );
-    const sw::vector<float32>& listTime = catalog.getSupplyDropSettings()._listTime;
-    SW_REQUIRE_EQUAL( size_t( 3 ), listTime.size() );
-    SW_EXPECT_NEAR( 3.0f, listTime[0], kGearTolerance );
-    SW_EXPECT_NEAR( 9.0f, listTime[2], kGearTolerance );
+    SW_EXPECT_EQUAL( size_t( 1 ), catalog.getZoneSettings()._phases.size() );
+    const sw::vector<float32>& times = catalog.getSupplyDropSettings()._times;
+    SW_REQUIRE_EQUAL( size_t( 3 ), times.size() );
+    SW_EXPECT_NEAR( 3.0f, times[0], kGearTolerance );
+    SW_EXPECT_NEAR( 9.0f, times[2], kGearTolerance );
     SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "house" ) ) != nullptr );
 
     const sw::BattleRoyaleArmorFragment* pVest = catalogs._items.findFragment<sw::BattleRoyaleArmorFragment>( kVest );
@@ -354,7 +354,7 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
 </BattleRoyaleCatalog>)",
                                                    "broken" ) );
     SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "fine" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.getZoneSettings()._listPhase.empty() );
+    SW_EXPECT_TRUE( catalog.getZoneSettings()._phases.empty() );
 }
 
 /**
@@ -388,26 +388,26 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
-    sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 4 );
-    listSpot[0]._kind     = sw::hashed_string( "house" );
-    listSpot[0]._position = sw::float2{ 1.0f, 2.0f };
-    listSpot[1]._kind     = sw::hashed_string( "never" );
-    listSpot[2]._kind     = sw::hashed_string( "ghost" );
-    listSpot[3]._kind     = sw::hashed_string( "house" );
-    listSpot[3]._position = sw::float2{ 5.0f, 6.0f };
+    sw::vector<sw::BattleRoyaleLootSpawnPoint> spots( 4 );
+    spots[0]._kind     = sw::hashed_string( "house" );
+    spots[0]._position = sw::float2{ 1.0f, 2.0f };
+    spots[1]._kind     = sw::hashed_string( "never" );
+    spots[2]._kind     = sw::hashed_string( "ghost" );
+    spots[3]._kind     = sw::hashed_string( "house" );
+    spots[3]._position = sw::float2{ 5.0f, 6.0f };
 
-    sw::vector<sw::BattleRoyaleGroundItem> listItem( 3 );
-    SW_EXPECT_EQUAL( 2, sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 42, listItem ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listItem.size() );
-    SW_EXPECT_EQUAL( 0, listItem[0]._spotIndex );
-    SW_EXPECT_EQUAL( 4, listItem[0]._count ); // 2 번 굴림 × 2 개
-    SW_EXPECT_NEAR( 2.0f, listItem[0]._position._y, kGearTolerance );
-    SW_EXPECT_EQUAL( 3, listItem[1]._spotIndex );
-    SW_EXPECT_NEAR( 5.0f, listItem[1]._position._x, kGearTolerance );
+    sw::vector<sw::BattleRoyaleGroundItem> itemList( 3 );
+    SW_EXPECT_EQUAL( 2, sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, spots, 42, itemList ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), itemList.size() );
+    SW_EXPECT_EQUAL( 0, itemList[0]._spotIndex );
+    SW_EXPECT_EQUAL( 4, itemList[0]._count ); // 2 번 굴림 × 2 개
+    SW_EXPECT_NEAR( 2.0f, itemList[0]._position._y, kGearTolerance );
+    SW_EXPECT_EQUAL( 3, itemList[1]._spotIndex );
+    SW_EXPECT_NEAR( 5.0f, itemList[1]._position._x, kGearTolerance );
 
-    const sw::vector<sw::BattleRoyaleLootSpawnPoint> listNone;
-    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listNone, 42, listItem ) );
-    SW_EXPECT_TRUE( listItem.empty() );
+    const sw::vector<sw::BattleRoyaleLootSpawnPoint> noneList;
+    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, noneList, 42, itemList ) );
+    SW_EXPECT_TRUE( itemList.empty() );
 }
 
 /**
@@ -418,19 +418,19 @@ SW_TEST_CASE( BattleRoyaleLootTest, RollTableAppendsSorted )
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
     sw::DeterministicRandom32              random{ 3u };
-    sw::vector<sw::BattleRoyaleGroundItem> listItem( 1 );
+    sw::vector<sw::BattleRoyaleGroundItem> itemList( 1 );
     const sw::float2                       position{ 8.0f, 9.0f };
 
-    SW_EXPECT_EQUAL( 2, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "sorted" ), position, -1, 2, random, listItem ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listItem.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "amber" ), listItem[1]._itemID );
-    SW_EXPECT_EQUAL( sw::hashed_string( "zinc" ), listItem[2]._itemID );
-    SW_EXPECT_EQUAL( 2, listItem[2]._count );
-    SW_EXPECT_EQUAL( -1, listItem[2]._spotIndex );
+    SW_EXPECT_EQUAL( 2, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "sorted" ), position, -1, 2, random, itemList ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), itemList.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "amber" ), itemList[1]._itemID );
+    SW_EXPECT_EQUAL( sw::hashed_string( "zinc" ), itemList[2]._itemID );
+    SW_EXPECT_EQUAL( 2, itemList[2]._count );
+    SW_EXPECT_EQUAL( -1, itemList[2]._spotIndex );
 
-    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "ghost" ), position, 0, 5, random, listItem ) );
-    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "sorted" ), position, 0, 0, random, listItem ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), listItem.size() );
+    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "ghost" ), position, 0, 5, random, itemList ) );
+    SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::rollTableAt( loot, sw::hashed_string( "sorted" ), position, 0, 0, random, itemList ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), itemList.size() );
 }
 
 /**
@@ -443,32 +443,32 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
-    sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 30 );
-    for ( sw::BattleRoyaleLootSpawnPoint& spot : listSpot )
+    sw::vector<sw::BattleRoyaleLootSpawnPoint> spots( 30 );
+    for ( sw::BattleRoyaleLootSpawnPoint& spot : spots )
     {
         spot._kind = sw::hashed_string( "chancy" );
     }
-    sw::vector<sw::BattleRoyaleGroundItem> listShort;
-    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 77, listShort );
-    SW_EXPECT_FALSE( listShort.empty() );
-    sw::vector<sw::BattleRoyaleGroundItem> listAgain;
-    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 77, listAgain );
-    SW_REQUIRE_EQUAL( listShort.size(), listAgain.size() );
+    sw::vector<sw::BattleRoyaleGroundItem> shortList;
+    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, spots, 77, shortList );
+    SW_EXPECT_FALSE( shortList.empty() );
+    sw::vector<sw::BattleRoyaleGroundItem> againList;
+    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, spots, 77, againList );
+    SW_REQUIRE_EQUAL( shortList.size(), againList.size() );
 
-    listSpot.resize( 60 );
-    for ( size_t index = 30; index < listSpot.size(); ++index )
+    spots.resize( 60 );
+    for ( size_t index = 30; index < spots.size(); ++index )
     {
-        listSpot[index]._kind = sw::hashed_string( "chancy" );
+        spots[index]._kind = sw::hashed_string( "chancy" );
     }
-    sw::vector<sw::BattleRoyaleGroundItem> listLong;
-    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 77, listLong );
-    SW_REQUIRE_TRUE( listLong.size() >= listShort.size() );
-    for ( size_t index = 0; index < listShort.size(); ++index )
+    sw::vector<sw::BattleRoyaleGroundItem> longList;
+    (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, spots, 77, longList );
+    SW_REQUIRE_TRUE( longList.size() >= shortList.size() );
+    for ( size_t index = 0; index < shortList.size(); ++index )
     {
-        SW_EXPECT_EQUAL( listShort[index]._spotIndex, listLong[index]._spotIndex );
-        SW_EXPECT_EQUAL( listShort[index]._itemID, listLong[index]._itemID );
-        SW_EXPECT_EQUAL( listShort[index]._count, listLong[index]._count );
-        SW_EXPECT_EQUAL( listShort[index]._itemID, listAgain[index]._itemID );
+        SW_EXPECT_EQUAL( shortList[index]._spotIndex, longList[index]._spotIndex );
+        SW_EXPECT_EQUAL( shortList[index]._itemID, longList[index]._itemID );
+        SW_EXPECT_EQUAL( shortList[index]._count, longList[index]._count );
+        SW_EXPECT_EQUAL( shortList[index]._itemID, againList[index]._itemID );
     }
 }
 

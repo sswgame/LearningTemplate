@@ -70,14 +70,14 @@ namespace sw
         : _keyFilePath{ std::move( keyFilePath ) }
         , _mutex{}
         , _pSecurityProvider{ pSecurityProvider }
-        , _arrKey{}
+        , _keyArray{}
         , _bLoaded{ SW_FALSE }
     {
     }
 
     LocalDeviceKeyProvider::~LocalDeviceKeyProvider()
     {
-        Memory::secureZero( _arrKey, sizeof( _arrKey ) );
+        Memory::secureZero( _keyArray, sizeof( _keyArray ) );
     }
 
     bool LocalDeviceKeyProvider::tryGetSealKey( uint8 ( &outKey )[kKeySize] )
@@ -89,7 +89,7 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             expected<void>          loaded = _bLoaded == SW_TRUE ? expected<void>{} : loadOrCreateKeyLocked( setAsidePath );
             if ( loaded.has_value() )
-                Memory::copy( outKey, _arrKey, sizeof( _arrKey ) );
+                Memory::copy( outKey, _keyArray, sizeof( _keyArray ) );
             else
                 failure = std::move( loaded ).error();
         }
@@ -113,7 +113,7 @@ namespace sw
             vector<uint8> bytes;
             if ( FileUtil::readFile( _keyFilePath, bytes ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "Local store key file could not be read", _keyFilePath.str() } ); // 잠김 · 권한 — 다음 요청이 다시 읽는다
-            if ( Internal::unprotectKey( bytes, _arrKey, kKeySize ) )
+            if ( Internal::unprotectKey( bytes, _keyArray, kKeySize ) )
             {
                 Memory::secureZero( bytes.data(), bytes.size() ); // DPAPI 가 없는 플랫폼에서는 파일 바이트가 곧 키다
                 _bLoaded = SW_TRUE;
@@ -131,14 +131,14 @@ namespace sw
                 return unexpected( Error{ ErrorKind::ExternalFailure, "Local store key file is unreadable and could not be set aside", _keyFilePath.str() } );
             }
         }
-        if ( _pSecurityProvider == nullptr || _pSecurityProvider->fillRandomBytes( _arrKey, kKeySize ) == false )
+        if ( _pSecurityProvider == nullptr || _pSecurityProvider->fillRandomBytes( _keyArray, kKeySize ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "Could not generate a local store key (no security provider or no random bytes)" } );
         vector<uint8> bytes;
-        const bool    bWritten = Internal::protectKey( _arrKey, kKeySize, bytes ) && FileUtil::writeFile( _keyFilePath, bytes, FileWriteParams{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value(); // 만들 때부터 0600
-        Memory::secureZero( bytes.data(), bytes.size() );                                                                                                                                                           // DPAPI 가 없는 플랫폼에서는 파일에 쓴 바이트가 곧 키다
+        const bool    bWritten = Internal::protectKey( _keyArray, kKeySize, bytes ) && FileUtil::writeFile( _keyFilePath, bytes, FileWriteParams{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value(); // 만들 때부터 0600
+        Memory::secureZero( bytes.data(), bytes.size() );                                                                                                                                                             // DPAPI 가 없는 플랫폼에서는 파일에 쓴 바이트가 곧 키다
         if ( bWritten == false )
         {
-            Memory::secureZero( _arrKey, sizeof( _arrKey ) ); // 쓰지 못한 키는 쓰이지 않는다 — 다음 요청이 새로 만든다
+            Memory::secureZero( _keyArray, sizeof( _keyArray ) ); // 쓰지 못한 키는 쓰이지 않는다 — 다음 요청이 새로 만든다
             return unexpected( Error{ ErrorKind::ExternalFailure, "Could not write the local store key file", _keyFilePath.str() } );
         }
         _bLoaded = SW_TRUE;

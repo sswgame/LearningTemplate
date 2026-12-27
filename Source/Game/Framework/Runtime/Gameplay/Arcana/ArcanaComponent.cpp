@@ -131,10 +131,10 @@ namespace sw
 
     bool ArcanaComponent::takeSupplies( Inventory& bag )
     {
-        if ( _bSuppliesTaken == SW_TRUE || _listSupply.empty() )
+        if ( _bSuppliesTaken == SW_TRUE || _supplies.empty() )
             return false;
         ScopedRollback<Inventory> rollback{ bag };
-        for ( const ArcanaSupply& supply : _listSupply )
+        for ( const ArcanaSupply& supply : _supplies )
         {
             if ( bag.addItem( supply._item, supply._count ) != supply._count )
                 return false;
@@ -146,20 +146,20 @@ namespace sw
 
     bool ArcanaComponent::brew( Inventory& bag, const hashed_string& first, const hashed_string& second )
     {
-        const ArcanaIngredient* const pFirst  = VectorUtil::findBy<&ArcanaIngredient::_item>( _listIngredient, first );
-        const ArcanaIngredient* const pSecond = VectorUtil::findBy<&ArcanaIngredient::_item>( _listIngredient, second );
+        const ArcanaIngredient* const pFirst  = VectorUtil::findBy<&ArcanaIngredient::_item>( _ingredients, first );
+        const ArcanaIngredient* const pSecond = VectorUtil::findBy<&ArcanaIngredient::_item>( _ingredients, second );
         const bool                    bKnown  = pFirst != nullptr && pSecond != nullptr && pFirst != pSecond;
         if ( bKnown == false )
             return false;
-        vector<hashed_string> listShared;
+        vector<hashed_string> sharedList;
         const ArcanaPotion*   pPotion = nullptr;
-        for ( const hashed_string& effect : pFirst->_listEffect )
+        for ( const hashed_string& effect : pFirst->_effectList )
         {
-            if ( VectorUtil::contains( pSecond->_listEffect, effect ) == false )
+            if ( VectorUtil::contains( pSecond->_effectList, effect ) == false )
                 continue;
-            listShared.push_back( effect );
+            sharedList.push_back( effect );
             if ( pPotion == nullptr )
-                pPotion = VectorUtil::findBy<&ArcanaPotion::_effect>( _listPotion, effect );
+                pPotion = VectorUtil::findBy<&ArcanaPotion::_effect>( _potions, effect );
         }
         if ( pPotion == nullptr )
             return false;
@@ -168,7 +168,7 @@ namespace sw
         if ( bSpent == false || bag.addItem( pPotion->_item, 1 ) != 1 )
             return false;
         rollback.commit();
-        for ( const hashed_string& effect : listShared )
+        for ( const hashed_string& effect : sharedList )
         {
             reveal( first, effect );
             reveal( second, effect );
@@ -178,17 +178,17 @@ namespace sw
 
     bool ArcanaComponent::taste( Inventory& bag, const hashed_string& item )
     {
-        const ArcanaIngredient* const pIngredient = VectorUtil::findBy<&ArcanaIngredient::_item>( _listIngredient, item );
-        const bool                    bKnown      = pIngredient != nullptr && pIngredient->_listEffect.empty() == false;
+        const ArcanaIngredient* const pIngredient = VectorUtil::findBy<&ArcanaIngredient::_item>( _ingredients, item );
+        const bool                    bKnown      = pIngredient != nullptr && pIngredient->_effectList.empty() == false;
         if ( bKnown == false || bag.consumeItem( item, 1 ) == false )
             return false;
-        reveal( item, pIngredient->_listEffect.front() );
+        reveal( item, pIngredient->_effectList.front() );
         return true;
     }
 
     bool ArcanaComponent::drink( Inventory& bag, const hashed_string& item )
     {
-        const ArcanaPotion* const     pPotion = VectorUtil::findBy<&ArcanaPotion::_item>( _listPotion, item );
+        const ArcanaPotion* const     pPotion = VectorUtil::findBy<&ArcanaPotion::_item>( _potions, item );
         AbilitySystemComponent* const pCaster = getOwner().getComponent<AbilitySystemComponent>();
         const bool                    bHasUse = pPotion != nullptr && pPotion->_drinkEffect.empty() == false;
         if ( bHasUse == false || pCaster == nullptr )
@@ -203,21 +203,21 @@ namespace sw
 
     bool ArcanaComponent::disenchant( Inventory& bag, const hashed_string& item )
     {
-        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_sourceItem>( _listEnchantment, CatalogKey<ItemDef>{ item } );
-        if ( pEnchantment == nullptr || VectorUtil::contains( _listKnownEnchantment, pEnchantment->_id ) )
+        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_sourceItem>( _enchantments, CatalogKey<ItemDef>{ item } );
+        if ( pEnchantment == nullptr || VectorUtil::contains( _knownEnchantments, pEnchantment->_id ) )
             return false;
         if ( bag.consumeItem( item, 1 ) == false )
             return false;
-        _listKnownEnchantment.push_back( pEnchantment->_id );
+        _knownEnchantments.push_back( pEnchantment->_id );
         return true;
     }
 
     bool ArcanaComponent::enchant( Inventory& bag, const hashed_string& item, const hashed_string& enchantmentID, const hashed_string& gem )
     {
-        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_id>( _listEnchantment, enchantmentID );
-        const ArcanaSoulGem* const     pGem         = VectorUtil::findBy<&ArcanaSoulGem::_item>( _listSoulGem, gem );
+        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_id>( _enchantments, enchantmentID );
+        const ArcanaSoulGem* const     pGem         = VectorUtil::findBy<&ArcanaSoulGem::_item>( _soulGems, gem );
         const ItemDef* const           pDef         = bag.getCatalog().find( item );
-        const bool                     bLearned     = pEnchantment != nullptr && VectorUtil::contains( _listKnownEnchantment, enchantmentID );
+        const bool                     bLearned     = pEnchantment != nullptr && VectorUtil::contains( _knownEnchantments, enchantmentID );
         const bool                     bTarget      = pDef != nullptr && pDef->isEquipment() && pDef->_optionCount == 0;
         const bool                     bReady       = bLearned && bTarget;
         if ( bReady == false || pGem == nullptr )
@@ -225,14 +225,14 @@ namespace sw
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pSlot = bag.findFilledSlot( slot );
-            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_listOption.empty();
+            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_optionList.empty();
             if ( bFree == false )
                 continue;
             InventorySlot updated = *pSlot;
             RolledOption  option;
             option._id    = pEnchantment->_statID;
             option._value = MathUtil::max( 1, static_cast<int32>( static_cast<float32>( pEnchantment->_value ) * pGem->_scale ) );
-            updated._listOption.push_back( option );
+            updated._optionList.push_back( option );
             ScopedRollback<Inventory> rollback{ bag };
             const bool                bSpent = bag.consumeItem( gem, 1 );
             if ( bSpent == false || bag.setSlotInstance( slot, updated ) == false )
@@ -246,14 +246,14 @@ namespace sw
 
     void ArcanaComponent::reveal( const hashed_string& item, const hashed_string& effect )
     {
-        const bool bKnown = ContainerUtil::containsIf( _listRevealed, [&item, &effect]( const ArcanaReveal& revealed )
+        const bool bKnown = ContainerUtil::containsIf( _revealedList, [&item, &effect]( const ArcanaReveal& revealed )
         { return revealed._item == item && revealed._effect == effect; } );
         if ( bKnown )
             return;
         ArcanaReveal revealed;
         revealed._item   = item;
         revealed._effect = effect;
-        _listRevealed.push_back( revealed );
+        _revealedList.push_back( revealed );
     }
 
     void ArcanaComponent::serializeState( StateIO& io )

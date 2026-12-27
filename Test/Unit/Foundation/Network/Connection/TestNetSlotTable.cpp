@@ -87,11 +87,11 @@ SW_TEST_CASE( NetSlotTableTest, ConnectedQueriesFollowSlotState )
     SW_REQUIRE_TRUE( table.findConnected( 2 ) != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0xFFu ), table.findConnected( 2 )->getConnectionToken() );
 
-    vector<int32> listConnection{ 9 };
-    table.collectConnected( listConnection );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listConnection.size() ) );
-    SW_EXPECT_EQUAL( 0, listConnection[0] );
-    SW_EXPECT_EQUAL( 2, listConnection[1] );
+    vector<int32> connections{ 9 };
+    table.collectConnected( connections );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( connections.size() ) );
+    SW_EXPECT_EQUAL( 0, connections[0] );
+    SW_EXPECT_EQUAL( 2, connections[1] );
 
     int32 visited = 0;
     for ( const NetEndpointSlot& slot : table )
@@ -146,43 +146,43 @@ SW_TEST_CASE( NetSlotTableTest, LiveListCollectsOnlyDueSlots )
     table.open( 5, NetConnectionState::Connected );
     table.open( 1, NetConnectionState::Connected );
     table.open( 3, NetConnectionState::Connecting );
-    const vector<NetLiveSlot>& listLive = table.getLiveSlots();
-    SW_REQUIRE_EQUAL( 3, static_cast<int32>( listLive.size() ) );
-    SW_EXPECT_EQUAL( 1, listLive[0]._slotIndex );
-    SW_EXPECT_EQUAL( 3, listLive[1]._slotIndex );
-    SW_EXPECT_EQUAL( 5, listLive[2]._slotIndex );
+    const vector<NetLiveSlot>& liveList = table.getLiveSlots();
+    SW_REQUIRE_EQUAL( 3, static_cast<int32>( liveList.size() ) );
+    SW_EXPECT_EQUAL( 1, liveList[0]._slotIndex );
+    SW_EXPECT_EQUAL( 3, liveList[1]._slotIndex );
+    SW_EXPECT_EQUAL( 5, liveList[2]._slotIndex );
 
-    vector<int32> listDue;
-    table.collectDueSlots( kStart, listDue );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( listDue.size() ) ); // 막 연 슬롯은 모두 기한이다
+    vector<int32> dueList;
+    table.collectDueSlots( kStart, dueList );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( dueList.size() ) ); // 막 연 슬롯은 모두 기한이다
 
     table.setDueTime( 1, kStart + Duration::fromSeconds( 2 ) );
     table.setDueTime( 3, kStart + Duration::fromSeconds( 1 ) );
     table.setDueTime( 5, kStart + Duration::fromSeconds( 3 ) );
-    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), listDue );
-    SW_EXPECT_TRUE( listDue.empty() );
-    table.collectDueSlots( kStart + Duration::fromSeconds( 2 ), listDue );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listDue.size() ) );
-    SW_EXPECT_EQUAL( 1, listDue[0] );
-    SW_EXPECT_EQUAL( 3, listDue[1] );
+    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), dueList );
+    SW_EXPECT_TRUE( dueList.empty() );
+    table.collectDueSlots( kStart + Duration::fromSeconds( 2 ), dueList );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( dueList.size() ) );
+    SW_EXPECT_EQUAL( 1, dueList[0] );
+    SW_EXPECT_EQUAL( 3, dueList[1] );
 
     table.markDue( 5 ); // 받은 패킷 · 넣은 메시지
     table.markDue( 6 ); // 살아 있지 않은 슬롯은 그대로 둔다
-    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), listDue );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listDue.size() ) );
-    SW_EXPECT_EQUAL( 5, listDue[0] );
+    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), dueList );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( dueList.size() ) );
+    SW_EXPECT_EQUAL( 5, dueList[0] );
 
     table.close( 3, false );
-    table.collectDueSlots( kStart + Duration::fromSeconds( 10 ), listDue );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listDue.size() ) );
-    SW_EXPECT_EQUAL( 1, listDue[0] );
-    SW_EXPECT_EQUAL( 5, listDue[1] );
+    table.collectDueSlots( kStart + Duration::fromSeconds( 10 ), dueList );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( dueList.size() ) );
+    SW_EXPECT_EQUAL( 1, dueList[0] );
+    SW_EXPECT_EQUAL( 5, dueList[1] );
 
     table.markAllDue();
     table.setDueTime( 1, kStart + Duration::fromSeconds( 4 ) );
-    table.collectDueSlots( kStart, listDue );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listDue.size() ) );
-    SW_EXPECT_EQUAL( 5, listDue[0] );
+    table.collectDueSlots( kStart, dueList );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( dueList.size() ) );
+    SW_EXPECT_EQUAL( 5, dueList[0] );
 }
 
 SW_TEST_CASE( NetSlotTableTest, ConnectionObjectLivesOnlyWhileTheSlotIsOpen )
@@ -338,10 +338,10 @@ SW_TEST_CASE( NetSlotTableTest, Ipv6PeersThatDifferInTheLastByteAreDistinct )
 {
     NetSlotTable table;
     table.reset( 2 );
-    constexpr uint8  kArrFirst[NetAddress::kByteCount]  = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 };
-    constexpr uint8  kArrSecond[NetAddress::kByteCount] = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 };
-    const NetAddress first                              = NetAddress::makeIpv6( kArrFirst, 5000 );
-    const NetAddress second                             = NetAddress::makeIpv6( kArrSecond, 5000 );
+    constexpr uint8  kFirstArray[NetAddress::kByteCount]  = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 };
+    constexpr uint8  kSeconds[NetAddress::kByteCount] = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 };
+    const NetAddress first                              = NetAddress::makeIpv6( kFirstArray, 5000 );
+    const NetAddress second                             = NetAddress::makeIpv6( kSeconds, 5000 );
     table.bindAddress( 0, first );
     SW_EXPECT_FALSE( table.findByAddress( second ).has_value() );
     table.bindAddress( 1, second );

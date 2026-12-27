@@ -43,9 +43,9 @@ namespace sw
                 if ( pAsset == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
                 const hashed_string bone( boneName );
-                for ( size_t bodyIndex = 0; bodyIndex < pAsset->_listBody.size(); ++bodyIndex )
+                for ( size_t bodyIndex = 0; bodyIndex < pAsset->_bodyList.size(); ++bodyIndex )
                 {
-                    if ( pAsset->_listBody[bodyIndex]._bone != bone )
+                    if ( pAsset->_bodyList[bodyIndex]._bone != bone )
                         continue;
                     HitInfo hit;
                     hit._bodyIndex = static_cast<uint32>( bodyIndex );
@@ -68,42 +68,42 @@ namespace sw
             }
 
             /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
-            static DevCommandResult runFatalHit( const vector<string>& listArgument )
+            static DevCommandResult runFatalHit( const vector<string>& arguments )
             {
-                return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true );
+                return deliverBoneHit( arguments[0], arguments[1], kFatalHitDamage, true );
             }
 
             /** @brief `combat.hit <name> <bone> <damage>` — 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 사건을 낸다(게임의 총알 길과 같다). */
-            static DevCommandResult runHit( const vector<string>& listArgument )
+            static DevCommandResult runHit( const vector<string>& arguments )
             {
                 float32 damage = 0.0f;
-                if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[2], 0.0f, MathUtil::kMaxFloat, damage ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( arguments[2], 0.0f, MathUtil::kMaxFloat, damage ) == false )
                     return DevCommandFailure::invalidArguments();
-                return deliverBoneHit( listArgument[0], listArgument[1], damage, false );
+                return deliverBoneHit( arguments[0], arguments[1], damage, false );
             }
 
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
-            static DevCommandResult runMoveTo( const vector<string>& listArgument )
+            static DevCommandResult runMoveTo( const vector<string>& arguments )
             {
-                const expected<NavMeshAgentComponent*> agent = AutomationTarget::findComponentInActiveScene<NavMeshAgentComponent>( listArgument[0] );
+                const expected<NavMeshAgentComponent*> agent = AutomationTarget::findComponentInActiveScene<NavMeshAgentComponent>( arguments[0] );
                 if ( agent.has_value() == false )
                     return DevCommandFailure::make( agent.error() );
                 NavMeshAgentComponent* const pAgent = *agent;
                 float3                       destination{};
-                if ( listArgument.size() == 4 )
+                if ( arguments.size() == 4 )
                 {
-                    if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, destination ) == false )
+                    if ( DevCommandRegistrySubsystem::readFloat3Argument( arguments, 1, destination ) == false )
                         return DevCommandFailure::invalidArguments();
                 }
                 else
                 {
-                    const expected<SceneComponent*> goal = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[1] );
+                    const expected<SceneComponent*> goal = AutomationTarget::findComponentInActiveScene<SceneComponent>( arguments[1] );
                     if ( goal.has_value() == false )
                         return DevCommandFailure::make( goal.error() );
                     destination = ( *goal )->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
-                return DevCommandReply::okFormat( "moving %#", listArgument[0] );
+                return DevCommandReply::okFormat( "moving %#", arguments[0] );
             }
         };
     } // namespace

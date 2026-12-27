@@ -82,14 +82,14 @@ namespace sw
         constexpr const utf8* kEquipmentSourcePrefix = "equip:";
         constexpr const utf8* kStatSource            = "equip:stats";
 
-        /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
+        /** @brief 건 길 · 이펙트가 같고 아직 @p claimedList 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
         const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
-                                                 const vector<ActiveEffectHandle>& listClaimed )
+                                                 const vector<ActiveEffectHandle>& claimedList )
         {
             for ( const unique_ptr<ActiveEffect>& pEffect : ability.getActiveEffects() )
             {
                 const bool bSame = pEffect->_bPendingRemove == SW_FALSE && pEffect->_spec._context._sourceName == source && pEffect->_spec._pDef->_id == effectID;
-                if ( bSame && VectorUtil::contains( listClaimed, pEffect->_handle ) == false )
+                if ( bSame && VectorUtil::contains( claimedList, pEffect->_handle ) == false )
                     return pEffect.get();
             }
             return nullptr;
@@ -188,10 +188,10 @@ namespace sw
     {
         const InventorySlot* const pWorn = _equipment.has_value() ? _equipment->findEquipped( slot ) : nullptr;
         const ItemDef* const       pDef  = pWorn != nullptr && pWorn->isEmpty() == false ? _equipment->getCatalog().find( pWorn->_itemID ) : nullptr;
-        if ( pDef == nullptr || pDef->_listSocket.empty() )
+        if ( pDef == nullptr || pDef->_sockets.empty() )
             return string( "(none)" );
         StringBuilder<constant::buffer::kMax256> text;
-        for ( int32 socket = 0; socket < static_cast<int32>( pDef->_listSocket.size() ); ++socket )
+        for ( int32 socket = 0; socket < static_cast<int32>( pDef->_sockets.size() ); ++socket )
         {
             const hashed_string item = pWorn->getSocketed( socket )._itemID;
             if ( socket > 0 )
@@ -283,14 +283,14 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return;
-        vector<hashed_string> listSlot;
+        vector<hashed_string> slots;
         for ( const EquipmentSlot& slot : _equipment->getSlots() )
         {
             const ItemDef* const pDef = slot._item.isEmpty() ? nullptr : _equipment->getCatalog().find( slot._item._itemID );
             if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
-                listSlot.push_back( slot._name );
+                slots.push_back( slot._name );
         }
-        for ( const hashed_string& slot : listSlot )
+        for ( const hashed_string& slot : slots )
         {
             (void)unequipToBag( slot ); // shortcut: 가방이 차면 낀 채로 남는다. 늘어나면 외형 조립에서 가린다
         }
@@ -339,39 +339,39 @@ namespace sw
         if ( _bStarted == SW_TRUE && _effectRemovedSubscription.isActive() == false )
             _effectRemovedSubscription = pAbility->registerEffectRemoved( SW_DELEGATE_METHOD( AbilitySystemComponent::EffectDelegate, &CharacterEquipmentComponent::handleEffectRemoved, this ) );
         _bSyncingEffects = SW_TRUE;
-        vector<ActiveEffectHandle> listKept;
-        syncStatEffect( *pAbility, listKept );
-        syncWornEffects( *pAbility, listKept );
+        vector<ActiveEffectHandle> keptList;
+        syncStatEffect( *pAbility, keptList );
+        syncWornEffects( *pAbility, keptList );
         // 새 것을 모두 건 뒤에 남는 것을 거둔다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
-        vector<ActiveEffectHandle> listStale;
+        vector<ActiveEffectHandle> staleList;
         for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
-            if ( bEquipment && VectorUtil::contains( listKept, pEffect->_handle ) == false )
-                listStale.push_back( pEffect->_handle );
+            if ( bEquipment && VectorUtil::contains( keptList, pEffect->_handle ) == false )
+                staleList.push_back( pEffect->_handle );
         }
-        for ( const ActiveEffectHandle handle : listStale )
+        for ( const ActiveEffectHandle handle : staleList )
         {
             (void)pAbility->removeActiveEffect( handle, AbilitySystemComponent::kAllStacks ); // 앞의 해제가 먼저 거뒀으면 없다
         }
         _bSyncingEffects = SW_FALSE;
     }
 
-    void CharacterEquipmentComponent::syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept )
+    void CharacterEquipmentComponent::syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutKeptList )
     {
-        vector<EquipmentWornEffect> listDesired;
+        vector<EquipmentWornEffect> desiredList;
         if ( _bStarted == SW_TRUE )
-            _equipment->collectWornEffects( listDesired );
+            _equipment->collectWornEffects( desiredList );
         const AbilityCatalog* const pCatalog = ability.findCatalog();
-        for ( const EquipmentWornEffect& desired : listDesired )
+        for ( const EquipmentWornEffect& desired : desiredList )
         {
             StringBuilder<constant::buffer::kMax128> text;
             text.appendFormat( "%#%#", kEquipmentSourcePrefix, desired._source.c_str() );
             const hashed_string source( text.c_str() );
             // 걸려 있는 같은 것(불러온 세이브의 것 포함)은 그대로 둔다 — 다시 걸면 두 겹이 되고 부여한 어빌리티가 끊긴다.
-            if ( const ActiveEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
+            if ( const ActiveEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutKeptList ) )
             {
-                inoutListKept.push_back( pKept->_handle );
+                inoutKeptList.push_back( pKept->_handle );
                 continue;
             }
             const shared_ptr<const AbilityEffectDef> pDef = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
@@ -385,13 +385,13 @@ namespace sw
             spec._context._sourceName       = source;
             const ActiveEffectHandle handle = ability.applyEffectSpecToSelf( spec );
             if ( handle.isValid() )
-                inoutListKept.push_back( handle );
+                inoutKeptList.push_back( handle );
         }
     }
 
-    void CharacterEquipmentComponent::syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept )
+    void CharacterEquipmentComponent::syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutKeptList )
     {
-        vector<AbilityEffectModifier> listModifier;
+        vector<AbilityEffectModifier> modifiers;
         if ( _bStarted == SW_TRUE )
         {
             StatBlock stats;
@@ -404,23 +404,23 @@ namespace sw
                 AbilityEffectModifier modifier;
                 modifier._attribute                    = mapping._attribute;
                 modifier._scalableMagnitude._baseValue = value;
-                listModifier.push_back( modifier );
+                modifiers.push_back( modifier );
             }
         }
-        if ( listModifier.empty() )
+        if ( modifiers.empty() )
             return;
         const hashed_string source( kStatSource );
-        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, _statEffectID, source, inoutListKept ) )
+        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, _statEffectID, source, inoutKeptList ) )
         {
-            bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
-            for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
+            bool bSame = pApplied->_evaluatedModifiers.size() == modifiers.size();
+            for ( size_t index = 0; bSame && index < modifiers.size(); ++index )
             {
-                const EvaluatedModifier& applied = pApplied->_listEvaluatedModifier[index];
-                bSame                            = applied._attribute == listModifier[index]._attribute && MathUtil::abs( applied._magnitude - listModifier[index]._scalableMagnitude._baseValue ) <= MathUtil::kEpsilon;
+                const EvaluatedModifier& applied = pApplied->_evaluatedModifiers[index];
+                bSame                            = applied._attribute == modifiers[index]._attribute && MathUtil::abs( applied._magnitude - modifiers[index]._scalableMagnitude._baseValue ) <= MathUtil::kEpsilon;
             }
             if ( bSame )
             {
-                inoutListKept.push_back( pApplied->_handle );
+                inoutKeptList.push_back( pApplied->_handle );
                 return;
             }
         }
@@ -432,12 +432,12 @@ namespace sw
             return;
         }
         const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( *pBase );
-        pDef->_listModifier                     = std::move( listModifier );
+        pDef->_modifiers                        = std::move( modifiers );
         AbilityEffectSpec spec                  = ability.makeOutgoingSpec( pDef );
         spec._context._sourceName               = source;
         const ActiveEffectHandle handle         = ability.applyEffectSpecToSelf( spec );
         if ( handle.isValid() )
-            inoutListKept.push_back( handle );
+            inoutKeptList.push_back( handle );
     }
 
     int32 CharacterEquipmentComponent::countAppliedEffects() const
@@ -579,11 +579,11 @@ namespace sw
                 return InventoryCommandResult::Refused;
             }
         }
-        vector<InventorySlot>        listDropped;
+        vector<InventorySlot>        droppedList;
         const uint32                 equipmentRevision = _equipment->getRevision();
         const InventoryCommandResult result            = command._kind == InventoryCommandKind::Enhance ? enhanceItem( command )
                                                        : command._kind == InventoryCommandKind::Reroll  ? rerollItem( command )
-                                                                                                        : command.apply( *_bag, *_equipment, listDropped );
+                                                                                                        : command.apply( *_bag, *_equipment, droppedList );
         if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
             (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
         if ( _equipment->getRevision() != equipmentRevision )
@@ -594,7 +594,7 @@ namespace sw
         const SceneComponent* const pScene       = getOwner().getPrimarySceneComponent();
         float3                      place        = pScene != nullptr ? pScene->getWorldPosition() : float3{};
         place._z += kDropForward;
-        for ( const InventorySlot& dropped : listDropped )
+        for ( const InventorySlot& dropped : droppedList )
         {
             const GameObject* pPickup = pManager != nullptr ? PickupComponent::spawn( *pManager, getPickupPrefab(), dropped, place ) : nullptr;
             // 세우지 못한 조각(프리팹 없음)은 가방에 돌려준다. 방금 꺼낸 것이라 자리가 있다.
@@ -670,15 +670,15 @@ namespace sw
         if ( pSchema == nullptr || inoutItem.getCustomization().isEmpty() )
             return true; // 스키마가 없는 아이템의 값은 그릴 때도 쓰이지 않는다
         CustomizationValueSet upgraded;
-        vector<hashed_string> listDropped;
-        const expected<void>  result = pSchema->migrate( inoutItem.getCustomization(), upgraded, &listDropped );
+        vector<hashed_string> droppedList;
+        const expected<void>  result = pSchema->migrate( inoutItem.getCustomization(), upgraded, &droppedList );
         if ( result.has_value() == false )
         {
             SW_LOG_WARNING_ID( "CharacterEquipment.SavedItemFromNewerSchema", "Saved '%#' has customization of schema '%#' version %# newer than this content (%#) - the equipment state is not loaded", inoutItem._itemID.c_str(),
                                pSchema->_id.c_str(), inoutItem.getCustomization().getSchemaVersion().value_or( 0 ), pSchema->getVersion() );
             return false;
         }
-        for ( const hashed_string& dropped : listDropped )
+        for ( const hashed_string& dropped : droppedList )
         {
             SW_LOG_ERROR_ID( "CharacterEquipment.SavedValueDropped", "Saved '%#' value '%#' has no meaning in schema '%#' version %# - only that value is dropped (a schema change without a migration step)",
                              inoutItem._itemID.c_str(), dropped.c_str(), pSchema->_id.c_str(), pSchema->getVersion() );
@@ -698,10 +698,10 @@ namespace sw
         if ( _restore.writeBeforeOpen( io ) )
             return; // 시작 전에는 받아 둔 바이트만 쓴다(가방이 아직 없다)
         io.header( kStateFormat );
-        vector<EquipmentSlot> listWorn; // 낀 칸마다 칸 이름 + 인스턴스(`Equipment::serializeWorn`)
+        vector<EquipmentSlot> wornList; // 낀 칸마다 칸 이름 + 인스턴스(`Equipment::serializeWorn`)
         if ( io.isWriting() )
         {
-            _equipment->serializeWorn( io, listWorn );
+            _equipment->serializeWorn( io, wornList );
             if ( io.validateFilled( _bag ) )
                 io.value( *_bag );
             io.value( _enhanceRandom );
@@ -710,7 +710,7 @@ namespace sw
         // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
         if ( io.validate( _bStarted == SW_TRUE ) == false )
             return;
-        _equipment->serializeWorn( io, listWorn ); // `_bStarted` 가 장비와 가방을 보장한다
+        _equipment->serializeWorn( io, wornList ); // `_bStarted` 가 장비와 가방을 보장한다
         Inventory bag = *_bag;
         io.value( bag );
         DeterministicRandom32 enhanceRandom = _enhanceRandom;
@@ -721,7 +721,7 @@ namespace sw
         const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
         if ( pDatabase != nullptr )
         {
-            for ( EquipmentSlot& slot : listWorn )
+            for ( EquipmentSlot& slot : wornList )
             {
                 if ( io.validate( upgradeSavedItem( *pDatabase, slot._item ) ) == false )
                     return;
@@ -735,7 +735,7 @@ namespace sw
                     return;
             }
         }
-        _equipment->restoreWorn( listWorn, bag );
+        _equipment->restoreWorn( wornList, bag );
         *_bag          = std::move( bag );
         _enhanceRandom = enhanceRandom;
     }

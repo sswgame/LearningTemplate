@@ -28,10 +28,10 @@ namespace sw
         static constexpr uint32 kCore = 2;
 
         /** @brief 계층별 버전을 `Hasher` 로 접은 값의 아래 32 비트입니다. 순서도 결과에 반영됩니다. */
-        static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
+        static constexpr uint32 combine( std::initializer_list<uint32> versions )
         {
             Hasher hasher;
-            for ( const uint32 version : listVersion )
+            for ( const uint32 version : versions )
             {
                 hasher.add( version );
             }

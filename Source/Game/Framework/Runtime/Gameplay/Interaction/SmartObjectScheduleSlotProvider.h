@@ -55,8 +55,8 @@ namespace sw
         bool releaseClaim( uint32 reservationID, const GameObject& npc );
 
         /** @brief 저장한 적 없는 씬이거나 씬이 저장하지 않는 오브젝트(다시 스폰되는 중첩 부품)의 예약이 있으면 안정된 정체가 없어 오류를 남기고 목록을 비웁니다. 사라진 오브젝트의 예약은 적지 않습니다. */
-        void   fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
-        void   restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
+        void   fillState( vector<ScheduleReservationSaveState>& outReservations ) const override;
+        void   restoreState( const vector<ScheduleReservationSaveState>& reservations ) override;
         size_t getReservationCount() const { return _reservationList.getCount(); }
 
     private:
@@ -72,7 +72,7 @@ namespace sw
         /** @brief 슬롯의 월드 위치(절대)를 구합니다. 오브젝트가 사라졌으면 false 입니다. */
         bool tryComputeSlotPosition( const ScheduleSlotKey& slot, float3& outPosition ) const;
         /** @brief 정의 id 가 @p kind 인 스마트 오브젝트의 슬롯을 (오브젝트 id, 슬롯) 순으로 모읍니다. */
-        void collectCandidates( const hashed_string& kind, vector<Candidate>& outListCandidate ) const;
+        void collectCandidates( const hashed_string& kind, vector<Candidate>& outCandidates ) const;
         /** @brief 예약 id 가 가리키는 슬롯의 스마트 오브젝트입니다. 예약이나 오브젝트가 없으면 nullptr 입니다. */
         SmartObjectComponent* findReservedSmartObject( uint32 reservationID, int32& outSlot ) const;
 

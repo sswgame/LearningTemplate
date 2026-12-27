@@ -48,7 +48,7 @@ namespace sw
         if ( pSmart->claimFreeSlot( who, hide ).has_value() == false )
             return false;
         who.addTag( TargetFilter::getHiddenTag() );
-        VectorUtil::addUnique( _listOccupant, who.getHandle() );
+        VectorUtil::addUnique( _occupants, who.getHandle() );
         setCanEverTick( true );
         return true;
     }
@@ -57,9 +57,9 @@ namespace sw
     {
         SmartObjectComponent*  pSmart = getOwner().getComponent<SmartObjectComponent>();
         const GameObjectHandle handle = who.getHandle();
-        if ( VectorUtil::removeValue( _listOccupant, handle ) == 0 )
+        if ( VectorUtil::removeValue( _occupants, handle ) == 0 )
             return false;
-        setCanEverTick( _listOccupant.empty() == false );
+        setCanEverTick( _occupants.empty() == false );
         if ( pSmart != nullptr )
             (void)pSmart->releaseSlot( who ); // 차지가 다른 길로 이미 풀렸을 수 있다 — 태그는 이 컴포넌트가 붙인 것이라 늘 뗀다
         who.removeTag( TargetFilter::getHiddenTag() );
@@ -74,21 +74,21 @@ namespace sw
     void HidingSpotComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        setCanEverTick( _listOccupant.empty() == false );                                                        // 숨은 채 되살아났다
+        setCanEverTick( _occupants.empty() == false );                                                           // 숨은 채 되살아났다
         _usedSubscription = InteractableComponent::registerCompleted<&HidingSpotComponent::handleUsed>( *this ); // 상호작용이 없는 곳은 코드(`enter` · `exit`)가 부른다
     }
 
     void HidingSpotComponent::onEndPlay()
     {
-        GameObjectManager* const       pManager     = findMutableManager();
-        const vector<GameObjectHandle> listOccupant = _listOccupant;
-        for ( const GameObjectHandle& occupant : listOccupant )
+        GameObjectManager* const       pManager  = findMutableManager();
+        const vector<GameObjectHandle> occupants = _occupants;
+        for ( const GameObjectHandle& occupant : occupants )
         {
             GameObject* const pWho = pManager != nullptr ? pManager->resolveGameObject( occupant ) : nullptr;
             if ( pWho != nullptr )
                 (void)exit( *pWho );
         }
-        _listOccupant.clear();
+        _occupants.clear();
         _usedSubscription.reset();
         Component::onEndPlay();
     }
@@ -118,17 +118,17 @@ namespace sw
 
     void HidingSpotComponent::releaseGoneOccupants()
     {
-        GameObjectManager* const       pManager     = findMutableManager();
-        const vector<GameObjectHandle> listOccupant = _listOccupant;
-        for ( const GameObjectHandle& occupant : listOccupant )
+        GameObjectManager* const       pManager  = findMutableManager();
+        const vector<GameObjectHandle> occupants = _occupants;
+        for ( const GameObjectHandle& occupant : occupants )
         {
             GameObject* const pWho = pManager != nullptr ? pManager->resolveGameObject( occupant ) : nullptr;
             if ( pWho == nullptr )
-                VectorUtil::removeValue( _listOccupant, occupant );
+                VectorUtil::removeValue( _occupants, occupant );
             else if ( hasWalkedAway( *pWho ) )
                 (void)exit( *pWho );
         }
-        setCanEverTick( _listOccupant.empty() == false );
+        setCanEverTick( _occupants.empty() == false );
     }
 
     void HidingSpotComponent::handleUsed( const GameObject& user )

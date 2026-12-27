@@ -4,27 +4,27 @@
 	 신뢰가 다 닳으면 17 로 간다.
 -->
 <DialogueGraphAsset _maxTrust="3" _gameOverNode="17">
-	<_listSpeaker>
+	<_speakers>
 		<DialogueSpeaker _id="1" _name="Judge" />
 		<DialogueSpeaker _id="2" _name="Prosecutor" />
 		<DialogueSpeaker _id="3" _name="Witness" />
 		<DialogueSpeaker _id="4" _name="Juror baker" />
 		<DialogueSpeaker _id="5" _name="Juror carter" />
-	</_listSpeaker>
-	<_listEvidence>
+	</_speakers>
+	<_evidences>
 		<DialogueRecordItem _id="lantern" _name="Shop lantern">
-			<_listDescription>
+			<_descriptions>
 				<item>A brass lantern found beside the well.</item>
 				<item>A brass lantern. The soot on its glass is fresh.</item>
-			</_listDescription>
+			</_descriptions>
 		</DialogueRecordItem>
 		<DialogueRecordItem _id="receipt" _name="Oil receipt">
-			<_listDescription>
+			<_descriptions>
 				<item>Lamp oil, sold to the witness at eleven at night.</item>
-			</_listDescription>
+			</_descriptions>
 		</DialogueRecordItem>
-	</_listEvidence>
-	<_listNode>
+	</_evidences>
+	<_nodes>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />
 		<DialogueAssetNode _id="2" _type="Action" _actionCommand="flag.set(court.lawSkill, 4)" _position="220,40" />
 		<DialogueAssetNode _id="3" _type="Dialogue" _speaker="1" _text="The court is now in session." _grant="lantern"
@@ -32,10 +32,10 @@
 		<DialogueAssetNode _id="4" _type="Dialogue" _speaker="2" _text="The defendant took the shop lantern at midnight."
 		                   _grant="receipt" _position="580,40" />
 		<DialogueAssetNode _id="5" _type="Choice" _speaker="1" _text="Is the defense ready?" _timeLimit="5" _bRemember="true" _position="760,40">
-			<_listChoice>
+			<_choiceList>
 				<item>Ready, Your Honor.</item>
 				<item>We need more time.</item>
-			</_listChoice>
+			</_choiceList>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="6" _type="Check" _checkStat="court.lawSkill" _checkDifficulty="8" _position="940,40" />
 		<DialogueAssetNode _id="7" _type="Dialogue" _text="You notice the witness avoiding your eyes." _position="1120,-40" />
@@ -57,8 +57,8 @@
 		                   _conflictNode="19" _position="1040,600" />
 		<DialogueAssetNode _id="21" _type="Action" _actionCommand="reputation.add(court.judge, 5)" _position="760,-80" />
 		<DialogueAssetNode _id="22" _type="Action" _actionCommand="reputation.add(court.judge, -5)" _position="760,160" />
-	</_listNode>
-	<_listLink>
+	</_nodes>
+	<_linkList>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="302" _toPin="401" />
@@ -87,5 +87,5 @@
 		<DialogueAssetLink _id="26" _fromPin="511" _toPin="2201" />
 		<DialogueAssetLink _id="27" _fromPin="2102" _toPin="601" />
 		<DialogueAssetLink _id="28" _fromPin="2202" _toPin="601" />
-	</_listLink>
+	</_linkList>
 </DialogueGraphAsset>

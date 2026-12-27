@@ -11,7 +11,7 @@ namespace sw
         if ( buffer == nullptr )
             return;
         // 한 단계의 목록은 짧다(컬링 슬롯 수 × 셋) — 선형 탐색이 맵보다 싸다.
-        for ( RHIBufferTransition& transition : _listPending )
+        for ( RHIBufferTransition& transition : _pendingList )
         {
             if ( transition._buffer == buffer )
             {
@@ -19,14 +19,14 @@ namespace sw
                 return;
             }
         }
-        _listPending.push_back( RHIBufferTransition{ buffer, state } );
+        _pendingList.push_back( RHIBufferTransition{ buffer, state } );
     }
 
     void RHIBufferTransitionBatch::flush( IRHICommandList& commands )
     {
-        if ( _listPending.empty() )
+        if ( _pendingList.empty() )
             return;
-        commands.transitionBuffers( _listPending.data(), static_cast<uint32>( _listPending.size() ) );
-        _listPending.clear();
+        commands.transitionBuffers( _pendingList.data(), static_cast<uint32>( _pendingList.size() ) );
+        _pendingList.clear();
     }
 } // namespace sw

@@ -49,8 +49,8 @@ namespace sw::editor
          * @brief 세션 폴더들의 문서 사본을 복구 후보로 모읍니다. @p projectRoot 가 아닌 프로젝트, @p computeSourceHash 가 사본 때와 다르거나 읽지 못한 원본은 거절 이유를 단다.
          * @param computeSourceHash 후보가 가리키는 원본의 내용 해시(없으면 0, 읽지 못하면 오류). 테스트는 고정 값을 준다.
          */
-        static void scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
-                          vector<EditorDocumentAutosaveEntry>& outListEntry );
+        static void scan( const vector<AbsolutePath>& sessionFolders, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
+                          vector<EditorDocumentAutosaveEntry>& outEntries );
         /** @brief 상태 문서가 저장할 파일 @p absolutePath 의 사본 id 입니다 — 프로젝트 아래면 프로젝트 기준 경로, 밖이면 그 경로 그대로입니다. */
         [[nodiscard]] static string makeFileID( string_view absolutePath );
         /** @brief 사본 id @p fileID(`makeFileID`)가 가리키는 디스크 파일입니다. 풀 수 없으면 없음입니다. */
@@ -61,7 +61,7 @@ namespace sw::editor
     struct EditorDocumentAutosaveBatch
     {
         AbsolutePath                        _sessionFolder;
-        vector<EditorDocumentAutosaveEntry> _listEntry;
+        vector<EditorDocumentAutosaveEntry> _entryList;
 
         /** @brief 워커 본문(`EditorBackgroundJob::start`): 사본을 모두 쓰고 쓴 사본(글은 비운 항목)을 돌려줍니다. 못 쓴 사본은 결과에 없다. 종료 신호를 보지 않고 늘 싣는다. */
         static optional<vector<EditorDocumentAutosaveEntry>> writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& stopToken );

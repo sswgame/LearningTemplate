@@ -17,7 +17,7 @@ namespace sw
 
     /**
      * @class DispatchStationComponent
-     * @brief 자기 오브젝트의 장면 루트 자리에서 `_listService` 의 사람을 내보냅니다. 사건마다 가장 가까운 거점이 맡습니다(`DispatchComponent`).
+     * @brief 자기 오브젝트의 장면 루트 자리에서 `_services` 의 사람을 내보냅니다. 사건마다 가장 가까운 거점이 맡습니다(`DispatchComponent`).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Dispatch Station", Tooltip = "Place the responders of the listed dispatch services leave from and return to" )
     class SW_GAME_API DispatchStationComponent : public Component
@@ -29,10 +29,10 @@ namespace sw
         explicit DispatchStationComponent( GameObject& owner );
         ~DispatchStationComponent() override = default;
 
-        const vector<hashed_string>& getServices() const { return _listService; }
+        const vector<hashed_string>& getServices() const { return _services; }
 
     private:
         PROPERTY( Category = "Dispatch", DisplayName = "Services", Tooltip = "Service ids of the dispatch catalog this station answers" )
-        vector<hashed_string> _listService{};
+        vector<hashed_string> _services{};
     };
 } // namespace sw

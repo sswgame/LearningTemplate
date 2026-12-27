@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Ladder">
 	<GameObject _schemaVersion="0" _name="Ladder" _bActive="true">
-		<_listComponent>
+		<_components>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -19,15 +19,15 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<ClimbZoneComponent _localID="9868195776723156160" _componentName="ClimbZoneComponent"
 			                    _bActive="true"
 			                    _axis="0,1,0"
 			                    _climbSpeed="3"
 			                    _bSwing="false" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

@@ -37,13 +37,13 @@ namespace sw
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 // 인자에는 비밀이 들 수 있다 — 명령 이름(0 번)만 남기고 줄 사본과 낱말을 지운다.
-                vector<string> listToken     = StringUtil::splitQuotedTokens( read->_line );
-                const bool     bEmpty        = listToken.empty();
-                const string   commandName   = bEmpty ? string{} : listToken[0];
-                const size_t   argumentCount = bEmpty ? 0 : listToken.size() - 1;
+                vector<string> tokens        = StringUtil::splitQuotedTokens( read->_line );
+                const bool     bEmpty        = tokens.empty();
+                const string   commandName   = bEmpty ? string{} : tokens[0];
+                const size_t   argumentCount = bEmpty ? 0 : tokens.size() - 1;
                 // `{gv_…}` 는 펼친 값에 따라 낱말 수가 달라질 수 있고, 실패를 기대하는 줄은 일부러 틀린 개수를 넣는다.
                 const bool bCountChecked = read->_expect != AutomationDevCommandResult::Failed && read->_line.find( "{gv_" ) == string::npos;
-                StringUtil::wipeSecret( listToken );
+                StringUtil::wipeSecret( tokens );
                 StringUtil::wipeSecret( read->_line );
                 if ( bEmpty )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
@@ -67,18 +67,18 @@ namespace sw
                     return true;
                 }
                 // 펼친 줄 · 낱말 · 인자 사본에는 비밀 인자가 들 수 있다 — 명령에 넘긴 뒤 모두 지운다.
-                vector<string> listToken = StringUtil::splitQuotedTokens( *line );
+                vector<string> tokens = StringUtil::splitQuotedTokens( *line );
                 StringUtil::wipeSecret( *line );
-                const DevCommandRegistration* pCommand = listToken.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
+                const DevCommandRegistration* pCommand = tokens.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
                 if ( pCommand == nullptr )
                 {
-                    StringUtil::wipeSecret( listToken );
+                    StringUtil::wipeSecret( tokens );
                     // 검사 뒤에 모듈이 언로드됐다(핫 리로드). 실패로 적고 이어 간다.
                     runner.recordFailure( step, "the dev command is no longer registered" );
                     return true;
                 }
-                const DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
-                StringUtil::wipeSecret( listToken );
+                const DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, tokens );
+                StringUtil::wipeSecret( tokens );
                 const optional<string> mismatch = AutomationEnvironmentSteps::findDevCommandMismatch( result, params._expect, pCommand->_pUsage );
                 if ( mismatch.has_value() )
                     runner.recordFailure( step, *mismatch );
@@ -128,7 +128,7 @@ namespace sw
     {
         static constexpr string_view kOpen = "{gv_";
         // 줄에는 비밀 인자가 들 수 있다 — 값을 먼저 모아 크기를 한 번에 잡는다(늘며 옮긴 앞 버퍼는 호출자가 지울 수 없다).
-        vector<string> listValue;
+        vector<string> values;
         size_t         expandedSize = line.size();
         size_t         position     = 0;
         for ( size_t open = line.find( kOpen ); open != string_view::npos; open = line.find( kOpen, position ) )
@@ -140,14 +140,14 @@ namespace sw
             const GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
             if ( pInfo == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "unknown global variable", name } );
-            listValue.push_back( pInfo->getValueAsString() );
-            expandedSize += listValue.back().size();
+            values.push_back( pInfo->getValueAsString() );
+            expandedSize += values.back().size();
             position = close + 1;
         }
         string expanded;
         expanded.reserve( expandedSize );
         position = 0;
-        for ( const string& value : listValue )
+        for ( const string& value : values )
         {
             const size_t open = line.find( kOpen, position );
             expanded.append( line.substr( position, open - position ) ).append( value );

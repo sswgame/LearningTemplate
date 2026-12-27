@@ -6,20 +6,20 @@
 
 namespace sw
 {
-    TradeServiceResult TradeStateMachine::validateOffer( const vector<LedgerAssetAmount>& listLeg, const ITradePolicy& policy )
+    TradeServiceResult TradeStateMachine::validateOffer( const vector<LedgerAssetAmount>& legs, const ITradePolicy& policy )
     {
-        if ( static_cast<int32>( listLeg.size() ) > policy.getMaxLegsPerSide() || static_cast<int32>( listLeg.size() ) > TradeConstant::kMaxLegsPerSide )
+        if ( static_cast<int32>( legs.size() ) > policy.getMaxLegsPerSide() || static_cast<int32>( legs.size() ) > TradeConstant::kMaxLegsPerSide )
             return TradeResult::TooManyLegs;
-        for ( size_t legIndex = 0; legIndex < listLeg.size(); ++legIndex )
+        for ( size_t legIndex = 0; legIndex < legs.size(); ++legIndex )
         {
-            const LedgerAssetAmount& leg = listLeg[legIndex];
+            const LedgerAssetAmount& leg = legs[legIndex];
             if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || leg._assetID.isValidAmount( leg._amount ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             if ( policy.isTradable( leg._assetID ) == false )
                 return TradeResult::NotTradable;
             for ( size_t otherIndex = 0; otherIndex < legIndex; ++otherIndex )
             {
-                if ( listLeg[otherIndex]._assetID == leg._assetID )
+                if ( legs[otherIndex]._assetID == leg._assetID )
                     return TradeServiceResult::fail( OnlineError::kInvalidRequest ); // 같은 자산은 한 항목으로 합쳐야 한다
             }
         }
@@ -43,8 +43,8 @@ namespace sw
         const int32 sideIndex = *foundSide;
         if ( inoutTrade.isClosed() )
             return TradeResult::WrongState;
-        TradeSide& own  = inoutTrade._arrSide[sideIndex];
-        TradeSide& peer = inoutTrade._arrSide[1 - sideIndex];
+        TradeSide& own  = inoutTrade._sides[sideIndex];
+        TradeSide& peer = inoutTrade._sides[1 - sideIndex];
 
         if ( command._kind == TradeCommandKind::Cancel )
         {
@@ -75,12 +75,12 @@ namespace sw
         {
             case TradeCommandKind::SetOffer:
             {
-                const TradeServiceResult validated = validateOffer( command._listLeg, policy );
+                const TradeServiceResult validated = validateOffer( command._legs, policy );
                 if ( validated != TradeResult::Ok )
                     return validated;
-                own._listLeg = command._listLeg;
+                own._legs = command._legs;
                 ++own._offerRevision;
-                for ( TradeSide& side : inoutTrade._arrSide )
+                for ( TradeSide& side : inoutTrade._sides )
                 {
                     side._bLocked    = SW_FALSE; // 바뀐 제시는 양쪽이 다시 봐야 한다
                     side._bConfirmed = SW_FALSE;

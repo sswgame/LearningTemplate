@@ -21,12 +21,12 @@ namespace sw
     class RespawnTestWorld final : public IRespawnWorld
     {
     public:
-        vector<RespawnTestGround> _listGround;
+        vector<RespawnTestGround> _grounds;
         float32                   _groundY;
         uint8                     _bReady : 1; ///< 거짓이면 어느 자리도 준비되지 않았다(셀이 아직 오르지 않음)
 
         RespawnTestWorld()
-            : _listGround{}
+            : _grounds{}
             , _groundY{ 0.0f }
             , _bReady{ SW_TRUE }
         {
@@ -36,7 +36,7 @@ namespace sw
         {
             optional<float3> best{};
             float32          bestDistance = 0.0f;
-            for ( const RespawnTestGround& ground : _listGround )
+            for ( const RespawnTestGround& ground : _grounds )
             {
                 const float3  candidate{ MathUtil::clamp( position._x, ground._minX, ground._maxX ), _groundY, position._z };
                 const float32 distance = float3::getDistance( candidate, position );

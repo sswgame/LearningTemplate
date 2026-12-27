@@ -48,13 +48,13 @@ namespace sw::editor
         };
     } // namespace
 
-    uint32 EditorViewportPickViewModel::findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point )
+    uint32 EditorViewportPickViewModel::findBillboardAt( const vector<EditorVisualizerScreenBillboard>& billboards, const float2& point )
     {
         uint32  bestIndex    = constant::invalid_index::kUint32;
         float32 bestDistance = 0.0f;
-        for ( size_t index = 0; index < listBillboard.size(); ++index )
+        for ( size_t index = 0; index < billboards.size(); ++index )
         {
-            const EditorVisualizerScreenBillboard& badge    = listBillboard[index];
+            const EditorVisualizerScreenBillboard& badge    = billboards[index];
             const float32                          distance = float2::getDistanceSquared( badge._screen, point );
             const bool                             bCloser  = distance <= badge._radius * badge._radius && ( bestIndex == constant::invalid_index::kUint32 || distance <= bestDistance );
             if ( bCloser == false )
@@ -75,12 +75,12 @@ namespace sw::editor
         pManager->flushSceneTransforms();
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
 
-        if ( input._pListScreenBillboard != nullptr )
+        if ( input._pScreenBillboards != nullptr )
         {
-            const uint32 index = findBillboardAt( *input._pListScreenBillboard, mouse );
+            const uint32 index = findBillboardAt( *input._pScreenBillboards, mouse );
             if ( index != constant::invalid_index::kUint32 )
             {
-                const EditorVisualizerScreenBillboard& badge = ( *input._pListScreenBillboard )[index];
+                const EditorVisualizerScreenBillboard& badge = ( *input._pScreenBillboards )[index];
                 if ( workspace.isObjectLocked( badge._objectID ) || pManager->findGameObjectByID( badge._objectID ) == nullptr )
                     return false;
                 outHit._objectID    = badge._objectID;
@@ -123,7 +123,7 @@ namespace sw::editor
             return;
         pManager->flushSceneTransforms();
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        vector<GameObject*>             listInside;
+        vector<GameObject*>             insideList;
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(),
                                      [&]( GameObject* pCandidate )
         {
@@ -132,10 +132,10 @@ namespace sw::editor
             if ( bSkipped )
                 return;
             if ( EditorViewportPickViewModelInternal::isTouchedByRect( *pCandidate, *pRoot, input, minPosition, maxPosition ) )
-                listInside.push_back( pCandidate );
+                insideList.push_back( pCandidate );
         } );
-        if ( listInside.empty() == false )
-            editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listInside, mode );
+        if ( insideList.empty() == false )
+            editor::EditorFocusUtil::getMainSceneSelection().selectObjects( insideList, mode );
     }
 
     bool EditorViewportPickViewModel::isSelected( uint64 objectID )
@@ -144,9 +144,9 @@ namespace sw::editor
         return pObject != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasObject( pObject );
     }
 
-    void EditorViewportPickViewModel::getSelectedIDs( vector<uint64>& outListID )
+    void EditorViewportPickViewModel::getSelectedIDs( vector<uint64>& outIDs )
     {
-        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( outListID );
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( outIDs );
     }
 
     void EditorViewportPickViewModel::selectOnly( uint64 objectID )

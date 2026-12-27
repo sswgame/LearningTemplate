@@ -138,10 +138,10 @@ namespace sw
         /** @brief @p pName 이 @p ppKnown 에 있는지입니다. */
         static bool isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount );
 
-        /** @brief 이 노드의 속성 중 표(와 @p pfnAlsoKnown)에 없는 이름을 @p outListName 뒤에 붙입니다. 붙인 수입니다. */
-        uint32 collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
-        /** @brief 이 노드의 자식 원소 중 표에 없는 이름을 @p outListName 뒤에 붙입니다. 붙인 수입니다. */
-        uint32 collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName ) const;
+        /** @brief 이 노드의 속성 중 표(와 @p pfnAlsoKnown)에 없는 이름을 @p outNames 뒤에 붙입니다. 붙인 수입니다. */
+        uint32 collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
+        /** @brief 이 노드의 자식 원소 중 표에 없는 이름을 @p outNames 뒤에 붙입니다. 붙인 수입니다. */
+        uint32 collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames ) const;
 
         /**
          * @brief 표(와 @p pfnAlsoKnown)에 없는 속성마다 `<원소> has unknown attribute '이름'` 을 @p context 에 오류로 적습니다(id `Xml.UnknownAttribute`).
@@ -152,27 +152,27 @@ namespace sw
         [[nodiscard]] bool reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const;
 
         template <size_t Count>
-        static bool isKnownName( const utf8* pName, const utf8* const ( &arrKnown )[Count] )
+        static bool isKnownName( const utf8* pName, const utf8* const ( &knownArray )[Count] )
         {
-            return isKnownName( pName, arrKnown, static_cast<uint32>( Count ) );
+            return isKnownName( pName, knownArray, static_cast<uint32>( Count ) );
         }
 
         template <size_t Count>
-        uint32 collectUnknownAttributes( const utf8* const ( &arrKnown )[Count], vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown = nullptr ) const
+        uint32 collectUnknownAttributes( const utf8* const ( &knownArray )[Count], vector<const utf8*>& outNames, AcceptNameFunction pfnAlsoKnown = nullptr ) const
         {
-            return collectUnknownAttributes( arrKnown, static_cast<uint32>( Count ), outListName, pfnAlsoKnown );
+            return collectUnknownAttributes( knownArray, static_cast<uint32>( Count ), outNames, pfnAlsoKnown );
         }
 
         template <size_t Count>
-        [[nodiscard]] bool reportUnknownAttributes( const utf8* const ( &arrKnown )[Count], ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const
+        [[nodiscard]] bool reportUnknownAttributes( const utf8* const ( &knownArray )[Count], ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const
         {
-            return reportUnknownAttributes( arrKnown, static_cast<uint32>( Count ), context, pfnAlsoKnown );
+            return reportUnknownAttributes( knownArray, static_cast<uint32>( Count ), context, pfnAlsoKnown );
         }
 
         template <size_t Count>
-        [[nodiscard]] bool reportUnknownChildren( const utf8* const ( &arrKnown )[Count], ValidationContext& context ) const
+        [[nodiscard]] bool reportUnknownChildren( const utf8* const ( &knownArray )[Count], ValidationContext& context ) const
         {
-            return reportUnknownChildren( arrKnown, static_cast<uint32>( Count ), context );
+            return reportUnknownChildren( knownArray, static_cast<uint32>( Count ), context );
         }
 
         // ------------------------------------------------------------------------------

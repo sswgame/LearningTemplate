@@ -2,7 +2,7 @@
     "_name": "Game_Client_ClassicJRPG",
     "_kind": "Kit",
     "_description": "클래식 JRPG 키트(클라이언트) — 걷기 · 전투 명령 입력을 디렉터 명령으로 바꾸고 길 · 적을 그리며 HUD 를 채운다. 규칙 · 디렉터는 Game_ClassicJRPG",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ClassicJRPG"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

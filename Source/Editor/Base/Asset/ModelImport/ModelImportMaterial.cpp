@@ -100,7 +100,7 @@ namespace sw::editor
             /** @brief 엔진 PBR 머티리얼에 대응이 없는 확장의 텍스처 칸을 알립니다. 그 칸이 말없이 비지 않게 한다. */
             static void warnUnreadTextures( const cgltf_material& material, const AbsolutePath& sourcePath, string_view materialName )
             {
-                const pair<string_view, const cgltf_texture_view*> arrUnread[] = {
+                const pair<string_view, const cgltf_texture_view*> unreadArray[] = {
                     {           "pbrSpecularGlossiness.diffuseTexture",                 &material.pbr_specular_glossiness.diffuse_texture},
                     {"pbrSpecularGlossiness.specularGlossinessTexture",     &material.pbr_specular_glossiness.specular_glossiness_texture},
                     {                               "clearcoatTexture",                             &material.clearcoat.clearcoat_texture},
@@ -118,7 +118,7 @@ namespace sw::editor
                     {                "diffuseTransmissionColorTexture", &material.diffuse_transmission.diffuse_transmission_color_texture},
                     {                              "anisotropyTexture",                           &material.anisotropy.anisotropy_texture},
                 };
-                for ( const pair<string_view, const cgltf_texture_view*>& unread : arrUnread )
+                for ( const pair<string_view, const cgltf_texture_view*>& unread : unreadArray )
                 {
                     if ( unread.second->texture != nullptr )
                         SW_LOG_WARNING_ID( "ModelImporter.GlTFTextureSlotNotImported", "glTF '%#': material '%#' uses %#, which the PBR material has no slot for - the texture is not imported", sourcePath.str(), materialName, unread.first );
@@ -142,13 +142,13 @@ namespace sw::editor
              * @param fillValue 원본이 없는 채널의 값입니다. 빈 optional 이면 아무도 읽지 않는 채널이라 원본 이미지에 든 값을 둬도 된다.
              * @return 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], const optional<uint8>& fillValue, string_view sourcePath, ModelImportTexture& outTexture )
+            [[nodiscard]] static bool packChannels( const ChannelSource ( &sources )[kPackedChannelCount], const optional<uint8>& fillValue, string_view sourcePath, ModelImportTexture& outTexture )
             {
                 const ModelImportTexture* pFirst = nullptr;
                 bool                      bInPlace{ true };
                 for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
                 {
-                    const ChannelSource& source = arrSource[channel];
+                    const ChannelSource& source = sources[channel];
                     if ( source._pTexture == nullptr )
                     {
                         bInPlace = bInPlace && fillValue.has_value() == false;
@@ -168,20 +168,20 @@ namespace sw::editor
                     return true;
                 }
 
-                RawImageData arrImage[kPackedChannelCount];
+                RawImageData imageArray[kPackedChannelCount];
                 RawImageData packed;
                 for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
                 {
-                    const ModelImportTexture* const pTexture = arrSource[channel]._pTexture;
+                    const ModelImportTexture* const pTexture = sources[channel]._pTexture;
                     if ( pTexture == nullptr )
                         continue;
-                    if ( RawImageData::loadImageFromMemory( pTexture->_bytes.data(), pTexture->_bytes.size(), arrImage[channel] ) == false )
+                    if ( RawImageData::loadImageFromMemory( pTexture->_bytes.data(), pTexture->_bytes.size(), imageArray[channel] ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.ChannelSourceUnreadable", "glTF '%#': image '%#' cannot be decoded to pack its channel into '%#'", sourcePath, pTexture->_fileStem, outTexture._fileStem );
                         return false;
                     }
-                    packed._width  = MathUtil::max( packed._width, arrImage[channel]._width );
-                    packed._height = MathUtil::max( packed._height, arrImage[channel]._height );
+                    packed._width  = MathUtil::max( packed._width, imageArray[channel]._width );
+                    packed._height = MathUtil::max( packed._height, imageArray[channel]._height );
                 }
                 packed._sourceChannelCount = RawImageData::kChannelCount;
                 packed._bytes.assign( static_cast<size_t>( packed._width ) * static_cast<size_t>( packed._height ) * RawImageData::kChannelCount, fillValue.value_or( uint8{ 0 } ) );
@@ -191,7 +191,7 @@ namespace sw::editor
                 }
                 for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
                 {
-                    const bool bPlaced = arrSource[channel]._pTexture == nullptr || packed.copyChannelFrom( arrImage[channel].makeResized( packed._width, packed._height ), arrSource[channel]._channel, channel );
+                    const bool bPlaced = sources[channel]._pTexture == nullptr || packed.copyChannelFrom( imageArray[channel].makeResized( packed._width, packed._height ), sources[channel]._channel, channel );
                     SW_ASSERT( bPlaced );
                     if ( bPlaced == false )
                         return false;
@@ -249,7 +249,7 @@ namespace sw::editor
                 AssetMeta meta;
                 if ( FileUtil::readTextFile( metaPath, metaText ).has_value() == false || meta.parseXML( metaText, metaPath.str() ).has_value() == false )
                     return ImageWrite::Failed; // 읽기가 까닭을 남겼다
-                AssetImportOverride* pDeclared = VectorUtil::findIf( meta._listImportOverride, []( const AssetImportOverride& importOverride )
+                AssetImportOverride* pDeclared = VectorUtil::findIf( meta._importOverrides, []( const AssetImportOverride& importOverride )
                 { return string_view{ importOverride._key } == TextureImportConfig::kKindKey; } );
                 if ( pDeclared != nullptr && pDeclared->_value == kindOverride._value )
                     return ImageWrite::Written;
@@ -258,41 +258,41 @@ namespace sw::editor
                 if ( pDeclared != nullptr )
                     pDeclared->_value = kindOverride._value;
                 else
-                    meta._listImportOverride.push_back( std::move( kindOverride ) );
+                    meta._importOverrides.push_back( std::move( kindOverride ) );
                 return FileUtil::writeFile( metaPath, meta.toXML() ).has_value() ? ImageWrite::Written : ImageWrite::Failed;
             }
 
             /**
-             * @brief 툰 머티리얼 하나가 읽는 텍스처 원본을 모두 꺼내고 칸마다의 에셋 경로를 @p outArrPath 에 담습니다. 마스크 칸 셋은 한 장으로 묶어 같은 경로를 받습니다.
+             * @brief 툰 머티리얼 하나가 읽는 텍스처 원본을 모두 꺼내고 칸마다의 에셋 경로를 @p outPaths 에 담습니다. 마스크 칸 셋은 한 장으로 묶어 같은 경로를 받습니다.
              * @details 쓰임(색 공간)은 칸이 정한다.
              */
-            [[nodiscard]] static bool writeToonTextures( const ToonMaterialDef& toon, const vector<ModelImportTexture>& listTexture, const AbsolutePath& sourcePath,
-                                                         EnumArray<ToonTextureSlot, string>& outArrPath )
+            [[nodiscard]] static bool writeToonTextures( const ToonMaterialDef& toon, const vector<ModelImportTexture>& textureList, const AbsolutePath& sourcePath,
+                                                         EnumArray<ToonTextureSlot, string>& outPaths )
             {
                 const AbsolutePath rawTextureFolder = ModelImportMaterial::makeRawTextureFolder( sourcePath );
-                ChannelSource      arrMask[kPackedChannelCount]{};
+                ChannelSource      masks[kPackedChannelCount]{};
                 TextureKind        maskKind{ TextureKind::Data };
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
-                    const optional<uint32>&         textureIndex = toon._arrTexture[slot];
-                    const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < listTexture.size() ? &listTexture[*textureIndex] : nullptr;
+                    const optional<uint32>&         textureIndex = toon._textureArray[slot];
+                    const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < textureList.size() ? &textureList[*textureIndex] : nullptr;
                     if ( pTexture == nullptr || pTexture->_bytes.empty() )
                         continue; // 읽지 못한 이미지는 모을 때 알렸다(`collectSectionTextures`)
                     const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
                     if ( info.isMask() )
                     {
-                        arrMask[info._maskChannel] = ChannelSource{ pTexture, toon._bMaskInRed == SW_TRUE ? 0u : info._maskChannel };
-                        maskKind                   = info._kind;
+                        masks[info._maskChannel] = ChannelSource{ pTexture, toon._bMaskInRed == SW_TRUE ? 0u : info._maskChannel };
+                        maskKind                 = info._kind;
                         continue;
                     }
-                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._kind, rawTextureFolder, outArrPath[slot] ) == false )
+                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._kind, rawTextureFolder, outPaths[slot] ) == false )
                         return false;
                 }
 
                 ModelImportTexture mask;
                 mask._fileStem = ModelImportUtil::makeFileStem( toon._name );
                 mask._fileStem.append( "_mask" );
-                if ( packChannels( arrMask, nullopt, sourcePath.str(), mask ) == false )
+                if ( packChannels( masks, nullopt, sourcePath.str(), mask ) == false )
                     return false;
                 if ( mask._bytes.empty() )
                     return true;
@@ -302,14 +302,14 @@ namespace sw::editor
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
                     const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
-                    if ( info.isMask() && arrMask[info._maskChannel]._pTexture != nullptr )
-                        outArrPath[slot] = maskPath;
+                    if ( info.isMask() && masks[info._maskChannel]._pTexture != nullptr )
+                        outPaths[slot] = maskPath;
                 }
                 return true;
             }
         };
 
-        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
+        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kPBRTextureSlots = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
             {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
             {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
             {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},
@@ -318,14 +318,14 @@ namespace sw::editor
 
         const ModelImportMaterialInternal::PBRTextureSlotInfo& ModelImportMaterialInternal::getSlotInfo( PBRTextureSlot slot )
         {
-            return kArrPBRTextureSlot[slot];
+            return kPBRTextureSlots[slot];
         }
     } // namespace
 
-    bool ModelImportMaterial::readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outListToon,
-                                                 vector<string>& outListIgnored )
+    bool ModelImportMaterial::readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outToons,
+                                                 vector<string>& outIgnoredList )
     {
-        outListToon.clear();
+        outToons.clear();
         if ( data.json == nullptr || data.json_size == 0 )
             return true;
         JSONDocument document{ TextCase::Exact }; // glTF 키는 명세대로 철자 그대로다
@@ -346,14 +346,14 @@ namespace sw::editor
         if ( vrm0.isObject() == false && bVrm1 == false )
             return true;
 
-        outListToon.resize( count );
+        outToons.resize( count );
         const JSONValue materialProperties = vrm0.isObject() ? vrm0.get( "materialProperties" ) : JSONValue{};
         for ( size_t index = 0; index < count; ++index )
         {
             expected<ToonMaterialDef> read = unexpected( Error{ ErrorKind::NotFound, "no material read" } );
             if ( bVrm1 )
             {
-                read = ToonMaterialDef::readMtoon1Material( materials.at( index ), &outListIgnored );
+                read = ToonMaterialDef::readMtoon1Material( materials.at( index ), &outIgnoredList );
             }
             else
             {
@@ -363,15 +363,15 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.VRMMaterialNoMaterialProperties", "VRM '%#': material %# has no materialProperties entry", sourcePath, index );
                     return false;
                 }
-                read = ToonMaterialDef::readVrm0Material( materialProperties.at( index ), materials.at( index ), &outListIgnored );
+                read = ToonMaterialDef::readVrm0Material( materialProperties.at( index ), materials.at( index ), &outIgnoredList );
             }
             if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %#", sourcePath, read.error() );
                 return false;
             }
-            outListToon[index]       = std::move( *read );
-            outListToon[index]._name = ModelImportUtil::makeNameOrNumbered( outListToon[index]._name.c_str(), "material", static_cast<uint64>( index ) );
+            outToons[index]       = std::move( *read );
+            outToons[index]._name = ModelImportUtil::makeNameOrNumbered( outToons[index]._name.c_str(), "material", static_cast<uint64>( index ) );
         }
         return true;
     }
@@ -381,7 +381,7 @@ namespace sw::editor
         if ( pMesh == nullptr )
             return VrmFirstPersonMode::Auto;
         const string name = ModelImportUtil::makeMeshName( data, *pMesh );
-        for ( const VrmFirstPersonMesh& annotated : avatar._listFirstPersonMesh )
+        for ( const VrmFirstPersonMesh& annotated : avatar._firstPersonMeshes )
         {
             if ( string_view( annotated._mesh ) == name )
                 return annotated._mode;
@@ -389,15 +389,15 @@ namespace sw::editor
         return VrmFirstPersonMode::Auto;
     }
 
-    bool ModelImportMaterial::triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& listHeadBone, size_t triangle )
+    bool ModelImportMaterial::triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& headBones, size_t triangle )
     {
         for ( uint32 corner = 0; corner < 3; ++corner )
         {
-            const ModelImportUtil::ImportVertex& vertex = body._listVertex[body._listIndex[triangle * 3 + corner]];
+            const ModelImportUtil::ImportVertex& vertex = body._vertexList[body._indexList[triangle * 3 + corner]];
             for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
             {
-                const uint32 joint          = vertex._arrJoint[influence];
-                const bool   bHeadInfluence = vertex._arrWeight[influence] > 0.0f && joint < listHeadBone.size() && listHeadBone[joint] == SW_TRUE;
+                const uint32 joint          = vertex._jointArray[influence];
+                const bool   bHeadInfluence = vertex._weights[influence] > 0.0f && joint < headBones.size() && headBones[joint] == SW_TRUE;
                 if ( bHeadInfluence )
                     return true;
             }
@@ -407,99 +407,99 @@ namespace sw::editor
 
     bool ModelImportMaterial::readSectionPBRMaterials( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
-        inoutResult._listPBRMaterial.clear();
+        inoutResult._pbrMaterials.clear();
         if ( data.materials_count < 2 || findPBRMaterial( data ) == nullptr )
             return true;
-        inoutResult._listPBRMaterial.resize( data.materials_count );
+        inoutResult._pbrMaterials.resize( data.materials_count );
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
         {
             const cgltf_material& material = data.materials[materialIndex];
             const string          rawName  = ModelImportUtil::makeNameOrNumbered( material.name, "material", static_cast<uint64>( materialIndex ) );
-            if ( readPBRMaterialValues( material, rawName, sourcePath, inoutResult._listPBRMaterial[materialIndex] ) == false )
+            if ( readPBRMaterialValues( material, rawName, sourcePath, inoutResult._pbrMaterials[materialIndex] ) == false )
                 return false;
         }
         return true;
     }
 
-    bool ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult )
+    bool ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& materialNames, string_view sourcePath, ModelImportResult& inoutResult )
     {
         // 1인칭 본(머리) 아래 본 — Auto 메시는 이 본에 가중치가 있는 꼭짓점을 가진 삼각형을 3인칭 전용으로 나눈다(UniVRM 과 같다).
         const Skeleton& skeleton = inoutResult._skeleton;
-        vector<uint8>   listHeadBone( skeleton.getBoneCount(), SW_FALSE );
+        vector<uint8>   headBones( skeleton.getBoneCount(), SW_FALSE );
         // 1인칭 본이 없으면(비었거나 스켈레톤에 없음 — VRM 읽기가 없는 본을 알렸다) 3인칭 전용 삼각형이 없다.
         const optional<uint32> headBone = inoutResult._avatar._firstPersonBone.empty() ? optional<uint32>{} : skeleton.findBoneIndex( hashed_string( inoutResult._avatar._firstPersonBone ) );
         for ( uint32 bone = 0; headBone.has_value() && bone < skeleton.getBoneCount(); ++bone )
         {
             const int32 parent = skeleton.getBone( bone )._parentIndex;
-            listHeadBone[bone] = ( bone == *headBone || ( parent >= 0 && listHeadBone[static_cast<uint32>( parent )] == SW_TRUE ) ) ? SW_TRUE : SW_FALSE;
+            headBones[bone]    = ( bone == *headBone || ( parent >= 0 && headBones[static_cast<uint32>( parent )] == SW_TRUE ) ) ? SW_TRUE : SW_FALSE;
         }
 
         // 삼각형마다 묶음 열쇠 — (머티리얼 번호, 가시성). 머티리얼이 없는 삼각형은 어느 구간에도 들지 않고 뒤에 남는다(그리는 컴포넌트가 없다).
-        const size_t     triangleCount    = inoutBody._listTriangleMaterial.size();
+        const size_t     triangleCount    = inoutBody._triangleMaterials.size();
         constexpr uint32 kNoSection       = 0xFFFFFFFFu;
         constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshViewVisibility::Count );
-        vector<uint32>   listKey( triangleCount, kNoSection );
+        vector<uint32>   keys( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
         // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
-        vector<VrmFirstPersonMode> listMeshMode( data.meshes_count );
+        vector<VrmFirstPersonMode> meshModes( data.meshes_count );
         for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
         {
-            listMeshMode[meshIndex] = findFirstPersonMode( data, inoutResult._avatar, &data.meshes[meshIndex] );
+            meshModes[meshIndex] = findFirstPersonMode( data, inoutResult._avatar, &data.meshes[meshIndex] );
         }
         for ( size_t triangle = 0; triangle < triangleCount; ++triangle )
         {
-            const cgltf_material* pMaterial = inoutBody._listTriangleMaterial[triangle];
-            if ( pMaterial == nullptr || static_cast<size_t>( pMaterial - data.materials ) >= listMaterialName.size() )
+            const cgltf_material* pMaterial = inoutBody._triangleMaterials[triangle];
+            if ( pMaterial == nullptr || static_cast<size_t>( pMaterial - data.materials ) >= materialNames.size() )
             {
                 ++noMaterialCount;
                 continue;
             }
-            const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
-            const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
-            const bool               bAutoHead   = mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle );
+            const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._triangleSourceMeshes.size() ? inoutBody._triangleSourceMeshes[triangle] : nullptr;
+            const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? meshModes[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
+            const bool               bAutoHead   = mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, headBones, triangle );
             MeshViewVisibility       visibility  = MeshViewVisibility::Both;
             if ( mode == VrmFirstPersonMode::ThirdPersonOnly || bAutoHead )
                 visibility = MeshViewVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
                 visibility = MeshViewVisibility::FirstPersonOnly;
-            listKey[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
+            keys[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )
             SW_LOG_WARNING_ID( "ModelImporter.VRMModelTrianglesNo", "Model with material sections: %# triangles have no material - no mesh section draws them", noMaterialCount );
 
         // 열쇠 순서로 삼각형을 다시 놓고(안정 정렬 — 같은 묶음 안의 원본 순서를 지킨 뒤 묶음마다 최적화한다), 구간 표를 만든다.
-        vector<uint32> listOrder( triangleCount );
+        vector<uint32> orders( triangleCount );
         for ( uint32 triangle = 0; triangle < static_cast<uint32>( triangleCount ); ++triangle )
         {
-            listOrder[triangle] = triangle;
+            orders[triangle] = triangle;
         }
-        VectorUtil::sort<SortStability::Stable>( listOrder, [&listKey]( uint32 lhs, uint32 rhs )
-        { return listKey[lhs] < listKey[rhs]; } );
-        vector<uint32>                listIndex;
-        vector<const cgltf_material*> listMaterial;
-        vector<const cgltf_mesh*>     listSourceMesh;
-        listIndex.reserve( inoutBody._listIndex.size() );
-        for ( const uint32 triangle : listOrder )
+        VectorUtil::sort<SortStability::Stable>( orders, [&keys]( uint32 lhs, uint32 rhs )
+        { return keys[lhs] < keys[rhs]; } );
+        vector<uint32>                indices;
+        vector<const cgltf_material*> materialList;
+        vector<const cgltf_mesh*>     sourceMeshes;
+        indices.reserve( inoutBody._indexList.size() );
+        for ( const uint32 triangle : orders )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                listIndex.push_back( inoutBody._listIndex[triangle * 3 + corner] );
+                indices.push_back( inoutBody._indexList[triangle * 3 + corner] );
             }
-            listMaterial.push_back( inoutBody._listTriangleMaterial[triangle] );
-            listSourceMesh.push_back( triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr );
+            materialList.push_back( inoutBody._triangleMaterials[triangle] );
+            sourceMeshes.push_back( triangle < inoutBody._triangleSourceMeshes.size() ? inoutBody._triangleSourceMeshes[triangle] : nullptr );
         }
-        inoutBody._listIndex              = std::move( listIndex );
-        inoutBody._listTriangleMaterial   = std::move( listMaterial );
-        inoutBody._listTriangleSourceMesh = std::move( listSourceMesh );
+        inoutBody._indexList            = std::move( indices );
+        inoutBody._triangleMaterials    = std::move( materialList );
+        inoutBody._triangleSourceMeshes = std::move( sourceMeshes );
 
-        unordered_set<string>         uniqueUsedStem;
-        unordered_map<uint32, string> mapMaterialStem;
+        unordered_set<string>         usedStemSet;
+        unordered_map<uint32, string> materialStemMap;
         size_t                        begin = 0;
-        while ( begin < triangleCount && listKey[listOrder[begin]] != kNoSection )
+        while ( begin < triangleCount && keys[orders[begin]] != kNoSection )
         {
-            const uint32 key = listKey[listOrder[begin]];
+            const uint32 key = keys[orders[begin]];
             size_t       end = begin;
-            while ( end < triangleCount && listKey[listOrder[end]] == key )
+            while ( end < triangleCount && keys[orders[end]] == key )
             {
                 ++end;
             }
@@ -508,14 +508,14 @@ namespace sw::editor
             const MeshViewVisibility visibility    = static_cast<MeshViewVisibility>( key % kVisibilityCount );
             ModelImportSection       section{};
             section._materialIndex = materialIndex;
-            auto stemIt            = mapMaterialStem.find( materialIndex );
-            if ( stemIt == mapMaterialStem.end() )
+            auto stemIt            = materialStemMap.find( materialIndex );
+            if ( stemIt == materialStemMap.end() )
             {
-                stemIt = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeFileStem( listMaterialName[materialIndex] ) ).first;
-                if ( uniqueUsedStem.insert( stemIt->second ).second == false )
+                stemIt = materialStemMap.emplace( materialIndex, ModelImportUtil::makeFileStem( materialNames[materialIndex] ) ).first;
+                if ( usedStemSet.insert( stemIt->second ).second == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.MaterialNameTaken", "glTF '%#': two materials write the same file name '%#' (material '%#') - rename one of them in the source", sourcePath, stemIt->second.c_str(),
-                                     listMaterialName[materialIndex].c_str() );
+                                     materialNames[materialIndex].c_str() );
                     return false;
                 }
             }
@@ -526,10 +526,10 @@ namespace sw::editor
             section._indexCount                  = static_cast<uint32>( ( end - begin ) * 3 );
             section._personVisibility            = visibility;
             const cgltf_material& sourceMaterial = data.materials[materialIndex]; // 날 이름(파일 이름 꼴로 바꾸기 전) — 대소문자만 다른 두 머티리얼도 가른다
-            section._sourceMaterial              = sourceMaterial.name != nullptr ? string( sourceMaterial.name ) : listMaterialName[materialIndex];
-            const cgltf_mesh* pSource            = inoutBody._listTriangleSourceMesh[begin];
+            section._sourceMaterial              = sourceMaterial.name != nullptr ? string( sourceMaterial.name ) : materialNames[materialIndex];
+            const cgltf_mesh* pSource            = inoutBody._triangleSourceMeshes[begin];
             section._sourceNode                  = pSource != nullptr && pSource->name != nullptr ? string( pSource->name ) : string{};
-            inoutResult._listSection.push_back( std::move( section ) );
+            inoutResult._sections.push_back( std::move( section ) );
             begin = end;
         }
         // 구간 없는 꼬리(머티리얼 없는 삼각형)도 순서만 최적화한다.
@@ -540,11 +540,11 @@ namespace sw::editor
 
     bool ModelImportMaterial::collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
-        vector<uint8> listUsed( data.textures_count, SW_FALSE );
-        for ( const ModelImportSection& section : inoutResult._listSection )
+        vector<uint8> usedList( data.textures_count, SW_FALSE );
+        for ( const ModelImportSection& section : inoutResult._sections )
         {
-            const ToonMaterialDef& toon = inoutResult._listToonMaterial[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : toon._arrTexture )
+            const ToonMaterialDef& toon = inoutResult._toonMaterials[section._materialIndex];
+            for ( const optional<uint32>& textureIndex : toon._textureArray )
             {
                 if ( textureIndex.has_value() == false )
                     continue;
@@ -553,17 +553,17 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ToonTextureOutOfRange", "glTF '%#': material '%#' uses texture %#, but the file has %# textures", sourcePath.str(), toon._name, *textureIndex, data.textures_count );
                     return false;
                 }
-                listUsed[*textureIndex] = SW_TRUE;
+                usedList[*textureIndex] = SW_TRUE;
             }
         }
 
-        inoutResult._listTexture.assign( data.textures_count, ModelImportTexture{} );
+        inoutResult._textureList.assign( data.textures_count, ModelImportTexture{} );
         for ( cgltf_size textureIndex = 0; textureIndex < data.textures_count; ++textureIndex )
         {
             const cgltf_image* pImage = data.textures[textureIndex].image;
-            if ( listUsed[textureIndex] == SW_FALSE )
+            if ( usedList[textureIndex] == SW_FALSE )
                 continue;
-            ModelImportTexture& texture = inoutResult._listTexture[textureIndex];
+            ModelImportTexture& texture = inoutResult._textureList[textureIndex];
             if ( pImage != nullptr )
             {
                 texture._fileStem = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( pImage->name, "image", static_cast<uint64>( pImage - data.images ) ) );
@@ -578,26 +578,26 @@ namespace sw::editor
 
     bool ModelImportMaterial::writeMaterialSections( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
-        if ( result._listSection.empty() )
+        if ( result._sections.empty() )
             return true;
         AssetMeta sourceMeta; // 머티리얼 리맵을 슬롯마다 다시 읽지 않는다
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
             return false; // 읽기가 이유를 남겼다 — 리맵을 버리고 만든 머티리얼로 대신하지 않는다
-        if ( result._listPBRMaterial.empty() == false )
+        if ( result._pbrMaterials.empty() == false )
         {
             string templateText;
             string templatePath;
             if ( readPBRTemplate( sourcePath, templateText, templatePath ) == false )
                 return false;
-            unordered_set<string> uniqueWrittenStem; // 구간마다 쓴 목록을 훑지 않는다
-            for ( const ModelImportSection& section : result._listSection )
+            unordered_set<string> writtenStemSet; // 구간마다 쓴 목록을 훑지 않는다
+            for ( const ModelImportSection& section : result._sections )
             {
-                if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
+                if ( writtenStemSet.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( result._pbrMaterials[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
                     return false;
             }
-            SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
+            SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._sections.size(), writtenStemSet.size() );
             return true;
         }
         // 툰 머티리얼 견본의 경로는 엔진 기본 에셋 표에 있다. 이 함수는 워커에서도 도므로 서비스를 찾지 않고 데이터에서 표를 읽는다.
@@ -614,29 +614,29 @@ namespace sw::editor
             return false;
         }
 
-        unordered_set<string> uniqueWrittenStem;
-        for ( const ModelImportSection& section : result._listSection )
+        unordered_set<string> writtenStemSet;
+        for ( const ModelImportSection& section : result._sections )
         {
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
-            if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
+            if ( writtenStemSet.insert( section._fileStem ).second == false )
                 continue;
-            const ToonMaterialDef&             toon = result._listToonMaterial[section._materialIndex];
-            EnumArray<ToonTextureSlot, string> arrTexturePath;
-            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._listTexture, sourcePath, arrTexturePath ) == false )
+            const ToonMaterialDef&             toon = result._toonMaterials[section._materialIndex];
+            EnumArray<ToonTextureSlot, string> texturePaths;
+            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._textureList, sourcePath, texturePaths ) == false )
                 return false;
-            const string materialText = ToonMaterialDef::makeMaterialXML( toon, arrTexturePath, toonTemplateText );
+            const string materialText = ToonMaterialDef::makeMaterialXML( toon, texturePaths, toonTemplateText );
             if ( materialText.empty() || writeSlotMaterial( materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
                 return false;
             }
         }
-        if ( result._listIgnoredMaterialKey.empty() == false )
+        if ( result._ignoredMaterialKeys.empty() == false )
         {
             SW_LOG_WARNING_ID( "ModelImporter.VRMMaterialKeysToon", "VRM '%#': material keys the toon material does not support (ignored): %#", sourcePath.str(),
-                               StringUtil::join( result._listIgnoredMaterialKey, ", " ) );
+                               StringUtil::join( result._ignoredMaterialKeys, ", " ) );
         }
-        SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._listSection.size(), result._listTexture.size() );
+        SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._sections.size(), result._textureList.size() );
         return true;
     }
 
@@ -747,7 +747,7 @@ namespace sw::editor
         };
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
-            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._arrTexture[slot] ) == false )
+            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._textureArray[slot] ) == false )
                 return false;
         }
         Internal::warnUnreadTextures( material, sourcePath, outPBR._name );
@@ -758,12 +758,12 @@ namespace sw::editor
         if ( Internal::needsORMPacking( material ) )
         {
             ModelImportTexture  occlusion;
-            ModelImportTexture& orm = outPBR._arrTexture[PBRTextureSlot::Orm];
+            ModelImportTexture& orm = outPBR._textureArray[PBRTextureSlot::Orm];
             if ( readTexture( material.occlusion_texture.texture, "_occlusion", occlusion ) == false )
                 return false;
             const ModelImportTexture* const pMetallicRoughness = orm._bytes.empty() ? nullptr : &orm;
             const ModelImportTexture* const pOcclusion         = occlusion._bytes.empty() ? nullptr : &occlusion;
-            const Internal::ChannelSource   arrSource[]        = {
+            const Internal::ChannelSource   sources[]          = {
                 {        pOcclusion, 0},
                 {pMetallicRoughness, 1},
                 {pMetallicRoughness, 2}
@@ -772,7 +772,7 @@ namespace sw::editor
             packed._fileStem = outPBR._name;
             packed._fileStem.append( Internal::getSlotInfo( PBRTextureSlot::Orm )._suffix );
             // 거칠기 · 금속도 텍스처가 없으면 값에 곱해도 그대로인 1 로 채운다.
-            if ( Internal::packChannels( arrSource, pMetallicRoughness == nullptr ? optional<uint8>{ Internal::kFullChannel } : nullopt, sourcePath.str(), packed ) == false )
+            if ( Internal::packChannels( sources, pMetallicRoughness == nullptr ? optional<uint8>{ Internal::kFullChannel } : nullopt, sourcePath.str(), packed ) == false )
                 return false;
             orm = std::move( packed );
         }
@@ -833,10 +833,10 @@ namespace sw::editor
             }
             return writeEmbeddedImage( texture, kind, rawTextureFolder, outAssetPath );
         };
-        EnumArray<PBRTextureSlot, string> arrTexturePath;
+        EnumArray<PBRTextureSlot, string> texturePaths;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
-            if ( writeSource( pbr._arrTexture[slot], ModelImportMaterialInternal::getSlotInfo( slot )._kind, arrTexturePath[slot] ) == false )
+            if ( writeSource( pbr._textureArray[slot], ModelImportMaterialInternal::getSlotInfo( slot )._kind, texturePaths[slot] ) == false )
                 return false;
         }
 
@@ -871,8 +871,8 @@ namespace sw::editor
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
             const ModelImportMaterialInternal::PBRTextureSlotInfo& info = ModelImportMaterialInternal::getSlotInfo( slot );
-            setTexture( info._property, arrTexturePath[slot] );
-            if ( arrTexturePath[slot].empty() == false )
+            setTexture( info._property, texturePaths[slot] );
+            if ( texturePaths[slot].empty() == false )
                 writtenSlots.append( " " ).append( info._suffix );
         }
         if ( editor._bMissingProperty )
@@ -946,8 +946,8 @@ namespace sw::editor
 
     bool ModelImportMaterial::writeSlotMaterial( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta, const AbsolutePath& sideFolder )
     {
-        // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
-        const AssetMaterialRemap* pRemap = VectorUtil::findIf( sourceMeta._listMaterialRemap, [fileStem]( const AssetMaterialRemap& remap )
+        // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_materialRemaps`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
+        const AssetMaterialRemap* pRemap = VectorUtil::findIf( sourceMeta._materialRemaps, [fileStem]( const AssetMaterialRemap& remap )
         { return string_view{ remap._slot } == fileStem; } );
         string                    text;
         if ( pRemap != nullptr )

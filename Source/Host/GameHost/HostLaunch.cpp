@@ -23,8 +23,8 @@ namespace sw
          */
         void warnUnknownGlobalOverrides( const CommandLine& commandLine )
         {
-            const vector<string> listPendingName = commandLine.collectPendingGlobalNames();
-            for ( const string& pendingName : listPendingName )
+            const vector<string> pendingNames = commandLine.collectPendingGlobalNames();
+            for ( const string& pendingName : pendingNames )
             {
                 if ( engine::getSubsystem<GlobalVariableManager>().findVariable( pendingName ) == nullptr )
                     SW_LOG_WARNING_ID( "HostSubsystems.NoSuchGlobalVariable", "%#: no such global variable. Ignored", pendingName.c_str() );
@@ -77,16 +77,16 @@ namespace sw
 
     void ModuleStateTable::store( string_view key, vector<uint8>&& bytes )
     {
-        _mapStored[string{ key }] = std::move( bytes );
+        _storedMap[string{ key }] = std::move( bytes );
     }
 
     bool ModuleStateTable::take( string_view key, vector<uint8>& outBytes )
     {
-        const auto it = _mapStored.find( key );
-        if ( it == _mapStored.end() )
+        const auto it = _storedMap.find( key );
+        if ( it == _storedMap.end() )
             return false;
         outBytes = std::move( it->second );
-        _mapStored.erase( it );
+        _storedMap.erase( it );
         return true;
     }
 
@@ -144,11 +144,11 @@ namespace sw
             pDevToolsModule->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName );
     }
 
-    void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )
+    void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> dependencies )
     {
         // 게임(과 에디터) 인스턴스는 게임 호스트 루프가 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다).
         addDelegateHostSubsystem(
-            kGameHostSubsystemName, listDependency, [this, pWindow]()
+            kGameHostSubsystemName, dependencies, [this, pWindow]()
         {
             const Engine& engine = getEngine();
             if ( _hostLoop == nullptr || _hostLoop->initialize( engine.getRHI(), pWindow, engine.getEngineRenderer() ) == false )

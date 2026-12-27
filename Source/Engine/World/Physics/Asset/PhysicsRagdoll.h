@@ -31,9 +31,9 @@ namespace sw
     /** @brief 뼈 배열 셋을 묶은 뷰입니다. 셋의 길이가 같아야 합니다. */
     struct PhysicsSkeletonView
     {
-        span<const hashed_string> _listBoneName;
-        span<const int32>         _listParentIndex;    ///< 부모 뼈 번호(루트는 -1). 부모가 자식보다 앞이다
-        span<const float4x4>      _listModelSpaceBone; ///< 뼈의 모델 공간 행렬(행 벡터)
+        span<const hashed_string> _boneNames;
+        span<const int32>         _parentIndices;   ///< 부모 뼈 번호(루트는 -1). 부모가 자식보다 앞이다
+        span<const float4x4>      _modelSpaceBones; ///< 뼈의 모델 공간 행렬(행 벡터)
     };
 
     /** @brief 래그돌을 만들 때의 옵션입니다. */
@@ -47,16 +47,16 @@ namespace sw
     /** @brief 만든 래그돌입니다. 에셋 바디 순서의 핸들과 뼈 대응을 담습니다. 값이라 복사해서 보관할 수 있고, 핸들은 씬이 지울 때까지 유효합니다. */
     struct SW_API PhysicsRagdoll
     {
-        vector<PhysicsBodyHandle>  _listBody;       ///< 에셋 바디 순서다.
-        vector<PhysicsJointHandle> _listJoint;      ///< 에셋 바디 순서(루트 바디는 무효)
-        vector<int32>              _listBoneIndex;  ///< 에셋 바디에서 스켈레톤 뼈 번호로 가는 매핑이다.
-        vector<optional<uint32>>   _listParentBody; ///< 에셋 바디 → 부모 쪽 에셋 바디(루트는 비어 있다)
-        vector<optional<uint32>>   _listBodyOfBone; ///< 스켈레톤 뼈 → 에셋 바디(바디 없는 뼈는 비어 있다)
+        vector<PhysicsBodyHandle>  _bodyList;     ///< 에셋 바디 순서다.
+        vector<PhysicsJointHandle> _jointList;    ///< 에셋 바디 순서(루트 바디는 무효)
+        vector<int32>              _boneIndices;  ///< 에셋 바디에서 스켈레톤 뼈 번호로 가는 매핑이다.
+        vector<optional<uint32>>   _parentBodies; ///< 에셋 바디 → 부모 쪽 에셋 바디(루트는 비어 있다)
+        vector<optional<uint32>>   _bodiesOfBone; ///< 스켈레톤 뼈 → 에셋 바디(바디 없는 뼈는 비어 있다)
 
         /** @brief 바디 핸들의 에셋 바디 번호입니다(히트 존을 고를 때). 이 래그돌의 바디가 아니면 없음입니다. */
         optional<uint32> findBodyIndex( PhysicsBodyHandle body ) const;
         /** @brief 바디가 하나도 없으면 true 입니다. */
-        bool isEmpty() const { return _listBody.empty(); }
+        bool isEmpty() const { return _bodyList.empty(); }
 
         // 아래는 래그돌 빌더입니다(파일 머리말 참고).
         /**
@@ -88,9 +88,9 @@ namespace sw
          * @brief 바디 자세를 모델 공간 뼈 행렬로 다시 읽습니다. 바디가 있는 뼈는 바디 자세를 쓰고(뼈의 배율은 입력 포즈의 것), 바디가 없는 뼈는 입력 포즈의 부모 상대
          *        변환을 새 부모에 붙입니다(손가락이 손을 따라갑니다).
          * @param skeleton 입력 포즈입니다(바디 없는 뼈의 로컬 변환을 여기서 가져옵니다).
-         * @param outListModelSpaceBone 스켈레톤 뼈 수만큼의 버퍼입니다.
+         * @param outModelSpaceBones 스켈레톤 뼈 수만큼의 버퍼입니다.
          */
         static void readBoneTransforms( const IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
-                                        span<float4x4> outListModelSpaceBone );
+                                        span<float4x4> outModelSpaceBones );
     };
 } // namespace sw

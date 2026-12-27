@@ -29,10 +29,10 @@ namespace sw
     void NavMeshSettings::validate( ValidationContext& context ) const
     {
         // 영역과 에이전트 종류는 데이터가 선언한다. 비었다고 코드가 "Default" 를 지어 채우지 않는다.
-        if ( _listArea.empty() || _listAgentType.empty() )
-            context.addError( "NavMeshSettings.NavigationSettingsNeedLeast", "Navigation settings need at least one area and one agent type (%# areas, %# agent types declared)", _listArea.size(), _listAgentType.size() );
-        if ( _listArea.size() > NavigationConstant::kMaxAreaCount )
-            context.addError( "NavMeshSettings.NavigationSettingsDeclareAreas", "Navigation settings declare %# areas - at most %# are supported", _listArea.size(), NavigationConstant::kMaxAreaCount );
+        if ( _areas.empty() || _agentTypes.empty() )
+            context.addError( "NavMeshSettings.NavigationSettingsNeedLeast", "Navigation settings need at least one area and one agent type (%# areas, %# agent types declared)", _areas.size(), _agentTypes.size() );
+        if ( _areas.size() > NavigationConstant::kMaxAreaCount )
+            context.addError( "NavMeshSettings.NavigationSettingsDeclareAreas", "Navigation settings declare %# areas - at most %# are supported", _areas.size(), NavigationConstant::kMaxAreaCount );
         const TypeInfo* const pType = StaticType();
         if ( pType == nullptr )
         {
@@ -40,27 +40,27 @@ namespace sw
         }
         else
         {
-            vector<string> listRangeError;
-            PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ this }, string(), listRangeError );
-            for ( const string& rangeError : listRangeError )
+            vector<string> rangeErrors;
+            PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ this }, string(), rangeErrors );
+            for ( const string& rangeError : rangeErrors )
             {
                 context.addError( "NavMeshSettings.ValueOutOfRange", "Navigation settings: %#", rangeError.c_str() );
             }
         }
-        for ( size_t areaIndex = 0; areaIndex < _listArea.size(); ++areaIndex )
+        for ( size_t areaIndex = 0; areaIndex < _areas.size(); ++areaIndex )
         {
-            const NavAreaDef& area = _listArea[areaIndex];
+            const NavAreaDef& area = _areas[areaIndex];
             if ( area._name.empty() )
                 context.addError( "NavMeshSettings.NavigationAreaNeedsName", "Navigation area %# needs a name", areaIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&NavAreaDef::_name>( _listArea, areaIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&NavAreaDef::_name>( _areas, areaIndex ) )
                 context.addError( "NavMeshSettings.NavigationAreaDeclaredTwice", "Navigation area '%#' is declared twice", area._name.c_str() );
         }
-        for ( size_t typeIndex = 0; typeIndex < _listAgentType.size(); ++typeIndex )
+        for ( size_t typeIndex = 0; typeIndex < _agentTypes.size(); ++typeIndex )
         {
-            const NavAgentTypeDef& agentType = _listAgentType[typeIndex];
+            const NavAgentTypeDef& agentType = _agentTypes[typeIndex];
             if ( agentType._name.empty() )
                 context.addError( "NavMeshSettings.NavigationAgentTypeNo", "Navigation agent type %# has no name", typeIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&NavAgentTypeDef::_name>( _listAgentType, typeIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&NavAgentTypeDef::_name>( _agentTypes, typeIndex ) )
                 context.addError( "NavMeshSettings.NavigationAgentTypeDeclared", "Navigation agent type '%#' is declared twice", agentType._name.c_str() );
         }
         if ( _defaultAgentType.empty() == false && findAgentType( _defaultAgentType ) == nullptr )
@@ -71,13 +71,13 @@ namespace sw
     {
         const hashed_string& wanted = name.empty() ? _defaultAgentType : name;
         if ( wanted.empty() )
-            return _listAgentType.empty() ? nullptr : &_listAgentType.front();
-        return VectorUtil::findBy<&NavAgentTypeDef::_name>( _listAgentType, wanted );
+            return _agentTypes.empty() ? nullptr : &_agentTypes.front();
+        return VectorUtil::findBy<&NavAgentTypeDef::_name>( _agentTypes, wanted );
     }
 
     optional<uint8> NavMeshSettings::findAreaIndex( const hashed_string& name ) const
     {
-        const optional<size_t> found = VectorUtil::findIndexBy<&NavAreaDef::_name>( _listArea, name );
+        const optional<size_t> found = VectorUtil::findIndexBy<&NavAreaDef::_name>( _areas, name );
         if ( found.has_value() == false || *found >= NavigationConstant::kMaxAreaCount )
             return nullopt; // 상한 뒤의 항목은 표시 비트가 없다
         return static_cast<uint8>( *found );
@@ -86,10 +86,10 @@ namespace sw
     NavQueryFilter NavMeshSettings::makeDefaultFilter() const
     {
         NavQueryFilter filter;
-        const size_t   count = MathUtil::min<size_t>( _listArea.size(), NavigationConstant::kMaxAreaCount );
+        const size_t   count = MathUtil::min<size_t>( _areas.size(), NavigationConstant::kMaxAreaCount );
         for ( size_t areaIndex = 0; areaIndex < count; ++areaIndex )
         {
-            filter._arrAreaCost[areaIndex] = _listArea[areaIndex]._cost;
+            filter._areaCosts[areaIndex] = _areas[areaIndex]._cost;
         }
         return filter;
     }

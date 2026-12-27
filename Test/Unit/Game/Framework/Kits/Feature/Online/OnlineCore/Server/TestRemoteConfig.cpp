@@ -123,15 +123,15 @@ SW_TEST_CASE( RemoteConfigTest, RolloutIsDeterministicPerAccount )
 
 SW_TEST_CASE( RemoteConfigTest, ExperimentValuesFollowTheVariantRules )
 {
-    vector<RemoteConfigVariant> listVariant;
-    SW_EXPECT_TRUE( RemoteConfig::parseVariants( "control:5000;cheap_gems:5000", listVariant ) );
-    SW_EXPECT_EQUAL( listVariant.size(), size_t( 2 ) );
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "control:5000;b:4000", listVariant ) ); // 합이 10000 이 아니다
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "control:5000;control:5000", listVariant ) );
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "Control:10000", listVariant ) );
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "a:0;b:10000", listVariant ) );
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "", listVariant ) );
-    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "a:x;b:10000", listVariant ) ); // 비중이 수가 아니다
+    vector<RemoteConfigVariant> variants;
+    SW_EXPECT_TRUE( RemoteConfig::parseVariants( "control:5000;cheap_gems:5000", variants ) );
+    SW_EXPECT_EQUAL( variants.size(), size_t( 2 ) );
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "control:5000;b:4000", variants ) ); // 합이 10000 이 아니다
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "control:5000;control:5000", variants ) );
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "Control:10000", variants ) );
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "a:0;b:10000", variants ) );
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "", variants ) );
+    SW_EXPECT_FALSE( RemoteConfig::parseVariants( "a:x;b:10000", variants ) ); // 비중이 수가 아니다
 
     MemoryServiceDatabase database;
     MemoryServiceStore    front{ &database };

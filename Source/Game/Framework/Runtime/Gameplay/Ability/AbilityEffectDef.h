@@ -31,21 +31,21 @@ namespace sw
     class StateIO;
 
     /**
-     * @brief 레벨에 따라 커지는 수입니다. 레벨별 표(`_listValue`)가 있으면 그 값이고, 없으면 `base + perLevel × (level - 1)` 입니다.
+     * @brief 레벨에 따라 커지는 수입니다. 레벨별 표(`_valueList`)가 있으면 그 값이고, 없으면 `base + perLevel × (level - 1)` 입니다.
      * @details 언리얼 `FScalableFloat` 자리다. 직선으로 적을 수 없는 성장은 표(커브 테이블 대신 레벨 1 부터의 값 목록)로 적는다.
      */
     struct ScalableFloat
     {
         float32         _baseValue{ 0.0f }; ///< 레벨 1 의 값
         float32         _perLevel{ 0.0f };  ///< 레벨이 하나 오를 때 더할 값
-        vector<float32> _listValue{};       ///< [n-1] 이 레벨 n 의 값. 표보다 높은 레벨은 마지막 값
+        vector<float32> _valueList{};       ///< [n-1] 이 레벨 n 의 값. 표보다 높은 레벨은 마지막 값
 
         /** @brief @p level 에서의 값입니다. 1 보다 작은 레벨은 1 로 취급합니다. */
         float32 compute( int32 level ) const
         {
             const int32 clampedLevel = level < 1 ? 1 : level;
-            if ( _listValue.empty() == false )
-                return _listValue[static_cast<size_t>( clampedLevel ) < _listValue.size() ? static_cast<size_t>( clampedLevel ) - 1 : _listValue.size() - 1];
+            if ( _valueList.empty() == false )
+                return _valueList[static_cast<size_t>( clampedLevel ) < _valueList.size() ? static_cast<size_t>( clampedLevel ) - 1 : _valueList.size() - 1];
             return _baseValue + _perLevel * static_cast<float32>( clampedLevel - 1 );
         }
     };
@@ -77,7 +77,7 @@ namespace sw
 
     /**
      * @brief 크기까지 계산을 마친 변경 하나입니다. 실행 계산(`IAbilityEffectExecution`)의 출력이고, 활성 이펙트가 보관하는 값이기도 합니다.
-     * @details 걸린 이펙트는 적용 순간의 이 값을 그대로 세이브에 싣는다(스냅샷이라 다시 계산하지 않는다 — `SavedAbilityEffect::_listModifier`).
+     * @details 걸린 이펙트는 적용 순간의 이 값을 그대로 세이브에 싣는다(스냅샷이라 다시 계산하지 않는다 — `SavedAbilityEffect::_modifiers`).
      */
     REFLECT()
     struct SW_GAME_API EvaluatedModifier
@@ -112,7 +112,7 @@ namespace sw
      *          `_cueTags` 는 연출에 쓴다(`AbilityCueEvent`).
      *          `_ongoingRequiredTags` 는 걸린 동안의 조건이다(언리얼 `OngoingTagRequirements`). 대상이 이 태그를 모두 갖지 못하는 동안 이펙트는
      *          남아 있되 멈춘다 — 모디파이어 · 부여 태그 · 부여 어빌리티 · 주기 실행이 빠지고 시간은 흐른다. 태그가 돌아오면 다시 든다.
-     *          `_listGrantedAbility` 는 걸린 동안 대상에게 주는 어빌리티의 카탈로그 id 다(장비가 스킬을 준다, 언리얼 `GrantedAbilities`).
+     *          `_grantedAbilities` 는 걸린 동안 대상에게 주는 어빌리티의 카탈로그 id 다(장비가 스킬을 준다, 언리얼 `GrantedAbilities`).
      */
     struct SW_GAME_API AbilityEffectDef
     {
@@ -125,8 +125,8 @@ namespace sw
         EffectStackExpirationPolicy                       _stackExpirationPolicy{ EffectStackExpirationPolicy::ClearEntireStack };
         uint8                                             _bRefreshDurationOnStack{ SW_TRUE }; ///< 스택이 늘 때 남은 시간을 다시 채울지 여부
         int32                                             _stackLimit{ 1 };                    ///< `AggregateByTarget` 의 스택 상한(1 이상)
-        vector<AbilityEffectModifier>                     _listModifier{};
-        vector<shared_ptr<const IAbilityEffectExecution>> _listExecution{}; ///< 즉시 실행과 주기 실행에서만 돈다(언리얼과 같음)
+        vector<AbilityEffectModifier>                     _modifiers{};
+        vector<shared_ptr<const IAbilityEffectExecution>> _executions{}; ///< 즉시 실행과 주기 실행에서만 돈다(언리얼과 같음)
         TagContainer                                      _assetTags{};
         TagContainer                                      _grantedTags{};
         TagContainer                                      _applicationRequiredTags{};
@@ -134,7 +134,7 @@ namespace sw
         TagContainer                                      _removeEffectsWithTags{};
         TagContainer                                      _cueTags{};
         TagContainer                                      _ongoingRequiredTags{};
-        vector<hashed_string>                             _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
+        vector<hashed_string>                             _grantedAbilities{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
 
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
         bool isPeriodic() const { return _period > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
@@ -155,7 +155,7 @@ namespace sw
         HitInfo          _hit{};                       ///< 맞힌 자리. `_bHasHit` 가 SW_FALSE 면 뜻이 없다
         uint8            _bHasHit{ SW_FALSE };         ///< 맞힌 자리가 있는지(근접 · 탄의 피해). 주기 피해 · 비용은 없다
         uint8            _bTransientOwner{ SW_FALSE }; ///< 건 쪽이 이어지지 않는 일(진행 중 상호작용)이고 끝날 때 스스로 지운다 — 상태 스냅샷에 싣지 않는다(실으면 지울 주인이 없다)
-        uint8            _arrReserved[2]{};
+        uint8            _reservedArray[2]{};
         /** @brief 건 길의 이름입니다(디버거 표시 — 효과 영역 `volume:<오브젝트>` · 상호작용 `interaction:<id>` · 장치). 비면 어빌리티 · 코드가 건 것이다. 판정에 쓰지 않는다. */
         hashed_string _sourceName{};
         /** @brief 주인이 자기에게 건 이펙트를 만든 어빌리티의 id 입니다(`Ability::makeOutgoingSpec`). 그 어빌리티의 레벨이 바뀌면 이펙트 레벨이 따라가고, 거두면 끝없는 이펙트를 뗍니다. */
@@ -186,7 +186,7 @@ namespace sw
 
     /**
      * @brief 이펙트를 한 번 적용하는 데이터입니다. 정의, 레벨, 컨텍스트, 코드가 넣은 수, 쏜 쪽 어트리뷰트 스냅샷을 담습니다.
-     * @details `AbilitySystemComponent::makeOutgoingSpec` 이 만든다. 이때 쏜 쪽 어트리뷰트를 통째로 저장해 두므로(`_mapSourceAttribute`),
+     * @details `AbilitySystemComponent::makeOutgoingSpec` 이 만든다. 이때 쏜 쪽 어트리뷰트를 통째로 저장해 두므로(`_sourceAttributeMap`),
      *          투사체가 날아가는 동안 쏜 쪽이 죽거나 사라져도 피해 공식은 쏜 순간의 공격력을 쓴다(언리얼의 Source 캡처와 스냅샷에 해당).
      *          값 타입이므로 복사해서 여러 대상에 적용해도 된다.
      */
@@ -194,8 +194,8 @@ namespace sw
     {
         shared_ptr<const AbilityEffectDef>    _pDef{};
         AbilityEffectContext                  _context{};
-        unordered_map<hashed_string, float32> _mapSetByCaller{};     ///< 코드가 이름으로 넣은 수
-        unordered_map<hashed_string, float32> _mapSourceAttribute{}; ///< 만든 순간의 쏜 쪽 어트리뷰트(current)
+        unordered_map<hashed_string, float32> _setByCallerMap{};     ///< 코드가 이름으로 넣은 수
+        unordered_map<hashed_string, float32> _sourceAttributeMap{}; ///< 만든 순간의 쏜 쪽 어트리뷰트(current)
         TagContainer                          _dynamicGrantedTags{}; ///< 정의의 부여 태그에 더할 태그(이 스펙에만 적용)
         int32                                 _level{ 1 };
         Duration                              _durationOverride{ Duration::zero() }; ///< 0 보다 크면 `HasDuration` 의 길이를 이 값으로(만든 주문의 시간)
@@ -205,7 +205,7 @@ namespace sw
         /** @brief 이 스펙이 걸려 있을 시간입니다. `HasDuration` 이 아니면 0 입니다. */
         Duration computeDuration() const;
         /** @brief SetByCaller 수를 넣습니다. 같은 이름이 있으면 덮어씁니다. */
-        void setSetByCallerMagnitude( const hashed_string& name, float32 magnitude ) { _mapSetByCaller.insert_or_assign( name, magnitude ); }
+        void setSetByCallerMagnitude( const hashed_string& name, float32 magnitude ) { _setByCallerMap.insert_or_assign( name, magnitude ); }
         /** @brief 맞힌 자리를 싣습니다(근접 · 탄이 맞은 순간). 때린 쪽 포인터는 버리고 컨텍스트의 핸들을 쓴다. */
         void setHit( const HitInfo& hit )
         {
@@ -251,8 +251,8 @@ namespace sw
         IAbilityEffectExecution( const IAbilityEffectExecution& )            = delete;
         IAbilityEffectExecution& operator=( const IAbilityEffectExecution& ) = delete;
 
-        /** @brief 공식을 돌려 base 에 쓸 변경을 @p outListModifier 에 추가합니다. 크기는 스택 하나에 해당하는 양이고, 호출하는 쪽이 스택 수를 곱합니다. */
-        virtual void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const = 0;
+        /** @brief 공식을 돌려 base 에 쓸 변경을 @p outModifiers 에 추가합니다. 크기는 스택 하나에 해당하는 양이고, 호출하는 쪽이 스택 수를 곱합니다. */
+        virtual void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outModifiers ) const = 0;
     };
 
     /**
@@ -273,7 +273,7 @@ namespace sw
 
         DamageExecution();
 
-        void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const override;
+        void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outModifiers ) const override;
 
         /** @brief 공식의 매개변수를 정합니다. 카탈로그 XML 의 `<Execution class="Damage" setByCaller="Damage" attackPowerCoefficient="1" base="0"/>` 가 이 값을 채웁니다. */
         void setParameters( const hashed_string& damageName, float32 attackPowerCoefficient, float32 baseDamage );
@@ -293,20 +293,20 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief 대상에 걸려 있는 이펙트 하나입니다. `AbilitySystemComponent` 가 보관하고 시간을 진행합니다.
-     * @details 지속 모디파이어는 적용된 순간 크기를 계산해 `_listEvaluatedModifier` 에 저장한다(스냅샷). 현재값은 이 목록에 스택 수를 곱해 집계한다.
+     * @details 지속 모디파이어는 적용된 순간 크기를 계산해 `_evaluatedModifiers` 에 저장한다(스냅샷). 현재값은 이 목록에 스택 수를 곱해 집계한다.
      */
     struct ActiveEffect
     {
         ActiveEffectHandle        _handle{};
         AbilityEffectSpec         _spec{};
-        vector<EvaluatedModifier> _listEvaluatedModifier{};
+        vector<EvaluatedModifier> _evaluatedModifiers{};
         TagContainer              _grantedTags{};       ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
         Duration                  _duration{};          ///< 걸려 있을 시간(무한이면 0). `_remaining` 을 이 길이로 건다
         Countdown                 _remaining{};         ///< 남은 시간(무한이면 의미 없음)
         float32                   _periodTimer{ 0.0f }; ///< 다음 주기 실행까지 남은 시간
         float32                   _startTime{ 0.0f };   ///< 적용된 순간의 컴포넌트 시각
         int32                     _stackCount{ 1 };
-        vector<AbilitySpecHandle> _listGrantedAbilityHandle{}; ///< 이 이펙트가 준 어빌리티(멈추거나 해제되면 거둔다)
+        vector<AbilitySpecHandle> _grantedAbilityHandles{};    ///< 이 이펙트가 준 어빌리티(멈추거나 해제되면 거둔다)
         uint8                     _bPendingRemove{ SW_FALSE }; ///< 지우는 중이다. 알리는 도중에 다시 지우지 않는다
         uint8                     _bInhibited{ SW_FALSE };     ///< 걸린 동안의 태그 조건(`_ongoingRequiredTags`)을 못 맞춰 멈춰 있다
 

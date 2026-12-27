@@ -30,6 +30,6 @@ namespace sw
 
     private:
         GameObjectManager& _manager;
-        vector<SmokeHole>  _listTaken; ///< 매 프레임 다시 쓰는 그릇
+        vector<SmokeHole>  _takenList; ///< 매 프레임 다시 쓰는 그릇
     };
 } // namespace sw

@@ -40,20 +40,20 @@ namespace sw
         /** @brief 두 정점을 잇는 변이 이음매면 true 입니다 — 둘 다 이음매 정점이고 같은 변 묶음에 든다. 두 끝이 이음매여도 이음매가 아닌 안쪽 변(큐브 면의 대각선)은 false 다. */
         [[nodiscard]] static bool isSeamEdge( const MeshVertex& lhs, const MeshVertex& rhs ) { return ( lhs.getSeamEdgeMask() & rhs.getSeamEdgeMask() ) != 0u; }
 
-        float32 _arrPosition[3]; ///< 정점 위치 (X, Y, Z)
+        float32 _positionArray[3]; ///< 정점 위치 (X, Y, Z)
         /**
          * @brief 정점 노멀 (X, Y, Z)입니다. 정규화되어 있어야 합니다.
          * @details 주의: 셰이더에서 위치로 노멀을 만들어 내지 않는다. 원점 중심 박스형 도형에만 맞아서 평면, 구, 원뿔이
          *          조용히 틀린 빛을 받는다(`y = 0` 바닥 평면이 옆을 보는 것처럼 칠해진다).
          */
-        float32 _arrNormal[3];
+        float32 _normalArray[3];
         /**
          * @brief 텍스처 좌표 (U, V)입니다.
          * @details 노멀과 같은 함정이 있다. 위치로 만들어 내면(`xy * 0.5 + 0.5`) 원점 중심 단위 도형이 아닐 때 알베도가
          *          엉뚱하게 붙고 옆면과 뚜껑이 같은 위치를 읽는다. 도형 생성기가 면마다 UV 를 펼쳐 준다.
          */
-        float32 _arrUV[2];
-        float32 _arrColor[4]; ///< 정점 색상 (R, G, B, A)
+        float32 _uvArray[2];
+        float32 _colorArray[4]; ///< 정점 색상 (R, G, B, A)
         /**
          * @brief 탄젠트 (X, Y, Z)와 바이탄젠트 부호(W 의 부호)입니다. 노멀 맵이 탄젠트 공간을 세울 때 씁니다(glTF · MikkTSpace 규약 — 바이탄젠트 = cross( N, T ) × W).
          * @details 위치 · 노멀 · UV 에서 나오는 값이라 손으로 채우지 않는다. `Mesh::setVertices` 가 `Mesh::computeTangents` 로 구하고,
@@ -62,7 +62,7 @@ namespace sw
          *          변 묶음은 변이 이음매인지 두 끝점만으로 가르게 하는 비트다(`Mesh::refineSeamEdges`). 고르지 않은 메시(런타임 생성)는 모든 비트라 두 끝이 이음매인 변을 모두 이음매로 본다.
          *          변위(material_displacement.hlsli)가 이음매에서 높이를 눌러 틈을 막는다.
          */
-        float32 _arrTangent[4];
+        float32 _tangents[4];
 
         /**
          * @brief 위치 · 노멀 · UV · 색으로 정점을 짓습니다. 탄젠트는 0 이다 — `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다.
@@ -80,48 +80,48 @@ namespace sw
         }
 
         // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 함수들이다.
-        [[nodiscard]] float3 getPosition() const { return float3{ _arrPosition[0], _arrPosition[1], _arrPosition[2] }; }
-        [[nodiscard]] float3 getNormal() const { return float3{ _arrNormal[0], _arrNormal[1], _arrNormal[2] }; }
+        [[nodiscard]] float3 getPosition() const { return float3{ _positionArray[0], _positionArray[1], _positionArray[2] }; }
+        [[nodiscard]] float3 getNormal() const { return float3{ _normalArray[0], _normalArray[1], _normalArray[2] }; }
         void                 setPosition( const float3& position )
         {
-            _arrPosition[0] = position._x;
-            _arrPosition[1] = position._y;
-            _arrPosition[2] = position._z;
+            _positionArray[0] = position._x;
+            _positionArray[1] = position._y;
+            _positionArray[2] = position._z;
         }
         void setNormal( const float3& normal )
         {
-            _arrNormal[0] = normal._x;
-            _arrNormal[1] = normal._y;
-            _arrNormal[2] = normal._z;
+            _normalArray[0] = normal._x;
+            _normalArray[1] = normal._y;
+            _normalArray[2] = normal._z;
         }
         void setUV( const float2& uv )
         {
-            _arrUV[0] = uv._x;
-            _arrUV[1] = uv._y;
+            _uvArray[0] = uv._x;
+            _uvArray[1] = uv._y;
         }
-        [[nodiscard]] float2 getUV() const { return float2{ _arrUV[0], _arrUV[1] }; }
-        /** @brief 탄젠트의 x · y · z 입니다. w(손잡이 · 이음매 값)는 `_arrTangent[3]` 과 `makeSeamTangentW` 가 다룬다. */
-        [[nodiscard]] float3 getTangent() const { return float3{ _arrTangent[0], _arrTangent[1], _arrTangent[2] }; }
+        [[nodiscard]] float2 getUV() const { return float2{ _uvArray[0], _uvArray[1] }; }
+        /** @brief 탄젠트의 x · y · z 입니다. w(손잡이 · 이음매 값)는 `_tangents[3]` 과 `makeSeamTangentW` 가 다룬다. */
+        [[nodiscard]] float3 getTangent() const { return float3{ _tangents[0], _tangents[1], _tangents[2] }; }
         void                 setTangent( const float3& tangent )
         {
-            _arrTangent[0] = tangent._x;
-            _arrTangent[1] = tangent._y;
-            _arrTangent[2] = tangent._z;
+            _tangents[0] = tangent._x;
+            _tangents[1] = tangent._y;
+            _tangents[2] = tangent._z;
         }
         void setColor( const float4& color )
         {
-            _arrColor[0] = color._x;
-            _arrColor[1] = color._y;
-            _arrColor[2] = color._z;
-            _arrColor[3] = color._w;
+            _colorArray[0] = color._x;
+            _colorArray[1] = color._y;
+            _colorArray[2] = color._z;
+            _colorArray[3] = color._w;
         }
 
         /** @brief 이음매 정점이면 true 입니다(W 의 크기). 탄젠트 칸에 다른 데이터를 싣는 메시(지형)에서는 뜻이 없다. */
-        [[nodiscard]] bool isOnSeam() const { return _arrTangent[3] != 0.0f && -kSeamTangentThreshold < _arrTangent[3] && _arrTangent[3] < kSeamTangentThreshold; }
+        [[nodiscard]] bool isOnSeam() const { return _tangents[3] != 0.0f && -kSeamTangentThreshold < _tangents[3] && _tangents[3] < kSeamTangentThreshold; }
         /** @brief 이음매 정점이 든 변 묶음의 비트입니다(`kSeamEdgeGroupCount` 개). 이음매가 아니면 0 입니다. */
         [[nodiscard]] uint32 getSeamEdgeMask() const
         {
-            const float32 magnitude = _arrTangent[3] < 0.0f ? -_arrTangent[3] : _arrTangent[3];
+            const float32 magnitude = _tangents[3] < 0.0f ? -_tangents[3] : _tangents[3];
             return isOnSeam() ? MathUtil::roundToInt<uint32>( magnitude * kSeamCodeScale ) - 1u : 0u;
         }
     };

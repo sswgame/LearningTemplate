@@ -71,6 +71,6 @@ namespace sw
 
     private:
         PathTextureSet                _pathTextures; ///< 경로 이미지(HUD 아이콘, 조준선) — 놓지 않고 `release` 까지 쥔다
-        vector<CanvasTargetReference> _listTarget;   ///< 렌더 텍스처 대상(월드 공간 UI)
+        vector<CanvasTargetReference> _targets;      ///< 렌더 텍스처 대상(월드 공간 UI)
     };
 } // namespace sw

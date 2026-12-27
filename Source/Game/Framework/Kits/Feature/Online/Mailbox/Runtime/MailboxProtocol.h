@@ -80,7 +80,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<LedgerAssetAmount> _listAttachment{}; ///< 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
+        vector<LedgerAssetAmount> _attachments{}; ///< 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
         PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
         string _mailKey{}; ///< 상한은 `OnlineLimit::kMaxKeySize` 와 같다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
@@ -111,7 +111,7 @@ namespace sw
         PROPERTY( MaxCount = ServiceMailConstant::kMaxSenderNameSize )
         string _recipientName{}; ///< 받는 계정의 표시 이름
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<LedgerAssetAmount> _listAttachment{};
+        vector<LedgerAssetAmount> _attachments{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCashOnDelivery{ SW_FALSE }; ///< 착불: 요금을 받는 쪽이 수령할 때 낸다
         PROPERTY( Min = 0, Max = 1 )
@@ -124,7 +124,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 바뀐 보낸 계정 잔액
+        vector<LedgerBalance> _balances{}; ///< 바뀐 보낸 계정 잔액
         PROPERTY()
         LedgerAssetAmount _fee{}; ///< 이 소포의 요금(착불이면 받는 쪽 몫)
         PROPERTY( Name = "_arrivalMs" )
@@ -161,7 +161,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = MailboxProtocol::kMaxViewCount )
-        vector<MailView> _listMail{}; ///< 캠페인이 개인 우편 앞에 끼어들므로 상한은 `MailboxProtocol::kMaxListCount` 의 두 배이다
+        vector<MailView> _mails{}; ///< 캠페인이 개인 우편 앞에 끼어들므로 상한은 `MailboxProtocol::kMaxListCount` 의 두 배이다
         PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
         string _nextCursor{};
     };
@@ -172,7 +172,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액이다. 지갑은 같은 값을 잔액 변경 알림으로 받는다
+        vector<LedgerBalance> _balances{}; ///< 바뀐 잔액이다. 지갑은 같은 값을 잔액 변경 알림으로 받는다
         PROPERTY()
         int32 _claimedCount{ 0 };
         PROPERTY()

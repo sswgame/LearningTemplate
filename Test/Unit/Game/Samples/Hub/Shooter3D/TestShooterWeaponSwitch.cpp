@@ -45,7 +45,7 @@ namespace
             if ( buttonIndex >= 0 )
                 intent.setButton( buttonIndex, true );
             intent.addTrigger( buttonIndex, 0.0f, 0.0f, ControlViewTick::makePresent() );
-            intent._arrAnalog[0] = switchAxis;
+            intent._analogArray[0] = switchAxis;
             _pRemote->receiveIntent( _tick++, intent );
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
             return ShooterPlayerComponent::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );

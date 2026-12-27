@@ -305,7 +305,7 @@ namespace sw
         if ( pEvent->keyCode == kIMEProcessKeyCode )
             return EM_FALSE;
         input._kind = eventType == EMSCRIPTEN_EVENT_KEYDOWN ? PlatformInputKind::KeyDown : PlatformInputKind::KeyUp;
-        Memory::copy( input._arrText, pEvent->code, MathUtil::min( string_view( pEvent->code ).size(), sizeof( input._arrText ) - 1 ) );
+        Memory::copy( input._texts, pEvent->code, MathUtil::min( string_view( pEvent->code ).size(), sizeof( input._texts ) - 1 ) );
         pWindow->queueInput( input );
         // 글자를 내는 키는 브라우저가 keypress(글 칸이면 `input`)를 이어 보내야 한다 — 기본 동작을 막으면 글이 오지 않는다. 탭 · 백스페이스 같은 탐색 키만 막는다.
         // 글 칸이 받는 동안 스페이스는 글자다(막으면 띄어쓰기가 오지 않는다).

@@ -1,5 +1,5 @@
 <AssetMeta _guid="499a215a4ed04bafbb144aef9d9a5ff5" _source="ward_lump_limb.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="e65d316eb166429082124cb2f236e848" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

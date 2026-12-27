@@ -34,7 +34,7 @@ SW_TEST_CASE( WalkSweepTest, WalkWithinMatchesTheOldClampAfterWalk )
         float2 _ground;
         float2 _delta;
     };
-    const Row arrRow[] = {
+    const Row rows[] = {
         {  { 0.0f, 0.0f },  { 1.0f, 0.5f } }, // 안
         { { 13.5f, 0.0f },  { 2.0f, 0.0f } }, // 오른쪽 밖으로
         { { -1.5f, 0.0f }, { -2.0f, 0.0f } }, // 왼쪽 밖으로
@@ -45,7 +45,7 @@ SW_TEST_CASE( WalkSweepTest, WalkWithinMatchesTheOldClampAfterWalk )
         {  { 20.0f, 9.0f }, { 0.0f, 0.0f } }, // 이미 밖에서 시작하면 안으로 끌어온다
         { { 13.0f, 2.0f },  { 4.0f, -8.0f } }, // 두 축이 함께 밖
     };
-    for ( const Row& row : arrRow )
+    for ( const Row& row : rows )
     {
         WalkSweepTestInternal::expectSame( WalkSweepTestInternal::oldWalk( row._ground, row._delta, min, max ), WalkSweep::walkWithin( nullptr, row._ground, row._delta, 0.3f, min, max ) );
     }
@@ -65,19 +65,19 @@ SW_TEST_CASE( WalkSweepTest, RadiusDoesNotChangeTheWalkWithoutBlockers )
 /** @brief [GroundWalkSettingsTest] 네모만 적은 집합체 초기화(세 디렉터의 칸 기본값 꼴)는 옛 기본값(빠르기 4 m/s · 반지름 0.3 m)을 받고 네모가 그대로 선다 */
 SW_TEST_CASE( GroundWalkSettingsTest, AggregateInitKeepsTheOldKitValues )
 {
-    const GroundWalkSettings arrKit[] = {
+    const GroundWalkSettings kits[] = {
         { { -2.0f, -3.0f }, { 14.0f, 3.0f } }, // JRPG 길
         { { -8.0f, -4.0f }, { 16.0f, 4.0f } }, // 몬스터 수집 들판
         { { -2.0f, -4.0f }, { 20.0f, 4.0f } }, // 몬스터 사냥 늪
     };
-    const float2 arrMin[] = { { -2.0f, -3.0f }, { -8.0f, -4.0f }, { -2.0f, -4.0f } };
-    const float2 arrMax[] = { { 14.0f, 3.0f }, { 16.0f, 4.0f }, { 20.0f, 4.0f } };
+    const float2 minArray[] = { { -2.0f, -3.0f }, { -8.0f, -4.0f }, { -2.0f, -4.0f } };
+    const float2 maxArray[] = { { 14.0f, 3.0f }, { 16.0f, 4.0f }, { 20.0f, 4.0f } };
     for ( size_t index = 0; index < 3; ++index )
     {
-        WalkSweepTestInternal::expectSame( arrMin[index], arrKit[index]._min );
-        WalkSweepTestInternal::expectSame( arrMax[index], arrKit[index]._max );
-        SW_EXPECT_EQUAL( 4.0f, arrKit[index]._moveSpeed );
-        SW_EXPECT_EQUAL( 0.3f, arrKit[index]._bodyRadius );
+        WalkSweepTestInternal::expectSame( minArray[index], kits[index]._min );
+        WalkSweepTestInternal::expectSame( maxArray[index], kits[index]._max );
+        SW_EXPECT_EQUAL( 4.0f, kits[index]._moveSpeed );
+        SW_EXPECT_EQUAL( 0.3f, kits[index]._bodyRadius );
     }
     const GroundWalkSettings defaults;
     WalkSweepTestInternal::expectSame( float2{ 0.0f, 0.0f }, defaults._min );
@@ -93,12 +93,12 @@ SW_TEST_CASE( GroundWalkSettingsTest, WalkEqualsTheOldDirectorCall )
         {-2.0f, -4.0f},
         {20.0f,  4.0f}
     };
-    const float2  arrGround[] = { { 0.0f, 0.0f }, { 19.5f, 0.0f }, { -1.5f, 3.5f } };
-    const float2  arrMove[]   = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f }, { 0.0f, 0.0f } };
+    const float2  grounds[] = { { 0.0f, 0.0f }, { 19.5f, 0.0f }, { -1.5f, 3.5f } };
+    const float2  moves[]   = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f }, { 0.0f, 0.0f } };
     const float32 deltaTime   = 0.125f; // 한 걸음이 0.5 m
-    for ( const float2& ground : arrGround )
+    for ( const float2& ground : grounds )
     {
-        for ( const float2& move : arrMove )
+        for ( const float2& move : moves )
         {
             const float2 walked  = settings.walk( nullptr, ground, move, deltaTime );
             const float2 oldCall = WalkSweep::walkWithin( nullptr, ground, move * ( settings._moveSpeed * deltaTime ), settings._bodyRadius, settings._min, settings._max );

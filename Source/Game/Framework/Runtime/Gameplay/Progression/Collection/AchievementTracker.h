@@ -52,7 +52,7 @@ namespace sw
         bool isUnlocked( const hashed_string& achievementID ) const;
         /** @brief 진행률(0 ~ 1)입니다. 조건마다의 비율의 평균이고 풀린 업적은 1 입니다. 최소 통계는 닿기 전까지 0 입니다. */
         float64 computeProgress( const AchievementDef& achievement ) const;
-        uint32  getUnlockedCount() const { return static_cast<uint32>( _listUnlocked.size() ); }
+        uint32  getUnlockedCount() const { return static_cast<uint32>( _unlockedList.size() ); }
         /** @brief 푼 업적을 모두 플랫폼에 다시 알립니다(읽은 뒤 · 플랫폼을 바꾼 뒤). */
         void syncToPlatform();
         /** @brief 업적을 풀 때 부를 델리게이트를 등록하고 그 구독을 돌려줍니다(알림 UI · 텔레메트리). */
@@ -70,8 +70,8 @@ namespace sw
         bool isMet( const AchievementCondition& condition ) const;
 
     private:
-        vector<hashed_string>                            _listUnlocked;
-        unordered_map<hashed_string, vector<uint32>>     _mapWatchers; ///< 통계 id → 그 통계를 보는 업적의 카탈로그 순번(생성 때 한 번 만든다. 변화마다 업적 전부를 훑지 않는다)
+        vector<hashed_string>                            _unlockedList;
+        unordered_map<hashed_string, vector<uint32>>     _watchersMap; ///< 통계 id → 그 통계를 보는 업적의 카탈로그 순번(생성 때 한 번 만든다. 변화마다 업적 전부를 훑지 않는다)
         Subscription                                     _statSubscription;
         MulticastDelegate<void( const AchievementDef& )> _unlockMulticast;
         const StatCatalog&                               _catalog;

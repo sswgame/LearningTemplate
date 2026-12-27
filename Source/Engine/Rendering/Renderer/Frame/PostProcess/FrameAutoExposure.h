@@ -68,6 +68,6 @@ namespace sw
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다
         const RenderPipelineAsset& _pipeline;
         const FramePSOManager&     _psoManager;
-        vector<uint8>              _listScratchReadbackByte{}; ///< `readBackAdaptation` 이 되읽은 바이트를 받는 칸(셋업이 뷰마다 차례로 부르므로 하나로 충분하다, 용량이 남는다)
+        vector<uint8>              _scratchReadbackBytes{}; ///< `readBackAdaptation` 이 되읽은 바이트를 받는 칸(셋업이 뷰마다 차례로 부르므로 하나로 충분하다, 용량이 남는다)
     };
 } // namespace sw

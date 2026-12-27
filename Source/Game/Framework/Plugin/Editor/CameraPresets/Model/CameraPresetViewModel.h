@@ -55,7 +55,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 프리셋 표입니다. `getPresetCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const CameraPresetCatalog& getCatalog() const { return _catalog; }
         /** @brief 고르고 고칠 수 있는 프리셋 수입니다. 읽지 못한 문서는 0 입니다. */
-        uint32 getPresetCount() const { return static_cast<uint32>( _listPresetElement.size() ); }
+        uint32 getPresetCount() const { return static_cast<uint32>( _presetElements.size() ); }
         int32  getSelectedIndex() const { return _selectedIndex.get(); }
         /** @brief 고른 프리셋입니다. 고르지 않았으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
         const CameraPresetDef* findSelectedPreset() const;
@@ -91,8 +91,8 @@ namespace sw::editor
         [[nodiscard]] bool setViewAttribute( const CatalogXMLNewAttribute& attribute );
 
     private:
-        CameraPresetCatalog _catalog;           ///< 지금 원문을 런타임 로더로 읽은 사본(저장하지 않은 편집까지 든다)
-        vector<int32>       _listPresetElement; ///< 프리셋마다 `<Preset>` 원소 번호(카탈로그 순서 = 문서 순서)
+        CameraPresetCatalog _catalog;        ///< 지금 원문을 런타임 로더로 읽은 사본(저장하지 않은 편집까지 든다)
+        vector<int32>       _presetElements; ///< 프리셋마다 `<Preset>` 원소 번호(카탈로그 순서 = 문서 순서)
         ListSelection       _selectedIndex;
         float32             _targetYawDegrees;   ///< Follow · FirstPerson · ThirdPerson 이 따르는 대상 요(도)
         uint8               _bViewportDirty : 1; ///< 다음 `takeViewportPose` 가 뷰포트 카메라를 프리셋 자리에 놓는다

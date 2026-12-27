@@ -56,33 +56,33 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     const string plainGUID  = AssetIndex::makeReferenceText( AssetGUID::fromName( "test/plain.material" ) );
 
     MaterialTagIndex index;
-    index._listEntry.push_back( MaterialTagIndex::makeEntry( detailGUID, *detail ) );
-    index._listEntry.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
+    index._entryList.push_back( MaterialTagIndex::makeEntry( detailGUID, *detail ) );
+    index._entryList.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
 
-    const vector<string> listDetail = index.findByKeyword( "MATERIAL_DETAIL" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDetail.size() );
-    SW_EXPECT_TRUE( listDetail[0] == detailGUID );
+    const vector<string> details = index.findByKeyword( "MATERIAL_DETAIL" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), details.size() );
+    SW_EXPECT_TRUE( details[0] == detailGUID );
     SW_EXPECT_EQUAL( detail->isKeywordEnabled( "MATERIAL_DETAIL" ), true );
     SW_EXPECT_EQUAL( size_t( 2 ), index.findByShaderPath( "engine/shaders/surface/pbr_lit.hlsl" ).size() );
     SW_EXPECT_TRUE( index.findByShaderPath( "engine/shaders/unlit.hlsl" ).empty() );
 
     MaterialPassFilter excludeDetail;
     excludeDetail._excludedDefine  = "MATERIAL_DETAIL";
-    const vector<string> listDrawn = index.findDrawnByPass( excludeDetail );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDrawn.size() );
-    SW_EXPECT_TRUE( listDrawn[0] == plainGUID );
+    const vector<string> drawnList = index.findDrawnByPass( excludeDetail );
+    SW_REQUIRE_EQUAL( size_t( 1 ), drawnList.size() );
+    SW_EXPECT_TRUE( drawnList[0] == plainGUID );
     SW_EXPECT_EQUAL( plain->isDrawnByPass( excludeDetail ), true );
 
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );
     const expected<MaterialTagIndex> read = MaterialTagIndex::parseText( *text, "test" );
     SW_REQUIRE_TRUE( read.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read->_listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read->_entryList.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), read->findByKeyword( "MATERIAL_PLAIN" ).size() );
     SW_EXPECT_TRUE( read->findByKeyword( "MATERIAL_PLAIN" )[0] == plainGUID );
 
     MaterialTagIndex duplicated = index;
-    duplicated._listEntry.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
+    duplicated._entryList.push_back( MaterialTagIndex::makeEntry( plainGUID, *plain ) );
     SW_EXPECT_FALSE( duplicated.makeText().has_value() );
     SW_EXPECT_FALSE( MaterialTagIndex::parseText( "<MaterialIndex formatVersion=\"1\"/>", "newer" ).has_value() );
 }
@@ -95,8 +95,8 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 SW_TEST_CASE( MaterialTagIndexTest, SkippedMaterialIsKeyedByPath )
 {
     AssetIdentityRules rules;
-    rules._listImportedFolder.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
-    rules._listSkipPattern.push_back( "*/baked/*" );
+    rules._importedFolders.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
+    rules._skipPatterns.push_back( "*/baked/*" );
     const string skippedID = "common/materials/baked/wall.material";
 
     const expected<string> skippedReference = rules.makeIdentityReference( skippedID, nullopt );
@@ -109,14 +109,14 @@ SW_TEST_CASE( MaterialTagIndexTest, SkippedMaterialIsKeyedByPath )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
     MaterialTagIndex index;
-    index._listEntry.push_back( MaterialTagIndex::makeEntry( *skippedReference, *material ) );
+    index._entryList.push_back( MaterialTagIndex::makeEntry( *skippedReference, *material ) );
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );
     const expected<MaterialTagIndex> read = MaterialTagIndex::parseText( *text, "test" );
     SW_REQUIRE_TRUE( read.has_value() );
-    const vector<string> listFound = read->findByKeyword( "MATERIAL_DETAIL" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFound.size() );
-    SW_EXPECT_TRUE( listFound[0] == skippedID );
+    const vector<string> foundList = read->findByKeyword( "MATERIAL_DETAIL" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), foundList.size() );
+    SW_EXPECT_TRUE( foundList[0] == skippedID );
 
     SW_EXPECT_FALSE( rules.makeIdentityReference( "common/materials/handwritten.material", nullopt ).has_value() );
 }
@@ -141,10 +141,10 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
 
     const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( { test::ScopedScratchDomain::kDomain } );
     SW_REQUIRE_TRUE( index.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), index->_listEntry.size() );
-    const vector<string> listDetail = index->findByKeyword( "MATERIAL_DETAIL" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDetail.size() );
-    SW_EXPECT_TRUE( listDetail[0] == AssetIndex::makeReferenceText( nested ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), index->_entryList.size() );
+    const vector<string> details = index->findByKeyword( "MATERIAL_DETAIL" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), details.size() );
+    SW_EXPECT_TRUE( details[0] == AssetIndex::makeReferenceText( nested ) );
     SW_EXPECT_EQUAL( size_t( 1 ), index->findByKeyword( "MATERIAL_PLAIN" ).size() );
 }
 

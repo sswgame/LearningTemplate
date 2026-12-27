@@ -87,7 +87,7 @@ namespace sw
         /** @brief 멈추고 상태를 비웁니다. */
         void stop();
         /** @brief 조건 전이 → 시간 → "끝나면 다음" 순서로 한 걸음 갑니다(클래스 설명). */
-        void update( float32 deltaSeconds, AnimationParameterSet* pParameter, vector<AnimationFiredNotify>* pOutListFired );
+        void update( float32 deltaSeconds, AnimationParameterSet* pParameter, vector<AnimationFiredNotify>* pOutFiredList );
         /** @brief "끝나면 다음" 링크로 바로 넘어갑니다. 더 없으면 false 입니다. */
         bool advance();
         /** @brief 되살릴 값(상태 이름 · 재생 슬롯)을 냅니다. */

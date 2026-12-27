@@ -92,7 +92,7 @@ namespace sw
         return false;
     }
 
-    bool Process::waitForAnyExit( const vector<const Process*>& /*listProcess*/, Duration /*timeout*/ )
+    bool Process::waitForAnyExit( const vector<const Process*>& /*processes*/, Duration /*timeout*/ )
     {
         return true; // 띄운 프로세스가 없다
     }

@@ -63,17 +63,17 @@ namespace sw
         /** @brief 팩 색인 @p index 를 색인 층 하나로 옮깁니다. @p domain 이 있으면 줄의 경로를 그 도메인의 에셋 id 로, 없으면 그대로 씁니다(이미 전체 에셋 id). */
         AssetIndexLayer makePackIndexLayer( const string& source, const AssetPackIndex& index, string_view domain )
         {
-            AssetIndexLayer layer{ source, {}, index._listRedirect };
-            layer._listEntry.reserve( index._listEntry.size() );
-            for ( const AssetPackIndexEntry& entry : index._listEntry )
+            AssetIndexLayer layer{ source, {}, index._redirects };
+            layer._entryList.reserve( index._entryList.size() );
+            for ( const AssetPackIndexEntry& entry : index._entryList )
             {
-                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
+                layer._entryList.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
             }
             return layer;
         }
 
-        /** @brief 이 실행이 산 것으로 치는 DLC 의 AppID(`-own-dlc`)를 @p outListAppID 에 채웁니다. 숫자가 아닌 값이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool readOwnedDLC( vector<uint32>& outListAppID )
+        /** @brief 이 실행이 산 것으로 치는 DLC 의 AppID(`-own-dlc`)를 @p outAppIDs 에 채웁니다. 숫자가 아닌 값이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool readOwnedDLC( vector<uint32>& outAppIDs )
         {
             string text;
             if ( engine::isEveryEngineSubsystemBound() )
@@ -87,7 +87,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.OwnDLCInvalid", "-own-dlc 의 '%#' 은 DLC AppID(1 이상의 정수)가 아니다", token );
                     return false;
                 }
-                outListAppID.push_back( static_cast<uint32>( appID ) );
+                outAppIDs.push_back( static_cast<uint32>( appID ) );
             }
             return true;
         }
@@ -158,29 +158,29 @@ namespace sw
     }
 
     AssetManager::AssetManager( const IContentFileSource& fileSource )
-        : _listOwnedAssetCache{}
+        : _ownedAssetCaches{}
         , _pPackManager{ make_unique<PackManager>( fileSource ) }
         , _pPackChunks{}
-        , _listBuiltInAssetCache{}
+        , _builtInAssetCaches{}
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
-        , _listReloadEntry{}
+        , _reloadEntries{}
         , _reloadEpoch{ 0 }
         , _configReloadedSubscription{}
         , _diskDomainUnmountedSubscription{}
-        , _listBaseIndexLayer{}
+        , _baseIndexLayers{}
         , _bSourceIndexBaseReady{ SW_FALSE }
     {
         // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — Resource 는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
         // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
         for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
         {
-            _listOwnedAssetCache.push_back( pRegistration->_pCreate() );
-            _listBuiltInAssetCache.push_back( _listOwnedAssetCache.back().get() );
+            _ownedAssetCaches.push_back( pRegistration->_pCreate() );
+            _builtInAssetCaches.push_back( _ownedAssetCaches.back().get() );
             if ( pRegistration->_pReload != nullptr )
-                _listReloadEntry.push_back( ReloadEntry{ _listBuiltInAssetCache.back(), pRegistration->_pReload } );
+                _reloadEntries.push_back( ReloadEntry{ _builtInAssetCaches.back(), pRegistration->_pReload } );
         }
-        VectorUtil::sort( _listBuiltInAssetCache, isKindNameLess );
-        for ( AssetCacheBase* pCache : _listBuiltInAssetCache )
+        VectorUtil::sort( _builtInAssetCaches, isKindNameLess );
+        for ( AssetCacheBase* pCache : _builtInAssetCaches )
         {
             (void)addAssetCache( pCache ); // 거절은 목록이 로그로 남겼다
         }
@@ -201,12 +201,12 @@ namespace sw
         return true;
     }
 
-    bool AssetManager::mountContent( const vector<string>& listSearchPriority, ContentSource source )
+    bool AssetManager::mountContent( const vector<string>& searchPriorities, ContentSource source )
     {
         // 우선순위 적용과 마운트를 여기서 붙여 둔다. 둘을 호출자에게 맡기면 순서를 뒤집거나
         // 사이에 다른 것을 끼워 넣을 수 있고, 실제로 그래서 팩이 게임 도메인 없이 실린 적이 있다.
-        if ( listSearchPriority.empty() == false )
-            engine::getSubsystem<AssetPaths>().setSearchPriority( listSearchPriority );
+        if ( searchPriorities.empty() == false )
+            engine::getSubsystem<AssetPaths>().setSearchPriority( searchPriorities );
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
@@ -235,11 +235,11 @@ namespace sw
 
         // DLC 팩은 소유를 확인한 뒤에만 붙는다. 전용 서버는 설치된 DLC 를 모두 붙인다(`PackManager::makeStartupDLCValidator`).
         // shortcut: 클라이언트의 소유는 개발 인자 `-own-dlc` 만 안다(배포본은 아무 DLC 도 붙이지 않는다), 스토어 SDK 를 붙일 때 그 소유 조회를 여기에 건다.
-        vector<uint32> listOwnedAppID;
-        if ( readOwnedDLC( listOwnedAppID ) == false )
+        vector<uint32> ownedAppIDs;
+        if ( readOwnedDLC( ownedAppIDs ) == false )
             return false;
         const bool bDedicatedServer = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
-        _pPackManager->setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( bDedicatedServer ? BuildTarget::Server : BuildTarget::Client, std::move( listOwnedAppID ) ) );
+        _pPackManager->setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( bDedicatedServer ? BuildTarget::Server : BuildTarget::Client, std::move( ownedAppIDs ) ) );
 
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         // 서명 채널은 청크 목록의 서명도 본다(`mountPackFolder`). 목록이 청크의 색인 요약을 정하므로 패치 목록과 같은 키로 묶는다.
@@ -247,10 +247,10 @@ namespace sw
         if ( PackFolderScan::readFolder( _pPackManager->getFileSource(), ProcessRoots::get()._packs, packFolder ) == false )
             return false;
         // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
-        packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );
+        packFolder._requiredDomains.push_back( constant::path::kEnginePack );
         const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
         if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
-            packFolder._listRequiredDomain.push_back( pGameConfig->_packRoot.get() );
+            packFolder._requiredDomains.push_back( pGameConfig->_packRoot.get() );
         if ( _pPackManager->mountPackFolder( packFolder ).has_value() == false )
             return false;
         // 게임이 싣는 팩(게임 팩 + 의존 팩)도 모두 붙어야 한다. 목록은 팩 안 매니페스트라 마운트 뒤에야 안다 — 붙은 팩에서 읽어 지으면 빠진 팩은 매니페스트를 읽지 못해
@@ -279,16 +279,16 @@ namespace sw
     {
         if ( _pPackChunks == nullptr )
             return AsyncLoadState::Ready; // 팩을 올리지 않은 실행(소스 · 쿠킹) — 미룬 청크가 없다
-        vector<string>       listToMount;
-        const AsyncLoadState state = _pPackChunks->prepareScene( sceneID, listToMount );
-        if ( listToMount.empty() == false )
+        vector<string>       toMountList;
+        const AsyncLoadState state = _pPackChunks->prepareScene( sceneID, toMountList );
+        if ( toMountList.empty() == false )
         {
             // 마운트는 팩 색인을 읽는다 — 게임 스레드가 파일을 읽지 않게 로드 태스크로 낸다. 스트리머는 매니저와 함께 살고 종료가 로드 태스크를 기다린 뒤 내린다.
             // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
             PackChunkLoader* const                 pChunks      = _pPackChunks.get();
-            const shared_ptr<const vector<string>> pListToMount = sw::make_shared<const vector<string>>( std::move( listToMount ) );
-            launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, pListToMount]()
-            { pChunks->mountPacks( *pListToMount ); } ) );
+            const shared_ptr<const vector<string>> pToMountList = sw::make_shared<const vector<string>>( std::move( toMountList ) );
+            launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, pToMountList]()
+            { pChunks->mountPacks( *pToMountList ); } ) );
         }
         return state;
     }
@@ -315,12 +315,12 @@ namespace sw
 
     uint32 AssetManager::reloadComposedDependents() const
     {
-        vector<string> listAssetID;
-        engine::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
-        if ( listAssetID.empty() )
+        vector<string> assetIDs;
+        engine::getSubsystem<AssetComposition>().takePendingReload( assetIDs );
+        if ( assetIDs.empty() )
             return 0;
-        vector<string> listStale; // 태그 · 층이 바뀐 것만 다시 읽는다 — 다시 읽지 못한 것은 다음 바뀜이 다시 고른다
-        const uint32   reloadedCount = reloadChangedPaths( listAssetID, listStale );
+        vector<string> staleList; // 태그 · 층이 바뀐 것만 다시 읽는다 — 다시 읽지 못한 것은 다음 바뀜이 다시 고른다
+        const uint32   reloadedCount = reloadChangedPaths( assetIDs, staleList );
         if ( reloadedCount > 0 )
             SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose asset tags or layers changed", reloadedCount );
         return reloadedCount;
@@ -373,27 +373,27 @@ namespace sw
         return restoredCount;
     }
 
-    uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
+    uint32 AssetManager::reloadChangedPaths( const vector<string>& assetIDs, vector<string>& outStaleList ) const
     {
-        // 놓인 채 남은 항목을 "쥔 것"으로 세지 않는다 — 아무도 안 쓰는 GPU 에셋이 `outListStale` 에 들거나 옛 내용을 다시 내주지 않게.
+        // 놓인 채 남은 항목을 "쥔 것"으로 세지 않는다 — 아무도 안 쓰는 GPU 에셋이 `outStaleList` 에 들거나 옛 내용을 다시 내주지 않게.
         // 지금 쥔 항목은 놓일 때 유예에 들지 않게 표시한다.
-        if ( listAssetID.empty() == false )
+        if ( assetIDs.empty() == false )
         {
             (void)collectUnusedAssets( 0 );
             dropAssetRetention();
         }
-        const vector<AssetCacheBase*> listCache     = getAllAssetCache();
+        const vector<AssetCacheBase*> caches        = getAllAssetCache();
         uint32                        reloadedCount = 0;
-        for ( const string& assetID : listAssetID )
+        for ( const string& assetID : assetIDs )
         {
-            for ( AssetCacheBase* pCache : listCache )
+            for ( AssetCacheBase* pCache : caches )
             {
                 if ( pCache->isCached( assetID ) == false )
                     continue;
                 if ( pCache->reloadComposed( assetID ) )
                     ++reloadedCount;
                 else
-                    outListStale.push_back( assetID );
+                    outStaleList.push_back( assetID );
             }
         }
         return reloadedCount;
@@ -404,7 +404,7 @@ namespace sw
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
         Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findKindName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
-            _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
+            _reloadEntries.push_back( ReloadEntry{ pCache, pReload } );
         if ( subscription.isActive() )
             advanceReloadEpoch(); // 새 캐시의 횟수는 0 부터다 — 앞 캐시의 횟수를 본 감시가 다시 대조한다
         return subscription;
@@ -412,7 +412,7 @@ namespace sw
 
     AssetCacheReloadFunction AssetManager::findReloadFunction( const AssetCacheBase* pCache ) const
     {
-        for ( const ReloadEntry& entry : _listReloadEntry )
+        for ( const ReloadEntry& entry : _reloadEntries )
         {
             if ( entry._pCache == pCache )
                 return entry._pReload;
@@ -429,7 +429,7 @@ namespace sw
 
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
     {
-        for ( const AssetCacheBase* pBuiltIn : _listBuiltInAssetCache )
+        for ( const AssetCacheBase* pBuiltIn : _builtInAssetCaches )
         {
             if ( pBuiltIn == pCache )
                 return pCache != nullptr;
@@ -440,7 +440,7 @@ namespace sw
     void AssetManager::releaseAssetCache( AssetCacheBase* pCache )
     {
         (void)_registeredAssetCache.remove( pCache ); // 구독 하나가 등록 하나라 늘 있다(주소로만 찾는다 — 역참조하지 않는다)
-        VectorUtil::removeIf( _listReloadEntry, [pCache]( const ReloadEntry& entry )
+        VectorUtil::removeIf( _reloadEntries, [pCache]( const ReloadEntry& entry )
         { return entry._pCache == pCache; } );
     }
 
@@ -542,7 +542,7 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._assetSearch._listAssetSearchPriority, source );
+        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._assetSearch._assetSearchPriorities, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );
@@ -579,12 +579,12 @@ namespace sw
         return installAssetIndex( _pPackManager->getContentSource() );
     }
 
-    bool AssetManager::tryMakeBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
+    bool AssetManager::tryMakeBaseIndexLayers( const ContentSource source, const vector<string>& domains, vector<AssetIndexLayer>& outLayers ) const
     {
-        outListLayer.clear();
+        outLayers.clear();
         if ( source == ContentSource::Cooked )
         {
-            for ( const string& domain : listDomain )
+            for ( const string& domain : domains )
             {
                 const string indexID = AssetPaths::makeAssetID( domain, AssetPackIndex::kFileName );
                 string       text;
@@ -599,7 +599,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %#", indexID, index.error() );
                     return false;
                 }
-                outListLayer.push_back( makePackIndexLayer( indexID, *index, domain ) );
+                outLayers.push_back( makePackIndexLayer( indexID, *index, domain ) );
             }
         }
         else
@@ -615,17 +615,17 @@ namespace sw
             const expected<void> loaded    = cache.load( cachePath );
             if ( loaded.has_value() == false )
                 SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheDropped", "%# - scanning every source asset", loaded.error() );
-            vector<AssetIdentityIssue> listIssue;
-            const AssetDatabase        database = AssetDatabase::scan( roots._content, rules, listIssue, &cache );
+            vector<AssetIdentityIssue> issues;
+            const AssetDatabase        database = AssetDatabase::scan( roots._content, rules, issues, &cache );
             const expected<void>       saved    = cache.save( cachePath );
             if ( saved.has_value() == false )
                 SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheNotSaved", "%# - the next run scans again", saved.error() );
-            if ( listIssue.empty() == false )
+            if ( issues.empty() == false )
             {
                 SW_LOG_WARNING_ID( "AssetManager.SourceIndexIssues", "Source content: %# asset identity issues (first: %#) - their GUID references will not resolve; run py -3 -m Scripts asset-ids --fix",
-                                   listIssue.size(), listIssue.front().toString() );
+                                   issues.size(), issues.front().toString() );
             }
-            outListLayer.push_back( database.makeIndexLayer( roots._content.str() ) );
+            outLayers.push_back( database.makeIndexLayer( roots._content.str() ) );
         }
         return true;
     }
@@ -637,38 +637,38 @@ namespace sw
         const bool bReuseSourceBase = source == ContentSource::Source && _bSourceIndexBaseReady == SW_TRUE;
         if ( bReuseSourceBase == false )
         {
-            vector<AssetIndexLayer> listBase;
-            if ( tryMakeBaseIndexLayers( source, _pPackManager->getMountedDomainsByPriority(), listBase ) == false )
+            vector<AssetIndexLayer> bases;
+            if ( tryMakeBaseIndexLayers( source, _pPackManager->getMountedDomainsByPriority(), bases ) == false )
                 return false;
-            _listBaseIndexLayer    = std::move( listBase );
+            _baseIndexLayers       = std::move( bases );
             _bSourceIndexBaseReady = source == ContentSource::Source ? SW_TRUE : SW_FALSE;
         }
-        vector<AssetIndexLayer> listLayer = _listBaseIndexLayer;
+        vector<AssetIndexLayer> layers = _baseIndexLayers;
         // 패치 · 모드 팩이 실은 자기 색인(줄은 전체 에셋 id) — 도메인 층 뒤에 쌓아 그 팩의 새 에셋과 옮긴 줄이 이긴다. 색인을 싣지 않은 패치 팩(바뀐 파일만)은 건너뛴다.
-        vector<string> listPatchText;
-        vector<string> listPatchSource;
-        if ( _pPackManager->collectPatchPackTexts( AssetPackIndex::kFileName, listPatchText, listPatchSource ) == false )
+        vector<string> patchTexts;
+        vector<string> patchSources;
+        if ( _pPackManager->collectPatchPackTexts( AssetPackIndex::kFileName, patchTexts, patchSources ) == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.PatchIndexUnreadable", "A patch or mod pack has an unreadable %#", AssetPackIndex::kFileName );
             return false;
         }
-        for ( size_t patchIndex = 0; patchIndex < listPatchText.size(); ++patchIndex )
+        for ( size_t patchIndex = 0; patchIndex < patchTexts.size(); ++patchIndex )
         {
-            const expected<AssetPackIndex> index = AssetPackIndex::parseText( listPatchText[patchIndex], listPatchSource[patchIndex] );
+            const expected<AssetPackIndex> index = AssetPackIndex::parseText( patchTexts[patchIndex], patchSources[patchIndex] );
             if ( index.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error() );
+                SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, patchSources[patchIndex], index.error() );
                 return false;
             }
-            listLayer.push_back( makePackIndexLayer( listPatchSource[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
+            layers.push_back( makePackIndexLayer( patchSources[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
         }
-        expected<AssetIndex> registry = AssetIndex::merge( listLayer );
+        expected<AssetIndex> registry = AssetIndex::merge( layers );
         if ( registry.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", registry.error() );
             return false;
         }
-        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
+        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), layers.size() );
         (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
         if ( IAssetTypeSource* const pKinds = engine::findSubsystem<IAssetTypeSource>() )
@@ -678,8 +678,8 @@ namespace sw
 
     span<const utf8* const> AssetManager::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
@@ -691,9 +691,9 @@ namespace sw
         // 게임 인스턴스가 끝나면 캐시에 든 에셋의 런타임 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌리는 짝이다. 캐시 객체는 다음 인스턴스도 그대로 받으므로
         // 앞 인스턴스가 쓴 값이 새면 결과가 앞 실행에 매인다. 언리얼은 런타임 값을 월드마다 따로 든다(`UMaterialParameterCollectionInstance`).
         // 되돌리기는 든 값을 모두 파일 값으로 맞추므로 경계 뒤에 남는 것이 없다(남은 상태 이름은 비워 둔다).
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        AssetManager* const          pAssetManager    = &assetManager;
-        (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>( "AssetGameInstance", kArrDependency, SubsystemHostMask::All,
+        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName };
+        AssetManager* const          pAssetManager   = &assetManager;
+        (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>( "AssetGameInstance", kDependencies, SubsystemHostMask::All,
                                                                                 SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pAssetManager]( GameInstanceBoundary boundary )
         {
             if ( boundary == GameInstanceBoundary::Ended )

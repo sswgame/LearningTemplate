@@ -22,7 +22,7 @@ namespace sw
 {
     KillcamComponent::KillcamComponent( GameObject& owner )
         : Component{ owner }
-        , _listShot{}
+        , _shots{}
         , _playing{}
         , _pose{}
         , _elapsed{ 0.0f }
@@ -41,7 +41,7 @@ namespace sw
 
     void KillcamComponent::onWorldOriginShifted( const float3& delta )
     {
-        for ( KillcamShot& shot : _listShot )
+        for ( KillcamShot& shot : _shots )
         {
             shot.applyWorldOffset( delta );
         }
@@ -65,12 +65,12 @@ namespace sw
 
     void KillcamComponent::recordShot( const KillcamShot& shot )
     {
-        VectorUtil::pushKeepingLast( _listShot, shot, _shotCapacity ); // 고정 용량 — 가장 오래된 발을 버린다
+        VectorUtil::pushKeepingLast( _shots, shot, _shotCapacity ); // 고정 용량 — 가장 오래된 발을 버린다
     }
 
     bool KillcamComponent::playLastKill()
     {
-        for ( auto it = _listShot.rbegin(); it != _listShot.rend(); ++it )
+        for ( auto it = _shots.rbegin(); it != _shots.rend(); ++it )
         {
             if ( it->hasKill() )
                 return play( *it );
@@ -114,7 +114,7 @@ namespace sw
 
     uint32 KillcamComponent::getLastHitCount() const
     {
-        return _listShot.empty() ? 0u : static_cast<uint32>( _listShot.back().getHits().size() );
+        return _shots.empty() ? 0u : static_cast<uint32>( _shots.back().getHits().size() );
     }
 
     KillcamComponent* KillcamComponent::findInScene( const GameObjectManager& manager )

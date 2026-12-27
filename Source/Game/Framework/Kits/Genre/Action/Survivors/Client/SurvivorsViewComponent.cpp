@@ -67,8 +67,8 @@ namespace sw
         /** @brief 지난번 뒤로 주운 보석이 있으면 사람 자리에서 흡수 효과를 한 번 틉니다. 입자는 GPU 방출기가 돌리고 줍기 판정은 규칙(`SurvivorsRun::collectGems`)에 그대로 있다. */
         void playGemAbsorb( GameObjectManager& manager, const SurvivorsGameModeComponent& director );
         void updateHUD( const SurvivorsGameModeComponent& director );
-        /** @brief 같은 오브젝트의 인스턴스 메시 @p pName 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
-        void writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity );
+        /** @brief 같은 오브젝트의 인스턴스 메시 @p pName 에 @p instances 를 @p capacity 개로 채워 냅니다. */
+        void writeInstances( const utf8* pName, vector<InstancedMeshTransform>& instances, int32 capacity );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: moves the player, or steps the picked slot while choosing" )
@@ -221,30 +221,30 @@ namespace sw
         const SurvivorsRun& run = director.getRun();
         // 목록은 인스턴스 메시로 넘겨 주므로(`moveInstances`) 프레임마다 새로 잡는다. 끝 크기(`capacity`)를 미리 잡아 채우는 동안 다시 할당하지 않는다.
         const size_t                   capacity = static_cast<size_t>( MathUtil::max( 0, director.getMaxEnemyCount() ) );
-        vector<InstancedMeshTransform> listEnemy;
-        listEnemy.reserve( capacity );
+        vector<InstancedMeshTransform> enemies;
+        enemies.reserve( capacity );
         for ( const SurvivorsEnemy& enemy : run.getEnemies() )
         {
             const float32          size = enemy._bElite ? kEliteSize : kEnemySize;
             InstancedMeshTransform transform;
             transform._position = float3{ enemy._position._x, size * 0.5f, enemy._position._y };
             transform._scale    = float3{ size, size, size };
-            listEnemy.push_back( transform );
+            enemies.push_back( transform );
         }
-        writeInstances( "Enemies", listEnemy, director.getMaxEnemyCount() );
-        vector<InstancedMeshTransform> listGem;
-        listGem.reserve( capacity );
+        writeInstances( "Enemies", enemies, director.getMaxEnemyCount() );
+        vector<InstancedMeshTransform> gems;
+        gems.reserve( capacity );
         for ( const SurvivorsGem& gem : run.getGems() )
         {
             InstancedMeshTransform transform;
             transform._position = float3{ gem._position._x, kGemSize, gem._position._y };
             transform._scale    = float3{ kGemSize, kGemSize, kGemSize };
-            listGem.push_back( transform );
+            gems.push_back( transform );
         }
-        writeInstances( "Gems", listGem, director.getMaxEnemyCount() );
+        writeInstances( "Gems", gems, director.getMaxEnemyCount() );
     }
 
-    void SurvivorsViewComponent::writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity )
+    void SurvivorsViewComponent::writeInstances( const utf8* pName, vector<InstancedMeshTransform>& instances, int32 capacity )
     {
         InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( pName ) );
         if ( pMesh == nullptr )
@@ -252,8 +252,8 @@ namespace sw
         // 수가 바뀌면 `moveInstances` 가 배치를 다시 짓는다 — 늘 같은 수를 내고 남는 칸은 크기 0 으로 숨긴다.
         InstancedMeshTransform hidden;
         hidden._scale = float3{ 0.0f, 0.0f, 0.0f };
-        listInstance.resize( static_cast<size_t>( capacity ), hidden );
-        pMesh->moveInstances( std::move( listInstance ) );
+        instances.resize( static_cast<size_t>( capacity ), hidden );
+        pMesh->moveInstances( std::move( instances ) );
     }
 } // namespace sw
 

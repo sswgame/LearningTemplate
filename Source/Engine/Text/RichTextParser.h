@@ -21,7 +21,7 @@ namespace sw
         uint32  _byteCount{ 0 };           ///< 바이트 수
         uint32  _colorRGBA{ 0xFFFFFFFFu }; ///< 0xRRGGBBAA 입니다. 0xFFFFFFFF 는 위젯 색 그대로입니다.
         float32 _sizeScale{ 1.0f };        ///< 폰트 크기 배율입니다.
-        uint16  _colorToken{ 0 };          ///< `[color=이름]` 입니다. `RichTextParseResult::_listColorName` 의 번호 + 1 이며 스타일 변수가 해석합니다. 0 이면 없습니다.
+        uint16  _colorToken{ 0 };          ///< `[color=이름]` 입니다. `RichTextParseResult::_colorNames` 의 번호 + 1 이며 스타일 변수가 해석합니다. 0 이면 없습니다.
         uint8   _bBold{ SW_FALSE };        ///< 굵게입니다.
         uint8   _bItalic{ SW_FALSE };      ///< 기울임
     };
@@ -30,8 +30,8 @@ namespace sw
     struct SW_API RichTextParseResult
     {
         string               _plainText{};            ///< 표기를 뺀 텍스트입니다.
-        vector<RichTextSpan> _listSpan{};             ///< 스타일 구간(글 순서)
-        vector<string>       _listColorName{};        ///< `[color=이름]` 의 이름들(첫 등장 순서, 중복 없음)
+        vector<RichTextSpan> _spans{};                ///< 스타일 구간(글 순서)
+        vector<string>       _colorNames{};           ///< `[color=이름]` 의 이름들(첫 등장 순서, 중복 없음)
         uint32               _problemCount{ 0 };      ///< 글자로 남긴 태그 수입니다(모르는 태그, 짝 없는 태그, 값이 틀린 태그). 경고한 수와 같습니다.
         uint8                _bHasMarkup{ SW_FALSE }; ///< 표기가 하나라도 있었다(없으면 `_plainText` 는 원문과 같다)
 

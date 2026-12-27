@@ -250,11 +250,11 @@ namespace sw
     /** @brief 방 하나입니다. 정책이 읽는 상태입니다. */
     struct TurnRoom
     {
-        vector<TurnSeat>               _listSeat{};
-        vector<TurnAction>             _listAction{};          ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
+        vector<TurnSeat>               _seats{};
+        vector<TurnAction>             _actions{};             ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
         optional<MonotonicNanoseconds> _idleSince{};           ///< 판이 끝났거나 아무도 잇지 않은 것을 처음 본 시각(`TurnRelayServer::update` 의 시계). 다시 쓰이면 비운다
         uint64                         _ownerPrincipalID{ 0 }; ///< 방을 만든 연결의 주체(서버가 티켓으로 확인한 값). 한 주체는 방을 하나만 가진다
-        int64                          _actionByteCount{ 0 };  ///< `_listAction` 버퍼 바이트의 합
+        int64                          _actionByteCount{ 0 };  ///< `_actions` 버퍼 바이트의 합
         uint32                         _roomID{ 0 };
         uint32                         _generation{ 0 }; ///< 서버가 방을 만들 때마다 하나씩 올린 값(1 부터). 같은 번호를 다시 쓴 방과 지난 방을 가린다
         int32                          _currentSeat{ 0 };
@@ -293,7 +293,7 @@ namespace sw
         /** @brief 행동을 받아들인 뒤의 방 상태를 고칩니다. 다음 차례와 방향이 해당합니다. */
         virtual void applyAction( TurnRoom& room, int32 /*seat*/, const vector<uint8>& /*actionBuffer*/ ) const
         {
-            const int32 count = static_cast<int32>( room._listSeat.size() );
+            const int32 count = static_cast<int32>( room._seats.size() );
             room._currentSeat = MathUtil::wrapIndex( room._currentSeat + room._direction, count );
         }
         /** @brief 판이 끝났으면 true 입니다. 행동을 적용한 뒤마다 묻고, 끝난 방은 되돌려 다시 씁니다. 끝이 없는 게임이면 false 입니다(기본). */
@@ -386,10 +386,10 @@ namespace sw
         NetHandleResult receive( NetTurnRelayMessage::Leave, const NetMessageContext& context, const TurnRoomBody& body );
         /** @brief 끊긴 연결의 자리를 비웁니다. 자리와 토큰은 남으므로 같은 토큰으로 돌아올 수 있습니다. */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
-        void pollEvents( vector<TurnRelayEvent>& outListEvent );
+        void pollEvents( vector<TurnRelayEvent>& outEvents );
 
         const TurnRoom* findRoom( uint32 roomID ) const;
-        int32           getRoomCount() const { return static_cast<int32>( _listRoom.size() ); }
+        int32           getRoomCount() const { return static_cast<int32>( _rooms.size() ); }
 
     private:
         /** @brief 신뢰 창이 차서 큐에 쌓인 알림입니다. 연결마다 들어온 순서대로 보관합니다. */
@@ -425,9 +425,9 @@ namespace sw
         uint64 nextToken();
 
     private:
-        vector<TurnRoom>                   _listRoom;
-        vector<PendingMessage>             _listPending;
-        vector<int32>                      _listBlockedScratch; ///< `flushPending` 에서 이번에 막힌 연결. 버퍼를 재사용한다
+        vector<TurnRoom>                   _rooms;
+        vector<PendingMessage>             _pendingList;
+        vector<int32>                      _blockedScratchList; ///< `flushPending` 에서 이번에 막힌 연결. 버퍼를 재사용한다
         NotificationBuffer<TurnRelayEvent> _eventBuffer;
         ITurnGame                          _defaultPolicy;
         INetPeers*                         _pHost;
@@ -466,11 +466,11 @@ namespace sw
         NetHandleResult receive( NetTurnRelayMessage::Denied, const NetMessageContext& context, const TurnJoinRejectedBody& body );
         NetHandleResult receive( NetTurnRelayMessage::View, const NetMessageContext& context, const TurnViewBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Closed, const NetMessageContext& context, const TurnRoomBody& body );
-        void            pollEvents( vector<TurnRelayEvent>& outListEvent );
+        void            pollEvents( vector<TurnRelayEvent>& outEvents );
 
         int32                     getSeat() const { return _seat; }
         bool                      isStarted() const { return _bStarted != SW_FALSE; }
-        const vector<TurnAction>& getActions() const { return _listAction; }
+        const vector<TurnAction>& getActions() const { return _actions; }
         /** @brief 서버가 마지막으로 보낸 내 자리의 모습입니다(정책이 쓴 바이트). 받지 않았으면 비어 있습니다. */
         const vector<uint8>& getView() const { return _viewBuffer; }
 
@@ -483,7 +483,7 @@ namespace sw
         [[nodiscard]] bool sendJoin();
 
     private:
-        vector<TurnAction>                 _listAction;
+        vector<TurnAction>                 _actions;
         vector<uint8>                      _viewBuffer; ///< 마지막으로 받은 내 자리의 모습
         NotificationBuffer<TurnRelayEvent> _eventBuffer;
         INetPeers*                         _pHost;

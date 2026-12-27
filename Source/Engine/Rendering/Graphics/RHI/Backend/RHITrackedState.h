@@ -96,7 +96,7 @@ namespace sw
             _mipCount   = mipCount > 0 ? mipCount : 1u;
             _sliceCount = sliceCount > 0 ? sliceCount : 1u;
             _whole      = state;
-            _listState.clear();
+            _states.clear();
         }
 
         /** @brief 모든 서브리소스가 같은 상태면 그 값과 true, 갈라졌으면 false 입니다. */
@@ -104,7 +104,7 @@ namespace sw
         {
             ScopedLock<SpinLock> lock{ _lock };
             outState = _whole;
-            return _listState.empty();
+            return _states.empty();
         }
 
         /** @brief 전체를 @p state 로 덮어씁니다(배리어를 이미 낸 쪽). */
@@ -112,7 +112,7 @@ namespace sw
         {
             ScopedLock<SpinLock> lock{ _lock };
             _whole = state;
-            _listState.clear();
+            _states.clear();
         }
 
         /**
@@ -127,7 +127,7 @@ namespace sw
             const uint32         mipEnd   = clampEnd( range._firstMip, range._mipCount, _mipCount );
             const uint32         sliceEnd = clampEnd( range._firstSlice, range._sliceCount, _sliceCount );
             const bool           bWhole   = range._firstMip == 0 && mipEnd == _mipCount && range._firstSlice == 0 && sliceEnd == _sliceCount;
-            if ( _listState.empty() )
+            if ( _states.empty() )
             {
                 if ( _whole == desired )
                     return 0;
@@ -137,7 +137,7 @@ namespace sw
                     _whole = desired;
                     return 1;
                 }
-                _listState.assign( static_cast<size_t>( _mipCount ) * _sliceCount, _whole );
+                _states.assign( static_cast<size_t>( _mipCount ) * _sliceCount, _whole );
             }
             uint32 emitCount{ 0 };
             for ( uint32 slice = range._firstSlice; slice < sliceEnd; ++slice )
@@ -145,7 +145,7 @@ namespace sw
                 for ( uint32 mip = range._firstMip; mip < mipEnd; ++mip )
                 {
                     const uint32 subresource = mip + slice * _mipCount;
-                    TState&      state       = _listState[subresource];
+                    TState&      state       = _states[subresource];
                     if ( state == desired )
                         continue;
                     emit( subresource, state );
@@ -165,14 +165,14 @@ namespace sw
         void forEachState( FnVisit&& visit ) const
         {
             ScopedLock<SpinLock> lock{ _lock };
-            if ( _listState.empty() )
+            if ( _states.empty() )
             {
                 visit( kWholeResource, _whole );
                 return;
             }
-            for ( uint32 subresource = 0; subresource < _listState.size(); ++subresource )
+            for ( uint32 subresource = 0; subresource < _states.size(); ++subresource )
             {
-                visit( subresource, _listState[subresource] );
+                visit( subresource, _states[subresource] );
             }
         }
 
@@ -185,13 +185,13 @@ namespace sw
 
         void collapseIfUniform()
         {
-            for ( const TState state : _listState )
+            for ( const TState state : _states )
             {
-                if ( state != _listState[0] )
+                if ( state != _states[0] )
                     return;
             }
-            _whole = _listState[0];
-            _listState.clear();
+            _whole = _states[0];
+            _states.clear();
         }
 
         void copyFrom( const RHITrackedSubresourceState& other )
@@ -200,7 +200,7 @@ namespace sw
             _mipCount   = other._mipCount;
             _sliceCount = other._sliceCount;
             _whole      = other._whole;
-            _listState  = other._listState;
+            _states     = other._states;
         }
 
     private:
@@ -208,6 +208,6 @@ namespace sw
         uint16           _mipCount{ 1 };
         uint16           _sliceCount{ 1 };
         TState           _whole{};
-        vector<TState>   _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
+        vector<TState>   _states; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
     };
 } // namespace sw

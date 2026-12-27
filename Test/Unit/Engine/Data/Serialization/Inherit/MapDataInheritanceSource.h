@@ -24,23 +24,23 @@ namespace sw::test
         /** @brief 깊이 상한 @p maxDepth 를 싣습니다. `nullopt` 는 상한이 실려 오지 않은 읽기다(`DataInheritance.NoDepthLimit`). */
         explicit MapDataInheritanceSource( optional<uint32> maxDepth = kConfigMaxDepth )
             : DataInheritanceSource{ std::move( maxDepth ) }
-            , _mapText{}
+            , _textMap{}
         {
         }
 
         /** @brief @p assetID 의 글을 @p text 로 둡니다. 같은 id 를 다시 주면 바꾼다. */
-        void add( string_view assetID, string_view text ) { _mapText[string{ assetID }] = string{ text }; }
+        void add( string_view assetID, string_view text ) { _textMap[string{ assetID }] = string{ text }; }
 
         [[nodiscard]] bool readText( string_view assetID, string& outText ) override
         {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
+            const auto it = _textMap.find( string{ assetID } );
+            if ( it == _textMap.end() )
                 return false;
             outText = it->second;
             return true;
         }
 
     private:
-        unordered_map<string, string> _mapText;
+        unordered_map<string, string> _textMap;
     };
 } // namespace sw::test

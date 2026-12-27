@@ -39,7 +39,7 @@ namespace sw::editor
     struct SceneViewRequest
     {
         SceneViewRequestKind _kind{ SceneViewRequestKind::CameraReset };
-        float32              _arrPose[5]{}; ///< `CameraSet` — x · y · z · 피치 · 요(도). `CameraFocus` — x · y · z · 담을 반지름(m)
+        float32              _poses[5]{}; ///< `CameraSet` — x · y · z · 피치 · 요(도). `CameraFocus` — x · y · z · 담을 반지름(m)
     };
 
     /** @brief 씬 뷰 창의 ViewModel 입니다(상태 없음 — 개발 명령의 요청은 `SceneViewSubsystem` 에 쌓인다). */
@@ -47,8 +47,8 @@ namespace sw::editor
     {
         /** @brief 엔진 프레임의 실제 경과(초 — 시간 배율 · 정지와 무관)입니다. 고정 프레임 시간(`-gv_fixedFrameDelta`)으로 도는 시나리오에서 카메라 비행이 결정적이다. */
         static float32 getUnscaledDeltaTime();
-        /** @brief 디버그 그리기 큐에 나온 범주와 켜짐을 채웁니다(@p outListRow 를 비우고 채운다). */
-        static void gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outListRow );
+        /** @brief 디버그 그리기 큐에 나온 범주와 켜짐을 채웁니다(@p outRows 를 비우고 채운다). */
+        static void gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outRows );
         /** @brief 디버그 그리기 범주 @p category 를 켜거나 끕니다. */
         static void setDebugCategoryEnabled( const hashed_string& category, bool bEnabled );
         /** @brief 씬 뷰 카메라(에디터 카메라 — 플레이 중에도)의 월드 위치를 @p outPosition 에 담습니다. 활성 씬에 에디터 카메라가 없으면 false 입니다(감시 값이 읽는다). */

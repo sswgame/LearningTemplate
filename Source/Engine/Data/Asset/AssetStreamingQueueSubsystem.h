@@ -105,11 +105,11 @@ namespace sw
             OnStreamingDataCompleteDelegate _callback{};
         };
 
-        /** @brief 경로 하나의 상태입니다(`_mapPath`). 진행 여부 · 끝난 결과 · 세대 · 요청자 · 걸린 읽기를 한 칸에 둔다. */
+        /** @brief 경로 하나의 상태입니다(`_pathMap`). 진행 여부 · 끝난 결과 · 세대 · 요청자 · 걸린 읽기를 한 칸에 둔다. */
         struct PathState
         {
             uint64                  _generation{ 0 };              ///< 지금 요청의 세대. 늦게 온 완료(취소 뒤 도는 태스크 · 읽기)는 세대가 다르면 버린다
-            vector<RequestCallback> _listCallback{};               ///< 결과를 기다리는 요청자
+            vector<RequestCallback> _callbacks{};                  ///< 결과를 기다리는 요청자
             AsyncReadHandle         _io{};                         ///< 걸린 바이트 읽기(취소 · 종료가 멈추고 기다린다)
             Priority                _priority{ Priority::Normal }; ///< 지금 요청이 읽기를 낼 우선순위. 찾기 태스크가 칸에서 읽는다(람다에 담으면 델리게이트 인라인 버퍼를 넘는다)
             bool                    _bActive{ false };
@@ -151,9 +151,9 @@ namespace sw
 
     private:
         mutable mutex                             _mutex;
-        unordered_map<string, PathState> _mapPath SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
+        unordered_map<string, PathState> _pathMap SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
         /** @brief 진행 중인 세대 → 경로입니다. 찾기 태스크 · 읽기 완료는 세대만 든다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 끝남 · 취소 · 종료가 지운다. */
-        unordered_map<uint64, string> _mapActivePath SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, string> _activePathMap SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
         /**
          * @brief 마지막으로 준 요청 세대입니다. 요청 · 취소가 올린다.
@@ -164,7 +164,7 @@ namespace sw
          * @brief 진행 상태에서 빠졌지만 아직 끝나지 않았을 수 있는 읽기입니다(취소한 것, 늦게 제출해 칸에 기록하지 못한 것).
          * @details 그 완료 콜백도 이 큐를 부르므로 `shutdown` 이 이것까지 기다린다. 빠뜨리면 큐가 사라진 뒤 완료가 도착한다.
          */
-        vector<AsyncReadHandle> _listDetachedIO SW_GUARDED_BY( _mutex );
+        vector<AsyncReadHandle> _detachedIOs SW_GUARDED_BY( _mutex );
         /** @brief 이 큐가 낸 태스크(찾기)만 든다. `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
         TaskGroupHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
         /**
@@ -172,7 +172,7 @@ namespace sw
          *        말없이 버린다.
          */
         mutable mutex        _completedMutex;
-        deque<CompletedItem> _listCompleted;
+        deque<CompletedItem> _completedList;
 
         SW_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem, Required, HostOnly );
     };

@@ -102,12 +102,12 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
 SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute )
 {
     using Rule      = AutomationStepArgsUtil::WatchRule;
-    const auto find = []( std::initializer_list<NamedText> listRule )
+    const auto find = []( std::initializer_list<NamedText> rules )
     {
         AutomationStep step{};
         step._kind = "Expect";
         step.setAttribute( "watch", "Test.Value" );
-        for ( const NamedText& attribute : listRule )
+        for ( const NamedText& attribute : rules )
         {
             step.setAttribute( attribute._name, attribute._value );
         }

@@ -6,13 +6,13 @@
 	고르는 법: `-gv_renderPipeline=engine/pipelines/deferred/deferred_pipeline_order_independent.xml`.
 -->
 <RenderPipelineDesc _base="guid:0aedcbdbe6498f757ed2418be6656a47" _name="DeferredPipelineOrderIndependent">
-	<_listAttachment>
+	<_attachments>
 		<!-- rgb 알파 · 무게를 곱한 색의 합, a 투과율의 곱(클리어 1 = 아무것도 덮지 않음). -->
 		<RenderPassAttachment _name="TransparentAccumulation" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<!-- r 알파 · 무게의 합. R16_FLOAT 한 칸이면 되지만 RHI 가 렌더 타깃으로 받는 가장 작은 half 형식이 두 칸이다. -->
 		<RenderPassAttachment _name="TransparentWeight" _role="SourceColor" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
-	</_listAttachment>
-	<_listPass>
+	</_attachments>
+	<_passList>
 		<RenderGraphPassDesc _name="TransparentAccumulate"
 		                     _after="ScreenSpaceReflection"
 		                     _type="WeightedTransparent"
@@ -23,32 +23,32 @@
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="false">
 			<!-- 두 첨부가 같은 블렌드다(색은 더하고 알파는 투과율을 곱한다) — 타깃마다 다른 블렌드 능력에 기대지 않는다. -->
-			<_listBlendTarget>
+			<_blendTargetList>
 				<BlendTargetState _sourceColor="One" _destinationColor="One" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_listBlendTarget>
-			<_listInput>
+			</_blendTargetList>
+			<_inputs>
 				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>TransparentAccumulation</item>
 				<item>TransparentWeight</item>
-			</_listOutput>
-			<_listPermutation>
+			</_outputs>
+			<_permutations>
 				<item>SW_TRANSPARENT_WEIGHT_NEAR_RANGE=5.0</item>
 				<item>SW_TRANSPARENT_WEIGHT_FAR_RANGE=200.0</item>
 				<item>SW_TRANSPARENT_WEIGHT_MAX=300.0</item>
-			</_listPermutation>
+			</_permutations>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="TransparentResolve" _after="TransparentAccumulate" _type="Fullscreen" _inputBinding="Name" _depthAttachment="" _shaderPath="guid:d92f7e7716163045ad3a97a538f87481" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied" _minPostQuality="0">
-			<_listInput>
+			<_inputs>
 				<item>TransparentAccumulation</item>
 				<item>TransparentWeight</item>
-			</_listInput>
-			<_listOutput>
+			</_inputs>
+			<_outputs>
 				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
+			</_outputs>
+			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Transparent" _excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT" />
-	</_listPass>
+	</_passList>
 </RenderPipelineDesc>

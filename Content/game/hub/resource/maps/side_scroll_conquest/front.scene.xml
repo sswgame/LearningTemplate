@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,6,-18"
@@ -27,12 +27,12 @@
 					                       _gameMode="3"
 					                       _offset="0,6,-18"
 					                       _minFarPlane="160" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -47,20 +47,20 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ConquestGameModeComponent _localID="14464487324375703019" _componentName="ConquestGameModeComponent" _bActive="true"
 					                           _startBuilding="barracks"
 					                           _startSite="home"
 					                           _trainUnit="spear" _buildBuilding="barracks"
 					                           _resultHold="3"
 					                           _winReward="60" _orderSound="ConquestOrder" _refusedSound="ConquestRefused" _siteTakenSound="ConquestSiteTaken" _siteLostSound="ConquestSiteLost">
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="UnitTrained">ConquestTrained</entry>
 							<entry key="UnitDied">ConquestUnitDown</entry>
 							<entry key="ResourceProduced"></entry>
@@ -73,7 +73,7 @@
 							<entry key="CommanderRespawned">ConquestCommanderBack</entry>
 							<entry key="Victory">ConquestWon</entry>
 							<entry key="Defeat">ConquestLost</entry>
-						</_arrEventSound>
+						</_eventSounds>
 					</ConquestGameModeComponent>
 					<ConquestViewComponent _localID="17503064166242650913" _componentName="ConquestViewComponent" _bActive="true"
 					                       _moveAction="Move"
@@ -92,7 +92,7 @@
 					                       _enemyColor="1,0.35,0.3,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:0f4f893807bb0c8cd458b4b441dc3627" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

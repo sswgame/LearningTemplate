@@ -39,16 +39,16 @@ namespace
             const bool bAdded = written.addParticipant( 0, sw::hashed_string( "role" ) ).has_value();
             written.reportDamage( 0, 0, 1.0f );
 
-            sw::vector<uint8> listBytes  = sw::StateIOTestUtil::computeStateBytes( written );
+            sw::vector<uint8> bytesList  = sw::StateIOTestUtil::computeStateBytes( written );
             const size_t      teamAt     = sw::StateIOTestUtil::computeReflectedBytes( written ) - kMatchTailBytes - kAfterTeamBytes - sizeof( int32 );
             const size_t      attackerAt = teamAt - sizeof( float32 ) - computeTimerBytes() - kAttackerToTimerBytes;
             // 바탕을 만들지 못하면 거짓 — 고치지 않은 값의 읽기(`readFixture( 0, 0 )`)가 참이어야 하므로 거기서 드러난다
-            const bool bFixtureBuilt = bAdded && sw::StateIOTestUtil::overwrite( listBytes, teamAt, team ) && sw::StateIOTestUtil::overwrite( listBytes, attackerAt, attacker );
+            const bool bFixtureBuilt = bAdded && sw::StateIOTestUtil::overwrite( bytesList, teamAt, team ) && sw::StateIOTestUtil::overwrite( bytesList, attackerAt, attacker );
             if ( bFixtureBuilt == false )
                 return false;
 
             sw::MatchState state;
-            sw::Archive    reading( listBytes.data(), listBytes.size() );
+            sw::Archive    reading( bytesList.data(), bytesList.size() );
             return state.readState( reading );
         }
     };
@@ -90,9 +90,9 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
         }
         SW_EXPECT_EQUAL( 1, endedCount );
 
-        const sw::vector<uint8> listBytes = sw::StateIOTestUtil::computeStateBytes( state );
+        const sw::vector<uint8> bytesList = sw::StateIOTestUtil::computeStateBytes( state );
         sw::MatchState          restored;
-        sw::Archive             reading( listBytes.data(), listBytes.size() );
+        sw::Archive             reading( bytesList.data(), bytesList.size() );
         SW_REQUIRE_TRUE( restored.readState( reading ) );
         SW_EXPECT_FALSE( restored.getWinningTeam().has_value() );
     }

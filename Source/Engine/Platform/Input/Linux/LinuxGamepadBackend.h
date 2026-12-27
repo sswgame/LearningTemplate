@@ -89,8 +89,8 @@ namespace sw
         uint16                 _ffStrongMagnitude;     /**< 마지막으로 업로드한 강모터 세기입니다. 같은 값이면 다시 업로드하지 않습니다. */
         uint16                 _ffWeakMagnitude;       /**< 마지막으로 업로드한 약모터 세기입니다. */
         RealCountdown          _reconnectTimer;        /**< 연결되지 않은 상태에서 다시 열기까지 남은 시간입니다. XInput 과 같이 폴링 남발을 막습니다. */
-        vector<uint16>         _listButtonCode;        /**< 조이스틱 버튼 번호의 커널 `BTN_*` 코드입니다. */
-        vector<uint8>          _listAxisCode;          /**< 조이스틱 축 번호의 커널 `ABS_*` 코드입니다. */
+        vector<uint16>         _buttonCodes;           /**< 조이스틱 버튼 번호의 커널 `BTN_*` 코드입니다. */
+        vector<uint8>          _axisCodes;             /**< 조이스틱 축 번호의 커널 `ABS_*` 코드입니다. */
         uint16                 _vendorID;              /**< USB 제조사 번호입니다(얼굴 버튼 코드의 뜻과 자이로 축 순서). */
         uint8                  _bHasForceFeedback : 1; /**< _fdForceFeedback 이 유효하고 이펙트 업로드까지 성공했는지 나타냅니다. */
         uint8                  _bAnalogTrigger    : 1; /**< 방아쇠 축(`ABS_Z`)이 있어 디지털 방아쇠 버튼을 버립니다. */

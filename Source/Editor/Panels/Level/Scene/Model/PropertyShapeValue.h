@@ -95,7 +95,7 @@ namespace sw::editor
         float3                  _position{};                      ///< 손잡이 위치(월드)
         float3                  _vector{};                        ///< 잡은 때의 벡터 값(상자 반 크기 · 화살표 로컬 방향)
         hashed_string           _property{};                      ///< 쓰는 프로퍼티. 깊이 0 이름이고, `_listProperty` 가 있으면 그 원소 형식의 필드 이름이다
-        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소 · 구조체 칸의 필드일 때 그 칸(깊이 0 이름, 예: 강체 `_listShape` · 볼륨 `_volume`). 깊이 0 선언이면 비어 있다
+        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소 · 구조체 칸의 필드일 때 그 칸(깊이 0 이름, 예: 강체 `_shapeList` · 볼륨 `_volume`). 깊이 0 선언이면 비어 있다
         uint32                  _listIndex{ 0 };                  ///< `_listProperty` 가 시퀀스일 때 원소 자리(구조체 칸이면 0)
         uint64                  _componentID{ 0 };                ///< 대상 컴포넌트
         float3                  _vectorScale{ 1.0f, 1.0f, 1.0f }; ///< 벡터 값의 저장 → 월드 배율(`BoxExtent` 가 끈 거리를 나눠 저장 값으로 되쓴다)
@@ -152,7 +152,7 @@ namespace sw::editor
         static constexpr float32 kMinScale = 1.0e-4f;
 
         PropertyShapeFrame _frame{};
-        vector<float3>     _listPoint{}; ///< `Points` 의 저장 값(로컬)
+        vector<float3>     _pointList{}; ///< `Points` 의 저장 값(로컬)
         float3             _vector{};
         float32            _number{ 0.0f };
         float32            _range{ 0.0f };
@@ -167,11 +167,11 @@ namespace sw::editor
         /** @brief 모양의 선을 @p outDrawList 에 더합니다(@p prototype 의 색 · 굵기 · 역할을 쓴다). */
         void addLines( const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList ) const;
         /**
-         * @brief 모양의 손잡이를 @p outListHandle 뒤에 붙입니다(비우지 않는다). 원뿔 길이 · 캡슐 반 높이 손잡이는 @p rangeProperty 를 쓴다.
+         * @brief 모양의 손잡이를 @p outHandles 뒤에 붙입니다(비우지 않는다). 원뿔 길이 · 캡슐 반 높이 손잡이는 @p rangeProperty 를 쓴다.
          * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6(평면 상자 4), 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
          *          원기둥 6(반지름 4 · 반 높이 2), 사각형 4(너비 2 · 높이 2), 점 목록은 점마다 1 이다. 점 손잡이는 방향이 0 이다(축이 없어 그리는 쪽이 밀지 않는다).
          */
-        void collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle ) const;
+        void collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outHandles ) const;
         /** @brief 화살표가 가리키는 월드 단위 방향입니다(로컬 방향이 0 이면 로컬 +Z). */
         float3 computeArrowDirection() const;
         /** @brief 월드 float32 값(저장 값 × 배율)입니다. */

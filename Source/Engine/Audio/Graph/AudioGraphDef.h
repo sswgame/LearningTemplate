@@ -5,8 +5,8 @@
  * @details 언리얼 MetaSounds 의 소스 그래프, Wwise SoundSeed Grain · Synth One, FMOD 의 그래뉼러 · 오실레이터 인스트루먼트를 한 모양으로 줄인 것이다.
  *          - 이벤트가 고르는 길. 이벤트 클립(`AudioClipEntry::_path`)에 이 파일을 적으면 클립 대신 그래프가 소리를 낸다. 컨테이너 · 피치 · 감쇠 · 가상화 ·
  *            버스는 클립과 같다(클립 캐시가 그래프를 읽어 `AudioClipData::_pGraph` 를 단 소리로 만든다). 출력은 모노 48 kHz 이고 3D 패닝 · HRTF 가 그대로 걸린다.
- *          - 노드 형식. 노드는 이름과 종류(`AudioGraphNodeKind`)를 가지고, 신호 입력은 앞 노드 이름의 목록(`_listInput`, 합한다)이다. 값은 이펙트처럼 이름과 값의
- *            목록(`_listParameter`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
+ *          - 노드 형식. 노드는 이름과 종류(`AudioGraphNodeKind`)를 가지고, 신호 입력은 앞 노드 이름의 목록(`_inputs`, 합한다)이다. 값은 이펙트처럼 이름과 값의
+ *            목록(`_parameterList`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
  *          - 파라미터 갱신 경로. 값 하나에 게임 파라미터(`_parameter`)와 곡선(`_curve`)을 달면 엔진이 블록(5.3 ms)마다 그 에미터에서 본 파라미터 값을 곡선으로 바꿔
  *            넣는다(`AudioEngine::updateVoiceTargets`). 이벤트의 RTPC 곡선과 같은 모양이고, 늦음은 한 블록 안이다. 엔진이 모르는 파라미터를 읽는 그래프는 시작할 때 오류로 멈춘다.
  *          - 길이. `_duration` 가 소리 하나의 길이(필수)이고 엔벨로프의 릴리스가 그 끝에 맞춰진다. 반복 이벤트는 끝에서 그래프를 처음부터 다시 시작한다.
@@ -14,17 +14,17 @@
  *            `_editorPosition` 에 실리고 소리는 읽지 않는다(MetaSounds 도 편집기 좌표를 에셋에 둔다).
  * @code
  *     <AudioGraphDef _output="Amp" _duration="3">
- *         <_listNode>
+ *         <_nodes>
  *             <AudioGraphNodeDef _name="Grains" _type="Granular" _clip="game/x/sounds/rain_loop.ogg">
- *                 <_listParameter>
+ *                 <_parameterList>
  *                     <AudioGraphParameterDef _name="grainsPerSecond" _value="30" _parameter="RainIntensity">
- *                         <_curve><_listKey><FloatCurveKey _interpolation="Linear" _time="0" _value="5" /><FloatCurveKey _interpolation="Linear" _time="1" _value="80" /></_listKey></_curve>
+ *                         <_curve><_keys><FloatCurveKey _interpolation="Linear" _time="0" _value="5" /><FloatCurveKey _interpolation="Linear" _time="1" _value="80" /></_keys></_curve>
  *                     </AudioGraphParameterDef>
- *                 </_listParameter>
+ *                 </_parameterList>
  *             </AudioGraphNodeDef>
- *             <AudioGraphNodeDef _name="Tone" _type="LowPass"><_listInput><item>Grains</item></_listInput></AudioGraphNodeDef>
- *             <AudioGraphNodeDef _name="Amp" _type="Envelope"><_listInput><item>Tone</item></_listInput></AudioGraphNodeDef>
- *         </_listNode>
+ *             <AudioGraphNodeDef _name="Tone" _type="LowPass"><_inputs><item>Grains</item></_inputs></AudioGraphNodeDef>
+ *             <AudioGraphNodeDef _name="Amp" _type="Envelope"><_inputs><item>Tone</item></_inputs></AudioGraphNodeDef>
+ *         </_nodes>
  *     </AudioGraphDef>
  * @endcode
  */
@@ -98,9 +98,9 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Node name other nodes and the graph output refer to" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Earlier nodes whose signals are summed into this node (not for oscillators, noise and granular)" )
-        vector<hashed_string> _listInput{};
+        vector<hashed_string> _inputs{};
         PROPERTY( Tooltip = "Node values; values left out keep the type's default" )
-        vector<AudioGraphParameterDef> _listParameter{};
+        vector<AudioGraphParameterDef> _parameterList{};
         PROPERTY( Tooltip = "Source clip of a Granular node (in memory: shorter than the streaming threshold, not a graph)" )
         DataPath _clip;
         PROPERTY( HideInInspector, Tooltip = "Position of the node on the editor canvas; the sound does not read it" ) // 캔버스에서 끌어 옮긴다
@@ -128,14 +128,14 @@ namespace sw
         static constexpr Duration kMaxDurationSeconds = Duration::fromSeconds( 3600 );
 
         PROPERTY( HideInInspector, Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" ) // 그래프 창의 캔버스가 고친다
-        vector<AudioGraphNodeDef> _listNode{};
+        vector<AudioGraphNodeDef> _nodes{};
         PROPERTY( Tooltip = "Node whose signal is the sound (mono)" )
         hashed_string _output{};
         PROPERTY( Min = 0.0, Tooltip = "Length of one sound; envelopes release at its end and looping events restart the graph", Units = s )
         Duration _duration{};
         /** @brief 그래프 에디터의 주석 상자입니다(소리는 읽지 않는 배치 데이터 — `_editorPosition` 과 같다). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor; the sound does not read them" )
-        vector<GraphCommentBox> _listComment{};
+        vector<GraphCommentBox> _comments{};
         string                  _baseID{}; ///< 읽은 글의 `_base`(PROPERTY 가 아니다 — 읽기 앞 단계가 지우는 표시다). `saveToAsset` 이 부모와 다른 칸만 쓴다
 
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
@@ -160,8 +160,8 @@ namespace sw
          *        잡음 · 그래뉼러가 한 난수를 차례로 쓰므로 같은 파일이면 같은 소리다).
          * @return 없는 노드를 가리키거나 고리가 있으면 false 입니다.
          */
-        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outListNodeIndex ) const;
-        /** @brief 입력을 간선으로 본 의존 그래프입니다(노드 번호는 `_listNode` 와 같다). 없는 노드를 가리키는 입력은 빠진다 — 검사(`validate`)가 따로 잡는다. */
+        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outNodeIndices ) const;
+        /** @brief 입력을 간선으로 본 의존 그래프입니다(노드 번호는 `_nodes` 와 같다). 없는 노드를 가리키는 입력은 빠진다 — 검사(`validate`)가 따로 잡는다. */
         [[nodiscard]] DependencyGraph makeDependencyGraph() const;
         /** @brief 이름의 노드 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findNodeIndex( const hashed_string& name ) const;

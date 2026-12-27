@@ -21,21 +21,21 @@ namespace
     /** @brief @p text 한 줄을 눈에 보이는 순서(왼쪽 → 오른쪽)의 UTF-8 로 바꿉니다. 폭 없는 문자(방향 제어)는 뺍니다. */
     sw::string makeVisualText( sw::string_view text, sw::TextDirection paragraphDirection )
     {
-        sw::vector<uint32> listCodepoint;
+        sw::vector<uint32> codepoints;
         size_t             offset = 0;
         while ( offset < text.size() )
         {
-            listCodepoint.push_back( sw::StringUtil::decodeUTF8( text, offset ) );
+            codepoints.push_back( sw::StringUtil::decodeUTF8( text, offset ) );
         }
-        sw::vector<uint8> listLevel;
-        sw::TextBidi::resolveLevels( listCodepoint, paragraphDirection, listLevel );
-        sw::vector<uint32> listVisual;
-        sw::TextBidi::reorderVisually( listLevel, listVisual );
+        sw::vector<uint8> levels;
+        sw::TextBidi::resolveLevels( codepoints, paragraphDirection, levels );
+        sw::vector<uint32> visualList;
+        sw::TextBidi::reorderVisually( levels, visualList );
         sw::string visual;
-        for ( const uint32 logical : listVisual )
+        for ( const uint32 logical : visualList )
         {
-            if ( sw::TextItemizer::isZeroWidth( listCodepoint[logical] ) == false )
-                sw::StringUtil::appendUTF8( visual, listCodepoint[logical] );
+            if ( sw::TextItemizer::isZeroWidth( codepoints[logical] ) == false )
+                sw::StringUtil::appendUTF8( visual, codepoints[logical] );
         }
         return visual;
     }
@@ -66,12 +66,12 @@ SW_TEST_CASE( TextBidiTest, HebrewRunIsReversedVisually )
     formatTruncated( embedded, "abc %# def", word );
     SW_EXPECT_EQUAL( sw::string( "abc \xD7\x9D\xD7\x95\xD7\x9C\xD7\xA9 def" ), makeVisualText( embedded, sw::TextDirection::LeftToRight ) );
 
-    sw::vector<uint32> listCodepoint{ 'a', 0x05D0u, 'b' };
-    sw::vector<uint8>  listLevel;
-    sw::TextBidi::resolveLevels( listCodepoint, sw::TextDirection::RightToLeft, listLevel );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listLevel.size() ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listLevel[0] ) ); // RTL 문단의 L 은 2
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listLevel[1] ) );
+    sw::vector<uint32> codepoints{ 'a', 0x05D0u, 'b' };
+    sw::vector<uint8>  levels;
+    sw::TextBidi::resolveLevels( codepoints, sw::TextDirection::RightToLeft, levels );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( levels.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( levels[0] ) ); // RTL 문단의 L 은 2
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( levels[1] ) );
 }
 
 /** @brief [TextBidiTest] 숫자는 RTL 안에서도 왼쪽에서 오른쪽이다 — "שלום 123" 은 눈에 "123 םולש" */
@@ -91,14 +91,14 @@ SW_TEST_CASE( TextBidiTest, NeutralsTakeSurroundingDirection )
     SW_EXPECT_EQUAL( sw::string( "abc \xD7\x9D\xD7\x9C\xD7\x95\xD7\xA2 ,\xD7\x9D\xD7\x95\xD7\x9C\xD7\xA9 def" ), makeVisualText( text, sw::TextDirection::LeftToRight ) );
 
     // L 과 R 사이의 공백은 문단 방향을 받는다: LTR 문단이면 0, RTL 문단이면 1.
-    const sw::vector<uint32> listCodepoint{ 'a', ' ', 0x05D0u };
-    sw::vector<uint8>        listLevel;
-    sw::TextBidi::resolveLevels( listCodepoint, sw::TextDirection::LeftToRight, listLevel );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listLevel.size() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listLevel[1] ) );
-    sw::TextBidi::resolveLevels( listCodepoint, sw::TextDirection::RightToLeft, listLevel );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listLevel.size() ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listLevel[1] ) );
+    const sw::vector<uint32> codepoints{ 'a', ' ', 0x05D0u };
+    sw::vector<uint8>        levels;
+    sw::TextBidi::resolveLevels( codepoints, sw::TextDirection::LeftToRight, levels );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( levels.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( levels[1] ) );
+    sw::TextBidi::resolveLevels( codepoints, sw::TextDirection::RightToLeft, levels );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( levels.size() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( levels[1] ) );
 }
 
 /** @brief [TextBidiTest] 괄호는 짝 글리프로 거울된다 — '(' ↔ ')', « ↔ », 괄호가 아닌 글자는 그대로 */
@@ -128,13 +128,13 @@ SW_TEST_CASE( TextBidiTest, MirroredBracketsInRtlLayout )
     sw::TextLayoutEngine layout{ *fixture._fontService };
     sw::TextLayoutResult result{};
     layout.layout( "(\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D)", makeRightToLeftStyle(), 0.0f, result );
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( result._listGlyph.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( '(' ), result._listGlyph[0]._glyphIndex );
-    SW_EXPECT_EQUAL( 9u, result._listGlyph[0]._cluster ); // 논리 끝의 ')' 를 거울로
-    SW_EXPECT_EQUAL( 0x05DDu, result._listGlyph[1]._glyphIndex );
-    SW_EXPECT_EQUAL( static_cast<uint32>( ')' ), result._listGlyph[5]._glyphIndex );
-    SW_EXPECT_NEAR( 0.0f, result._listGlyph[0]._origin._x, 1e-4f );
-    SW_EXPECT_NEAR( 25.0f, result._listGlyph[5]._origin._x, 1e-4f );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( result._glyphs.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( '(' ), result._glyphs[0]._glyphIndex );
+    SW_EXPECT_EQUAL( 9u, result._glyphs[0]._cluster ); // 논리 끝의 ')' 를 거울로
+    SW_EXPECT_EQUAL( 0x05DDu, result._glyphs[1]._glyphIndex );
+    SW_EXPECT_EQUAL( static_cast<uint32>( ')' ), result._glyphs[5]._glyphIndex );
+    SW_EXPECT_NEAR( 0.0f, result._glyphs[0]._origin._x, 1e-4f );
+    SW_EXPECT_NEAR( 25.0f, result._glyphs[5]._origin._x, 1e-4f );
 }
 
 /**
@@ -148,29 +148,29 @@ SW_TEST_CASE( TextBidiTest, LineBreakThenReorder )
     sw::TextLayoutEngine layout{ *fixture._fontService };
     sw::TextLayoutResult result{};
     layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", makeRightToLeftStyle(), 12.0f, result ); // אב גד
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listLine.size() ) );
-    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._listGlyph.size() ) );
-    SW_EXPECT_NEAR( 10.0f, result._listLine[0]._width, 1e-4f );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._lines.size() ) );
+    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._glyphs.size() ) );
+    SW_EXPECT_NEAR( 10.0f, result._lines[0]._width, 1e-4f );
 
     // 첫 줄: 끝 공백(문단 수준)이 맨 왼쪽 · 너비 밖, 그다음 ב · א.
-    SW_EXPECT_EQUAL( static_cast<uint32>( ' ' ), result._listGlyph[0]._glyphIndex );
-    SW_EXPECT_NEAR( -0.5f, result._listGlyph[0]._origin._x, 1e-4f );
-    SW_EXPECT_EQUAL( 0x05D1u, result._listGlyph[1]._glyphIndex );
-    SW_EXPECT_NEAR( 2.0f, result._listGlyph[1]._origin._x, 1e-4f );
-    SW_EXPECT_EQUAL( 0x05D0u, result._listGlyph[2]._glyphIndex );
-    SW_EXPECT_NEAR( 7.0f, result._listGlyph[2]._origin._x, 1e-4f );
+    SW_EXPECT_EQUAL( static_cast<uint32>( ' ' ), result._glyphs[0]._glyphIndex );
+    SW_EXPECT_NEAR( -0.5f, result._glyphs[0]._origin._x, 1e-4f );
+    SW_EXPECT_EQUAL( 0x05D1u, result._glyphs[1]._glyphIndex );
+    SW_EXPECT_NEAR( 2.0f, result._glyphs[1]._origin._x, 1e-4f );
+    SW_EXPECT_EQUAL( 0x05D0u, result._glyphs[2]._glyphIndex );
+    SW_EXPECT_NEAR( 7.0f, result._glyphs[2]._origin._x, 1e-4f );
     // 둘째 줄: ד · ג — 문단 전체를 먼저 뒤집었다면 ג ד 가 첫 줄에 왔을 것이다.
-    SW_EXPECT_EQUAL( 0x05D3u, result._listGlyph[3]._glyphIndex );
-    SW_EXPECT_NEAR( 2.0f, result._listGlyph[3]._origin._x, 1e-4f );
-    SW_EXPECT_EQUAL( 0x05D2u, result._listGlyph[4]._glyphIndex );
-    SW_EXPECT_NEAR( 7.0f, result._listGlyph[4]._origin._x, 1e-4f );
+    SW_EXPECT_EQUAL( 0x05D3u, result._glyphs[3]._glyphIndex );
+    SW_EXPECT_NEAR( 2.0f, result._glyphs[3]._origin._x, 1e-4f );
+    SW_EXPECT_EQUAL( 0x05D2u, result._glyphs[4]._glyphIndex );
+    SW_EXPECT_NEAR( 7.0f, result._glyphs[4]._origin._x, 1e-4f );
 
     // End 정렬은 RTL 문단에서 왼쪽이다.
     sw::TextLayoutStyle endStyle = makeRightToLeftStyle();
     endStyle._alignment          = sw::TextAlignment::End;
     layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", endStyle, 12.0f, result );
-    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._listGlyph.size() ) );
-    SW_EXPECT_NEAR( 0.0f, result._listGlyph[3]._origin._x, 1e-4f );
+    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._glyphs.size() ) );
+    SW_EXPECT_NEAR( 0.0f, result._glyphs[3]._origin._x, 1e-4f );
 }
 
 SW_TEST_FILE_END()

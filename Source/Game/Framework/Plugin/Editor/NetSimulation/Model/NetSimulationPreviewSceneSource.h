@@ -44,6 +44,6 @@ namespace sw
         };
 
         SceneSubsystem*       _pSceneManager;
-        vector<BorrowedScene> _listBorrowed;
+        vector<BorrowedScene> _borrowedList;
     };
 } // namespace sw

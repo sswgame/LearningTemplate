@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   엔진 사용자 설정 스키마 — 플레이어 옵션 메뉴의 카테고리 · 설정 · 그래픽 품질 프리셋이다. UserSettingsSubsystem 가 읽고 검사한다(Source/Engine/Gameplay/UserSettings/README.md).
-  게임은 게임 프리셋(Config/Game/<Game>.json)의 _userSettingsSchema 로 설정을 덧붙이고, _mapUserSettingDefault 로 기본값을 바꾼다.
+  게임은 게임 프리셋(Config/Game/<Game>.json)의 _userSettingsSchema 로 설정을 덧붙이고, _userSettingDefaultMap 로 기본값을 바꾼다.
 
   <UserSettingsSchema> 속성: owner 는 판 번호의 주인(engine · game · debughud, 사용자 파일 "versions" 의 키), version 은 그 주인의 판. 판은 주인마다 따로 센다.
 

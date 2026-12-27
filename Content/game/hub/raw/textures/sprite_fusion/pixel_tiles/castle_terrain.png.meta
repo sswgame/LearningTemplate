@@ -1,8 +1,8 @@
 <AssetMeta _guid="0dd251a7d5484a8ea596774f57611841" _source="castle_terrain.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="467b3d9142d54fe6bec503fbcf0e155f" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

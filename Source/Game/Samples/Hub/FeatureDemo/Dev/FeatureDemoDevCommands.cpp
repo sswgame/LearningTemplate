@@ -51,33 +51,33 @@ namespace sw
         struct HeroShooterDemoDevCommandsInternal
         {
             /** @brief `<verb>` 뒤의 인자를 정수로 읽습니다. 없거나 정수가 아니면 false 입니다. */
-            [[nodiscard]] static bool readInt( const vector<string>& listArgument, size_t index, int32& outValue )
+            [[nodiscard]] static bool readInt( const vector<string>& arguments, size_t index, int32& outValue )
             {
-                return index < listArgument.size() && StringUtil::parseInt( listArgument[index], outValue );
+                return index < arguments.size() && StringUtil::parseInt( arguments[index], outValue );
             }
 
-            static DevCommandResult run( const vector<string>& listArgument )
+            static DevCommandResult run( const vector<string>& arguments )
             {
-                const expected<HeroShooterDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<HeroShooterDemoComponent>( listArgument[0] );
+                const expected<HeroShooterDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<HeroShooterDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 HeroShooterDemoComponent& target = **demo;
-                const string&             verb   = listArgument[1];
+                const string&             verb   = arguments[1];
                 int32                     first  = 0;
                 int32                     third  = 0;
                 int32                     fourth = 0;
-                const bool                bFirst = readInt( listArgument, 2, first );
-                const bool                bThird = readInt( listArgument, 3, third );
+                const bool                bFirst = readInt( arguments, 2, first );
+                const bool                bThird = readInt( arguments, 3, third );
                 const bool                bPair  = bFirst && bThird;
-                const bool                bFour  = readInt( listArgument, 4, fourth );
-                const bool                bNamed = bFirst && listArgument.size() > 3;
+                const bool                bFour  = readInt( arguments, 4, fourth );
+                const bool                bNamed = bFirst && arguments.size() > 3;
                 const bool                bThree = bPair && bFour;
 
                 if ( verb == "pick" )
                 {
                     if ( bNamed == false || bFour == false )
                         return DevCommandFailure::invalidArguments();
-                    const HeroPickResult result = target.pickHero( first, hashed_string( listArgument[3].c_str() ), fourth != 0 );
+                    const HeroPickResult result = target.pickHero( first, hashed_string( arguments[3].c_str() ), fourth != 0 );
                     return DevCommandReply::okFormat( "pick result %#, %#", static_cast<int32>( result ), target.getHeroText() );
                 }
                 if ( verb == "hit" && bPair )
@@ -93,7 +93,7 @@ namespace sw
                 else if ( verb == "pause" )
                     target.togglePause();
                 else if ( verb == "order" && bNamed )
-                    target.issueOrder( first, hashed_string( listArgument[3].c_str() ), bFour ? fourth : PauseOrder::kNoTarget );
+                    target.issueOrder( first, hashed_string( arguments[3].c_str() ), bFour ? fourth : PauseOrder::kNoTarget );
                 else if ( verb == "stranger" && bFirst )
                     target.moveStranger( static_cast<float32>( first ) );
                 else if ( verb == "ping" && bFirst )
@@ -119,11 +119,11 @@ namespace sw
         struct TurnOrderDemoDevCommandsInternal
         {
             /** @brief 명령 인자 `<demo object> <combatant> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 담은 실패입니다. */
-            [[nodiscard]] static expected<TurnOrderDemoComponent*, DevCommandFailure> findTurnCombatant( const vector<string>& listArgument, int32& outCombatantID )
+            [[nodiscard]] static expected<TurnOrderDemoComponent*, DevCommandFailure> findTurnCombatant( const vector<string>& arguments, int32& outCombatantID )
             {
-                if ( StringUtil::parseInt( listArgument[1], outCombatantID ) == false )
+                if ( StringUtil::parseInt( arguments[1], outCombatantID ) == false )
                     return DevCommandFailure::invalidArguments();
-                expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
+                expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false || ( *demo )->hasCombatant( outCombatantID ) )
                     return demo;
                 return DevCommandFailure::makeFormat( "no actor %# in the turn order", outCombatantID );
@@ -134,45 +134,45 @@ namespace sw
                 return DevCommandReply::okFormat( "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
             }
 
-            static DevCommandResult runNext( const vector<string>& listArgument )
+            static DevCommandResult runNext( const vector<string>& arguments )
             {
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceTurn();
                 return describeTurn( **demo );
             }
 
-            static DevCommandResult runDelay( const vector<string>& listArgument )
+            static DevCommandResult runDelay( const vector<string>& arguments )
             {
                 float32 amount      = 0.0f;
                 int32   combatantID = 0;
-                if ( StringUtil::parseFloat( listArgument[2], amount ) == false )
+                if ( StringUtil::parseFloat( arguments[2], amount ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( arguments, combatantID );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->delayCombatant( combatantID, amount );
                 return describeTurn( **demo );
             }
 
-            static DevCommandResult runPriority( const vector<string>& listArgument )
+            static DevCommandResult runPriority( const vector<string>& arguments )
             {
                 int32 priority    = 0;
                 int32 combatantID = 0;
-                if ( StringUtil::parseInt( listArgument[2], priority ) == false )
+                if ( StringUtil::parseInt( arguments[2], priority ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( arguments, combatantID );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->setPriority( combatantID, priority );
                 return describeTurn( **demo );
             }
 
-            static DevCommandResult runRemove( const vector<string>& listArgument )
+            static DevCommandResult runRemove( const vector<string>& arguments )
             {
                 int32                                                      combatantID = 0;
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo        = findTurnCombatant( listArgument, combatantID );
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo        = findTurnCombatant( arguments, combatantID );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->removeCombatant( combatantID );
@@ -182,31 +182,31 @@ namespace sw
 
         struct GuardDemoDevCommandsInternal
         {
-            static DevCommandResult runLock( const vector<string>& listArgument )
+            static DevCommandResult runLock( const vector<string>& arguments )
             {
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 (void)( *guard )->lockOnBestTarget(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
-            static DevCommandResult runCycle( const vector<string>& listArgument )
+            static DevCommandResult runCycle( const vector<string>& arguments )
             {
-                const bool bRight = StringUtil::equals( listArgument[1], "right", TextCase::IgnoreCase );
-                const bool bLeft  = StringUtil::equals( listArgument[1], "left", TextCase::IgnoreCase );
+                const bool bRight = StringUtil::equals( arguments[1], "right", TextCase::IgnoreCase );
+                const bool bLeft  = StringUtil::equals( arguments[1], "left", TextCase::IgnoreCase );
                 if ( bRight == false && bLeft == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 ( *guard )->cycleLockOnTarget( bRight ? 1 : -1 );
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
-            static DevCommandResult runRelease( const vector<string>& listArgument )
+            static DevCommandResult runRelease( const vector<string>& arguments )
             {
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 ( *guard )->clearLockOn();
@@ -214,55 +214,55 @@ namespace sw
             }
 
             /** @brief `noise.report <object> <radius>` — 자극 원천이 낸 소리 반경(m)을 겁니다. 0 이면 거둡니다. */
-            static DevCommandResult runNoise( const vector<string>& listArgument )
+            static DevCommandResult runNoise( const vector<string>& arguments )
             {
                 float32 radius = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
+                if ( StringUtil::parseFloat( arguments[1], radius ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<AIStimulusSourceComponent*> source = AutomationTarget::findComponentInActiveScene<AIStimulusSourceComponent>( listArgument[0] );
+                const expected<AIStimulusSourceComponent*> source = AutomationTarget::findComponentInActiveScene<AIStimulusSourceComponent>( arguments[0] );
                 if ( source.has_value() == false )
                     return DevCommandFailure::make( source.error() );
                 ( *source )->reportNoise( radius );
-                return DevCommandReply::okFormat( "%# makes noise of radius %#", listArgument[0], radius );
+                return DevCommandReply::okFormat( "%# makes noise of radius %#", arguments[0], radius );
             }
 
             /** @brief `smoke.hole <object> <radius>` — 연막 구름 가운데에 폭발 구멍을 냅니다. */
-            static DevCommandResult runSmokeHole( const vector<string>& listArgument )
+            static DevCommandResult runSmokeHole( const vector<string>& arguments )
             {
                 float32 radius = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
+                if ( StringUtil::parseFloat( arguments[1], radius ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<SmokeCloudComponent*> smoke = AutomationTarget::findComponentInActiveScene<SmokeCloudComponent>( listArgument[0] );
+                const expected<SmokeCloudComponent*> smoke = AutomationTarget::findComponentInActiveScene<SmokeCloudComponent>( arguments[0] );
                 if ( smoke.has_value() == false )
                     return DevCommandFailure::make( smoke.error() );
                 GameObjectManager* pManager = ( *smoke )->getOwner().getMutableManager();
                 SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
-                return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, listArgument[0] );
+                return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, arguments[0] );
             }
         };
 
         struct CraftingDemoDevCommandsInternal
         {
-            static DevCommandResult runEnqueue( const vector<string>& listArgument )
+            static DevCommandResult runEnqueue( const vector<string>& arguments )
             {
                 int32      count     = 1;
-                const bool bBadCount = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
+                const bool bBadCount = arguments.size() == 3 && StringUtil::parseInt( arguments[2], count ) == false;
                 if ( bBadCount )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                if ( ( *demo )->enqueue( hashed_string( listArgument[1] ), count ).has_value() == false )
+                if ( ( *demo )->enqueue( hashed_string( arguments[1] ), count ).has_value() == false )
                     return DevCommandFailure::make( "the crafting demo has no character with a bag" );
-                return DevCommandReply::okFormat( "craft %# x%#: %#", listArgument[1], count, ( *demo )->getLastResult().c_str() ); // 거절도 명령의 답이다
+                return DevCommandReply::okFormat( "craft %# x%#: %#", arguments[1], count, ( *demo )->getLastResult().c_str() ); // 거절도 명령의 답이다
             }
 
-            static DevCommandResult runCancel( const vector<string>& listArgument )
+            static DevCommandResult runCancel( const vector<string>& arguments )
             {
                 int32 index = 0;
-                if ( StringUtil::parseInt( listArgument[1], index ) == false )
+                if ( StringUtil::parseInt( arguments[1], index ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 if ( ( *demo )->cancel( index ) == false )
@@ -270,21 +270,21 @@ namespace sw
                 return DevCommandReply::ok( "cancelled" );
             }
 
-            static DevCommandResult runLearn( const vector<string>& listArgument )
+            static DevCommandResult runLearn( const vector<string>& arguments )
             {
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                ( *demo )->learn( hashed_string( listArgument[1] ) );
-                return DevCommandReply::okFormat( "learned %#", listArgument[1] );
+                ( *demo )->learn( hashed_string( arguments[1] ) );
+                return DevCommandReply::okFormat( "learned %#", arguments[1] );
             }
 
-            static DevCommandResult runLevel( const vector<string>& listArgument )
+            static DevCommandResult runLevel( const vector<string>& arguments )
             {
                 int32 level = 0;
-                if ( StringUtil::parseInt( listArgument[1], level ) == false )
+                if ( StringUtil::parseInt( arguments[1], level ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->setLevel( level );
@@ -297,12 +297,12 @@ namespace sw
             static constexpr float32 kMaxHour = 24.0f; ///< 첫날의 끝
 
             /** @brief `schedule.advance <demo object> <hour>` — 첫날 그 시각(소수 시간)까지 일정을 흘립니다. */
-            static DevCommandResult runAdvance( const vector<string>& listArgument )
+            static DevCommandResult runAdvance( const vector<string>& arguments )
             {
                 float32 hour = 0.0f;
-                if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, kMaxHour, hour ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( arguments[1], 0.0f, kMaxHour, hour ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
+                const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( constant::time::kMinutesPerHour ) ) );
@@ -313,50 +313,50 @@ namespace sw
         struct SurvivalDemoDevCommandsInternal
         {
             /** @brief `survival.act <object> <action>` — 그 오브젝트의 욕구 행동(붕대 · 항생제)을 합니다. */
-            static DevCommandResult runAct( const vector<string>& listArgument )
+            static DevCommandResult runAct( const vector<string>& arguments )
             {
-                const expected<NeedsComponent*> needs = AutomationTarget::findComponentInActiveScene<NeedsComponent>( listArgument[0] );
+                const expected<NeedsComponent*> needs = AutomationTarget::findComponentInActiveScene<NeedsComponent>( arguments[0] );
                 if ( needs.has_value() == false )
                     return DevCommandFailure::make( needs.error() );
-                if ( ( *needs )->applyAction( hashed_string{ listArgument[1] } ) == false )
+                if ( ( *needs )->applyAction( hashed_string{ arguments[1] } ) == false )
                     return DevCommandFailure::make( "unknown action" );
-                return DevCommandReply::okFormat( "%# did %#", listArgument[0], listArgument[1] );
+                return DevCommandReply::okFormat( "%# did %#", arguments[0], arguments[1] );
             }
 
             /** @brief 인자의 바리케이드에 양을 @p apply 로 적용합니다. */
-            static DevCommandResult applyToBarricade( const vector<string>& listArgument, void ( BarricadeComponent::*apply )( float32 ), const utf8* pDone )
+            static DevCommandResult applyToBarricade( const vector<string>& arguments, void ( BarricadeComponent::*apply )( float32 ), const utf8* pDone )
             {
                 int32 amount = 0;
-                if ( StringUtil::parseInt( listArgument[1], amount ) == false )
+                if ( StringUtil::parseInt( arguments[1], amount ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
+                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( arguments[0] );
                 if ( barricade.has_value() == false )
                     return DevCommandFailure::make( barricade.error() );
                 ( ( *barricade )->*apply )( static_cast<float32>( amount ) );
-                return DevCommandReply::okFormat( "%# %#", listArgument[0], pDone );
+                return DevCommandReply::okFormat( "%# %#", arguments[0], pDone );
             }
 
             /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
-            static DevCommandResult runRepair( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::repair, "repaired" ); }
+            static DevCommandResult runRepair( const vector<string>& arguments ) { return applyToBarricade( arguments, &BarricadeComponent::repair, "repaired" ); }
 
             /** @brief `survival.damage <object> <amount>` — 바리케이드를 상하게 합니다(시나리오의 수리 준비). */
-            static DevCommandResult runDamage( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::damage, "damaged" ); }
+            static DevCommandResult runDamage( const vector<string>& arguments ) { return applyToBarricade( arguments, &BarricadeComponent::damage, "damaged" ); }
 
             /** @brief `survival.hit <object> <damage> <legDamage>` — 위협을 때립니다(무기 판정이 없는 시연용). */
-            static DevCommandResult runHit( const vector<string>& listArgument )
+            static DevCommandResult runHit( const vector<string>& arguments )
             {
                 int32 amount    = 0;
                 int32 legAmount = 0;
-                if ( StringUtil::parseInt( listArgument[1], amount ) == false || StringUtil::parseInt( listArgument[2], legAmount ) == false )
+                if ( StringUtil::parseInt( arguments[1], amount ) == false || StringUtil::parseInt( arguments[2], legAmount ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<InfectedComponent*> threat = AutomationTarget::findComponentInActiveScene<InfectedComponent>( listArgument[0] );
+                const expected<InfectedComponent*> threat = AutomationTarget::findComponentInActiveScene<InfectedComponent>( arguments[0] );
                 if ( threat.has_value() == false )
                     return DevCommandFailure::make( threat.error() );
                 GameObjectManager* pManager = ( *threat )->findMutableManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no scene" );
                 ( *threat )->damage( *pManager, static_cast<float32>( amount ), static_cast<float32>( legAmount ) );
-                return DevCommandReply::okFormat( "%# hit", listArgument[0] );
+                return DevCommandReply::okFormat( "%# hit", arguments[0] );
             }
         };
 
@@ -370,97 +370,97 @@ namespace sw
                 return DevCommandReply::ok( "done" );
             }
 
-            static DevCommandResult runCrime( const vector<string>& listArgument )
+            static DevCommandResult runCrime( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                const hashed_string regionID = listArgument.size() > 2 ? hashed_string{ listArgument[2] } : hashed_string{};
-                return reply( ( *demo )->commitCrime( hashed_string{ listArgument[1] }, regionID ), "unknown crime or not punishable there" );
+                const hashed_string regionID = arguments.size() > 2 ? hashed_string{ arguments[2] } : hashed_string{};
+                return reply( ( *demo )->commitCrime( hashed_string{ arguments[1] }, regionID ), "unknown crime or not punishable there" );
             }
 
-            static DevCommandResult runSurrender( const vector<string>& listArgument )
+            static DevCommandResult runSurrender( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->surrender(), "no bounty to answer for" );
             }
 
-            static DevCommandResult runEscort( const vector<string>& listArgument )
+            static DevCommandResult runEscort( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                return reply( ( *demo )->escort( hashed_string{ listArgument[1] } ), "not arrested, or no such cell" );
+                return reply( ( *demo )->escort( hashed_string{ arguments[1] } ), "not arrested, or no such cell" );
             }
 
-            static DevCommandResult runConfine( const vector<string>& listArgument )
+            static DevCommandResult runConfine( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                return reply( ( *demo )->confine( hashed_string{ listArgument[1] }, hashed_string{ listArgument[2] } ), "already held, or the cell is full" );
+                return reply( ( *demo )->confine( hashed_string{ arguments[1] }, hashed_string{ arguments[2] } ), "already held, or the cell is full" );
             }
 
-            static DevCommandResult runEscape( const vector<string>& listArgument )
+            static DevCommandResult runEscape( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                return reply( ( *demo )->escape( hashed_string{ listArgument[1] } ), "not in custody" );
+                return reply( ( *demo )->escape( hashed_string{ arguments[1] } ), "not in custody" );
             }
 
-            static DevCommandResult runServe( const vector<string>& listArgument )
+            static DevCommandResult runServe( const vector<string>& arguments )
             {
                 int32 days = 0;
-                if ( StringUtil::parseInt( listArgument[1], days ) == false )
+                if ( StringUtil::parseInt( arguments[1], days ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                ( *demo )->serveDays( days, hashed_string{ listArgument[2] } );
+                ( *demo )->serveDays( days, hashed_string{ arguments[2] } );
                 return DevCommandReply::ok( "served" );
             }
 
-            static DevCommandResult runBail( const vector<string>& listArgument )
+            static DevCommandResult runBail( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                return reply( ( *demo )->payBail( hashed_string{ listArgument[1] } ), "no bail or not enough money" );
+                return reply( ( *demo )->payBail( hashed_string{ arguments[1] } ), "no bail or not enough money" );
             }
 
             /** @brief `stealth.use <object> <user>` — 상호작용을 끝냅니다(카메라 해킹). */
-            static DevCommandResult runUse( const vector<string>& listArgument )
+            static DevCommandResult runUse( const vector<string>& arguments )
             {
-                const expected<InteractableComponent*> used = AutomationTarget::findComponentInActiveScene<InteractableComponent>( listArgument[0] );
+                const expected<InteractableComponent*> used = AutomationTarget::findComponentInActiveScene<InteractableComponent>( arguments[0] );
                 if ( used.has_value() == false )
                     return DevCommandFailure::make( used.error() );
-                const expected<GameObject*> user = AutomationTarget::findInActiveScene( listArgument[1] );
+                const expected<GameObject*> user = AutomationTarget::findInActiveScene( arguments[1] );
                 if ( user.has_value() == false )
                     return DevCommandFailure::make( user.error() );
                 ( *used )->completeInteraction( **user );
-                return DevCommandReply::okFormat( "%# used %#", listArgument[1], listArgument[0] );
+                return DevCommandReply::okFormat( "%# used %#", arguments[1], arguments[0] );
             }
 
             /** @brief `stealth.give <object> <item>` — 그 오브젝트의 가방에 하나 넣습니다(압수 검사용). */
-            static DevCommandResult runGive( const vector<string>& listArgument )
+            static DevCommandResult runGive( const vector<string>& arguments )
             {
-                const expected<InventoryComponent*> bag = AutomationTarget::findComponentInActiveScene<InventoryComponent>( listArgument[0] );
+                const expected<InventoryComponent*> bag = AutomationTarget::findComponentInActiveScene<InventoryComponent>( arguments[0] );
                 if ( bag.has_value() == false )
                     return DevCommandFailure::make( bag.error() );
-                const bool bGiven = ( *bag )->isOpen() && ( *bag )->requireInventory().addItem( hashed_string{ listArgument[1] }, 1 ) == 1;
+                const bool bGiven = ( *bag )->isOpen() && ( *bag )->requireInventory().addItem( hashed_string{ arguments[1] }, 1 ) == 1;
                 return reply( bGiven, "the bag is closed or does not take the item" );
             }
 
             /** @brief `stealth.hide <spot> <object>` — 몸 · 사람을 은신처에 넣습니다. */
-            static DevCommandResult runHide( const vector<string>& listArgument )
+            static DevCommandResult runHide( const vector<string>& arguments )
             {
-                const expected<HidingSpotComponent*> spot = AutomationTarget::findComponentInActiveScene<HidingSpotComponent>( listArgument[0] );
+                const expected<HidingSpotComponent*> spot = AutomationTarget::findComponentInActiveScene<HidingSpotComponent>( arguments[0] );
                 if ( spot.has_value() == false )
                     return DevCommandFailure::make( spot.error() );
-                const expected<GameObject*> who = AutomationTarget::findInActiveScene( listArgument[1] );
+                const expected<GameObject*> who = AutomationTarget::findInActiveScene( arguments[1] );
                 if ( who.has_value() == false )
                     return DevCommandFailure::make( who.error() );
                 return reply( ( *spot )->enter( **who ), "no free hiding slot" );

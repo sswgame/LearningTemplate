@@ -41,12 +41,12 @@ namespace sw
     struct MaterialStandardPropertyInfo
     {
         /** @brief 칸 @p property 의 셰이더 · `.material` 이름입니다. */
-        [[nodiscard]] static constexpr string_view getName( MaterialStandardProperty property ) { return kArrName[property]; }
+        [[nodiscard]] static constexpr string_view getName( MaterialStandardProperty property ) { return kNames[property]; }
         /** @brief 칸 @p property 의 이름을 머티리얼 API(`findProperty` · `setTextureParameter` …)가 받는 꼴로 돌려줍니다. */
         [[nodiscard]] static hashed_string makeName( MaterialStandardProperty property ) { return hashed_string( getName( property ) ); }
 
     private:
-        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = EnumArray<MaterialStandardProperty, string_view>::makeKeyed( {
+        static constexpr EnumArray<MaterialStandardProperty, string_view> kNames = EnumArray<MaterialStandardProperty, string_view>::makeKeyed( {
             {            MaterialStandardProperty::Color,             "_color"},
             {        MaterialStandardProperty::BaseColor,         "_baseColor"},
             {        MaterialStandardProperty::AlbedoMap,         "_albedoMap"},

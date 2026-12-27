@@ -18,8 +18,8 @@ namespace
     AdventureShadowWorldRules makeRules()
     {
         AdventureShadowWorldRules rules;
-        rules._listPortal.push_back( float2{ 0.0f, 0.0f } );
-        rules._listLamp.push_back( float2{ 10.0f, 0.0f } );
+        rules._portals.push_back( float2{ 0.0f, 0.0f } );
+        rules._lamps.push_back( float2{ 10.0f, 0.0f } );
         AdventureLayerWallDef lightWall;
         lightWall._id    = hashed_string( "light_gate" );
         lightWall._layer = AdventureWorldLayer::Light;
@@ -30,8 +30,8 @@ namespace
         shadowWall._layer                = AdventureWorldLayer::Shadow;
         shadowWall._min                  = float2{ -6.0f, -5.0f };
         shadowWall._max                  = float2{ -4.0f, 5.0f };
-        rules._listWall.push_back( lightWall );
-        rules._listWall.push_back( shadowWall );
+        rules._walls.push_back( lightWall );
+        rules._walls.push_back( shadowWall );
         rules._portalRadius  = 1.5f;
         rules._lampRadius    = 3.0f;
         rules._drainQuarters = 1;
@@ -77,7 +77,7 @@ SW_TEST_CASE( AdventureShadowWorldTest, OneLayerWallsBlockOnlyTheirLayerAndRefus
     SW_EXPECT_TRUE( world.isShadow() );
     SW_EXPECT_FALSE( world.hasReturnPortal() );
 
-    rules._listPortal.push_back( float2{ -5.0f, 0.0f } ); // 어둠의 가시 안으로 이어지는 틈
+    rules._portals.push_back( float2{ -5.0f, 0.0f } ); // 어둠의 가시 안으로 이어지는 틈
     AdventureShadowWorld other;
     SW_EXPECT_TRUE( other.shift( rules, float2{ -5.0f, 0.0f }, true ) == AdventureWorldShift::Blocked );
     SW_EXPECT_FALSE( other.isShadow() );

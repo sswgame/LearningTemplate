@@ -114,19 +114,19 @@ namespace sw::editor
             /** @brief etcpak 으로 ETC2 RGBA8(EAC 알파 + 색) · EAC R11 · RG11 블록을 @p pOut 에 씁니다. 블록은 줄 우선이고 바이트 배치는 명세 그대로다(etcpak 이 바꿔 쓴다). */
             static void encodeETC( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut )
             {
-                const uint32         blocksX    = ( width + kBlockSize - 1 ) / kBlockSize;
-                const uint32         blocksY    = ( height + kBlockSize - 1 ) / kBlockSize;
-                const vector<uint32> listSource = makeETCSource( pRGBA, width, height, blocksX * kBlockSize, blocksY * kBlockSize );
-                const uint32         blocks     = blocksX * blocksY;
-                const bool           bTwo       = format != RHIFormat::EAC_R11_UNORM;
+                const uint32         blocksX = ( width + kBlockSize - 1 ) / kBlockSize;
+                const uint32         blocksY = ( height + kBlockSize - 1 ) / kBlockSize;
+                const vector<uint32> sources = makeETCSource( pRGBA, width, height, blocksX * kBlockSize, blocksY * kBlockSize );
+                const uint32         blocks  = blocksX * blocksY;
+                const bool           bTwo    = format != RHIFormat::EAC_R11_UNORM;
                 vector<uint64>       encoded( static_cast<size_t>( blocks ) * ( bTwo ? 2 : 1 ) );
                 const size_t         width4 = static_cast<size_t>( blocksX ) * kBlockSize;
                 if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                    CompressEtc2Rgba( listSource.data(), encoded.data(), blocks, width4, false ); // 휴리스틱 끔 — 쿠킹은 오프라인이라 planar 를 포함한 모든 모드를 본다(켜면 2 축 그라디언트가 26 dB 로 무너진다)
+                    CompressEtc2Rgba( sources.data(), encoded.data(), blocks, width4, false ); // 휴리스틱 끔 — 쿠킹은 오프라인이라 planar 를 포함한 모든 모드를 본다(켜면 2 축 그라디언트가 26 dB 로 무너진다)
                 else if ( format == RHIFormat::EAC_RG11_UNORM )
-                    CompressEacRg( listSource.data(), encoded.data(), blocks, width4 );
+                    CompressEacRg( sources.data(), encoded.data(), blocks, width4 );
                 else
-                    CompressEacR( listSource.data(), encoded.data(), blocks, width4 );
+                    CompressEacR( sources.data(), encoded.data(), blocks, width4 );
                 Memory::copy( pOut, encoded.data(), encoded.size() * sizeof( uint64 ) );
             }
         };
@@ -155,14 +155,14 @@ namespace sw::editor
         const size_t    mipBytes     = static_cast<size_t>( blocksX ) * blocksY * blockBytes;
         inoutBytes.resize( offset + mipBytes );
 
-        vector<Internal::Band> listBand;
+        vector<Internal::Band> bands;
         for ( uint32 firstRow = 0; firstRow < height; firstRow += Internal::kBandRows )
         {
             Internal::Band band;
             band._pRGBA    = pRGBA + static_cast<size_t>( firstRow ) * width * RawImageData::kChannelCount;
             band._pOut     = inoutBytes.data() + offset + static_cast<size_t>( firstRow / Internal::kBlockSize ) * blocksX * blockBytes;
             band._rowCount = MathUtil::min( Internal::kBandRows, height - firstRow );
-            listBand.push_back( band );
+            bands.push_back( band );
         }
         const auto encodeBand = [linearFormat, width, blocksX, blockBytes]( uint32, Internal::Band& band )
         {
@@ -175,8 +175,8 @@ namespace sw::editor
             Internal::encodeETC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut );
             band._bEncoded = true;
         };
-        TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
-        for ( const Internal::Band& band : listBand )
+        TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( bands ), ParallelSchedule::serialBelow( 2 ), encodeBand );
+        for ( const Internal::Band& band : bands )
         {
             if ( band._bEncoded )
                 continue;

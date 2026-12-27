@@ -12,8 +12,8 @@
 namespace sw
 {
     CanvasGlyphAtlasTexture::CanvasGlyphAtlasTexture()
-        : _listPage{}
-        , _listRetired{}
+        : _pages{}
+        , _retiredList{}
         , _regionScratchBytes{}
         , _appliedSequence{ 0 }
         , _bAwaitingFullUpload{ SW_FALSE }
@@ -22,21 +22,21 @@ namespace sw
 
     CanvasGlyphAtlasTexture::~CanvasGlyphAtlasTexture() = default;
 
-    void CanvasGlyphAtlasTexture::applyUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource )
+    void CanvasGlyphAtlasTexture::applyUploads( vector<GlyphAtlasUpload>& inoutUploads, GlyphAtlas* pSource )
     {
         // 목록은 이어진 묶음들이다(`GlyphAtlas::takeUploads` 한 번이 묶음 하나). 첫 묶음 번호가 이어지거나 전체 묶음이면 받는다.
-        if ( inoutListUpload.empty() == false )
+        if ( inoutUploads.empty() == false )
         {
-            const GlyphAtlasUpload& first       = inoutListUpload.front();
+            const GlyphAtlasUpload& first       = inoutUploads.front();
             const bool              bFullUpload = first._bFullUpload == SW_TRUE;
             const bool              bInOrder    = _bAwaitingFullUpload == SW_FALSE && first._sequence == _appliedSequence + 1;
             if ( bFullUpload || bInOrder )
             {
-                for ( const GlyphAtlasUpload& upload : inoutListUpload )
+                for ( const GlyphAtlasUpload& upload : inoutUploads )
                 {
                     applyUpload( upload );
                 }
-                _appliedSequence     = inoutListUpload.back()._sequence; // 렌더 스레드 대기 묶음은 이어진 묶음 여럿일 수 있다(`RenderFramePacketDeltas`)
+                _appliedSequence     = inoutUploads.back()._sequence; // 렌더 스레드 대기 묶음은 이어진 묶음 여럿일 수 있다(`RenderFramePacketDeltas`)
                 _bAwaitingFullUpload = SW_FALSE;
             }
             else
@@ -53,7 +53,7 @@ namespace sw
                 _bAwaitingFullUpload = SW_TRUE;
             }
         }
-        inoutListUpload.clear();
+        inoutUploads.clear();
     }
 
     void CanvasGlyphAtlasTexture::uploadPages( IRHIDevice& device )
@@ -62,7 +62,7 @@ namespace sw
         // 제출만 하고 완료는 이후 프레임에 폴링한다(`...AndWait` 를 부르면 Debug 단언).
         const RHITransferUtil::ScopedForbidBlockingTransfer forbidBlocking;
         destroyRetiredTextures( &device );
-        for ( AtlasPage& page : _listPage )
+        for ( AtlasPage& page : _pages )
         {
             uploadPage( device, page );
         }
@@ -70,26 +70,26 @@ namespace sw
 
     RHITextureSRVIndex CanvasGlyphAtlasTexture::findPageSRV( uint32 page ) const
     {
-        if ( page >= _listPage.size() )
+        if ( page >= _pages.size() )
             return kInvalidDescriptorIndex;
         // 첫 업로드가 끝나기 전(SRV 없음)이거나 멈춘 페이지는 그리지 않는다.
-        const AtlasPage& atlasPage = _listPage[page];
+        const AtlasPage& atlasPage = _pages[page];
         return atlasPage._bFailed == SW_TRUE ? kInvalidDescriptorIndex : atlasPage._srv;
     }
 
     bool CanvasGlyphAtlasTexture::isPagePending( uint32 page ) const
     {
-        if ( page >= _listPage.size() )
+        if ( page >= _pages.size() )
             return true;
-        const AtlasPage& atlasPage = _listPage[page];
+        const AtlasPage& atlasPage = _pages[page];
         if ( atlasPage._bFailed == SW_TRUE )
             return false;
-        return atlasPage._srv == kInvalidDescriptorIndex || atlasPage._bWholePageDirty == SW_TRUE || atlasPage._listDirty.empty() == false;
+        return atlasPage._srv == kInvalidDescriptorIndex || atlasPage._bWholePageDirty == SW_TRUE || atlasPage._dirtyList.empty() == false;
     }
 
     void CanvasGlyphAtlasTexture::release( IRHIDevice* pDevice )
     {
-        for ( AtlasPage& page : _listPage )
+        for ( AtlasPage& page : _pages )
         {
             // 끝나지 않은 전송이 있어도 파괴할 수 있다 — 백엔드가 GPU 자원 해제를 전송 뒤로 미룬다(전송 계약 6). 티켓은 옛 장치 것이라 버린다.
             if ( page._texture != nullptr )
@@ -97,22 +97,22 @@ namespace sw
             page._srv            = kInvalidDescriptorIndex;
             page._registerTicket = RHITransferTicket{};
             page._bFailed        = SW_FALSE;
-            page._listDirty.clear();
+            page._dirtyList.clear();
             // 거울은 남긴다 — 다음 uploadPages 가 텍스처를 다시 만들고 전체를 올린다.
             page._bWholePageDirty = page._bytes.empty() ? SW_FALSE : SW_TRUE;
         }
         destroyRetiredTextures( pDevice );
     }
 
-    void CanvasGlyphAtlasTexture::mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount )
+    void CanvasGlyphAtlasTexture::mergeUploadRegions( vector<GlyphAtlasRect>& inoutRegions, uint32 maxRegionCount )
     {
-        if ( inoutListRegion.size() <= maxRegionCount || inoutListRegion.empty() )
+        if ( inoutRegions.size() <= maxRegionCount || inoutRegions.empty() )
             return;
-        uint32 left   = inoutListRegion[0]._x;
-        uint32 top    = inoutListRegion[0]._y;
-        uint32 right  = left + inoutListRegion[0]._width;
-        uint32 bottom = top + inoutListRegion[0]._height;
-        for ( const GlyphAtlasRect& region : inoutListRegion )
+        uint32 left   = inoutRegions[0]._x;
+        uint32 top    = inoutRegions[0]._y;
+        uint32 right  = left + inoutRegions[0]._width;
+        uint32 bottom = top + inoutRegions[0]._height;
+        for ( const GlyphAtlasRect& region : inoutRegions )
         {
             left   = MathUtil::min( left, static_cast<uint32>( region._x ) );
             top    = MathUtil::min( top, static_cast<uint32>( region._y ) );
@@ -120,13 +120,13 @@ namespace sw
             bottom = MathUtil::max( bottom, static_cast<uint32>( region._y ) + region._height );
         }
         GlyphAtlasRect bounds{};
-        bounds._page   = inoutListRegion[0]._page;
+        bounds._page   = inoutRegions[0]._page;
         bounds._x      = static_cast<uint16>( left );
         bounds._y      = static_cast<uint16>( top );
         bounds._width  = static_cast<uint16>( right - left );
         bounds._height = static_cast<uint16>( bottom - top );
-        inoutListRegion.clear();
-        inoutListRegion.push_back( bounds );
+        inoutRegions.clear();
+        inoutRegions.push_back( bounds );
     }
 
     void CanvasGlyphAtlasTexture::applyUpload( const GlyphAtlasUpload& upload )
@@ -144,9 +144,9 @@ namespace sw
                              upload._y, upload._width, upload._height, upload._page, pageSize );
             return;
         }
-        if ( _listPage.size() <= upload._page )
-            _listPage.resize( static_cast<size_t>( upload._page ) + 1 );
-        AtlasPage& page = _listPage[upload._page];
+        if ( _pages.size() <= upload._page )
+            _pages.resize( static_cast<size_t>( upload._page ) + 1 );
+        AtlasPage& page = _pages[upload._page];
         // 모양(한 변 · 텍셀 형식)이 바뀌면 페이지 텍스처를 물리고 새 모양으로 다시 만든다 — 언리얼 폰트 캐시 · 유니티 TextMeshPro 동적 아틀라스가 커질 때와 같다.
         const bool bShapeChanged = page._bytes.empty() == false && ( page._pageSize != pageSize || page._bytesPerTexel != upload._bytesPerTexel );
         if ( bShapeChanged && page._texture != nullptr )
@@ -167,42 +167,42 @@ namespace sw
         if ( upload._bWholePage == SW_TRUE )
         {
             page._bWholePageDirty = SW_TRUE;
-            page._listDirty.clear();
+            page._dirtyList.clear();
         }
         else if ( bPartialRegionDirty )
         {
-            page._listDirty.push_back( GlyphAtlasRect{ upload._page, upload._x, upload._y, upload._width, upload._height } );
+            page._dirtyList.push_back( GlyphAtlasRect{ upload._page, upload._x, upload._y, upload._width, upload._height } );
         }
     }
 
     void CanvasGlyphAtlasTexture::retirePageTexture( AtlasPage& page )
     {
-        _listRetired.push_back( RHIBindlessTexture{ page._texture, page._srv } );
+        _retiredList.push_back( RHIBindlessTexture{ page._texture, page._srv } );
         page._texture         = nullptr;
         page._srv             = kInvalidDescriptorIndex;
         page._registerTicket  = RHITransferTicket{};
         page._bFailed         = SW_FALSE;
         page._bWholePageDirty = SW_TRUE;
-        page._listDirty.clear();
+        page._dirtyList.clear();
     }
 
     void CanvasGlyphAtlasTexture::destroyRetiredTextures( IRHIDevice* pDevice )
     {
         if ( pDevice != nullptr )
         {
-            for ( const RHIBindlessTexture& retired : _listRetired )
+            for ( const RHIBindlessTexture& retired : _retiredList )
             {
                 if ( retired._srv != kInvalidDescriptorIndex )
                     pDevice->unregisterBindlessTexture( retired._srv );
                 pDevice->releaseHandle( retired._handle );
             }
         }
-        _listRetired.clear(); // 디바이스가 없으면 핸들만 잊는다(release 와 같은 규칙)
+        _retiredList.clear(); // 디바이스가 없으면 핸들만 잊는다(release 와 같은 규칙)
     }
 
     void CanvasGlyphAtlasTexture::failPage( AtlasPage& page, string_view reason )
     {
-        const size_t pageIndex = static_cast<size_t>( &page - _listPage.data() );
+        const size_t pageIndex = static_cast<size_t>( &page - _pages.data() );
         SW_LOG_ERROR_ID( "Canvas.GlyphAtlasPageGlyphs", "Glyph atlas page %# %# - its glyphs are not drawn until the canvas GPU resources are recreated", pageIndex, reason );
         page._bFailed        = SW_TRUE;
         page._registerTicket = RHITransferTicket{};
@@ -289,7 +289,7 @@ namespace sw
         }
         SW_PROFILE_COUNT( "RT.Canvas.glyphUploads", 1 );
         page._bWholePageDirty = SW_FALSE;
-        page._listDirty.clear();
+        page._dirtyList.clear();
         if ( page._srv == kInvalidDescriptorIndex )
             page._registerTicket = submit._ticket;
     }
@@ -298,9 +298,9 @@ namespace sw
     {
         const uint32 pageSize = page._pageSize;
         // 구간은 기다리지 않고 잇달아 낸다. 같은 텍스처에 낸 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3).
-        mergeUploadRegions( page._listDirty, kMaxRegionUploadPerPage );
+        mergeUploadRegions( page._dirtyList, kMaxRegionUploadPerPage );
         size_t submittedCount = 0;
-        for ( const GlyphAtlasRect& region : page._listDirty )
+        for ( const GlyphAtlasRect& region : page._dirtyList )
         {
             const size_t texelBytes = page._bytesPerTexel;
             _regionScratchBytes.resize( static_cast<size_t>( region._width ) * region._height * texelBytes );
@@ -328,6 +328,6 @@ namespace sw
             SW_PROFILE_COUNT( "RT.Canvas.glyphUploads", 1 );
         }
         // 낸 앞부분만 지운다 — `Busy` 에서 멈춘 나머지는 다음 프레임에 같은 순서로 낸다.
-        page._listDirty.erase( page._listDirty.begin(), page._listDirty.begin() + static_cast<ptrdiff_t>( submittedCount ) );
+        page._dirtyList.erase( page._dirtyList.begin(), page._dirtyList.begin() + static_cast<ptrdiff_t>( submittedCount ) );
     }
 } // namespace sw

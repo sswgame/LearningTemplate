@@ -33,25 +33,25 @@ namespace sw
         IBalanceChangedListener( const IBalanceChangedListener& )            = delete;
         IBalanceChangedListener& operator=( const IBalanceChangedListener& ) = delete;
 
-        /** @brief @p accountID 의 바뀐 잔액 @p listBalance 를 알립니다. 목록이 비었거나 계정이 올바르지 않으면 보내지 않습니다. */
-        virtual void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance ) = 0;
+        /** @brief @p accountID 의 바뀐 잔액 @p balances 를 알립니다. 목록이 비었거나 계정이 올바르지 않으면 보내지 않습니다. */
+        virtual void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& balances ) = 0;
 
-        /** @brief 원장 이동이 바꾼 잔액 @p listChange(`LedgerTransferResult::appendAccountChanges`)를 계정마다 한 번으로 묶어 알립니다. 자산을 여럿 옮긴 계정에 알림 하나가 간다. */
-        void notifyChanges( const vector<LedgerBalanceChange>& listChange )
+        /** @brief 원장 이동이 바꾼 잔액 @p changes(`LedgerTransferResult::appendAccountChanges`)를 계정마다 한 번으로 묶어 알립니다. 자산을 여럿 옮긴 계정에 알림 하나가 간다. */
+        void notifyChanges( const vector<LedgerBalanceChange>& changes )
         {
-            vector<uint64>        listNotified;
-            vector<LedgerBalance> listBalance;
-            for ( const LedgerBalanceChange& first : listChange )
+            vector<uint64>        notifiedList;
+            vector<LedgerBalance> balances;
+            for ( const LedgerBalanceChange& first : changes )
             {
-                if ( VectorUtil::addUnique( listNotified, first._accountID ) == false )
+                if ( VectorUtil::addUnique( notifiedList, first._accountID ) == false )
                     continue;
-                listBalance.clear();
-                for ( const LedgerBalanceChange& change : listChange )
+                balances.clear();
+                for ( const LedgerBalanceChange& change : changes )
                 {
                     if ( change._accountID == first._accountID )
-                        listBalance.push_back( change._balance );
+                        balances.push_back( change._balance );
                 }
-                notifyBalancesChanged( first._accountID, listBalance );
+                notifyBalancesChanged( first._accountID, balances );
             }
         }
     };

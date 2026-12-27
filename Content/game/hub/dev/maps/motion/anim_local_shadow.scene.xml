@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.0,-3.4"
 					                 _localRotation="0.05,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Lamp">
 			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,-9"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -34,12 +34,12 @@
 					                     _intensity="10"
 					                     _radius="20"
 					                     _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="KnightBehind">
 			<GameObject _schemaVersion="0" _name="KnightBehind" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="0,0,-6"
@@ -68,7 +68,7 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

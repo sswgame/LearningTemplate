@@ -302,14 +302,14 @@ SW_TEST_CASE( KinematicVehicleMotorTest, RailRollsDownAndStopsAtTheEnd )
     SW_EXPECT_NEAR( 0.0f, motor.getPosition()._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, motor.getYaw(), 1.0e-4f );
 
-    vector<KinematicVehicleEvent> listEvent;
-    motor.pollEvents( listEvent );
+    vector<KinematicVehicleEvent> events;
+    motor.pollEvents( events );
     Util::runCoasting( motor, 20.0f );
-    motor.pollEvents( listEvent );
+    motor.pollEvents( events );
     SW_EXPECT_NEAR( rail.getLength(), motor.getRailDistance(), 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, motor.getForwardSpeed(), 1.0e-4f );
     bool bEnded = false;
-    for ( const KinematicVehicleEvent& event : listEvent )
+    for ( const KinematicVehicleEvent& event : events )
     {
         bEnded = bEnded || event._kind == KinematicVehicleEvent::Kind::RailEnded;
     }
@@ -327,7 +327,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, ValidateRejectsConflictingModules )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "both" ) );
 
     KinematicVehicleSettings tiers;
-    tiers._drift._arrMiniTurboTime[2] = sw::Duration::fromMilliseconds( 100 );
+    tiers._drift._miniTurboTimes[2] = sw::Duration::fromMilliseconds( 100 );
     SW_EXPECT_LOG( "KinematicVehicle.TierTimeOrder" );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( tiers, "tiers" ) );
 }
@@ -344,13 +344,13 @@ SW_TEST_CASE( KinematicVehicleMotorTest, PressInAFrameWithoutAStepReachesTheNext
     const int32       pressedStep = motor.advance( pressed, GameSeconds{ kQuarter } );
     SW_REQUIRE_EQUAL( 0, pressedStep ); // 걸음이 없는 프레임이다
     int32                         jumpCount = 0;
-    vector<KinematicVehicleEvent> listEvent;
+    vector<KinematicVehicleEvent> events;
     for ( int32 frame = 0; frame < 40; ++frame )
     {
         (void)motor.advance( KinematicVehicleInput{}, GameSeconds{ kQuarter } );
-        listEvent.clear();
-        motor.pollEvents( listEvent );
-        for ( const KinematicVehicleEvent& event : listEvent )
+        events.clear();
+        motor.pollEvents( events );
+        for ( const KinematicVehicleEvent& event : events )
         {
             jumpCount += event._kind == KinematicVehicleEvent::Kind::Jumped ? 1 : 0;
         }

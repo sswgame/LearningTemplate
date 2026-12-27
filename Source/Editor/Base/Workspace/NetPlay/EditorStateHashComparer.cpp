@@ -13,11 +13,11 @@
 namespace sw::editor
 {
     EditorStateHashComparer::EditorStateHashComparer()
-        : _arrSource{}
-        , _arrChannel{}
-        , _arrClientProcess{ -1, -1 }
+        : _sources{}
+        , _channelArray{}
+        , _clientProcesses{ -1, -1 }
         , _comparison{}
-        , _listDifferingObject{}
+        , _differingObjects{}
         , _lastError{}
         , _hashChannel{ StateHashHistorySubsystem::kSceneChannelName }
         , _objectTick{ 0 }
@@ -55,39 +55,39 @@ namespace sw::editor
     const EditorStateHashSource& EditorStateHashComparer::getSource( int32 sourceIndex ) const
     {
         SW_ASSERT( 0 <= sourceIndex && sourceIndex < kSourceCount );
-        return _arrSource[sourceIndex];
+        return _sources[sourceIndex];
     }
 
     bool EditorStateHashComparer::loadFromReport( int32 sourceIndex, string_view label, string_view reportText )
     {
         if ( validateSourceIndex( sourceIndex ) == false )
             return false;
-        vector<StateHashSample> listSample;
-        if ( StateHashHistorySubsystem::parseReport( reportText, listSample ) == false )
+        vector<StateHashSample> samples;
+        if ( StateHashHistorySubsystem::parseReport( reportText, samples ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# is not a state hash history (<tick> <hex hash> per line)", label );
             _lastError = errorBuilder.toString();
             return false;
         }
-        if ( listSample.empty() )
+        if ( samples.empty() )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# has no recorded ticks", label );
             _lastError = errorBuilder.toString();
             return false;
         }
-        VectorUtil::sort( listSample, []( const StateHashSample& left, const StateHashSample& right )
+        VectorUtil::sort( samples, []( const StateHashSample& left, const StateHashSample& right )
         {
             return left._tick < right._tick;
         } );
-        EditorStateHashSource& source = _arrSource[sourceIndex];
+        EditorStateHashSource& source = _sources[sourceIndex];
         source._label                 = string( label );
-        source._listSample.swap( listSample );
-        _arrChannel[sourceIndex]       = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
-        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
-        _bComparisonCurrent            = SW_FALSE;
-        _bObjectComparison             = SW_FALSE;
+        source._samples.swap( samples );
+        _channelArray[sourceIndex]    = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
+        _clientProcesses[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
+        _bComparisonCurrent           = SW_FALSE;
+        _bObjectComparison            = SW_FALSE;
         return true;
     }
 
@@ -135,15 +135,15 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# [%#]", remote.toString(), _hashChannel );
         if ( loadFromReport( sourceIndex, labelBuilder.view(), body ) == false )
             return false;
-        _arrChannel[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
+        _channelArray[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
         return true;
     }
 
-    bool EditorStateHashComparer::readObjectsFromChannel( int32 sourceIndex, uint64& outTick, vector<GameObjectHash>& outListObject )
+    bool EditorStateHashComparer::readObjectsFromChannel( int32 sourceIndex, uint64& outTick, vector<GameObjectHash>& outObjects )
     {
         if ( validateSourceIndex( sourceIndex ) == false )
             return false;
-        const ChannelOrigin& origin = _arrChannel[sourceIndex];
+        const ChannelOrigin& origin = _channelArray[sourceIndex];
         if ( origin._bValid == false )
         {
             StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
@@ -154,7 +154,7 @@ namespace sw::editor
         string text;
         if ( requestOnce( origin._remote, origin._token.reveal(), "state.objects", text ) == false )
             return false;
-        if ( GameObjectHash::parseTickedObjectReport( text, outTick, outListObject ) == false )
+        if ( GameObjectHash::parseTickedObjectReport( text, outTick, outObjects ) == false )
         {
             _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";
             return false;
@@ -164,33 +164,33 @@ namespace sw::editor
 
     bool EditorStateHashComparer::compareObjectsFromChannels()
     {
-        uint64                 arrTick[kSourceCount] = {};
-        vector<GameObjectHash> arrList[kSourceCount];
+        uint64                 ticks[kSourceCount] = {};
+        vector<GameObjectHash> lists[kSourceCount];
         for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
         {
-            if ( readObjectsFromChannel( sourceIndex, arrTick[sourceIndex], arrList[sourceIndex] ) == false )
+            if ( readObjectsFromChannel( sourceIndex, ticks[sourceIndex], lists[sourceIndex] ) == false )
                 return false;
         }
-        return compareObjects( arrTick[0], arrList[0], arrTick[1], arrList[1] );
+        return compareObjects( ticks[0], lists[0], ticks[1], lists[1] );
     }
 
     void EditorStateHashComparer::setClientOrigin( int32 sourceIndex, int32 processIndex )
     {
         if ( validateSourceIndex( sourceIndex ) )
-            _arrClientProcess[sourceIndex] = processIndex;
+            _clientProcesses[sourceIndex] = processIndex;
     }
 
     int32 EditorStateHashComparer::getClientOrigin( int32 sourceIndex ) const
     {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : -1;
+        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _clientProcesses[sourceIndex] : -1;
     }
 
     bool EditorStateHashComparer::hasChannelOrigin( int32 sourceIndex ) const
     {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount && _arrChannel[sourceIndex]._bValid;
+        return 0 <= sourceIndex && sourceIndex < kSourceCount && _channelArray[sourceIndex]._bValid;
     }
 
-    bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& listLeft, uint64 rightTick, const vector<GameObjectHash>& listRight )
+    bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& leftList, uint64 rightTick, const vector<GameObjectHash>& rightList )
     {
         if ( leftTick != rightTick )
         {
@@ -200,11 +200,11 @@ namespace sw::editor
             _lastError = lastErrorBuilder.toString();
             return false;
         }
-        vector<string> listName;
-        static_cast<void>( GameObjectHash::findDifferingObjects( listLeft, listRight, listName ) );
-        _listDifferingObject = std::move( listName );
-        _objectTick          = leftTick;
-        _bObjectComparison   = SW_TRUE;
+        vector<string> names;
+        static_cast<void>( GameObjectHash::findDifferingObjects( leftList, rightList, names ) );
+        _differingObjects  = std::move( names );
+        _objectTick        = leftTick;
+        _bObjectComparison = SW_TRUE;
         return true;
     }
 
@@ -225,11 +225,11 @@ namespace sw::editor
 
     bool EditorStateHashComparer::saveToFile( int32 sourceIndex, const AbsolutePath& path ) const
     {
-        const bool bValid = 0 <= sourceIndex && sourceIndex < kSourceCount && _arrSource[sourceIndex]._listSample.empty() == false;
+        const bool bValid = 0 <= sourceIndex && sourceIndex < kSourceCount && _sources[sourceIndex]._samples.empty() == false;
         if ( bValid == false )
             return false;
         string text;
-        StateHashHistorySubsystem::writeReport( _arrSource[sourceIndex]._listSample, text );
+        StateHashHistorySubsystem::writeReport( _sources[sourceIndex]._samples, text );
         return FileUtil::writeFile( path, text ).has_value();
     }
 
@@ -237,39 +237,39 @@ namespace sw::editor
     {
         if ( validateSourceIndex( sourceIndex ) == false )
             return;
-        _arrSource[sourceIndex]        = EditorStateHashSource{};
-        _arrChannel[sourceIndex]       = ChannelOrigin{};
-        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32;
-        _bComparisonCurrent            = SW_FALSE;
-        _bObjectComparison             = SW_FALSE;
+        _sources[sourceIndex]         = EditorStateHashSource{};
+        _channelArray[sourceIndex]    = ChannelOrigin{};
+        _clientProcesses[sourceIndex] = constant::invalid_index::kInt32;
+        _bComparisonCurrent           = SW_FALSE;
+        _bObjectComparison            = SW_FALSE;
     }
 
     bool EditorStateHashComparer::compare()
     {
-        const vector<StateHashSample>& listLeft  = _arrSource[0]._listSample;
-        const vector<StateHashSample>& listRight = _arrSource[1]._listSample;
-        if ( listLeft.empty() || listRight.empty() )
+        const vector<StateHashSample>& leftList  = _sources[0]._samples;
+        const vector<StateHashSample>& rightList = _sources[1]._samples;
+        if ( leftList.empty() || rightList.empty() )
         {
             _lastError = "load both histories before comparing";
             return false;
         }
         EditorStateHashComparison comparison;
-        comparison._commonTickCount = countCommonTicks( listLeft, listRight );
-        comparison._bDiverged       = StateHashHistorySubsystem::findFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
+        comparison._commonTickCount = countCommonTicks( leftList, rightList );
+        comparison._bDiverged       = StateHashHistorySubsystem::findFirstDivergence( leftList, rightList, comparison._firstDivergentTick );
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;
     }
 
-    uint32 EditorStateHashComparer::countCommonTicks( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight )
+    uint32 EditorStateHashComparer::countCommonTicks( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList )
     {
         uint32 count      = 0;
         size_t leftIndex  = 0;
         size_t rightIndex = 0;
-        while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
+        while ( leftIndex < leftList.size() && rightIndex < rightList.size() )
         {
-            const uint64 leftTick  = listLeft[leftIndex]._tick;
-            const uint64 rightTick = listRight[rightIndex]._tick;
+            const uint64 leftTick  = leftList[leftIndex]._tick;
+            const uint64 rightTick = rightList[rightIndex]._tick;
             if ( leftTick == rightTick )
             {
                 ++count;

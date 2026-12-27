@@ -10,19 +10,19 @@ SW_TEST_FILE_BEGIN( TestSpan )
 
 namespace
 {
-    int32 computeSum( sw::vector_reference<const int32> listValue )
+    int32 computeSum( sw::vector_reference<const int32> valueList )
     {
         int32 total = 0;
-        for ( const int32 value : listValue )
+        for ( const int32 value : valueList )
         {
             total += value;
         }
         return total;
     }
 
-    void fillWith( sw::vector_reference<int32> listValue, int32 value )
+    void fillWith( sw::vector_reference<int32> valueList, int32 value )
     {
-        for ( int32& element : listValue )
+        for ( int32& element : valueList )
         {
             element = value;
         }
@@ -58,29 +58,29 @@ namespace
  */
 SW_TEST_CASE( SpanTest, AcceptsEveryContiguousContainer )
 {
-    sw::vector<int32>          listValue{ 1, 2, 3 };
-    sw::small_vector<int32, 4> listSmall;
-    listSmall.push_back( 10 );
-    listSmall.push_back( 20 );
-    const sw::array<int32, 3> arrValue{ 100, 200, 300 };
-    std::vector<int32>        listStd{ 5, 6 };
-    std::array<int32, 2>      arrStd{ 7, 8 };
-    const int32               arrRaw[3] = { 1000, 2000, 3000 };
+    sw::vector<int32>          valueList{ 1, 2, 3 };
+    sw::small_vector<int32, 4> smallList;
+    smallList.push_back( 10 );
+    smallList.push_back( 20 );
+    const sw::array<int32, 3> valueArray{ 100, 200, 300 };
+    std::vector<int32>        stdList{ 5, 6 };
+    std::array<int32, 2>      stdArray{ 7, 8 };
+    const int32               rawArray[3] = { 1000, 2000, 3000 };
 
-    SW_EXPECT_EQUAL( 6, computeSum( listValue ) );
-    SW_EXPECT_EQUAL( 30, computeSum( listSmall ) );
-    SW_EXPECT_EQUAL( 600, computeSum( arrValue ) );
-    SW_EXPECT_EQUAL( 11, computeSum( listStd ) );
-    SW_EXPECT_EQUAL( 15, computeSum( arrStd ) );
-    SW_EXPECT_EQUAL( 6000, computeSum( arrRaw ) );
-    SW_EXPECT_EQUAL( 5, computeSum( { listValue.data() + 1, 2 } ) ); // 포인터 + 개수
+    SW_EXPECT_EQUAL( 6, computeSum( valueList ) );
+    SW_EXPECT_EQUAL( 30, computeSum( smallList ) );
+    SW_EXPECT_EQUAL( 600, computeSum( valueArray ) );
+    SW_EXPECT_EQUAL( 11, computeSum( stdList ) );
+    SW_EXPECT_EQUAL( 15, computeSum( stdArray ) );
+    SW_EXPECT_EQUAL( 6000, computeSum( rawArray ) );
+    SW_EXPECT_EQUAL( 5, computeSum( { valueList.data() + 1, 2 } ) ); // 포인터 + 개수
     SW_EXPECT_EQUAL( 9, computeSum( sw::vector<int32>{ 4, 5 } ) );   // 임시 컨테이너(인자 전달)
     SW_EXPECT_EQUAL( 0, computeSum( {} ) );                          // 빈 뷰
 
     // 원소 타입을 적지 않아도 컨테이너에서 가져온다.
-    sw::span deduced = listSmall;
+    sw::span deduced = smallList;
     SW_EXPECT_EQUAL( size_t( 2 ), deduced.size() );
-    SW_EXPECT_EQUAL( listSmall.data(), deduced.data() );
+    SW_EXPECT_EQUAL( smallList.data(), deduced.data() );
 }
 
 /**
@@ -88,22 +88,22 @@ SW_TEST_CASE( SpanTest, AcceptsEveryContiguousContainer )
  */
 SW_TEST_CASE( SpanTest, MutableSpanWritesThroughAndConvertsToConst )
 {
-    sw::small_vector<int32, 4> listSmall;
-    listSmall.push_back( 1 );
-    listSmall.push_back( 2 );
-    sw::array<int32, 3> arrValue{ 0, 0, 0 };
+    sw::small_vector<int32, 4> smallList;
+    smallList.push_back( 1 );
+    smallList.push_back( 2 );
+    sw::array<int32, 3> valueArray{ 0, 0, 0 };
 
-    fillWith( listSmall, 7 );
-    fillWith( arrValue, 3 );
-    SW_EXPECT_EQUAL( 7, listSmall[0] );
-    SW_EXPECT_EQUAL( 7, listSmall[1] );
-    SW_EXPECT_EQUAL( 3, arrValue[2] );
+    fillWith( smallList, 7 );
+    fillWith( valueArray, 3 );
+    SW_EXPECT_EQUAL( 7, smallList[0] );
+    SW_EXPECT_EQUAL( 7, smallList[1] );
+    SW_EXPECT_EQUAL( 3, valueArray[2] );
 
-    const sw::vector_reference<int32>       writable = arrValue;
+    const sw::vector_reference<int32>       writable = valueArray;
     const sw::vector_reference<const int32> readOnly = writable;
     writable[1]                                      = 42;
     SW_EXPECT_EQUAL( 42, readOnly[1] );
-    SW_EXPECT_EQUAL( arrValue.data(), readOnly.data() );
+    SW_EXPECT_EQUAL( valueArray.data(), readOnly.data() );
 }
 
 /**
@@ -111,8 +111,8 @@ SW_TEST_CASE( SpanTest, MutableSpanWritesThroughAndConvertsToConst )
  */
 SW_TEST_CASE( SpanTest, SubViewsAndAccessors )
 {
-    const sw::vector<int32>                 listValue{ 1, 2, 3, 4, 5 };
-    const sw::vector_reference<const int32> whole = listValue;
+    const sw::vector<int32>                 valueList{ 1, 2, 3, 4, 5 };
+    const sw::vector_reference<const int32> whole = valueList;
 
     SW_EXPECT_EQUAL( size_t( 5 ), whole.size() );
     SW_EXPECT_EQUAL( size_t( 5 * sizeof( int32 ) ), whole.size_bytes() );

@@ -38,9 +38,9 @@ namespace sw
     } // namespace
 
     VoxelFluid::VoxelFluid()
-        : _mapLevel{}
+        : _levelMap{}
         , _setDirty{}
-        , _listStepCell{}
+        , _stepCells{}
         , _blocks{}
         , _stepCount{ 0 }
     {
@@ -48,7 +48,7 @@ namespace sw
 
     void VoxelFluid::clear()
     {
-        _mapLevel.clear();
+        _levelMap.clear();
         _setDirty.clear();
         _stepCount = 0;
     }
@@ -67,8 +67,8 @@ namespace sw
 
     uint8 VoxelFluid::getLevel( const VoxelCoord& coord ) const
     {
-        const auto levelIt = _mapLevel.find( makeKey( coord ) );
-        return levelIt != _mapLevel.end() ? levelIt->second : uint8{ 0 };
+        const auto levelIt = _levelMap.find( makeKey( coord ) );
+        return levelIt != _levelMap.end() ? levelIt->second : uint8{ 0 };
     }
 
     void VoxelFluid::wake( const VoxelCoord& coord )
@@ -90,7 +90,7 @@ namespace sw
 
     void VoxelFluid::notifyEdit( const VoxelCoord& coord )
     {
-        _mapLevel.erase( makeKey( coord ) );
+        _levelMap.erase( makeKey( coord ) );
         wakeAround( coord );
     }
 
@@ -99,9 +99,9 @@ namespace sw
         if ( world.setBlock( coord, block ) == false )
             return 0;
         if ( level == 0 )
-            _mapLevel.erase( makeKey( coord ) );
+            _levelMap.erase( makeKey( coord ) );
         else
-            _mapLevel[makeKey( coord )] = level;
+            _levelMap[makeKey( coord )] = level;
         wakeAround( coord );
         return 1;
     }
@@ -169,15 +169,15 @@ namespace sw
     {
         const bool bLavaStep = _stepCount % kLavaStepPeriod == 0;
         ++_stepCount;
-        _listStepCell.clear(); // 그릇은 멤버라 걸음마다 새로 잡지 않는다
+        _stepCells.clear(); // 그릇은 멤버라 걸음마다 새로 잡지 않는다
         for ( const uint64 key : _setDirty )
         {
-            _listStepCell.push_back( key );
+            _stepCells.push_back( key );
         }
         _setDirty.clear();
         uint32 changedCount = 0;
         uint32 visitedCount = 0;
-        for ( const uint64 key : _listStepCell )
+        for ( const uint64 key : _stepCells )
         {
             const VoxelCoord coord = toCoord( key );
             const bool       bHeld = visitedCount >= kMaxCellsPerStep || VoxelFluidInternal::isAwaitingAround( world, coord );
@@ -196,47 +196,47 @@ namespace sw
     {
         io.header( kStateFormat );
         constexpr uint32 kEntryBytes = sizeof( uint64 ) + sizeof( uint8 );
-        vector<uint64>   listKey;
-        vector<uint64>   listDirty;
+        vector<uint64>   keys;
+        vector<uint64>   dirtyList;
         if ( io.isWriting() )
         {
-            for ( const auto& entry : _mapLevel )
+            for ( const auto& entry : _levelMap )
             {
-                listKey.push_back( entry.first );
+                keys.push_back( entry.first );
             }
-            VectorUtil::sort( listKey ); // 같은 상태면 같은 바이트
+            VectorUtil::sort( keys ); // 같은 상태면 같은 바이트
             for ( const uint64 key : _setDirty )
             {
-                listDirty.push_back( key );
+                dirtyList.push_back( key );
             }
         }
-        uint32 count = static_cast<uint32>( listKey.size() );
+        uint32 count = static_cast<uint32>( keys.size() );
         io.count( kEntryBytes, count );
-        unordered_map<uint64, uint8> mapRead;
+        unordered_map<uint64, uint8> readMap;
         for ( uint32 index = 0; index < count && io.isOk(); ++index )
         {
-            uint64 key   = io.isWriting() ? listKey[index] : 0;
-            uint8  level = io.isWriting() ? _mapLevel[key] : uint8{ 0 };
+            uint64 key   = io.isWriting() ? keys[index] : 0;
+            uint8  level = io.isWriting() ? _levelMap[key] : uint8{ 0 };
             io.value( key );
             io.value( level );
             if ( io.isReading() )
-                mapRead[key] = level;
+                readMap[key] = level;
         }
-        uint32 dirtyCount = static_cast<uint32>( listDirty.size() );
+        uint32 dirtyCount = static_cast<uint32>( dirtyList.size() );
         io.count( sizeof( uint64 ), dirtyCount );
-        set<uint64> uniqueRead;
+        set<uint64> readSet;
         for ( uint32 index = 0; index < dirtyCount && io.isOk(); ++index )
         {
-            uint64 key = io.isWriting() ? listDirty[index] : 0;
+            uint64 key = io.isWriting() ? dirtyList[index] : 0;
             io.value( key );
             if ( io.isReading() )
-                uniqueRead.insert( key );
+                readSet.insert( key );
         }
         io.value( _stepCount );
         if ( io.isReading() && io.isOk() )
         {
-            _mapLevel = std::move( mapRead );
-            _setDirty = std::move( uniqueRead );
+            _levelMap = std::move( readMap );
+            _setDirty = std::move( readSet );
         }
     }
 } // namespace sw

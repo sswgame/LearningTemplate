@@ -104,7 +104,7 @@ namespace sw
         bool isBackBufferReady() const
         {
             _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크도 부른다(렌더 스레드가 합류를 기다린다)
-            return _backBufferIndex < _listBackBuffer.size();
+            return _backBufferIndex < _backBuffers.size();
         }
         uint32 getBufferCount() const { return _bufferCount; }
 
@@ -117,10 +117,10 @@ namespace sw
         D3D12_RESOURCE_STATES getState() const;
 
     private:
-        ThreadRole                                                     _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(acquireNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
-        vector<Microsoft::WRL::ComPtr<ID3D12Resource>> _listBackBuffer SW_GUARDED_BY( _renderThread );
-        vector<D3D12_CPU_DESCRIPTOR_HANDLE>                            _listBackBufferRTV;
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>                   _ownedRTVHeap; ///< 다른 창의 백버퍼 RTV 힙입니다(`createOwnedRTVHeap`). 메인 창은 비어 있다
+        ThreadRole                                                  _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(acquireNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
+        vector<Microsoft::WRL::ComPtr<ID3D12Resource>> _backBuffers SW_GUARDED_BY( _renderThread );
+        vector<D3D12_CPU_DESCRIPTOR_HANDLE>                         _backBufferRTVs;
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>                _ownedRTVHeap; ///< 다른 창의 백버퍼 RTV 힙입니다(`createOwnedRTVHeap`). 메인 창은 비어 있다
 
         /// @brief 소유하지 않는 감시자입니다(setBarrierValidator 참고).
         const IRHIDevice* _pBarrierWatcher;

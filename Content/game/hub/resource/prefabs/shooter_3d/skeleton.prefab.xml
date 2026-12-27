@@ -14,11 +14,11 @@
 		</Override>
 		<Add after="#35e161a3a492d464">
 			<SkeletalDismembermentComponent _localID="12034596935017574515" _componentName="SkeletalDismembermentComponent" _bActive="true" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
-				<_listSeverableRegion>
+				<_severableRegions>
 					<item>Head</item>
 					<item>Arm_L</item>
 					<item>Arm_R</item>
-				</_listSeverableRegion>
+				</_severableRegions>
 			</SkeletalDismembermentComponent>
 		</Add>
 		<Override key="#bfe4aa906b270582">

@@ -26,7 +26,7 @@ namespace sw
      */
     struct SW_GAME_API CollectionCodex
     {
-        vector<CodexEntry> _listEntry{};
+        vector<CodexEntry> _entryList{};
 
         /** @brief 이미 주운 수집품이면 true 입니다. */
         static bool isFound( const PlayerStats& stats, const hashed_string& entryStatID );

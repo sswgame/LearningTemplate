@@ -55,7 +55,7 @@ namespace sw
         HTTPClient& get() { return _client; }
 
     private:
-        vector<unique_ptr<ITLSContext>> _listTLSContext; ///< `_client` 보다 오래 산다(먼저 선언)
+        vector<unique_ptr<ITLSContext>> _tlsContexts; ///< `_client` 보다 오래 산다(먼저 선언)
         HTTPClient                      _client;
         const HTTPProtocolMode          _protocolMode;
     };

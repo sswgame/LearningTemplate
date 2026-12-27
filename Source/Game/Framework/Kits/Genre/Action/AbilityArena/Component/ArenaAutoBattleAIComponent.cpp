@@ -134,7 +134,7 @@ namespace sw
     void ArenaAutoBattleAIComponent::writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitSnapshot* pSelfView,
                                                       const float3& selfPosition )
     {
-        vector<LockOnCandidate> listCandidate;
+        vector<LockOnCandidate> candidates;
         for ( const ArenaUnitSnapshot& view : gameMode.getUnitViews() )
         {
             float3     position{};
@@ -142,11 +142,11 @@ namespace sw
             if ( bHostile == false || gameMode.tryGetUnitPosition( view._object, position ) == false )
                 continue;
             if ( pHunt == nullptr || pHunt->isInLeash( position ) )
-                listCandidate.push_back( LockOnCandidate{ position, view._unitID, 0.0f, SW_TRUE } );
+                candidates.push_back( LockOnCandidate{ position, view._unitID, 0.0f, SW_TRUE } );
         }
         const LockOnRules rules    = LockOnRules::makeNearest( gameMode.getHostileSearchRadius() );
-        const uint64      targetID = LockOnSelector::findBest( rules, selfPosition, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
-        for ( const LockOnCandidate& candidate : listCandidate )
+        const uint64      targetID = LockOnSelector::findBest( rules, selfPosition, float3{ 0.0f, 0.0f, 1.0f }, candidates );
+        for ( const LockOnCandidate& candidate : candidates )
         {
             if ( candidate._id != targetID )
                 continue;

@@ -38,9 +38,9 @@ namespace sw
 
         /**
          * @brief VAT 가 걸린 메시 목록으로 풀을 맞춥니다. 목록(메시마다 내용 토큰)이 그대로면 아무것도 하지 않습니다.
-         * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 보관하는 동안만 유효합니다. VAT 가 없는 메시는 건너뜁니다.
+         * @param meshes 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 보관하는 동안만 유효합니다. VAT 가 없는 메시는 건너뜁니다.
          */
-        void rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh );
+        void rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& meshes );
         /** @brief 메시의 헤더 원소 번호입니다. 풀에 없으면 `kInvalidPoolBase` 입니다. */
         uint32 getBaseOf( const Mesh* pMesh ) const;
         /** @brief 테이블 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
@@ -82,8 +82,8 @@ namespace sw
 
     private:
         RHIStructuredBuffer   _table;
-        SpanPool              _spans;              ///< 테이블 내용 토큰 → 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
-        vector<IdentityToken> _listBuiltContentID; ///< 지난 rebuild 의 메시 내용 토큰(받은 그대로, VAT 없는 메시 포함)
-        RHIBusyRetry          _uploadRetry;        ///< `Busy` 로 못 올린 테이블이 있으면 다음 rebuild 가 목록이 같아도 다시 꾸린다
+        SpanPool              _spans;           ///< 테이블 내용 토큰 → 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
+        vector<IdentityToken> _builtContentIDs; ///< 지난 rebuild 의 메시 내용 토큰(받은 그대로, VAT 없는 메시 포함)
+        RHIBusyRetry          _uploadRetry;     ///< `Busy` 로 못 올린 테이블이 있으면 다음 rebuild 가 목록이 같아도 다시 꾸린다
     };
 } // namespace sw

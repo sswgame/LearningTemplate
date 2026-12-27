@@ -7,7 +7,7 @@
 	Lava 의 비용 · 통행은 지역 프로필의 내비 비용 모듈(NavArea)이 에이전트 종류마다 정한다 — Humanoid 는 막고 Spirit(화염 정령, 몸 크기는 Humanoid 와 같다)은 지난다.
 -->
 <NavMeshSettings _defaultAgentType="Humanoid" _maxConcurrentTileBakeCount="4" _obstacleMoveThreshold="0.25" _maxPathRequestsPerUpdate="256">
-	<_listAgentType>
+	<_agentTypes>
 		<NavAgentTypeDef _name="Humanoid"
 		                 _radius="0.4"
 		                 _height="1.9"
@@ -53,12 +53,12 @@
 		                 _detailSampleDistance="6"
 		                 _detailSampleMaxError="1"
 		                 _maxCrowdAgentCount="64" />
-	</_listAgentType>
-	<_listArea>
+	</_agentTypes>
+	<_areas>
 		<NavAreaDef _name="Default" _cost="1" />
 		<NavAreaDef _name="Grass" _cost="1.5" />
 		<NavAreaDef _name="Mud" _cost="4" />
 		<NavAreaDef _name="Water" _cost="10" />
 		<NavAreaDef _name="Lava" _cost="1" />
-	</_listArea>
+	</_areas>
 </NavMeshSettings>

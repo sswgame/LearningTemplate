@@ -37,9 +37,9 @@ namespace sw
     VFXCPUSimulation::VFXCPUSimulation( shared_ptr<const VFXEmitterDef> pDef, uint64 seed, float32 spawnScale )
         : _clock{ std::move( pDef ), spawnScale }
         , _seed{ seed }
-        , _listParticle{}
+        , _particles{}
         , _freeSlot{}
-        , _listOrderScratch{}
+        , _orderScratchList{}
         , _userValues{}
         , _emitterToSimulation{}
         , _environment{}
@@ -49,7 +49,7 @@ namespace sw
     {
         SW_ASSERT( getDef()._maxParticles >= 1 );
         SW_ASSERT( getDef().computeSupportedTargets().has( ProcessorKind::CPU ) ); // 깊이 충돌 같은 GPU 전용 모듈은 여기 오지 않는다
-        _listParticle.reserve( getDef()._maxParticles );
+        _particles.reserve( getDef()._maxParticles );
         resetFreeSlots();
     }
 
@@ -65,7 +65,7 @@ namespace sw
 
     void VFXCPUSimulation::restart()
     {
-        _listParticle.clear();
+        _particles.clear();
         resetFreeSlots();
         _clock.restart();
         // 이미 낸 경고(풀이 참)는 다시 켜지 않는다 — 다시 시작해도 같은 데이터 문제다.
@@ -85,7 +85,7 @@ namespace sw
         const optional<uint64> target = _clock.rewind( rewound );
         if ( target.has_value() == false )
             return;
-        _listParticle.clear();
+        _particles.clear();
         resetFreeSlots();
         const float32 stepSeconds = constant::time::kDefaultFixedStepSeconds;
         for ( uint64 done = _clock.skipExpiredSteps( 0u, *target, stepSeconds ); done < *target; ++done )
@@ -143,7 +143,7 @@ namespace sw
             if ( bLooksUp && pCollision->raycastSegment( particle._position, sky, def._collision._layerMask, roof ) )
                 continue;
             (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
-            _listParticle.push_back( particle );
+            _particles.push_back( particle );
         }
     }
 
@@ -152,9 +152,9 @@ namespace sw
         const VFXEmitterDef&      def              = getDef();
         const IVFXCollisionScene* pActiveCollision = def._collision._mode != VFXCollisionMode::None ? pCollision : nullptr;
         size_t                    particleIndex    = 0;
-        while ( particleIndex < _listParticle.size() )
+        while ( particleIndex < _particles.size() )
         {
-            Particle&    particle = _listParticle[particleIndex];
+            Particle&    particle = _particles[particleIndex];
             const float3 from     = particle._position;
             particle._velocity += def._gravity * stepSeconds;
             particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
@@ -169,8 +169,8 @@ namespace sw
             {
                 // 칸을 빈 칸 목록에 돌려주고 마지막 입자와 바꿔 지운다. 바뀐 입자는 아직 적분 전이라 같은 자리를 다시 본다.
                 _freeSlot.push( particle._instanceSlot );
-                particle = _listParticle.back();
-                _listParticle.pop_back();
+                particle = _particles.back();
+                _particles.pop_back();
                 continue;
             }
             ++particleIndex;
@@ -180,7 +180,7 @@ namespace sw
     void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
     {
         const VFXForceDef& force      = getDef()._force;
-        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._listField.size() ) );
+        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._fieldList.size() ) );
         // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
         if ( force._windResponse <= 0.0f && fieldCount == 0u )
             return;
@@ -190,7 +190,7 @@ namespace sw
         velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
         for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
-            velocity = shadermath::VFXModuleMath::applyField( _environment._listField[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
+            velocity = shadermath::VFXModuleMath::applyField( _environment._fieldList[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
         }
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }
@@ -209,27 +209,27 @@ namespace sw
         return true;
     }
 
-    void VFXCPUSimulation::writeParticles( vector<GPUParticle>& outListParticle ) const
+    void VFXCPUSimulation::writeParticles( vector<GPUParticle>& outParticles ) const
     {
         const VFXEmitterDef& def = getDef();
-        outListParticle.clear();
-        outListParticle.reserve( _listParticle.size() );
+        outParticles.clear();
+        outParticles.reserve( _particles.size() );
         // 띠는 태어난 순서로 잇는다. 풀 안의 자리는 지우기(마지막과 바꾸기)마다 섞이므로 번호로 다시 줄 세운다. 순서 배열은 띠에만 필요하다.
-        const bool      bRibbon   = def._renderMode == VFXRenderMode::Ribbon;
-        vector<uint32>& listOrder = _listOrderScratch;
+        const bool      bRibbon = def._renderMode == VFXRenderMode::Ribbon;
+        vector<uint32>& orders  = _orderScratchList;
         if ( bRibbon )
         {
-            listOrder.resize( _listParticle.size() );
-            for ( uint32 slot = 0; slot < static_cast<uint32>( _listParticle.size() ); ++slot )
+            orders.resize( _particles.size() );
+            for ( uint32 slot = 0; slot < static_cast<uint32>( _particles.size() ); ++slot )
             {
-                listOrder[slot] = slot;
+                orders[slot] = slot;
             }
-            VectorUtil::sort( listOrder, [this]( uint32 slotA, uint32 slotB )
-            { return _listParticle[slotA]._particleIndex < _listParticle[slotB]._particleIndex; } );
+            VectorUtil::sort( orders, [this]( uint32 slotA, uint32 slotB )
+            { return _particles[slotA]._particleIndex < _particles[slotB]._particleIndex; } );
         }
-        for ( uint32 orderIndex = 0; orderIndex < static_cast<uint32>( _listParticle.size() ); ++orderIndex )
+        for ( uint32 orderIndex = 0; orderIndex < static_cast<uint32>( _particles.size() ); ++orderIndex )
         {
-            const Particle& particle = _listParticle[bRibbon ? listOrder[orderIndex] : orderIndex];
+            const Particle& particle = _particles[bRibbon ? orders[orderIndex] : orderIndex];
             // 수명이 다한 입자는 `integrateStep` 이 지우므로 비율은 늘 0..1 이고, 데이터 검증이 커브 키를 보장한다.
             const float32 lifeRatio = particle._age / particle._lifetime;
             GPUParticle   output{};
@@ -238,18 +238,18 @@ namespace sw
                                            *def._colorOverLife._blue.evaluate( lifeRatio ) * _userValues._tint._z, *def._colorOverLife._alpha.evaluate( lifeRatio ) * _userValues._tint._w );
             output._rotationLife = float4( shadermath::VFXModuleMath::computeRotationAngle( particle._angle, particle._angularVelocity, particle._age ), lifeRatio, 0.0f, 0.0f );
             output._velocity     = float4( particle._velocity, 0.0f );
-            outListParticle.push_back( output );
+            outParticles.push_back( output );
         }
     }
 
-    void VFXCPUSimulation::writeInstanceSlots( vector<uint32>& outListSlot ) const
+    void VFXCPUSimulation::writeInstanceSlots( vector<uint32>& outSlots ) const
     {
         SW_ASSERT( getDef()._renderMode != VFXRenderMode::Ribbon ); // 띠는 `writeParticles` 가 번호 순으로 줄 세운다 — 순서가 맞지 않는다
-        outListSlot.clear();
-        outListSlot.reserve( _listParticle.size() );
-        for ( const Particle& particle : _listParticle )
+        outSlots.clear();
+        outSlots.reserve( _particles.size() );
+        for ( const Particle& particle : _particles )
         {
-            outListSlot.push_back( particle._instanceSlot );
+            outSlots.push_back( particle._instanceSlot );
         }
     }
 } // namespace sw

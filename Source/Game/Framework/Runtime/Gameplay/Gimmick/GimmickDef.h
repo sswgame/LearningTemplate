@@ -68,7 +68,7 @@ namespace sw
         PROPERTY()
         hashed_string _kind{};
         PROPERTY( ExtraAttributes )
-        vector<GimmickParamDef> _listParam{};
+        vector<GimmickParamDef> _paramList{};
     };
 
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
@@ -76,7 +76,7 @@ namespace sw
     {
         hashed_string           _id{};
         hashed_string           _kind{};
-        vector<GimmickParamDef> _listParam{};
+        vector<GimmickParamDef> _paramList{};
 
         /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
         void setParam( const hashed_string& name, string_view text );
@@ -84,9 +84,9 @@ namespace sw
         const string* findParam( const hashed_string& name ) const;
         /**
          * @brief 씬 · 프리팹이 적는 매개변수 글(`GimmickNodeDesc::_params`, "name=value; name=value")을 읽어 `setParam` 합니다. 값에는 공백이 들어갈 수 있고("0 3 0"), `;` 가 든 값은 따옴표로 싸며 여기서 푼다.
-         * @param outListBadPair 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
+         * @param outBadPairs 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
          */
-        void applyParamsText( string_view text, vector<string_view>& outListBadPair );
+        void applyParamsText( string_view text, vector<string_view>& outBadPairs );
     };
 
     /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */
@@ -109,11 +109,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<GimmickDef>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".circuit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GimmickDef.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "GimmickDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
@@ -130,8 +130,8 @@ namespace sw
         [[nodiscard]] static bool splitPortReference( string_view text, hashed_string& outNode, hashed_string& outPort );
 
         const GimmickNodeDef*         findNode( const hashed_string& id ) const;
-        const vector<GimmickNodeDef>& getNodes() const { return _listNode; }
-        const vector<GimmickWireDef>& getWires() const { return _listWire; }
+        const vector<GimmickNodeDef>& getNodes() const { return _nodes; }
+        const vector<GimmickWireDef>& getWires() const { return _wires; }
         float32                       getStepTime() const { return _stepTime; }
         void                          setStepTime( float32 stepTime ) { _stepTime = stepTime; }
         const string&                 getSourceName() const { return _sourceName; }
@@ -156,8 +156,8 @@ namespace sw
         [[nodiscard]] bool loadWire( const XMLNode& element, ValidationContext& context );
 
     private:
-        vector<GimmickNodeDef> _listNode{};
-        vector<GimmickWireDef> _listWire{};
+        vector<GimmickNodeDef> _nodes{};
+        vector<GimmickWireDef> _wires{};
         string                 _sourceName{};
         float32                _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };

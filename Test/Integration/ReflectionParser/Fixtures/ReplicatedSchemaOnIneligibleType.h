@@ -1,7 +1,7 @@
 // EXPECT-GEN: s_arrReplicatedField
 // EXPECT-GEN: , &s_replicatedSchema );
 // EXPECT-GEN: R=sw::fixture::ReplicatedSchemaHost|F=_health:int32:min=0:max=100:int|
-// EXPECT-NOT-GEN: F=_listCache
+// EXPECT-NOT-GEN: F=_caches
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -18,6 +18,6 @@ namespace sw::fixture
         PROPERTY( Replicated, Min = 0, Max = 100 )
         int32 _health{};
         PROPERTY()
-        vector<int32> _listCache;
+        vector<int32> _caches;
     };
 } // namespace sw::fixture

@@ -41,13 +41,13 @@ namespace sw
             {
                 if ( featureCheck.shouldCheck( source.getAssetID() ) == false )
                     return true;
-                vector<RenderPipelineFeature> listFeature;
-                if ( PrefabCooker::collectRenderFeatures( asset, listFeature ) == false )
+                vector<RenderPipelineFeature> features;
+                if ( PrefabCooker::collectRenderFeatures( asset, features ) == false )
                 {
                     SW_LOG_ERROR_ID( "PrefabCooker.RenderFeaturesNotBuilt", "Prefab cook: '%#' could not be built to check its render features", source.getPath().str() );
                     return false;
                 }
-                return featureCheck.validate( source.getPath().str(), listFeature );
+                return featureCheck.validate( source.getPath().str(), features );
             }
         };
 
@@ -60,7 +60,7 @@ namespace sw
         {
             PrefabCache       _nestedPrefabs;
             PrefabAsset       _asset;
-            vector<CookInput> _listInput{};
+            vector<CookInput> _inputs{};
             bool              _bFlattened{ false };
             bool              _bTried{ false };
 
@@ -90,9 +90,9 @@ namespace sw
                     _bTried = true;
                     CookJob buildJob{ desc }; // 안쪽 작업이라 읽기가 지금 작업에도 기록된다
                     _bFlattened = _asset.loadFromFile( prefabPath ) && _asset.isValid() && _nestedPrefabs.flattenNestedInstances( _asset );
-                    _listInput  = buildJob.getInputs();
+                    _inputs     = buildJob.getInputs();
                 }
-                CookJob::replayInputs( _listInput );
+                CookJob::replayInputs( _inputs );
                 return _bFlattened;
             }
         };
@@ -122,9 +122,9 @@ namespace sw
     {
         // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 대조(`featureCheck`)를 여기서도 건다.
         const CookJobDesc   desc = CookJobDesc::make( CookerID::Prefab, reflectionDigest ); // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
-        vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( PrefabAsset::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        vector<string_view> sourceSuffixes;
+        AssetCookPath::appendSourceSuffixes( PrefabAsset::kAssetType, sourceSuffixes );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, sourceSuffixes }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& normalized = source.getPath();
 

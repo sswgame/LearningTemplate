@@ -91,8 +91,8 @@ namespace sw
 
     private:
         ReplaySubsystem*     _pReplay;
-        Subscription         _scrubSubscription;       ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
-        vector<Subscription> _listCommandRegistration; ///< 화면 명령 등록 구독(명령 함수마다 하나). 화면이 먼저 닫히면 무효가 된다
+        Subscription         _scrubSubscription;    ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
+        vector<Subscription> _commandRegistrations; ///< 화면 명령 등록 구독(명령 함수마다 하나). 화면이 먼저 닫히면 무효가 된다
         float32              _shownMin;
         float32              _shownMax;
         uint32               _ticksPerFrame;

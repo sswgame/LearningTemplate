@@ -111,8 +111,8 @@ namespace sw::editor
                     if ( bHasClient == false )
                         return DevCommandFailure::make( "netplay sync objects client needs a running session with a client" );
                     uint64                 serverTick = 0;
-                    vector<GameObjectHash> listServer;
-                    if ( compare.readObjectsFromChannel( 0, serverTick, listServer ) == false )
+                    vector<GameObjectHash> servers;
+                    if ( compare.readObjectsFromChannel( 0, serverTick, servers ) == false )
                         return DevCommandFailure::make( compare.getLastError() );
                     // 클라이언트 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻는다(세션이 이른 답을 거르고 다시 묻는다) — 받은 답 수가 바뀐 뒤 이 명령을 다시 부른다.
                     const EditorNetPlayProcessStatus& status = pSession->getProcessStatus( 1 );
@@ -122,7 +122,7 @@ namespace sw::editor
                             return DevCommandFailure::make( "netplay sync objects client could not ask the client (its process is gone)" );
                         return DevCommandReply::okFormat( "asked %# for its object hashes at tick %# - wait until Editor.NetPlayObjectHashReports changes, then run this again", status._label, serverTick );
                     }
-                    bDone = compare.compareObjects( serverTick, listServer, status._objectHashTick, status._listObjectHash );
+                    bDone = compare.compareObjects( serverTick, servers, status._objectHashTick, status._objectHashes );
                 }
                 if ( bDone == false )
                     return DevCommandFailure::make( compare.getLastError() );
@@ -133,22 +133,22 @@ namespace sw::editor
              * @brief `netplay.sync save <경로>` 는 세션 전용 서버의 이력을 A 에 담아 파일로 씁니다. `netplay.sync compare <경로>` 는 세션 서버를 A, 파일을 B 로 담아 비교합니다.
              * @details 탭의 "Session server" · "Load file" · "Save" · "Compare" 와 같은 길이다. 시나리오는 이 명령과 감시 값 `Editor.NetPlaySync*` 로 확인한다.
              */
-            static DevCommandResult runSync( const vector<string>& listArgument )
+            static DevCommandResult runSync( const vector<string>& arguments )
             {
-                if ( listArgument[0] == "objects" )
-                    return runObjects( listArgument[1] );
-                if ( listArgument[0] == "channel" )
+                if ( arguments[0] == "objects" )
+                    return runObjects( arguments[1] );
+                if ( arguments[0] == "channel" )
                 {
                     EditorStateHashComparer& channelCompare = getCompare();
-                    if ( channelCompare.setHashChannel( listArgument[1] ) == false )
+                    if ( channelCompare.setHashChannel( arguments[1] ) == false )
                         return DevCommandFailure::make( channelCompare.getLastError() );
                     return DevCommandReply::okFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
                 }
-                const bool bSave    = listArgument[0] == "save";
-                const bool bCompare = listArgument[0] == "compare";
+                const bool bSave    = arguments[0] == "save";
+                const bool bCompare = arguments[0] == "compare";
                 if ( bSave == false && bCompare == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[1] );
                 if ( readFilePath.has_value() == false )
                     return DevCommandFailure::make( readFilePath.error() );
                 const AbsolutePath&      filePath = *readFilePath;
@@ -160,7 +160,7 @@ namespace sw::editor
                 {
                     if ( compare.saveToFile( 0, filePath ) == false )
                         return DevCommandFailure::makeFormat( "netplay sync could not write %#", filePath.str() );
-                    return DevCommandReply::okFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
+                    return DevCommandReply::okFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._samples.size(), filePath.str() );
                 }
                 if ( compare.loadFromFile( 1, filePath ) == false || compare.compare() == false )
                     return DevCommandFailure::make( compare.getLastError() );
@@ -200,36 +200,36 @@ namespace sw::editor
         for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
             const EditorStateHashSource& source = compare.getSource( sourceIndex );
-            MultiplayerSyncSourceRow&    row    = outState._arrSource[sourceIndex];
+            MultiplayerSyncSourceRow&    row    = outState._sources[sourceIndex];
             row._label                          = source._label;
-            row._sampleCount                    = static_cast<uint32>( source._listSample.size() );
-            row._firstTick                      = source._listSample.empty() ? 0 : source._listSample.front()._tick;
-            row._lastTick                       = source._listSample.empty() ? 0 : source._listSample.back()._tick;
+            row._sampleCount                    = static_cast<uint32>( source._samples.size() );
+            row._firstTick                      = source._samples.empty() ? 0 : source._samples.front()._tick;
+            row._lastTick                       = source._samples.empty() ? 0 : source._samples.back()._tick;
         }
         // 0 번은 서버다. 클라이언트는 이력을 디버그 채널이 아니라 표준 입력 명령의 답(로그 한 줄)으로 낸다.
         const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
         outState._bSessionRunning                    = session.isRunning() ? SW_TRUE : SW_FALSE;
         const int32 clientCount                      = session.isRunning() && session.getProcessCount() > 1 ? session.getProcessCount() - 1 : 0;
-        outState._listClient.resize( static_cast<size_t>( clientCount ) );
+        outState._clientList.resize( static_cast<size_t>( clientCount ) );
         for ( int32 clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {
             const int32                       processIndex = clientIndex + 1;
             const EditorNetPlayProcessStatus& status       = session.getProcessStatus( processIndex );
-            MultiplayerSyncClientRow&         row          = outState._listClient[static_cast<size_t>( clientIndex )];
+            MultiplayerSyncClientRow&         row          = outState._clientList[static_cast<size_t>( clientIndex )];
             row._label                                     = status._label;
             row._processIndex                              = processIndex;
             row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;
             for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
             {
-                row._arrWaiting[sourceIndex] = _pClientQuery->isWaitingForHistory( sourceIndex, processIndex ) ? SW_TRUE : SW_FALSE;
+                row._waitingArray[sourceIndex] = _pClientQuery->isWaitingForHistory( sourceIndex, processIndex ) ? SW_TRUE : SW_FALSE;
             }
         }
-        outState._listDifferingObject = compare.getDifferingObjects();
-        outState._hashChannel         = compare.getHashChannel();
-        outState._comparisonText      = compare.isComparisonCurrent() ? MultiplayerSyncViewModelInternal::describeComparison( compare.getComparison() ) : string{};
-        outState._error               = _pClientQuery->getError();
-        outState._objectTick          = compare.getObjectTick();
-        outState._bObjectComparison   = compare.hasObjectComparison() ? SW_TRUE : SW_FALSE;
+        outState._differingObjects  = compare.getDifferingObjects();
+        outState._hashChannel       = compare.getHashChannel();
+        outState._comparisonText    = compare.isComparisonCurrent() ? MultiplayerSyncViewModelInternal::describeComparison( compare.getComparison() ) : string{};
+        outState._error             = _pClientQuery->getError();
+        outState._objectTick        = compare.getObjectTick();
+        outState._bObjectComparison = compare.hasObjectComparison() ? SW_TRUE : SW_FALSE;
     }
 
     void MultiplayerSyncViewModel::setHashChannel( string_view channelName )

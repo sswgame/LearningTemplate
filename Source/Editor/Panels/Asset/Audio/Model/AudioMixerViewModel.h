@@ -57,13 +57,13 @@ namespace sw::editor
          * @details 오디오 서비스는 여기(Model)서만 찾는다 — View 는 서비스 · 엔진에 닿지 않고 아래 명령만 부른다(MVVM 계약).
          */
         AudioMixerStatus              refresh();
-        const vector<AudioBusStatus>& getBusStatuses() const { return _listBusStatus; }
+        const vector<AudioBusStatus>& getBusStatuses() const { return _busStatuses; }
         /** @brief 버스 @p busIndex 의 피크 표시 값(dB)입니다. 소리가 없으면 `kMeterFloorDb` 보다 작다. */
         float32 getHeldPeakDecibel( uint32 busIndex ) const;
         /** @brief 피크 표시 값 @p decibel 이 미터를 채우는 비율(0..1)입니다. */
         static float32 computeMeterFill( float32 decibel );
 
-        const vector<hashed_string>& getEventNames() const { return _listEventName; }
+        const vector<hashed_string>& getEventNames() const { return _eventNames; }
         uint32                       getSelectedEvent() const { return static_cast<uint32>( _selectedEvent.get() ); }
         void                         selectEvent( uint32 eventIndex ) { _selectedEvent.select( static_cast<int32>( eventIndex ) ); }
         /** @brief 고른 이벤트를 한 번 보냅니다(Post Event). 이벤트가 없으면 아무것도 하지 않습니다. */
@@ -89,11 +89,11 @@ namespace sw::editor
         void refreshEventNames();
 
     private:
-        vector<AudioBusStatus> _listBusStatus;
-        vector<float32>        _listHeldPeak;        ///< 버스마다 천천히 내려가는 피크 표시 값(선형)
-        vector<hashed_string>  _listEventName;       ///< 이름 순. 엔진이나 라이브러리 세대가 바뀔 때만 다시 모은다
-        const void*            _pEventNameEngine;    ///< `_listEventName` 을 모은 엔진의 표지(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다, `AudioEventEditModel::collectEventNamesIfChanged`)
-        uint32                 _eventNameGeneration; ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
+        vector<AudioBusStatus> _busStatuses;
+        vector<float32>        _heldPeaks;           ///< 버스마다 천천히 내려가는 피크 표시 값(선형)
+        vector<hashed_string>  _eventNames;          ///< 이름 순. 엔진이나 라이브러리 세대가 바뀔 때만 다시 모은다
+        const void*            _pEventNameEngine;    ///< `_eventNames` 을 모은 엔진의 표지(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다, `AudioEventEditModel::collectEventNamesIfChanged`)
+        uint32                 _eventNameGeneration; ///< `_eventNames` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
         ListSelection          _selectedEvent;
         AudioMixerWatchValues  _watchValues;
     };

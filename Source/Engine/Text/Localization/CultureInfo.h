@@ -162,13 +162,13 @@ namespace sw
         PROPERTY( Required )
         CultureTimePatternSet _timePatterns{};
         PROPERTY()
-        vector<string> _listMonthName{}; ///< 12 개이며 날짜 패턴의 `MMMM` 에 씁니다.
+        vector<string> _monthNames{}; ///< 12 개이며 날짜 패턴의 `MMMM` 에 씁니다.
         PROPERTY()
-        vector<string> _listMonthAbbreviation{}; ///< 12 개이며 `MMM` 에 씁니다.
+        vector<string> _monthAbbreviations{}; ///< 12 개이며 `MMM` 에 씁니다.
         PROPERTY()
-        vector<string> _listDayPeriod{}; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
+        vector<string> _dayPeriods{}; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
         PROPERTY()
-        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). 카탈로그 기본 패밀리를 적으면 그 자리에 오고, 적지 않으면 기본 패밀리가 맨 앞입니다(`FontFallbackChain`).
+        vector<string> _fonts{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). 카탈로그 기본 패밀리를 적으면 그 자리에 오고, 적지 않으면 기본 패밀리가 맨 앞입니다(`FontFallbackChain`).
         PROPERTY( Required, Tooltip = "Plural category keyword -> CLDR rule text with its samples (empty when every number is other)" )
         map<string, string> _pluralRules{};
         PROPERTY( Tooltip = "Ordinal category keyword -> CLDR rule text with its samples" )
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( Tooltip = "Writing direction of the culture; the UI root lays out in it" )
         TextDirection _textDirection{ TextDirection::LeftToRight };
 
-        vector<string>                         _listDigit;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
+        vector<string>                         _digitList;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
         PluralRuleSet                          _pluralRuleSet;  ///< `_pluralRules` 를 컴파일한 것(`plural`)
         PluralRuleSet                          _ordinalRuleSet; ///< `_ordinalRules` 를 컴파일한 것(`selectordinal`)
         shared_ptr<const vector<CurrencyInfo>> _pCurrencyList;  ///< 표의 통화 목록(`<currencies>`). 표가 문화권을 읽을 때 걸어 준다
@@ -236,7 +236,7 @@ namespace sw
      *         <CultureInfo _code="ru" _nativeName="Русский" _numberingSystem="latn" …>
      *             <_pluralRules><entry key="one">v = 0 and i % 10 = 1 and i % 100 != 11 @integer …</entry>…</_pluralRules>
      *             <_datePatterns _short="…" _medium="…" _long="…"/>
-     *             <_listMonthName><item>…</item></_listMonthName>
+     *             <_monthNames><item>…</item></_monthNames>
      *         </CultureInfo>
      *         <CultureInfo _code="ru_ua" _base="ru" _nativeName="…"/>
      *     </CultureTable>
@@ -251,11 +251,11 @@ namespace sw
         /** @brief 문화권 테이블 파일의 접미사입니다. */
         static constexpr const utf8* kExtension = ".cultures.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CultureInfo.cpp` 의 `SW_ASSET_TYPE`). 판 1 은 문화권을 리플렉션 원소 · `_base` 상속으로 적는다. */
-        static constexpr AssetTypeDesc kAssetType{ "CultureTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "CultureTable", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 언어 코드의 정규 표기입니다. 소문자로 쓰고 `-` 는 `_` 로 바꿉니다(`ko-KR` → `ko_kr`). */
         static string normalizeCode( string_view code );
@@ -272,15 +272,15 @@ namespace sw
         /** @brief 그 코드를 찾고, 없으면 지역을 뗀 부모 코드를 차례로 찾습니다(`ko_kr` → `ko`). 끝까지 없으면 nullptr 입니다. */
         const CultureInfo* resolveCulture( string_view code ) const;
         /** @brief 표의 모든 문화권 코드입니다(사전 순). */
-        void collectCultureCodes( vector<string>& outListCode ) const;
+        void collectCultureCodes( vector<string>& outCodes ) const;
         /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
         const CurrencyInfo* findCurrency( string_view code ) const;
         /** @brief 비웁니다. */
         void clear();
 
     private:
-        map<string, CultureInfo>               _mapCulture;
-        map<string, vector<string>>            _mapNumberingSystem; ///< 숫자 체계 id → 글자 0 ~ 9
+        map<string, CultureInfo>               _cultureMap;
+        map<string, vector<string>>            _numberingSystemMap; ///< 숫자 체계 id → 글자 0 ~ 9
         shared_ptr<const vector<CurrencyInfo>> _pCurrencyList;      ///< 문화권이 나눠 든다(읽을 때마다 새 목록으로 바꿔 건다)
     };
 } // namespace sw

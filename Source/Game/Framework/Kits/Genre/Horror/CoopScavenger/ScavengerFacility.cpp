@@ -60,20 +60,20 @@ namespace sw
             static const ScavengerScrapDef* pickScrap( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, DeterministicRandom32& random )
             {
                 // 위성이 목록을 주면 그 안에서, 아니면 카탈로그 전체에서 고른다. 가중치 뽑기 하나(`nextFloat` 한 번)를 같이 쓴다.
-                if ( moon._listScrap.empty() )
+                if ( moon._scraps.empty() )
                 {
-                    const vector<ScavengerScrapDef>& listScrap = catalog.getScraps();
-                    const optional<int32>            index     = random.pickWeightedIndex( listScrap, []( const ScavengerScrapDef& def )
+                    const vector<ScavengerScrapDef>& scraps = catalog.getScraps();
+                    const optional<int32>            index  = random.pickWeightedIndex( scraps, []( const ScavengerScrapDef& def )
                     { return def._spawnWeight; } );
-                    return index.has_value() ? listScrap.data() + *index : nullptr;
+                    return index.has_value() ? scraps.data() + *index : nullptr;
                 }
                 // 목록의 모르는 이름은 카탈로그가 읽을 때 오류로 알렸다 — 뽑히지 않게 무게 0 으로 친다(내리는 순간 빈 포인터를 읽지 않는다).
-                const optional<int32> index = random.pickWeightedIndex( moon._listScrap, [&catalog]( const hashed_string& scrapID )
+                const optional<int32> index = random.pickWeightedIndex( moon._scraps, [&catalog]( const hashed_string& scrapID )
                 {
                     const ScavengerScrapDef* pDef = catalog.findScrap( scrapID );
                     return pDef != nullptr ? pDef->_spawnWeight : 0.0f;
                 } );
-                return index.has_value() ? catalog.findScrap( moon._listScrap[static_cast<size_t>( *index )] ) : nullptr;
+                return index.has_value() ? catalog.findScrap( moon._scraps[static_cast<size_t>( *index )] ) : nullptr;
             }
         };
     } // namespace
@@ -100,7 +100,7 @@ namespace sw
     bool ScavengerFacility::createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale )
     {
         clear();
-        _listLockedDoor.clear();
+        _lockedDoors.clear();
         const ScavengerCatalog& catalog = *_pCatalog;
         _layoutMoonID                   = moon._id;
         _layoutSeed                     = seed;
@@ -117,52 +117,52 @@ namespace sw
         if ( moon._bCompany == false )
         {
             _roomCount = random.nextInt( settings._minRooms, settings._maxRooms );
-            vector<int32> listDepth( static_cast<size_t>( _roomCount ), 0 );
-            vector<int32> listParent( static_cast<size_t>( _roomCount ), constant::invalid_index::kInt32 );
+            vector<int32> depths( static_cast<size_t>( _roomCount ), 0 );
+            vector<int32> parents( static_cast<size_t>( _roomCount ), constant::invalid_index::kInt32 );
             for ( int32 room = 1; room < _roomCount; ++room )
             {
-                listParent[static_cast<size_t>( room )] = random.nextInt( 0, room - 1 );
-                listDepth[static_cast<size_t>( room )]  = listDepth[static_cast<size_t>( listParent[static_cast<size_t>( room )] )] + 1;
+                parents[static_cast<size_t>( room )] = random.nextInt( 0, room - 1 );
+                depths[static_cast<size_t>( room )]  = depths[static_cast<size_t>( parents[static_cast<size_t>( room )] )] + 1;
             }
             for ( int32 room = 0; room < _roomCount; ++room )
             {
-                (void)_graph.addArea( Internal::makeArea( Internal::makeRoomID( room ), "Facility", listDepth[static_cast<size_t>( room )] + 1, room ) ); // 번호마다 다른 id 다
+                (void)_graph.addArea( Internal::makeArea( Internal::makeRoomID( room ), "Facility", depths[static_cast<size_t>( room )] + 1, room ) ); // 번호마다 다른 id 다
             }
 
             bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( 0 ), "MainEntrance", nullptr ) && bLinksValid;
             for ( int32 room = 1; room < _roomCount; ++room )
             {
                 const bool bRolled = random.nextChance( settings._lockedChance ); // 늘 굴린다(난수 순서를 지킨다)
-                const bool bLast   = room + 1 == _roomCount && _listLockedDoor.empty();
+                const bool bLast   = room + 1 == _roomCount && _lockedDoors.empty();
                 const bool bForced = bLast && settings._bLockOne && settings._lockedChance > 0.0f;
                 const bool bLocked = bRolled || bForced;
                 // 카탈로그가 읽을 때 잠길 수 있는 방마다 플래그가 있는지 봤다(`hasUnlockFlagForEveryRoom`).
-                const FlagName* pUnlockFlag = bLocked ? &settings._listUnlockFlag[static_cast<size_t>( room - 1 )] : nullptr;
+                const FlagName* pUnlockFlag = bLocked ? &settings._unlockFlags[static_cast<size_t>( room - 1 )] : nullptr;
                 if ( pUnlockFlag != nullptr )
-                    _listLockedDoor.push_back( LockedDoor{ Internal::makeRoomID( room ), *pUnlockFlag } );
+                    _lockedDoors.push_back( LockedDoor{ Internal::makeRoomID( room ), *pUnlockFlag } );
                 _lockedDoorCount += bLocked ? 1 : 0;
-                bLinksValid = Internal::addLink( _graph, Internal::makeRoomID( listParent[static_cast<size_t>( room )] ), Internal::makeRoomID( room ), "Door", pUnlockFlag ) && bLinksValid;
+                bLinksValid = Internal::addLink( _graph, Internal::makeRoomID( parents[static_cast<size_t>( room )] ), Internal::makeRoomID( room ), "Door", pUnlockFlag ) && bLinksValid;
             }
             for ( int32 room = 2; room < _roomCount; ++room )
             {
                 if ( random.nextChance( settings._loopChance ) == false )
                     continue;
                 const int32 other = random.nextInt( 0, room - 1 );
-                if ( other != listParent[static_cast<size_t>( room )] )
+                if ( other != parents[static_cast<size_t>( room )] )
                     bLinksValid = Internal::addLink( _graph, Internal::makeRoomID( other ), Internal::makeRoomID( room ), "Door", nullptr ) && bLinksValid;
             }
             // 화재 출구는 정문에서 가장 깊은 방부터 만든다(같으면 번호 순).
-            vector<int32> listExitCandidate;
+            vector<int32> exitCandidates;
             for ( int32 room = 1; room < _roomCount; ++room )
             {
-                listExitCandidate.push_back( room );
+                exitCandidates.push_back( room );
             }
-            VectorUtil::sort<SortStability::Stable>( listExitCandidate, [&]( int32 lhs, int32 rhs )
-            { return listDepth[static_cast<size_t>( lhs )] > listDepth[static_cast<size_t>( rhs )]; } );
-            const int32 exitCount = MathUtil::min( settings._fireExits, static_cast<int32>( listExitCandidate.size() ) );
+            VectorUtil::sort<SortStability::Stable>( exitCandidates, [&]( int32 lhs, int32 rhs )
+            { return depths[static_cast<size_t>( lhs )] > depths[static_cast<size_t>( rhs )]; } );
+            const int32 exitCount = MathUtil::min( settings._fireExits, static_cast<int32>( exitCandidates.size() ) );
             for ( int32 exitIndex = 0; exitIndex < exitCount; ++exitIndex )
             {
-                bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( listExitCandidate[static_cast<size_t>( exitIndex )] ), "FireExit", nullptr ) && bLinksValid;
+                bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( exitCandidates[static_cast<size_t>( exitIndex )] ), "FireExit", nullptr ) && bLinksValid;
             }
         }
         if ( bLinksValid == false )
@@ -195,46 +195,46 @@ namespace sw
     void ScavengerFacility::clear()
     {
         // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다.
-        for ( const FlagName& flag : _listUnlockedFlag )
+        for ( const FlagName& flag : _unlockedFlags )
         {
             (void)_pFlags->clearFlag( flag );
         }
-        _listUnlockedFlag.clear();
-        _listGroundScrap.clear();
+        _unlockedFlags.clear();
+        _groundScraps.clear();
         _roomCount       = 0;
         _lockedDoorCount = 0;
     }
 
     bool ScavengerFacility::unlockDoor( const hashed_string& roomID )
     {
-        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _lockedDoors, roomID );
         if ( pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
         _pFlags->setFlag( pDoor->_unlockFlag );
-        _listUnlockedFlag.push_back( pDoor->_unlockFlag );
+        _unlockedFlags.push_back( pDoor->_unlockFlag );
         return true;
     }
 
     bool ScavengerFacility::toggleDoor( const hashed_string& roomID )
     {
-        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _lockedDoors, roomID );
         if ( pDoor == nullptr )
             return false;
         if ( _pFlags->clearFlag( pDoor->_unlockFlag ) == false )
             return unlockDoor( roomID );
-        VectorUtil::removeIf( _listUnlockedFlag, [pDoor]( const FlagName& flag )
+        VectorUtil::removeIf( _unlockedFlags, [pDoor]( const FlagName& flag )
         { return flag == pDoor->_unlockFlag; } );
         return true;
     }
 
     bool ScavengerFacility::isSecurityDoor( const hashed_string& roomID ) const
     {
-        return VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID ) != nullptr;
+        return VectorUtil::findBy<&LockedDoor::_roomID>( _lockedDoors, roomID ) != nullptr;
     }
 
     hashed_string ScavengerFacility::getFirstSecurityDoor() const
     {
-        return _listLockedDoor.empty() ? hashed_string{} : _listLockedDoor.front()._roomID;
+        return _lockedDoors.empty() ? hashed_string{} : _lockedDoors.front()._roomID;
     }
 
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const
@@ -290,19 +290,19 @@ namespace sw
         placed._areaID        = areaID;
         if ( placed._uid == 0u )
             placed._uid = _nextUid++;
-        _listGroundScrap.push_back( placed );
+        _groundScraps.push_back( placed );
         return placed._uid;
     }
 
     bool ScavengerFacility::tryTakeScrap( uint32 uid, const hashed_string& areaID, ScavengerScrap& outScrap )
     {
-        for ( size_t index = 0; index < _listGroundScrap.size(); ++index )
+        for ( size_t index = 0; index < _groundScraps.size(); ++index )
         {
-            if ( _listGroundScrap[index]._uid != uid || _listGroundScrap[index]._areaID != areaID )
+            if ( _groundScraps[index]._uid != uid || _groundScraps[index]._areaID != areaID )
                 continue;
-            outScrap         = _listGroundScrap[index];
+            outScrap         = _groundScraps[index];
             outScrap._areaID = hashed_string{};
-            VectorUtil::removeAt( _listGroundScrap, index );
+            VectorUtil::removeAt( _groundScraps, index );
             return true;
         }
         return false;
@@ -310,13 +310,13 @@ namespace sw
 
     const ScavengerScrap* ScavengerFacility::findGroundScrap( uint32 uid ) const
     {
-        return VectorUtil::findBy<&ScavengerScrap::_uid>( _listGroundScrap, uid );
+        return VectorUtil::findBy<&ScavengerScrap::_uid>( _groundScraps, uid );
     }
 
     int32 ScavengerFacility::computeGroundValue() const
     {
         int32 total = 0;
-        for ( const ScavengerScrap& scrap : _listGroundScrap )
+        for ( const ScavengerScrap& scrap : _groundScraps )
         {
             total += scrap.isBody() ? 0 : scrap._value;
         }
@@ -325,7 +325,7 @@ namespace sw
 
     void ScavengerFacility::validateRead( ValidationContext& context ) const
     {
-        for ( const ScavengerScrap& scrap : _listGroundScrap )
+        for ( const ScavengerScrap& scrap : _groundScraps )
         {
             // 번호는 `placeScrap` 이 나눠 준다. 다음 번호 이상이면 새로 놓는 고철과 겹쳐 찾기가 엉뚱한 것을 집는다.
             if ( scrap._uid == 0u || scrap._uid >= _nextUid )
@@ -344,7 +344,7 @@ namespace sw
     {
         ScavengerFacility& facility = *static_cast<ScavengerFacility*>( pFacility );
         facility._graph.clear();
-        facility._listLockedDoor.clear();
+        facility._lockedDoors.clear();
         const bool bLayoutKnown = facility._layoutMoonID.empty() == false && facility._layoutSeed != 0u;
         if ( bLayoutKnown == false )
             return;
@@ -354,8 +354,8 @@ namespace sw
         ScavengerFacility built{ *facility._pCatalog, *facility._pFlags };
         if ( built.createLayout( *pMoon, facility._layoutSeed, 1.0f ) == false )
             return;
-        facility._graph          = std::move( built._graph );
-        facility._listLockedDoor = std::move( built._listLockedDoor );
+        facility._graph       = std::move( built._graph );
+        facility._lockedDoors = std::move( built._lockedDoors );
     }
 
     SW_SERIALIZE_POST_READ( sw::ScavengerFacility, ScavengerFacility, &ScavengerFacility::rebuildLayoutAfterRead );

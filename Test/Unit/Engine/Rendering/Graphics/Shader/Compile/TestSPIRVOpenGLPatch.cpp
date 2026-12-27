@@ -39,13 +39,13 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
 
     const uint32*   pWord     = reinterpret_cast<const uint32*>( bytecode.data() );
     const size_t    wordCount = bytecode.size() / 4u;
-    vector<SPIRVOp> listOpcode;
+    vector<SPIRVOp> opcodes;
     uint32          addedMember = 99u;
     uint32          addedName   = 0u;
     for ( size_t offset = 5; offset < wordCount; offset += pWord[offset] >> 16 )
     {
         const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
-        listOpcode.push_back( opcode );
+        opcodes.push_back( opcode );
         if ( opcode == SPIRVOp::MemberName && pWord[offset + 2] == 0u )
         {
             addedMember = pWord[offset + 2];
@@ -53,9 +53,9 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
         }
     }
     // 능력 · 메모리 모델 · 이름 · 멤버 1 이름 · 새 멤버 0 이름 · 장식 · 타입 둘 — 멤버 1 은 다시 이름을 받지 않는다.
-    const vector<SPIRVOp> listExpected{ SPIRVOp::Capability, SPIRVOp::MemoryModel, SPIRVOp::Name, SPIRVOp::MemberName,
+    const vector<SPIRVOp> expectedList{ SPIRVOp::Capability, SPIRVOp::MemoryModel, SPIRVOp::Name, SPIRVOp::MemberName,
                                         SPIRVOp::MemberName, SPIRVOp::Decorate, SPIRVOp::TypeInt, SPIRVOp::TypeStruct };
-    SW_EXPECT_TRUE( listOpcode == listExpected );
+    SW_EXPECT_TRUE( opcodes == expectedList );
     SW_EXPECT_EQUAL( 0u, addedMember );
     SW_EXPECT_EQUAL( 0x00306D5Fu, addedName ); // "_m0" + 널
 

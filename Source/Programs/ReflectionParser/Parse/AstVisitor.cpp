@@ -18,27 +18,27 @@
 
 namespace sw
 {
-    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& listTargetFile )
+    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& targetFiles )
         : _translationUnit{ translationUnit }
         , _pSession{ &session }
-        , _listTargetPath{ listTargetFile }
-        , _listTargetFile{}
-        , _listHeader{}
+        , _targetPaths{ targetFiles }
+        , _targetFiles{}
+        , _headers{}
         , _pLastFile{ nullptr }
         , _lastTargetIndex{ kNoTarget }
         , _pendingMarker{}
         , _bHasError{ SW_FALSE }
         , _reserved{ 0 }
     {
-        if ( _listTargetPath.empty() )
-            _listTargetPath.push_back( CursorReader::takeString( clang_getTranslationUnitSpelling( translationUnit ) ) );
+        if ( _targetPaths.empty() )
+            _targetPaths.push_back( CursorReader::takeString( clang_getTranslationUnitSpelling( translationUnit ) ) );
 
-        _listTargetFile.reserve( _listTargetPath.size() );
-        for ( const string& path : _listTargetPath )
+        _targetFiles.reserve( _targetPaths.size() );
+        for ( const string& path : _targetPaths )
         {
-            _listTargetFile.push_back( clang_getFile( translationUnit, path.c_str() ) );
+            _targetFiles.push_back( clang_getFile( translationUnit, path.c_str() ) );
         }
-        _listHeader.resize( _listTargetPath.size() );
+        _headers.resize( _targetPaths.size() );
     }
 
     // ------------------------------------------------------------------------------
@@ -47,11 +47,11 @@ namespace sw
     bool AstVisitor::visit()
     {
         // 대상 헤더를 번역 단위에서 못 찾으면 그 헤더의 산출물은 조용히 비게 된다. 그 자리에서 멈춘다.
-        for ( uint32 index = 0; index < _listTargetFile.size(); ++index )
+        for ( uint32 index = 0; index < _targetFiles.size(); ++index )
         {
-            if ( _listTargetFile[index] == nullptr )
+            if ( _targetFiles[index] == nullptr )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORNotPartParsed", "ERROR: '%#' is not part of the parsed translation unit.", _listTargetPath[index] );
+                SW_LOG_ERROR_ID( "AstVisitor.ERRORNotPartParsed", "ERROR: '%#' is not part of the parsed translation unit.", _targetPaths[index] );
                 _bHasError = SW_TRUE;
             }
         }
@@ -60,10 +60,10 @@ namespace sw
 
         clang_visitChildren( clang_getTranslationUnitCursor( _translationUnit ), visitCursor, this );
         static_cast<void>( takePendingMarker( clang_getNullCursor() ) ); // 번역 단위 끝에 남은 표식은 짝이 없다
-        for ( uint32 index = 0; index < _listTargetFile.size(); ++index )
+        for ( uint32 index = 0; index < _targetFiles.size(); ++index )
         {
-            if ( validateConditionalReflectMacros( _listTargetFile[index], _listTargetPath[index] ) == false )
-                markHeaderError( _listHeader[index] );
+            if ( validateConditionalReflectMacros( _targetFiles[index], _targetPaths[index] ) == false )
+                markHeaderError( _headers[index] );
         }
         return _bHasError == SW_FALSE;
     }
@@ -71,7 +71,7 @@ namespace sw
     bool AstVisitor::startsWithReflectMacro( const string_view line )
     {
         // `REFLECT_BODY` 도 본다. `#if` 아래 두면 구성마다 StaticType() 이 있다 없다 한다.
-        for ( const utf8* pMacroName : annotation::kArrLeadingMacroName )
+        for ( const utf8* pMacroName : annotation::kLeadingMacroNames )
         {
             if ( StringUtil::startsWith( line, pMacroName ) == false )
                 continue;
@@ -146,9 +146,9 @@ namespace sw
             return _lastTargetIndex;
 
         int32 targetIndex = kNoTarget;
-        for ( uint32 index = 0; index < _listTargetFile.size(); ++index )
+        for ( uint32 index = 0; index < _targetFiles.size(); ++index )
         {
-            if ( clang_File_isEqual( file, _listTargetFile[index] ) != 0 )
+            if ( clang_File_isEqual( file, _targetFiles[index] ) != 0 )
             {
                 targetIndex = static_cast<int32>( index );
                 break;
@@ -181,7 +181,7 @@ namespace sw
             return CXChildVisit_Continue;
         }
 
-        ParsedHeader& header = pSelf->_listHeader[static_cast<size_t>( targetIndex )];
+        ParsedHeader& header = pSelf->_headers[static_cast<size_t>( targetIndex )];
 
         if ( kind == CXCursor_StaticAssert )
         {
@@ -294,7 +294,7 @@ namespace sw
     {
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORMarkerNotBeforeType", CursorReader::makeSourceSite( marker._cursor ), "%#() %# - write it right before the %# it marks.",
                                 marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
-        markHeaderError( _listHeader[static_cast<size_t>( marker._targetIndex )] );
+        markHeaderError( _headers[static_cast<size_t>( marker._targetIndex )] );
     }
 
     void AstVisitor::validateContainerMarker( const PendingMarker& marker, const CXCursor declaration )
@@ -465,10 +465,10 @@ namespace sw
         }
 
         SW_LOG_TRACE_ID( "AstVisitor.REFLECTClassPropsMethods", "REFLECT class : %#  (props=%# methods=%# abstract=%# static=%# body=%# factory=%#)",
-                         typeInfo._fullyQualifiedName, typeInfo._listProperty.size(), typeInfo._listMethod.size(),
+                         typeInfo._fullyQualifiedName, typeInfo._propertyList.size(), typeInfo._methods.size(),
                          typeInfo._bAbstract ? 1 : 0, typeInfo._bStatic ? 1 : 0, typeInfo._bReflectBody ? 1 : 0,
                          typeInfo._bComponentFactory ? 1 : 0 );
-        outHeader._listType.push_back( std::move( typeInfo ) );
+        outHeader._types.push_back( std::move( typeInfo ) );
     }
 
     /**
@@ -479,18 +479,18 @@ namespace sw
      * 2. `ENUM(...)` 어노테이션 속성(Alias, Count, Invalid 등)
      * 3. 비트플래그 여부는 `ENUM( Flags )` 선언으로만 정합니다(값 모양으로 추측하지 않습니다. 본문 주석 참고).
      */
-    bool AstVisitor::applyEnumeratorAnnotation( const vector<CXCursor>& listCursor, ParsedEnumInfo& inoutEnum )
+    bool AstVisitor::applyEnumeratorAnnotation( const vector<CXCursor>& cursors, ParsedEnumInfo& inoutEnum )
     {
         bool bValid = true;
-        for ( size_t index = 0; index < listCursor.size(); ++index )
+        for ( size_t index = 0; index < cursors.size(); ++index )
         {
             // 열거자 뒤의 속성은 그 열거자의 자식 AnnotateAttr 다.
-            const string spelling = CursorReader::findAnnotateAttribute( listCursor[index], annotation::kEnumerator._pPrefix );
+            const string spelling = CursorReader::findAnnotateAttribute( cursors[index], annotation::kEnumerator._pPrefix );
             if ( spelling.empty() )
                 continue;
-            ParsedEnumeratorInfo& enumerator = inoutEnum._listEnumerator[index];
+            ParsedEnumeratorInfo& enumerator = inoutEnum._enumerators[index];
             const string          owner      = TypeSpelling::joinScope( inoutEnum._fullyQualifiedName, enumerator._name );
-            bValid                           = AnnotationLookup::applyAnnotation( spelling, enumerator, owner, CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
+            bValid                           = AnnotationLookup::applyAnnotation( spelling, enumerator, owner, CursorReader::makeSourceSite( cursors[index] ) ) && bValid;
         }
         return bValid;
     }
@@ -528,8 +528,8 @@ namespace sw
         enumInfo._bHidden = bHidden ? SW_TRUE : SW_FALSE;
 
         // 모든 열거자 항목(이름, 정수값) 수집
-        const vector<CXCursor> listEnumeratorCursor = CursorReader::collectEnumerators( cursor, enumInfo._listEnumerator );
-        if ( applyEnumeratorAnnotation( listEnumeratorCursor, enumInfo ) == false )
+        const vector<CXCursor> enumeratorCursors = CursorReader::collectEnumerators( cursor, enumInfo._enumerators );
+        if ( applyEnumeratorAnnotation( enumeratorCursors, enumInfo ) == false )
         {
             markHeaderError( outHeader );
             return;
@@ -542,7 +542,7 @@ namespace sw
                 markHeaderError( outHeader );
                 return;
             }
-            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag != SW_FALSE );
+            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._enumerators, enumInfo._bIsBitFlag != SW_FALSE );
             if ( enumInfo._countEnumerator.empty() == false && enumInfo._invalidEnumerator.empty() )
                 enumInfo._invalidEnumerator = enumInfo._countEnumerator;
             if ( DeclarationValidator::validateEnumeratorRedirects( enumInfo ) == false )
@@ -560,8 +560,8 @@ namespace sw
         // 비트 연산자가 없어 컴파일이 그 자리에서 막히지만, 명시하지 않았는데 켜지는 쪽은 조용히 틀린다.
 
         SW_LOG_INFO_ID( "AstVisitor.ENUMValuesBIsBitFlagAliases", "ENUM          : %#  (%# values, _bIsBitFlag=%# aliases=%#)",
-                        enumInfo._fullyQualifiedName, enumInfo._listEnumerator.size(), enumInfo._bIsBitFlag ? "true" : "false",
-                        enumInfo._listAlias.size() );
-        outHeader._listEnum.push_back( std::move( enumInfo ) );
+                        enumInfo._fullyQualifiedName, enumInfo._enumerators.size(), enumInfo._bIsBitFlag ? "true" : "false",
+                        enumInfo._aliases.size() );
+        outHeader._enums.push_back( std::move( enumInfo ) );
     }
 } // namespace sw

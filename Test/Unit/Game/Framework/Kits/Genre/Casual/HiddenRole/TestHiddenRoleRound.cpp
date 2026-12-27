@@ -26,8 +26,8 @@ namespace
         rules._taskTime           = Duration::fromMilliseconds( 100 );
         rules._buttonPosition     = float2{ 0.0f, 0.0f };
         rules._lightPanelPosition = float2{ 10.0f, 0.0f };
-        rules._listTaskPosition   = { float2{ 8.0f, 8.0f } };
-        rules._listWall           = { HiddenRoleWall{ float2{ 0.0f, 5.0f }, float2{ 3.0f, 0.5f } } };
+        rules._taskPositions   = { float2{ 8.0f, 8.0f } };
+        rules._walls           = { HiddenRoleWall{ float2{ 0.0f, 5.0f }, float2{ 3.0f, 0.5f } } };
         return rules;
     }
 

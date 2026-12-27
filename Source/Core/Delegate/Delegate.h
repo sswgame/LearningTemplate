@@ -323,8 +323,8 @@ namespace sw
     public:
         /** @brief 빈 구독 리스트로 둡니다. */
         MulticastDelegateImpl() noexcept
-            : _listDelegate{}
-            , _listPendingAdd{}
+            : _delegates{}
+            , _pendingAdds{}
             , _lastID{ 0 }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
@@ -355,8 +355,8 @@ namespace sw
         /** @brief 구독 리스트만 복제합니다. broadcast 상태와 구독은 가져오지 않습니다. */
         MulticastDelegateImpl( const MulticastDelegateImpl& other )
             : SubscriptionSource( other )
-            , _listDelegate{ other.copyLiveEntries() }
-            , _listPendingAdd{}
+            , _delegates{ other.copyLiveEntries() }
+            , _pendingAdds{}
             , _lastID{ other._lastID }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
@@ -366,8 +366,8 @@ namespace sw
         /** @brief 구독 리스트를 넘겨받습니다. 원본은 빈 상태로 남습니다. */
         MulticastDelegateImpl( MulticastDelegateImpl&& other ) noexcept
             : SubscriptionSource( static_cast<SubscriptionSource&&>( other ) ) // 기반 몫만 옮긴다. 아래 칸은 아직 그대로다
-            , _listDelegate{ other.takeLiveEntries() }
-            , _listPendingAdd{}
+            , _delegates{ other.takeLiveEntries() }
+            , _pendingAdds{}
             , _lastID{ other._lastID }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
@@ -401,13 +401,13 @@ namespace sw
         /** @brief 두 멀티캐스트 델리게이트가 같은 대상 목록을 가졌는지 비교합니다. */
         bool operator==( const MulticastDelegateImpl& other ) const
         {
-            if ( _listDelegate.size() != other._listDelegate.size() )
+            if ( _delegates.size() != other._delegates.size() )
                 return false;
 
-            const uint32 delegateCount = static_cast<uint32>( _listDelegate.size() );
+            const uint32 delegateCount = static_cast<uint32>( _delegates.size() );
             for ( uint32 delegateIndex = 0; delegateIndex < delegateCount; ++delegateIndex )
             {
-                if ( _listDelegate[delegateIndex]._delegate != other._listDelegate[delegateIndex]._delegate )
+                if ( _delegates[delegateIndex]._delegate != other._delegates[delegateIndex]._delegate )
                     return false;
             }
             return true;
@@ -417,9 +417,9 @@ namespace sw
         bool operator!=( const MulticastDelegateImpl& other ) const { return ( *this == other ) == false; }
 
         /** @brief 등록된 델리게이트가 하나라도 있는지 확인합니다. */
-        bool isBound() const { return _listDelegate.empty() == false; }
+        bool isBound() const { return _delegates.empty() == false; }
         /** @brief 등록된 델리게이트 수입니다(broadcast 중에 푼 것은 끝날 때까지 세고, 더한 것은 끝난 뒤부터 센다). */
-        size_t getCount() const { return _listDelegate.size(); }
+        size_t getCount() const { return _delegates.size(); }
 
         /**
          * @brief 등록된 모든 델리게이트를 호출합니다.
@@ -431,10 +431,10 @@ namespace sw
         {
             // 콜백이 다시 broadcast 를 부를 수 있으므로 깊이로 센다. 가장 바깥 호출만 미룬 일을 반영한다.
             ++_broadcastDepth;
-            const size_t numDelegates = _listDelegate.size();
+            const size_t numDelegates = _delegates.size();
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
-                const DelegateEntry& entry = _listDelegate[entryIndex];
+                const DelegateEntry& entry = _delegates[entryIndex];
                 if ( entry._id == 0 || entry._delegate.isBound() == false )
                     continue;
                 const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
@@ -468,10 +468,10 @@ namespace sw
          */
         void broadcastSnapshot( Args... args ) const
         {
-            const size_t numDelegates = _listDelegate.size();
+            const size_t numDelegates = _delegates.size();
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
-                const DelegateEntry& entry = _listDelegate[entryIndex];
+                const DelegateEntry& entry = _delegates[entryIndex];
                 if ( entry._delegate.isBound() == false )
                     continue;
                 const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
@@ -487,7 +487,7 @@ namespace sw
         [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             const uint64 id = ++_lastID;
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, Memory::getCurrentMemoryTag(), std::move( newDelegate ) } );
+            ( _broadcastDepth > 0 ? _pendingAdds : _delegates ).push_back( DelegateEntry{ id, Memory::getCurrentMemoryTag(), std::move( newDelegate ) } );
             return issueSubscription( id );
         }
 
@@ -506,11 +506,11 @@ namespace sw
             static_assert( std::is_void_v<R> == false, "broadcastUntil needs a result - use broadcast for void delegates" );
             ++_broadcastDepth;
             bool         bStopped     = false;
-            const size_t numDelegates = _listDelegate.size();
+            const size_t numDelegates = _delegates.size();
             for ( size_t step = 0; step < numDelegates && bStopped == false; ++step )
             {
                 const size_t         entryIndex = bReverse ? numDelegates - 1 - step : step;
-                const DelegateEntry& entry      = _listDelegate[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
+                const DelegateEntry& entry      = _delegates[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
                 if ( entry._id == 0 || entry._delegate.isBound() == false )
                     continue;
                 const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
@@ -524,63 +524,63 @@ namespace sw
         void endBroadcast()
         {
             --_broadcastDepth;
-            const bool bNothingPending = _removedCount == 0 && _listPendingAdd.empty();
+            const bool bNothingPending = _removedCount == 0 && _pendingAdds.empty();
             if ( _broadcastDepth > 0 || bNothingPending )
                 return;
-            _listDelegate = takeLiveEntries();
+            _delegates = takeLiveEntries();
         }
 
         /** @brief 푼 표시(번호 0)가 없는 항목과 더할 항목을 이어 붙여 넘기고 이 객체의 목록을 비웁니다. */
         vector<DelegateEntry> takeLiveEntries()
         {
-            vector<DelegateEntry> listLive = std::move( _listDelegate );
-            _listDelegate.clear();
+            vector<DelegateEntry> liveList = std::move( _delegates );
+            _delegates.clear();
             if ( _removedCount > 0 )
             {
-                VectorUtil::removeIf( listLive, []( const DelegateEntry& entry )
+                VectorUtil::removeIf( liveList, []( const DelegateEntry& entry )
                 { return entry._id == 0; } );
             }
-            for ( DelegateEntry& entry : _listPendingAdd )
+            for ( DelegateEntry& entry : _pendingAdds )
             {
-                listLive.push_back( std::move( entry ) );
+                liveList.push_back( std::move( entry ) );
             }
-            _listPendingAdd.clear();
+            _pendingAdds.clear();
             _removedCount = 0;
-            return listLive;
+            return liveList;
         }
 
         /** @brief `takeLiveEntries` 의 복사 판입니다(원본은 그대로). */
         vector<DelegateEntry> copyLiveEntries() const
         {
-            vector<DelegateEntry> listLive;
-            listLive.reserve( _listDelegate.size() + _listPendingAdd.size() );
-            for ( const DelegateEntry& entry : _listDelegate )
+            vector<DelegateEntry> liveList;
+            liveList.reserve( _delegates.size() + _pendingAdds.size() );
+            for ( const DelegateEntry& entry : _delegates )
             {
                 if ( entry._id != 0 )
-                    listLive.push_back( entry );
+                    liveList.push_back( entry );
             }
-            for ( const DelegateEntry& entry : _listPendingAdd )
+            for ( const DelegateEntry& entry : _pendingAdds )
             {
-                listLive.push_back( entry );
+                liveList.push_back( entry );
             }
-            return listLive;
+            return liveList;
         }
 
-        /** @brief 항목을 @p listNew 로 바꿉니다. broadcast 중이면 지금 항목에 푼 표시만 하고 새 항목은 끝난 뒤에 붙입니다. */
-        void replaceEntries( vector<DelegateEntry>&& listNew )
+        /** @brief 항목을 @p newList 로 바꿉니다. broadcast 중이면 지금 항목에 푼 표시만 하고 새 항목은 끝난 뒤에 붙입니다. */
+        void replaceEntries( vector<DelegateEntry>&& newList )
         {
             if ( _broadcastDepth == 0 )
             {
-                _listDelegate = std::move( listNew );
-                _listPendingAdd.clear();
+                _delegates = std::move( newList );
+                _pendingAdds.clear();
                 _removedCount = 0;
                 return;
             }
-            for ( DelegateEntry& entry : _listDelegate )
+            for ( DelegateEntry& entry : _delegates )
             {
                 markRemoved( entry );
             }
-            _listPendingAdd = std::move( listNew );
+            _pendingAdds = std::move( newList );
         }
 
         /** @brief broadcast 중에 푼 항목을 표시합니다. 델리게이트는 끝날 때까지 살려 둔다(순회가 지금 부르고 있을 수 있다). */
@@ -602,20 +602,20 @@ namespace sw
             if ( _broadcastDepth > 0 )
             {
                 // 아직 붙지 않은 항목은 순회가 부르지 않으므로 바로 지운다
-                if ( VectorUtil::removeSingleBy<&DelegateEntry::_id>( _listPendingAdd, id ) != 0 )
+                if ( VectorUtil::removeSingleBy<&DelegateEntry::_id>( _pendingAdds, id ) != 0 )
                     return;
-                if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_id>( _listDelegate, id ) )
+                if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_id>( _delegates, id ) )
                     markRemoved( *pEntry );
                 return;
             }
-            VectorUtil::removeSingleBy<&DelegateEntry::_id>( _listDelegate, id );
+            VectorUtil::removeSingleBy<&DelegateEntry::_id>( _delegates, id );
         }
 
     private:
-        vector<DelegateEntry> _listDelegate;   ///< broadcast 중에 푼 항목은 번호 0 인 채 끝날 때까지 남는다
-        vector<DelegateEntry> _listPendingAdd; ///< broadcast 중에 더한 항목. 끝날 때 `_listDelegate` 뒤에 붙는다
+        vector<DelegateEntry> _delegates;      ///< broadcast 중에 푼 항목은 번호 0 인 채 끝날 때까지 남는다
+        vector<DelegateEntry> _pendingAdds;    ///< broadcast 중에 더한 항목. 끝날 때 `_delegates` 뒤에 붙는다
         uint64                _lastID;         ///< 마지막에 낸 구독 번호. 항목과 함께 복사 · 이동된다(받은 항목의 번호와 겹치지 않게)
-        uint32                _removedCount;   ///< `_listDelegate` 에서 푼 표시를 한 항목 수. 0 이면 끝날 때 목록을 훑지 않는다
+        uint32                _removedCount;   ///< `_delegates` 에서 푼 표시를 한 항목 수. 0 이면 끝날 때 목록을 훑지 않는다
         uint32                _broadcastDepth; ///< 중첩된 broadcast 깊이. 0 이 될 때만 미룬 일을 반영한다
     };
 } // namespace sw

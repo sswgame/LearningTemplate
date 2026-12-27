@@ -1,9 +1,9 @@
 <AssetMeta _guid="a193e8e7557fc5d3275e7c04d0916955" _source="blocks.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="generateMips" _value="false" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="39d32f473bf64b98ea29bcf3b57a046e" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

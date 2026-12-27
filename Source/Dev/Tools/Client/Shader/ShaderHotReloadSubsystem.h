@@ -55,16 +55,16 @@ namespace sw
         ShaderRecompiler* findShaderRecompiler() const { return _bReady ? _shaderRecompiler.get() : nullptr; }
 
         /**
-         * @brief @p listSourceFolder 의 셰이더로 만든 것(컴파일 결과 · PSO · 레이아웃)을 버립니다. 그 폴더의 소스를 지운 쪽이 부른다.
+         * @brief @p sourceFolders 의 셰이더로 만든 것(컴파일 결과 · PSO · 레이아웃)을 버립니다. 그 폴더의 소스를 지운 쪽이 부른다.
          * @details 리로드와 달리 옛 PSO 를 맡아 두지 않는다. 같은 자리에 다시 생긴 셰이더가 깨져 있으면 지운 소스의 그림이 남기 때문이다.
          *          컴파일 결과와 머티리얼 PSO 는 폴더를 가리지 않고 모두 버린다(드문 일이고 다음 요청이 구워 둔 것을 읽는다).
          */
-        void discardShaders( const vector<string>& listSourceFolder );
+        void discardShaders( const vector<string>& sourceFolders );
 
     private:
-        void onShaderRecompiled( const vector<string>& listShaderPath );
+        void onShaderRecompiled( const vector<string>& shaderPaths );
         /** @brief 바뀐 셰이더를 렌더러에 알립니다. @p bKeepsPrevious 가 false 면 맡아 둔 옛 머티리얼 PSO 도 놓습니다. */
-        void notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious );
+        void notifyRenderers( const vector<string>& shaderPaths, bool bKeepsPrevious );
 
     private:
         unique_ptr<ShaderRecompiler>   _shaderRecompiler;

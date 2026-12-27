@@ -48,12 +48,12 @@ namespace sw
         void cycleGem( const BossRaidCatalog& catalog, int32 skillIndex );
 
         /** @brief 이 스킬의 갈래 묶음 이름(트리 순서, 겹침 없음)입니다. */
-        static void collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outListGroup );
+        static void collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outGroups );
         /** @brief 고른 갈래 가운데 @p group 의 마디입니다. 없으면 빈 이름입니다. */
         hashed_string findSelectedSkillModifier( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const;
 
         int32                        getClassIndex() const { return _classIndex; }
-        const vector<hashed_string>& getSkillModifiers() const { return _listTripod; }
+        const vector<hashed_string>& getSkillModifiers() const { return _tripods; }
         int32                        getEngravingLevel( int32 index ) const;
         BossRaidGemKind              getGem( int32 skillIndex ) const;
 
@@ -61,10 +61,10 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _classIndex{ 0 };
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listTripod{};
+        vector<hashed_string> _tripods{};
         PROPERTY( RuntimeState )
-        vector<int32> _listEngravingLevel{};
+        vector<int32> _engravingLevels{};
         PROPERTY( RuntimeState )
-        vector<BossRaidGemKind> _listGem{};
+        vector<BossRaidGemKind> _gems{};
     };
 } // namespace sw

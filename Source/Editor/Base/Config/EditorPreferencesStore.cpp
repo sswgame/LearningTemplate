@@ -38,15 +38,15 @@ namespace sw::editor
                 return writtenCount;
             }
 
-            /** @brief JSON 오브젝트 값을 인스턴스에 입힙니다. 모르는 키는 @p outListUnknownKey 에 담습니다. */
-            static void applyObject( const JSONValue& object, const TypeInfo& type, void* pInstance, vector<string>& outListUnknownKey )
+            /** @brief JSON 오브젝트 값을 인스턴스에 입힙니다. 모르는 키는 @p outUnknownKeys 에 담습니다. */
+            static void applyObject( const JSONValue& object, const TypeInfo& type, void* pInstance, vector<string>& outUnknownKeys )
             {
                 for ( const string& key : object.getMemberNames() )
                 {
                     const PropertyInfo* pProperty = type.findProperty( hashed_string( key.c_str() ) );
                     if ( pProperty == nullptr )
                     {
-                        outListUnknownKey.push_back( key );
+                        outUnknownKeys.push_back( key );
                         continue;
                     }
                     const string text = object.get( key ).asString();
@@ -66,9 +66,9 @@ namespace sw::editor
             /** @brief 섹션 하나에 파일 루트의 값을 입히고 `_pfnOnChanged` 를 부릅니다. */
             static void applySection( const JSONValue& root, const string& sectionID, const EditorPreferencesRegistration& registration )
             {
-                vector<string> listUnknownKey;
-                applyObject( root.get( sectionID ), *registration._pfnGetType(), registration._pInstance, listUnknownKey );
-                for ( const string& key : listUnknownKey )
+                vector<string> unknownKeys;
+                applyObject( root.get( sectionID ), *registration._pfnGetType(), registration._pInstance, unknownKeys );
+                for ( const string& key : unknownKeys )
                 {
                     SW_LOG_WARNING_ID( "EditorPreferences.EditorPreferencesUnknownKey", "Editor preferences: unknown key '%#.%#' skipped", sectionID.c_str(), key.c_str() );
                 }
@@ -115,16 +115,16 @@ namespace sw::editor
     uint32 EditorPreferencesStore::loadNewSections( const AbsolutePath& filePath )
     {
         using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
-        vector<const EditorPreferencesRegistration*> listPending;
+        vector<const EditorPreferencesRegistration*> pendingList;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( registration._pfnGetType() == nullptr || EditorPreferencesStoreInternal::isLoaded( registration ) )
                 continue;
             EditorPreferencesStoreInternal::markLoaded( registration );
-            listPending.push_back( &registration );
+            pendingList.push_back( &registration );
         }
-        if ( listPending.empty() || FileUtil::isRegularFile( filePath ) == false )
+        if ( pendingList.empty() || FileUtil::isRegularFile( filePath ) == false )
             return 0;
         JSONDocument document;
         if ( document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false )
@@ -135,7 +135,7 @@ namespace sw::editor
         }
         const JSONValue root = document.getRoot();
         uint32          appliedCount{ 0 };
-        for ( const EditorPreferencesRegistration* pRegistration : listPending )
+        for ( const EditorPreferencesRegistration* pRegistration : pendingList )
         {
             const string sectionID{ pRegistration->_pID };
             if ( root.has( sectionID ) == false )
@@ -227,12 +227,12 @@ namespace sw::editor
         return document.dump();
     }
 
-    bool EditorPreferencesStore::applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outListUnknownKey )
+    bool EditorPreferencesStore::applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outUnknownKeys )
     {
         JSONDocument document;
         if ( document.parse( jsonText ) == false || document.getRoot().isObject() == false )
             return false;
-        EditorPreferencesStoreInternal::applyObject( document.getRoot(), type, pInstance, outListUnknownKey );
+        EditorPreferencesStoreInternal::applyObject( document.getRoot(), type, pInstance, outUnknownKeys );
         return true;
     }
 

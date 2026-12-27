@@ -23,7 +23,7 @@ namespace sw
         , _pQuestCatalog{}
         , _pFriendshipCatalog{}
         , _town{}
-        , _listTownEvent{}
+        , _townEvents{}
         , _townRevision{ 0 }
     {
     }
@@ -116,8 +116,8 @@ namespace sw
         if ( _town.has_value() == false )
             return false; // 까닭은 마을이 남겼다
         // 업그레이드 오브젝트가 없거나 마을 밖이면 영영 사지 못한다. 데이터 오류라 판을 열 때 멈춘다.
-        bool bUpgradeInTown = _upgradeHabitat.empty() || _listUpgradeObject.empty() == false;
-        for ( const CreatureTownPlacement& placement : _listUpgradeObject )
+        bool bUpgradeInTown = _upgradeHabitat.empty() || _upgradeObjects.empty() == false;
+        for ( const CreatureTownPlacement& placement : _upgradeObjects )
         {
             bUpgradeInTown = bUpgradeInTown && _town->findObject( placement._x, placement._y ) != nullptr;
         }
@@ -126,9 +126,9 @@ namespace sw
             SW_LOG_ERROR_ID( "CreatureTown.UpgradeOutsideTown", "[CreatureTown] 업그레이드 서식지 '%#' 의 오브젝트가 없거나 마을 밖에 있습니다 - 씬의 업그레이드 배치와 마을 크기를 확인하세요", _upgradeHabitat.c_str() );
             return false;
         }
-        if ( pState->isFreshGame() && placeObjects( _listStartObject ) == false )
+        if ( pState->isFreshGame() && placeObjects( _startObjects ) == false )
             return false;
-        _town->pollEvents( _listTownEvent ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
+        _town->pollEvents( _townEvents ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
         ++_townRevision;
         return true;
     }
@@ -229,11 +229,11 @@ namespace sw
     void CreatureTownGameModeComponent::reportTownEvents( int32 day )
     {
         using Kind = CreatureTownEvent::Kind;
-        _listTownEvent.clear();
-        requireTown().pollEvents( _listTownEvent );
-        for ( const CreatureTownEvent& event : _listTownEvent )
+        _townEvents.clear();
+        requireTown().pollEvents( _townEvents );
+        for ( const CreatureTownEvent& event : _townEvents )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
+            getSoundQueue().queueEvent( _eventSounds[event._kind] );
             switch ( event._kind )
             {
                 case Kind::HabitatFormed:
@@ -279,22 +279,22 @@ namespace sw
         }
     }
 
-    bool CreatureTownGameModeComponent::placeObjects( const vector<CreatureTownPlacement>& listPlacement )
+    bool CreatureTownGameModeComponent::placeObjects( const vector<CreatureTownPlacement>& placements )
     {
-        vector<CreatureObjectCell> listCell;
-        listCell.reserve( listPlacement.size() );
-        for ( const CreatureTownPlacement& placement : listPlacement )
+        vector<CreatureObjectCell> cells;
+        cells.reserve( placements.size() );
+        for ( const CreatureTownPlacement& placement : placements )
         {
-            listCell.push_back( CreatureObjectCell{ placement._object.key(), placement._x, placement._y } );
+            cells.push_back( CreatureObjectCell{ placement._object.key(), placement._x, placement._y } );
         }
-        vector<size_t> listRefused;
-        requireTown().setObjects( listCell, listRefused ); // 서식지는 다 놓은 뒤 한 번만 맞춘다
-        for ( const size_t refusedIndex : listRefused )
+        vector<size_t> refusedList;
+        requireTown().setObjects( cells, refusedList ); // 서식지는 다 놓은 뒤 한 번만 맞춘다
+        for ( const size_t refusedIndex : refusedList )
         {
-            const CreatureTownPlacement& placement = listPlacement[refusedIndex];
+            const CreatureTownPlacement& placement = placements[refusedIndex];
             SW_LOG_ERROR_ID( "CreatureTown.PlacementRefused", "[CreatureTown] object '%#' at (%#, %#) was refused - check the scene layout and the town size", placement._object.c_str(), placement._x, placement._y );
         }
-        return listRefused.empty();
+        return refusedList.empty();
     }
 
     void CreatureTownGameModeComponent::startOfferedRequests( const QuestLog& questLog )
@@ -306,7 +306,7 @@ namespace sw
             const CreatureSpeciesDef* const pSpecies = _pCatalog->findSpecies( creature._speciesID );
             if ( pSpecies == nullptr )
                 continue;
-            for ( const hashed_string& request : pSpecies->_listRequest )
+            for ( const hashed_string& request : pSpecies->_requests )
             {
                 // 실패한 부탁은 재도전 정책(`QuestLog::evaluateStart`)이 받아 주면 다시 청한다
                 const QuestStatus status  = questLog.getStatus( request );
@@ -325,7 +325,7 @@ namespace sw
             return;
         // 셀이 모두 받고 하나라도 바뀔 때만 산다. 남의 땅이거나 이미 같은 물건이 놓였는데 서식지가 서지 않으면(먼저 맞는 다른 서식지), 사도 서식지가 없어 틱마다 다시 치른다.
         bool bChangesTown = false;
-        for ( const CreatureTownPlacement& placement : _listUpgradeObject )
+        for ( const CreatureTownPlacement& placement : _upgradeObjects )
         {
             if ( town.canSetObject( placement._x, placement._y, placement._object.key() ) == false )
                 return;
@@ -334,7 +334,7 @@ namespace sw
         }
         if ( bChangesTown == false || wallet.getWallet().trySpend( wallet.getCurrency(), _upgradePrice ) == false )
             return;
-        (void)placeObjects( _listUpgradeObject ); // 놓기 전에 모든 셀이 받는 것을 보았다
+        (void)placeObjects( _upgradeObjects ); // 놓기 전에 모든 셀이 받는 것을 보았다
         ++_townRevision;
         SW_LOG_INFO_ID( "CreatureTown.UpgradeBought", "[CreatureTown] '%#' built on day %#", _upgradeHabitat.c_str(), day );
     }

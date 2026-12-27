@@ -64,20 +64,20 @@ SW_TEST_CASE( SkyLightTest, UniformSkyGivesTheSameLightEverywhere )
     SW_EXPECT_EQUAL( 16u, data._reflection._resolution );
     SW_EXPECT_EQUAL( 4u, data._reflection._levelCount );
     uint32 wrongTexelCount = 0;
-    for ( const float3& texel : data._reflection._listTexel )
+    for ( const float3& texel : data._reflection._texels )
     {
         const bool bSame = MathUtil::abs( texel._x - 0.5f ) < 1.0e-3f && MathUtil::abs( texel._y - 1.0f ) < 1.0e-3f && MathUtil::abs( texel._z - 2.0f ) < 1.0e-3f;
         wrongTexelCount += bSame ? 0u : 1u;
     }
     SW_EXPECT_EQUAL( 0u, wrongTexelCount );
 
-    const float3 arrNormal[] = {
+    const float3 normals[] = {
         float3{0.0f,  1.0f,  0.0f},
         float3{0.0f, -1.0f,  0.0f},
         float3{1.0f,  0.0f,  0.0f},
         float3{0.0f,  0.0f, -1.0f}
     };
-    for ( const float3& normal : arrNormal )
+    for ( const float3& normal : normals )
     {
         // 한 변 16 의 중점 구적 오차는 0.4 % 아래다.
         const float3 diffuse = data._ambient.evaluateIrradiance( normal ) * ( 1.0f / MathUtil::kPi );
@@ -98,7 +98,7 @@ SW_TEST_CASE( SkyLightTest, GradientSkyIsFilteredByRoughnessAndProjectedToAmbien
     const float3 side{ 1.0f, 0.0f, 0.0f };
     // 단계 0 의 텍셀은 그 텍셀 방향의 하늘빛이다.
     const float3 texelDirection = data._reflection.computeTexelDirection( 5, 9 );
-    SW_EXPECT_NEAR( sky.evaluateRadiance( texelDirection )._x, data._reflection._listTexel[data._reflection.computeTexelIndex( 0, 5, 9 )]._x, 1.0e-5f );
+    SW_EXPECT_NEAR( sky.evaluateRadiance( texelDirection )._x, data._reflection._texels[data._reflection.computeTexelIndex( 0, 5, 9 )]._x, 1.0e-5f );
     // 매끈한 면은 위에서 천정 색에 가깝고, 가장 거친 단계는 반구를 섞어 위가 어두워지고 아래가 밝아진다.
     const uint32  roughLevel = data._reflection._levelCount - 1u;
     const float32 sharpUp    = data._reflection.sampleLevel( 0, up )._x;
@@ -123,17 +123,17 @@ SW_TEST_CASE( SkyLightTest, OutOfRangeConfigIsRejected )
     SkyLightSettings  config = Util::makeConfig();
     config._resolution       = ReflectionProbeAsset::kMaxResolution + 1u;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, config, data ) );
-    SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
+    SW_EXPECT_TRUE( data._reflection._texels.empty() );
 
     config                 = Util::makeConfig();
     config._filterMipCount = 0;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, config, data ) );
-    SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
+    SW_EXPECT_TRUE( data._reflection._texels.empty() );
 
     config                    = Util::makeConfig();
     config._filterSampleCount = 0;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, config, data ) );
-    SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
+    SW_EXPECT_TRUE( data._reflection._texels.empty() );
 
     SkyLightCache cache;
     SW_EXPECT_LOG( "SkyLight.FilterFailed" );
@@ -249,17 +249,17 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
 {
     // 원본 한 변 32(거른 데이터 16 보다 크다) — +Z 쪽만 밝고 나머지는 어둡다. SH9 는 일부러 한 색으로 둬서 반사가 SH9 를 읽지 않음을 가린다.
     const uint32   sourceResolution = 32;
-    vector<float3> listTexel;
+    vector<float3> texels;
     for ( uint32 y = 0; y < sourceResolution; ++y )
     {
         for ( uint32 x = 0; x < sourceResolution; ++x )
         {
             const float3 direction = OctahedralRadianceMap::computeTexelDirection( sourceResolution, x, y );
-            listTexel.push_back( direction._z > 0.5f ? float3{ 4.0f, 4.0f, 4.0f } : float3{ 0.1f, 0.1f, 0.1f } );
+            texels.push_back( direction._z > 0.5f ? float3{ 4.0f, 4.0f, 4.0f } : float3{ 0.1f, 0.1f, 0.1f } );
         }
     }
     OctahedralRadianceMap radiance;
-    SW_REQUIRE_TRUE( radiance.assignBase( sourceResolution, std::move( listTexel ) ) );
+    SW_REQUIRE_TRUE( radiance.assignBase( sourceResolution, std::move( texels ) ) );
 
     SkyGradient sky;
     sky._mode        = SkyMode::Hdri;
@@ -267,7 +267,7 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     sky._hdriAmbient = SH9Color::makeConstant( float3{ 1.0f, 1.0f, 1.0f } );
     SkyLightData data;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
-    SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
+    SW_EXPECT_TRUE( data._reflection._texels.empty() );
     SW_REQUIRE_TRUE( SkyLightData::make( sky, &radiance, Util::makeConfig(), data ) );
 
     const float3 front{ 0.0f, 0.0f, 1.0f };

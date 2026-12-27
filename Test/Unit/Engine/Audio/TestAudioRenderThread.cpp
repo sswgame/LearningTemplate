@@ -32,14 +32,14 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
     renderThread.start( kChannelCount, kBurstFrameCount );
 
     // 버스트 하나는 늘 채워 둔 것으로 받는다. 다음 버스트 앞에는 다시 채워질 때까지 기다린다(게시한 렌더 프레임 수 — 시한은 상한일 뿐이다).
-    vector<float32>  listOutput( static_cast<size_t>( kBurstFrameCount ) * kChannelCount, 1.0f );
+    vector<float32>  outputs( static_cast<size_t>( kBurstFrameCount ) * kChannelCount, 1.0f );
     constexpr uint32 kReadCount = 4;
     for ( uint32 index = 0; index < kReadCount; ++index )
     {
         const uint64 neededFrames = static_cast<uint64>( index + 1 ) * kBurstFrameCount;
         // 게시한 수는 링에 넣기 직전 블록까지다 — 블록 하나를 더 기다려야 그 앞이 모두 링에 든 것이 확실하다. 판정은 아래 언더런 수다.
         (void)test::waitUntil( [&offline, neededFrames]() { return offline.getEngine().getStats()._renderedFrameCount >= neededFrames + AudioRenderThread::kRenderFrameCount; } );
-        renderThread.read( listOutput.data(), kBurstFrameCount );
+        renderThread.read( outputs.data(), kBurstFrameCount );
     }
     SW_EXPECT_EQUAL( uint64{ 0 }, renderThread.getUnderrunCount() );
     renderThread.stop();
@@ -58,14 +58,14 @@ SW_TEST_CASE( AudioRenderThreadTest, ShortReadIsSilenceAndCounted )
     renderThread.stop(); // 채우는 쪽을 멈춰 모자람을 만든다
 
     const uint32    frameCount = kBurstFrameCount + AudioRenderThread::kSpareFrameCount + AudioRenderThread::kRenderFrameCount;
-    vector<float32> listOutput( static_cast<size_t>( frameCount ) * kChannelCount, 1.0f );
-    renderThread.read( listOutput.data(), frameCount );
+    vector<float32> outputs( static_cast<size_t>( frameCount ) * kChannelCount, 1.0f );
+    renderThread.read( outputs.data(), frameCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, renderThread.getUnderrunCount() );
-    SW_EXPECT_EQUAL( 0.0f, listOutput.back() );
+    SW_EXPECT_EQUAL( 0.0f, outputs.back() );
 
-    renderThread.read( listOutput.data(), AudioRenderThread::kRenderFrameCount );
+    renderThread.read( outputs.data(), AudioRenderThread::kRenderFrameCount );
     SW_EXPECT_EQUAL( uint64{ 2 }, renderThread.getUnderrunCount() );
-    SW_EXPECT_EQUAL( 0.0f, listOutput[0] );
+    SW_EXPECT_EQUAL( 0.0f, outputs[0] );
     offline.getEngine().releaseAudioThread();
 }
 

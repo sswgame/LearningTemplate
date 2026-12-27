@@ -269,8 +269,8 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" _currency=\"Gold\" />" ) );
-    doc._listStreamingCell.push_back( std::move( cell ) );
+    cell._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" _currency=\"Gold\" />" ) );
+    doc._streamingCells.push_back( std::move( cell ) );
 
     Scene scene{ "Cells" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
@@ -308,9 +308,9 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell[0]._listNode.size() );
-    SW_EXPECT_FALSE( state._listCell[0]._listNode[0]._componentStateBytes.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList[0]._nodes.size() );
+    SW_EXPECT_FALSE( state._cellList[0]._nodes[0]._componentStateBytes.empty() );
     findWallet()->getWallet().add( hashed_string( "Gold" ), 1000 ); // 저장 뒤의 것 — 복원이 덮는다
 
     objects.clear();
@@ -338,8 +338,8 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Cart", "2,0,2", "_localID=\"1\" " ) );
-    doc._listStreamingCell.push_back( std::move( cell ) );
+    cell._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Cart", "2,0,2", "_localID=\"1\" " ) );
+    doc._streamingCells.push_back( std::move( cell ) );
 
     Scene scene{ "Parts" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
@@ -409,8 +409,8 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, state._listCell[0]._listNode.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._cellList.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, state._cellList[0]._nodes.size() );
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );

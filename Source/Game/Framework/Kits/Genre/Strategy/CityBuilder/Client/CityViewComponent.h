@@ -109,7 +109,7 @@ namespace sw
         /** @brief 프리팹 하나를 세웁니다. 읽지 못하면 nullptr 입니다(까닭은 프리팹 캐시가 남긴다). */
         [[nodiscard]] static GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
 
-        /** @brief 일꾼 모습의 색입니다. 서비스 행이 있는 서비스 일꾼은 그 행의 색, 나머지는 종류의 색(`_arrWalkerColor`)이다. */
+        /** @brief 일꾼 모습의 색입니다. 서비스 행이 있는 서비스 일꾼은 그 행의 색, 나머지는 종류의 색(`_walkerColors`)이다. */
         SRGBColor computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
 
     private:
@@ -132,7 +132,7 @@ namespace sw
         SRGBColor _roadColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
                   Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
-        EnumArray<CityWalkerKind, SRGBColor> _arrWalkerColor{};
+        EnumArray<CityWalkerKind, SRGBColor> _walkerColors{};
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
         shared_ptr<const RuleViewCatalog> _shownBuildingViews; ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다
@@ -147,12 +147,12 @@ namespace sw
         PROPERTY( Transient )
         SimulationViewSync<uint8> _zoneViews; ///< 타일 번호 → 보일 구역(`CityTile::_zone`, 0 이면 없다)
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listGroundObject;
+        vector<GameObjectHandle> _groundObjects;
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listWalkerObject;
+        vector<GameObjectHandle> _walkerObjects;
         PROPERTY( Transient )
-        vector<shared_ptr<MaterialInstance>> _listWalkerLook; ///< 일꾼 종류 × `_walkerLookStride` + 서비스 행 번호 + 1
-        shared_ptr<const CityCatalog>        _shownCatalog;   ///< 세운 모습이 색을 읽은 카탈로그의 판 — 도시가 새 판에 묶이면 모습을 다시 세운다
+        vector<shared_ptr<MaterialInstance>> _walkerLooks;  ///< 일꾼 종류 × `_walkerLookStride` + 서비스 행 번호 + 1
+        shared_ptr<const CityCatalog>        _shownCatalog; ///< 세운 모습이 색을 읽은 카탈로그의 판 — 도시가 새 판에 묶이면 모습을 다시 세운다
         PROPERTY( Transient )
         int32 _walkerLookStride; ///< 서비스 행 수 + 1(서비스 없음)
         PROPERTY( Transient )

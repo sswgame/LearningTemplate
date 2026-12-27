@@ -25,14 +25,14 @@ SW_TEST_CASE( LoadBotMetricsTest, ErrorsAreCountedPerAction )
     metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 300 ), "timeout" );
     metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 400 ), "refused" );
 
-    vector<LoadBotActionSummary> listSummary;
-    metrics.summarize( listSummary );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listSummary.size() ); // 끝난 동작이 없는 Logout 은 요약에 없다
-    SW_EXPECT_EQUAL( string( "login" ), listSummary[0]._actionName );
-    SW_EXPECT_EQUAL( int64( 1 ), listSummary[0]._errorCount );
-    SW_EXPECT_EQUAL( int64( 2 ), listSummary[0]._count ); // 오류로 끝난 동작도 끝난 동작이다
-    SW_EXPECT_EQUAL( string( "chat_send" ), listSummary[1]._actionName );
-    SW_EXPECT_EQUAL( int64( 2 ), listSummary[1]._errorCount );
+    vector<LoadBotActionSummary> summaries;
+    metrics.summarize( summaries );
+    SW_REQUIRE_EQUAL( size_t( 2 ), summaries.size() ); // 끝난 동작이 없는 Logout 은 요약에 없다
+    SW_EXPECT_EQUAL( string( "login" ), summaries[0]._actionName );
+    SW_EXPECT_EQUAL( int64( 1 ), summaries[0]._errorCount );
+    SW_EXPECT_EQUAL( int64( 2 ), summaries[0]._count ); // 오류로 끝난 동작도 끝난 동작이다
+    SW_EXPECT_EQUAL( string( "chat_send" ), summaries[1]._actionName );
+    SW_EXPECT_EQUAL( int64( 2 ), summaries[1]._errorCount );
     SW_EXPECT_EQUAL( int64( 3 ), metrics.getTotalErrorCount() );
 }
 

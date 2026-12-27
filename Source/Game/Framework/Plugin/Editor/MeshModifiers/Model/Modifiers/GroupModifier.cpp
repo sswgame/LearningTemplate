@@ -31,26 +31,26 @@ namespace sw::editor
     {
     }
 
-    MeshModifier* GroupModifier::findByPath( MeshModifierStack& inoutRoot, const vector<int32>& listPath )
+    MeshModifier* GroupModifier::findByPath( MeshModifierStack& inoutRoot, const vector<int32>& paths )
     {
-        MeshModifierStack* pOwning = findOwningStack( inoutRoot, listPath );
-        return pOwning != nullptr ? pOwning->findModifier( listPath.back() ) : nullptr;
+        MeshModifierStack* pOwning = findOwningStack( inoutRoot, paths );
+        return pOwning != nullptr ? pOwning->findModifier( paths.back() ) : nullptr;
     }
 
-    MeshModifierStack* GroupModifier::findOwningStack( MeshModifierStack& inoutRoot, const vector<int32>& listPath )
+    MeshModifierStack* GroupModifier::findOwningStack( MeshModifierStack& inoutRoot, const vector<int32>& paths )
     {
-        if ( listPath.empty() )
+        if ( paths.empty() )
             return nullptr;
         MeshModifierStack* pStack = &inoutRoot;
-        for ( size_t depth = 0; depth + 1 < listPath.size(); ++depth )
+        for ( size_t depth = 0; depth + 1 < paths.size(); ++depth )
         {
-            MeshModifier*  pModifier   = pStack->findModifier( listPath[depth] );
+            MeshModifier*  pModifier   = pStack->findModifier( paths[depth] );
             GroupModifier* pDeformable = pModifier != nullptr ? pModifier->asGroup() : nullptr;
             if ( pDeformable == nullptr )
                 return nullptr;
             pStack = &pDeformable->getStack();
         }
-        return pStack->findModifier( listPath.back() ) != nullptr ? pStack : nullptr;
+        return pStack->findModifier( paths.back() ) != nullptr ? pStack : nullptr;
     }
 
     void GroupModifier::applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const

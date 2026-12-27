@@ -23,7 +23,7 @@ namespace sw
         PROPERTY()
         int32 _retry{ 0 };
         PROPERTY( Name = "scopes" )
-        vector<string> _listScope{};
+        vector<string> _scopes{};
     };
 } // namespace sw
 
@@ -80,9 +80,9 @@ namespace
  */
 SW_TEST_CASE( OnlineProviderFileTest, NoFilesMeansNoProviders )
 {
-    sw::vector<FakeProviderConfig> listConfig( 2 );
-    SW_REQUIRE_TRUE( readProviders( sw::nullopt, sw::nullopt, listConfig ) );
-    SW_EXPECT_TRUE( listConfig.empty() );
+    sw::vector<FakeProviderConfig> configs( 2 );
+    SW_REQUIRE_TRUE( readProviders( sw::nullopt, sw::nullopt, configs ) );
+    SW_EXPECT_TRUE( configs.empty() );
     SW_EXPECT_TRUE( sw::OnlineProviderFile::getTrustText( sw::nullopt ).empty() );
 }
 
@@ -93,11 +93,11 @@ SW_TEST_CASE( OnlineProviderFileTest, TrustWithoutProvidersIsRejected )
 {
     const sw::optional<sw::AbsolutePath> trustFile = writeScratch( "trust.pem", "pem" );
     SW_REQUIRE_TRUE( trustFile.has_value() );
-    sw::vector<FakeProviderConfig> listConfig;
-    const sw::expected<void>       result = readProviders( sw::nullopt, trustFile, listConfig );
+    sw::vector<FakeProviderConfig> configs;
+    const sw::expected<void>       result = readProviders( sw::nullopt, trustFile, configs );
     SW_REQUIRE_FALSE( result.has_value() );
     SW_EXPECT_TRUE( result.error().detail() == "pushTrustFile without pushProvidersFile" );
-    SW_EXPECT_TRUE( listConfig.empty() );
+    SW_EXPECT_TRUE( configs.empty() );
 }
 
 /**
@@ -109,23 +109,23 @@ SW_TEST_CASE( OnlineProviderFileTest, ReadsEveryEntryInOrder )
     const sw::optional<sw::AbsolutePath> trustFile     = writeScratch( "trust.pem", "pem" );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     SW_REQUIRE_TRUE( trustFile.has_value() );
-    sw::vector<FakeProviderConfig> listConfig;
-    SW_REQUIRE_TRUE( readProviders( providersFile, trustFile, listConfig ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listConfig.size() );
-    SW_EXPECT_EQUAL( sw::string( "k" ), listConfig[0]._kind );
-    SW_EXPECT_EQUAL( sw::string( "apns" ), listConfig[0]._settings._name );
-    SW_EXPECT_EQUAL( 3, listConfig[0]._settings._retry );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listConfig[0]._settings._listScope.size() );
-    SW_EXPECT_EQUAL( sw::string( "b" ), listConfig[0]._settings._listScope[1] );
-    SW_EXPECT_TRUE( listConfig[1]._kind.empty() );
-    SW_EXPECT_EQUAL( sw::string( "fcm" ), listConfig[1]._settings._name );
+    sw::vector<FakeProviderConfig> configs;
+    SW_REQUIRE_TRUE( readProviders( providersFile, trustFile, configs ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), configs.size() );
+    SW_EXPECT_EQUAL( sw::string( "k" ), configs[0]._kind );
+    SW_EXPECT_EQUAL( sw::string( "apns" ), configs[0]._settings._name );
+    SW_EXPECT_EQUAL( 3, configs[0]._settings._retry );
+    SW_REQUIRE_EQUAL( size_t( 2 ), configs[0]._settings._scopes.size() );
+    SW_EXPECT_EQUAL( sw::string( "b" ), configs[0]._settings._scopes[1] );
+    SW_EXPECT_TRUE( configs[1]._kind.empty() );
+    SW_EXPECT_EQUAL( sw::string( "fcm" ), configs[1]._settings._name );
     SW_EXPECT_EQUAL( trustFile->str(), sw::string( sw::OnlineProviderFile::getTrustText( trustFile ) ) );
 
     // 빈 배열은 제공자 없음이다
     const sw::optional<sw::AbsolutePath> emptyFile = writeScratch( "empty.json", R"({ "providers": [] })" );
     SW_REQUIRE_TRUE( emptyFile.has_value() );
-    SW_REQUIRE_TRUE( readProviders( emptyFile, sw::nullopt, listConfig ) );
-    SW_EXPECT_TRUE( listConfig.empty() );
+    SW_REQUIRE_TRUE( readProviders( emptyFile, sw::nullopt, configs ) );
+    SW_EXPECT_TRUE( configs.empty() );
 }
 
 /**
@@ -144,7 +144,7 @@ SW_TEST_CASE( OnlineProviderFileTest, RejectsMalformedFiles )
         const utf8* _pText;
         const utf8* _pErrorPart;
     };
-    const Case arrCase[] = {
+    const Case cases[] = {
         {   "notjson.json",                                "{ providers", "'providers' array of objects"},
         {   "noarray.json",                     R"({ "providers": {} })", "'providers' array of objects"},
         { "notobject.json", R"({ "providers": [ { "name": "a" }, 3 ] })", "'providers' array of objects"},
@@ -152,12 +152,12 @@ SW_TEST_CASE( OnlineProviderFileTest, RejectsMalformedFiles )
         {    "noname.json",    R"({ "providers": [ { "kind": "x" } ] })", "entry needs a 'name' string"},
         { "textretry.json", R"({ "providers": [ { "name": "a", "retry": "x" } ] })", "entry needs a 'name' string"},
     };
-    for ( const Case& testCase : arrCase )
+    for ( const Case& testCase : cases )
     {
         const sw::optional<sw::AbsolutePath> providersFile = writeScratch( testCase._pFileName, testCase._pText );
         SW_REQUIRE_TRUE( providersFile.has_value() );
-        sw::vector<FakeProviderConfig> listConfig;
-        const sw::string               error = describe( readProviders( providersFile, sw::nullopt, listConfig ) );
+        sw::vector<FakeProviderConfig> configs;
+        const sw::string               error = describe( readProviders( providersFile, sw::nullopt, configs ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE_MSG( error.find( testCase._pErrorPart ) != sw::string::npos, testCase._pFileName );
     }
@@ -172,8 +172,8 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
 
     const sw::optional<sw::AbsolutePath> providersFile = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "absent.json" ).str() );
     SW_REQUIRE_TRUE( providersFile.has_value() );
-    sw::vector<FakeProviderConfig> listConfig;
-    const sw::string               error = describe( readProviders( providersFile, sw::nullopt, listConfig ) );
+    sw::vector<FakeProviderConfig> configs;
+    const sw::string               error = describe( readProviders( providersFile, sw::nullopt, configs ) );
     SW_EXPECT_TRUE( error.find( "cannot read the providers file: pushProvidersFile" ) != sw::string::npos );
 }
 

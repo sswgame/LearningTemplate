@@ -43,14 +43,14 @@ namespace sw::editor
             _bHeldTouched = SW_TRUE;
     }
 
-    void PropertyEditTransactionSet::collectClosed( vector<PropertyEditTransaction>& outListClosed )
+    void PropertyEditTransactionSet::collectClosed( vector<PropertyEditTransaction>& outClosedList )
     {
         // 이번 프레임에 위젯이 활성이 아니었다 — 풀렸거나(놓은 프레임의 쓰기까지 담았다), 사라졌거나(해제를 받을 수 없다), 한 번 쓰기였다.
         if ( _bHasHeld != SW_FALSE && _bHeldTouched == SW_FALSE )
             closeHeld();
         _bHeldTouched = SW_FALSE;
-        outListClosed = std::move( _listClosed );
-        _listClosed.clear();
+        outClosedList = std::move( _closedList );
+        _closedList.clear();
     }
 
     void PropertyEditTransactionSet::clear()
@@ -59,14 +59,14 @@ namespace sw::editor
         _heldKey      = 0;
         _bHasHeld     = SW_FALSE;
         _bHeldTouched = SW_FALSE;
-        _listClosed.clear();
+        _closedList.clear();
     }
 
     void PropertyEditTransactionSet::closeHeld()
     {
         if ( _bHasHeld == SW_FALSE )
             return;
-        _listClosed.push_back( std::move( _held ) );
+        _closedList.push_back( std::move( _held ) );
         _held     = PropertyEditTransaction{};
         _heldKey  = 0;
         _bHasHeld = SW_FALSE;
@@ -83,53 +83,53 @@ namespace sw::editor
             static void appendTarget( PropertyEditTransaction& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
             {
                 const void* pInstance = pComponent != nullptr ? static_cast<const void*>( pComponent ) : static_cast<const void*>( &owner );
-                span._listTarget.push_back( PropertyEditTarget::make( owner, pComponent ) );
-                span._listPath.push_back( string{ prop._name.c_str() } );
-                span._listBefore.push_back( PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+                span._targets.push_back( PropertyEditTarget::make( owner, pComponent ) );
+                span._paths.push_back( string{ prop._name.c_str() } );
+                span._beforeList.push_back( PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
             }
 
             /** @brief 단계 하나의 값 글 표 — 같은 글은 한 벌만 든다(다중 선택은 대개 값이 하나다). */
             struct TextTable
             {
-                vector<string>                _listText;
-                vector<uint32>                _listIndex;
-                unordered_map<string, uint32> _mapIndex;
+                vector<string>                _texts;
+                vector<uint32>                _indexList;
+                unordered_map<string, uint32> _indexMap;
 
                 void add( const string& text )
                 {
-                    const auto [iter, bInserted] = _mapIndex.try_emplace( text, static_cast<uint32>( _listText.size() ) );
+                    const auto [iter, bInserted] = _indexMap.try_emplace( text, static_cast<uint32>( _texts.size() ) );
                     if ( bInserted )
-                        _listText.push_back( text );
-                    _listIndex.push_back( iter->second );
+                        _texts.push_back( text );
+                    _indexList.push_back( iter->second );
                 }
             };
 
             /** @brief 구간 @p span 의 바뀐 대상 가운데 경로가 @p path 인 것을 한 명령으로 거래 @p transaction 에 남깁니다. */
-            static void recordPath( EditorTransaction& transaction, const PropertyEditTransaction& span, const vector<size_t>& listChanged, const vector<string>& listAfter,
+            static void recordPath( EditorTransaction& transaction, const PropertyEditTransaction& span, const vector<size_t>& changedList, const vector<string>& afterList,
                                     const string& path )
             {
-                vector<PropertyEditTarget> listTarget;
+                vector<PropertyEditTarget> targets;
                 TextTable                  before;
                 TextTable                  after;
                 GameObject*                pRecordOwner = nullptr;
-                for ( size_t changed = 0; changed < listChanged.size(); ++changed )
+                for ( size_t changed = 0; changed < changedList.size(); ++changed )
                 {
-                    const size_t index = listChanged[changed];
-                    if ( span._listPath[index] != path )
+                    const size_t index = changedList[changed];
+                    if ( span._paths[index] != path )
                         continue;
-                    listTarget.push_back( span._listTarget[index] );
-                    before.add( span._listBefore[index] );
-                    after.add( listAfter[changed] );
+                    targets.push_back( span._targets[index] );
+                    before.add( span._beforeList[index] );
+                    after.add( afterList[changed] );
                     if ( pRecordOwner == nullptr )
-                        pRecordOwner = span._listTarget[index].findObject( span._sceneKey );
+                        pRecordOwner = span._targets[index].findObject( span._sceneKey );
                 }
                 if ( pRecordOwner == nullptr )
                     return; // 찾았으면 키가 있다
                 const SceneKey        sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
-                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
-                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, after._listText, after._listIndex );
+                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, before._texts, before._indexList );
+                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, after._texts, after._indexList );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
         };
@@ -141,18 +141,18 @@ namespace sw::editor
         PropertyEditTransaction span;
         span._sceneKey = PropertyEditTarget::findSceneKey( owner );
         span._label    = string{ label };
-        vector<Component*> listComponent;
+        vector<Component*> components;
         if ( collectEditTargets.isBound() )
-            collectEditTargets( listComponent );
-        if ( listComponent.empty() )
+            collectEditTargets( components );
+        if ( components.empty() )
         {
             PropertyGridEditRecorderInternal::appendTarget( span, owner, pComponent, prop );
             return span;
         }
-        span._listTarget.reserve( listComponent.size() );
-        span._listPath.reserve( listComponent.size() );
-        span._listBefore.reserve( listComponent.size() );
-        for ( const Component* pEdited : listComponent )
+        span._targets.reserve( components.size() );
+        span._paths.reserve( components.size() );
+        span._beforeList.reserve( components.size() );
+        for ( const Component* pEdited : components )
         {
             if ( pEdited != nullptr )
                 PropertyGridEditRecorderInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop );
@@ -176,47 +176,47 @@ namespace sw::editor
         return span;
     }
 
-    void PropertyEditTransaction::commit( EditorTransaction& transaction, vector<PropertyEditTransaction>& inoutListSpan )
+    void PropertyEditTransaction::commit( EditorTransaction& transaction, vector<PropertyEditTransaction>& inoutSpans )
     {
-        if ( inoutListSpan.empty() )
+        if ( inoutSpans.empty() )
             return;
         // 구간은 정지 상태에서만 열린다(`ensureEditSpan`). 끝에서 `Record` 가 아니면 끄는 중에 플레이가 시작됐거나 베이크가 잠근 것이다.
         // 길은 바뀐 값이 있을 때만 묻는다. 잠금 거절 이유는 `routeSceneEdit` 가, 잃은 편집은 아래 오류가 남긴다(기즈모 · 모양 손잡이 끌기 끝과 같다).
         optional<EditorSceneEditRoute> route;
-        for ( const PropertyEditTransaction& span : inoutListSpan )
+        for ( const PropertyEditTransaction& span : inoutSpans )
         {
-            vector<size_t> listChanged;
-            vector<string> listAfter;
-            vector<string> listPath; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
+            vector<size_t> changedList;
+            vector<string> afterList;
+            vector<string> paths; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
             string         afterText;
-            for ( size_t index = 0; index < span._listTarget.size(); ++index )
+            for ( size_t index = 0; index < span._targets.size(); ++index )
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
-                GameObject* pObject    = span._listTarget[index].findObject( span._sceneKey );
-                const bool  bValueRead = pObject != nullptr && span._listTarget[index].tryGetValueText( *pObject, span._listPath[index], afterText );
-                if ( bValueRead == false || afterText == span._listBefore[index] )
+                GameObject* pObject    = span._targets[index].findObject( span._sceneKey );
+                const bool  bValueRead = pObject != nullptr && span._targets[index].tryGetValueText( *pObject, span._paths[index], afterText );
+                if ( bValueRead == false || afterText == span._beforeList[index] )
                     continue;
-                listChanged.push_back( index );
-                listAfter.push_back( std::move( afterText ) );
+                changedList.push_back( index );
+                afterList.push_back( std::move( afterText ) );
                 afterText = string{};
-                VectorUtil::addUnique( listPath, span._listPath[index] );
+                VectorUtil::addUnique( paths, span._paths[index] );
             }
-            if ( listChanged.empty() )
+            if ( changedList.empty() )
                 continue;
             if ( route.has_value() == false )
                 route = EditorPlaySessionSubsystem::routeSceneEdit( span._label.c_str() );
             if ( *route != EditorSceneEditRoute::Record )
             {
-                SW_LOG_ERROR_ID( "PropertyGrid.EditNotRecorded", "'%#' changed %# value(s) but no undo step was recorded (%#)", span._label, listChanged.size(),
+                SW_LOG_ERROR_ID( "PropertyGrid.EditNotRecorded", "'%#' changed %# value(s) but no undo step was recorded (%#)", span._label, changedList.size(),
                                  EditorPlaySessionSubsystem::describeUnrecordedRoute( *route ) );
                 continue;
             }
-            for ( const string& path : listPath )
+            for ( const string& path : paths )
             {
-                PropertyGridEditRecorderInternal::recordPath( transaction, span, listChanged, listAfter, path );
+                PropertyGridEditRecorderInternal::recordPath( transaction, span, changedList, afterList, path );
             }
         }
-        inoutListSpan.clear();
+        inoutSpans.clear();
     }
 
     namespace
@@ -272,20 +272,20 @@ namespace sw::editor
         return target;
     }
 
-    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
-                                                vector<uint32> listTextIndex )
+    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> targets, vector<string> texts,
+                                                vector<uint32> textIndices )
     {
-        if ( listTarget.size() != listTextIndex.size() )
+        if ( targets.size() != textIndices.size() )
         {
-            SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
+            SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", targets.size(), textIndices.size() );
             return;
         }
         const Scene* pScene = EditorSceneUtil::findSceneByKey( sceneKey );
-        for ( size_t index = 0; index < listTarget.size(); ++index )
+        for ( size_t index = 0; index < targets.size(); ++index )
         {
-            const uint32 textIndex = listTextIndex[index];
-            GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
-            const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
+            const uint32 textIndex = textIndices[index];
+            GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, targets[index]._objectID );
+            const bool   bApplied  = pObject != nullptr && textIndex < texts.size() && targets[index].applyTo( *pObject, propertyPath, texts[textIndex] );
             if ( bApplied == false )
                 continue;
             context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditKind::Modified } );
