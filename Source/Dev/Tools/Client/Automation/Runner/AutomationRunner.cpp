@@ -1525,6 +1525,7 @@ namespace sw
         report._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         report._lastStep              = lastStep;
         report._reproduce             = reproduce;
+        report._outputFolder          = _outputFolder.str();
         report._pTimeline             = &_wallProfile;
         report.write( _reportPath );
         StringBuilder<constant::buffer::kMax64> endNote;

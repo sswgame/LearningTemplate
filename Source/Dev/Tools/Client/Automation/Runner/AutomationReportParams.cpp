@@ -195,6 +195,8 @@ namespace sw
         writer.valueUint( _frameCount );
         writer.key( AutomationReportKey::kLastStep );
         writer.valueString( _lastStep );
+        writer.key( AutomationReportKey::kOutputFolder );
+        writer.valueString( _outputFolder );
         if ( _pTimeline != nullptr )
             writeAutomationTimeline( writer, *_pTimeline );
         writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, _pListUpdatedGolden );

@@ -49,7 +49,7 @@ namespace sw
      * @brief 보고 한 편에 적을 실행 결과입니다. 시나리오가 끝나면 `write` 가 JSON 보고를 쓴다(보고 경로는 `AutomationRunner` 가 든다).
      * @details 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario)이다. `run` 은 `AutomationReportRun::write` 의 칸(backend · game · startedAt · startedAtUnixMs · exitCode ·
      *          wallLimitMilliseconds · reproduce · hang)이고, 항목은 이 시나리오 하나다. 항목의 공통 칸(`milliseconds` 는 벽시계 시간, `failureKind` 는 진 판정의 종류) 뒤에
-     *          `step` · `frames` · `lastStep` · `timeline` · `updatedGoldens[]` · `nearLimitGoldens[]` · `goldenSamples[]`(객체 — `golden` · 세 측정값 · 세 상한) ·
+     *          `step` · `frames` · `lastStep` · `outputFolder` · `timeline` · `updatedGoldens[]` · `nearLimitGoldens[]` · `goldenSamples[]`(객체 — `golden` · 세 측정값 · 세 상한) ·
      *          `unhandledLogs[]` · `allowedLogs[]` · `metrics[]` · `records[]` 를 덧붙인다.
      *          키 이름은 `Config/Dev/AutomationReportKeys.json` 이 정본이다(C++ 은 생성 상수 `AutomationReportKey::k…`, 파이썬은 `ReportKey.…`).
      */
@@ -77,6 +77,7 @@ namespace sw
         uint32                    _wallLimitMilliseconds{ 0 }; ///< 그 시나리오의 벽시계 상한(밀리초). 부하 시나리오는 0(자기 그물을 쓴다)
         string_view               _lastStep{};                 ///< 끝난 자리 한 줄(`시나리오 · 백엔드 · step N 단계 · f프레임`, `AutomationRunTitleInput::makeSummary`)
         string_view               _reproduce{};                ///< 같은 실행을 다시 띄우는 App 명령줄(`AutomationRunTitleInput::makeReproduceCommand`). 모르면 빔
+        string_view               _outputFolder{};             ///< 이 실행이 사진 · 산출물을 쓴 폴더(`Automation/<이름>/<pid>`). 스크립트가 폴더를 시각 · 개수로 짐작하지 않고 이 칸을 읽는다. 행 감시 보고는 빔
         const AutomationTimeline* _pTimeline{ nullptr };       ///< 벽시계가 프레임 종류별로 어디에 쓰였는지(`timeline` 칸). nullptr 이면 칸을 쓰지 않는다
 
         /** @brief 보고 파일 @p reportPath 를 씁니다. 경로가 비어 있으면 아무것도 하지 않고, 쓰지 못하면 경고를 남깁니다. */

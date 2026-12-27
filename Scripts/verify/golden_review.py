@@ -16,19 +16,20 @@ import tempfile
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from common import app_run
 from common.content_layout import (GOLDEN_ROOT, GoldenMetaError, IMAGE_SUFFIX, find_editor_stage_id, find_golden_scenario, is_golden_path, make_golden_path,
                                    parse_golden_image, parse_mismatched_goldens, parse_mismatched_shots, parse_recorded_goldens, read_scenario_name_text)
 from common.host_platform import is_windows_host
 from common.image_files import write_rgb_png
+from common.key_tables import ReportKey
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_build_dir
 from common.run_process import ExitCode, run_process
 from common.script_command import Command, CommandError, ScriptContext, require_preset_build
 from common.tool_download import load_search_paths
-from verify.verify_record import FAILURES_TABLE
+from verify.verify_record import FAILURES_TABLE, read_reports
 
 
 # ------------------------------------------------------------------------------
@@ -148,12 +149,20 @@ def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
     return GoldenSource(scenario_name, expect)
 
 
-def _find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Path:
-    """`Automation/<시나리오>/<pid>/…/<그림>` 가운데 가장 최근 것. 없으면 멈춘다."""
-    list_found = [path for path in (automation_root / scenario_name).rglob(Path(shot).name) if path.is_file()]
+def find_shot_path(root: Path, list_report: Sequence[dict], golden_path: str, shot: str) -> Path:
+    """
+    골든 @p golden_path(저장소 경로)를 견준 가장 최근 실행이 찍은 그림 @p shot(시나리오의 `file`, 실행 폴더 기준). 없으면 멈춘다.
+    실행은 단계 보고의 `goldenSamples[].golden` 으로 찾고 폴더는 그 보고의 `outputFolder` 다. 골든 이름이 백엔드를 담으므로 그 백엔드가 찍은 그림이다 —
+    시나리오 폴더에서 같은 이름의 가장 새 파일을 고르면 백엔드마다의 줄이 모두 마지막에 돈 백엔드의 그림이 된다.
+    """
+    list_found = [report for report in list_report if report.get(ReportKey.outputFolder)
+                  and any(to_golden_path(root, sample[ReportKey.golden]) == golden_path for sample in report.get(ReportKey.goldenSamples, []))]
     if not list_found:
-        raise CommandError(f"찍은 그림이 없다: {automation_root / scenario_name}/*/{Path(shot).name}")
-    return max(list_found, key=lambda path: path.stat().st_mtime)
+        raise CommandError(f"{golden_path} 를 견준 실행의 단계 보고가 없다(`{ReportKey.outputFolder}` · `{ReportKey.goldenSamples}` 칸) — 기록 모드가 아닌 실행을 지금 앱으로 다시 돌린다")
+    path = Path(max(list_found, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0))[ReportKey.outputFolder]) / shot
+    if not path.is_file():
+        raise CommandError(f"찍은 그림이 없다: {path}")
+    return path
 
 
 def to_golden_path(root: Path, text: str) -> str:
@@ -230,7 +239,7 @@ class GoldenReviewCommand(Command):
         if not list_golden:
             print("[golden-review] 볼 골든이 없다")
             return ExitCode.PASSED
-        automation_root = get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION
+        list_report = [] if args.old is not None else read_reports([get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION])
 
         list_row: list[tuple[str, np.ndarray]] = []
         list_error: list[str] = []
@@ -241,7 +250,7 @@ class GoldenReviewCommand(Command):
                     list_row.append((golden_id, make_row(read_ppm(args.old / Path(golden_id).name), golden)))
                     continue
                 source = read_golden_source(root, golden_id)
-                shot = read_ppm(_find_latest_shot(automation_root, source.scenario_name, map_shot.get(golden_id) or source.expect.get("file", "")))
+                shot = read_ppm(find_shot_path(root, list_report, golden_id, map_shot.get(golden_id) or source.expect.get("file", "")))
                 region = Region.parse(source.expect["region"]) if source.expect.get("region") else Region()
                 rect = region.to_pixels(shot.shape[1], shot.shape[0])
                 list_row.append((golden_id, make_row(golden, reduce_box(shot, rect, golden.shape[1], golden.shape[0]))))

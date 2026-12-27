@@ -158,8 +158,9 @@ class ScenarioBatch:
 class DeterminismRun:
     """새 시나리오 하나의 결정성 실행 — 백엔드 하나(`DETERMINISM_BACKEND`)에서 기동 하나로 혼자 · 두 번 이어 · 앞 단계 하나를 돈다."""
     scenario: str
-    # 체인 항목에서 슬롯을 하나로(백엔드 하나) 줄이고 잠금에 이 실행이 도는 시나리오를 더한 것. 판정이 대상의 산출물 폴더에 새로 생긴 것을 세므로
-    # (`find_determinism_problems`) 같은 시나리오를 도는 두 실행은 겹치지 않아야 한다 — `run_in_slots` 가 RESOURCE_LOCK 처럼 가른다.
+    # 체인 항목에서 슬롯을 하나로(백엔드 하나) 줄이고 잠금에 이 실행이 도는 시나리오를 더한 것. 판정은 제 단계 보고가 적은 산출물 폴더만 읽어
+    # (`find_determinism_problems`) 겹쳐도 폴더가 섞이지 않는다. shortcut: 같은 시나리오를 두 프로세스가 함께 도는 실행은 실제 앱으로 확인한 적이 없어
+    # 잠금(`run_in_slots` 가 RESOURCE_LOCK 처럼 가른다)을 남긴다, 결정성 단계가 changed 시간의 큰 몫이 되면 실행으로 확인하고 푼다.
     item: CtestItem
     name: str                    # 시나리오의 `name` 속성(산출물 폴더 이름)
     list_path: tuple[str, ...]   # 판정에 넘길 단계 경로(`select_determinism_stages`)
@@ -910,7 +911,7 @@ def _run_new_scenario_determinism(run: DeterminismRun, list_changed: Sequence[Ch
     working = Path(run.item.working_directory) if run.item.working_directory else build_dir
     run.folder.mkdir(parents=True)   # 이미 있으면 멈춘다 — 두 실행이 한 폴더에 보고를 쓰면 서로의 판정을 읽는다
     runner = make_runner(run.item.command, run.name, DETERMINISM_BACKEND, run.folder, working)
-    verdict = find_determinism_problems(run.list_path, run.target_index, run.name, working / DIR_AUTOMATION, runner)
+    verdict = find_determinism_problems(run.list_path, run.target_index, runner)
     return ChangedRow(f"{run.scenario} (결정성)", _describe_change(list_changed), "Determinism" if verdict.problems else "",
                       "; ".join(verdict.problems) or verdict.note, find_branch(list_changed[0].path))
 
