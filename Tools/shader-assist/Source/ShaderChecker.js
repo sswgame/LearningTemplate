@@ -29,6 +29,25 @@ function killTreeInternal(child) {
         process.kill(-child.pid, 'SIGKILL');
 }
 
+/**
+ * @brief 본 작업 폴더의 App 이 쓰는 컴파일 계획(`shader-syntax-check --write-plan`)을 읽습니다. 쓰지 못했으면 명령이 찍은 까닭으로 던집니다.
+ * @param command 검사 명령(테스트가 바꿔 끼운다)입니다.
+ */
+async function readCompilePlan(root, [executable, ...listArgument] = kCheckCommand) {
+    const workFolder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'sw-shader-assist-'));
+    try {
+        const planPath = path.join(workFolder, 'plan.json');
+        const output = await new Promise((resolve) => childProcess.execFile(executable, [...listArgument, '--write-plan', planPath], { cwd: root, windowsHide: true, maxBuffer: 1 << 24 },
+            (error, stdout, stderr) => resolve(`${stdout}${stderr}${error !== null && error.code === 'ENOENT' ? `${executable}: ${error.message}\n` : ''}`)));
+        const planText = await fs.promises.readFile(planPath, 'utf8').catch(() => null);
+        if (planText === null)
+            throw new Error(findFailureReason(output));
+        return JSON.parse(planText);
+    } finally {
+        await fs.promises.rm(workFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
+    }
+}
+
 class ShaderChecker {
     /**
      * @param root 저장소 루트입니다. @param command 검사 명령(테스트가 바꿔 끼운다)입니다.
@@ -144,5 +163,6 @@ class ShaderChecker {
 module.exports = {
     kCheckCommand,
     findFailureReason,
+    readCompilePlan,
     ShaderChecker,
 };
