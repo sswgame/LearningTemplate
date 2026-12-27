@@ -32,6 +32,19 @@ namespace sw
             static constexpr int32   kMaxFouling     = 100;
 
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
+
+            /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_KIND_LIST` 의 셋째 칸, 종류 번호 차례). */
+            static constexpr bool kArrAllowedInCell[] = {
+#define SW_WESTERN_INTERACTION_ALLOWED_IN_CELL( id, componentID, bAllowedInCell ) bAllowedInCell,
+                SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
+#undef SW_WESTERN_INTERACTION_ALLOWED_IN_CELL
+            };
+
+            /** @brief 갇힌 동안에도 되는 행동이면 true 입니다. 열거 밖 값은 false 입니다. */
+            static constexpr bool isAllowedInCell( WesternInteractionKind kind )
+            {
+                return static_cast<size_t>( kind ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( kind )];
+            }
         };
     } // namespace
 
@@ -174,11 +187,8 @@ namespace sw
 
     bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
-        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
-        const bool bLeaving       = deed._kind == WesternInteractionKind::ServeSentence || deed._kind == WesternInteractionKind::PayBail;
-        const bool bCellAction    = deed._kind == WesternInteractionKind::Escape || deed._kind == WesternInteractionKind::Eat;
-        const bool bAllowedInCell = bLeaving || bCellAction;
-        if ( bJailed && bAllowedInCell == false )
+        const bool bJailed = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._kind ) == false )
             return false;
         switch ( deed._kind )
         {

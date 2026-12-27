@@ -266,6 +266,8 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     SW_EXPECT_EQUAL( 1, rig._outlaw->getSentenceDays() );
     SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Crime, "theft" ) ); // 갇힌 동안
     SW_EXPECT_FALSE( rig._outlaw->performInteraction( pick, {}, &store ) );   // 가게 행동도 같다
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::HonorAction, "help" ) ); // 갇힘 표에서 꺼진 종류는 밖에서 되던 것도 거절이다
+    SW_EXPECT_TRUE( rig.doDeed( WesternInteractionKind::Eat, "jerky" ) );         // 켜진 종류(먹기 · 형기 · 보석 · 탈옥)만 된다
 
     (void)rig._outlaw->takeSighting(); // 앞 절도가 남긴 자리를 비운다
     SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Escape ) );
