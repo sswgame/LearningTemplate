@@ -27,11 +27,11 @@ namespace
 } // namespace
 
 /**
- * @brief [FileTest] 폴더 심볼릭 링크를 지우면 링크만 사라지고 대상 폴더 안은 남는다 — 링크를 바로 지울 때, 링크를 품은 폴더를 지울 때, 대상이 없어진 링크 모두.
+ * @brief [FilePosixTest] 폴더 심볼릭 링크를 지우면 링크만 사라지고 대상 폴더 안은 남는다 — 링크를 바로 지울 때, 링크를 품은 폴더를 지울 때, 대상이 없어진 링크 모두.
  *        파일 심볼릭 링크의 이름 바꾸기는 링크 자체를 옮긴다.
  * @details 변이: 경로 질의의 링크 판정(`lstat`)을 `stat` 으로 바꾸면 링크가 폴더로 보여 `keep.txt` 가 지워져 진다.
  */
-SW_TEST_CASE( FileTest, RemovingASymlinkKeepsTheTarget )
+SW_TEST_CASE( FilePosixTest, RemovingASymlinkKeepsTheTarget )
 {
     const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
     const sw::AbsolutePath target = root.join( "target" );
@@ -75,11 +75,11 @@ SW_TEST_CASE( FileTest, RemovingASymlinkKeepsTheTarget )
 }
 
 /**
- * @brief [FileTest] 폴더 안 심볼릭 링크가 밖을 가리키면 그 아래 아직 없는 경로도 폴더 밖이다. 끊어진 링크 아래 경로는 풀 수 없어 어느 폴더 안으로도 보지 않는다.
+ * @brief [FilePosixTest] 폴더 안 심볼릭 링크가 밖을 가리키면 그 아래 아직 없는 경로도 폴더 밖이다. 끊어진 링크 아래 경로는 풀 수 없어 어느 폴더 안으로도 보지 않는다.
  * @details 변이: `resolveRealPath` 가 있는 조상을 풀지 않고 없는 꼬리를 글로만 판정하면 링크 아래 새 파일이 폴더 안으로 판정돼 진다.
  *          `FileWriteTarget` 이 실제 자리를 연 폴더 핸들에서 읽지 않고 글로 이으면 `canReach( outside )` 가 거짓이 돼 진다.
  */
-SW_TEST_CASE( FileTest, MissingPathUnderASymlinkToOutsideIsNotInside )
+SW_TEST_CASE( FilePosixTest, MissingPathUnderASymlinkToOutsideIsNotInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "symlinkoutside" );
     const sw::AbsolutePath folder  = root.join( "allowed" );
@@ -103,11 +103,11 @@ SW_TEST_CASE( FileTest, MissingPathUnderASymlinkToOutsideIsNotInside )
 }
 
 /**
- * @brief [FileTest] 판정 뒤 링크를 밖으로 바꿔도 지우기 · 만들기는 판정 때 연 폴더에서 일어난다. 쓰기 입구가 경로 글을 다시 열지 않고 쥔 폴더 핸들을 기준으로 한다.
+ * @brief [FilePosixTest] 판정 뒤 링크를 밖으로 바꿔도 지우기 · 만들기는 판정 때 연 폴더에서 일어난다. 쓰기 입구가 경로 글을 다시 열지 않고 쥔 폴더 핸들을 기준으로 한다.
  * @details 변이: `FileUtil::removeFile( target )` 이나 자식 만들기가 `target.getPath()` 를 다시 열면 바뀐 링크를 따라가 `outside/victim.txt` 가 지워지고
  *          `outside/new.txt` 가 생겨 진다.
  */
-SW_TEST_CASE( FileTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
+SW_TEST_CASE( FilePosixTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "symlinkswap" );
     const sw::AbsolutePath inside  = root.join( "inside" );
@@ -143,11 +143,11 @@ SW_TEST_CASE( FileTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
 }
 
 /**
- * @brief [FileTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 링크를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
+ * @brief [FilePosixTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 링크를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
  * @details 쥔 폴더 핸들은 지우기 공유를 열어 두어 이름 바꾸기를 막지 않는다. 자식 연산이 쥔 폴더 핸들 기준으로 열어야 막힌다.
  *          변이: 자식 연산이 `parent._realPath` 에 이름을 붙인 경로로 다시 열면 바꿔 놓은 링크를 따라 `outside` 아래에 만들어(또는 만든 뒤 자리 검사로 실패해) 진다.
  */
-SW_TEST_CASE( FileTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
+SW_TEST_CASE( FilePosixTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "heldmove" );
     const sw::AbsolutePath inside  = root.join( "inside" );

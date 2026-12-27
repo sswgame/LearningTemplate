@@ -1,4 +1,4 @@
-// SceneRenderFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookProvider::findMissingRenderFeatures`)로 대조한다.
+// ShippedPipelineFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookProvider::findMissingRenderFeatures`)로 대조한다.
 // 파이프라인을 읽는 쪽이라 렌더러를 짓는 구성(Client 폴더)에만 있다. 컴포넌트 → 기능 표와 대조 범위 테스트는 `Test/Unit/Dev/Tools/Cook/TestSceneRenderFeatures.cpp` 에 있다.
 #include "pch.h"
 
@@ -53,10 +53,10 @@ namespace
 } // namespace
 
 /**
- * @brief [SceneRenderFeatureTest] 프로젝트의 배포 설정 층(바탕 · 플랫폼 × 품질 단계)은 끄지 않은 씬 기능을 모두 계열 파이프라인이 그린다 — 모바일 계열은 두 볼륨 기능을 설정으로 끈다.
+ * @brief [ShippedPipelineFeatureTest] 프로젝트의 배포 설정 층(바탕 · 플랫폼 × 품질 단계)은 끄지 않은 씬 기능을 모두 계열 파이프라인이 그린다 — 모바일 계열은 두 볼륨 기능을 설정으로 끈다.
  * @details 플랫폼 층이 froxel · 구름 패스가 없는 계열을 고르면서 그 기능을 끄지 않으면 여기서 진다(씬 쿠킹은 그 기능을 쓰는 씬마다 `SceneCooker.RenderFeatureNotDrawn`).
  */
-SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
+SW_TEST_CASE( ShippedPipelineFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
 {
     vector<ShippedRenderLayer> listLayer;
     SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
@@ -74,8 +74,8 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
     SW_EXPECT_FALSE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::DBufferDecal ) );       // 끄는 칸이 없는 기능
 }
 
-/** @brief [SceneRenderFeatureTest] 모바일 층이 볼륨 기능을 끄지 않으면 패스가 없는 계열 파이프라인마다 자리다. 데스크톱 바탕 층은 두 기능을 켜도 자리가 없다 */
-SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
+/** @brief [ShippedPipelineFeatureTest] 모바일 층이 볼륨 기능을 끄지 않으면 패스가 없는 계열 파이프라인마다 자리다. 데스크톱 바탕 층은 두 기능을 켜도 자리가 없다 */
+SW_TEST_CASE( ShippedPipelineFeatureTest, UnscaledFeatureWithoutPassIsAGap )
 {
     vector<ShippedRenderLayer> listLayer;
     SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
@@ -107,10 +107,10 @@ SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
 }
 
 /**
- * @brief [SceneRenderFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 층마다 고르는 파일이 프리패스 없는 기본 포워드라 데칼이 자리다.
+ * @brief [ShippedPipelineFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 층마다 고르는 파일이 프리패스 없는 기본 포워드라 데칼이 자리다.
  * @details 허브 플레이에서 탄흔이 안 보이던 꼴(팩 요구 없이 기본 포워드를 그림)을 쿠킹이 잡는지 본다. 요구하면 층마다 프리패스 판을 골라 자리가 없다.
  */
-SW_TEST_CASE( SceneRenderFeatureTest, DecalWithoutPackRequirementIsAGap )
+SW_TEST_CASE( ShippedPipelineFeatureTest, DecalWithoutPackRequirementIsAGap )
 {
     GameObjectManager manager;
     GameObject*       pDecalObject = manager.createGameObject( hashed_string( "Decal" ) );
