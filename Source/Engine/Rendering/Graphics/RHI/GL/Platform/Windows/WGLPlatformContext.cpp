@@ -1,15 +1,12 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/WGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Platform/Windows/WGLPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Log/Logger.h"
 
+#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
-
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Log/Logger.h"
-
-    #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
 
 namespace sw
 {
@@ -264,4 +261,3 @@ namespace sw
             s_wglSwapIntervalEXT( bVSync ? 1 : 0 );
     }
 } // namespace sw
-#endif

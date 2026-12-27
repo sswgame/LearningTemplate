@@ -1,23 +1,21 @@
 #include "pch.h"
 
+#include "Core/Base/X11Headers.h"
+#include "Core/Container/vector.h"
+#include "Core/String/StringUtil.h"
+
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
+#include "Editor/Common/Backend/ImGuiCursorShape.h"
+#include "Editor/Common/Backend/ImGuiKeyForward.h"
+#include "Editor/Common/Backend/Platform/Linux/ImGuiLinuxPlatformBackendBase.h"
 
-#if defined( SW_PLATFORM_LINUX )
-    #include "Core/Base/X11Headers.h"
-    #include "Core/Container/vector.h"
-    #include "Core/String/StringUtil.h"
+#include "Engine/Platform/Input/Core/InputKeyTable.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/NativeWindowEvent.h"
+#include "Engine/Platform/Window/WindowMonitor.h"
 
-    #include "Editor/Common/Backend/ImGuiCursorShape.h"
-    #include "Editor/Common/Backend/ImGuiKeyForward.h"
-    #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
-
-    #include "Engine/Platform/Input/Core/InputKeyTable.h"
-    #include "Engine/Platform/Window/GenericWindow.h"
-    #include "Engine/Platform/Window/NativeWindowEvent.h"
-    #include "Engine/Platform/Window/WindowMonitor.h"
-
-    #include <imgui.h>
-    #include <X11/cursorfont.h>
+#include <imgui.h>
+#include <X11/cursorfont.h>
 
 namespace sw::editor
 {
@@ -658,4 +656,3 @@ namespace sw::editor
         return true;
     }
 } // namespace sw::editor
-#endif

@@ -3,8 +3,8 @@
  * @brief Linux(EGL/Wayland) OpenGL 컨텍스트입니다.
  *
  * @details Wayland 에는 GLX 가 없다. 표면(`wl_surface`)에 `wl_egl_window` 를 씌워 EGL 윈도 서피스를 만들고 그 위에 코어 프로파일 컨텍스트를 건다.
- *          구현 `.cpp` 는 파일 전체가 `SW_PLATFORM_LINUX` · `SW_WITH_WAYLAND` 가드 안에 있습니다. 소스 목록은 모든
- *          플랫폼에서 같고, 쓰이지 않는 빌드에서는 빈 TU 가 됩니다. Godot 도 Wayland 에서 GL 문맥을 EGL 로 만든다.
+ *          구현 `.cpp` 는 파일 전체가 `SW_WITH_WAYLAND` 가드 안에 있어(선택 의존이라 폴더로 거르지 않는다) Wayland 를 끈 빌드에서는 빈 TU 가 됩니다.
+ *          Godot 도 Wayland 에서 GL 문맥을 EGL 로 만든다.
  */
 #pragma once
 #include "Engine/Rendering/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"

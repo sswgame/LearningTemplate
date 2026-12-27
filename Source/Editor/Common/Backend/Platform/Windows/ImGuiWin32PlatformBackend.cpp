@@ -1,18 +1,16 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/String/StringUtil.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/NativeWindowEvent.h"
+#include "Engine/System/Config/RHIBackend.h"
 
-    #include "Engine/Platform/Window/GenericWindow.h"
-    #include "Engine/Platform/Window/NativeWindowEvent.h"
-    #include "Engine/System/Config/RHIBackend.h"
-
-    #include <imgui.h>
-    #include <imgui_impl_win32.h>
+#include <imgui.h>
+#include <imgui_impl_win32.h>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );
 
@@ -99,4 +97,3 @@ namespace sw::editor
         return pViewport->PlatformHandleRaw;
     }
 } // namespace sw::editor
-#endif

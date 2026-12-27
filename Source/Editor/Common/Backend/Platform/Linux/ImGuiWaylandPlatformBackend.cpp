@@ -1,20 +1,18 @@
 #include "pch.h"
 
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
+#include "Editor/Common/Backend/ImGuiCursorShape.h"
+#include "Editor/Common/Backend/ImGuiKeyForward.h"
+#include "Editor/Common/Backend/Platform/Linux/ImGuiLinuxPlatformBackendBase.h"
 
-#if defined( SW_PLATFORM_LINUX )
-    #include "Editor/Common/Backend/ImGuiCursorShape.h"
-    #include "Editor/Common/Backend/ImGuiKeyForward.h"
-    #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
+#include "Engine/Platform/Input/Core/InputKeyTable.h"
+#include "Engine/Platform/Window/CursorShape.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/NativeWindowEvent.h"
+#include "Engine/Platform/Window/PlatformInputEvent.h"
 
-    #include "Engine/Platform/Input/Core/InputKeyTable.h"
-    #include "Engine/Platform/Window/CursorShape.h"
-    #include "Engine/Platform/Window/GenericWindow.h"
-    #include "Engine/Platform/Window/NativeWindowEvent.h"
-    #include "Engine/Platform/Window/PlatformInputEvent.h"
-
-    #include <imgui.h>
-    #include <cfloat>
+#include <imgui.h>
+#include <cfloat>
 
 namespace sw::editor
 {
@@ -182,4 +180,3 @@ namespace sw::editor
         return ImGuiLinuxPlatformBackendBase::createX11();
     }
 } // namespace sw::editor
-#endif

@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/EGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/EGLPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
 
-#if defined( SW_PLATFORM_LINUX ) && defined( SW_WITH_WAYLAND )
+#if defined( SW_WITH_WAYLAND )
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
 

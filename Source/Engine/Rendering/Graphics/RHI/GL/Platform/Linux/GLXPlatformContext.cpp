@@ -1,28 +1,25 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/GLXPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/GLXPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/X11Headers.h"
+#include "Core/Log/Logger.h"
 
+#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 
-#if defined( SW_PLATFORM_LINUX )
-    #include "Core/Base/X11Headers.h"
-    #include "Core/Log/Logger.h"
+#define GLX_GLXEXT_LEGACY
+#include <GL/glx.h>
+// GLX 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 glx.h 앞으로 옮기지 않는다.
+#include "Core/Base/X11MacroUndef.h"
 
-    #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
-
-    #define GLX_GLXEXT_LEGACY
-    #include <GL/glx.h>
-    // GLX 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 glx.h 앞으로 옮기지 않는다.
-    #include "Core/Base/X11MacroUndef.h"
-
-    #define GLX_CONTEXT_MAJOR_VERSION_ARB    0x2091
-    #define GLX_CONTEXT_MINOR_VERSION_ARB    0x2092
-    #define GLX_CONTEXT_PROFILE_MASK_ARB     0x9126
-    #define GLX_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
-    #define GLX_CONTEXT_FLAGS_ARB            0x2094
-    #define GLX_CONTEXT_DEBUG_BIT_ARB        0x00000001 // KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트 (비-Shipping 전용)
+#define GLX_CONTEXT_MAJOR_VERSION_ARB    0x2091
+#define GLX_CONTEXT_MINOR_VERSION_ARB    0x2092
+#define GLX_CONTEXT_PROFILE_MASK_ARB     0x9126
+#define GLX_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
+#define GLX_CONTEXT_FLAGS_ARB            0x2094
+#define GLX_CONTEXT_DEBUG_BIT_ARB        0x00000001 // KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트 (비-Shipping 전용)
 typedef GLXContext ( *PFNGLXCREATECONTEXTATTRIBSARBPROC )( Display*, GLXFBConfig, GLXContext, int32, const int32* );
 
 namespace sw
@@ -316,4 +313,3 @@ namespace sw
         }
     }
 } // namespace sw
-#endif
