@@ -26,14 +26,9 @@ namespace sw::editor
     {
     }
 
-    CatalogValidationState CatalogDomainPanel::getValidationState() const
-    {
-        return getDomainModel().getSession().getValidationState();
-    }
-
     void CatalogDomainPanel::reportEdit( bool bEdited )
     {
-        editDomainModel().reportEdit( bEdited );
+        editCatalogSession().reportEdit( bEdited );
     }
 
     bool CatalogDomainPanel::drawLoadFailure()
@@ -162,39 +157,14 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, getDomainModel().getKind() );
     }
 
-    const CatalogDocument& CatalogDomainPanel::getCatalogDocument() const
+    const CatalogFileSession& CatalogDomainPanel::getCatalogSession() const
     {
-        return getDomainModel().getDocument();
+        return getDomainModel().getSession();
     }
 
-    CatalogDocument& CatalogDomainPanel::editCatalogDocument()
+    CatalogFileSession& CatalogDomainPanel::editCatalogSession()
     {
-        return editDomainModel().editSession().editDocument();
-    }
-
-    const string& CatalogDomainPanel::getCatalogStatus() const
-    {
-        return getDomainModel().getSession().getStatus();
-    }
-
-    void CatalogDomainPanel::setCatalogStatus( string_view status )
-    {
-        editDomainModel().editSession().setStatus( status );
-    }
-
-    const vector<string>& CatalogDomainPanel::getValidationWarnings() const
-    {
-        return getDomainModel().getSession().getWarnings();
-    }
-
-    void CatalogDomainPanel::validateSavedFile()
-    {
-        editDomainModel().editSession().validateSavedFile( getLoadedAssetPath() );
-    }
-
-    void CatalogDomainPanel::onCatalogSaved( string replacedText )
-    {
-        editDomainModel().editSession().onSaved( std::move( replacedText ) );
+        return editDomainModel().editSession();
     }
 
     void CatalogDomainPanel::onCatalogTextReplaced()

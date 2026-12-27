@@ -231,7 +231,7 @@ namespace sw::editor
             EditorAutomationTags::record( number._pMark );
             if ( bEntered && CameraPresetViewModel::isNewEntry( value, number._value, kViewDecimalCount ) )
             {
-                _model.reportEdit( _model.setViewNumber( number._pAttribute, value ) );
+                _model.editSession().reportEdit( _model.setViewNumber( number._pAttribute, value ) );
                 return; // 명령이 카탈로그를 다시 읽어 `preset` 이 낡았다 — 남은 칸은 다음 프레임에 그린다
             }
         }
@@ -241,7 +241,7 @@ namespace sw::editor
         const bool bHeightEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##viewHeight" ), &entered, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
         EditorAutomationTags::record( "camerapreset.height" );
         if ( bHeightEntered && CameraPresetViewModel::isNewEntry( entered, height, kViewDecimalCount ) )
-            _model.reportEdit( _model.setViewHeight( entered ) );
+            _model.editSession().reportEdit( _model.setViewHeight( entered ) );
     }
 
     bool CameraPresetPanel::saveDocument( AssetWriter& writer )

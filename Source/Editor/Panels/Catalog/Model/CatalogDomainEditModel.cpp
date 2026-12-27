@@ -101,22 +101,6 @@ namespace sw::editor
         return false;
     }
 
-    void CatalogDomainEditModel::reportEdit( bool bEdited )
-    {
-        if ( bEdited )
-        {
-            // 고친 글은 아직 검증하지 않았다 — 앞 저장의 결과를 그대로 두면 지금 글의 판정처럼 읽힌다
-            _session.clearValidation();
-            _session.clearStatus();
-        }
-        else if ( _session.getDocument().isParsed() && _session.getDocument().getError().empty() == false )
-        {
-            // 깨진 원문의 이유는 문서 상태라 옮기지 않는다(창이 그 자리에서 보인다)
-            _session.setStatus( _session.getDocument().getError() );
-            _session.editDocument().setError( string_view{} );
-        }
-    }
-
     bool CatalogDomainEditModel::isNewEntry( float32 entered, float32 current, int32 decimalCount )
     {
         constexpr float64 kDecimalBase = 10.0;
