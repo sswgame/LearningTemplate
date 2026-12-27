@@ -174,7 +174,7 @@ class VerifyHistoryTest(unittest.TestCase):
         [new_batch] = list_batch
         command = new_batch.command
         assert read_value(command, "scenario") == "dev/game/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
-        assert read_value(command, "scenario-backend-split") is None and command.count("-scenario-keep-going") == 1, "새 시나리오는 모든 백엔드가 묶음 전부를, 앞 것이 져도 뒤 것까지 돈다"
+        assert read_value(command, "scenario-backend-split") == "independent" and command.count("-scenario-keep-going") == 1, "새 시나리오도 항목의 나누기대로(나머지 백엔드는 주기 검증), 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         pair_path = "dev/game/automation/g/sequence/pair.{}.scenario.xml"
@@ -381,7 +381,7 @@ class VerifyHistoryTest(unittest.TestCase):
             assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
 
     def test_changed_scenarios_keep_declared_split(self) -> None:
-        """바뀐 시나리오는 체인의 백엔드 나누기대로, 새것과 --full 은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
+        """새 · 바뀐 시나리오는 체인의 백엔드 나누기대로(판정이 백엔드에 달린 것은 App 이 나누기에서도 모두에게 준다), --full 과 주기 검증은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
         list_path = [f"dev/game/automation/p/{name}.scenario.xml" for name in "abcd"]
         item = CtestItem("Scenario.s", ("App.exe", f"-scenario={','.join(list_path)}", "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended"), "B/Bin", 900)
         map_changed = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
@@ -395,9 +395,10 @@ class VerifyHistoryTest(unittest.TestCase):
             return [(read_value(batch.command, "scenario"), read_value(batch.command, "scenario-backend-split")) for batch in list_batch]
 
         list_batch = make_batches(Path("O"), map_changed)
-        assert list_split(list_batch) == [(list_path[1], None), (",".join([list_path[0], *list_path[2:]]), "independent")], list_split(list_batch)
-        assert len({batch.folder for batch in list_batch}) == 2, "묶음마다 제 폴더"
-        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full 은 나누지 않는다"
+        assert list_split(list_batch) == [(",".join(list_path), "independent")], "새 시나리오(b)도 나누기가 남는다 — 따로 묶어 모든 백엔드로 돌지 않는다"
+        list_small = make_scenario_runs([item], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=3)[1]
+        assert list_split(list_small) == [(",".join(list_path[:3]), "independent"), (list_path[3], "independent")] and len({batch.folder for batch in list_small}) == 2, "묶음마다 제 폴더"
+        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full · 주기 검증은 나누지 않는다"
 
         def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
             write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""}))

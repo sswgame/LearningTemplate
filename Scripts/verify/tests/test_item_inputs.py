@@ -31,6 +31,7 @@ from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from verify import changed_tests, scenario_reports  # noqa: E402
 from verify.changed_tests import UnitScope, run_changed  # noqa: E402
 from verify.affected_unit_tests import DependentSelection  # noqa: E402
+from verify.history_store import DEFAULT_DATABASE, find_flaky, open_database  # noqa: E402
 
 PRESET = "Ninja-Release"
 SCENARIOS = [f"game/automation/s{index}.scenario.xml" for index in range(4)]
@@ -136,6 +137,7 @@ class ItemInputsTest(unittest.TestCase):
         if self.interrupt_before in listed.split(","):
             raise InterruptedRunError
         list_scenario = listed.split(",")
+        self.list_split.append(read_value(command, "scenario-backend-split"))
         if self.barrier is not None:
             self.barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
         report = Path(read_value(command, "scenario-report") or "")
@@ -144,20 +146,21 @@ class ItemInputsTest(unittest.TestCase):
             write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_scenario)), self.make_stage_report(scenario, scenario in self.failing))
         return ProcessResult(return_code=1 if self.failing & set(list_scenario) else 0)
 
-    def run_stage(self, *, full: bool = False) -> list[str]:
+    def run_stage(self, *, full: bool = False, every_scenario: bool = False) -> list[str]:
         """changed 를 한 번 돌고 띄운 항목을 돌려준다(차례와 무관하게 견준다)."""
         def select_units(_: Path, list_changed: Sequence[changed_tests.ChangedFile]) -> UnitScope:
             list_unit = [changed for changed in list_changed if changed.path == UNIT_SOURCE]
             return UnitScope({"Source/Engine/TestFoo.cpp": list_unit} if list_unit else {}, DependentSelection([], [], 60), [])
 
         self.launched = []
+        self.list_split: list[str | None] = []   # 묶음마다 명령의 `-scenario-backend-split`
         with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(changed_tests, "require_preset_build"), \
                 mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: self.failure_stop if key == "_changedFailureStop" else 1), \
                 mock.patch.object(changed_tests, "read_net_items", return_value=[]), mock.patch.object(changed_tests, "count_memory_jobs", lambda *_: self.slot_count), \
                 mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_reports, "REPO", self.root), \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             try:
-                self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full)
+                self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full, every_scenario=every_scenario)
             except InterruptedRunError:
                 self.exit_code = None
         self.output = output.getvalue()
@@ -352,6 +355,53 @@ class ItemInputsTest(unittest.TestCase):
         self.unstable = set()
         self.assertEqual(self.run_stage(), self.determinism(SCENARIOS[3]), self.output)
         self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+
+    def read_history(self) -> set[tuple[str, str, str]]:
+        """이력에 쌓인 (이름, 실행 종류, 커밋)."""
+        with contextlib.closing(open_database(self.root / DEFAULT_DATABASE)) as connection:
+            return set(connection.execute("SELECT name, runKind, commitSha FROM run"))
+
+    def test_runs_enter_the_history_as_verify_and_determinism_as_rerun(self) -> None:
+        """묶음의 보고는 이 커밋의 `verify` 로 쌓여 흔들림 판정의 묶음 수에 든다. 결정성 실행은 같은 시나리오를 되풀이한 것이라 `rerun` 이고 판정에 들지 않는다."""
+        self.add_screenshots(SCENARIOS[0])
+        self.failing = {SCENARIOS[1]}
+        self.run_stage()
+        sha = changed_tests.read_head_commit(self.root)
+        self.assertEqual(self.read_history(), {*((scenario, "verify", sha) for scenario in SCENARIOS), *((name, "rerun", sha) for name in ("s0", "s1"))}, self.output)
+        with contextlib.closing(open_database(self.root / DEFAULT_DATABASE)) as connection:
+            self.assertEqual(find_flaky(connection, 20, set()), ([], len(SCENARIOS)), "결정성 실행은 묶음 수에 세지 않는다")
+
+    def test_every_scenario_runs_all_backends_and_leaves_changed_records_alone(self) -> None:
+        """주기 검증의 실행은 바뀐 것이 없어도 시나리오 전부를 나누지 않고 돌고 사진을 찍는 것의 결정성을 본다. 묶음 끝의 기록(못 끝낸 몫 · passed.json · 실패 요약)과 통과 항목은 건드리지 않는다."""
+        self.item_command = ["App", "-scenario-backends=all", "-scenario-backend-split=independent"]
+        self.add_screenshots(SCENARIOS[0])
+        list_first_run = ["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0])]
+        self.assertEqual(self.run_stage(), sorted(list_first_run), self.output)
+        self.assertEqual(set(self.list_split), {"independent"}, "묶음 끝은 새 시나리오도 항목의 나누기대로")
+        run_fixture_git(self.root, "branch", "-f", "base")   # 마지막 주기 통과가 지금 커밋 — 그 뒤 바뀐 것이 없다
+        list_record = [self.root / "build/Verify/failed_tests.json", self.root / "build" / PRESET / changed_tests.PASSED_TESTS_FILE, self.root / "build/Verify/failures.jsonl"]
+        list_before = [path.read_bytes() if path.is_file() else None for path in list_record]
+        self.failing = {SCENARIOS[2]}
+        self.assertEqual(self.run_stage(every_scenario=True), SCENARIOS, "나누기로 통과한 기록이 모든 백엔드 실행을 건너뛰게 하지 않고, 같은 결정성 실행은 다시 돌지 않는다")
+        self.assertEqual(set(self.list_split), {None})
+        self.assertEqual(self.exit_code, ExitCode.FAILURE)
+        self.assertIn(f"{changed_tests.FAILED_ROW_HEAD}{SCENARIOS[2]} Assertion", self.output)
+        self.assertEqual([path.read_bytes() if path.is_file() else None for path in list_record], list_before)
+        self.failing = set()
+        self.assertEqual(self.run_stage(every_scenario=True), [SCENARIOS[2]], "끊기거나 진 실행을 통과 항목 기록만으로 잇는다")
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+
+    def test_periodic_order_starts_with_recent_scenarios_and_rotates_the_rest(self) -> None:
+        """마지막 주기 통과 뒤 바뀐 시나리오가 든 묶음이 먼저고, 나머지는 커밋마다 다른 자리에서 시작한다(끊기는 실행이 이어져도 뒤쪽이 굶지 않는다)."""
+        list_batch = [changed_tests.ScenarioBatch(mock.Mock(), [(name, [])], [], Path(name), 1) for name in "abcde"]
+
+        def order(set_recent: set[str], sha: str) -> str:
+            return "".join(batch.list_stage[0][0] for batch in changed_tests.order_periodic_batches(list_batch, set_recent, sha))
+
+        self.assertEqual(order(set(), "00000000"), "abcde")
+        self.assertEqual(order(set(), "00000002"), "cdeab")
+        self.assertEqual(order({"d"}, "00000001"), "dbcea")
+        self.assertEqual(order(set("abcde"), "00000003"), "abcde")
 
 
 if __name__ == "__main__":
