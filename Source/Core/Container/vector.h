@@ -827,6 +827,7 @@ namespace sw
     inline void vector<T, Allocator>::assign( size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 아래 주석 — 자기 원소일 수 있어 참조로 쥘 수 없다
         const T valueCopy( value ); // 자기 원소일 수 있다 — 아래 clear 가 소멸시키고 reserve 가 해제하기 전에 뜬다(resize 와 같다)
         bumpIteratorGeneration();
         clearInternal();
@@ -1176,6 +1177,7 @@ namespace sw
 
         // `value` 가 이 벡터 안의 원소일 수 있다(`v.insert( v.begin(), 3, v[0] )` 는 적법하다). 아래에서 그 슬롯을 덮어쓰고,
         // 그 전에 reserveInternal 이 버퍼를 통째로 옮길 수도 있다. 그래서 손대기 전에 값으로 복사해 둔다.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 위 주석 — 참조로 쥐면 덮어쓴 슬롯을 읽는다
         const T valueCopy = value;
         bumpIteratorGeneration();
 

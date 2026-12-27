@@ -1061,7 +1061,7 @@ namespace sw
 
         Stopwatch             phaseWatch;
         vector<PreparedEntry> listPrepared;
-        const expected<void>  prepared = prepareCascade( listOrder, listPrepared );
+        expected<void>        prepared = prepareCascade( listOrder, listPrepared );
         _cascadePhases._prepare        = phaseWatch.getElapsed();
         if ( prepared.has_value() == false )
         {

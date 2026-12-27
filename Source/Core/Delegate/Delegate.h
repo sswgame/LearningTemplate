@@ -209,7 +209,8 @@ namespace sw
 
             Delegate newDelegate{};
             newDelegate._managerFunc = &lambdaManager<Lambda>;
-            newDelegate._stubFunc    = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
+            // NOLINTNEXTLINE(performance-unnecessary-value-param): 스텁의 서명은 `stub_function`(`R ( * )( const void*, Args... )`) 그대로여야 한다
+            newDelegate._stubFunc = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
                 const Lambda* pInstance = static_cast<const Lambda*>( pPointer );
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );

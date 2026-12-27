@@ -248,7 +248,7 @@ namespace sw
         /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 공통 부분입니다. 감시 값이 있고 비교가 정확히 하나이며 수 비교는 수로 읽혀야 합니다(`is` 는 글 비교). */
         static expected<void> validateWatchComparison( const AutomationExpectParams& params )
         {
-            const expected<void> reference = validateWatchReference( params );
+            expected<void> reference = validateWatchReference( params );
             if ( reference.has_value() == false )
                 return reference;
             using Rule                                                    = AutomationStepArgsUtil::WatchRule;
@@ -313,7 +313,7 @@ namespace sw
             const AutomationStepArgsUtil::WaitTimeoutParams timeout = AutomationStepArgsUtil::resolveWaitTimeout( *read );
             if ( timeout._declaredCount > 1 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
-            const expected<void> comparison = validateWatchComparison( *read );
+            expected<void> comparison = validateWatchComparison( *read );
             if ( comparison.has_value() == false )
                 return comparison;
             // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
@@ -329,7 +329,7 @@ namespace sw
             const expected<AutomationExpectVisitedParams> params = step.readProperties<AutomationExpectVisitedParams>();
             if ( params.has_value() == false )
                 return unexpected( params.error() );
-            const expected<void> watch = validateWatchReference( *params );
+            expected<void> watch = validateWatchReference( *params );
             if ( watch.has_value() == false )
                 return watch;
             if ( params->_is.has_value() == params->_sequence.has_value() )

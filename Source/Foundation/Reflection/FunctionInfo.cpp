@@ -121,7 +121,7 @@ namespace sw
         , _defaultValue{}
         , _defaultArgument{}
         , _pType{ pType }
-        , _handleTargetTypeName{ std::move( handleTargetTypeName ) }
+        , _handleTargetTypeName{ handleTargetTypeName }
     {
     }
 

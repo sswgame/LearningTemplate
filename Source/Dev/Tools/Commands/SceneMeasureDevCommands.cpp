@@ -120,7 +120,7 @@ namespace sw
                 const float3           fromPosition = ( *from )->getWorldPosition();
                 const float3           toPosition   = ( *to )->getWorldPosition();
                 const SceneMeasure     measure      = SceneMeasure::between( fromPosition, toPosition );
-                const DevCommandReply  reply        = DevCommandReply::okFormat( "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance,
+                DevCommandReply        reply        = DevCommandReply::okFormat( "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance,
                                                                                  measure._horizontalDistance, measure._headingDegrees, measure._pitchDegrees );
                 IDebugDrawQueue* const pQueue       = engine::findSubsystem<IDebugDrawQueue>();
                 if ( pQueue != nullptr )

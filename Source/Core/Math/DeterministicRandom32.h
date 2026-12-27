@@ -214,10 +214,10 @@ namespace sw
             const TWeight listTotal = sumWeights( list, getWeight );
             if ( listTotal <= 0 )
                 return nullopt;
-            const TWeight         total       = addWeights( listTotal, noneWeight > 0 ? noneWeight : TWeight{ 0 } );
-            const TWeight         roll        = static_cast<TWeight>( makeRoll( total ) );
-            const optional<int32> index       = findWeightedIndex( list, getWeight, roll );
-            const bool            bRolledNone = noneWeight > 0 && roll >= listTotal;
+            const TWeight   total       = addWeights( listTotal, noneWeight > 0 ? noneWeight : TWeight{ 0 } );
+            const TWeight   roll        = static_cast<TWeight>( makeRoll( total ) );
+            optional<int32> index       = findWeightedIndex( list, getWeight, roll );
+            const bool      bRolledNone = noneWeight > 0 && roll >= listTotal;
             if ( index.has_value() || bRolledNone )
                 return index;
             optional<int32> last; // 실수 끝자락이다

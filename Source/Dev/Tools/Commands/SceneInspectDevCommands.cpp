@@ -116,7 +116,7 @@ namespace sw
              * @param bLocal 참이면 인자는 부모 기준 자리다(부모가 없으면 월드).
              * @param teleport 있으면 그 종류로 순간이동한다(경로를 쓸지 않는다). 없으면 이어진 움직임이라 지난 자리를 든 것(끌린 자국 · 궤적 · 화면 속도)이 두 자리 사이를 잇는다.
              */
-            static DevCommandResult placeObject( const vector<string>& listArgument, const bool bLocal, const optional<TeleportType> teleport, const utf8* pVerb )
+            static DevCommandResult placeObject( const vector<string>& listArgument, const bool bLocal, const optional<TeleportType>& teleport, const utf8* pVerb )
             {
                 float3 position{};
                 if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, position ) == false )

@@ -83,7 +83,7 @@ namespace sw
                 const int32 processID = child.getProcessID();
                 if ( child.getNativeHandle() == nullptr || processID <= 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
-                const string path{ dumpPath };
+                string path{ dumpPath };
                 // 파일 층(`PlatformFileUtil`)을 거치지 않고 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
                 string nativePath{ path };
                 StringUtil::replaceChar( nativePath, '/', '\\' );

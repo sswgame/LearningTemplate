@@ -95,7 +95,7 @@ namespace sw
     template <typename TComponent>
     expected<TComponent*> AutomationTarget::findStartedComponentInActiveScene( string_view target )
     {
-        const expected<TComponent*> found = findComponentInActiveScene<TComponent>( target );
+        expected<TComponent*> found = findComponentInActiveScene<TComponent>( target );
         if ( found.has_value() && ( *found )->isStarted() == false )
             return failComponent( "the component has not started yet", target, std::remove_const_t<TComponent>::StaticType() );
         return found;

@@ -375,7 +375,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# - nothing is watched", policy.error() );
             return false;
         }
-        _policy = std::move( *policy );
+        _policy = *policy;
         return true;
     }
 

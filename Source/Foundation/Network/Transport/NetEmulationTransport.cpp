@@ -178,7 +178,7 @@ namespace sw
             return true;
         } );
         if ( failure.has_value() )
-            return unexpected( std::move( *failure ) );
+            return unexpected( *failure );
         return parsed;
     }
 
