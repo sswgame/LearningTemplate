@@ -149,6 +149,23 @@ namespace sw
         { return getDefineName( define ) == name; } );
     }
 
+    bool MaterialPermutation::isMaterialTag( string_view define )
+    {
+        return StringUtil::startsWith( define, kMaterialTagPrefix );
+    }
+
+    vector<string> MaterialPermutation::makeShaderDefines( const vector<string>& listDefine )
+    {
+        vector<string> listShaderDefine;
+        listShaderDefine.reserve( listDefine.size() );
+        for ( const string& define : listDefine )
+        {
+            if ( isMaterialTag( define ) == false )
+                listShaderDefine.push_back( define );
+        }
+        return listShaderDefine;
+    }
+
     string MaterialPermutation::makeTextureCountDefine( uint32 count )
     {
         StringBuilder<constant::buffer::kMax64> builder;

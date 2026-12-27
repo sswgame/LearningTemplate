@@ -598,7 +598,8 @@ namespace sw
         vector<string> listDefine{ MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
         for ( const string& define : getPermutations()._listAlwaysDefine )
         {
-            MaterialPermutation::mergeDefine( listDefine, define );
+            if ( MaterialPermutation::isMaterialTag( define ) == false ) // 표지는 셰이더가 읽지 않는다 — 표지만 다른 머티리얼이 같은 레이아웃 변형을 쓴다
+                MaterialPermutation::mergeDefine( listDefine, define );
         }
         return listDefine;
     }

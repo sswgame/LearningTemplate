@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 부하 시나리오 load/material_permutation 의 큐브 — 인스턴스가 켜고 끄는 런타임 스위치 하나를 선언한다(셰이더는 읽지 않는다, 퍼뮤테이션만 갈린다). -->
+<!-- 부하 시나리오 load/material_permutation 의 큐브 — 인스턴스가 켜고 끄는 런타임 스위치 하나를 선언한다(표지라 셰이더 변형은 그대로이고 퍼뮤테이션 해시 — 배치 · PSO 키 — 만 갈린다). -->
 <MaterialDef formatVersion="0" name="StressTestPermutation" _base="guid:0e23c2ee4018be638b51655cf03239d2">
 	<_permutations>
 		<_staticSwitches>
-			<item name="Churn" keyword="MATERIAL_BENCH_CHURN" bShaderFeature="0"/>
+			<item name="Churn" keyword="MATERIAL_TAG_BENCH_CHURN" bShaderFeature="0"/>
 		</_staticSwitches>
 	</_permutations>
 </MaterialDef>

@@ -378,9 +378,9 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_LOG( "Material.UnsupportedFeature" );
     const utf8* const kDistortion        = "<_permutations><_alwaysDefines><item>MATERIAL_DISTORTION</item></_alwaysDefines></_permutations>";
     const utf8* const kBlendedDistortion = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_DISTORTION</item></_alwaysDefines></_permutations>";
-    const utf8* const kRuntimeOutline    = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\" bShaderFeature=\"0\"/></_staticSwitches></_permutations>";
+    const utf8* const kRuntimeOutline    = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_TAG_OUTLINE\" bShaderFeature=\"0\"/></_staticSwitches></_permutations>";
     const utf8* const kBlendedOutline    = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines><_staticSwitches>"
-                                           "<item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\" bShaderFeature=\"0\"/></_staticSwitches></_permutations>";
+                                           "<item name=\"Outline\" keyword=\"MATERIAL_TAG_OUTLINE\" bShaderFeature=\"0\"/></_staticSwitches></_permutations>";
     const utf8* const kDisplacement      = "<_permutations><_alwaysDefines><item>MATERIAL_DISPLACEMENT</item></_alwaysDefines></_permutations>";
     const utf8* const kDisplacementMap   = "<_properties><item name=\"_displacementMap\" type=\"Texture2D\"/></_properties>"
                                            "<_permutations><_alwaysDefines><item>MATERIAL_DISPLACEMENT</item></_alwaysDefines></_permutations>";
@@ -397,8 +397,8 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", kMixedDomain ) );
 
     // meshlet 컬링은 뒷면 컬링 불투명 · 마스크만 받는다(변이: 표의 _bNeedsBackCull 을 빼면 두 cullMode 단언이 진다).
-    const utf8* const kMeshlet      = "<_permutations><_alwaysDefines><item>MATERIAL_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
-    const utf8* const kBlendMeshlet = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
+    const utf8* const kMeshlet      = "<_permutations><_alwaysDefines><item>MATERIAL_TAG_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
+    const utf8* const kBlendMeshlet = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_TAG_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", kMeshlet ) );
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"Back\"", kMeshlet ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"None\"", kMeshlet ) );
@@ -406,9 +406,9 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kBlendMeshlet ) );
 
     // 순서 무관 반투명은 누적식이 곧 블렌드라 반투명 · 패스 블렌드만 받는다(변이: 표의 _bNeedsPassBlend 를 빼면 가산 프리셋 단언이 진다).
-    const utf8* const kOrderIndependent       = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
-    const utf8* const kOpaqueOrderIndependent = "<_permutations><_alwaysDefines><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
-    const utf8* const kIndependentRefraction   = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_REFRACTION</item><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    const utf8* const kOrderIndependent       = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_TAG_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    const utf8* const kOpaqueOrderIndependent = "<_permutations><_alwaysDefines><item>MATERIAL_TAG_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    const utf8* const kIndependentRefraction   = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_REFRACTION</item><item>MATERIAL_TAG_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kOrderIndependent ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", kOpaqueOrderIndependent ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\" blendPreset=\"Additive\"", kOrderIndependent ) );

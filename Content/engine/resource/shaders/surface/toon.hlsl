@@ -9,7 +9,7 @@
  *          **외곽선은 같은 파일의 다른 퍼뮤테이션이다**(`SW_PASS_MESH_OUTLINE` — 메시 외곽선 패스가 얹는다). 뒤집은 껍질(inverted hull):
  *          정점을 노멀 방향으로 밀어 앞면을 컬링해 그린다(컬 모드는 패스가 정한다). 두께는 월드(미터) 또는 화면(화면 높이 비율, 거리와 무관)이다.
  *          정점은 모프 · 스키닝 결과를 읽으므로(MorphPool::loadVertex) 움직이는 메시에서도 껍질이 따라간다. 외곽선 패스는 퍼뮤테이션에
- *          `MATERIAL_OUTLINE` 이 있는 배치만 그린다(RenderPassKindInfo 의 `_pRequiredMaterialDefine`).
+ *          `MATERIAL_TAG_OUTLINE` 이 있는 배치만 그린다(RenderPassKindInfo 의 `_pRequiredMaterialDefine`).
  *
  *          **머티리얼은 한 스테이지에서만 읽는다**(GL 은 구조버퍼를 두 단계가 읽으면 링크를 거절한다). 기본 퍼뮤테이션은 픽셀이,
  *          외곽선 퍼뮤테이션은 정점이 읽어(두께가 정점에 필요하다) 픽셀이 쓸 값을 보간 칸으로 넘긴다.
@@ -18,7 +18,7 @@
  *          shadow_depth.hlsl 은 머티리얼을 몰라 머리카락 카드가 사각형 그림자를 드리우므로, 같은 정점 경로(MorphPool::loadVertex)로 투영하고 픽셀에서 같은 알파로 버린다.
  *          컬러 출력이 없어 픽셀 셰이더는 `clip` 만 한다.
  *
- *          머티리얼 define: `MATERIAL_OUTLINE`(외곽선 패스에 들어간다) · `MATERIAL_ALPHA_CUTOFF`(알파 컷오프) · `MATERIAL_TWO_SIDED`(양면 —
+ *          머티리얼 define: `MATERIAL_TAG_OUTLINE`(외곽선 패스에 들어간다) · `MATERIAL_ALPHA_CUTOFF`(알파 컷오프) · `MATERIAL_TWO_SIDED`(양면 —
  *          컬링을 끄는 것은 PSO 변형이 하고, 셰이더는 뒷면의 노멀을 뒤집는다) · `MATERIAL_BLEND_TRANSLUCENT`(반투명, 머티리얼 alphaMode="Blend" 와 짝).
  *          표면 모델은 Toon 이다(`surfaceModel="Toon"` — 모델이 `MATERIAL_FORWARD_ONLY` 를 낸다). G버퍼 퍼뮤테이션은 뼈대의 `#error` 로 쿠킹에서 멈춘다.
  *

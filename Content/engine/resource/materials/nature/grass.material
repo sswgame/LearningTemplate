@@ -6,7 +6,7 @@
 <MaterialDef formatVersion="0" name="Grass" _base="guid:64c6d0e9764de443927f7f27cd2b5964">
 	<_permutations>
 		<_alwaysDefines>
-			<item>MATERIAL_SHADOW_CAST_OFF</item>
+			<item>MATERIAL_TAG_SHADOW_CAST_OFF</item>
 		</_alwaysDefines>
 	</_permutations>
 </MaterialDef>

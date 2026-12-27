@@ -744,8 +744,6 @@ namespace sw
         const TransientAttachmentPool& getActivePool() const { return _pActiveView->_transientPool; }
         /** @brief 지금 그리는 뷰가 추가 뷰면 true 입니다. */
         bool isRenderingExtraView() const { return _pActiveView != _pMainView; }
-        /** @brief 지금 그리는 뷰의 보기 모드가 장면 효과(하늘 · 안개 · 외곽선 · 렌즈 플레어)를 그리면 true 입니다(`RenderViewModeInfo::usesSceneEffects`). */
-        bool usesSceneEffects() const;
 
     private:
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다(생성자 참고)

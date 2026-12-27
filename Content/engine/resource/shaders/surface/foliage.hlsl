@@ -11,7 +11,7 @@
  * 같은 표면 훅으로 오린다(뼈대). 컷오프는 머티리얼 값이라 정점이 읽어 보간 칸으로 넘긴다.
  * 흔드는 머티리얼(MATERIAL_VERTEX_DEFORM — 두 머티리얼이 늘 가진다)의 깊이는 이 파일의 깊이 퍼뮤테이션이 같은 흔들림으로 그린다 — 그림자(SW_PASS_SHADOW)는
  * 빛 행렬, 깊이 프리패스(SW_PASS_DEPTH_PREPASS)는 카메라 행렬이다(RenderPassKindInfo::usesMaterialShaderForDepth).
- * 풀(grass.material)은 MATERIAL_SHADOW_CAST_OFF 로 그림자를 끈다(그림자 패스의 머티리얼 거르기가 그 배치를 뺀다).
+ * 풀(grass.material)은 MATERIAL_TAG_SHADOW_CAST_OFF 로 그림자를 끈다(그림자 패스의 머티리얼 거르기가 그 배치를 뺀다).
  */
 #include "lighting/lighting.hlsli"
 #include "shared/common/hash.hlsli"

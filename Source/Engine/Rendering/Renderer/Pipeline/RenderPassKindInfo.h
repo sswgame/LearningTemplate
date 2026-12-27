@@ -65,11 +65,8 @@ namespace sw
      */
     inline constexpr const utf8* kAppearanceDitherDefine = "SW_APPEARANCE_DITHER";
 
-    // 머티리얼이 내는 기능 define(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialVertexDeformDefine` · `kMaterialDisplacementDefine` ·
-    // `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
-
-    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스의 머티리얼 거르기(`getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
-    inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_SHADOW_CAST_OFF";
+    // 머티리얼이 내는 기능 define · 표지(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialShadowCastOffDefine` · `kMaterialVertexDeformDefine` ·
+    // `kMaterialDisplacementDefine` · `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
 
     /**
      * @brief 후처리 체인(post_chain.hlsl)이 톤맵까지 하게 하는 퍼뮤테이션 이름입니다(값을 붙인 `SW_POST_TONEMAP=1` 도 켠 것이다). 파이프라인 XML 의 톤맵 자리(Tonemap — 포워드 계열)나 Present 패스(개발 파이프라인)가 적습니다.
@@ -314,7 +311,7 @@ namespace sw
         CloudFarBake,            ///< 볼륨 구름이 있고 먼 구름 맵을 켰다
         SkyAtmosphere,           ///< 장면을 그리는 뷰의 하늘이 대기 모드다
         VolumetricFog,           ///< 장면을 그리는 뷰가 볼륨 안개를 계산한다
-        SceneEffects,            ///< 장면을 그리는 뷰다 — 값 보기 · 와이어프레임에서는 효과가 값 위를 덮어 뺀다(메시 외곽선 · 그 깊이)
+        SceneEffects,            ///< 장면을 그리는 뷰다 — 값 보기 · 와이어프레임에서는 효과가 값 위를 덮어 뺀다(메시 외곽선 · 그 깊이 · 하늘 · 안개 · 인스턴스 강조 · 렌즈 플레어). 씬 상태(하늘 · 안개가 있는지)는 원형이 본다
     };
 
     /**
@@ -578,6 +575,23 @@ namespace sw
          *          "그 종류의 첫 패스" 는 둘째 패스의 서술을 조용히 버리기 때문이다. 언리얼 RDG · 유니티 Render Graph 도 패스는 인스턴스 단위다.
          */
         bool isRepeatableViewPass() const { return _scope == RenderPassScope::RepeatableView; }
+        /**
+         * @brief 파이프라인의 패스 서술 없이 표만으로 그래픽스 PSO(엔진 슬롯)를 만드는 줄인지 반환합니다. @p bTargetSourceDeclared 는 대신 그리는 종류(`_targetSourceKind`)의 컬러 출력을 파이프라인이 선언했는지입니다.
+         * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계(`ShaderCookRequestCollector`)가 이 판정 하나를 본다 — 쿠커가 더 넓으면 아무도 만들지 않는 변형을 굽고, 좁으면 배포에서 PSO 가 없다.
+         *          한 번만 두는 뷰 패스 종류(범위 `View`)는 파이프라인 패스로만 돈다. 선언하지 않은 파이프라인에서는 실행이 없어 PSO 도 그 위의 머티리얼 변형도 없다(프레임 패스와 같은 규칙).
+         *          예전에는 고정 포맷이 있으면 만들어, 포워드 파이프라인이 G버퍼의, 프리패스 없는 파이프라인이 깊이 프리패스의 PSO 와 읽힌 머티리얼 수만큼의 변형을 그리지 않으면서 들고 있었다.
+         *          여러 번 두는 종류(그림자)의 엔진 슬롯은 남는다 — 그림자 패스가 없는 파이프라인의 비 가림 맵이 그 슬롯으로 그린다(`FrameRainOcclusion::findShadowPSO`). 내부 슬롯은 코드가 이름으로 부른다.
+         *          컬러 포맷의 근거(고정 포맷 · 컬러 없음 · 대신 그리는 종류의 선언)가 없는 줄은 포맷을 짐작하지 않고 만들지 않는다. 출력 패스는 대상 포맷마다 따로 만든다.
+         *          언리얼도 메시 패스 프로세서가 그 셰이딩 경로에 없는 패스(포워드의 G버퍼)의 드로우 명령 · PSO 프리캐시를 만들지 않는다(기억에 의존한 비교).
+         */
+        bool hasEngineGraphicsSlot( bool bTargetSourceDeclared ) const
+        {
+            const bool bPassOnly   = _scope == RenderPassScope::View || needsPassDesc() || isOutputPass();
+            const bool bNoGraphics = hasDefaultShader() == false || isComputePass();
+            if ( bNoGraphics || bPassOnly )
+                return false;
+            return getColorFormats() != nullptr || getColorTargetCount() == 0 || bTargetSourceDeclared;
+        }
         /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
         bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & EnumUtil::bit<uint32>( resource ) ) != 0; }
         /**
@@ -617,7 +631,7 @@ namespace sw
          * @brief 이 종류의 기본 머티리얼 거르기(`_requiredMaterialDefine` · `_excludedMaterialDefine`)입니다. 서술이 없는 내부 슬롯과, 서술이 칸을 비운 파이프라인 패스가 쓴다.
          * @details 드로우 루프, 머티리얼 PSO 변형, 셰이더 쿠커가 같은 판정(`MaterialPassFilter::shouldDraw`)을 쓴다. 셋이 갈리면 쿠킹하지 않은 변형을 런타임이 찾거나,
          *          외곽선을 모르는 셰이더가 외곽선 패스의 앞면 컬링으로 그려져 뒷면이 화면을 덮는다. 값은 로드가 한 번 지은 것이다(프레임마다 글을 만들지 않는다).
-         *          G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구한다. 서술의 같은 이름 칸이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
+         *          G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_TAG_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_TAG_OUTLINE` 을 요구한다. 서술의 같은 이름 칸이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
          */
         const MaterialPassFilter& getDefaultMaterialFilter() const { return _defaultMaterialFilter; }
 
@@ -702,7 +716,8 @@ namespace sw
 
         /**
          * @brief 이 패스가 머티리얼 define 목록 @p listMaterialDefine 의 배치를 그릴 때 셰이더가 받는 머티리얼 define 을 패스의 define 목록 @p inoutListDefine 에 합칩니다. 합친 것이 있으면 true 입니다.
-         * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
+         * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 표지(`MaterialPermutation::isMaterialTag`)만 빼고 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
+         *          표지는 패스 거르기와 렌더러만 읽어 셰이더 글을 바꾸지 않는다. 얹으면 표지만 다른 머티리얼(외곽선 스위치를 켠 · 끈 툰, 그림자를 끈 식생)이 같은 바이트코드를 다른 해시로 요청한다.
          *          패스 자신의 셰이더로 그리는 배치(그림자 · 깊이 프리패스의 shadow_depth.hlsl, 인스턴스 강조의 highlight_outline.hlsl)는 깊이 패스의 등장 디더(`needsFadeDitherPixelStage`)만 받는다.
          *          그 셰이더는 머티리얼 코드를 품지 않아 나머지 define 은 글을 바꾸지 않는다 — 모두 얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 요청해 요청 · 바이너리 · PSO 만 늘었다
          *          (형식마다 2,916 요청 가운데 1,168. 강조 외곽선은 define 집합 1,564 개의 바이트코드가 패스 수인 4 개였다).

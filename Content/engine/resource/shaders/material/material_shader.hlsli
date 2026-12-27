@@ -112,7 +112,7 @@
     #error "MATERIAL_DISPLACEMENT does not carry custom varyings through the hull and domain stages - use SW_MATERIAL_DEFAULT_VARYINGS"
 #endif
 #if defined( MATERIAL_DISPLACEMENT ) && defined( SW_PASS_MESH_OUTLINE )
-    #error "MATERIAL_DISPLACEMENT has no outline offset in the domain stage - do not enable MATERIAL_OUTLINE on a displaced material"
+    #error "MATERIAL_DISPLACEMENT has no outline offset in the domain stage - do not enable MATERIAL_TAG_OUTLINE on a displaced material"
 #endif
 
 // 픽셀 깊이 오프셋(SW_MATERIAL_PIXEL_DEPTH_OFFSET)이 받지 않는 조합 — 셋 다 깊이가 오류 없이 어긋나는 자리라 컴파일을 멈춘다.

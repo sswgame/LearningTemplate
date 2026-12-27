@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  meshlet 컬링(meshlet_cull.hlsl · GPUMeshletCulling) — MATERIAL_MESHLET_CULLING 바닥을 컬링한 그림이 배치 단위로 그린 그림과 같다(컬링은 보이는 것을 빼지 않는다).
+  meshlet 컬링(meshlet_cull.hlsl · GPUMeshletCulling) — MATERIAL_TAG_MESHLET_CULLING 바닥을 컬링한 그림이 배치 단위로 그린 그림과 같다(컬링은 보이는 것을 빼지 않는다).
   ① 켠 채 시작한다: 주 시점 패스가 meshlet 인자로 그리고(Render.MeshletDraws), 태양 그림자도 meshlet 인자로 그린다(Render.MeshletShadowDraws).
      카메라 뒤 절반(절두체)과 벽 뒤(HZB 가림)의 meshlet 이 빠진다(Render.MeshletsCulled). 끄고 찍은 그림과 같아야 한다.
   ② 음성 대조: 바닥을 치우면 그림이 달라진다 — 두 장이 같은 것이 "아무것도 안 그렸다" 가 아니다.

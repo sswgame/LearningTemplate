@@ -27,19 +27,18 @@ namespace sw
     template <>
     struct PassExecutorBody<FogPassExecutor>
     {
-        /** @brief 안개 패스(`Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
+        /** @brief 안개 패스(`Fog`)를 실행합니다. 씬에 안개가 없으면 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
         static void executeFogPass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
             // 안개다. 장면 깊이로 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(fog.hlsl).
-            // 씬에 안개가 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
+            // 씬에 안개가 없으면 그리지 않는다. 장면 효과를 빼는 보기 모드의 뷰는 고르기가 뺐다(줄의 `_viewCondition`). 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
             // 출력이 곧 입력의 위(블렌드)라 출력 위 그리기 길(`executeFullscreenOverOutput`)을 탄다.
             // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
             const RHIPipelineStateHandle                   pso          = recorder._psoManager.getPassPSO( input._passDesc );
-            const bool                                     bShowsScene  = recorder.usesSceneEffects();
             const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = input._passDesc.findInputByRole( EngineTextureRole::SkyAerialPerspective );
             const bool                                     bAerial      = pAerialInput != nullptr && recorder.findTransient( pAerialInput->_attachment ) != nullptr;
-            const bool                                     bDraws       = ( recorder._fog.hasFrameFog() || bAerial ) && pso != nullptr && bShowsScene;
+            const bool                                     bDraws       = ( recorder._fog.hasFrameFog() || bAerial ) && pso != nullptr;
             if ( bDraws == false )
                 return;
 

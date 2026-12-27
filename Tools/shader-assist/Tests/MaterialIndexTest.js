@@ -138,10 +138,10 @@ test('every material and every shader condition of this repository gets an answe
     const findRows = ({ listSection }, title) => (listSection.find((section) => section.title === title) || { listRow: [] }).listRow;
 
     // 머티리얼이 켜는 이름 — 정적 스위치를 자기 파일에서 켠 것과 부모가 켠 것. 목록의 줄은 실제로 그 칸이 적힌 줄이다
-    const outline = describe('MATERIAL_OUTLINE');
+    const outline = describe('MATERIAL_TAG_OUTLINE');
     assert.match(outline.summary, /^Set by \d+ materials \(\d+ direct, \d+ inherited\), declared but off in \d+$/);
     for (const { path: filePath, line } of findRows(outline, 'Direct'))
-        assert.match(readRepositoryFile(filePath).split('\n')[line - 1], /bEnabled="1"|keyword="MATERIAL_OUTLINE"/, `${filePath}:${line}`);
+        assert.match(readRepositoryFile(filePath).split('\n')[line - 1], /bEnabled="1"|keyword="MATERIAL_TAG_OUTLINE"/, `${filePath}:${line}`);
     assert.ok(findRows(outline, 'Direct').length > 0 && findRows(outline, 'Declared but off').some(({ path: filePath }) => filePath.endsWith('/toon.material')));
     assert.deepEqual(findRows(describe('Outline', NameKind.StaticSwitch), 'Direct').map(({ path: filePath }) => filePath), findRows(outline, 'Direct').map(({ path: filePath }) => filePath));
 

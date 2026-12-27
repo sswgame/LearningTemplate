@@ -64,7 +64,7 @@ namespace sw
         uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
         uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
         uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-gv_virtualShadowMap`, `FrameVirtualShadow::isSupported` · GPU 컬링)
-        uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-gv_meshletCulling`)
+        uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_TAG_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-gv_meshletCulling`)
         uint8                   _bStrandHair{ SW_TRUE };                          ///< 가닥 머리카락(`StrandHairComponent`)의 시뮬레이션과 그리기(`-gv_strandHair`, 컴퓨트 백엔드)
         uint8                   _bWaterRipple{ SW_TRUE };                         ///< 물 잔물결 층(`WaterWakeComponent` 의 항적 · 물거품, `-gv_waterRipple`)
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)

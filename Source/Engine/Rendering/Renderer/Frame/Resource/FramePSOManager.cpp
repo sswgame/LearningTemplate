@@ -432,9 +432,11 @@ namespace sw
             // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
             if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
                 continue;
-            // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 그래픽스 슬롯은 이 파이프라인에서 실행되지 않는다. RGBA8 로 짐작해 만들지 않는다.
-            const RenderGraphPassDesc* pTargetDesc = info.getTargetSourceKind() != hashed_string{} ? _impl->_pipeline.findUniquePass( info.getTargetSourceKind() ) : nullptr;
-            if ( bGraphics && Impl::hasRenderTargetFormatSource( info, pTargetDesc ) == false )
+            // 표만으로 만드는 그래픽스 슬롯은 표의 판정 하나가 고른다(쿠커와 같은 함수) — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인에만 PSO 가 있고(위의 패스 단계),
+            // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 슬롯은 RGBA8 로 짐작해 만들지 않는다.
+            const RenderGraphPassDesc* pTargetDesc     = info.getTargetSourceKind() != hashed_string{} ? _impl->_pipeline.findUniquePass( info.getTargetSourceKind() ) : nullptr;
+            const bool                 bTargetDeclared = pTargetDesc != nullptr && pTargetDesc->_listOutput.empty() == false;
+            if ( bGraphics && info.hasEngineGraphicsSlot( bTargetDeclared ) == false )
                 continue;
 
             if ( bGraphics )

@@ -540,4 +540,101 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassShaderBatchesTakeOnlyTheFadeDither )
     SW_EXPECT_TRUE( listForward == listForwardMerged );
 }
 
+/**
+ * @brief [RenderPassKindInfoTest] 표만으로 PSO 를 만드는 엔진 슬롯은 내부 슬롯 · 프레임 패스 · 여러 번 두는 뷰 패스(그림자)뿐이다 — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인의 패스로만 돈다
+ * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계가 이 판정을 함께 본다. G버퍼 · 깊이 프리패스가 참이면 그 패스가 없는 파이프라인이 PSO 와 머티리얼 변형을 그리지 않으면서 만든다.
+ *          변이: `hasEngineGraphicsSlot` 이 범위를 보지 않으면 G버퍼 · 깊이 프리패스 단언이, 포맷 근거를 보지 않으면 불투명 · 내부 슬롯의 거짓 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, OnlyEngineSlotsHavePSOsWithoutAPass )
+{
+    for ( const hashed_string passOnlyKind : std::initializer_list<hashed_string>{ "GBuffer", "DepthPrepass", "ForwardOpaque", "Transparent", "MeshOutline", "MeshOutlineDepth", "Distortion", "Lighting", "Present" } )
+    {
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( passOnlyKind ).hasEngineGraphicsSlot( true ) );
+    }
+    for ( const hashed_string slotKind : std::initializer_list<hashed_string>{ "Shadow", "ShadowCacheRestore", "AutoExposure", "DepthHistory" } )
+    {
+        SW_EXPECT_TRUE( RenderPassKindInfo::find( slotKind ).hasEngineGraphicsSlot( false ) );
+    }
+    // 깊이 프리패스 뒤의 불투명 슬롯은 컬러 포맷을 대신 그리는 패스의 선언에서 받는다 — 선언이 없는 파이프라인에는 없다.
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ForwardOpaqueNoDepthWrite" ).hasEngineGraphicsSlot( true ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "ForwardOpaqueNoDepthWrite" ).hasEngineGraphicsSlot( false ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "GPUCull" ).hasEngineGraphicsSlot( true ) ); // 컴퓨트 PSO 는 이 판정 밖이다
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 머티리얼 표지(`MATERIAL_TAG_…`)는 셰이더 컴파일 define 에 들지 않는다 — 표지만 다른 머티리얼이 같은 목록을 내고, 셰이더 원본의 `#if` 는 표지를 묻지 않는다
+ * @details 표지는 패스 거르기와 렌더러만 읽는다(외곽선 · 그림자 끔 · 순서 무관 · meshlet 컬링). 얹던 때는 표지만 다른 머티리얼이 같은 바이트코드를 다른 해시로 요청했다(형식마다 1,498 요청 가운데 128).
+ *          셰이더는 표지를 받지 못해 `#if defined( MATERIAL_TAG_… )` 는 늘 거짓이다 — 원본에 그런 줄이 있으면 진다(읽어야 하는 값은 그 머리 없이 적는다).
+ *          변이: `mergeMaterialDefines` 가 `MaterialPermutation::isMaterialTag` 를 보지 않으면 첫 묶음이, 셰이더에 `#if defined( MATERIAL_TAG_OUTLINE )` 을 적으면 끝 묶음이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, MaterialTagsNeverReachTheShader )
+{
+    SW_EXPECT_TRUE( MaterialPermutation::isMaterialTag( kMaterialOutlineDefine ) );
+    SW_EXPECT_TRUE( MaterialPermutation::isMaterialTag( kMaterialShadowCastOffDefine ) );
+    SW_EXPECT_TRUE( MaterialPermutation::isMaterialTag( kMaterialOrderIndependentDefine ) );
+    SW_EXPECT_TRUE( MaterialPermutation::isMaterialTag( kMaterialMeshletCullingDefine ) );
+    SW_EXPECT_FALSE( MaterialPermutation::isMaterialTag( kMaterialAlphaCutoffDefine ) );
+    SW_EXPECT_FALSE( MaterialPermutation::isMaterialTag( kAppearanceDitherDefine ) );
+
+    const string         materialCount = MaterialPermutation::makeTextureCountDefine( 2 );
+    const vector<string> listPass{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
+    const vector<string> listPlain{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    const vector<string> listTagged{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kMaterialOutlineDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string> listMerged{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    for ( const hashed_string materialKind : std::initializer_list<hashed_string>{ "ForwardOpaque", "GBuffer", "MeshOutline" } )
+    {
+        const RenderPassKindInfo& info       = RenderPassKindInfo::find( materialKind );
+        vector<string>            listDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listTagged, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listMerged );
+        vector<string> listPlainDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listPlain, listPlainDefine ) );
+        SW_EXPECT_TRUE( listPlainDefine == listDefine );
+    }
+    // 표지만 다른 머티리얼은 패스의 define 을 바꾸지 않는다(칸 수가 패스와 같은 0 — 셰이더가 같으면 변형을 만들 것이 없다).
+    const vector<string> listOnlyTags{ MaterialPermutation::makeTextureCountDefine( 0 ), string( kMaterialMeshletCullingDefine ) };
+    vector<string>       listUnchanged = listPass;
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "ForwardOpaque" ).mergeMaterialDefines( listOnlyTags, listUnchanged ) );
+    SW_EXPECT_TRUE( listUnchanged == listPass );
+    SW_EXPECT_TRUE( MaterialPermutation::makeShaderDefines( listTagged ) == listPlain );
+    // 거르기는 표지를 그대로 읽는다.
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Shadow" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DepthPrepass" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &listPlain ) );
+
+    const AbsolutePath& contentRoot     = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    uint32              shaderFileCount = 0;
+    for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
+    {
+        vector<AbsolutePath> listShaderFile;
+        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
+        for ( const AbsolutePath& shaderFile : listShaderFile )
+        {
+            string text;
+            SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( shaderFile, text ).has_value(), shaderFile.str().c_str() );
+            ++shaderFileCount;
+            size_t begin = 0;
+            while ( begin < text.size() )
+            {
+                const size_t      newline = text.find( '\n', begin );
+                const size_t      end     = newline == string::npos ? text.size() : newline;
+                const string_view line( text.data() + begin, end - begin );
+                begin                     = end + 1;
+                const size_t      first   = line.find_first_not_of( " \t" );
+                const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
+                const bool        bCondition = trimmed.substr( 0, 3 ) == "#if" || trimmed.substr( 0, 5 ) == "#elif"; // #if · #ifdef · #ifndef · #elif
+                if ( bCondition && trimmed.find( kMaterialTagPrefix ) != string_view::npos )
+                {
+                    fixed_string<constant::buffer::kMax512> message;
+                    formatTruncated( message, "%# tests a material tag in '%#' - tags never reach the shader, name a define the shader reads without the %# prefix", shaderFile.str(), trimmed,
+                                     kMaterialTagPrefix );
+                    SW_EXPECT_TRUE_MSG( false, message );
+                }
+            }
+        }
+    }
+    SW_EXPECT_TRUE( shaderFileCount > 50u ); // 원본을 못 모은 채 지나가지 않게
+}
+
 SW_TEST_FILE_END()

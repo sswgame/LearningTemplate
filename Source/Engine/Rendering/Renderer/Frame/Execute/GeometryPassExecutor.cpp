@@ -151,9 +151,7 @@ namespace sw
         {
             FrameRecorder& recorder = input._recorder;
             // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 이 패스의 강조 방식이 있는 불투명 배치만 그리고(`shouldDrawHighlightBatch`), 그 안에서 그 방식의 인스턴스만 정점이 남는다.
-            // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다.
-            if ( recorder.usesSceneEffects() == false )
-                return;
+            // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다. 값 보기 · 와이어프레임 뷰는 고르기가 뺐다(줄의 `_viewCondition`).
             // 이 패스의 방식인 배치가 하나도 없으면 렌더 패스도 열지 않는다.
             if ( ( recorder._state._gpuScene.getHighlightStyleMask() & RenderPassKindInfo::find( input._passType ).getHighlightStyleMask() ) == 0u )
                 return;
