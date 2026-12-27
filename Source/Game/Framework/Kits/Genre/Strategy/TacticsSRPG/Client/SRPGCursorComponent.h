@@ -77,6 +77,16 @@ namespace sw
         hashed_string _developAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Shove Action", Tooltip = "InputMap action that makes the selected unit shove the unit under the cursor (required)" )
         hashed_string _shoveAction{};
+        PROPERTY( Category = "Input", DisplayName = "Auto Action", Tooltip = "InputMap action that toggles the auto battle (empty = the scene has no auto battle input)" )
+        hashed_string _autoAction{};
+        PROPERTY( Category = "Input", DisplayName = "Skip Action", Tooltip = "InputMap action that runs the rest of the AI phase at once (empty = none)" )
+        hashed_string _skipAction{};
+        PROPERTY( Category = "Input", DisplayName = "Pause Action", Tooltip = "InputMap action that pauses the AI step pacing; the three speed actions are read only when all are written" )
+        hashed_string _pauseAction{};
+        PROPERTY( Category = "Input", DisplayName = "Faster Action", Tooltip = "InputMap action that speeds the AI step pacing up one step" )
+        hashed_string _fasterAction{};
+        PROPERTY( Category = "Input", DisplayName = "Slower Action", Tooltip = "InputMap action that slows the AI step pacing down one step" )
+        hashed_string _slowerAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )

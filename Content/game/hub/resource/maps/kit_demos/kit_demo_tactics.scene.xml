@@ -57,6 +57,7 @@
 							<entry key="Shoved">SRPGHit</entry>
 							<entry key="Fell">SRPGDestroyed</entry>
 							<entry key="Burned">SRPGHit</entry>
+							<entry key="ExtraAction">SRPGLevelUp</entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<!-- 작전 지도: 두 층. 노드 종류는 나올 수 있는 층으로 가른다(1 층 Battle · 2 층 Boss) -->

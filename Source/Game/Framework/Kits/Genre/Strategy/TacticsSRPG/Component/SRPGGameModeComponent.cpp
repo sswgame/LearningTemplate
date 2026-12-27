@@ -221,6 +221,10 @@ namespace sw
             SW_LOG_ERROR_ID( "SRPG.FirstMissionAmbiguous", "SRPG game mode: the first floor has %# nodes, the campaign map is one node per floor - the campaign does not open", listChoice.size() );
             return false;
         }
+        // AI 걸음 간격을 둔 판만 배속이 있다. 간격이 0 이면 프레임마다 한 유닛이라 배율을 곱할 시간이 없다.
+        if ( _aiStepInterval > Duration::zero() && _speed.initialize( _speedRange ) == false )
+            return false; // 까닭은 배속이 남겼다
+        _aiStepTimer.start( _aiStepInterval );
         _ai.setSettings( _aiSettings );
         _listEvent.clear();
         _growthLog.clear();
@@ -234,7 +238,47 @@ namespace sw
 
     bool SRPGGameModeComponent::isAwaitingCommand() const
     {
-        return isMatchInProgress() && requireField().getPhaseTeam() == kSRPGPlayerTeam;
+        return isMatchInProgress() && isAITurn() == false;
+    }
+
+    bool SRPGGameModeComponent::isAITurn() const
+    {
+        return requireField().getPhaseTeam() != kSRPGPlayerTeam || isAutoBattleOn();
+    }
+
+    bool SRPGGameModeComponent::toggleAutoBattle()
+    {
+        if ( isMatchInProgress() == false )
+            return false;
+        _bAutoBattle  = _bAutoBattle == SW_TRUE ? SW_FALSE : SW_TRUE;
+        _selectedUnit = constant::invalid_index::kInt32; // 고르던 유닛은 놓는다. 자동이면 AI 가 고른다
+        SW_LOG_INFO_ID( "SRPG.AutoBattle", "[SRPG] 자동 전투 %#", _bAutoBattle == SW_TRUE ? "켬" : "끔" );
+        return true;
+    }
+
+    bool SRPGGameModeComponent::skipAIPhase()
+    {
+        if ( isMatchInProgress() == false || isAITurn() == false )
+            return false;
+        // 유닛마다 행동은 한 번에 추가 행동 상한까지라, 그만큼 돌리고 페이즈를 넘기는 걸음 하나를 더하면 반드시 넘어간다.
+        const int32           team    = requireField().getPhaseTeam();
+        const optional<int32> mission = findMission();
+        const int32           limit   = static_cast<int32>( requireField().getUnits().size() ) * ( 1 + requireField().getSettings()._extraActionLimit ) + 1;
+        for ( int32 step = 0; step < limit; ++step )
+        {
+            // 판이 끝났거나 다음 작전이 열렸거나 페이즈가 넘어갔으면 멈춘다.
+            const bool bSamePhase = isMatchInProgress() && findMission() == mission && requireField().getPhaseTeam() == team;
+            if ( bSamePhase == false )
+                break;
+            runAIPhase();
+            settle();
+        }
+        return true;
+    }
+
+    bool SRPGGameModeComponent::submitTimeInput( GameSpeedCommand command )
+    {
+        return _speed.submitCommand( isMatchInProgress() && _aiStepInterval > Duration::zero(), command );
     }
 
     bool SRPGGameModeComponent::attackTarget( int32 targetIndex )
@@ -254,7 +298,9 @@ namespace sw
             if ( status != SRPGWeaponStatus::Ok )
                 continue;
             requireField().endUnitAction( _selectedUnit );
-            _selectedUnit = constant::invalid_index::kInt32;
+            // 격파로 추가 행동을 얻은 유닛은 고른 채 둔다. 그 밖에는 행동이 끝나 놓는다.
+            if ( requireField().canAct( _selectedUnit ) == false )
+                _selectedUnit = constant::invalid_index::kInt32;
             return true;
         }
         return false;
@@ -379,6 +425,8 @@ namespace sw
                 SW_LOG_INFO_ID( "SRPG.Fell", "[SRPG] unit %# fell and took %# damage", event._unit.value(), event._value );
             else if ( event._kind == SRPGEvent::Kind::Burned )
                 SW_LOG_INFO_ID( "SRPG.Burned", "[SRPG] unit %# burned for %# damage", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::ExtraAction )
+                SW_LOG_INFO_ID( "SRPG.ExtraAction", "[SRPG] 유닛 %# 이(가) 격파로 추가 행동을 얻었다(이번 차례 %# 번째)", event._unit.value(), event._value );
             if ( event._kind == SRPGEvent::Kind::Hit )
                 formatstring( cause, "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )
@@ -424,11 +472,14 @@ namespace sw
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", endTurn );
     }
 
-    void SRPGGameModeComponent::updateMatch( GameSeconds /*frameTime*/ )
+    void SRPGGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        // 적 페이즈는 걸음마다 한 유닛씩 돈다(`runAIPhase`)
-        // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
-        if ( requireField().getPhaseTeam() == kSRPGPlayerTeam )
+        // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈와 자동 전투의 아군 페이즈만 스스로 돈다.
+        if ( isAITurn() == false || _speed.isPaused() )
+            return;
+        // AI 는 걸음마다 한 유닛씩 돈다(`runAIPhase`). 걸음 간격이 있으면 배속을 곱한 시간으로 세고, 없으면(0) 프레임마다 한 유닛이다.
+        const bool bHasStepInterval = _aiStepInterval > Duration::zero();
+        if ( bHasStepInterval && _aiStepTimer.updateRepeat( frameTime * _speed.getTimeScale(), _aiStepInterval, true ) == false )
             return;
         runAIPhase();
         settle();

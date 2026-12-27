@@ -323,6 +323,8 @@ namespace sw
         int32 _fallDamage{}; ///< 밀려 떨어진 높이 한 단마다 받는 피해
         PROPERTY( Required, Min = 0 )
         int32 _surfaceDamage{}; ///< 불타는 칸에 선 유닛이 턴마다 받는 피해
+        PROPERTY( Required, Min = 0 )
+        int32 _extraActionLimit{}; ///< 제 차례의 공격으로 격파한 유닛이 한 차례에 다시 행동(이동 · 공격)하는 횟수의 상한이다(G 제네레이션의 찬스 스텝). 0 이면 끈다
         PROPERTY()
         AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
     };

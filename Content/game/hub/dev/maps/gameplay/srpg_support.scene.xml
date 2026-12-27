@@ -43,6 +43,7 @@
 							<entry key="Shoved"></entry>
 							<entry key="Fell"></entry>
 							<entry key="Burned"></entry>
+							<entry key="ExtraAction"></entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<_listNodeRule>
