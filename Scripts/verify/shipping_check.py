@@ -9,7 +9,7 @@ Scripts/verify/shipping_check.py
 
 | 프리셋 | 띄우는 것 | 통과 |
 | --- | --- | --- |
-| `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping`(플레이어 Client 배포본. Linux 호스트는 `Linux-Shipping` — 아래 `Ninja-Shipping` 줄도 같다) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping-Server`(Windows, 관리자 권한) | `Server -service` 를 이 실행만의 이름으로 등록해 시작하고, RUNNING 이 되면 정지를 청한 뒤 등록을 지운다 | 종료 코드 0 으로 STOPPED 가 되고 등록이 남지 않는다. 권한이 없으면 등록하지 않고 SKIP 으로 적는다 |
@@ -61,7 +61,7 @@ from common.key_tables import AppExitCode, ScriptMember, read_script_time_limit
 from common.run_process import ExitCode, run_process, spawn_process, wait_until
 from common.config_file import require_config_copy
 from common.app_run import free_port
-from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, WINDOWS_SHIPPING_SERVER_PRESET
+from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, WINDOWS_SHIPPING_SERVER_PRESET
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir
 from common.script_command import run_cmake
@@ -180,7 +180,7 @@ def _wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float
     return wait_until(lambda: _has_main_window(process.pid), start_seconds, stop=lambda: process.poll() is not None)
 
 
-def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET,
+def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = HOST_SHIPPING_CLIENT_PRESET,
                           start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
     """@p preset 의 App 을 @p list_extra 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
     log_path = _make_log_path(project_root, preset, name)
@@ -204,14 +204,14 @@ def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], 
     return SmokeResult(name, log_path, exit_code == 0, f"exit code {exit_code}")
 
 
-def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
+def run_app(project_root: Path, preset: str = HOST_SHIPPING_CLIENT_PRESET) -> SmokeResult:
     """배포 App 을 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
     return _launch_and_close_app(project_root, "App", [], preset)
 
 
 def _find_replay_path(project_root: Path, suffix: str = "") -> Path:
     """리플레이 줄의 파일. 녹화 줄이 쓰고 뒤 줄들이 읽거나(@p suffix 없음) 고친 사본을 둔다."""
-    return get_build_dir(SHIPPING_CLIENT_PRESET, project_root) / "Testing" / "Logs" / f"ShippingCheck.replay{suffix}.swreplay"
+    return get_build_dir(HOST_SHIPPING_CLIENT_PRESET, project_root) / "Testing" / "Logs" / f"ShippingCheck.replay{suffix}.swreplay"
 
 
 def run_replay_record(project_root: Path) -> SmokeResult:
@@ -219,7 +219,7 @@ def run_replay_record(project_root: Path) -> SmokeResult:
 
     벽시계로 기다렸다 닫으면 기동이 느린 기계에서 첫 키만 담긴 파일이 생겨 재생 줄이 졌다 — 틱 수로 끝낸다(`-replayRecordTicks`).
     """
-    preset = SHIPPING_CLIENT_PRESET
+    preset = HOST_SHIPPING_CLIENT_PRESET
     name = "ReplayRecord"
     log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
@@ -240,7 +240,7 @@ def run_replay_record(project_root: Path) -> SmokeResult:
 
 def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:
     """배포 App 을 `-replay` · `-replayExit` 로 띄워 스스로 끝나기를 기다린다. 종료 코드가 @p expected_code 이고 기대한 오류 글이 모두 로그에 있으면 통과다."""
-    preset = SHIPPING_CLIENT_PRESET
+    preset = HOST_SHIPPING_CLIENT_PRESET
     log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
@@ -427,7 +427,7 @@ def run_windows_service(project_root: Path) -> SmokeResult:
 
 def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     """배포 App 이 개발 · 테스트 인자(개발 표 — 배포는 그 이미지를 링크하지 않는다) 철자를 모두 모르는 인자로 거절해 기동을 멈추는지 본다 — 조용히 받아 무시하지 않는다."""
-    preset = SHIPPING_CLIENT_PRESET
+    preset = HOST_SHIPPING_CLIENT_PRESET
     log_path = _make_log_path(project_root, preset, "DevArguments")
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
@@ -476,7 +476,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
         except (PackIndexError, OSError) as error:
             list_problem.append(f"{preset}: {error}")
     reason = f"{table_count} redirect tables are in the shipping packs" if not list_problem else f"not in the shipping packs: {', '.join(list_problem)}"
-    return SmokeResult("RedirectTables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
+    return SmokeResult("RedirectTables", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
 
 
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
@@ -492,9 +492,9 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
     # 리플레이 넷은 이 차례로 돈다 — 녹화 줄이 쓴 파일을 뒤 셋이 읽는다.
-    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, HOST_SHIPPING_SERVER_PRESET), (run_windows_service, WINDOWS_SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
-                (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
-                (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
+    list_run = ((run_app, HOST_SHIPPING_CLIENT_PRESET), (run_server, HOST_SHIPPING_SERVER_PRESET), (run_windows_service, WINDOWS_SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, HOST_SHIPPING_CLIENT_PRESET),
+                (run_replay_record, HOST_SHIPPING_CLIENT_PRESET), (run_replay_play, HOST_SHIPPING_CLIENT_PRESET), (run_replay_truncated, HOST_SHIPPING_CLIENT_PRESET),
+                (run_replay_newer_version, HOST_SHIPPING_CLIENT_PRESET))
     if skip_build is False:
         list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if _build_preset(project_root, preset) is False]
         if list_failed_build:

@@ -11865,6 +11865,7 @@
     "kGPUMessageTargetDefine": "kGPUMessagesDefine — 셰이더 메시지는 패스를 가리지 않는다. 메시지 변형이면 모든 패스가 받는다",
     "isGPUMessageTarget": "GPUMessageChannel::isRequested — 셰이더 메시지는 패스를 가리지 않는다. 메시지 변형이면 모든 패스가 받는다",
     "_simulationOnlyAdvanceFrames": "_packedAdvanceFrames — 그리며 묶는 진행(재지 않는 부하 실행)도 이 칸을 쓴다",
+    "SHIPPING_CLIENT_PRESET": "HOST_SHIPPING_CLIENT_PRESET — Client 배포 프리셋도 호스트 OS 마다 다르다(Windows Ninja-Shipping · Linux Linux-Shipping). 한 OS 의 것은 WINDOWS_ · LINUX_SHIPPING_CLIENT_PRESET",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

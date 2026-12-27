@@ -27,7 +27,7 @@ from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LI
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
 from common.verify_config import get_machine_slots
-from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
+from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
@@ -169,7 +169,7 @@ class ShippingBuildJob(Job):
     record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 두 사슬이 동시에 짓지 않게
     # 서버 개발 빌드는 서버 배포와 한 사슬이다. 플레이어 배포의 호스트(Ninja-Release)는 이 갈래보다 먼저 끝나 두 사슬이 겹쳐도 된다.
-    chains = ((SHIPPING_CLIENT_PRESET,), (SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET))
+    chains = ((WINDOWS_SHIPPING_CLIENT_PRESET,), (SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET))
     provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:
