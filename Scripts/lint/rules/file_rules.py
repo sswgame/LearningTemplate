@@ -15,6 +15,7 @@ from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 
 from common.config_file import DuplicateKeyError, reject_duplicate_keys, require_table
 from common.cpp_text import get_line_of
+from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, NEXT_DOCUMENT, ONLINE_KIT_ROOT
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, list_repo_folders, open_facts, read_staged_renames, read_text
@@ -26,6 +27,7 @@ from lint.source_facts import is_cmake_path, split_words
 # 파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Scripts/lint/tables/FolderLayout.json`.
 #   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
 #      최상위 층 이름(`_layerOnlyFolderNames` — Foundation)도 층 안 폴더 이름으로 쓰지 않는다(`Runtime` 안의 `Foundation` 폴더가 층 `Foundation` 과 겹쳤다).
+#      같은 일의 다른 낱말 · 복수형(`_folderSynonyms` — `Debug` · `Widgets`)과 `Platform/<OS>/`(플랫폼 폴더 이름은 `TargetPlatform.cmake` 의 표에서 읽는다)도 막는다.
 #   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
 #   3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 와 그 테스트 `Test<Kit>Types.cpp` 만 뼈대가 짓는 자리다.
 #   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
@@ -58,6 +60,7 @@ TARGET_FOLDER_TABLE = "Config/Build/TargetFolders.json"
 SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
                           (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))
 ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
+PLATFORM_WRAPPER_FOLDER = "Platform"   # 플랫폼 폴더(`<OS>/`)를 한 겹 더 싸던 이름 — 구성은 경로 어디든 `/<OS>/` 로 걸러 깊이가 달라도 지어졌다
 
 
 def _is_online_kit_types(path: str) -> bool:
@@ -137,9 +140,10 @@ def _resolve_header_rows(found: Mapping[str, list[tuple[str, str]]], has_header:
     return {path: resolve(path, rows) for path, rows in found.items()}
 
 
-def _find_problems(list_path: list[str], table: dict) -> list[str]:
+def _find_problems(list_path: list[str], table: dict, platform_folders: Sequence[str] = ()) -> list[str]:
     banned = {name.lower(): reason for name, reason in table["_bannedFolderNames"].items()}
     layer_only = table.get("_layerOnlyFolderNames", {})
+    synonyms = table.get("_folderSynonyms", {})
     component_roots = tuple(table["_componentFolderModel"])
     component_suffixes = tuple(table["_componentSuffixes"])
     list_problem: list[str] = []
@@ -156,6 +160,12 @@ def _find_problems(list_path: list[str], table: dict) -> list[str]:
             elif index > 1 and folder in layer_only:   # `Source/<층>/` 자리(index 1)만 층 이름을 쓴다
                 seen_folder.add(prefix)
                 list_problem.append(f"{prefix}: '{folder}' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — {layer_only[folder]}")
+            elif folder in synonyms:
+                seen_folder.add(prefix)
+                list_problem.append(f"{prefix}: 폴더 이름 '{folder}' — {synonyms[folder]}")
+            elif folder in platform_folders and parts[index - 1] == PLATFORM_WRAPPER_FOLDER:
+                seen_folder.add(prefix)
+                list_problem.append(f"{prefix}: 플랫폼 폴더 '{folder}' 는 기능 폴더 바로 아래에 둔다 — 사이의 `{PLATFORM_WRAPPER_FOLDER}/` 을 없앤다(FolderLayout 4 절)")
         if "Component" in parts[:-1] and not is_test_path(relative) and not relative.startswith(component_roots):
             stem = parts[-1].split(".")[0]
             if not stem.endswith(component_suffixes):
@@ -241,9 +251,10 @@ def _count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[st
 class FolderLayoutRule(LintRule):
     id = "folder-layout"
     group = "경계"
-    blocks = "잡동사니 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식 · 구성이 빼는 폴더의 자리 표"
+    blocks = "잡동사니 폴더 · 같은 일의 다른 폴더 이름 · Platform/<OS> 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식 · 구성이 빼는 폴더의 자리 표"
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
+    inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
 
     roots = (SOURCE_ROOT, UNIT_TEST_ROOT)
     suffixes = ENGINE_CPP_SUFFIXES
@@ -286,7 +297,7 @@ class FolderLayoutRule(LintRule):
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
-        list_problem = _find_problems(scope.select(("Source",)), table) + _compare_rows(found, baseline, list_path, map_old)
+        list_problem = _find_problems(scope.select(("Source",)), table, list_platform_folders(self.root)) + _compare_rows(found, baseline, list_path, map_old)
         list_problem += self.find_folder_table_problems(scope)
         list_problem += _find_category_problems(list_path, table, lambda folder: (self.root / folder).is_dir())
         if scope.whole_repo:
@@ -320,6 +331,10 @@ class FolderLayoutRule(LintRule):
         assert _find_problems(["Source/Foundation/Network/A.h"], layer_table) == []   # 음성: 최상위 층 자리
         assert _find_problems(["Source/Game/Framework/Runtime/Foundation/A.h"], layer_table) == [
             "Source/Game/Framework/Runtime/Foundation/: 'Foundation' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — 바닥은 Base"]   # 양성
+        name_table = {**table, "_folderSynonyms": {"Debug": "`Diagnostics` 로"}}
+        list_name = _find_problems(["Source/Engine/X/Debug/A.h", "Source/Engine/X/DebugDraw/B.h", "Source/Engine/X/Platform/Linux/C.h", "Source/Engine/Platform/Window/Linux/D.h"], name_table, ("Linux",))
+        assert list_name == ["Source/Engine/X/Debug/: 폴더 이름 'Debug' — `Diagnostics` 로",
+                             "Source/Engine/X/Platform/Linux/: 플랫폼 폴더 'Linux' 는 기능 폴더 바로 아래에 둔다 — 사이의 `Platform/` 을 없앤다(FolderLayout 4 절)"], list_name   # 음성: 기능 이름에 든 낱말 · 기능 폴더 바로 아래의 플랫폼 폴더
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert _find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성

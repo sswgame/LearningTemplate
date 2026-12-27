@@ -13,6 +13,15 @@
     "_layerOnlyFolderNames": {
         "Foundation": "최상위 층(Source/Foundation)만 이 이름을 쓴다. 층 · 모듈의 바닥 폴더는 Base(Core/Base · Engine/Base · Game/Framework/Runtime/Base). include 경로 `Foundation/…` 가 두 자리를 가리키지 않게 한다(NamingCpp 층 낱말)"
     },
+    "_folderSynonyms": {
+        "Debug": "관측 · 디버그 지원 폴더는 `Diagnostics` 다(기능 이름 `DebugDraw` · `DebugHUD` 는 된다)",
+        "Components": "컴포넌트 폴더는 단수 `Component` 다",
+        "Interfaces": "창구 폴더는 단수 `Interface` 다",
+        "Subsystems": "서브시스템 폴더는 단수 `Subsystem` 이다",
+        "Widgets": "종류 폴더 이름은 담는 형식의 끝말과 같다 — `Widget`",
+        "Devices": "종류 폴더 이름은 담는 형식의 끝말과 같다 — `Device`",
+        "Visualizers": "종류 폴더 이름은 담는 형식의 끝말과 같다 — `Visualizer`"
+    },
     "_categoryRoots": [
         "Source/Engine/",
         "Source/Dev/Engine/",
