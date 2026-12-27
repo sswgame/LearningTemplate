@@ -51,7 +51,7 @@ namespace sw
     /**
      * @brief 화면 속도 출력(Velocity 역할 컬러 출력)을 선언한 불투명 지오메트리 패스가 셰이더에 추가하는 define 입니다. 포워드는 픽셀 출력 서명에 `SV_TARGET1` 속도를 더합니다(binding_output.hlsli).
      * @details 출력 선언(데이터)이 정하므로 속도를 읽는 패스(TAA · 모션 블러)가 없는 파이프라인은 첨부도 쓰기도 없다(유니티 URP 가 모션 벡터를 요청한 기능이 있을 때만 그리는 것과 같다).
-     *          G버퍼는 명세(`GBufferLayout`)가 속도를 늘 넷째 MRT 로 가지므로 출력 서명이 이 define 과 무관하다. 쿠커와 런타임은 같은 함수(`RenderPassKindInfo::selectShader`)로 붙인다.
+     *          G버퍼는 명세(`GBufferLayout`)가 속도를 늘 넷째 MRT 로 가지므로 출력 서명이 이 define 과 무관해 붙이지 않는다. 쿠커와 런타임은 같은 함수(`RenderPassKindInfo::selectShader`)로 붙인다.
      */
     inline constexpr const utf8* kPassVelocityDefine = "SW_PASS_VELOCITY=1";
 
@@ -390,7 +390,7 @@ namespace sw
          * @details 경로는 패스 서술의 `_shaderPath` 가 우선이고, 비어 있으면 표의 기본 셰이더를 씁니다. define 은 패스 서술의
          *          `_listPermutation` 뒤에 표의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
          *          아무도 쿠킹하지 않아 Shipping 에서 그 패스의 드로우가 사라집니다.
-         *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다.
+         *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다. G버퍼(`usesGBufferLayout`)는 빼고 — 그 셰이더는 이 define 을 읽지 않습니다.
          * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다.
          * @param pTargetDesc 컬러 출력을 정하는 서술입니다(`writesVelocityTo`). 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 파이프라인 패스의 서술입니다.
          */
@@ -697,6 +697,18 @@ namespace sw
         {
             return isDepthOnly() && usesMaterialShaderForDepth( pListMaterialDefine ) == false && hasMaterialDefine( pListMaterialDefine, kAppearanceDitherDefine );
         }
+
+        /**
+         * @brief 이 패스가 머티리얼 define 목록 @p listMaterialDefine 의 배치를 그릴 때 셰이더가 받는 머티리얼 define 을 패스의 define 목록 @p inoutListDefine 에 합칩니다. 합친 것이 있으면 true 입니다.
+         * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
+         *          패스 자신의 셰이더로 그리는 배치(그림자 · 깊이 프리패스의 shadow_depth.hlsl, 인스턴스 강조의 highlight_outline.hlsl)는 깊이 패스의 등장 디더(`needsFadeDitherPixelStage`)만 받는다.
+         *          그 셰이더는 머티리얼 코드를 품지 않아 나머지 define 은 글을 바꾸지 않는다 — 모두 얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 요청해 요청 · 바이너리 · PSO 만 늘었다
+         *          (형식마다 2,916 요청 가운데 1,168. 강조 외곽선은 define 집합 1,564 개의 바이트코드가 패스 수인 4 개였다).
+         *          모양이 머티리얼에 달린 배치는 여기서 define 을 더 받지 않고 `usesMaterialShaderForDepth` 가 머티리얼 셰이더로 보낸다.
+         *          언리얼이 Masked · World Position Offset 이 아닌 머티리얼의 깊이 · 그림자 패스를 기본 머티리얼의 셰이더 하나로 그리는 자리다.
+         *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 이 함수 하나로 합쳐 같은 목록이 된다.
+         */
+        SW_API bool mergeMaterialDefines( const vector<string>& listMaterialDefine, vector<string>& inoutListDefine ) const;
 
         /** @brief 머티리얼 define 목록에 이 define 이 있는지 반환합니다. nullptr(머티리얼 없는 배치)이면 false 입니다. */
         static bool hasMaterialDefine( const vector<string>* pListMaterialDefine, const utf8* pDefine )

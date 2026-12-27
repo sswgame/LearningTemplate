@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 다섯 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
+ * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 여섯 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
  * @details 1) 파이프라인 XML 이 낸 요청은 그 파이프라인의 에셋 id(콘텐츠 루트 기준)를 출처로, 패스 종류 표의 요청은 빈 출처(늘 필요)를 든다.
  *             팩 쿠커는 출처가 닿은 요청만 "버리면 안 되는" 바이너리로 본다(`PackCooker::isRequestedByReachedOrigin`) — 개발용 GI 파이프라인의 GTAO 는 출처가 닿지 않으면 버려도 된다.
  *          2) `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다. 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만
@@ -54,6 +54,8 @@ namespace
  *             런타임이 만들지 않는 곱을 구우면 요청 · 컴파일 · 팩만 늘어난다. 변이: 쿠커의 곱에서 그 판정을 빼면 진다.
  *          5) 품질 define(`MATERIAL_QUALITY`)은 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)의 요청에만 있고, 그 머티리얼은 Low 부터 에셋 품질까지 굽는다.
  *             변이: `Material::computeShaderDefines` 가 품질 define 을 늘 얹으면 진다.
+ *          6) 패스 자신의 셰이더(shadow_depth.hlsl · highlight_outline.hlsl)로 그리는 요청은 머티리얼 define 을 들지 않는다(`RenderPassKindInfo::mergeMaterialDefines` — 깊이 패스의 등장 디더만).
+ *             얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 굽는다. 변이: `mergeMaterialDefines` 가 머티리얼 define 을 늘 모두 얹으면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -132,17 +134,37 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         string                    _define;
     };
     vector<MeshPassDefine> listMeshPassDefine;
+    vector<string>         listPassShader; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
     for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
     {
-        if ( info.shouldDrawSceneMeshes() && info.getPassDefine() != nullptr )
-            listMeshPassDefine.push_back( MeshPassDefine{ &info, string( info.getPassDefine() ) } );
+        if ( info.shouldDrawSceneMeshes() && info.getPassDefine().empty() == false )
+            listMeshPassDefine.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
+        const bool bPassShader = info.shouldDrawSceneMeshes() && info.usesMaterialShader() == false && info.hasDefaultShader();
+        if ( bPassShader )
+            VectorUtil::addUnique( listPassShader, PathUtil::normalizeSeparators( info.findDefaultShader( *pAssets )->get() ) );
     }
     const string translucentDefine{ kMaterialTranslucentDefine };
+    const string passTextureCountDefine = MaterialPermutation::makeTextureCountDefine( 0 ); // 머티리얼 없는 배치의 칸 수(`RenderPassKindInfo::selectShader`)
     uint32       opaqueListVariantCount  = 0;
     uint32       translucentRequestCount = 0;
     uint32       arrQualityRequestCount[3]{}; // Low · Medium · High
+    uint32       passShaderRequestCount  = 0;
+    uint32       passShaderDitherCount   = 0;
     for ( const ShaderCookRequest& request : listRequest )
     {
+        // 6) 패스 셰이더의 요청은 머티리얼 변형마다 갈리지 않는다 — 머티리얼에서 받는 것은 깊이 패스의 등장 디더뿐이고 칸 수는 패스의 0 이다.
+        if ( VectorUtil::contains( listPassShader, request._shaderPath ) )
+        {
+            ++passShaderRequestCount;
+            passShaderDitherCount += VectorUtil::contains( request._listPermutation, kAppearanceDitherDefine ) ? 1u : 0u;
+            for ( const string& define : request._listPermutation )
+            {
+                const bool bMaterialDefine = StringUtil::startsWith( define, "MATERIAL_" ) && define != passTextureCountDefine;
+                fixed_string<constant::buffer::kMax512> message;
+                formatTruncated( message, "%# is cooked with the material define %# although the pass shader holds no material code", request._shaderPath, define );
+                SW_EXPECT_FALSE_MSG( bMaterialDefine, message );
+            }
+        }
         if ( ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
             continue;
         translucentRequestCount += VectorUtil::contains( request._listPermutation, translucentDefine ) ? 1u : 0u;
@@ -167,6 +189,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     }
     SW_EXPECT_TRUE( opaqueListVariantCount > 0u );
     SW_EXPECT_TRUE( translucentRequestCount > 0u ); // 엔진 라이브러리의 유리 · 반투명 갈래 — 없으면 위 단언이 불투명만 본 채 지나간다
+    SW_EXPECT_TRUE( passShaderRequestCount > 0u );
+    SW_EXPECT_TRUE( passShaderDitherCount > 0u ); // 깊이 패스의 등장 디더 변형은 남는다(3 의 픽셀 스테이지 짝)
     // 품질을 읽는 엔진 머티리얼(물 · 텍스처 PBR, 에셋 품질 High)은 Low 부터 에셋 품질까지 단계마다 굽는다.
     SW_EXPECT_TRUE( arrQualityRequestCount[2] > 0u );
     SW_EXPECT_TRUE( arrQualityRequestCount[0] >= arrQualityRequestCount[1] && arrQualityRequestCount[1] >= arrQualityRequestCount[2] );
