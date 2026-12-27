@@ -118,7 +118,7 @@ namespace sw
     {
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( input.getVector2D( _moveAction ), input.wasActionTriggered( _attackAction ), input.wasActionTriggered( _dashAction ) );
-        if ( _swapAction.empty() == false && input.wasActionTriggered( _swapAction ) )
+        if ( input.wasActionTriggered( _swapAction ) )
             (void)director.submitWeaponSwap();
     }
 

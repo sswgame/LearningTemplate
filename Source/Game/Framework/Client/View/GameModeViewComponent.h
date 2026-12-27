@@ -114,7 +114,7 @@ namespace sw
 
         /** @brief 두 공개 생성자가 넘기는 몸통입니다. @p pLive · @p pRecorded 중 하나만 있다. */
         GameModeInput( const GameInputView* pLive, const ControlIntent* pRecorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser );
-        /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라면 nullptr 입니다. */
+        /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라거나 @p action 이 비었으면(이 판에 없는 입력) nullptr 입니다. */
         const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
         /** @brief `tryGetCursorPoint` 두 가지의 몸통입니다. @p findGround 는 화면 점(0..1)이 가리키는 땅을 씬 로컬 점으로 답합니다. */
         template <typename FN>

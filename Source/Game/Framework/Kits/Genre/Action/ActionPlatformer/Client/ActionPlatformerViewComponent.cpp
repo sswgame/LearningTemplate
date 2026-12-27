@@ -226,12 +226,12 @@ namespace sw
 
     uint8 ActionPlatformerViewComponent::getHeld( const GameModeInput& input, const hashed_string& action )
     {
-        return action.empty() == false && input.isActionDown( action ) ? SW_TRUE : SW_FALSE; // 비운 액션은 이 판에 없는 입력이다
+        return input.isActionDown( action ) ? SW_TRUE : SW_FALSE; // 비운 액션은 이 판에 없는 입력이다
     }
 
     uint8 ActionPlatformerViewComponent::getTriggered( const GameModeInput& input, const hashed_string& action )
     {
-        return action.empty() == false && input.wasActionTriggered( action ) ? SW_TRUE : SW_FALSE;
+        return input.wasActionTriggered( action ) ? SW_TRUE : SW_FALSE;
     }
 
     uint8 ActionPlatformerViewComponent::getPress( const GameModeInput& input, const hashed_string& action, uint8 press )

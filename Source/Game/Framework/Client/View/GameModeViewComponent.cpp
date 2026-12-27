@@ -268,6 +268,8 @@ namespace sw
 
     const GameModeInput::Slot* GameModeInput::getOrAssignSlot( const hashed_string& action, Query query ) const
     {
+        if ( action.empty() )
+            return nullptr; // 비운 액션은 이 판에 없는 입력이다 — 누르지 않음 · 0 으로 답하고 의도의 칸도 쓰지 않는다(뷰마다 빈 이름을 거르지 않는다)
         for ( const Slot& slot : _listSlot )
         {
             if ( slot._action == action && slot._query == query )

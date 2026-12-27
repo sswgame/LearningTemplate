@@ -146,7 +146,7 @@ namespace sw
         // 대전이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( toDirection( input.getVector2D( _moveAction ), _deadZone ), buttons );
         // 훈련 액션은 버튼 뒤에 읽는다(발동 칸은 읽은 차례로 정해진다 — 액션을 두지 않은 씬의 칸 번호가 그대로다). 넷 대전이면 디렉터가 거절한다.
-        const bool bTrainingSwitched = _trainingAction.empty() == false && input.wasActionTriggered( _trainingAction );
+        const bool bTrainingSwitched = input.wasActionTriggered( _trainingAction );
         if ( bTrainingSwitched )
             (void)director.setTraining( director.getTraining() == 0 );
     }
