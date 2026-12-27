@@ -42,9 +42,10 @@
 | `build/ShaderServer/variants.json` | 진입점 셰이더마다의 변형(진입점 · 스테이지 · 쿠킹 요청의 define). 서버 확장 옆막대의 `variants` 창에 뜨고, 하나를 체크하면 그 진입점과 define 으로 봅니다 |
 
 - 서버는 DXC 하나로 보므로 계획의 첫 DXC 형식(지금 `dx12`)의 인자를 씁니다. `DX11` · `OPENGL` · `WEBGPU` 갈래는 꺼진 구역으로 보이고 진단되지 않습니다. 그 갈래와 FXC · Tint 는 저장할 때 진단이 봅니다.
-- 변형은 진입점마다 define 하나하나가 한 번은 들게 고른 것입니다(`shader-syntax-check` 의 기본 `cover` 와 같은 규칙. 측정한 계획에서 요청 97,465 개 → 셰이더 100 개의 변형 1,796 개).
+- 변형은 진입점마다 define 하나하나가 한 번은 들게 고른 것입니다(`shader-syntax-check` 의 기본 `cover` 와 같은 규칙. 2026-12-27 의 계획에서 셰이더 102 개의 변형 746 개).
 - 변형 이름은 진입점 이름뿐이라(서버가 이름을 진입점으로 씁니다) 같은 이름이 여럿입니다. define 은 변형을 펼쳐 봅니다.
-- 변형은 창 전체에서 하나만 켜집니다. 켠 변형이 없는 파일은 스테이지 없이 `lib` 프로파일로 봅니다. 서버가 넘기는 인자로 이 저장소의 dxc 를 돌려 보면 변형을 켠 진입점은 1,796 개 모두 통과하고, 변형 없이 보면 192 파일 가운데 24 개(패스 define 이 필요한 `.hlsl` 6, 진입점이 먼저 정의해 줘야 하는 `.hlsli` 18)가 오류를 냅니다. 그 파일은 그것을 쓰는 진입점의 변형을 켜고 봅니다.
+- 변형은 창 전체에서 하나만 켜집니다. 켠 변형이 없는 파일은 스테이지 없이 `lib` 프로파일로 봅니다. 편집기에서 서버(v2.1.1)를 띄워 변형 없이 셰이더 194 개를 열면, 쿠킹에서는 컴파일되는 21 개(패스 define 이 필요한 `.hlsl` 5, 진입점이 먼저 정의해 줘야 하는 `.hlsli` 16)가 오류 299 개를 냅니다. 그 파일은 그것을 쓰는 진입점의 변형을 켜고 봅니다. 변형을 켠 상태는 서버가 넘기는 인자로 이 저장소의 dxc 를 돌린 대용 측정뿐이고(모든 진입점 통과), 편집기에서는 변형을 자동으로 켤 길이 없어 확인하지 못했습니다.
+- 서버 확장은 같은 진단을 두 번씩 올립니다(문제 창에 같은 줄이 둘).
 - 머티리얼 · 패스 표 · C++ 의 define 표가 바뀌면 명령을 다시 돌립니다. 다시 올린 목록에서는 켜 둔 변형이 꺼지니 다시 체크합니다. App 이 계획을 새로 쓰는 동안(기록된 실행에서 18 초) 본 작업 폴더의 Release 링크와 겹치지 않게 합니다.
 
 ## 준비
@@ -72,6 +73,7 @@ py -3 -m Scripts vscode-extension install Tools/shader-assist
 - 머티리얼이 정하지 않는 매크로는 `Source/Engine/Rendering` · `Source/Dev/Tools/Material` 의 글자열에서 찾습니다. 번호나 이름을 붙여 만드는 define 은 앞부분을 적은 줄을 보입니다.
 - `_base` 의 GUID 는 확장 `asset-guid` 와 함께 쓰는 색인(`Tools/vscode-shared`)으로 풉니다. 머티리얼 색인은 처음 물을 때 읽고, 머티리얼 · `.meta` · XML · 위 C++ 이 바뀌면 다시 읽습니다.
 - 자동 완성 조각은 `gpu_message.hlsli` 의 매크로와 쓰는 법 주석에서 만듭니다.
+- 언어 서버 설정 쓰기는 한 번에 하나만 돕니다. 도는 중에 명령을 또 부르면 끝난 뒤 한 번 더 돕니다(겹치면 서버 확장의 다시 띄우기가 겹쳐 같은 진단이 두 번씩 더 나옵니다).
 - 언어 서버 설정의 계획은 `py -3 -m Scripts shader-syntax-check --write-plan <임시 파일>` 로 얻습니다. 변형 목록은 서버 확장이 작업 폴더에서 저절로 읽지 않아 그 확장의 명령 `shader-validator.loadVariantDatabaseFromUri` 로 올립니다. 올린 파일은 그 확장이 지켜보다 바뀌면 다시 읽습니다. 다음 창에서도 읽는 것은 변형을 하나라도 체크했거나 그 창에서 목록을 고친 뒤입니다(그 확장은 그때에만 올린 파일을 적어 둡니다). 목록이 비어 있으면 그 확장의 명령 `Load variant database` 로 `build/ShaderServer/variants.json` 을 고르거나 설정 쓰기 명령을 다시 돌립니다.
 
 ## 테스트
@@ -80,6 +82,8 @@ py -3 -m Scripts vscode-extension install Tools/shader-assist
 py -3 -m Scripts vscode-extension test Tools/shader-assist                 # 단위 테스트(이 저장소의 셰이더 include · 머티리얼 전부, 진짜 dxc 로 오류 있는 셰이더 컴파일 포함)
 py -3 -m Scripts vscode-extension test --integration Tools/shader-assist   # + 격리된 VS Code 에서 정의 · 호버 · 자동 완성 · 저장할 때 진단 · 머티리얼 목록 · 언어 서버 설정 쓰기
 ```
+
+통합 테스트는 진짜 서버 확장을 함께 띄우므로 `antaalt.shader-validator` 가 `~/.vscode/extensions` 에 있어야 돕니다(`Tests/Integration/RequiredExtensions.json`). 서버가 계획의 define 을 읽었는지는 탐침 셰이더의 서버 진단으로 봅니다. 올린 변형 목록은 서버 확장이 밖에 내주지 않아, 올리는 명령이 받아들여지는 데까지만 봅니다.
 
 ## 알려진 한계
 

@@ -72,6 +72,8 @@ class ShaderProject {
         this.checker = new ShaderChecker(this.root, (state) => onDidCheck(this, state));
         this._index = new CachedLoad(() => ShaderIndex.open(this.root));
         this._materialReport = new CachedLoad(async () => MaterialReport.open(this.root, (await this._index.get()).contentFolder));
+        /** @brief 아직 시작하지 않은 서버 설정 쓰기입니다(`ShaderAssistController::updateServerConfig`). 없으면 null 입니다. */
+        this.pendingServerConfig = null;
         const watch = (glob, listCache) => {
             const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob));
             for (const event of [watcher.onDidCreate, watcher.onDidChange, watcher.onDidDelete])
@@ -118,7 +120,8 @@ class ShaderProject {
 
     /** @brief 언어 서버의 덮어쓰기 설정 파일(절대 경로)입니다. 이 작업 폴더가 정하지 않았으면 null 입니다. */
     getServerOverridePath() {
-        const setting = vscode.workspace.getConfiguration(kServerSection, this.folder.uri).get(kServerOverrideSetting, '');
+        // 서버 확장의 설정은 창 범위라 폴더를 주지 않는다(주면 VS Code 가 물을 때마다 로그에 경고를 남긴다).
+        const setting = vscode.workspace.getConfiguration(kServerSection).get(kServerOverrideSetting, '');
         return setting === '' ? null : path.resolve(this.root, setting.replace('${workspaceFolder}', this.root));
     }
 }
@@ -133,6 +136,8 @@ class ShaderAssistController {
         this._status.name = 'Shader Assist';
         this._status.command = 'shaderAssist.showOutput';
         this._lastReason = null;
+        /** @brief 마지막에 건 서버 설정 쓰기입니다. 다음 쓰기는 이것이 끝난 뒤에 돕니다. */
+        this._serverConfigQueue = Promise.resolve();
     }
 
     async dispose() {
@@ -183,11 +188,25 @@ class ShaderAssistController {
 
     /**
      * @brief 쿠커의 컴파일 계획에서 언어 서버의 덮어쓰기 설정과 변형 목록을 쓰고, 서버 확장이 있으면 변형 목록을 올리고 서버를 다시 띄웁니다.
+     * @details 한 번에 하나만 돕니다. 겹쳐 돌면 서버 확장의 다시 띄우기가 겹쳐 같은 진단이 두 번씩 더 나옵니다. 아직 시작하지 않은 쓰기가 있으면 새로 걸지 않고 그것을 돌려줍니다
+     *          (새 저장소에서 명령을 부르면 `getProject` 가 같은 쓰기를 먼저 한 번 건다). 도는 중에 부르면 끝난 뒤 한 번 더 돕니다.
      * @param project 쓸 저장소입니다. 명령 팔레트에서 부르면 없고, 열린 저장소를 씁니다.
      */
-    async updateServerConfig(project = this._findOpenProject()) {
+    updateServerConfig(project = this._findOpenProject()) {
         if (project === null)
-            return;
+            return Promise.resolve();
+        if (project.pendingServerConfig === null) {
+            project.pendingServerConfig = this._serverConfigQueue.then(() => {
+                project.pendingServerConfig = null;
+                return this._writeAndLoadServerConfig(project);
+            });
+            this._serverConfigQueue = project.pendingServerConfig.catch(() => {});   // 앞 쓰기가 던져도 다음 쓰기는 돈다
+        }
+        return project.pendingServerConfig;
+    }
+
+    /** @brief `updateServerConfig` 의 한 번입니다. */
+    async _writeAndLoadServerConfig(project) {
         const overridePath = project.getServerOverridePath();
         if (overridePath === null) {
             void vscode.window.showWarningMessage(`Shader Assist: the shader server config was not written - this folder does not set ${kServerSection}.${kServerOverrideSetting}`);
@@ -450,6 +469,11 @@ function activate(context) {
         vscode.workspace.onDidSaveTextDocument((document) => controller.handleSave(document)),
         vscode.workspace.onDidChangeWorkspaceFolders(({ removed }) => removed.forEach((folder) => void controller.dropFolder(folder))),
     );
+    // 서버 확장은 덮어쓰기 파일이 없으면 뜨지 못한다. 켜질 때 열려 있는 셰이더의 저장소를 물어, 파일이 없으면 그때 쓰게 한다(`getProject`).
+    for (const document of vscode.workspace.textDocuments) {
+        if (vscode.languages.match(kDocumentSelector, document) > 0)
+            controller.getProject(document.uri);
+    }
     return controller;
 }
 
