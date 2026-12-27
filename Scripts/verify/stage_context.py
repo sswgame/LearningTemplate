@@ -149,6 +149,18 @@ class StageContext:
         self.passed_tests: list[str] = []
         # 실패 요약(build/Verify/failures.*)에 적는가. 떼어 낸 단계(`BackgroundStage.run_detached`)는 끈다 — 결과는 제 로그 끝 줄에만 남고 요약에 섞이면 push 를 막지 않는 단계가 묶음의 실패로 읽힌다.
         self.writes_failure_summary = True
+        # 물러나라는 요청(`interrupt`)과 지금 도는 자식들의 끊는 표 — 요청이 오면 모두 끊고 그 뒤로는 띄우지 않는다.
+        self._run_lock = threading.Lock()
+        self._set_running: set[CancellationToken] = set()
+        self.is_interrupted = False
+
+    def interrupt(self) -> None:
+        """도는 자식 트리를 모두 끝내고 새 자식을 띄우지 않게 한다 — 떼어 낸 단계가 다음 묶음 검증에 자리를 내줄 때 부른다(`BackgroundStage.stop_time_limit`). 시한 실패로 적지 않는다."""
+        with self._run_lock:
+            self.is_interrupted = True
+            list_running = list(self._set_running)
+        for cancellation in list_running:
+            cancellation.cancel()
 
     def record_stage_note(self, record: str, note: str, time_record: str = "") -> None:
         self.stage_notes[record] = (note, time_record or record)
@@ -241,6 +253,10 @@ class StageContext:
         cwd = self.root / folder
         added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
         cancellation = CancellationToken()
+        with self._run_lock:
+            if self.is_interrupted:
+                return ExitCode.FAILURE
+            self._set_running.add(cancellation)
         timer = threading.Timer(max(0.0, limit.deadline - time.monotonic()), cancellation.cancel)
         timer.daemon = True
         timer.start()
@@ -248,8 +264,12 @@ class StageContext:
             code = self.spawn(command, cwd / log, cwd, {**os.environ, **added} if added else None, on_line, cancellation)
         finally:
             timer.cancel()
+            with self._run_lock:
+                self._set_running.discard(cancellation)
         if not cancellation.is_cancelled:
             return code
+        if self.is_interrupted:
+            return code or ExitCode.FAILURE
         reason = f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
         (cwd / log).parent.mkdir(parents=True, exist_ok=True)
         with open(cwd / log, "a", encoding="utf-8", newline="\n") as stream:
@@ -505,9 +525,10 @@ class StageContext:
     def record_failed_load(self, record: str, list_test: Iterable[str]) -> None:
         """
         진 부하 항목(이나 묶음)을 적고 단계 통과 기록 @p record 를 지운다. 기록이 남으면 고친 것을 되돌린 커밋이 그 기록으로 단계를 건너뛰어, 그때 미뤘던 것이 진 채로 통과한다.
+        물러나느라 끊긴 항목은 진 것이 아니라 적지 않는다.
         """
         list_test = list(list_test)
-        if self.options.dry_run or not list_test:
+        if self.options.dry_run or self.is_interrupted or not list_test:
             return
         self.update_load_groups(lambda map_record: mark_failed(map_record, list_test))
         if not self.run_record_command("verify-history", "clear", record):

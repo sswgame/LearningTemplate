@@ -94,6 +94,11 @@ class MergeBranchCommand(Command):
         app = root / "build/Ninja-Release/Bin/App.exe"
         log_path = root / "build/Ninja-Release/Testing/Logs/merge-branch.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        from verify.preflight import stop_interruptible_stages   # 묶음 검증의 단계 표를 읽는다 — 이 명령을 고르기만 하는 실행(`--help`)이 import 하지 않게
+        list_stuck = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
+        if list_stuck:
+            print(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+            return ExitCode.FAILURE
         for ref in args.refs:
             if ref == "@last" or ref.startswith("@since:"):
                 before = run_git_or_raise(["rev-parse", "HEAD^1" if ref == "@last" else ref[len("@since:"):]], cwd=root).strip()

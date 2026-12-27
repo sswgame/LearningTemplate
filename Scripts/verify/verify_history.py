@@ -12,7 +12,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history flaky                                    # 최근 검증 커밋의 흔들림 — 끝 줄 FLAKY=<수>, 문턱을 넘으면 진다
   py -3 -m Scripts verify-history stage <단계> --commit <sha> --result passed|failed|skipped --seconds <초>   # 묶음 검증 단계 시간
   py -3 -m Scripts verify-history report [--min-runs 3] [--top 30]        # 묶음 검증 실행만, 옛 시나리오 이름은 git 이력으로 지금 이름에, 추세는 통과한 실행의 p95
-  py -3 -m Scripts verify-history changed --preset <프리셋> [--base origin/main]  # 새로 들어온 · 바뀐 테스트 · 시나리오를 먼저 돈다(`changed_tests.py`)
+  py -3 -m Scripts verify-history changed --preset <프리셋> [--base origin/main]  # 새로 들어온 · 바뀐 테스트 · 시나리오를 먼저 돈다(`changed_tests.py`). --every-scenario 는 주기 검증이 시나리오 전부를 도는 꼴이다
   py -3 -m Scripts verify-history skip <단계> <sha>                         # 단계 통과 기록으로 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1(`verify_record.py`)
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/Verify/stages.json)
   py -3 -m Scripts verify-history clear <단계>                             # 단계 통과 기록을 지운다(다시 도는 하위 일이 지면 옛 기록이 남지 않게)
@@ -72,7 +72,8 @@ class VerifyHistoryCommand(Command):
         changed_parser = sub.add_parser("changed", help="origin/main 뒤에 들어온 테스트 · 시나리오를 먼저 돈다(preflight changed 단계)")
         changed_parser.add_argument("--preset", required=True, help="빌드 프리셋(build/<프리셋> 의 ctest 항목을 쓴다)")
         changed_parser.add_argument("--base", default=PUSHED_BASE, help="돈 적이 있는 쪽(기본 origin/main — push 는 검증한 커밋만 한다)")
-        changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 네 백엔드에서 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만, 바뀐 시나리오는 체인의 백엔드 나누기대로)")
+        changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 네 백엔드에서 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만, 시나리오는 체인의 백엔드 나누기대로)")
+        changed_parser.add_argument("--every-scenario", action="store_true", help="주기 검증: 바뀐 것이 아니라 시나리오 전부를 모든 백엔드에서 돌고 사진을 찍는 것은 결정성까지 본다. 묶음 끝의 기록은 건드리지 않고 --base 뒤 바뀐 시나리오부터 돈다(preflight periodic 이 띄운다)")
         for name, text in (("skip", "단계 통과 기록으로 건너뛸 수 있으면 0, 아니면 1"), ("pass", "단계 통과를 적는다(build/Verify/stages.json)")):
             record_parser = sub.add_parser(name, help=text)
             record_parser.add_argument("stage")
@@ -104,7 +105,7 @@ class VerifyHistoryCommand(Command):
         if args.command == "failures":
             return run_failures(project_root, args.new)
         if args.command == "changed":
-            return run_changed(project_root, args.preset, args.base, full=args.full)
+            return run_changed(project_root, args.preset, args.base, full=args.full, every_scenario=args.every_scenario)
         connection = open_database(project_root / DEFAULT_DATABASE)
         if args.command == "ingest":
             list_report = read_reports(args.roots)

@@ -13,10 +13,10 @@ from __future__ import annotations
 import inspect
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, LOAD_LABEL, MEASURE_LABEL_REGEX
+from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.load_scope import LoadPlan, mark_passed
@@ -36,6 +36,7 @@ TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/ti
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_LABEL_REGEX = f"^{LOAD_LABEL}$"
 LOAD_BUDGET_TAIL_LINES = 30
+MAX_FAILED_LINES = 20                # 다음 실행의 시작에 찍는 주기 검증의 진 줄 수. 나머지는 그 로그에 있다
 
 
 # ------------------------------------------------------------------------------
@@ -543,6 +544,41 @@ class LinuxStage(Stage):
 
     def make_rerun(self) -> str:
         return "py -3 -m Scripts linux-verify all"
+
+
+class PeriodicStage(BackgroundStage):
+    """주기 검증 — 묶음 끝이 범위로 좁혀 돌지 않는 나머지를 push 를 막지 않고 돈다: 시나리오 전부를 모든 백엔드에서(체인 · 쌍 · 여러 프로세스 항목, 검증 층은 항목의 것 그대로), 사진을 찍는 시나리오 전부의 결정성, 부하 항목 전부와 예산 판정.
+    상용 CI 의 presubmit / nightly 나누기와 같다(언리얼 Horde 의 제출 전 검사와 야간 전체 실행, 크로미움의 CQ 와 CI). 묶음 끝의 changed 가 새 시나리오를 체인의 나누기대로만 도는 것은 이 층이 나머지 백엔드를 덮기 때문이다.
+    WINDOWS_OK 뒤 단계(linux)까지 끝난 뒤 `preflight periodic --sha <sha>` 를 떼어 띄우고 기다리지 않는다. 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않는다. 결과는 제 로그 끝 줄 PERIODIC_RESULT= 와 통과 기록 periodic 에만 남고,
+    다음 실행이 시작에서 그 줄과 진 줄을 찍는다. 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(INTERRUPTED — Bin 의 실행 파일과 GPU 를 내준다). 통과한 항목은 입력의 해시와 함께 남아(`item_inputs.py`) 다시 띄운 실행이
+    잇고, 마지막 주기 통과 뒤 들어온 · 바뀐 시나리오부터 돈다. 부하에서 진 묶음은 묶음 끝의 load 와 같은 기록(build/Verify/load_groups.json)에 남아 다음 load 가 맨 앞에서 다시 잰다. --from cpu 뒤로는 띄우지 않는다(changed 의 입력을 그대로 쓴다)."""
+
+    name = "periodic"
+    time_limit = "_preflightPeriodicSeconds"
+    stop_time_limit = "_preflightPeriodicStopSeconds"
+    last_start = ChangedStage.last_start
+    record = PERIODIC_RECORD
+    # changed 의 나머지 입력(임포트 · 팩 · 셰이더)은 적지 않는다. 이 단계가 골라지는 실행에서는 changed 가 돌아 마련했거나 그 통과 기록이 이 커밋을 덮는다(그 뒤 바뀐 것이
+    # changed 의 입력이 아니다). 적으면 기록으로 건너뛴 build 가 이 단계만을 위해 그것들을 다시 마련해 묶음 끝이 길어진다.
+    inputs = (RELEASE,)
+    title = "시나리오 전부 × 모든 백엔드 · 결정성 전부 · 부하 전부"
+    result_prefix = "PERIODIC_RESULT="
+    log = f"{LOG_FOLDER}/periodic.log"
+    lock = f"{LOG_FOLDER}/periodic.lock"
+
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
+        command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record), "--every-scenario"]
+        list_failed = [] if shell.run(command, self.log) == 0 else [f"시나리오({self.log} · 다시: {' '.join(command)})"]
+        if not shell.is_interrupted:   # 부하는 측정이라 물러나는 중에 띄우지 않는다
+            shell.options = replace(shell.options, full=True)   # 첫 측정 몫으로 미루지 않고 부하 항목 전부
+            try:
+                LoadStage().run(shell)
+            except StageFailedError as failed:
+                list_failed.append(f"부하({failed})")
+        return (1 if list_failed else 0), " · ".join(list_failed) or "진 것 없음"
+
+    def list_failed_lines(self, root: Path) -> list[str]:
+        return [line for line in read_lines(root / self.log) if line.startswith(FAILED_ROW_HEAD)][:MAX_FAILED_LINES]
 
 
 def list_stages() -> list[Stage]:

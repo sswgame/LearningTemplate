@@ -1,5 +1,5 @@
 {
-    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generators/time_limits_header.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/key_tables.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWall`)은 다시 짓지 않고 바꾸게 Config/Dev/DevConfig.json:_scenarioRun 에 둔다. `_preflightLoadFirstPassSeconds` 는 load 단계가 첫 측정에 쓰는 몫이다(넘는 부하 시나리오는 다음 묶음으로 미룬다, Scripts/verify/load_scope.py. `--full` 은 이 몫을 보지 않고 전부 돈다). 300 인 까닭: 묶음 검증 전체가 20 분 안이어야 하고(사용자 결정 2026-12-27), 부하 항목 81 개의 합 975 초가 네 묶음에 한 번씩 돌아 `_loadMaxDeferred`(3) 안이다(240 이면 다섯 묶음이다). `_preflightLoadSeconds` 와의 차는 예산 판정과 넘은 항목을 다시 돌리는 몫이다. 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
+    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generators/time_limits_header.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/key_tables.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWall`)은 다시 짓지 않고 바꾸게 Config/Dev/DevConfig.json:_scenarioRun 에 둔다. `_preflightLoadFirstPassSeconds` 는 load 단계가 첫 측정에 쓰는 몫이다(넘는 부하 시나리오는 다음 묶음으로 미룬다, Scripts/verify/load_scope.py. `--full` 은 이 몫을 보지 않고 전부 돈다). 300 인 까닭: 묶음 검증 전체가 20 분 안이어야 하고(사용자 결정 2026-12-27), 부하 항목 81 개의 합 975 초가 네 묶음에 한 번씩 돌아 `_loadMaxDeferred`(3) 안이다(240 이면 다섯 묶음이다). `_preflightLoadSeconds` 와의 차는 예산 판정과 넘은 항목을 다시 돌리는 몫이다. `_preflightPeriodicSeconds` 는 push 뒤 떼어 띄우는 주기 검증(Scripts/verify/preflight_stages.py PeriodicStage)의 시한이다. 그 단계는 changed 한 번(시나리오 전부)과 load 한 번(부하 전부)이라 두 단계 시한의 합이다(실측 전의 값). `_preflightPeriodicStopSeconds` 는 다음 묶음 검증 · merge-branch 가 도는 주기 검증이 물러나기를 기다리는 시한이다. 표지를 1 초마다 보고 자식 트리를 끝내는 일이라 몇 초면 되고, 넘기면 시작하지 않는다(App 종료를 기다리는 `_shippingExitSeconds` 와 같은 값). 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
     "_scenario": {
         "_defaultWallTimeoutSeconds": 150,
         "_hangGraceSeconds": 5,
@@ -56,6 +56,8 @@
         "_preflightFlakySeconds": 300,
         "_preflightLoadSeconds": 3600,
         "_preflightLoadFirstPassSeconds": 300,
-        "_preflightLinuxSeconds": 21600
+        "_preflightLinuxSeconds": 21600,
+        "_preflightPeriodicSeconds": 28800,
+        "_preflightPeriodicStopSeconds": 60
     }
 }

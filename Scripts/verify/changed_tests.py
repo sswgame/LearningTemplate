@@ -6,8 +6,9 @@
   (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_unit_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor/resource` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
-  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목으로 돈다. 새 시나리오는 항목의 백엔드 모두에서, 바뀐 · 옮긴 · 닿은 시나리오는
+  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목으로 돈다. 새것 · 바뀐 것 · 옮긴 것 · 닿은 것 모두
       항목이 선언한 나누기(`-scenario-backend-split`)대로 돈다. 판정이 백엔드에 달린 것은 나누기에서도 모두 돌고, 나머지는 날마다 하나를 돌아가며 맡는다(gpu-release 와 같다).
+      나머지 백엔드는 push 뒤의 주기 검증이 돈다(아래 `--every-scenario`, 상용 CI 의 presubmit / nightly 나누기). 새 시나리오를 네 백엔드 모두에서 돌던 때는 546 개 묶음에서 2,184 번이었다.
       `--full` 이면 모두 네 백엔드다(사용자 결정 2026-12-27 — 묶음 검증 전체가 20 분 안). 같은 항목의 시나리오는 `_changedScenarioBatch`
       (Scripts/verify/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
@@ -21,10 +22,17 @@
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
+  묶음 · 결정성 실행의 보고는 실행이 끝나는 대로 이력(`history_store`)에 이 커밋으로 쌓는다. 묶음은 `verify`, 같은 시나리오를 일부러 되풀이하는 결정성 실행은 `rerun` 이다(흔들림 판정은 `verify` 만 본다).
+
+`changed --every-scenario`. 주기 검증(`preflight_stages.PeriodicStage`)이 떼어 띄운다. 바뀐 것이 아니라 추적하는 시나리오 전부를 새것처럼 돈다: 모든 백엔드, 사진을 찍는 것은 결정성까지.
+  단위 테스트는 돌지 않는다. 묶음 끝의 기록(못 끝낸 몫 · `passed.json` · 실패 요약)은 건드리지 않고(`ChangedRecords`), 결과 폴더는 `Periodic`, 통과 항목의 이름은 `every-backend:` 다.
+  통과 항목 기록만으로 끊긴 실행을 잇는다. 진 줄은 나오는 대로 `FAILED_ROW_HEAD` 머리로 찍는다(다음 묶음 검증이 시작에서 읽는다).
+  차례는 `--base`(마지막 주기 통과) 뒤 들어온 · 바뀐 시나리오가 든 묶음이 먼저다(`order_periodic_batches`).
 """
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import itertools
 import json
@@ -49,7 +57,7 @@ from common.git import list_tracked_files, read_head_commit, run_git, run_git_or
 from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
-from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
+from verify.history_store import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
 from verify.affected_scenarios import read_reach, select_reached
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
 from common.include_graph import make_include_index
@@ -67,6 +75,9 @@ CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아�
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `build/Verify/failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage` 가 이 상수를 제 이름으로 쓴다(그 단계의 줄로 묶인다)
+PERIODIC_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Periodic"   # `--every-scenario` 의 로그 · 보고 — 묶음 끝의 `Changed` 와 따로 둔다(같은 sha 의 gpu-release 가 `passed.json` 을 읽는다)
+PERIODIC_RECORD = "periodic"   # 주기 검증의 통과 기록 이름(`PeriodicStage.record`) — `--base` 로 받는 범위 기준이 이 기록의 커밋이다
+FAILED_ROW_HEAD = "[Changed] 졌다: "   # `--every-scenario` 가 진 줄을 찍는 머리 — 묶음 검증이 시작에서 이 줄을 읽어 찍는다
 # 항목의 종류는 ctest 라벨이 정한다(Test/Integration/CMakeLists.txt). 이름 꼴로 고르면 이름을 바꾼 항목이 조용히 빠진다.
 UNIT_LABEL = "unit"                 # 단위 테스트 항목(`App --test` 몫 · 게임 · 온라인 키트)
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
@@ -387,7 +398,7 @@ def _is_split(command: Sequence[str]) -> bool:
 
 def _make_batch_command(item: CtestItem, list_scenario: Sequence[str], folder: Path, backends: str | None = None, keep_split: bool = False) -> list[str]:
     """
-    체인 항목의 명령을 시나리오 묶음 하나로. 나누기를 빼 모든 백엔드(@p backends 를 주면 그 백엔드만)가 묶음 전부를 돈다. @p keep_split 이면 항목의 나누기대로 돈다.
+    체인 항목의 명령을 시나리오 묶음 하나로. @p keep_split 이면 항목의 나누기대로 돌고, 아니면 나누기를 빼 모든 백엔드(@p backends 를 주면 그 백엔드만)가 묶음 전부를 돈다.
     앞 시나리오가 져도 뒤 것이 돈다(이어 가기).
     단계마다 세션이 빈 씬 · 전역 변수 되돌리기 · `<Launch>` · 새 게임 인스턴스로 시작한다(`AutomationSessionSubsystem::startStage`, ctest 체인과 같은 길).
     """
@@ -398,17 +409,16 @@ def _make_batch_command(item: CtestItem, list_scenario: Sequence[str], folder: P
 def _make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, list[ChangedFile]]], folder: Path, batch_size: int, every_backend: bool = False) -> list[ScenarioBatch]:
     """
     한 항목의 고른 시나리오를 체인 순서대로 @p batch_size 개씩 묶는다. 시한은 단일 시나리오 시한에 체인의 단계 몫(항목 시한 / 단계 수)을 하나 더할 때마다 더한다.
-    시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다. 나누는 항목은 새 시나리오(모든 백엔드)와 나머지(항목의 나누기)를 다른 묶음에 둔다. @p every_backend 면 나누지 않는다.
+    시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다. 나누는 항목은 새 시나리오도 항목의 나누기대로 돈다. 판정이 백엔드에 달린 시나리오는 App 이 나누기에서도
+    모든 백엔드에 주고(`AutomationPerBackend::assignScenarios`), 나머지 백엔드는 주기 검증이 돈다. @p every_backend 면 나누지 않는다.
     """
     list_chain = (read_value(item.command, "scenario") or "").split(",")
     ordered = sorted(list_scenario, key=lambda entry: list_chain.index(entry[0]))
     stage_seconds = item.timeout_seconds // max(1, len(list_chain))
-    can_split = _is_split(item.command) and not every_backend
-    list_new = [entry for entry in ordered if not can_split or _is_new_scenario(*entry)]
-    list_known = [entry for entry in ordered if entry not in list_new]
-    list_chunk = [(group[start:start + batch_size], keep_split) for group, keep_split in ((list_new, False), (list_known, True)) for start in range(0, len(group), batch_size)]
+    keep_split = _is_split(item.command) and not every_backend
     list_batch: list[ScenarioBatch] = []
-    for number, (chunk, keep_split) in enumerate(list_chunk, 1):
+    for number, start in enumerate(range(0, len(ordered), batch_size), 1):
+        chunk = ordered[start:start + batch_size]
         batch_folder = folder / f"{item.name}.{number}"
         timeout = item.timeout_seconds if len(list_chain) == 1 else SINGLE_SCENARIO_TIMEOUT_SECONDS + stage_seconds * (len(chunk) - 1)
         list_batch.append(ScenarioBatch(item, chunk, _make_batch_command(item, [scenario for scenario, _ in chunk], batch_folder, keep_split=keep_split), batch_folder, timeout))
@@ -906,7 +916,8 @@ def _run_new_scenario_determinism(run: DeterminismRun, list_changed: Sequence[Ch
 
 
 def _make_scenario_input(kind: str, item: CtestItem, scenario: str) -> ItemInput:
-    """체인 항목 @p item 의 시나리오 하나. @p kind 는 무엇으로 돌았는지다(`scenario` 는 모든 백엔드, `determinism` 은 결정성 실행)."""
+    """체인 항목 @p item 의 시나리오 하나. @p kind 는 무엇으로 돌았는지다(`scenario` 는 묶음 끝의 묶음 — 항목의 나누기대로, `every-backend` 는 주기 검증의 묶음, `determinism` 은 결정성 실행).
+    나누기로 통과한 기록이 모든 백엔드로 도는 주기 검증의 항목을 건너뛰게 하면 안 되므로 이름을 가른다. 결정성 실행은 두 층이 같은 실행이라 한 기록을 쓴다."""
     # 체인의 시나리오 목록은 뺀다 — 목록에 하나를 더하면 그 체인 모두가 바뀐 것이 된다
     return ItemInput(f"{kind}:{scenario}", (item.working_directory, *without(item.command, "scenario")), (scenario,))
 
@@ -920,7 +931,54 @@ def _make_run_input(run: ChangedRun, map_item: Mapping[str, CtestItem], map_sess
     return ItemInput(f"test:{run.whole_test or run.item}", (run.working_directory, *run.command, *command), None if list_scenario is None else tuple(list_scenario))
 
 
-def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False) -> int:
+@dataclass(frozen=True)
+class ChangedRecords:
+    """
+    실행이 뒤 단계 · 다음 실행에 남기는 것 — 못 끝낸 몫(이어 돌기 칸 `CHANGED_RECORD`), 통과 몫(`PASSED_TESTS_FILE`, 같은 sha 의 gpu-release 가 뺀다), 실패 요약.
+    주기 검증의 실행(`is_written` 거짓)은 셋 다 남기지 않는다. 묶음 끝의 기록에 섞이면 push 를 막지 않는 실행이 다음 묶음의 범위 · 실패로 읽힌다.
+    진 줄은 나오는 대로 제 출력에 찍는다(`FAILED_ROW_HEAD`).
+    """
+
+    project_root: Path
+    build_dir: Path
+    sha: str
+    is_written: bool
+
+    def write_pending(self, list_path: Sequence[str]) -> None:
+        if self.is_written:
+            write_failed_tests(self.project_root, CHANGED_RECORD, self.sha, list_path)
+
+    def write_passed(self, document: Mapping[str, object]) -> None:
+        if self.is_written:
+            _write_passed(self.build_dir, document)
+
+    def append_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
+        if self.is_written:
+            append_failures(self.project_root, list_failure)
+            return
+        for failure in list_failure:
+            print(f"{FAILED_ROW_HEAD}{failure.item} {failure.kind} - {make_one_line(failure.reason)}", flush=True)
+
+
+def order_periodic_batches(list_batch: Sequence[ScenarioBatch], set_recent: AbstractSet[str], sha: str) -> list[ScenarioBatch]:
+    """
+    주기 검증의 묶음 차례. 마지막 주기 통과 뒤 들어온 · 바뀐 시나리오(@p set_recent)가 든 묶음이 먼저다 — 묶음 끝이 나누기로 한 백엔드에서만 돈 것의 나머지 백엔드다.
+    나머지는 커밋(@p sha)마다 다른 자리에서 시작해 한 바퀴 돈다. 다음 묶음 검증이 이 실행을 끊을 때마다 같은 앞쪽만 돌고 뒤쪽이 굶는 일을 막는다.
+    """
+    list_first = [batch for batch in list_batch if any(scenario in set_recent for scenario, _ in batch.list_stage)]
+    list_rest = [batch for batch in list_batch if not any(batch is first for first in list_first)]
+    offset = int(sha[:8], 16) % max(1, len(list_rest))
+    return [*list_first, *list_rest[offset:], *list_rest[:offset]]
+
+
+def _ingest_reports(project_root: Path, folder: Path, sha: str, kind: str) -> None:
+    """실행 하나의 보고(@p folder 아래)를 이력에 이 커밋 · @p kind 로 쌓는다. 끝나는 대로 쌓아 끊긴 실행의 것도 남는다. 같은 보고는 한 번만 들어가므로
+    뒤 단계가 보고 폴더 전체를 쌓을 때(`StageContext.run_tests`) sha 없는 손 실행으로 바뀌지 않는다."""
+    with contextlib.closing(open_database(project_root / DEFAULT_DATABASE)) as connection:
+        ingest(connection, read_reports([folder]), sha, kind)
+
+
+def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False, every_scenario: bool = False) -> int:
     entered_at = time.monotonic()
     build_dir = get_build_dir(preset, project_root)
     if not build_dir.is_dir():
@@ -928,24 +986,32 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print("CHANGED_FAILED")
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
+    records = ChangedRecords(project_root, build_dir, sha, is_written=not every_scenario)
     list_changed_since_base = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
     # 앞 실행에서 통과한 몫은 그 뒤 입력이 같으면 다시 돌지 않는다(`--full` 이면 기록을 보지 않는다). 못 끝낸 몫은 이 실행의 첫 줄에서 기록해 도중에 끊겨도 잇는다.
-    resume = None if full else find_resume_point(project_root, sha, CHANGED_RECORD, base)
+    resume = None if full or every_scenario else find_resume_point(project_root, sha, CHANGED_RECORD, base)
     list_since = None if resume is None else run_git_or_raise(["diff", "--name-only", "-M", f"{resume[0]}...{sha}"], cwd=project_root).splitlines()
     list_changed, narrow_note = narrow_to_dirty(list_changed_since_base, resume, list_since)
     if narrow_note:
         print(f"[Changed] {narrow_note}")
     # 앞 실행의 통과 몫 — 결과 폴더를 비우기 전에 읽는다. 없거나 깨졌으면 잇지 않는다(다시 돌 뿐인 기록이다). 두 커밋의 트리를 바로 견줘 갈래가 갈렸어도 맞다.
-    previous_passed = None if full else read_json_object(build_dir / PASSED_TESTS_FILE)
+    previous_passed = None if full or every_scenario else read_json_object(build_dir / PASSED_TESTS_FILE)
     since_previous = None if previous_passed is None else run_git(["diff", "--name-status", "-M", str(previous_passed.get("sha")), sha], cwd=project_root)
     carried_passed = select_carried_passed(previous_passed, parse_name_status(since_previous.stdout) if since_previous is not None and since_previous.succeeded else None, list_changed)
-    write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
+    records.write_pending([changed.path for changed in list_changed])
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER)
-    unit_scope = select_unit_scope(project_root, list_changed)
+    set_recent_scenario: set[str] = set()   # 주기 검증이 먼저 돌 시나리오(`order_periodic_batches`)
+    list_dirty = list_changed               # 단위 테스트와 닿는 시나리오를 고를 바뀐 파일
+    if every_scenario:
+        # 시나리오 전부를 새것으로 본다 — 모든 백엔드와 결정성이 그 길이다. 단위 테스트와 닿음은 묶음 끝의 몫이라 고르지 않는다.
+        set_recent_scenario = set(select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden)))
+        list_changed = [ChangedFile("A", path) for path in list_content_file if path.endswith(SCENARIO_SUFFIX) and LAYOUT.is_asset_path(path)]
+        list_dirty = []
+    unit_scope = select_unit_scope(project_root, list_dirty)
     map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
     map_scenario = select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden))
     # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_scenarios).
-    list_reach = read_reach(project_root, [changed.path for changed in list_changed], list_content_file)
+    list_reach = read_reach(project_root, [changed.path for changed in list_dirty], list_content_file)
     map_reached, list_reach_line = select_reached(list_reach, set(map_scenario),
                                                   int(read_verify_number("_changedReachPerFile", project_root)), int(read_verify_number("_changedReachTotal", project_root)))
     for line in list_reach_line:
@@ -959,8 +1025,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 단위: {unit_selection.describe()} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · "
           f"에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:
-        write_failed_tests(project_root, CHANGED_RECORD, sha, [])
-        _write_passed(build_dir, accumulate_passed(carried_passed, sha, set(), set_touched_scenario, [], [], {}, {}))
+        records.write_pending([])
+        records.write_passed(accumulate_passed(carried_passed, sha, set(), set_touched_scenario, [], [], {}, {}))
         print(f"CHANGED_OK={sha}")
         return ExitCode.PASSED
     # ctest 항목도 이 빌드가 정한다(구성이 CMake 파일의 바뀜을 다시 읽는다). 묶음 검증은 앞 단계가 이미 지어 몇 초다.
@@ -976,7 +1042,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
     list_item = list_evaluated_items(parse_ctest_items(shown.stdout))
-    output = build_dir / CHANGED_OUTPUT
+    output = build_dir / (PERIODIC_OUTPUT if every_scenario else CHANGED_OUTPUT)
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
     find_branch = _make_find_branch(project_root, base)
@@ -985,10 +1051,11 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     if list_quarantine_problem:
         for problem in list_quarantine_problem:
             print(f"[Changed] {problem}")
-        append_failures(project_root, VerifyFailure.from_quarantine_problems(CHANGED_STAGE, list_quarantine_problem))
+        records.append_failures(VerifyFailure.from_quarantine_problems(CHANGED_STAGE, list_quarantine_problem))
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
     rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
+    scenario_kind = "every-backend" if every_scenario else "scenario"
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
     def is_in_chain(passed_sha: str) -> bool:
@@ -1007,11 +1074,13 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     map_session = list_session_scenarios(list_item, map_net)
     list_same_scenario = [scenario for scenario in map_scenario
                           if (item := _find_chain_item(list_item, scenario)) is not None and not item.evaluated_by_output and item.name not in map_quarantine
-                          and is_passed(_make_scenario_input("scenario", item, scenario))]
+                          and is_passed(_make_scenario_input(scenario_kind, item, scenario))]
     map_left_scenario = {scenario: list_file for scenario, list_file in map_scenario.items() if scenario not in set(list_same_scenario)}
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_left_scenario, build_dir, output, find_branch, map_quarantine, map_net,
-                                                                 _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)), full)
-    append_failures(project_root, make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
+                                                                 _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)), full or every_scenario)
+    if every_scenario:
+        list_batch = order_periodic_batches(list_batch, set_recent_scenario, sha)
+    records.append_failures(make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
     set_unstarted = {row.item for row in list_row if row.kind}   # 띄울 항목이 없어 진 시나리오
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
@@ -1042,15 +1111,15 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             list_pending = sorted({*collect_pending_paths([*list_unit_run, *list_scenario_run], list_batch, map_run_row),
                                    *(changed.path for scenario in set_unstarted | set_undetermined for changed in map_scenario[scenario])})
             # 다 돌았어도 이 단계가 통과로 끝나기 전에는 기록을 지우지 않는다. 지우면 다음 실행이 기준 뒤 전부를 다시 본다
-            write_failed_tests(project_root, CHANGED_RECORD, sha, list_pending or [changed.path for changed in list_changed])
+            records.write_pending(list_pending or [changed.path for changed in list_changed])
             document = accumulate_passed(carried_passed, sha, set_selected_test, set_touched_scenario,
                                          [*list_passed_whole_tests([*list_unit_run, *list_scenario_run], map_run_row), *(run.whole_test for run in list_same_run if run.whole_test)],
                                          [*list_passed_batch_scenarios(list_batch, map_run_row), *list_same_scenario], map_chain, map_session)
-            _write_passed(build_dir, document)
+            records.write_passed(document)
             return list_pending, document
 
     passed_items.remove_records([*(_make_run_input(run, map_item, map_session) for run in [*list_unit_run, *list_scenario_run]),
-                         *(_make_scenario_input("scenario", batch.item, scenario) for batch in list_batch for scenario, _ in batch.list_stage),
+                         *(_make_scenario_input(scenario_kind, batch.item, scenario) for batch in list_batch for scenario, _ in batch.list_stage),
                          *(_make_scenario_input("determinism", run.item, run.scenario) for run in list_left_new)])
     save_progress()   # 도중에 끊겨도 앞 실행 몫이 이 커밋의 기록으로 남는다
     failure_stop = int(read_verify_number("_changedFailureStop", project_root))
@@ -1076,7 +1145,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         """실행 하나가 끝나면 곧바로 통과 · 못 끝낸 몫을 적고 진 줄을 실패 요약에 덧붙인다(단계 끝의 표를 기다리지 않게). @p before 는 띄울 때의 입력이다."""
         if isinstance(key, ScenarioBatch):
             set_passed = set(list_passed_batch_scenarios([key], {id(key): list_run_row}))
-            passed_items.record(before, {_make_scenario_input("scenario", key.item, scenario): scenario in set_passed for scenario, _ in key.list_stage})
+            passed_items.record(before, {_make_scenario_input(scenario_kind, key.item, scenario): scenario in set_passed for scenario, _ in key.list_stage})
+            _ingest_reports(project_root, key.folder, sha, "verify")   # 다시 돈 묶음(`retry.*`)은 앞 묶음이 못 돈 단계라 같은 실행의 것이다
         else:
             passed_items.record(before, {_make_run_input(key, map_item, map_session): not any(row.kind for row in list_run_row)})
         with progress_lock:
@@ -1084,7 +1154,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             if any(row.kind for row in list_run_row):
                 list_failed_run.append(str(log))
         save_progress()
-        append_failures(project_root, make_row_failures(list_run_row, str(log), subprocess.list2cmdline([str(part) for part in command])))
+        records.append_failures(make_row_failures(list_run_row, str(log), subprocess.list2cmdline([str(part) for part in command])))
 
     def execute(run: ChangedRun) -> None:
         if is_stopped(run.item):
@@ -1122,10 +1192,12 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         before = passed_items.snapshot
         row = _run_new_scenario_determinism(run, map_scenario[run.scenario], build_dir, find_branch)
         passed_items.record(before, {_make_scenario_input("determinism", run.item, run.scenario): not row.kind})
+        # 같은 시나리오를 일부러 되풀이해 돈 것이라 `rerun` 이다 — `verify` 로 넣으면 묶음의 통과와 이 실행의 실패가 한 커밋의 흔들림으로 세인다(진 것은 이미 Determinism 줄이다).
+        _ingest_reports(project_root, run.folder, sha, "rerun")
         with progress_lock:
             map_run_row[id(run)] = [row]
         save_progress()
-        append_failures(project_root, make_row_failures([row], str(run.folder / "parent.log"), rerun_changed))
+        records.append_failures(make_row_failures([row], str(run.folder / "parent.log"), rerun_changed))
 
     list_phase = [("고르기 · 빌드 확인", time.monotonic() - entered_at)]   # (갈래, 걸린 초) — 어디서 시간이 드는지 끝에 한 줄로 찍는다
 
@@ -1157,8 +1229,9 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     final = decide_changed(list_row, list_recorded, sha)
     list_pending, passed = save_progress()
     # 처음 쓴 기준 파일은 커밋하면 바뀐 파일로 든다 — 그 시나리오 · 케이스를 다음 실행이 고른다
-    write_failed_tests(project_root, CHANGED_RECORD, sha, [] if final.startswith("CHANGED_OK=") else [*list_pending, *list_recorded])
-    print(f"[Changed] 통째로 통과한 ctest 항목 {len(passed['tests'])} 개 · 체인 단계 {len(passed['scenarios'])} 개(이어 받은 앞 실행 몫 포함) - "
-          f"같은 sha 의 gpu-release 가 뺀다({PASSED_TESTS_FILE.as_posix()})")
+    records.write_pending([] if final.startswith("CHANGED_OK=") else [*list_pending, *list_recorded])
+    if records.is_written:
+        print(f"[Changed] 통째로 통과한 ctest 항목 {len(passed['tests'])} 개 · 체인 단계 {len(passed['scenarios'])} 개(이어 받은 앞 실행 몫 포함) - "
+              f"같은 sha 의 gpu-release 가 뺀다({PASSED_TESTS_FILE.as_posix()})")
     print(final)
     return ExitCode.PASSED if final.startswith("CHANGED_OK=") else ExitCode.FAILURE
