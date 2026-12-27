@@ -366,6 +366,10 @@ namespace sw
             const TScalar u = TScalar( 1 ) - t;
             return p0 * ( u * u * u ) + p1 * ( TScalar( 3 ) * u * u * t ) + p2 * ( TScalar( 3 ) * u * t * t ) + p3 * ( t * t * t );
         }
+
+    private:
+        VectorBase() = default; // 벡터 형식(`TVector`)만 만든다 — 남의 형식을 `TVector` 자리에 적은 상속은 컴파일되지 않는다
+        friend TVector;
     };
 
     // ------------------------------------------------------------------------------

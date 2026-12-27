@@ -332,7 +332,7 @@ namespace sw
 
     protected:
         /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 진행 중인 구독 해제를 기다린 뒤 항목이 사라진다. */
-        ~MulticastDelegateImpl() override = default;
+        ~MulticastDelegateImpl() = default;
 
     public:
         // ------------------------------------------------------------------------------

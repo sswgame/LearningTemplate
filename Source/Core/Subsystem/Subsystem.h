@@ -192,7 +192,7 @@ namespace sw
             , _pOwner{ nullptr }
         {
         }
-        virtual ~ToolStateSlot() = default;
+        ~ToolStateSlot() = default; // 칸은 주인의 멤버라 제 형식(final) 그대로 사라진다 — 기반 포인터로 지우지 않는다
 
     private:
         friend class Subsystem;

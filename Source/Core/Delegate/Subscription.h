@@ -148,8 +148,8 @@ namespace sw
         friend class SubscriptionSourceOf;
 
     protected:
-        /** @brief 닫혔는지 확인합니다. 래퍼(`SubscriptionSourceOf`)를 거치지 않고 지운 파생이면 멈춥니다. */
-        virtual ~SubscriptionSource() { assertClosed(); }
+        /** @brief 닫혔는지 확인합니다. 래퍼(`SubscriptionSourceOf`)를 거치지 않고 지운 파생이면 멈춥니다. 지우는 것은 final 래퍼뿐이라 가상이 아니다. */
+        ~SubscriptionSource() { assertClosed(); }
 
         /**
          * @brief 구독자를 부르는 동안 걸 할당 태그입니다 — 구독할 때의 태그 @p subscriberTag, 그것이 `Unknown` 이면 지금 태그입니다.
@@ -220,7 +220,7 @@ namespace sw
         SubscriptionSourceOf( SubscriptionSourceOf&& )                 = default;
         SubscriptionSourceOf& operator=( const SubscriptionSourceOf& ) = default;
         SubscriptionSourceOf& operator=( SubscriptionSourceOf&& )      = default;
-        ~SubscriptionSourceOf() override { static_cast<SubscriptionSource*>( this )->closeSubscriptions(); }
+        ~SubscriptionSourceOf() { static_cast<SubscriptionSource*>( this )->closeSubscriptions(); }
     };
 
     /**

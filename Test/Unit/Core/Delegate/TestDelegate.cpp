@@ -109,7 +109,7 @@ namespace
         uint32           getReleasedCount() const { return _releasedCount.load(); }
 
     protected:
-        ~CountingSubscriptionSourceImpl() override = default;
+        ~CountingSubscriptionSourceImpl() = default;
 
     protected:
         void releaseSubscription( uint64 id ) override
@@ -150,7 +150,7 @@ namespace
         sw::Subscription issue() { return issueSubscription( ++_nextID ); }
 
     protected:
-        ~ProbeSubscriptionSourceImpl() override = default;
+        ~ProbeSubscriptionSourceImpl() = default;
 
     protected:
         void releaseSubscription( uint64 id ) override

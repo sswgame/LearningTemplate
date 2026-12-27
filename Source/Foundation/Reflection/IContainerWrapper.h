@@ -122,6 +122,9 @@ namespace sw
 
             return fill( getElement( pContainer, elementCount - 1 ) );
         }
+
+    protected:
+        ~ISequenceContainerWrapper() = default; // 기반(`IContainerWrapper`)과 같다 — 기반 포인터로 지우지 않는 상수 정적 객체다
     };
 
     using MapForEachDelegate = Delegate<void( const void* pKey, const void* pValue )>;
@@ -164,6 +167,9 @@ namespace sw
         {
             return false;
         }
+
+    protected:
+        ~IMapContainerWrapper() = default; // 기반(`IContainerWrapper`)과 같다 — 기반 포인터로 지우지 않는 상수 정적 객체다
     };
 
     inline const ISequenceContainerWrapper* IContainerWrapper::asSequence() const
@@ -190,6 +196,16 @@ namespace sw
         bool allowsInPlaceElementWrite() const final { return TDerived::kInPlaceElementWrite; }
         bool isFixedSize() const final { return TDerived::kFixedSize; }
         bool isOptional() const final { return TDerived::kOptional; }
+
+    protected:
+        ~SequenceContainerWrapperBase() = default;
+
+    private:
+        // 파생(`TDerived`)과 그 사이에 끼는 수명 기반만 만든다 — 남의 래퍼를 `TDerived` 자리에 적은 상속은 컴파일되지 않는다.
+        SequenceContainerWrapperBase() = default;
+        friend TDerived;
+        template <typename TContainer, typename TBase>
+        friend struct ContainerLifetimeBase;
     };
 
     /** @brief 맵 래퍼의 공통 기반입니다(CRTP) — `isFixedSize` 는 파생의 `kFixedSize` 다. 맵은 원소 차례가 정해지지 않아 제자리 쓰기 시퀀스가 아니다. */
@@ -200,6 +216,16 @@ namespace sw
         static constexpr bool kFixedSize           = false;
 
         bool isFixedSize() const final { return TDerived::kFixedSize; }
+
+    protected:
+        ~MapContainerWrapperBase() = default;
+
+    private:
+        // 파생(`TDerived`)과 그 사이에 끼는 수명 기반만 만든다(`SequenceContainerWrapperBase` 와 같다).
+        MapContainerWrapperBase() = default;
+        friend TDerived;
+        template <typename TContainer, typename TBase>
+        friend struct ContainerLifetimeBase;
     };
 
     /** @brief 컨테이너 형식 @p TContainer 를 그대로 담는 래퍼(@p TBase 위)의 수명 함수입니다. 0 으로 채운 저장소에 빈 컨테이너를 만들고 파괴합니다. */
@@ -208,6 +234,9 @@ namespace sw
     {
         void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
         void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
+
+    protected:
+        ~ContainerLifetimeBase() = default;
     };
 
     /** @brief 키-값 래퍼(map · EnumArray)의 공통 몸입니다 — 키 · 값 크기와 생성 · 파괴 · 복사. 순회 · 넣기 · 지우기는 파생마다 다르다. */
@@ -228,6 +257,13 @@ namespace sw
             *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
             return true;
         }
+
+    protected:
+        ~KeyValueWrapperBase() = default;
+
+    private:
+        KeyValueWrapperBase() = default; // 파생(`TDerived`)만 만든다
+        friend TDerived;
     };
 
     /**
@@ -258,11 +294,18 @@ namespace sw
             pContainerTyped->erase( pContainerTyped->begin() + static_cast<std::ptrdiff_t>( index ) ); // 번호 접근 컨테이너의 반복자는 임의 접근이다
             return true;
         }
+
+    protected:
+        ~IndexedContainerWrapperBase() = default;
+
+    private:
+        IndexedContainerWrapperBase() = default; // 파생(`TDerived`)만 만든다
+        friend TDerived;
     };
 
     template <typename TContainer>
     /// @brief vector 시퀀스 래퍼입니다.
-    struct VectorWrapper : IndexedContainerWrapperBase<TContainer, VectorWrapper<TContainer>>
+    struct VectorWrapper final : IndexedContainerWrapperBase<TContainer, VectorWrapper<TContainer>>
     {
         /** @brief 용량을 예약합니다. */
         void reserve( void* pContainer, size_t capacity ) const override { static_cast<TContainer*>( pContainer )->reserve( capacity ); }
@@ -270,7 +313,7 @@ namespace sw
 
     template <typename TContainer>
     /// @brief deque 시퀀스 래퍼입니다.
-    struct DequeWrapper : IndexedContainerWrapperBase<TContainer, DequeWrapper<TContainer>>
+    struct DequeWrapper final : IndexedContainerWrapperBase<TContainer, DequeWrapper<TContainer>>
     {
     };
 
@@ -280,7 +323,7 @@ namespace sw
      *          `IndexedContainerWrapperBase` 의 넣기 · 지우기가 쓰는 `emplace_back` · `erase` 가 링에 없어 접근과 수명만 같고 둘은 따로 적는다.
      */
     template <typename TContainer>
-    struct RingBufferWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<RingBufferWrapper<TContainer>>>
+    struct RingBufferWrapper final : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<RingBufferWrapper<TContainer>>>
     {
         size_t      getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
         void*       getElement( void* pContainer, size_t index ) const override { return &( ( *static_cast<TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
@@ -312,7 +355,7 @@ namespace sw
 
     template <typename TContainer>
     /// @brief set 시퀀스 래퍼입니다. 인덱스 순서로 순회합니다.
-    struct SetWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<SetWrapper<TContainer>>>
+    struct SetWrapper final : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<SetWrapper<TContainer>>>
     {
         /** @brief 원소 개수를 반환합니다. */
         size_t getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
@@ -399,7 +442,7 @@ namespace sw
 
     template <typename TContainer>
     /// @brief 고정 배열 시퀀스 래퍼입니다. add 와 clear 가 없고, `std::array` 와 C 배열(`T[N]`)을 모두 받습니다.
-    struct ArrayWrapper : SequenceContainerWrapperBase<ArrayWrapper<TContainer>>
+    struct ArrayWrapper final : SequenceContainerWrapperBase<ArrayWrapper<TContainer>>
     {
         /** @brief 원소 개수를 반환합니다. */
         size_t getSize( const void* pContainer ) const override { return std::size( *static_cast<const TContainer*>( pContainer ) ); }
@@ -476,7 +519,7 @@ namespace sw
      *          시퀀스로 두면 바이너리 · 상태 · 차이 저장 · 범위 검사 · 인스펙터가 컨테이너 길을 그대로 탄다. 원소는 제자리에서 고친다(표의 State 역할).
      */
     template <typename TOptional>
-    struct OptionalWrapper : ContainerLifetimeBase<TOptional, SequenceContainerWrapperBase<OptionalWrapper<TOptional>>>
+    struct OptionalWrapper final : ContainerLifetimeBase<TOptional, SequenceContainerWrapperBase<OptionalWrapper<TOptional>>>
     {
         static constexpr bool kOptional = true;
 
@@ -513,7 +556,7 @@ namespace sw
 
     template <typename TContainer>
     /// @brief map 키-값 래퍼입니다.
-    struct MapWrapper : KeyValueWrapperBase<TContainer, MapWrapper<TContainer>>
+    struct MapWrapper final : KeyValueWrapperBase<TContainer, MapWrapper<TContainer>>
     {
         using KeyType   = typename TContainer::key_type;
         using ValueType = typename TContainer::mapped_type;
@@ -569,7 +612,7 @@ namespace sw
      *          파일에 적힌 칸만 채운다. 언리얼은 `TEnumArray` 를 리플렉션하지 않고 C 배열 + `UENUM` 크기로 쓰는데, 그 꼴은 위의 밀림을 막지 못한다.
      */
     template <typename TContainer>
-    struct EnumArrayWrapper : KeyValueWrapperBase<TContainer, EnumArrayWrapper<TContainer>>
+    struct EnumArrayWrapper final : KeyValueWrapperBase<TContainer, EnumArrayWrapper<TContainer>>
     {
         using KeyType   = typename TContainer::key_type;
         using ValueType = typename TContainer::mapped_type;

@@ -66,7 +66,7 @@ namespace sw
 
     protected:
         /** @brief 닫기는 래퍼가 먼저 한다 — 다른 스레드에서 진행 중인 해제 델리게이트가 끝날 때까지 기다린다(주인이 이 목록을 맨 끝 멤버로 두면 주인의 다른 멤버보다 먼저 닫힌다). */
-        ~SubscriptionListImpl() override = default;
+        ~SubscriptionListImpl() = default;
 
         void releaseSubscription( const uint64 id ) override
         {
@@ -123,7 +123,7 @@ namespace sw
         bool hasLiveSubscription() const noexcept { return _liveCount.load( std::memory_order_relaxed ) > 0; }
 
     protected:
-        ~SubscriptionCounterImpl() override = default;
+        ~SubscriptionCounterImpl() = default;
 
         void releaseSubscription( const uint64 /*id*/ ) override { _liveCount.fetch_sub( 1, std::memory_order_relaxed ); }
 

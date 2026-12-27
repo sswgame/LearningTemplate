@@ -143,7 +143,7 @@ namespace sw
      *          "올리는 중" 자리는 스레드마다다 — 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
      *          모듈 이미지를 올리는 동안(`ScopedModuleLibraryLoad`) 만든 등록자는 모듈 객체 사슬에 달려 모듈 등록이 붙이고 뗀다(`ModuleObjectAttachStage::BeforeTypes`).
      */
-    class SW_API StaticAutoRegisterSite : public ModuleObjectAutoRegister
+    class SW_API StaticAutoRegisterSite : public ModuleObjectAutoRegister // NOLINT(cppcoreguidelines-virtual-class-destructor): 기반과 같다 — 파생(`StaticAutoRegister`)이 public 소멸자로 다시 기반이 된다
     {
     public:
         StaticAutoRegisterSite( const StaticAutoRegisterSite& )            = delete;
@@ -163,7 +163,7 @@ namespace sw
          *          메모리 부족(`bad_alloc`)뿐이라 던지면 종료하는 것이 계약이다(`bugprone-throwing-static-initialization`). 파싱 · 파일 읽기는 이 사슬에 두지 않는다.
          */
         StaticAutoRegisterSite( const void* pItem, source_location site ) noexcept;
-        ~StaticAutoRegisterSite();
+        ~StaticAutoRegisterSite() override;
         /**
          * @brief 이 스레드의 "올리는 중" 자리가 되고 앞 자리(없으면 nullptr)를 돌려줍니다. 파생이 등록 함수를 부르기 전에 부르고, 끝나면 `endRegistration` 으로 되돌린다.
          * @details 등록 함수 안에서 다른 정적 등록자가 오르면(중첩) 안쪽이 끝난 뒤에도 바깥 자리가 남아야 겹친 이름 보고가 바깥 등록의 자리를 적는다.
@@ -214,7 +214,7 @@ namespace sw
                 attachNow();
         }
 
-        ~StaticAutoRegister() { detachNow(); }
+        ~StaticAutoRegister() override { detachNow(); }
 
         StaticAutoRegister( const StaticAutoRegister& )            = delete;
         StaticAutoRegister& operator=( const StaticAutoRegister& ) = delete;

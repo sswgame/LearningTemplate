@@ -939,11 +939,11 @@ namespace sw
         [[nodiscard]] shared_ptr<const T> shared_from_this() const noexcept { return _weakThis.lock(); }
 
     protected:
-        enable_shared_from_this() noexcept
+        enable_shared_from_this() noexcept // NOLINT(bugprone-crtp-constructor-accessibility): std::enable_shared_from_this 와 같은 protected 생성자다
             : _weakThis{}
         {
         }
-        enable_shared_from_this( const enable_shared_from_this& ) noexcept
+        enable_shared_from_this( const enable_shared_from_this& ) noexcept // NOLINT(bugprone-crtp-constructor-accessibility): std::enable_shared_from_this 와 같은 protected 생성자다
             : _weakThis{}
         {
         }

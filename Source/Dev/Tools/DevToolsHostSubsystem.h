@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    class ContentFolderWatcher;
+    class ContentFolderWatcher; // NOLINT(cppcoreguidelines-virtual-class-destructor): 정의는 final 이다 — 검사가 앞 선언에서는 final 을 보지 못한다
     class DevConsoleHost;
     class DevFeatureRegistrySubsystem;
     class FileReadDiagnostics;
