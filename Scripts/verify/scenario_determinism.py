@@ -86,14 +86,16 @@ def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str
     return make_stage_run_command(chain_command, list_stage, backend, report=report, log_file=log_file)
 
 
-def make_runner(chain_command: Sequence[str], target_name: str, backend: str, build_dir: Path, working_directory: Path) -> SequenceRunner:
-    """실제 앱으로 묶음을 돌리는 실행기 — 판정은 실행마다 비운 보고 폴더의 단계 보고다(`scenario_bisect` 와 같다)."""
+def make_runner(chain_command: Sequence[str], target_name: str, backend: str, run_dir: Path, working_directory: Path) -> SequenceRunner:
+    """
+    실제 앱으로 묶음을 돌리는 실행기 — 판정은 보고 폴더 @p run_dir 의 단계 보고다(`scenario_bisect` 와 같다).
+    @p run_dir 는 부르는 쪽이 이 판정 하나에만 주는 빈 폴더다. 단계 수로 이름을 지은 폴더를 함께 쓰면 겹쳐 도는 판정이 서로의 보고를 지운다.
+    """
     from common.run_process import run_process
     from verify.history_store import read_reports
-    from verify.scenario_reports import describe_stage_failures, describe_stage_skip, make_run_report_folder, stage_failed_in_reports
+    from verify.scenario_reports import describe_stage_failures, describe_stage_skip, stage_failed_in_reports
 
     def run(list_stage: Sequence[str]) -> SequenceResult:
-        run_dir = make_run_report_folder(build_dir, len(list_stage))
         command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
         run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
         list_report = read_reports([run_dir])
@@ -108,6 +110,8 @@ def find_determinism_problems(list_path: Sequence[str], target_index: int, scena
     """
     시나리오 하나의 판정. 진 실행은 문제다. 대상 단계가 모두 건너뛰었으면(이 기기 · 백엔드가 받지 않는다) 견줄 것이 없어 통과로 두고 까닭을 남긴다.
     돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`_run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
+    대상의 산출물 폴더(@p automation_dir 아래 @p scenario_name)에 도는 사이 생긴 것을 이 실행의 것으로 센다. 같은 시나리오를 도는 다른 실행과 겹치면 수가 어긋나므로
+    부르는 쪽이 단계가 겹치는 판정을 함께 돌리지 않는다(changed 의 `DeterminismRun.item` 잠금).
     """
     list_stage, list_name = make_stage_runs(list_path, target_index)
     before = _list_output_folders(automation_dir, scenario_name)

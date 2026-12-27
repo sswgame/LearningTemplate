@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 changed 단계의 이어 돌기(`changed_tests.run_changed` + `item_inputs`) — 통과한 항목을 입력이 같으면 다시 띄우지 않고, 입력이 바뀌었거나 못 가리면 다시 띄운다.
+새 시나리오의 결정성 실행은 도는 시나리오가 겹치지 않는 것끼리 함께 뜬다.
 
 실행: python -X utf8 Scripts/verify/tests/test_item_inputs.py (CTest `Scripts.ItemInputs`). 임시 저장소에서 돌고 앱 · 빌드 · ctest 는 흉내 낸다.
 """
@@ -13,6 +14,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from typing import Sequence
@@ -24,8 +26,9 @@ from common.app_run import read_value  # noqa: E402
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file, write_fixture_json  # noqa: E402
 from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
-from verify import changed_tests  # noqa: E402
+from verify import changed_tests, scenario_reports  # noqa: E402
 from verify.changed_tests import UnitScope, run_changed  # noqa: E402
 from verify.affected_unit_tests import DependentSelection  # noqa: E402
 
@@ -67,6 +70,13 @@ class ItemInputsTest(unittest.TestCase):
         self.slot_count = 1
         self.item_command: list[str] = ["App"]
         self.barrier: threading.Barrier | None = None
+        self.determinism_barrier: threading.Barrier | None = None
+        self.determinism_seconds = 0.0          # 결정성 실행 하나가 떠 있는 시간
+        self.unstable: set[str] = set()         # 단계마다 다른 사진을 찍는 시나리오
+        self.determinism_peak = 0               # 함께 뜬 결정성 실행의 최고 수
+        self.determinism_running = 0
+        self.folder_count = 0
+        self.lock = threading.Lock()
 
     def commit(self, message: str) -> None:
         run_fixture_git(self.root, "add", "-A")
@@ -79,12 +89,45 @@ class ItemInputsTest(unittest.TestCase):
     def golden(scenario: str) -> str:
         return f"{GOLDEN_ROOT}/{scenario.removesuffix('.scenario.xml')}.view.dx12.golden.json"
 
-    def fake_process(self, command: Sequence[str], **_: object) -> ProcessResult:
-        """ctest 목록 · 단위 실행 · 시나리오 묶음의 흉내. 띄운 항목을 적고, 실제 앱과 같은 자리에 보고를 쓴다."""
+    @staticmethod
+    def make_stage_report(name: str, failed: bool) -> dict:
+        return make_scenario_report({
+            ReportKey.name: name, ReportKey.backend: "dx12", ReportKey.result: "Failed" if failed else "Passed", ReportKey.exitCode: 0, ReportKey.milliseconds: 1,
+            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: []})
+
+    def fake_determinism(self, command: Sequence[str], working: Path) -> ProcessResult:
+        """결정성 실행의 흉내 — 단계마다 실제 앱처럼 시나리오 이름 아래 산출물 폴더 하나와 사진, 단계 보고를 남긴다."""
+        list_stage = (read_value(command, "scenario") or "").split(",")
+        label = f"결정성 {list_stage[0]}"
+        if self.interrupt_before == label:
+            raise InterruptedRunError
+        with self.lock:
+            self.launched.append(label)
+            self.determinism_running += 1
+            self.determinism_peak = max(self.determinism_peak, self.determinism_running)
+        if self.determinism_barrier is not None:
+            self.determinism_barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
+        time.sleep(self.determinism_seconds)
+        report = Path(read_value(command, "scenario-report") or "")
+        for index, scenario in enumerate(list_stage):
+            name = Path(scenario).name.split(".")[0]
+            with self.lock:
+                self.folder_count += 1
+                folder = working / DIR_AUTOMATION / name / f"{self.folder_count:04d}"
+            write_fixture_file(folder / "view.ppm", str(index) if scenario in self.unstable else "같은 사진")
+            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_stage)), self.make_stage_report(name, False))
+        with self.lock:
+            self.determinism_running -= 1
+        return ProcessResult(return_code=0)
+
+    def fake_process(self, command: Sequence[str], cwd: Path | None = None, **_: object) -> ProcessResult:
+        """ctest 목록 · 단위 실행 · 시나리오 묶음 · 결정성 실행의 흉내. 띄운 항목을 적고, 실제 앱과 같은 자리에 보고를 쓴다."""
         if command[0] == "ctest":
             item = {"name": "Scenario.game", "command": [*self.item_command, f"-scenario={','.join(SCENARIOS)}"], "properties": [{"name": "LABELS", "value": ["hostgpu"]}]}
             unit = {"name": "UnitTests", "command": ["App", "--test"], "properties": [{"name": "LABELS", "value": ["unit"]}]}
             return ProcessResult(return_code=0, stdout=json.dumps({"tests": [item, unit]}))
+        if read_value(command, "scenario-backends") == changed_tests.DETERMINISM_BACKEND:
+            return self.fake_determinism(command, cwd or self.root)
         listed = read_value(command, "scenario")
         if listed is None:
             self.launched.append("UnitTests")
@@ -98,10 +141,7 @@ class ItemInputsTest(unittest.TestCase):
         report = Path(read_value(command, "scenario-report") or "")
         for index, scenario in enumerate(list_scenario):
             self.launched.append(scenario)
-            failed = scenario in self.failing
-            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_scenario)), make_scenario_report({
-                ReportKey.name: scenario, ReportKey.backend: "dx12", ReportKey.result: "Failed" if failed else "Passed", ReportKey.exitCode: 0, ReportKey.milliseconds: 1,
-                ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: []}))
+            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_scenario)), self.make_stage_report(scenario, scenario in self.failing))
         return ProcessResult(return_code=1 if self.failing & set(list_scenario) else 0)
 
     def run_stage(self, *, full: bool = False) -> list[str]:
@@ -114,6 +154,7 @@ class ItemInputsTest(unittest.TestCase):
         with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(changed_tests, "require_preset_build"), \
                 mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: self.failure_stop if key == "_changedFailureStop" else 1), \
                 mock.patch.object(changed_tests, "read_net_items", return_value=[]), mock.patch.object(changed_tests, "count_memory_jobs", lambda *_: self.slot_count), \
+                mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_reports, "REPO", self.root), \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             try:
                 self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full)
@@ -257,6 +298,60 @@ class ItemInputsTest(unittest.TestCase):
             self.run_stage()
         self.move_base()
         self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS[:3]], "바뀐 뒤에 띄운 넷째만 지금 입력으로 통과했다")
+
+    def add_screenshots(self, *list_scenario: str) -> None:
+        """사진을 찍는 시나리오로 고친다 — 기준 뒤에 더한 새 시나리오라 changed 가 결정성을 본다."""
+        for scenario in list_scenario:
+            self.write_scenario(scenario, "<Screenshot/>")
+        self.commit("사진을 찍는다")
+
+    @staticmethod
+    def determinism(*list_scenario: str) -> list[str]:
+        return [f"결정성 {scenario}" for scenario in list_scenario]
+
+    def test_determinism_runs_overlap(self) -> None:
+        """도는 시나리오가 겹치지 않는 결정성 실행은 함께 뜬다. 하나씩 돌면 새 시나리오 수만큼 기동이 줄을 선다."""
+        self.add_screenshots(SCENARIOS[0], SCENARIOS[3])
+        self.slot_count, self.item_command, self.determinism_barrier = 2, ["App", "-scenario-backends=all"], threading.Barrier(2)
+        self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0], SCENARIOS[3])]), self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+        self.assertRegex(self.output, r"\[Changed\] 걸린 시간: 고르기 · 빌드 확인 \d+초 · 단위 \d+초 · 시나리오 \d+초 · 결정성 \d+초")
+
+    def test_determinism_runs_sharing_a_scenario_do_not_overlap(self) -> None:
+        """이웃한 새 시나리오는 한 실행이 다른 실행의 대상을 앞 단계로 돈다. 겹치면 대상의 산출물 폴더 수가 어긋나 거짓으로 진다."""
+        self.add_screenshots(SCENARIOS[1], SCENARIOS[2])
+        self.slot_count, self.item_command, self.determinism_seconds = 4, ["App", "-scenario-backends=all"], 0.2
+        self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[1], SCENARIOS[2])]), self.output)
+        self.assertEqual((self.exit_code, self.determinism_peak), (ExitCode.PASSED, 1), self.output)
+
+    def test_interrupted_determinism_continues(self) -> None:
+        """끊긴 뒤에는 못 끝낸 결정성만 돌고, 입력이 바뀐 시나리오는 묶음과 결정성을 다시 돈다."""
+        self.add_screenshots(SCENARIOS[0], SCENARIOS[3])
+        self.interrupt_before = self.determinism(SCENARIOS[3])[0]
+        self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0])]), self.output)
+        self.assertIsNone(self.exit_code)
+        self.interrupt_before = None
+        self.assertEqual(self.run_stage(), self.determinism(SCENARIOS[3]), self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+
+        self.write_scenario(SCENARIOS[0], "<Screenshot/>고침")
+        self.commit("시나리오를 고친다")
+        self.move_base()
+        self.assertEqual(self.run_stage(), sorted(["UnitTests", SCENARIOS[0], *self.determinism(SCENARIOS[0])]), self.output)
+        self.move_base()
+        self.assertEqual(self.run_stage(), [], self.output)
+
+    def test_failed_determinism_runs_again(self) -> None:
+        """사진이 실행마다 다른 시나리오는 지고, 못 끝낸 몫으로 남아 다음 실행이 그것만 다시 돈다."""
+        self.add_screenshots(SCENARIOS[0], SCENARIOS[3])
+        self.unstable = {SCENARIOS[3]}
+        self.run_stage()
+        self.assertEqual(self.exit_code, ExitCode.FAILURE, self.output)
+        self.assertEqual(self.read_record(), [LAYOUT.make_content_path(SCENARIOS[3])])
+        self.assertIn(str(Path("determinism") / SCENARIOS[3].replace("/", ".") / "parent.log"), (self.root / "build/Verify/failures.md").read_text(encoding="utf-8"))
+        self.unstable = set()
+        self.assertEqual(self.run_stage(), self.determinism(SCENARIOS[3]), self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
 
 
 if __name__ == "__main__":
