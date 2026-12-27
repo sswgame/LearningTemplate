@@ -6,6 +6,9 @@
 # 의존성 기준선을 올릴 때 사본끼리 버전이 어긋날 수 있다. 그래서 이미지마다 따로 둔 스테이지 폴더에 이미지를 하드 링크로 두고 applocal 을 돌린 뒤,
 # 복사된 DLL 만 서드파티 폴더로 옮긴다. 스테이지가 이미지마다라 병렬 링크끼리 같은 폴더를 다투지 않는다.
 #
+# applocal 은 하나씩만 돈다(아래 잠금). 그래서 설치 폴더의 DLL 을 import 하지 않는 이미지는 줄을 서기 전에 끝낸다 — applocal 은 대상의 import 이름 가운데
+# 설치 폴더에 있는 것만 옮기므로 그런 이미지에서는 옮길 것이 없다. Debug 빌드의 모듈 이미지 161 개 가운데 139 개가 그렇다(2026-12-27, import 표 대조).
+#
 # 인자: MODULE_FILE(이미지) · STAGE_DIR(이 이미지의 스테이지 폴더) · BIN_DIR(옮길 폴더 `Bin/ThirdParty`) · VCPKG_EXECUTABLE · INSTALLED_BIN_DIR(vcpkg 설치 트리의 bin)
 # ==============================================================================
 cmake_minimum_required(VERSION 3.21)
@@ -13,7 +16,14 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/Modules/Config/Log.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Build/PEImports.cmake")
 sw_require_script_args(SCRIPT DeployModuleRuntimeDLLs NON_EMPTY MODULE_FILE STAGE_DIR BIN_DIR VCPKG_EXECUTABLE INSTALLED_BIN_DIR)
+
+# import 표를 읽지 못한 이미지는 ON 이라 아래 길로 간다.
+sw_check_image_imports_folder("${MODULE_FILE}" "${INSTALLED_BIN_DIR}" imports_installed_dll)
+if(NOT imports_installed_dll)
+	return()
+endif()
 
 get_filename_component(module_name "${MODULE_FILE}" NAME)
 file(REMOVE_RECURSE "${STAGE_DIR}")

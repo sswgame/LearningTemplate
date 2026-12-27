@@ -7,27 +7,27 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 # ------------------------------------------------------------------------------
-# sw_add_modules_of_kind — 종류 KIND(Kit | DevFeature | EditorExtension)의 모듈을 매니페스트 의존 순서로(동점은 이름 순) 모두 만든다. 꺼진 것은 종류 함수가 까닭을 적고 건너뛴다.
+# sw_add_modules_of_kind — 매니페스트 종류 KIND(함수 머리의 표)의 모듈을 매니페스트 의존 순서로(동점은 이름 순) 모두 만든다. 꺼진 것은 종류 함수가 까닭을 적고 건너뛴다.
 #   의존 순서인 이유: 키트가 매니페스트의 키트 의존 타깃을 링크한다(그 타깃이 먼저 있어야 한다).
 #   모듈 폴더에는 매니페스트와 소스만 둔다. 매니페스트로 말할 수 없는 설정(서드파티 `find_package` · 더 붙일 정의)이 있는 모듈만 폴더에 CMakeLists.txt 를 두고 거기서
 #   종류 함수를 부른다. 언리얼 UBT 는 모듈마다 `*.Build.cs` 를 두지만 거기에는 모듈 고유 의존이 있고, 여기서는 그 의존이 매니페스트에 있다.
 #   부르는 CMakeLists 는 그 모듈 폴더들의 위 폴더에 있어야 한다(`add_subdirectory` 의 이진 폴더가 상대 경로로 정해진다).
 # ------------------------------------------------------------------------------
 function(sw_add_modules_of_kind KIND)
-	if(NOT KIND MATCHES "^(Kit|DevFeature|EditorExtension)$")
-		sw_log(Build FATAL_ERROR "sw_add_modules_of_kind: KIND 는 Kit | DevFeature | EditorExtension 이다 (받은 값: ${KIND})")
+	# 종류 → 만드는 함수. 줄 하나가 종류 하나다 — 이 함수가 받는 종류는 이 표가 전부다.
+	set(function_of_Kit sw_add_game_framework_kit)
+	set(function_of_DevFeature sw_add_dev_feature)
+	set(function_of_EditorExtension sw_add_editor_extension_internal)
+	if(NOT DEFINED function_of_${KIND})
+		sw_log(Build FATAL_ERROR "sw_add_modules_of_kind: 모르는 종류 '${KIND}' — 이 함수의 표(function_of_<종류>)에 있는 종류를 준다")
 	endif()
 	get_property(list_module GLOBAL PROPERTY SW_MODULE_ORDER_${KIND})
 	foreach(module_name IN LISTS list_module)
 		get_property(module_dir GLOBAL PROPERTY SW_MODULE_${module_name}_DIR)
 		if(EXISTS "${module_dir}/CMakeLists.txt")
 			add_subdirectory("${module_dir}")
-		elseif(KIND STREQUAL "Kit")
-			sw_add_game_framework_kit(${module_name})
-		elseif(KIND STREQUAL "DevFeature")
-			sw_add_dev_feature(${module_name})
 		else()
-			sw_add_editor_extension_internal(${module_name})
+			cmake_language(CALL ${function_of_${KIND}} ${module_name})
 		endif()
 	endforeach()
 endfunction()

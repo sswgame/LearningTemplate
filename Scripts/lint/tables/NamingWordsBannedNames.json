@@ -4346,6 +4346,7 @@
     "sw_vcpkg_hash_overlay_ports": "sw_hash_vcpkg_overlay_ports — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_vcpkg_write_if_changed": "sw_write_vcpkg_file_if_changed — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_write_if_changed": "sw_write_file_if_changed — 같은 일을 세 벌로 두지 않는다(읽어 비교 한 구현)",
+    "sw_write_vcpkg_file_if_changed_internal": "sw_write_lines_if_changed — 줄 목록을 LF 로 이어 쓰는 구현은 CMakeUtility.cmake 하나다",
     "sw_vcpkg_resolve_windows_port_tools": "sw_resolve_vcpkg_windows_port_tools — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_vcpkg_write_overlay_triplets": "sw_write_vcpkg_overlay_triplets — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_add_reflect_builtins_gen": "sw_add_reflect_builtins_step — gen 줄임말 대신 sw_add_reflection_step 과 같은 step",

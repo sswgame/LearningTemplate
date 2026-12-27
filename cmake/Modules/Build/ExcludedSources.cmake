@@ -13,7 +13,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 # `sw_remove_excluded_sources`), 리플렉션 훑기와 `sw_require_built_sources` 가 이 목록을 읽는다.
 # **다른 타겟으로 옮겨 짓는 것(키트 폴더 · RHI 모듈)은 적지 않는다** — 지어지지 않으면 게이트가 잡아야 한다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_CURRENT_LIST_DIR}/PlatformFolders.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/TargetPlatform.cmake") # sw_get_excluded_platform_patterns
 include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
 set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Build/DevFolders.json")

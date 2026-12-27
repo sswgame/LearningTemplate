@@ -15,18 +15,10 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WriteFileIfChanged.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/CMakeUtility.cmake") # sw_write_lines_if_changed
 
 # ------------------------------------------------------------------------------
-# 1) sw_write_vcpkg_file_if_changed_internal — 줄 목록을 LF 로 이어 sw_write_file_if_changed 로 쓴다
-# ------------------------------------------------------------------------------
-function(sw_write_vcpkg_file_if_changed_internal FILE_PATH)
-	list(JOIN ARGN "\n" content)
-	sw_write_file_if_changed("${FILE_PATH}" "${content}\n")
-endfunction()
-
-# ------------------------------------------------------------------------------
-# 2) sw_resolve_vcpkg_windows_port_tools_internal — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
+# 1) sw_resolve_vcpkg_windows_port_tools_internal — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
 #   DetectToolchain 이 include 한 ToolchainVars.cmake 의 값만 읽는다(이 파일은 DetectToolchain 뒤의 Vcpkg.cmake 가 부른다).
 # ------------------------------------------------------------------------------
 function(sw_resolve_vcpkg_windows_port_tools_internal OUT_PREFIX)
@@ -50,7 +42,7 @@ function(sw_resolve_vcpkg_windows_port_tools_internal OUT_PREFIX)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 3) sw_write_vcpkg_overlay_triplets — 오버레이 triplet 폴더를 만든다. OUT_DIR 에 그 폴더 경로
+# 2) sw_write_vcpkg_overlay_triplets — 오버레이 triplet 폴더를 만든다. OUT_DIR 에 그 폴더 경로
 # ------------------------------------------------------------------------------
 function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	set(dir "${SW_INTERMEDIATE_DIR}/vcpkg_triplets")
@@ -76,12 +68,12 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			"set(VCPKG_C_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=${linux_contract_flag}\")"
 			"set(VCPKG_CXX_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=${linux_contract_flag}\")"
 		)
-		sw_write_vcpkg_file_if_changed_internal("${dir}/${linux_arch}-linux.cmake" ${linux_common})
+		sw_write_lines_if_changed("${dir}/${linux_arch}-linux.cmake" ${linux_common})
 		# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread, x64 만): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
 		# joltphysics — 잡 의존 · 장벽 · 잡 풀 · 임시 할당자, 접촉 콜백이 그 잡 스레드에서 불린다. box2d — 엔진 스레드끼리 월드를 만지는 경쟁이 라이브러리 안 접근이다.
 		# 나머지는 스레드를 만들지 않고, 셰이더 컴파일러 · 압축을 계측하면 TSan 감속이 테스트 시한에 닿는다. 새로 들인 포트가 원자 연산으로 동기화하면 목록에 더한다.
 		if(linux_arch STREQUAL "x64")
-			sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux-tsan.cmake" ${linux_common}
+			sw_write_lines_if_changed("${dir}/x64-linux-tsan.cmake" ${linux_common}
 				"if(PORT MATCHES \"^(joltphysics|box2d)$\")"
 				"string(APPEND VCPKG_C_FLAGS \" -fsanitize=thread -fno-omit-frame-pointer\")"
 				"string(APPEND VCPKG_CXX_FLAGS \" -fsanitize=thread -fno-omit-frame-pointer\")"
@@ -104,14 +96,14 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			if(library_linkage STREQUAL "static")
 				string(APPEND last_flags " -clang:-fmacro-prefix-map=${SW_VCPKG_ROOT}/=")
 			endif()
-			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.cmake"
+			sw_write_lines_if_changed("${dir}/${triplet_name}.cmake"
 				"set(VCPKG_TARGET_ARCHITECTURE x64)"
 				"set(VCPKG_CRT_LINKAGE dynamic)"
 				"set(VCPKG_LIBRARY_LINKAGE ${library_linkage})"
 				"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/${triplet_name}.toolchain.cmake\")"
 				"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/${triplet_name}.rules.cmake\")"
 			)
-			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.toolchain.cmake"
+			sw_write_lines_if_changed("${dir}/${triplet_name}.toolchain.cmake"
 				"set(CMAKE_C_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
 				"set(CMAKE_CXX_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
 				"set(CMAKE_LINKER \"${tools_LLVM_BIN}/lld-link.exe\" CACHE STRING \"\" FORCE)"
@@ -124,7 +116,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			)
 			# clang-cl 은 CMAKE_<LANG>_FLAGS 를 타깃 COMPILE_OPTIONS 앞에 두어 포트의 -Werror 가 -Wno-error 를 이긴다 — <FLAGS> 뒤(명령줄 끝)에 붙인다.
 			# clang-cl 은 /EHsc 가 없으면 예외가 꺼진다(spirv-cross 가 throw 를 쓴다).
-			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.rules.cmake"
+			sw_write_lines_if_changed("${dir}/${triplet_name}.rules.cmake"
 				"foreach(lang IN ITEMS C CXX)"
 				"if(DEFINED CMAKE_\${lang}_COMPILE_OBJECT AND NOT CMAKE_\${lang}_COMPILE_OBJECT MATCHES \"-Wno-error\")"
 				"string(REPLACE \"<FLAGS>\" \"<FLAGS> ${last_flags}\" CMAKE_\${lang}_COMPILE_OBJECT \"\${CMAKE_\${lang}_COMPILE_OBJECT}\")"
@@ -139,14 +131,14 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 
 	# 웹: 엔진은 pthread(공유 메모리)로 짓는다(Platform/Web.cmake) — 포트도 -pthread(atomics · bulk-memory)여야 링크된다. 기본 triplet 을 읽고 플래그만 더해
 	# 도구 사슬 · 연결 방식은 vcpkg 기본을 따른다. -msimd128 은 엔진(Architecture.cmake)과 같게 — Jolt 의 벡터 형식이 v128 로 바뀌어 섞으면 ABI 가 갈린다.
-	sw_write_vcpkg_file_if_changed_internal("${dir}/wasm32-emscripten-pthread.cmake"
+	sw_write_lines_if_changed("${dir}/wasm32-emscripten-pthread.cmake"
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/community/wasm32-emscripten.cmake\")"
 		"set(VCPKG_C_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
 		"set(VCPKG_CXX_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
 	)
 
 	# Android(arm64): 위 arm64-linux 와 같은 까닭으로 FMA 축약을 끄고, 배포 실행 파일에 vcpkg 뿌리 경로를 남기지 않는다. 나머지는 vcpkg 기본 triplet 을 따른다.
-	sw_write_vcpkg_file_if_changed_internal("${dir}/arm64-android.cmake"
+	sw_write_lines_if_changed("${dir}/arm64-android.cmake"
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/arm64-android.cmake\")"
 		"set(VCPKG_C_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/= -ffp-contract=off\")"
 		"set(VCPKG_CXX_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/= -ffp-contract=off\")"
