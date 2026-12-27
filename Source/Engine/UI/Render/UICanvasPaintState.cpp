@@ -84,10 +84,10 @@ namespace sw
         _jobContext      = context;
         _jobPhysicalSize = physicalSize;
         _bJobSuppressed  = bSuppressed ? SW_TRUE : SW_FALSE;
-        _paintJob->launch( SW_DELEGATE_METHOD( Delegate<void()>, &UICanvasPaintState::runVoxelizeJob, this ) );
+        _paintJob->launch( SW_DELEGATE_METHOD( Delegate<void()>, &UICanvasPaintState::runPaintScreensJob, this ) );
     }
 
-    void UICanvasPaintState::runVoxelizeJob()
+    void UICanvasPaintState::runPaintScreensJob()
     {
         // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 기다리기 전까지 다른 코드는 이것들에 닿지 않는다.
         paintScreens( *_pJobListScreen, *_pJobInput, _jobContext, _jobPhysicalSize, _bJobSuppressed == SW_TRUE );

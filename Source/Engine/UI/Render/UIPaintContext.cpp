@@ -245,6 +245,8 @@ namespace sw
                 {
                     pass._listEngine.push_back( make_unique<TextLayoutEngine>( fontSubsystem ) );
                 }
+                // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다 — 120 건이 건수에 비례해 2.1 ms 인 까닭(직렬 몫 · 나눈 몫)을 가른다.
+                SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
                 // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
                 engine::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
                                      [&pass]( uint32 index, UITextLayoutRequest& request )

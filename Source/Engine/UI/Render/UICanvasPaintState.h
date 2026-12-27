@@ -145,7 +145,7 @@ namespace sw
         /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
         void rebuildHiddenLayers();
         /** @brief 띄운 그리기의 본문입니다(`launchPaint` 가 담은 값으로 `paintScreens`). */
-        void runVoxelizeJob();
+        void runPaintScreensJob();
 
     private:
         UICanvasOutput            _canvas;                           ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)

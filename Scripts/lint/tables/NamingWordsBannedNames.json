@@ -10630,7 +10630,7 @@
     "hasPendingPaint": "hasPendingVoxelize — 업계 용어 voxelize(금지 표 `SceneVoxelScene` 줄)",
     "prepareVoxelPaint": "prepareVoxelize — 업계 용어 voxelize(금지 표 `SceneVoxelScene` 줄)",
     "appendPaintJob": "appendVoxelizeJob — 업계 용어 voxelize(금지 표 `SceneVoxelScene` 줄)",
-    "runPaintJob": "runVoxelizeJob — 업계 용어 voxelize(금지 표 `SceneVoxelScene` 줄)",
+    "runPaintJob": "runPaintScreensJob — UI 화면 스택을 그리는 잡이다(복셀화 쪽 잡은 `appendVoxelizeJob`)",
     "releaseStandInTextures": "releasePlaceholderTextures — 업계 용어 placeholder",
     "ensureStandInTextures": "ensurePlaceholderTextures — 업계 용어 placeholder",
     "_pLoadingStandIn": "_pLoadingPlaceholder — 업계 용어 placeholder",
@@ -11916,6 +11916,7 @@
     "LeaderboardRuleInternal": "LeaderboardTypesInternal — TU 전용 구조체는 파일 줄기 + Internal 이다(CppStyle Internal 규칙)",
     "EditorAssetTypeActionsInternal": "IEditorAssetTypeActionsInternal — TU 전용 구조체는 파일 줄기 + Internal 이다(CppStyle Internal 규칙)",
     "FileChangeWatcherBenchInternal": "FileChangeWatcherTestInternal — TU 전용 구조체는 파일 줄기 + Internal 이다(CppStyle Internal 규칙)",
+    "runVoxelizeJob": "runPaintScreensJob — UI 화면 스택을 그리는 잡이다 — 복셀화 이름 바꾸기(runPaintJob)가 같은 이름의 UI 함수까지 바꿨다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
