@@ -278,10 +278,25 @@ static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, fl
         tap0 = clamp( tap0, clampMin, clampMax );
         tap1 = clamp( tap1, clampMin, clampMax );
     }
+#if defined( DX11 )
+    // FXC 만 탭 넷(x · y 마다 앞 탭 · 뒤 탭)을 반복으로 돈다 — FXC 는 빛 고리 · 캐스케이드 안에 펼친 비교 읽기를 한 덩어리로 최적화해 컴파일 시간이 는다(common.hlsli `SW_UNROLL_EXCEPT_FXC` 와 같은 까닭,
+    // appearance_lit 픽셀 12 변형의 fxc CPU 시간 312.5 → 294.4 초). 식은 아래와 같고 더하는 차례도 같다. 다른 컴파일러는 아래 펼친 식 그대로다 — 반복을 `[unroll]` 로 적으면 DXC 의 DXIL 이 달라진다
+    // (forward_lit 픽셀: 곱 8 개가 묶이고 분기 6 개가 는다).
+    float lit = 0.0f;
+    SW_LOOP for ( uint tap = 0u; tap < 4u; ++tap )
+    {
+        const bool   bSecondX = ( tap & 1u ) != 0u;
+        const bool   bSecondY = ( tap & 2u ) != 0u;
+        const float2 tapUv    = float2( bSecondX ? tap1.x : tap0.x, bSecondY ? tap1.y : tap0.y );
+        const float  weight   = ( bSecondX ? weight1.x : weight0.x ) * ( bSecondY ? weight1.y : weight0.y );
+        lit += weight * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tapUv, depth );
+    }
+#else
     const float lit = weight0.x * weight0.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tap0, depth ) +
                       weight1.x * weight0.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, float2( tap1.x, tap0.y ), depth ) +
                       weight0.x * weight1.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, float2( tap0.x, tap1.y ), depth ) +
                       weight1.x * weight1.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tap1, depth );
+#endif
     return lit * ( 1.0f / 9.0f );
 }
 
