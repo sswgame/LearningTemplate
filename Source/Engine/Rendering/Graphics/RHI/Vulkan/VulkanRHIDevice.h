@@ -394,6 +394,13 @@ namespace sw
             uint8                     _bDepthStencil : 1;
             [[maybe_unused]] uint8    _reserved      : 6;
 
+            VulkanTextureRecord()
+                : _bRenderTarget{ SW_FALSE }
+                , _bDepthStencil{ SW_FALSE }
+                , _reserved{ 0 }
+            {
+            }
+
             /** @brief (밉 `mip`, 면 `slice`) 의 뷰 · 프레임버퍼 칸입니다. 면 · 밉이 하나뿐이면 (0, 0) 만 칸 0 이고, 없는 서브리소스는 비어 있습니다. */
             optional<size_t> findViewSlot( uint32 slice, uint32 mip ) const
             {
@@ -977,7 +984,7 @@ namespace sw
         [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& checked ) override;
         RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
@@ -995,7 +1002,7 @@ namespace sw
 
     private:
         /** @brief @p desc 의 이미지 생성 서술을 채웁니다. 형태 · 형식 · 깊이 형식이 맞지 않으면 이유를 남기고 false 입니다(`createTexture` 와 할당 크기 묻기가 같은 서술을 쓴다). */
-        [[nodiscard]] bool populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo );
+        [[nodiscard]] bool populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo ) const;
         /**
          * @brief 이미지 · 메모리 · 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙 메모리의 @p offsetBytes 에 묶고(placed — 레코드가 힙 참조를 든다), 없으면 자기 메모리를 잡는다.
          * @details `createTextureNative` 가 서술의 배치 칸(`RHITextureDesc::_placement`)에서 힙을 찾아 넘긴다(DX12 `createTextureResource` 와 같다).

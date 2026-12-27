@@ -65,9 +65,9 @@ namespace sw
 
         const vector<hashed_string>& listOrder = graph.getExecutionOrder();
         snapshot._listPass.reserve( listOrder.size() );
-        for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+        for ( const hashed_string& passName : listOrder )
         {
-            const RenderGraphNode* const pNode = graph.findNode( listOrder[orderIndex] );
+            const RenderGraphNode* const pNode = graph.findNode( passName );
             if ( pNode == nullptr )
                 continue;
             const RenderGraphNode&  node = *pNode;

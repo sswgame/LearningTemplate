@@ -835,13 +835,11 @@ namespace sw
                 return nullptr;
             }
         }
-        if ( stages._compute.isPresent() )
+        if ( stages._compute.isPresent() &&
+             isHrSuccess( _device->CreateComputeShader( stages._compute._bytecode.data(), stages._compute._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
         {
-            if ( isHrSuccess( _device->CreateComputeShader( stages._compute._bytecode.data(), stages._compute._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
-            {
-                SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateComputeShaderCompile", "createPipelineState: compute shader create failed '%#'", desc._computeShaderPath.c_str() );
-                return nullptr;
-            }
+            SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateComputeShaderCompile", "createPipelineState: compute shader create failed '%#'", desc._computeShaderPath.c_str() );
+            return nullptr;
         }
 
         const RenderState&    renderState = desc._renderState;

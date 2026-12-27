@@ -244,7 +244,7 @@ namespace sw
         uint32 flushPendingLoads( IRHIDevice* pDevice );
         /**
          * @brief 아래쪽 밉만 올린 텍스처(비동기 로드, `TextureResidency::StreamingBase`)의 위쪽 밉을 업로드합니다(렌더 스레드, 기록 전, `completePendingLoads` 뒤). 바꿔 끼운 수를 반환합니다.
-         * @details 텍스처 밉 스트리밍(계획 PreloadAndLOD P6)이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxCount 개씩 들어온다(먼저 읽힌 것부터).
+         * @details 텍스처 밉 스트리밍(계획 PreloadAndLOD P6)이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxUpgrades 개씩 들어온다(먼저 읽힌 것부터).
          *          새 GPU 텍스처로 바꿔 끼우고 SRV 번호는 그대로 다시 묶는다(R-6 — 머티리얼은 다시 받지 않는다). 옛 텍스처는 게임 스레드가 해제한다(`releaseRetiredTextures`).
          *          그 사이 놓인 텍스처 · 다른 디바이스의 텍스처는 건너뛴다(다시 업로드할 때 밉 전부가 올라간다).
          *          풀 예산(`TextureStreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
@@ -255,7 +255,7 @@ namespace sw
          *          결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)이면 앞 프레임에 낸 위쪽 밉 읽기와 제출한 업로드의 끝남을 이 자리에서 기다리고 업로드 바이트 예산을 풀어, 밉이 오는 때가
          *          IO · GPU 속도 대신 프레임 수로만 정해진다(DX11 은 첫 단계에서 늦게 와 같은 시나리오가 체인 위치에 따라 다른 사진을 냈다).
          */
-        uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxCount );
+        uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxUpgrades );
         /**
          * @brief 이번 프레임 텍스처마다의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 열쇠는 `AssetIndex::toCacheKey` 를 이미 거친 것이고, 화면 크기가 0 이하인 줄은 알리지 않습니다.
          * @details 텍스처 밉 요청 우선순위다(계획 PreloadAndLOD P10 — 언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).

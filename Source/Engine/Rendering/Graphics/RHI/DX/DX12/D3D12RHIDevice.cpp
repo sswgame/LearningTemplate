@@ -43,9 +43,10 @@ namespace sw
     // 정적 한도 표는 d3d12.h 없이 읽혀 숫자로 적었다. SDK 상수와 어긋나면 여기서 멈춘다.
     static_assert( RHIStaticCapabilities::kD3DGroupSharedRegisterCount == D3D12_CS_TGSM_REGISTER_COUNT && RHIStaticCapabilities::kD3DConstantBufferElementCount == D3D12_REQ_CONSTANT_BUFFER_ELEMENT_COUNT &&
                        RHIStaticCapabilities::kD3DResourceSizeMegabytes == D3D12_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM &&
-                       constant::texture::kMaxDimension2D == D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION && constant::texture::kMaxDimension2D == D3D12_REQ_TEXTURECUBE_DIMENSION &&
-                       constant::texture::kMaxArrayLayers2D == D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
+                       constant::texture::kMaxDimension2D == D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION && constant::texture::kMaxArrayLayers2D == D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
                    "RHIStaticCapabilities::kD3D* 나 constant::texture 가 D3D12 SDK 한도와 다르다" );
+    // 큐브 한도는 2D 한도와 SDK 값이 같아 한 식에 이으면 같은 비교 둘이 된다.
+    static_assert( constant::texture::kMaxDimension2D == D3D12_REQ_TEXTURECUBE_DIMENSION, "constant::texture::kMaxDimension2D 가 D3D12 큐브 텍스처 한도와 다르다" );
 
     namespace
     {
@@ -585,7 +586,7 @@ namespace sw
         // 핸들 번호를 넣어 RHI 로그(핸들로 적는다)와 맞춰 볼 수 있게 한다. 크기 · 포맷은 같은 종류의 여러 할당을 가린다.
         const D3D12_RESOURCE_DESC desc = pResource->GetDesc();
         utf16                     arrName[constant::buffer::kMax128]{};
-        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pKind, static_cast<uint64>( handle ), static_cast<uint64>( desc.Width ),
+        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pKind, handle, static_cast<uint64>( desc.Width ),
                           static_cast<uint32>( desc.Height ), static_cast<uint32>( desc.Format ) );
         setResourceName( pResource, arrName );
     }
@@ -1197,7 +1198,7 @@ namespace sw
 
             static void makeName( uint64 hash, utf16 ( &outName )[kNameLength] )
             {
-                (void)swprintf_s( outName, L"%016llx", static_cast<unsigned long long>( hash ) );
+                (void)swprintf_s( outName, L"%016llx", hash );
             }
 
             /**

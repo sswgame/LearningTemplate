@@ -1904,7 +1904,7 @@ namespace sw
         if ( fileSize.has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "the DDS could not be found", _readPath } );
         vector<uint8> header;
-        if ( AssetIO::readBinaryAsset( readID, ByteRange{ 0, MathUtil::min( uint64( TextureMipLayout::kMaxHeaderBytes ), *fileSize ) }, header ) == false )
+        if ( AssetIO::readBinaryAsset( readID, ByteRange{ 0, MathUtil::min( uint64{ TextureMipLayout::kMaxHeaderBytes }, *fileSize ) }, header ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the DDS header could not be read", _readPath } );
         expected<TextureMipLayout> layout = TextureMipLayout::parse( header.data(), header.size(), *fileSize );
         if ( layout.has_value() == false )

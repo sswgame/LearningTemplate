@@ -76,7 +76,7 @@ namespace sw
     };
 
     /// @brief 입자 하나의 렌더 입력입니다. 선언은 vfx_simulate.hlsli 의 `GPUParticle` 하나다(셰이더와 같은 글).
-    using GPUParticle = shadermath::GPUParticle;
+    using GPUParticle = shadermath::GPUParticle; // NOLINT(readability-redundant-qualified-alias) — 이 헤더의 주 형식 선언이다(린트 folder-layout 이 파일 이름과 같은 형식 선언을 찾는다. using 선언은 선언으로 세지 않는다)
 
     /**
      * @struct VFXEmitterUserValues

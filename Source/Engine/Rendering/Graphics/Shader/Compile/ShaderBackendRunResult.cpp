@@ -792,7 +792,7 @@ namespace sw
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );
-                return uint64( 0 );
+                return uint64{ 0 };
             }
             return ContentHash::computeBytesHash( bytes );
         }();

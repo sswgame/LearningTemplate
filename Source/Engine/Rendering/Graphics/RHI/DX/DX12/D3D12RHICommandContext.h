@@ -96,7 +96,7 @@ namespace sw
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
         void                     copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
-        void                     uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;
+        void                     uavBarrierNative( const RHICheckedUAVBarrier& checked ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
         void                     fullBarrierNative() override;
 
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 건 인덱스 버퍼를 겁니다. 걸지 않았거나 부서졌으면 알리고 false 이며 부르는 쪽은 드로우를 버립니다(다섯 백엔드가 같다 — `RHIBufferBinding::bindForDraw`). */
         [[nodiscard]] bool bindIndexBufferForDraw();
         /** @brief @p texture 의 @p range 를 @p newState 로 옮기는 배리어를 바로 냅니다. */
-        void transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES newState, const RHISubresourceRange& range = RHISubresourceRange{} );
+        void transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range = RHISubresourceRange{} );
         /**
          * @brief @p texture 의 @p range 를 @p requestedState 로 옮길 배리어를 `_listBarrierScratch` 에 더합니다(서브리소스마다일 수 있다 — R-10). 더한 수를 돌려준다.
          * @details 오프스크린 텍스처(RTV · DSV 를 가진)만 상태를 추적한다. 나머지는 COMMON 에서 암묵 승격되므로 0 이다. 같은 상태로 먼저 옮긴 워커가 있으면 그 서브리소스는 더하지 않는다.

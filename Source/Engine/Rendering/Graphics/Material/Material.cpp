@@ -102,7 +102,7 @@ namespace sw
                 {
                     for ( size_t bit = 0; bit < listRuntimeSwitch.size(); ++bit )
                     {
-                        variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
+                        variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0;
                     }
                     Material::computeShaderDefines( desc, listProperty, variantDesc, qualityLevel, maxShaderLOD, listDefine );
                     VectorUtil::addUnique( outListDefine, listDefine );
@@ -875,11 +875,11 @@ namespace sw
                              _desc._name.c_str(), name.c_str() );
             return false;
         }
-        if ( pSwitch->_bEnabled != ( bEnabled ? 1 : 0 ) )
+        if ( pSwitch->_bEnabled != bEnabled )
         {
             const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getName(), name, [pSwitch]
             { return string( pSwitch->_bEnabled ? "on" : "off" ); } );
-            pSwitch->_bEnabled = bEnabled ? 1 : 0;
+            pSwitch->_bEnabled = bEnabled;
             _defineCache.markChanged( this );
         }
         return true;
@@ -1042,7 +1042,7 @@ namespace sw
         {
             for ( const size_t switchIndex : listRuntimeSwitch )
             {
-                baseDesc._listStaticSwitch[switchIndex]._bEnabled = 0;
+                baseDesc._listStaticSwitch[switchIndex]._bEnabled = false;
             }
         }
         computeShaderDefines( _desc, _data._listProperty, baseDesc, _qualityLevel, _maxShaderLOD, outListDefine );
@@ -1123,7 +1123,7 @@ namespace sw
 
     string Material::saveToString() const
     {
-        const string fullText = saveFullToString();
+        string fullText = saveFullToString(); // const 면 아래 반환이 복사가 된다
         if ( _desc._parentPath.empty() )
             return fullText;
         // 부모를 가리키는 머티리얼은 부모와 다른 칸만 적는다 — 에디터 저장이 부모 구조를 펼쳐 견본 칸을 다시 베끼지 않게.

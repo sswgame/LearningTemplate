@@ -34,9 +34,10 @@ namespace sw
     // 정적 한도 표는 d3d11.h 없이 읽혀 숫자로 적었다. SDK 상수와 어긋나면 여기서 멈춘다.
     static_assert( RHIStaticCapabilities::kD3DGroupSharedRegisterCount == D3D11_CS_TGSM_REGISTER_COUNT && RHIStaticCapabilities::kD3DConstantBufferElementCount == D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT &&
                        RHIStaticCapabilities::kD3DResourceSizeMegabytes == D3D11_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM &&
-                       constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION && constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURECUBE_DIMENSION &&
-                       constant::texture::kMaxArrayLayers2D == D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
+                       constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION && constant::texture::kMaxArrayLayers2D == D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
                    "RHIStaticCapabilities::kD3D* 나 constant::texture 가 D3D11 SDK 한도와 다르다" );
+    // 큐브 한도는 2D 한도와 SDK 값이 같아 한 식에 이으면 같은 비교 둘이 된다.
+    static_assert( constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURECUBE_DIMENSION, "constant::texture::kMaxDimension2D 가 D3D11 큐브 텍스처 한도와 다르다" );
 
     namespace
     {
@@ -512,7 +513,7 @@ namespace sw
         // 높은 것부터 청하고 처음 되는 것을 받는다(OpenGL 이 4.6 부터 내려가는 것과 같다). 12_x 장치도 D3D11 은 SM5 까지다. 정점 ~ 지오메트리 단계의 UAV 와 UAV 64 칸은 11_1 부터 있다
         // (`supportsFeatureLevel11_1`). 12_x 는 D3D11.3 런타임(Windows 10)이 있어야 목록에 넣을 수 있는데, 위의 스왑체인(FLIP_DISCARD)이 이미 Windows 10 을 요구한다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro
-        D3D_FEATURE_LEVEL           featureLevel;
+        D3D_FEATURE_LEVEL           featureLevel{};
         constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
 
         Microsoft::WRL::ComPtr<IDXGISwapChain>      createdSwapChain;
@@ -924,14 +925,13 @@ namespace sw
         D3D11_QUERY_DESC timestampQueryDesc{};
         timestampQueryDesc.Query = D3D11_QUERY_TIMESTAMP;
 
-        for ( uint32 frameIndex = 0; frameIndex < constant::render::kMaxFrameCountInFlight; ++frameIndex )
+        for ( D3D11TimestampFrame& frame : _arrTimestampFrame )
         {
-            D3D11TimestampFrame& frame = _arrTimestampFrame[frameIndex];
             if ( isHrSuccess( _device->CreateQuery( &disjointDesc, &frame._disjoint ), "CreateQuery" ) == false )
                 return;
-            for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
+            for ( Microsoft::WRL::ComPtr<ID3D11Query>& query : frame._arrQuery )
             {
-                if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &frame._arrQuery[slotIndex] ), "CreateQuery" ) == false )
+                if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &query ), "CreateQuery" ) == false )
                     return;
             }
         }

@@ -809,7 +809,7 @@ namespace sw
         // 배치를 가진 컴포넌트를 끄면(자기 비트나 소유 오브젝트의 계층 활성) 빠진다. `fillCandidateFromPrimitive` 와 같은 규칙이다.
         const Component* pOwnerComponent = pBatch->getOwnerComponent();
         const bool       bOwnerHidden    = pOwnerComponent != nullptr && ( pOwnerComponent->isActiveInHierarchy() == false ||
-                                                                           ( pOwnerComponent->getOwner().isRenderHidden() ) );
+                                                                           pOwnerComponent->getOwner().isRenderHidden() );
         if ( bOwnerHidden )
             return CandidateFillResult::Excluded;
         Mesh* pMesh = pBatch->getRawMesh();
@@ -1175,14 +1175,11 @@ namespace sw
             SW_PROFILE_COUNT( "GT.GPUScene.build.permutationDirtySlots", _listPermutationDirtySlot.size() );
             _listPermutationDirtySlot.clear();
         }
-        if ( _listMaterialRetrySlot.empty() == false )
+        // 칸 번호가 그대로일 때만 뜻이 있다(배치 세대가 바뀌면 전체 수집이 모든 칸을 보고 대기 칸을 다시 적는다). 레지스트리 더티와 겹친 칸은 한 번만 본다.
+        if ( _listMaterialRetrySlot.empty() == false && input._bSetSame )
         {
-            // 칸 번호가 그대로일 때만 뜻이 있다(배치 세대가 바뀌면 전체 수집이 모든 칸을 보고 대기 칸을 다시 적는다). 레지스트리 더티와 겹친 칸은 한 번만 본다.
-            if ( input._bSetSame )
-            {
-                _listDirtyPrimitive.insert( _listDirtyPrimitive.end(), _listMaterialRetrySlot.begin(), _listMaterialRetrySlot.end() );
-                VectorUtil::sortUnique( _listDirtyPrimitive );
-            }
+            _listDirtyPrimitive.insert( _listDirtyPrimitive.end(), _listMaterialRetrySlot.begin(), _listMaterialRetrySlot.end() );
+            VectorUtil::sortUnique( _listDirtyPrimitive );
         }
         updateStaticShadowGeneration( primitives );
 

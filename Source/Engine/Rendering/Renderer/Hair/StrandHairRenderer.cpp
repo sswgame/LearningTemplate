@@ -278,13 +278,11 @@ namespace sw
 
     void StrandHairRenderer::prepareInstance( IRHIDevice& device, const StrandHairDrawData& draw, float32 deltaTime, const float4& wind )
     {
-        Instance&  instance     = getOrCreateInstance( draw._key );
-        const bool bRestChanged = instance._shape != draw._shape || instance._pGroom != draw._pGroom;
-        if ( instance._state.isValid() == false || bRestChanged )
-        {
-            if ( createBuffers( device, draw, instance ) == false )
-                return;
-        }
+        Instance&  instance      = getOrCreateInstance( draw._key );
+        const bool bRestChanged  = instance._shape != draw._shape || instance._pGroom != draw._pGroom;
+        const bool bNeedsBuffers = instance._state.isValid() == false || bRestChanged;
+        if ( bNeedsBuffers && createBuffers( device, draw, instance ) == false )
+            return;
         if ( instance._teleportSerial != draw._teleportSerial )
             instance._bSimulated = false;
         instance._teleportSerial = draw._teleportSerial;

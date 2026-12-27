@@ -45,8 +45,8 @@ SW_VK_DEFINE_HANDLE( VmaAllocator )
 SW_VK_DEFINE_HANDLE( VmaAllocation )
 
 // 헤더가 멤버로 드는 플래그 형식 — `vulkan_core.h` 와 같은 typedef 라 둘 다 보이는 TU 에서도 겹치지 않는다.
-typedef uint32_t VkFlags;
-typedef VkFlags  VkPipelineStageFlags;
+using VkFlags              = uint32_t;
+using VkPipelineStageFlags = VkFlags;
 
 // 헤더가 참조 · 포인터로만 받는 서술(버퍼 · 이미지 생성 · 복사 구간 · 메모리 요구 · 배리어 · 큐 제출) — 정의는 `vulkan_core.h` 의 같은 이름 struct 다.
 struct VkImageCreateInfo;

@@ -349,13 +349,12 @@ namespace sw
             return;
         }
         unordered_set<string_view> uniqueEmitterName; // 이름마다 목록을 찾으면 방출기 수의 제곱이다
-        for ( size_t emitterIndex = 0; emitterIndex < _listEmitter.size(); ++emitterIndex )
+        for ( const VFXEmitterDef& emitter : _listEmitter )
         {
-            _listEmitter[emitterIndex].validate( context );
-            if ( uniqueEmitterName.insert( string_view{ _listEmitter[emitterIndex]._name } ).second == false )
-                context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
+            emitter.validate( context );
+            if ( uniqueEmitterName.insert( string_view{ emitter._name } ).second == false )
+                context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", emitter._name );
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
-            const VFXEmitterDef& emitter = _listEmitter[emitterIndex];
             if ( emitter._tintParameter.empty() == false && findUserParameter( emitter._tintParameter ) == nullptr )
                 context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._tintParameter );
             if ( emitter._sizeParameter.empty() == false && findUserParameter( emitter._sizeParameter ) == nullptr )

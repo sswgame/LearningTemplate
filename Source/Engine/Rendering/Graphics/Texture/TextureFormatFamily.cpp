@@ -76,7 +76,7 @@ namespace sw
             template <size_t VariantIndex>
             static string makeVariantCompanion( string_view assetID )
             {
-                static_assert( VariantIndex < SW_COUNT_OF( kArrFamilyVariant ) && kArrFamilyVariant[VariantIndex]._suffix.size() > 0, "variant index must name a suffixed family" );
+                static_assert( VariantIndex < SW_COUNT_OF( kArrFamilyVariant ) && kArrFamilyVariant[VariantIndex]._suffix.empty() == false, "variant index must name a suffixed family" );
                 const string_view stem = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
                 for ( const FamilyVariant& variant : kArrFamilyVariant )
                 {

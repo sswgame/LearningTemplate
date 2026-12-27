@@ -79,7 +79,7 @@ namespace sw
         void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
         void                     copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
-        void                     uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;
+        void                     uavBarrierNative( const RHICheckedUAVBarrier& checked ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
         void                     fullBarrierNative() override;
         void                     beginTextureAliasNative( RHITextureHandle texture ) override;
