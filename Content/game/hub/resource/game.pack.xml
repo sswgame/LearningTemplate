@@ -56,6 +56,7 @@
   <Data kind="monsterhunt" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
   <Data kind="recipes" owner="monsterhuntrpg" asset="9097a5e708c79480f87f4b8995343030"/>
+  <Data kind="fighters" owner="moonduel" asset="ee34b68c19f74ef4b984ea5c18e7098f"/>
   <Data kind="runupgrades" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="autoplan" owner="nilecity" asset="32449a3941f2568d5a842067fcba3de2"/>
   <Data kind="city" owner="nilecity" asset="b9b78a37f924b6b00dd1d7c53dc18678"/>

@@ -261,6 +261,13 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Both fall under the moon - the duel is a draw"
+		       source="Both fall under the moon - the duel is a draw"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bouquet" source="Bouquet" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -1424,6 +1431,13 @@
 		<entry key="Items" source="Items" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       source="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Jam" source="Jam" context="Item name">
@@ -2612,6 +2626,20 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The moon is yours - you win the duel"
+		       source="The moon is yours - you win the duel"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The moon turns away - you lose the duel"
+		       source="The moon turns away - you lose the duel"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
 		       source="The oil on the cloth and the print on the rope belong to the same hand."
 		       context="Dialogue line">
@@ -2727,6 +2755,11 @@
 		<entry key="Trade with the collector (Y)" source="Trade with the collector (Y)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Training - no clock, no knockout" source="Training - no clock, no knockout" context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Traps set" source="Traps set" context="TextWidget._text">

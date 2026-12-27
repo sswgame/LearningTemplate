@@ -162,6 +162,12 @@
        입력은 걷기 공통 레이어와 MonsterHunt 레이어(definitions/monster_hunt_rpg/hunt.input.xml)만 켠다. 흥정을 되돌려 다시 하면 안 되는 짧은 판이라 안에서 저장하지 않는다.
        시나리오 automation/monster_hunt_rpg/monster_hunt_rpg_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="monsterhuntrpg" map="guid:6ed71988ebf5421cb0e417395c9699fd" entry="SceneSwitch" portalSlot="26" saveAllowed="false" features="MonsterHuntRPG" inputContexts="Movement,MonsterHunt" catalogs="monsterhunt,recipes"/>
+  <!-- 달빛 결투 미니게임(평면 2D 대전 — 상대는 컴퓨터, 두 라운드 먼저 얻기) — Fighting 키트. 캐릭터 둘(definitions/moon_duel/moon_duel.fighters.xml, 평면 카탈로그)은 게임 기능 Fighting 이 미니게임 범위에 건다.
+       공중 점프 · 공중 대시 · 실드 · 투사체는 캐릭터 데이터이고, 연쇄 제한은 맵의 규칙(_bChainMoveOnce)이다. 훈련(MoonDuel.Training)은 판 안에서 켜고 끈다.
+       맵의 MoonDuelGameMode 오브젝트에 RollbackFightingGameModeComponent → FightingViewComponent(Game_Client_Fighting) → HUDControllerComponent 가 그 순서로 붙는다.
+       입력은 걷기 공통 레이어와 MoonDuel 레이어(input/moon_duel/moon_duel.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
+       허브 입구는 자리 57 이다(automation/hub/hub_portals). 시나리오 automation/moon_duel/moon_duel_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="moonduel" map="guid:dd1868680ac44ecfa403ab193aff97ad" entry="SceneSwitch" portalSlot="57" saveAllowed="false" features="Fighting" inputContexts="Movement,MoonDuel" catalogs="fighters"/>
   <!-- 서바이버 로그라이트 미니게임 — Survivors 키트. 판은 맵의 SurvivorsGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 SurvivorsViewComponent(Game_Client_Survivors)다.
        시나리오 automation/survivors/night_swarm 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="nightswarm" map="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53" entry="SceneSwitch" portalSlot="35" saveAllowed="true" features="Survivors" inputContexts="Movement,Survivors" catalogs="runupgrades"/>
