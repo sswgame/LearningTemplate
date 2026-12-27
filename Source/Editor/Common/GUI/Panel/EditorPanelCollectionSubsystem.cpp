@@ -280,7 +280,8 @@ namespace sw::editor
             const bool bSkippedCore = entry._category == EditorPanelCategory::Core && bIncludeCore == false;
             if ( entry._pInstance == nullptr || bSkippedCore )
                 continue;
-            const bool bOpenAfterReset = entry._category == EditorPanelCategory::Core && entry._bOpenByDefault;
+            // 전부 되돌릴 때(단계 초기화)는 새 프로세스처럼 열린 채 시작하는 도구 패널(Prefab Overrides)도 연다. 도구만 되돌릴 때는 모두 닫는다.
+            const bool bOpenAfterReset = bIncludeCore && entry._bOpenByDefault;
             entry._pInstance->shutdown();
             entry._pInstance = entry._pRegistration->_pCreate();
             if ( entry._pInstance != nullptr )
