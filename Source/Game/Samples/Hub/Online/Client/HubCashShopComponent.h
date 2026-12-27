@@ -49,11 +49,11 @@ namespace sw
         /** @brief 입어 보는 동안만 돕니다. 화면이 닫히면 외형을 되돌립니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief 마지막 거래 요청의 결과 이름입니다. 거절도 남습니다. 비면 아직 답이 없습니다. */
+        /** @brief 마지막 거래 요청의 결과 이름입니다. 거절도 남습니다. 비면 아직 답이 없습니다. 새로 고침의 거절은 화면 줄만 보입니다(`HubCashShopReplyState`). */
         FUNCTION( Watch = "Hub.CashShopLastReply", Tooltip = "Outcome name of the last trade request of this counter" )
         string getLastReply() const;
 
-        /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. */
+        /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. 청한 것이 거절되면 화면의 "마지막 요청" 줄이 까닭을 보입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel();
         /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickAction( const string& action, int32 nth );
