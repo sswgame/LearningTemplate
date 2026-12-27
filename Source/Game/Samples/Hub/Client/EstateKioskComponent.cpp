@@ -43,6 +43,12 @@ namespace sw
 
         /** @brief 출발 마을과 도착 마을 번호를 줄 인자 하나에 싣는 자리수입니다. */
         constexpr int32 kTownStride = 1000;
+
+        /** @brief 가방 @p pBag 에서 창고에 맡길 수 있는 @p item 의 수입니다(가방이 없거나 열리기 전이면 0). 줄에 보이는 수와 줄을 눌러 맡기는 수가 이 값 하나다. */
+        int32 countPlain( const InventoryComponent* pBag, const hashed_string& item )
+        {
+            return pBag != nullptr && pBag->isOpen() ? EstateState::countPlain( pBag->requireInventory(), item ) : 0;
+        }
     } // namespace
 
     EstateKioskComponent::EstateKioskComponent( GameObject& owner )
@@ -183,11 +189,11 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
             const EstateNodeDef& town = listNode[static_cast<size_t>( index )];
-            if ( town._town != town._id || pBag == nullptr )
+            if ( town._town != town._id )
                 continue;
             for ( const EstateGoodDef& good : pCatalog->getGoods() )
             {
-                const int32 held = pBag->countItem( good._item.key() );
+                const int32 held = countPlain( pBag, good._item.key() ); // 창고가 받는 보통 묶음만 — 품질 묶음은 줄에 세지 않는다
                 if ( held <= 0 )
                     continue;
                 builder.appendFormat( "Store %# x%# in %#", good._item.c_str(), held, town._id.c_str() );
@@ -266,8 +272,7 @@ namespace sw
             }
             case kRowDeposit:
             {
-                const InventoryComponent* const pBag = InventoryComponent::findForUser( getOwner() );
-                return pBag != nullptr && pDirector->depositGoods( nodeAt( panelRow._argument ), panelRow._id, pBag->countItem( panelRow._id ) );
+                return pDirector->depositGoods( nodeAt( panelRow._argument ), panelRow._id, countPlain( InventoryComponent::findForUser( getOwner() ), panelRow._id ) );
             }
             case kRowJob:
             {

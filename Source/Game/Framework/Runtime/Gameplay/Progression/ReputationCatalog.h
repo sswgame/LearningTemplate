@@ -28,6 +28,7 @@
 namespace sw
 {
     class Archive;
+    class Inventory;
     class ScheduleSimulation;
     class ValidationContext;
     class XMLNode;
@@ -139,6 +140,13 @@ namespace sw
          * @details 데이터가 고른 활동(대화 동작 · 육성)은 `perform` 이 결과로 알린다. 카탈로그 없이 연 평판은 활동을 세지 않으므로 알리지 않는다.
          */
         BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
+        /**
+         * @brief 가방 @p bag 의 @p itemID 가운데 @p factionID 에게 활동 @p activityID 의 선물로 건넬 칸입니다(`Inventory::findBestSlot`). 가방에 없으면 비어 있습니다.
+         * @details 묶음의 품질마다 그 선물이 @p day 에 올릴 점수(`BondRules::consume` 을 사본에 돌린 값 — 취향 · 생일 · 첫 선물 · 하루 상한까지)를 재어 가장 높은 묶음을 고르고, 점수가 같으면 품질이 가장 낮은 묶음이다.
+         *          스타듀 밸리는 손에 든 묶음을 플레이어가 고르지만 여기는 아이템 id 로 건네므로 칸을 규칙이 정한다 — 플레이어가 골랐을 묶음(점수를 가장 많이 받는 것 가운데 가장 싼 것)이 기본값이다.
+         *          세력이 없으면 점수가 모두 같아 품질이 가장 낮은 묶음이다. 건넬 수 있는지는 보지 않는다(`canPerform` · `perform` 이 본다).
+         */
+        optional<int32> findGiftSlot( const hashed_string& factionID, const hashed_string& activityID, int32 day, const Inventory& bag, const hashed_string& itemID ) const;
         /** @brief 코드가 @p factionID 에게 할 활동이 데이터에 모두 있으면 true 입니다. 하나라도 없으면 오류를 남기고 false 입니다 — 판을 시작할 때 묻는다(카탈로그 없이 연 평판은 활동이 없으므로 false). */
         [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const;
         /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */

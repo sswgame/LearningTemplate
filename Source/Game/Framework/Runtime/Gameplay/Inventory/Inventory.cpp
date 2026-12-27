@@ -26,6 +26,34 @@ namespace sw
             static constexpr uint32 kValueStateMinBytes    = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
             static constexpr uint32 kOptionStateMinBytes   = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
             static constexpr uint32 kSocketedStateMinBytes = 8;  ///< 끼운 것 하나 — 이름(4) + 품질(4)
+
+            /** @brief `Inventory::removeStack` · `countRemovable` 이 칸과 견주는 조각입니다. */
+            struct StackKey
+            {
+                InventorySlot _wanted{};
+                bool          _bStackable{ false }; ///< 겹치는 조각(닳지 않고 개체 상태가 없다)
+
+                /** @brief 칸 @p slot 이 이 조각으로 덜어 낼 칸이면 true 입니다. */
+                bool matches( const InventorySlot& slot )
+                {
+                    // 겹침 키가 같은 칸(`isStackOf` — 같은 품질, 개체 상태 없음)에서만 뺀다. 다른 품질을 빼면 되돌린 뒤 품질이 바뀌고, 개체 상태가 있는 칸을 빼면 그 상태가 사라진다
+                    if ( _bStackable )
+                        return slot.isStackOf( _wanted._itemID, _wanted._quality );
+                    _wanted._count = slot._count; // 수는 견주지 않는다
+                    return slot.isSameContent( _wanted );
+                }
+            };
+
+            static StackKey makeStackKey( const ItemCatalog& catalog, const InventorySlot& stack )
+            {
+                const ItemDef* const pDef          = catalog.find( stack._itemID );
+                const bool           bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
+                StackKey             key{ stack, bNoDurability && stack.hasInstanceState() == false };
+                // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
+                if ( bNoDurability == false && stack._durability <= 0.0f )
+                    key._wanted._durability = pDef->_maxDurability;
+                return key;
+            }
         };
     } // namespace
 
@@ -308,25 +336,24 @@ namespace sw
             return true;
         if ( stack.isServerItem() )
             return false;
-        const ItemDef* pDef          = _pCatalog->find( stack._itemID );
-        const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
-        if ( bNoDurability && stack.hasInstanceState() == false )
-        {
-            // 겹침 키가 같은 칸(`isStackOf` — 같은 품질, 개체 상태 없음)에서만 뺀다. 다른 품질을 빼면 되돌린 뒤 품질이 바뀌고, 개체 상태가 있는 칸을 빼면 그 상태가 사라진다
-            return takeMatching(
-                stack._count, [&stack]( const InventorySlot& slot )
-            { return slot.isStackOf( stack._itemID, stack._quality ); }, nullptr, TakeOrder::BackFirst );
-        }
-        // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
-        InventorySlot wanted = stack;
-        if ( bNoDurability == false && stack._durability <= 0.0f )
-            wanted._durability = pDef->_maxDurability;
+        InventoryInternal::StackKey key = InventoryInternal::makeStackKey( *_pCatalog, stack );
         return takeMatching(
-            stack._count, [&wanted]( const InventorySlot& slot )
+            stack._count, [&key]( const InventorySlot& slot )
+        { return key.matches( slot ); }, nullptr, TakeOrder::BackFirst );
+    }
+
+    int32 Inventory::countRemovable( const InventorySlot& stack ) const
+    {
+        if ( stack.isServerItem() )
+            return 0;
+        InventoryInternal::StackKey key   = InventoryInternal::makeStackKey( *_pCatalog, stack );
+        int32                       count = 0;
+        for ( const InventorySlot& slot : _listSlot )
         {
-            wanted._count = slot._count; // 수는 견주지 않는다
-            return slot.isSameContent( wanted );
-        }, nullptr, TakeOrder::BackFirst );
+            if ( slot.isEmpty() == false && key.matches( slot ) )
+                count += slot._count;
+        }
+        return count;
     }
 
     template <typename TMatch>
@@ -644,21 +671,6 @@ namespace sw
                 return static_cast<int32>( index - 1 );
         }
         return nullopt;
-    }
-
-    optional<int32> Inventory::findBestSlot( const hashed_string& itemID ) const
-    {
-        optional<int32> best;
-        for ( size_t index = _listSlot.size(); index > 0; --index )
-        {
-            const InventorySlot& slot    = _listSlot[index - 1];
-            const bool           bWanted = slot.isEmpty() == false && slot.isLocalItem( itemID );
-            // 뒤쪽 칸부터 훑으며 더 높은 품질일 때만 바꾸므로 같은 품질은 뒤쪽 칸이 남는다
-            const bool bBetter = best.has_value() == false || slot._quality > _listSlot[static_cast<size_t>( *best )]._quality;
-            if ( bWanted && bBetter )
-                best = static_cast<int32>( index - 1 );
-        }
-        return best;
     }
 
     int32 Inventory::countEmptySlots() const

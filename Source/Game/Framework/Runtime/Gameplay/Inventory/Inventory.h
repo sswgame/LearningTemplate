@@ -218,7 +218,7 @@ namespace sw
         /**
          * @brief @p count 개가 모두 있으면 소비(파괴)합니다. 품질이 낮은 칸부터, 같은 품질은 뒤쪽 슬롯부터 빼고 개체 상태는 버립니다. 모자라면 아무것도 빼지 않고 false 입니다.
          * @details 탄약 · 열쇠 · 재료 · 씨앗 · 기부처럼 사라지는 쓰임에만 쓴다. 옮기거나 되돌릴 수 있는 거래(판매 · 제작 대기열 · 상자)는 `takeItem` 조각을 `addStack` 으로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra `ConsumeItemsByDefinition`).
-         *          품질을 가리지 않는 소비가 좋은 묶음을 먼저 태우지 않게 낮은 품질부터 쓴다(레시피의 태그 재료와 같은 차례, 스타듀 밸리의 요리 재료). 받는 쪽이 품질을 읽는 길은 조각째 옮기거나(출하 — `takeItem`) 가장 좋은 칸을 고른다(선물 · 품평회 — `findBestSlot`).
+         *          품질을 가리지 않는 소비가 좋은 묶음을 먼저 태우지 않게 낮은 품질부터 쓴다(레시피의 태그 재료와 같은 차례, 스타듀 밸리의 요리 재료). 받는 쪽이 품질을 읽는 길은 조각째 옮기거나(출하 — `takeItem`) 받는 쪽의 점수로 칸을 고른다(선물 · 품평회 — `findBestSlot`).
          */
         [[nodiscard]] bool consumeItem( const hashed_string& itemID, int32 count );
         /**
@@ -274,11 +274,34 @@ namespace sw
         /** @brief 그 아이템이 든 첫 슬롯입니다. 없으면 비어 있습니다. */
         optional<int32> findFirstSlot( const hashed_string& itemID ) const;
         /**
-         * @brief @p itemID 가 든 칸 가운데 품질이 가장 높은 슬롯입니다(같은 품질은 뒤쪽 칸, 서버 개체 제외). 없으면 비어 있습니다.
-         * @details 받는 쪽이 묶음의 품질을 읽는 길(선물 · 품평회)이 건넬 칸이다 — 뒤쪽 칸부터 꺼내면 보통 묶음이 좋은 묶음을 가려, 가진 것으로 맞출 수 있는 품질 조건을 놓친다.
+         * @brief @p itemID 가 든 칸(서버 개체 제외) 가운데 @p score( 칸의 품질 ) 가 가장 높은 슬롯입니다. 점수가 같으면 품질이 낮은 칸, 품질도 같으면 뒤쪽 칸입니다. 없으면 비어 있습니다.
+         * @details 받는 쪽이 묶음의 품질을 읽는 길(선물 · 품평회)이 건넬 칸이다. 점수는 받는 쪽이 그 품질에 매기는 값(취향 점수 · 통과 여부)이라 같은 결과를 내는 묶음 가운데 가장 낮은 품질이 나간다 —
+         *          뒤쪽 칸부터 꺼내면 보통 묶음이 좋은 묶음을 가려 맞출 수 있는 품질 조건을 놓치고, 품질이 가장 높은 칸을 꺼내면 품질을 읽지 않는 상대에게도 좋은 묶음이 나간다.
          *          받을지를 정한 뒤에 `takeFromSlot` 으로 뺀다(꺼냈다 돌려놓으면 다른 칸으로 간다). 품질을 읽지 않고 사라지는 쓰임은 `consumeItem` 이 낮은 품질부터 쓴다.
          */
-        optional<int32>      findBestSlot( const hashed_string& itemID ) const;
+        template <typename TScore>
+        optional<int32> findBestSlot( const hashed_string& itemID, const TScore& score ) const
+        {
+            optional<int32> best;
+            int32           bestScore = 0;
+            for ( size_t index = _listSlot.size(); index > 0; --index )
+            {
+                const InventorySlot& slot = _listSlot[index - 1];
+                if ( slot.isEmpty() || slot.isLocalItem( itemID ) == false )
+                    continue;
+                // 뒤쪽 칸부터 훑으며 더 나을 때만 바꾸므로 점수 · 품질이 같으면 뒤쪽 칸이 남는다
+                const int32 slotScore = score( slot._quality );
+                const bool  bLower    = best.has_value() && slotScore == bestScore && slot._quality < _listSlot[static_cast<size_t>( *best )]._quality;
+                const bool  bBetter   = best.has_value() == false || slotScore > bestScore || bLower;
+                if ( bBetter == false )
+                    continue;
+                best      = static_cast<int32>( index - 1 );
+                bestScore = slotScore;
+            }
+            return best;
+        }
+        /** @brief `removeStack( stack )` 이 덜어 낼 수 있는 수입니다(@p stack 의 수는 보지 않는다). 창고처럼 보통 묶음만 받는 곳이 받을 수 있는 수를 미리 보인다. */
+        int32                countRemovable( const InventorySlot& stack ) const;
         int32                countEmptySlots() const;
         float32              computeWeight() const;
         float32              getMaxWeight() const { return _maxWeight; }
