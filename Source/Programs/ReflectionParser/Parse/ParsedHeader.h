@@ -165,7 +165,7 @@ namespace sw
         shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
         shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
         LayoutValueKind              _kind;
-        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 의 Layout 칸 `f32(…)` · `i32(…)`
+        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
