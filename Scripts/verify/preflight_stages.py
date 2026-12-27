@@ -364,7 +364,8 @@ class GpuReleaseStage(Stage):
     record = GPU_RELEASE_RECORD
     inputs = (RELEASE,)
     # ctest 의 `Scripts.*` 항목이 이 파일들을 띄운다(Test/Integration/CMakeLists.txt). 테스트가 import 하는 모듈은 적지 않는다 — 그 모듈만 고친 커밋의 자체 테스트는
-    # 다음에 이 단계가 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
+    # 다음에 이 단계가 시나리오 없는 항목을 모두 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
+    # 이 파일들만 바뀐 실행은 그 파일을 띄우는 항목만 돈다(stage_scope.py `decide_scope`).
     script_inputs = (VERIFY_TEST_FOLDER,)
 
     def run(self, shell: StageContext) -> None:

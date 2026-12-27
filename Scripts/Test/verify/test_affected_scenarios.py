@@ -11,6 +11,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -25,6 +26,7 @@ from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.project_paths import SCRIPT_TEST_ROOT, get_project_root  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 from verify import affected_tests  # noqa: E402
 from verify.affected_tests import (Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached)  # noqa: E402
@@ -186,6 +188,11 @@ D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/net_pair
 
 
 CHAIN3 = CtestItem("Scenario.hub", ("App", f"-scenario={A},{B},{D}"), "", labels=("hostgpu",))   # 단계 셋 — 진 단계 · 통과한 단계 · 그 뒤 바뀐 단계를 가른다
+# 스크립트 자체 테스트 항목 둘과 `cmake -P` 스크립트를 인자로 받는 항목 — 명령줄은 빌드한 폴더의 절대 경로다(Test/Integration/CMakeLists.txt)
+SELF_TEST, OTHER_SELF_TEST, LAYOUT_SCRIPT = f"{SCRIPT_TEST_ROOT}verify/test_preflight.py", f"{SCRIPT_TEST_ROOT}lint/test_rules.py", "Test/Integration/Build/RunBuildFolders.cmake"
+SELF_ITEMS = [CtestItem("Scripts.Preflight", ("python", "-X", "utf8", f"D:/Main/{SELF_TEST}"), "", labels=("nogpu",)),
+              CtestItem("Scripts.Rules", ("python", "-X", "utf8", f"D:\\Main\\{OTHER_SELF_TEST}".replace("/", "\\")), "", labels=("nogpu",)),
+              CtestItem("Build.RetiredLayout", ("cmake", "-P", f"D:/Main/{LAYOUT_SCRIPT}"), "", labels=("nogpu",))]
 
 
 def _scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
@@ -257,6 +264,34 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
         self.assertEqual(merge_pending(["Scenario.hub"], [], ["Scenario.hub"], ITEMS, NET_TESTS, {B})[1], [B], "이 커밋의 changed 가 통과시킨 단계는 진 체인에서도 뺀다")
 
+    def test_self_test_only_change_runs_only_its_items(self) -> None:
+        """이 단계의 바뀐 입력이 스크립트 자체 테스트뿐이면 시나리오 없는 항목은 그 파일을 띄우는 항목만 돈다. 다른 입력 · 지운 파일이 섞이면 전처럼 모두 돈다."""
+        bake = CtestItem("Bake.Portraits.Vulkan", ("App", "--render-portraits=common/prefabs/gun.prefab.xml"), "", labels=("hostgpu",))   # 시나리오를 모르는 시나리오 항목 — 범위로는 늘 돈다
+        items, list_plain = [*ITEMS, *SELF_ITEMS, bake], ["UnitTests.0", "Import.Assets", "Scripts.Preflight", "Scripts.Rules", "Build.RetiredLayout", "Bake.Portraits.Vulkan"]
+
+        def scope(list_changed: list[str], list_input: list[str] | None, **options: bool) -> list[str]:
+            return decide_scope(list_changed, FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, list_input=list_input, **options)[0]
+
+        self.assertEqual(scope([SELF_TEST], [SELF_TEST]), ["Scripts.Preflight"], "시나리오를 모르는 굽기 항목도 자체 테스트에는 닿지 않는다")
+        self.assertEqual(scope([SELF_TEST, OTHER_SELF_TEST], [SELF_TEST, OTHER_SELF_TEST]), ["Scripts.Preflight", "Scripts.Rules"], "역슬래시로 적힌 명령줄도 같은 파일이다")
+        self.assertEqual(scope([SELF_TEST, "Scripts/verify/load_budget.py"], [SELF_TEST]), ["Scripts.Preflight"], "이 단계가 실행하지 않는 검증 스크립트는 입력이 아니다")
+        self.assertIn("바뀐 입력 1 개가 모두 자체 테스트라", decide_scope([SELF_TEST], FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, list_input=[SELF_TEST])[2])
+        self.assertEqual(scope([SELF_TEST, "Source/a.cpp"], [SELF_TEST, "Source/a.cpp"]), list_plain, "소스가 함께 바뀌면 모두 돈다")
+        self.assertEqual(scope([SELF_TEST], [SELF_TEST, "Source/Removed.cpp"]), list_plain, "지운 소스는 더하거나 바뀐 목록에 없어도 입력이다")
+        self.assertEqual(scope([SELF_TEST], [SELF_TEST, f"{SCRIPT_TEST_ROOT}verify/test_removed.py"]), list_plain, "지운 자체 테스트는 띄우는 항목이 없어 좁히지 않는다")
+        self.assertEqual(scope([f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"], [f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"]), list_plain, "어느 항목도 띄우지 않는 도우미는 누가 쓰는지 모른다")
+        self.assertEqual(scope([LAYOUT_SCRIPT], [LAYOUT_SCRIPT]), list_plain, "자체 테스트 폴더 밖의 파일은 항목이 인자로 받아도 좁히지 않는다")
+        for list_input in ([], None):
+            self.assertEqual(scope([SELF_TEST], list_input), list_plain, "바뀐 입력을 모르거나 없으면 좁히지 않는다")
+        self.assertEqual(scope([SELF_TEST, "Source/a.cpp"], None, include_plain=False), ["Scripts.Preflight", "Bake.Portraits.Vulkan"], "진 항목을 잇는 실행도 그 뒤 바뀐 자체 테스트는 돈다")
+
+    def test_self_tests_do_not_import_each_other(self) -> None:
+        """자체 테스트만 바뀐 실행이 그 파일의 항목만 돌아도 되는 전제 — 자체 테스트 파일을 다른 테스트가 import 하지 않는다(함께 쓰는 코드는 `Scripts/common` 에 둔다)."""
+        root = get_project_root()
+        list_found = [path.relative_to(root).as_posix() for path in sorted((root / SCRIPT_TEST_ROOT).rglob("*.py"))
+                      if re.search(r"^\s*(?:from|import)\s.*\btest_\w+", path.read_text(encoding="utf-8"), re.MULTILINE)]
+        self.assertEqual(list_found, [])
+
     def test_resumed_chain_runs_failed_and_reached_stages_only(self) -> None:
         """진 체인은 진 커밋까지 통과했다고 적힌 단계를 빼고 돈다. 그 뒤 바뀐 것이 닿는 단계는 통과 기록이 있어도 돌고, 단계를 나누지 않는 항목은 통째로 돈다."""
         items = [UNIT, CHAIN3, PAIR, NET]
@@ -273,17 +308,20 @@ class GpuScopeTest(unittest.TestCase):
         """실제 범위 판정(`read_gpu_plan`)이 진 커밋의 통과 기록을 읽어 진 체인에서 진 단계와 그 뒤 바뀐 단계만 고른다."""
         failed_sha = "f" * 40
         read_record = mock.Mock(side_effect=lambda root, record, sha: (A, D) if (record, sha) == ("gpu-release", failed_sha) else ())
+        list_input = mock.Mock(return_value=[f"{GPU_CONTENT}/automation/a.scenario.xml"])
         with mock.patch.multiple("verify.stage_scope", get_main_working_tree=mock.Mock(return_value=Path(".")), get_build_dir=mock.Mock(return_value=Path(".")),
                                  read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{GPU_CONTENT}/automation/a.scenario.xml"], GPU_REFERENCES)),
-                                 _read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record), \
+                                 _read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=list_input), \
                 mock.patch("network_sessions.process_session.read_items", return_value=[]):
             plan = read_gpu_plan(Path("."), "P", SHA, failed_sha, ["Scenario.hub"])
             self.assertEqual((plan.list_run, plan.list_skip_scenario), (("Scenario.hub",), (D,)), "a 는 그 뒤 바뀌어 돌고, 진 b 도 돌고, d 만 뺀다")
             self.assertIn("앞 실행의 진 항목 1 개 더함(Scenario.hub 2/3 단계)", plan.reason)
             self.assertEqual(read_gpu_plan(Path("."), "P", SHA, "e" * 40, ["Scenario.hub"]).list_skip_scenario, (), "다른 커밋의 통과 기록으로는 빼지 않는다")
             read_record.reset_mock()
+            list_input.assert_not_called()   # 진 항목을 잇는 실행은 시나리오 없는 항목을 어차피 좁혀 돈다
             self.assertEqual(read_gpu_plan(Path("."), "P", SHA, failed_sha).list_skip_scenario, (B, D), "진 항목 없이 도는 범위는 닿은 단계만 돈다")
             read_record.assert_not_called()
+            list_input.assert_called_once_with(Path("."), "gpu-release", failed_sha, SHA)   # 바뀐 입력은 단계 건너뛰기와 같은 판정으로 읽는다(지운 파일 포함)
 
     def test_only_confirmed_stages_count_as_passed(self) -> None:
         """진 체인의 단계 가운데 통과로 적는 것은 맡은 백엔드가 모두 보고로 확인한 것뿐이다 - 여기서 참이면 다음 실행이 그 단계를 돌지 않는다."""

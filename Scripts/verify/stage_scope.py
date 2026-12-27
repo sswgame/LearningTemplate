@@ -8,6 +8,7 @@ Scripts/verify/stage_scope.py
           바뀐 에셋에서 참조를 거꾸로 따라 닿는 시나리오나 명령줄 에셋(`-gv_firstScene=`)의 항목만 돈다(changed 와 같은 장치 — changed_tests ·
           affected_tests, 상한 없이). 체인 항목은 닿은 단계만 돌고 나머지 단계는 App 이 뺀다(환경 변수 SW_SCENARIO_SKIP_FILE,
           `AutomationScenarioChain::applyPassedStageFile` — 체인의 첫 단계는 남는다). 엔진 코드만 바뀌었으면 시나리오 항목은 돌지 않는다.
+          이 단계의 바뀐 입력(지운 것 포함)이 모두 스크립트 자체 테스트면 그 파일을 띄우는 `Scripts.*` 항목만 돈다(`decide_scope`).
   전체    `--full` 이면 Release ctest 전부(재기만 하는 라벨 load · soak 만 뺀다).
   뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE). 이어 돈 changed 는 앞 실행에서 통과했고 그 뒤 입력이
           그대로인 항목 · 시나리오도 이 sha 의 기록에 이어 적는다(changed_tests.accumulate_passed).
@@ -45,13 +46,14 @@ from common.app_run import CRASH_RESULT, PASSED_RESULTS, read_json_object, read_
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
 from common.content_layout import find_golden_scenario
 from common.key_tables import ReportKey
-from common.project_paths import get_build_dir
+from common.project_paths import SCRIPT_TEST_ROOT, get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list, read_verify_number
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from verify.affected_tests import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
 from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, list_evaluated_items, parse_ctest_items, read_pair_scenarios, select_scenarios, LOAD_LABEL
-from verify.verify_record import PARENT_REPORT_NAME, PASSED_RESULT, BackendRun, LoadGroupRecord, find_input_changes, read_parent_report, read_passed_stages
+from verify.verify_record import (PARENT_REPORT_NAME, PASSED_RESULT, BackendRun, LoadGroupRecord, find_input_changes, list_stage_input_changes, read_parent_report,
+                                  read_passed_stages)
 
 
 # ------------------------------------------------------------------------------
@@ -106,18 +108,38 @@ def _list_command_assets(item: CtestItem) -> set[str]:
     return {part.partition("=")[2].lower() for part in item.command if "=" in part}
 
 
+def _find_launched_tests(list_changed: Sequence[str], list_item: Sequence[CtestItem]) -> dict[str, list[str]]:
+    """
+    바뀐 스크립트 자체 테스트(`SCRIPT_TEST_ROOT` 아래, 저장소 기준) → 그 파일을 명령줄 인자로 받는 항목 이름(`Scripts.*`, Test/Integration/CMakeLists.txt).
+    인자는 빌드한 폴더의 절대 경로라 끝이 `/<저장소 기준 경로>` 인지로 견준다. 어느 항목도 띄우지 않는 파일(테스트들이 함께 쓰는 도우미)은 싣지 않는다.
+    다른 폴더의 파일은 항목이 인자로 받아도 보지 않는다(`cmake -P` 스크립트 · 봇 시나리오는 다른 항목 · 빌드도 읽을 수 있다).
+    """
+    map_file_name: dict[str, list[str]] = {}
+    for path in list_changed:
+        if path.startswith(SCRIPT_TEST_ROOT):
+            map_file_name.setdefault(path.rpartition("/")[2], []).append(path)
+    map_launched: dict[str, list[str]] = {}
+    for item in list_item if map_file_name else ():
+        for part in item.command:
+            argument = part.replace("\\", "/")
+            for path in map_file_name.get(argument.rpartition("/")[2], ()):
+                if argument.endswith(f"/{path}"):
+                    map_launched.setdefault(path, []).append(item.name)
+    return map_launched
+
+
 def _select_scope_tests(list_item: Sequence[CtestItem], set_scenario: AbstractSet[str], set_asset: AbstractSet[str], map_net_test: Mapping[str, Sequence[str]],
-                        set_passed_scenario: AbstractSet[str] = frozenset(), *, include_plain: bool = True) -> tuple[list[str], list[str]]:
+                        set_passed_scenario: AbstractSet[str] = frozenset(), set_launched: AbstractSet[str] = frozenset(), *, include_plain: bool = True) -> tuple[list[str], list[str]]:
     """
     (범위로 돌 항목, 체인에서 뺄 단계) — 시나리오를 띄우지 않는 항목 전부와, 고른 시나리오나 닿은 에셋을 여는 시나리오 항목. 시나리오를 모르는 시나리오 항목도 돈다.
     @p set_passed_scenario(같은 sha 에서 changed 가 통과시킨 시나리오)는 돌 단계에서 뺀다. 체인 항목은 돌 단계 밖을 모두 뺄 단계로 싣는다.
-    @p include_plain 이 거짓이면 시나리오를 띄우지 않는 항목은 싣지 않는다(진 항목을 잇는 실행 — 진 이름은 호출한 쪽이 더한다).
+    @p include_plain 이 거짓이면 시나리오를 띄우지 않는 항목은 @p set_launched(바뀐 자체 테스트를 띄우는 항목)만 싣는다(진 항목을 잇는 실행의 진 이름은 호출한 쪽이 더한다).
     """
     list_name: list[str] = []
     list_skip: list[str] = []
     for item in list_evaluated_items(list_item):
         if not SCENARIO_LABELS & set(item.labels):
-            if include_plain:
+            if include_plain or item.name in set_launched:
                 list_name.append(item.name)
             continue
         list_scenario = _list_item_scenarios(item, map_net_test)
@@ -159,15 +181,26 @@ def _find_content_reach(list_changed: Sequence[str], find_scenario: Callable[[st
 
 def decide_scope(list_changed: Sequence[str], find_scenario: Callable[[str], str], map_reference: Mapping[str, set[str]],
                  list_item: Sequence[CtestItem], map_net_test: Mapping[str, Sequence[str]], list_passed_scenario: Sequence[str] = (),
-                 *, include_plain: bool = True) -> tuple[list[str], list[str], str]:
+                 *, include_plain: bool = True, list_input: Sequence[str] | None = None) -> tuple[list[str], list[str], str]:
     """
     (범위로 돌 항목, 체인에서 뺄 단계, 까닭). 인자는 `_find_content_reach` 와 같다.
+    시나리오를 띄우지 않는 항목은 @p include_plain 이면 모두, 아니면 바뀐 자체 테스트를 띄우는 것(`_find_launched_tests`)만 돈다.
+    @p list_input 은 이 단계의 바뀐 입력이다(지운 것 포함, `verify_record.list_stage_input_changes`). 모두 항목이 띄우는 자체 테스트면 그 항목만 돈다 —
+    시나리오를 모르는 시나리오 항목(초상화 굽기)도 뺀다. 지운 파일은 띄우는 항목이 없어 좁히지 않는다(지운 것이 소스나 테스트들이 함께 쓰는 도우미일 수 있다).
+    입력이 비어도(None 포함) 좁히지 않는다.
     """
-    reach = _find_content_reach(list_changed, find_scenario, map_reference, list_evaluated_items(list_item))
-    list_name, list_skip = _select_scope_tests(list_item, reach.scenarios, reach.assets, map_net_test, set(list_passed_scenario), include_plain=include_plain)
+    list_evaluated = list_evaluated_items(list_item)
+    reach = _find_content_reach(list_changed, find_scenario, map_reference, list_evaluated)
+    map_launched = _find_launched_tests(list_changed, list_evaluated)
+    set_launched = {name for list_test in map_launched.values() for name in list_test}
+    is_narrowed = include_plain and bool(list_input) and all(path in map_launched for path in list_input)
+    list_name, list_skip = _select_scope_tests(list_item, reach.scenarios, reach.assets, map_net_test, set(list_passed_scenario), set_launched, include_plain=include_plain)
+    if is_narrowed:
+        list_name, list_skip = [name for name in list_name if name in set_launched], []
     # 코드가 이름으로 고르는 에셋은 참조 표에 없다 — 그 시나리오가 필요하면 --full
     unreached = f" · 닿는 항목이 없는 에셋 {len(reach.list_unreached)} 개(예: {reach.list_unreached[0]} - 필요하면 --full)" if reach.list_unreached else ""
-    return list_name, list_skip, f"바뀐 {len(list_changed)} 개가 시나리오 {len(reach.scenarios)} 개에 닿는다{unreached}"
+    narrowed = f" · 바뀐 입력 {len(list_input or ())} 개가 모두 자체 테스트라 그것을 띄우는 항목 {len(list_name)} 개만 돈다" if is_narrowed else ""
+    return list_name, list_skip, f"바뀐 {len(list_changed)} 개가 시나리오 {len(reach.scenarios)} 개에 닿는다{unreached}{narrowed}"
 
 
 def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str, list_skip_scenario: Sequence[str] = ()) -> GpuPlan:
@@ -297,7 +330,8 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     """
     `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Scripts/verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
     @p list_pending 은 앞 실행이 진 항목이다: 비어 있지 않으면 @p base 는 그 진 커밋이고, 이번 범위는 그 뒤 바뀐 것이 닿는 시나리오 항목 + 진 항목뿐이다
-    (단위 · 임포트 항목은 진 것만 다시 돈다). 진 체인은 그 진 커밋의 기록에 통과가 유효하다고 적힌 단계(`verify_record.read_passed_stages`)를 뺀다.
+    (단위 · 임포트 항목은 진 것과 그 뒤 바뀐 자체 테스트를 띄우는 것만 다시 돈다). 진 체인은 그 진 커밋의 기록에 통과가 유효하다고 적힌 단계(`verify_record.read_passed_stages`)를 뺀다.
+    진 항목 없이 도는 범위는 이 단계의 바뀐 입력(`verify_record.list_stage_input_changes` — 단계 건너뛰기와 같은 판정, 지운 파일 포함)이 자체 테스트뿐인지 본다(`decide_scope`).
     빌드 폴더는 메인 작업 폴더의 것이다(빌드는 그 폴더에서만 한다) — 워크트리의 `--dry-run` 도 같은 항목으로 찍는다.
     """
     build_dir = get_build_dir(preset, get_main_working_tree(project_root))
@@ -308,7 +342,9 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_changed, map_reference = read_scope_inputs(project_root, sha, base)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     list_item = _read_ctest_items(build_dir)
-    list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
+    list_input = None if list_pending else list_stage_input_changes(project_root, GPU_RELEASE_RECORD, base, sha)
+    list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario,
+                                               include_plain=not list_pending, list_input=list_input)
     if list_pending:
         list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test, set(list_passed_scenario),
                                                        set(read_passed_stages(project_root, GPU_RELEASE_RECORD, base)))
