@@ -78,9 +78,6 @@ namespace sw
     MarkComponent::MarkComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
-        , _spotIndex{}
-        , _wheelIndex{}
-        , _pingIndex{}
         , _board{}
         , _sentBoard{}
         , _listMarker{}
@@ -93,17 +90,6 @@ namespace sw
     }
 
     MarkComponent::~MarkComponent() = default;
-
-    void MarkComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        if ( _wheelButton.empty() == false )
-            _wheelIndex = PawnComponent::findOwnerButton( *this, _wheelButton );
-        if ( _pingButton.empty() == false )
-            _pingIndex = PawnComponent::findOwnerButton( *this, _pingButton );
-        if ( _spotButton.empty() == false )
-            _spotIndex = PawnComponent::findOwnerButton( *this, _spotButton );
-    }
 
     void MarkComponent::onEndPlay()
     {
@@ -143,7 +129,7 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& )
             { component.applySpot(); } );
         }
-        const bool bPressed = wasPressed( _wheelIndex, _wheelButton ) || wasPressed( _pingIndex, _pingButton );
+        const bool bPressed = wasPressed( _wheelButton ) || wasPressed( _pingButton );
         if ( bPressed == false )
             return;
         // 화면을 열고 광선을 쏘는 일은 병렬 틱 밖(틱 뒤)에서 한다.
@@ -153,9 +139,9 @@ namespace sw
 
     void MarkComponent::applyInput()
     {
-        if ( wasPressed( _wheelIndex, _wheelButton ) )
+        if ( wasPressed( _wheelButton ) )
             (void)openMarkWheel();
-        if ( wasPressed( _pingIndex, _pingButton ) )
+        if ( wasPressed( _pingButton ) )
             (void)pingAhead();
     }
 
@@ -173,7 +159,7 @@ namespace sw
     bool MarkComponent::isSpotHeld() const
     {
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        return pPawn != nullptr && pPawn->isButtonDown( _spotIndex );
+        return pPawn != nullptr && pPawn->isNamedButtonDown( _spotButton );
     }
 
     void MarkComponent::applySpot()
@@ -204,11 +190,11 @@ namespace sw
         return VectorUtil::findIf( _board.getMarks(), isTarget ) != nullptr || VectorUtil::findIf( _sentBoard.getMarks(), isTarget ) != nullptr;
     }
 
-    bool MarkComponent::wasPressed( optional<int32> button, const hashed_string& action ) const
+    bool MarkComponent::wasPressed( const hashed_string& action ) const
     {
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
-            return pPawn->wasButtonTriggered( std::move( button ) );
+            return pPawn->wasNamedButtonTriggered( action );
         // 폰이 없는 오브젝트(걷는 캐릭터가 없는 협동 맵의 공유 상태)는 이 기계의 입력 맵을 읽는다. UI 가 먹은 입력은 거른다
         const InputSubsystem* const pInput = action.empty() ? nullptr : game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )

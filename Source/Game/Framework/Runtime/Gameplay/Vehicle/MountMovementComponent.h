@@ -167,8 +167,6 @@ namespace sw
         float32 _forwardSpeed{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _facingYaw{ 0.0f };
-        PROPERTY( Transient )
-        optional<int32> _sprintIndex;
         PROPERTY( RuntimeState )
         MountGait _gait{ MountGait::Idle };
         PROPERTY( RuntimeState )

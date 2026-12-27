@@ -19,14 +19,7 @@ namespace sw
 {
     WheeledVehicleDriveComponent::WheeledVehicleDriveComponent( GameObject& owner )
         : Component{ owner }
-        , _handBrakeIndex{}
     {
-    }
-
-    void WheeledVehicleDriveComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _handBrakeIndex = PawnComponent::findOwnerButton( *this, _handBrakeButton );
     }
 
     VehicleDriverInput WheeledVehicleDriveComponent::toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed,
@@ -54,6 +47,6 @@ namespace sw
         if ( bMissingCarParts )
             return;
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );
-        pVehicle->setDriverInput( toCarInput( pPawn->getIntent(), forward, pVehicle->getVehicleState()._forwardSpeed, _reverseSpeed, _handBrakeIndex ) );
+        pVehicle->setDriverInput( toCarInput( pPawn->getIntent(), forward, pVehicle->getVehicleState()._forwardSpeed, _reverseSpeed, pPawn->findNamedButton( _handBrakeButton ) ) );
     }
 } // namespace sw

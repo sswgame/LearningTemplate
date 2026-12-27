@@ -85,8 +85,5 @@ namespace sw
         uint8 _bJumped : 1;
         PROPERTY( RuntimeState, Category = "Jump", DisplayName = "Pounding", Tooltip = "Runtime" )
         uint8 _bPounding : 1;
-
-        PROPERTY( Transient )
-        optional<int32> _poundIndex;
     };
 } // namespace sw

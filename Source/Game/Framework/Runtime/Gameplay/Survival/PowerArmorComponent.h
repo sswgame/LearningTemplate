@@ -34,7 +34,6 @@ namespace sw
         explicit PowerArmorComponent( GameObject& owner );
         ~PowerArmorComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 입었으면 벗고, 아니면 입습니다(게임 스레드, 틱 밖). 가방에 강화복이 없거나, 동력도 코어도 없으면 false 입니다. */
@@ -72,7 +71,5 @@ namespace sw
 
         PROPERTY( Interface = IMovementConstraintSource )
         MovementConstraintPort<PowerArmorComponent> _movementConstraintPort{ *this };
-        PROPERTY( Transient )
-        optional<int32> _wearIndex;
     };
 } // namespace sw

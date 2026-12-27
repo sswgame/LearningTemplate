@@ -34,8 +34,6 @@ namespace sw
         explicit VehicleExitComponent( GameObject& owner );
         ~VehicleExitComponent() override = default;
 
-        /** @brief 버튼 이름의 인덱스를 찾고 PrePhysics 에서 틱합니다. */
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
     private:
@@ -45,28 +43,18 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Exit Button", Tooltip = "Intent button of the vehicle pawn that gets the driver off" )
         hashed_string _exitButton{};
-
-        PROPERTY( Transient )
-        optional<int32> _exitIndex;
     };
 
     VehicleExitComponent::VehicleExitComponent( GameObject& owner )
         : Component{ owner }
-        , _exitIndex{}
     {
-    }
-
-    void VehicleExitComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _exitIndex = PawnComponent::findOwnerButton( *this, _exitButton );
     }
 
     void VehicleExitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* pPawn        = getOwner().getComponent<PawnComponent>();
-        const bool           bNoExitInput = pPawn == nullptr || pPawn->wasButtonTriggered( _exitIndex ) == false;
+        const bool           bNoExitInput = pPawn == nullptr || pPawn->wasNamedButtonTriggered( _exitButton ) == false;
         if ( bNoExitInput )
             return;
         context.deferPostTickOnComponent( *this, []( VehicleExitComponent& component )

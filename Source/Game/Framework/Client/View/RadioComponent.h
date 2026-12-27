@@ -49,7 +49,5 @@ namespace sw
         vector<hashed_string> _listStation{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _station{ 0 };
-        PROPERTY( Transient )
-        optional<int32> _dialIndex;
     };
 } // namespace sw

@@ -134,12 +134,6 @@ namespace sw
         PROPERTY( Transient )
         vector<KinematicVehicleEvent> _listFrameEvent; ///< 이번 틱에 모터가 낸 일
         PROPERTY( Transient )
-        optional<int32> _driftIndex;
-        PROPERTY( Transient )
-        optional<int32> _boostIndex;
-        PROPERTY( Transient )
-        optional<int32> _jumpIndex;
-        PROPERTY( Transient )
         KinematicVehicleInput _lastInput;
         PROPERTY( Transient )
         optional<KinematicVehicleInput> _autoInput; ///< 통행 AI 의 입력(있으면 의도 대신)

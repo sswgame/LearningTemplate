@@ -138,7 +138,7 @@ namespace sw
             if ( pPawn->wasNamedButtonTriggered( s_reloadButton ) )
                 _battle.reload();
 
-            const bool bFire = pPawn->isButtonDown( PawnComponent::findOwnerButton( *this, s_fireButton ) );
+            const bool bFire = pPawn->isNamedButtonDown( s_fireButton );
             _battle.update( _setup, _pElements.get(), bFire, frameTime );
             _elapsed += frameTime.count();
             const bool bTimeOver = _mode == SquadMode::GuildBoss && _elapsed >= _guildTimeLimit.toSecondsFloat32();

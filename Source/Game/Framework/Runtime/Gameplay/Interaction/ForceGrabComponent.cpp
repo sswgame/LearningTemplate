@@ -19,22 +19,15 @@ namespace sw
 {
     ForceGrabComponent::ForceGrabComponent( GameObject& owner )
         : Component{ owner }
-        , _useIndex{}
         , _stepSeconds{ 0.0f }
     {
-    }
-
-    void ForceGrabComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _useIndex = PawnComponent::findOwnerButton( *this, _useButton );
     }
 
     void ForceGrabComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn != nullptr && pPawn->wasButtonTriggered( _useIndex ) )
+        if ( pPawn != nullptr && pPawn->wasNamedButtonTriggered( _useButton ) )
         {
             context.deferPostTickOnComponent( *this, []( ForceGrabComponent& gun )
             { gun.useAimed(); } );

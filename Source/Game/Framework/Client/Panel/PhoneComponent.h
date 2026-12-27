@@ -80,8 +80,6 @@ namespace sw
         PROPERTY( Transient )
         vector<vector<GameActionCall>> _listCall; ///< `_listContact` 의 `_actions` 를 읽은 것
         PROPERTY( Transient )
-        optional<int32> _openIndex;
-        PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )
         int32 _callCount{ 0 };

@@ -24,7 +24,6 @@ namespace sw
     AchievementScreenComponent::AchievementScreenComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
-        , _openIndex{}
     {
         setCanEverTick( true );
     }
@@ -34,9 +33,7 @@ namespace sw
     void AchievementScreenComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _openButton.empty() == false )
-            _openIndex = PawnComponent::findOwnerButton( *this, _openButton );
-        setCanEverTick( _openIndex.has_value() );
+        setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
     }
 
     void AchievementScreenComponent::onEndPlay()
@@ -49,7 +46,7 @@ namespace sw
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _openIndex ) == false )
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _openButton ) == false )
             return;
         // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
         context.deferPostTickOnComponent( *this, []( AchievementScreenComponent& component, GameObjectManager& )

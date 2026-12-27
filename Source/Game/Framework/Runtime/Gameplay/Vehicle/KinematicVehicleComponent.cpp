@@ -89,9 +89,6 @@ namespace sw
         , _ground{}
         , _teleport{}
         , _listFrameEvent{}
-        , _driftIndex{}
-        , _boostIndex{}
-        , _jumpIndex{}
         , _lastInput{}
         , _autoInput{}
         , _driveModifier{}
@@ -106,10 +103,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _bReady                     = false;
-        GameObject& owner           = getOwner();
-        _driftIndex                 = PawnComponent::findOwnerButton( *this, _driftButton );
-        _boostIndex                 = PawnComponent::findOwnerButton( *this, _boostButton );
-        _jumpIndex                  = PawnComponent::findOwnerButton( *this, _jumpButton );
+        GameObject&           owner = getOwner();
         const SceneComponent* pRoot = findOwnerScene();
         if ( pRoot == nullptr )
             return;
@@ -259,7 +253,7 @@ namespace sw
                 _motor.setPosition( pRoot->getWorldPosition() );
         }
         const ControlIntent         intent = pPawn != nullptr ? pPawn->getIntent() : ControlIntent{};
-        const KinematicVehicleInput input  = _autoInput.has_value() ? *_autoInput : toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
+        const KinematicVehicleInput input  = _autoInput.has_value() ? *_autoInput : toVehicleInput( intent, _motor.getYaw(), PawnComponent::findOwnerButton( *this, _driftButton ), PawnComponent::findOwnerButton( *this, _boostButton ), PawnComponent::findOwnerButton( *this, _jumpButton ) );
         _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
         _lastInput                         = input;
         KinematicVehicleInput driven       = input;

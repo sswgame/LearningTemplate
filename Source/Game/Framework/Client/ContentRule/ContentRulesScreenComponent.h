@@ -104,8 +104,6 @@ namespace sw
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )
-        optional<int32> _openIndex;
-        PROPERTY( Transient )
         Subscription _pauseMenuCommand;
         // 화면 입력은 싣지 않는다 — 화면(`_screen`)과 함께 사라지고, PIN · 생년은 저장 바이트에 남기지 않는다.
         PROPERTY( Transient )

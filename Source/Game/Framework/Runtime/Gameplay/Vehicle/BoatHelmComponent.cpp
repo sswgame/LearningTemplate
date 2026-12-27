@@ -27,12 +27,6 @@ namespace sw
         return input;
     }
 
-    void BoatHelmComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _anchorIndex = PawnComponent::findOwnerButton( *this, _anchorButton );
-    }
-
     void BoatHelmComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
@@ -48,7 +42,7 @@ namespace sw
         }
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );
         pBoat->setHelmInput( toHelmInput( pPawn->getIntent(), forward ) );
-        if ( pPawn->getIntent().wasTriggered( _anchorIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _anchorButton ) )
             pBoat->setAnchorDown( pBoat->isAnchorDown() == false );
     }
 } // namespace sw

@@ -89,7 +89,5 @@ namespace sw
         GameObjectHandle _gameMode{};
         PROPERTY( Transient )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
-        optional<int32> _openIndex;
     };
 } // namespace sw

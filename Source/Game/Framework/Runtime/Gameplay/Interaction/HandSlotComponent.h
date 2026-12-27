@@ -49,7 +49,5 @@ namespace sw
         hashed_string _swapButton{};
         PROPERTY( RuntimeState, Category = "Hand Slot", DisplayName = "Holding Flashlight", Tooltip = "Runtime" )
         bool _bFlashlight{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
-        PROPERTY( Transient )
-        optional<int32> _swapIndex;
     };
 } // namespace sw

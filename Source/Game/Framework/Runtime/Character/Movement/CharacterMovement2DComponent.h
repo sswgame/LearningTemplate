@@ -40,8 +40,6 @@ namespace sw
         explicit CharacterMovement2DComponent( GameObject& owner );
         ~CharacterMovement2DComponent() override = default;
 
-        /** @brief 점프 버튼의 인덱스를 미리 찾아 둡니다. */
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 수평 속도 @p current 를 의도 @p moveRight(−1..1) 쪽으로 이번 틱만큼 옮긴 값입니다. 의도가 있으면 @p acceleration, 없으면 @p deceleration 으로 다가갑니다. */
@@ -77,7 +75,5 @@ namespace sw
 
         PROPERTY( Transient )
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다(3D 이동기와 같다)
-        PROPERTY( Transient )
-        optional<int32> _jumpIndex;
     };
 } // namespace sw

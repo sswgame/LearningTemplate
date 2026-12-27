@@ -38,6 +38,9 @@ namespace sw
             static constexpr float32 kMinFacingSpeed = 0.05f;
             /** @brief 몸 요가 이보다 덜 바뀌면 트랜스폼을 쓰지 않습니다(라디안). */
             static constexpr float32 kMinYawChange = 1.0e-5f;
+            /** @brief 폰 @p pPawn 의 스키마에서 찾은 버튼 @p name 의 번호입니다. 폰이 없으면 비어 있다(그 버튼은 늘 꺼져 있다). */
+            static optional<int32> findButton( const PawnComponent* pPawn, const hashed_string& name ) { return pPawn != nullptr ? pPawn->findNamedButton( name ) : nullopt; }
+
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
             {
@@ -79,13 +82,6 @@ namespace sw
     CharacterMovementComponent::CharacterMovementComponent( GameObject& owner )
         : Component{ owner }
         , _teleport{}
-        , _sprintIndex{}
-        , _jumpIndex{}
-        , _ropeIndex{}
-        , _zipIndex{}
-        , _slideIndex{}
-        , _rideIndex{}
-        , _gearIndex{}
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -94,21 +90,9 @@ namespace sw
     void CharacterMovementComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        resolveButtons();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
             _facingYaw = pScene->getLocalRotation()._y;
-    }
-
-    void CharacterMovementComponent::resolveButtons()
-    {
-        _sprintIndex = PawnComponent::findOwnerButton( *this, _sprintButton );
-        _jumpIndex   = PawnComponent::findOwnerButton( *this, _jumpButton );
-        _ropeIndex   = PawnComponent::findOwnerButton( *this, _ropeButton );
-        _zipIndex    = PawnComponent::findOwnerButton( *this, _zipButton );
-        _slideIndex  = PawnComponent::findOwnerButton( *this, _slideButton );
-        _rideIndex   = PawnComponent::findOwnerButton( *this, _rideButton );
-        _gearIndex   = PawnComponent::findOwnerButton( *this, _gearButton );
     }
 
     void CharacterMovementComponent::onTick( TickContext& context )
@@ -154,14 +138,16 @@ namespace sw
     {
         using Internal = CharacterMovementComponentInternal;
         CharacterMotionInput input;
-        if ( advanceClimb( inoutState, intent, constraint, deltaTime, input ) )
+        // 버튼 이름 칸은 같은 오브젝트 폰의 스키마로 푼다(폰이 없으면 버튼은 모두 꺼져 있다). 의도는 되감기 · 예측이 넘긴 것일 수 있어 폰의 지금 의도로 묻지 않는다.
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( advanceClimb( inoutState, intent, pPawn, constraint, deltaTime, input ) )
             return input;
-        if ( advanceTraversal( inoutState, intent, constraint, controller, deltaTime, input ) )
+        if ( advanceTraversal( inoutState, intent, pPawn, constraint, controller, deltaTime, input ) )
             return input;
         // 목표 수평 속도 — 의도의 월드 이동(길이 1 이하) × 걸음 · 달리기 속도.
         const bool    bSwimming = inoutState._motion.getMovementMode() == CharacterMovementMode::Swimming;
         const float3  worldMove = constraint._bMoveBlocked == SW_TRUE ? float3{} : intent.computeWorldMove();
-        const bool    bSprint   = intent.isDown( _sprintIndex ) && constraint._bSprintBlocked == SW_FALSE;
+        const bool    bSprint   = intent.isDown( Internal::findButton( pPawn, _sprintButton ) ) && constraint._bSprintBlocked == SW_FALSE;
         const float32 landSpeed = bSprint ? _sprintSpeed : _walkSpeed;
         const float32 speed     = bSwimming ? _swimSpeed : landSpeed;
         const float3  target{ worldMove._x * speed, 0.0f, worldMove._z * speed };
@@ -173,12 +159,12 @@ namespace sw
         // 헤엄의 위아래 — 위아래 의도와 점프 누름(언리얼은 물에서 점프가 위로 헤엄친다). 물 밖에서는 0 이라 컨트롤러가 쓰지 않는다.
         const bool bJumpAllowed = constraint._bJumpBlocked == SW_FALSE;
         float32    swimUp       = worldMove._y;
-        if ( bJumpAllowed && intent.isDown( _jumpIndex ) )
+        if ( bJumpAllowed && intent.isDown( Internal::findButton( pPawn, _jumpButton ) ) )
             swimUp = 1.0f;
         input._verticalMoveSpeed = bSwimming ? MathUtil::clamp( swimUp, -1.0f, 1.0f ) * _swimSpeed : 0.0f;
         // 점프는 디뎠거나 몸이 다 잠기지 않은 채(수면) 헤엄칠 때다 — 깊은 물속의 점프 누름은 위로 헤엄치기뿐이다.
         const bool bAtSurface     = bSwimming && controller.getPhysicsField()._immersion < 1.0f;
-        const bool bJumpRequested = intent.wasTriggered( _jumpIndex ) && bJumpAllowed;
+        const bool bJumpRequested = intent.wasTriggered( Internal::findButton( pPawn, _jumpButton ) ) && bJumpAllowed;
         const bool bCanPushOff    = inoutState._motion._bGrounded == SW_TRUE || bAtSurface;
         if ( bJumpRequested && bCanPushOff )
             input._jumpSpeed = _jumpSpeed;
@@ -194,7 +180,7 @@ namespace sw
         return input;
     }
 
-    bool CharacterMovementComponent::advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime,
+    bool CharacterMovementComponent::advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const PawnComponent* pPawn, const MovementConstraint& constraint, float32 deltaTime,
                                                    CharacterMotionInput& outInput ) const
     {
         const bool bWasClimbing = inoutState._traversal._mode == TraversalMode::ZoneClimb;
@@ -218,7 +204,7 @@ namespace sw
         if ( bGrab == false )
             return false;
         inoutState._velocity  = float3{};
-        const bool bClimbJump = bWasClimbing && intent.wasTriggered( _jumpIndex );
+        const bool bClimbJump = bWasClimbing && intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _jumpButton ) );
         if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             const float3 flatMove{ worldMove._x, 0.0f, worldMove._z };
@@ -240,7 +226,7 @@ namespace sw
         return true;
     }
 
-    bool CharacterMovementComponent::advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint,
+    bool CharacterMovementComponent::advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const PawnComponent* pPawn, const MovementConstraint& constraint,
                                                        const CharacterControllerComponent& controller, float32 deltaTime, CharacterMotionInput& outInput ) const
     {
         const GameObjectManager* const pManager = findManager();
@@ -253,13 +239,13 @@ namespace sw
         input._localMove    = bMoveBlocked ? float2{ 0.0f, 0.0f } : intent._move;
         input._yaw          = intent._controlYaw;
         input._pitch        = intent._controlPitch;
-        input._bJumpPressed = bJumpBlocked == false && intent.wasTriggered( _jumpIndex );
-        input._bRopePressed = intent.wasTriggered( _ropeIndex );
-        input._bRopeHeld    = intent.isDown( _ropeIndex );
-        input._bZipPressed  = intent.wasTriggered( _zipIndex );
-        input._bSlideHeld   = intent.isDown( _slideIndex );
-        input._bRidePressed = intent.wasTriggered( _rideIndex );
-        input._bGearPressed = intent.wasTriggered( _gearIndex );
+        input._bJumpPressed = bJumpBlocked == false && intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _jumpButton ) );
+        input._bRopePressed = intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _ropeButton ) );
+        input._bRopeHeld    = intent.isDown( CharacterMovementComponentInternal::findButton( pPawn, _ropeButton ) );
+        input._bZipPressed  = intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _zipButton ) );
+        input._bSlideHeld   = intent.isDown( CharacterMovementComponentInternal::findButton( pPawn, _slideButton ) );
+        input._bRidePressed = intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _rideButton ) );
+        input._bGearPressed = intent.wasTriggered( CharacterMovementComponentInternal::findButton( pPawn, _gearButton ) );
 
         // 몸은 상태(`_motion`)에서만 읽는다 — 되감아 다시 돌리는 걸음이 같은 답을 내야 한다.
         const CharacterMotionState& motion = inoutState._motion;
@@ -429,6 +415,5 @@ namespace sw
         // 튜닝 칸은 선언이 정한다 — 새 칸도 서버가 세운 몸에 함께 실린다.
         if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ &source }, MutableObjectAddress{ this } ) == false )
             SW_LOG_ERROR_ID( "CharacterMovement.TuningCopyFailed", "CharacterMovementComponent: 이동 설정 칸을 사본 몸에 옮기지 못했다" );
-        resolveButtons();
     }
 } // namespace sw

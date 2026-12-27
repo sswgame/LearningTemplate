@@ -21,14 +21,7 @@ namespace sw
         : Component{ owner }
         , _bClimbing{ SW_FALSE }
         , _teleport{}
-        , _jumpIndex{}
     {
-    }
-
-    void CharacterMovement2DComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _jumpIndex = PawnComponent::findOwnerButton( *this, _jumpButton );
     }
 
     float32 CharacterMovement2DComponent::computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime )
@@ -61,7 +54,7 @@ namespace sw
         const float32 moveInput = constraint._bMoveBlocked == SW_TRUE ? 0.0f : intent._move._x;
         _velocity               = computeVelocity( _velocity, moveInput, _walkSpeed * constraint._speedScale, _acceleration, _deceleration, context.getDeltaTime().count() );
         pController->setMoveVelocity( _velocity );
-        const bool bGroundedJump = intent.wasTriggered( _jumpIndex ) && pController->isGrounded();
+        const bool bGroundedJump = pPawn->wasNamedButtonTriggered( _jumpButton ) && pController->isGrounded();
         if ( bGroundedJump && constraint._bJumpBlocked == SW_FALSE )
             pController->jump( _jumpSpeed );
     }
@@ -84,7 +77,7 @@ namespace sw
             return false;
         _velocity = 0.0f;
         controller.setMoveVelocity( _velocity );
-        const bool bClimbJump = bWasClimbing && intent.wasTriggered( _jumpIndex );
+        const bool bClimbJump = bWasClimbing && intent.wasTriggered( PawnComponent::findOwnerButton( *this, _jumpButton ) );
         if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );

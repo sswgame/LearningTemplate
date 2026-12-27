@@ -75,10 +75,5 @@ namespace sw
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Watch = "Survival.Kills", Tooltip = "Threats this survivor has put down" )
         int32 _killCount{ 0 };
-
-        PROPERTY( Transient )
-        optional<int32> _strikeIndex;
-        PROPERTY( Transient )
-        optional<int32> _kickIndex;
     };
 } // namespace sw

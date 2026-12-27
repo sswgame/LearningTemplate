@@ -71,7 +71,6 @@ namespace sw
     GrabberComponent::GrabberComponent( GameObject& owner )
         : Component{ owner }
         , _fallback{}
-        , _grabIndex{}
         , _listTagged{}
         , _unloadSubscription{}
         , _heldUnloadSubscription{}
@@ -81,12 +80,11 @@ namespace sw
     void GrabberComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _grabIndex                  = PawnComponent::findOwnerButton( *this, _grabButton );
         GameObjectManager* pManager = findMutableManager();
         setHeld( _held ); // 복원 · 핫 리로드가 든 쥠은 쥐는 사건 없이 오므로 색인에 심는다
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
             watchHeld( *pHeld );                                                                   // 쥔 채 되살아났다
-        if ( _grabButton.empty() == false && getOwner().getComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
+        if ( _grabButton.empty() == false && getOwner().getComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 폰이 알린다(`PawnComponent::wasNamedButtonTriggered`)
         {
             SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn - the button does nothing", getOwnerName().c_str(),
                              _grabButton.c_str() );
@@ -114,10 +112,10 @@ namespace sw
                 component._heldUnloadSubscription.reset();
             } );
         }
-        if ( _grabIndex.has_value() == false )
+        if ( _grabButton.empty() )
             return;
         const PawnComponent* pPawn    = getOwner().getComponent<PawnComponent>();
-        const bool           bNoPress = pPawn == nullptr || pPawn->wasButtonTriggered( _grabIndex ) == false;
+        const bool           bNoPress = pPawn == nullptr || pPawn->wasNamedButtonTriggered( _grabButton ) == false;
         if ( bNoPress )
             return;
         context.deferPostTickOnComponent( *this, []( GrabberComponent& component )

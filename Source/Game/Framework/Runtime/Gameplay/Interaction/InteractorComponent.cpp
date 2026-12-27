@@ -136,7 +136,6 @@ namespace sw
         : Component{ owner }
         , _bUseLineOfSight{ SW_TRUE }
         , _session{}
-        , _interactIndex{}
         , _resumeState{}
         , _montageStep{ constant::invalid_index::kInt32 }
         , _pairedSessionID{ 0 }
@@ -174,7 +173,6 @@ namespace sw
         (void)_restore.open( *this );
         if ( _interactButton.empty() )
             return;
-        _interactIndex = PawnComponent::findOwnerButton( *this, _interactButton ); // 폰에 없는 버튼 이름은 거기서 알린다
         if ( getOwner().getComponent<PawnComponent>() == nullptr )
             SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#' but has no pawn - it never interacts", owner.getName().c_str(), _interactButton.c_str() );
     }
@@ -542,12 +540,14 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( InteractorComponent& self, GameObjectManager& sceneManager )
             { self.resumePairedAnimation( sceneManager ); } );
         }
-        GameObject&              owner    = context.getSelf();
-        const GameObjectManager& manager  = context.getManager();
-        const PawnComponent*     pPawn    = _interactIndex.has_value() ? owner.getComponent<PawnComponent>() : nullptr;
-        const bool               bPressed = pPawn != nullptr ? pPawn->wasButtonTriggered( _interactIndex ) : _bPressed == SW_TRUE;
-        const bool               bHeld    = pPawn != nullptr ? pPawn->isButtonDown( _interactIndex ) : _bHeld == SW_TRUE;
-        _bPressed                         = SW_FALSE;
+        GameObject&              owner   = context.getSelf();
+        const GameObjectManager& manager = context.getManager();
+        // 폰에 그 버튼이 있을 때만 의도로 읽는다. 없으면(폰이 없거나 이름이 스키마에 없다) 코드가 넣은 누름(`_bPressed` · `_bHeld`)이다.
+        const PawnComponent* pOwnerPawn = owner.getComponent<PawnComponent>();
+        const PawnComponent* pPawn      = pOwnerPawn != nullptr && pOwnerPawn->findButton( _interactButton ).has_value() ? pOwnerPawn : nullptr;
+        const bool           bPressed   = pPawn != nullptr ? pPawn->wasNamedButtonTriggered( _interactButton ) : _bPressed == SW_TRUE;
+        const bool           bHeld      = pPawn != nullptr ? pPawn->isNamedButtonDown( _interactButton ) : _bHeld == SW_TRUE;
+        _bPressed                       = SW_FALSE;
 
         InteractionView viewer;
         makeView( viewer );
