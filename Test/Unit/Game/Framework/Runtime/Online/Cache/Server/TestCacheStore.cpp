@@ -85,6 +85,8 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( listHuge ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "neg", makeValue( "v" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "neg", 1, sw::Duration::fromMilliseconds( -5 ) ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeDecrementClamped( "neg", 0 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeDecrementClamped( "neg", -1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "", 1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", -1, 5 ) ) == sw::ServiceStoreResult::Invalid );
@@ -334,6 +336,35 @@ SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetKindsDoNotMix )
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board2", "m", 1 ) ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board2" ) ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board2", "m" ) ) == sw::ServiceStoreResult::NotFound );
+}
+
+/**
+ * @brief [CacheStoreTest] 0 아래로 내리지 않는 감소: 남은 만큼만 빼고, 없는 키는 만들지 않으며(NotFound), 만료는 그대로다
+ * @details 변이: 음수 `Increment` 처럼 없는 키를 만들거나 0 아래로 내리면, 뒤에 더한 몫이 음수에 묻힌다(좌석 예약 셈, 감사 6D-3).
+ */
+SW_TEST_CASE( CacheStoreTest, DecrementClampedStopsAtZeroAndNeverCreates )
+{
+    CacheFixture rig;
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeDecrementClamped( "seat", 2 ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "seat" ) ) == sw::ServiceStoreResult::NotFound );
+
+    SW_REQUIRE_EQUAL( int64( 3 ), rig.run( sw::CacheRequest::makeIncrement( "seat", 3, sw::Duration::fromMilliseconds( 100 ) ) )._integer );
+    SW_EXPECT_EQUAL( int64( 1 ), rig.run( sw::CacheRequest::makeDecrementClamped( "seat", 2 ) )._integer );
+    const sw::CacheReply emptied = rig.run( sw::CacheRequest::makeDecrementClamped( "seat", 5 ) );
+    SW_EXPECT_TRUE( emptied._result == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), emptied._integer );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.run( sw::CacheRequest::makeDecrementClamped( "seat", 1 ) )._integer );
+    SW_EXPECT_EQUAL( int64( 2 ), rig.run( sw::CacheRequest::makeIncrement( "seat", 2, sw::Duration::fromMilliseconds( 100 ) ) )._integer ); // 뒤에 더한 몫이 그대로다
+
+    rig._clock.advance( sw::Duration::fromMilliseconds( 100 ) ); // 처음 창의 만료가 그대로다 — 빼기가 창을 늘리지 않는다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "seat" ) ) == sw::ServiceStoreResult::NotFound );
+
+    // 정수가 아닌 값 · 정렬 집합 키는 Invalid 이고 그대로다
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "text", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeDecrementClamped( "text", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", 4 ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeDecrementClamped( "board", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_EQUAL( int64( 4 ), rig.run( sw::CacheRequest::makeScoreRank( "board", "m" ) )._score );
 }
 
 /**

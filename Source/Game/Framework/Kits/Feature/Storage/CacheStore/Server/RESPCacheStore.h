@@ -117,6 +117,10 @@ namespace sw
         void sendCommand( Operation& operation, const RESPCommand& command, uint32 step );
         void handleReply( Operation& operation, uint32 step, const RESPValue& value );
         void handleCompareReply( Operation& operation, uint32 step, const RESPValue& value );
+        /** @brief WATCH · GET 뒤 셈에 남은 만큼만 빼는 MULTI · INCRBY · EXEC 의 답입니다. 뺄 것이 없으면(없는 키 · 0 이하) UNWATCH 로 끝냅니다. */
+        void handleDecrementClampedReply( Operation& operation, uint32 step, const RESPValue& value );
+        /** @brief WATCH 로 막아 둔 요청이 제 명령을 모두 보냈습니다 — 뒤 요청을 맡긴 순서대로 내보냅니다. */
+        void resumeAfterWatch( const Operation& operation );
         /** @brief INCRBY 의 답입니다. 만료가 있으면 MULTI · SET NX · INCRBY · EXEC 중 EXEC 의 둘째 원소가 결과입니다. */
         void handleIncrementReply( Operation& operation, uint32 step, const RESPValue& value );
         /** @brief ZREVRANK(첫 단계)와 ZSCORE(둘째 단계)의 답입니다. 앞 단계가 실패했으면 뒤 답은 보지 않습니다. */

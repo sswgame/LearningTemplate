@@ -511,7 +511,7 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     game.setLoad( 2 ); // 들어와 부하로 잡혔다
     game.update( now );
-    game.confirmSeats( 2, kSeatReservation );
+    game.confirmSeats( 2 );
     rig.pollAll();
     readerB.requestRefresh();
     readerB.update( now );
@@ -539,6 +539,44 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
     readerA.update( later );
     rig.pollAll();
     SW_EXPECT_TRUE( readerA.pickServer( query, later, picked ) );
+}
+
+/**
+ * @brief [ServerDirectoryTest] 예약 없이 들어온 부하를 확정해도 예약 셈이 음수가 되지 않는다 — 뒤에 다른 배정 서버가 더한 예약이 그대로 보인다(감사 6D-3)
+ * @details 변이: 확정이 `makeIncrement( -n )` 이면 없는 셈이 -1 로 생겨 A 의 예약 1 이 0 이 되고, B 가 찬 서버를 한 번 더 고른다.
+ */
+SW_TEST_CASE( ServerDirectoryTest, ConfirmWithoutReservationDoesNotSwallowLaterReservations )
+{
+    DirectoryFixture           rig;
+    const sw::UnixMilliseconds now{ kNow };
+    sw::ServerRegistration     game;
+    SW_REQUIRE_TRUE( game.initialize( &rig._router, makeStatus( 1, "kr", 0, 2 )._descriptor ) );
+    game.setState( sw::ServerState::Open );
+    game.setLoad( 1 ); // 배정을 거치지 않고 들어온 사람
+    game.update( now );
+    game.confirmSeats( 1 );
+    rig.pollAll();
+    SW_EXPECT_TRUE( rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::SeatKey{ uint64( 1 ) }.view() ) ) != 0 );
+    sw::vector<sw::CacheReply> listReply;
+    (void)rig._store.pollReplies( listReply );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listReply.size() );
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 뺄 셈이 없으면 키를 만들지 않는다
+
+    sw::ServerDirectoryReader readerA;
+    sw::ServerDirectoryReader readerB;
+    readerA.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerB.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerA.update( now );
+    rig.pollAll();
+    sw::ServerSelectionQuery query = makeQuery( "kr" );
+    query._seatCount               = 1;
+    sw::ServerStatus picked;
+    SW_REQUIRE_TRUE( readerA.pickServer( query, now, picked ) ); // 남은 한 자리를 잡았다
+    rig.pollAll();
+
+    readerB.update( now );
+    rig.pollAll();
+    SW_EXPECT_FALSE( readerB.pickServer( query, now, picked ) );
 }
 
 SW_TEST_FILE_END()

@@ -1768,7 +1768,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SingleSeatServerTakesOneMatchAtATime )
 
     // 앞사람이 들어왔다 — 부하가 자리를 채운다(예약은 확정되어 빠진다).
     world._game._registration.setLoad( 1 );
-    world._game._registration.confirmSeats( 1, Duration::fromSeconds( 30 ) );
+    world._game._registration.confirmSeats( 1 );
     world._game._registration.update( kNow + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_TRUE( world._server.join( kBob, kNow + Duration::fromMilliseconds( 3 ), "solo" )._result == MatchmakingResult::Ok );
     for ( UnixMilliseconds now = kNow + Duration::fromMilliseconds( 3000 ); now <= kNow + Duration::fromMilliseconds( 9000 ); now += Duration::fromMilliseconds( 3000 ) )
