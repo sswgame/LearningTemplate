@@ -61,54 +61,48 @@ namespace sw::editor
         open( staged._kindLabel, staged._text );
     }
 
-    CatalogWriteResult CatalogFileSession::writeDocument( const CatalogDocument& document, AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
+    bool CatalogFileSession::writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
     {
-        CatalogWriteResult result;
-        if ( document.isParsed() == false )
+        if ( _document.isParsed() == false )
         {
-            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" );
-            return result;
+            _status = SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" );
+            return false;
         }
         if ( diskPath.has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
-            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
-            return result;
+            _status = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return false;
         }
         // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다. 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다. 작은 XML 한 번 읽기라 되쓰기를 안 하는 창도 같은 차례를 탄다.
-        const ReadResult replacedRead = FileUtil::readOptionalTextFile( *diskPath, result._replacedText );
+        string           replacedText;
+        const ReadResult replacedRead = FileUtil::readOptionalTextFile( *diskPath, replacedText );
         if ( replacedRead == ReadResult::Invalid )
         {
             // 못 읽은 글은 "이전 파일" 로 남길 수 없어 덮으면 되쓸 길이 없다. 이유는 읽기가 남겼다
-            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" );
-            return result;
+            _status = SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" );
+            return false;
         }
         if ( replacedRead == ReadResult::Missing )
-            result._replacedText = document.getSavedText(); // 지워진 파일은 다시 만든다
-        const AssetWriteResult written = writer.writeText( *diskPath, document.getText() );
+            replacedText = _document.getSavedText(); // 지워진 파일은 다시 만든다
+        const AssetWriteResult written = writer.writeText( *diskPath, _document.getText() );
         if ( written == AssetWriteResult::Refused )
-            return result; // 문이 이미 알렸다
+            return false; // 문이 이미 알렸다
         if ( written == AssetWriteResult::Failed )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
-            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
-            return result;
+            _status = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return false;
         }
         SW_LOG_INFO_ID( "CatalogPanel.CatalogSaved", "Catalog saved %#", assetID );
-        result._bWritten = true;
-        return result;
+        onSaved( std::move( replacedText ) );
+        return true;
     }
 
     bool CatalogFileSession::saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
     {
-        CatalogWriteResult written = writeDocument( _document, writer, diskPath, assetID );
-        if ( written._bWritten == false )
-        {
-            if ( written._pStatus != nullptr )
-                _status = written._pStatus;
+        if ( writeDocument( writer, diskPath, assetID ) == false )
             return false;
-        }
-        onSaved( std::move( written._replacedText ) );
         validateSavedFile( assetID );
         return true;
     }
@@ -122,6 +116,22 @@ namespace sw::editor
     void CatalogFileSession::onRestored()
     {
         _document.replaceSavedText( _previousText ); // 되돌린 글이 디스크와 문서의 새 기준이다
+    }
+
+    void CatalogFileSession::reportEdit( bool bEdited )
+    {
+        if ( bEdited )
+        {
+            // 고친 글은 아직 검증하지 않았다 — 앞 저장의 결과를 그대로 두면 지금 글의 판정처럼 읽힌다
+            clearValidation();
+            _status.clear();
+        }
+        else if ( _document.isParsed() && _document.getError().empty() == false )
+        {
+            // 깨진 원문의 이유는 문서 상태라 옮기지 않는다(창이 그 자리에서 보인다)
+            _status = _document.getError();
+            _document.setError( string_view{} );
+        }
     }
 
     void CatalogFileSession::clearValidation()

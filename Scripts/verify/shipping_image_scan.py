@@ -10,7 +10,7 @@ from typing import Callable
 
 from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrations
 from common.host_platform import executable_name
-from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
+from common.project_constants import HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
 from common.project_paths import get_bin_dir, is_test_path
 from generators.dev_source_folders import is_dev_kind_path, load_tables
 from verify.shipping_result import SmokeResult
@@ -131,7 +131,7 @@ def validate_shipping_images(project_root: Path) -> list[SmokeResult]:
         data = binary.read_bytes()
         for left, scan in zip(list_left, list_scan):
             left += [f"{binary.name}:{text}" for text in scan.find(data)]
-    folder = get_bin_dir(SHIPPING_CLIENT_PRESET, project_root)
+    folder = get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root)
     return [SmokeResult(scan.name, folder, not left, scan.passed_reason if not left else f"{len(left)} left in the shipping binaries: {', '.join(left[:20])}")
             for left, scan in zip(list_left, list_scan)]
 
@@ -146,4 +146,4 @@ def validate_no_libraries(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 `Bin` 에 허용 목록 밖의 DLL 이 없는지 본다."""
     list_left = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
     reason = "no unlisted DLL in the shipping Bin folders" if not list_left else f"unlisted DLLs: {', '.join(list_left)}"
-    return SmokeResult("NoLibraries", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+    return SmokeResult("NoLibraries", get_bin_dir(HOST_SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)

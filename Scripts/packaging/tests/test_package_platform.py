@@ -56,8 +56,10 @@ class PackagePlatformTest(unittest.TestCase):
 
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
-        # 데스크톱은 이 호스트다 — 서버 프리셋은 호스트 OS 마다 다르다(Linux 장비는 x64 · ARM64 가 같은 프리셋을 쓴다).
+        # 데스크톱은 이 호스트다 — Client · 서버 프리셋은 호스트 OS 마다 다르다(Linux 장비의 서버는 x64 · ARM64 가 같은 프리셋을 쓴다).
+        client_preset = {"Windows": "Ninja-Shipping", "Linux": "Linux-Shipping"}[HOST.name]
         server_preset = {"Windows": "Ninja-Shipping-Server", "Linux": "Linux-Shipping-Server"}[HOST.name]
+        self.assertEqual(client_preset, find_preset(_make_request(DESKTOP_PLATFORM)))
         self.assertEqual(server_preset, find_preset(_make_request(DESKTOP_PLATFORM, "Server")))
         self.assertEqual(root / "Hub-Server", make_staging_dir(_make_request(DESKTOP_PLATFORM, "Server"), root))
         self.assertEqual("Web-Shipping", find_preset(_make_request(WEB_PLATFORM)))

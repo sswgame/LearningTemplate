@@ -11869,6 +11869,7 @@
     "ModuleManager": "GameHost — Host/ModuleManager 폴더 · 타깃을 GameHost 로 개명 — 모듈 적재가 아니라 게임 호스트 루프 · 기동을 담는다",
     "MODULEMANAGER": "GAMEHOST — Host/ModuleManager 폴더 · 타깃을 GameHost 로 개명 — 모듈 적재가 아니라 게임 호스트 루프 · 기동을 담는다",
     "modulemanager": "gamehost — Host/ModuleManager 폴더 · 타깃을 GameHost 로 개명 — 모듈 적재가 아니라 게임 호스트 루프 · 기동을 담는다",
+    "SHIPPING_CLIENT_PRESET": "HOST_SHIPPING_CLIENT_PRESET — Client 배포 프리셋도 호스트 OS 마다 다르다(Windows Ninja-Shipping · Linux Linux-Shipping). 한 OS 의 것은 WINDOWS_ · LINUX_SHIPPING_CLIENT_PRESET",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

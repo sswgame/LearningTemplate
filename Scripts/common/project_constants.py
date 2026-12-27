@@ -51,10 +51,11 @@ GAME_NAME = "Hub"
 DEBUG_PRESET = "Ninja-Debug"
 RELEASE_PRESET = "Ninja-Release"
 SANITIZER_PRESET = "Ninja-Release-ASan"
-# 배포 프리셋. 플레이어 Client 는 대상 종류를 비운 `Ninja-Shipping` 이 정적 구성에서 Client 로 풀린다(shipping_check.py 머리말).
-SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
-# 전용 서버 프리셋은 호스트 OS 마다 쌍이 다르다. Windows 쌍은 clang-cl · 유니티 빌드를 물려받아(`base-windows`) CMakePresets.json 이 Windows 호스트로 한정하고,
-# Linux 쌍은 장비(x64 · ARM64)의 것이다(ARM64 Linux 는 이 타깃만 짓는다). 이 호스트의 것은 `HOST_*` 를 읽고 OS 를 다시 가르지 않는다.
+# 배포 Client 와 전용 서버 프리셋은 호스트 OS 마다 다르다. Windows 것은 clang-cl · 유니티 빌드를 물려받아(`base-windows`) CMakePresets.json 이 Windows 호스트로 한정하고,
+# Linux 것은 장비의 것이다(서버 쌍은 x64 · ARM64 공용, ARM64 Linux 는 서버 타깃만 짓는다). 이 호스트의 것은 `HOST_*` 를 읽고 OS 를 다시 가르지 않는다.
+WINDOWS_SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
+LINUX_SHIPPING_CLIENT_PRESET = "Linux-Shipping"
+HOST_SHIPPING_CLIENT_PRESET = WINDOWS_SHIPPING_CLIENT_PRESET if is_windows_host() else LINUX_SHIPPING_CLIENT_PRESET
 WINDOWS_RELEASE_SERVER_PRESET = "Ninja-Release-Server"
 WINDOWS_SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
 LINUX_RELEASE_SERVER_PRESET = "Linux-Release-Server"
@@ -62,13 +63,13 @@ LINUX_SHIPPING_SERVER_PRESET = "Linux-Shipping-Server"
 HOST_RELEASE_SERVER_PRESET = WINDOWS_RELEASE_SERVER_PRESET if is_windows_host() else LINUX_RELEASE_SERVER_PRESET
 HOST_SHIPPING_SERVER_PRESET = WINDOWS_SHIPPING_SERVER_PRESET if is_windows_host() else LINUX_SHIPPING_SERVER_PRESET
 #: 이 호스트의 배포 프리셋 둘(Client, 전용 서버).
-SHIPPING_PRESETS: tuple[str, ...] = (SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET)
+SHIPPING_PRESETS: tuple[str, ...] = (HOST_SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET)
 WEB_SHIPPING_PRESET = "Web-Shipping"
 WEB_RELEASE_PRESET = "Web-Release"   # 웹 개발 구성(실행기 · 시나리오 팩이 든다)
 ANDROID_SHIPPING_PRESET = "Android-Shipping"
 ANDROID_RELEASE_PRESET = "Android-Release"
-ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET,
-                                LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
+ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, LINUX_SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET,
+                                WINDOWS_SHIPPING_SERVER_PRESET, LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.
 DIR_RUNTIME_PLATFORM_CONFIG = "Config/Platform"

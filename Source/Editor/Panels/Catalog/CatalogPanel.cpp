@@ -226,11 +226,6 @@ namespace sw::editor
         return result;
     }
 
-    void CatalogPanel::validateSavedFile()
-    {
-        _session.validateSavedFile( getLoadedAssetPath() );
-    }
-
     void CatalogPanel::restorePreviousFile()
     {
         if ( hasFile() == false )

@@ -144,11 +144,11 @@ SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
 
     // 거절한 이유는 한 번만 보고한다 — 움직일 것이 없던 다음 명령이 낡은 이유를 다시 적지 않는다
-    model.reportEdit( false );
+    model.editSession().reportEdit( false );
     SW_EXPECT_FALSE( model.getSession().getStatus().empty() );
     model.editSession().clearStatus();
     SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 0 ) );
-    model.reportEdit( false );
+    model.editSession().reportEdit( false );
     SW_EXPECT_TRUE( model.getSession().getStatus().empty() );
 
     // 거절한 뒤에도 겹치지 않는 편집은 들어간다

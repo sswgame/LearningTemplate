@@ -1,7 +1,7 @@
 /**
  * @file AbilityCatalogEditModel.h
  * @brief 어빌리티 카탈로그(`*.abilities.xml`) 편집 모델 — 항목(이펙트 · 어빌리티 · 어빌리티 세트 · 큐) 목록, 항목 사이의 참조(쓰는 쪽 · 쓰이는 쪽), 풀리지 않은 참조 · 겹친 id, 참조 바꾸기 · 항목 더하기 · 복제. ImGui 를 모릅니다.
- * @details 원문은 카탈로그 편집기의 문서(`CatalogDocument`)가 든다 — 주석 · 들여쓰기 · `_base` 상속을 지키는 원문 편집이 한 벌이다. 형식은 런타임 로더(`AbilityCatalog`)가 읽는 그대로이고
+ * @details 열린 파일의 상태(원문 · 상태 줄 · 검증 결과)는 카탈로그 창과 같은 `CatalogFileSession`(`CatalogDocument`)이 든다 — 주석 · 들여쓰기 · `_base` 상속을 지키는 원문 편집이 한 벌이다. 형식은 런타임 로더(`AbilityCatalog`)가 읽는 그대로이고
  *          새 형식 · 사본을 두지 않는다. 참조의 뜻은 로더의 것이다: 어빌리티 `cost` · `cooldown` 은 이펙트, 세트의 `<Ability id>` 는 어빌리티 · `<Effect id>` 는 이펙트, `_base` 는 같은 종류.
  *          `<Param text>` 는 클래스가 이름으로 읽는 값이라(예: `damageEffect`) 이펙트 id 와 같을 때만 연결로 보이고 문제로 세지 않는다. 큐 태그(`<Cue tag>`)는 가장 가까운 조상 태그의
  *          `<AbilityCue>` 으로 이어지며 없어도 이벤트만 나가므로 문제가 아니다. 언리얼 GAS 의 GameplayEffect · Ability 에셋 편집기와 Reference Viewer 를 한 화면에 둔 것과 같다.
@@ -14,8 +14,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Panels/Catalog/Model/CatalogDocument.h"
+#include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -67,26 +66,33 @@ namespace sw::editor
     /**
      * @class AbilityCatalogEditModel
      * @brief 파일 머리말 참고.
-     * @details 파일 열기는 기반의 `loadDocument( 에셋 id )` 다. 파일을 읽지 못하면 `Malformed` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
-     *          상속 해석 자리는 `editDocument().setInheritanceSource` 로 먼저 건다.
+     * @details 파일을 읽지 못하면 `Malformed` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
      */
-    class AbilityCatalogEditModel : public EditorDocumentModel<string>
+    class AbilityCatalogEditModel
     {
     public:
         /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운 속성 이름입니다(`AbilityCatalog` 가 읽는 철자). 참조 모으기 · 칸 더하기 · 창의 빈 칸 목록이 같은 낱말을 쓴다. */
         static constexpr const utf8* kCostAttribute     = "cost";
         static constexpr const utf8* kCooldownAttribute = "cooldown";
 
-        /** @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit AbilityCatalogEditModel( CommandStack& stack );
+        /**
+         * @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param pInheritanceSource 항목 `_base` 의 부모 파일을 읽는 곳입니다(창의 읽기 자리). 없으면 원문만 봅니다. 소유하지 않습니다.
+         */
+        explicit AbilityCatalogEditModel( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr );
+        AbilityCatalogEditModel( const AbilityCatalogEditModel& )            = delete; // 문서의 되돌리기 콜백이 이 모델을 가리킨다
+        AbilityCatalogEditModel& operator=( const AbilityCatalogEditModel& ) = delete;
 
         /** @brief @p assetPath 가 루트 원소가 `AbilityCatalog::kXMLRootName` 인 XML 문서면 true 입니다. */
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
 
+        /** @brief 에셋 @p path 의 파일을 읽어 엽니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 이고 열린 파일 · 항목은 그대로입니다. 상태 줄에 연 결과를 적습니다. */
+        [[nodiscard]] ToolAssetLoadResult loadDocument( string_view path );
         /** @brief 원문을 읽습니다(테스트). 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */
-        [[nodiscard]] bool     load( string_view text, DataInheritanceSource* pInheritanceSource );
-        CatalogDocument&       editDocument() { return _document; }
-        const CatalogDocument& getDocument() const { return _document; }
+        [[nodiscard]] bool        load( string_view text );
+        const CatalogFileSession& getSession() const { return _session; }
+        CatalogFileSession&       editSession() { return _session; }
+        const CatalogDocument&    getDocument() const { return _session.getDocument(); }
         /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::setUndoAppliedDelegate`)이 부른다. */
         void rebuild();
 
@@ -117,15 +123,15 @@ namespace sw::editor
         [[nodiscard]] expected<int32> addEntry( AbilityEntryKind kind );
         /** @brief 항목을 복제합니다(`<id>_copy`). 새 항목 번호이고, 번호가 틀리거나 문서가 복제를 받지 않으면 비어 있습니다. */
         [[nodiscard]] optional<int32> duplicateEntry( int32 entry );
-        /** @brief 지금 원문을 런타임 로더(`AbilityCatalog::loadFromDetachedText`)로 읽어 봅니다. 읽히면 true 입니다(실패 이유는 로더가 로그에 남긴다). @p assetPath 는 로그 · 상속 해석에 쓴다. */
-        [[nodiscard]] bool validateWithRuntimeLoader( string_view assetPath ) const;
+        /**
+         * @brief 지금 원문을 런타임 로더(`AbilityCatalog::loadFromDetachedText`)로 읽어 보고 결과를 세션에 남깁니다(`CatalogFileSession::onValidated`). @p assetPath 는 로그 · 상속 해석에 쓴다.
+         * @details 읽히면 통과입니다. 실패 이유는 로더가 로그에 남겨 까닭 줄은 안내 한 줄입니다.
+         */
+        void validateSavedFile( string_view assetPath );
         /** @brief 항목을 지웁니다. 다른 항목이 가리키면(필수 참조) 지우지 않고 false 입니다 — 지우면 그 항목이 로드에서 풀리지 않는다. */
         [[nodiscard]] bool removeEntry( int32 entry );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
-
         void collectEntries();
         void collectReferences();
         void collectIssues();
@@ -134,7 +140,7 @@ namespace sw::editor
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryKind targetKind, bool bRequired );
 
     private:
-        CatalogDocument                 _document;
+        CatalogFileSession              _session;
         vector<AbilityCatalogEntry>     _listEntry;
         vector<AbilityCatalogReference> _listReference;
         vector<AbilityCatalogIssue>     _listIssue;
