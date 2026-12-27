@@ -67,6 +67,10 @@ namespace sw
         void simulateResize( uint32 width, uint32 height ) { notifyResized( width, height ); }
         /** @brief 플랫폼 모달 루프의 타이머가 온 것처럼 합니다(Win32 `WM_TIMER`). */
         void simulateModalLoopTimer() { updateModalLoop(); }
+        /** @brief 포커스 통보를 받은 것처럼 합니다(X11 `FocusIn` · `FocusOut`, 자동화의 `sendFocusEvent`). */
+        void simulateFocusEvent( bool bFocused ) { setFocusState( bFocused ); }
+        /** @brief 창 시스템에 물은 포커스가 이 값인 것처럼 합니다(Win32 `processMessages` 의 전경 창 질의). */
+        void simulatePlatformFocus( bool bPlatformFocused ) { syncPlatformFocus( bPlatformFocused ); }
 
     protected:
         void* getNativeHandle() const override { return nullptr; }
