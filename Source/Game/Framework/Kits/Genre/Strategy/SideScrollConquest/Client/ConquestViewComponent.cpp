@@ -53,10 +53,6 @@ namespace sw
         explicit ConquestViewComponent( GameObject& owner );
         ~ConquestViewComponent() override;
 
-    protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, ConquestGameModeComponent& director );
@@ -111,31 +107,24 @@ namespace sw
 
     ConquestViewComponent::ConquestViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ConquestViewComponent::updateView, &ConquestViewComponent::submitInput>() )
-        , _siteViews{}
-        , _soldierViews{}
-        , _commanderViews{}
+        , _siteViews{ *this }
+        , _soldierViews{ *this }
+        , _commanderViews{ *this }
     {
     }
 
     ConquestViewComponent::~ConquestViewComponent() = default;
 
-    void ConquestViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _siteViews.destroyAll( manager );
-        _soldierViews.destroyAll( manager );
-        _commanderViews.destroyAll( manager );
-    }
-
     void ConquestViewComponent::updateView( GameObjectManager& manager, ConquestGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _siteViews, _soldierViews, _commanderViews ), manager, &ConquestViewComponent::showWorld, manager, director );
+        drawFrame( manager, &ConquestViewComponent::showWorld, manager, director );
         updateHUD( director );
     }
 
     void ConquestViewComponent::submitInput( const GameModeInput& input, ConquestGameModeComponent& director ) const
     {
-        // 받는지는 부른 쪽이 보았다(`isAwaitingCommand`). 훈련을 거절한 까닭은 디렉터가 남긴다.
+        // 받는지는 부른 쪽이 보았다(`isAwaitingPlayerCommand`). 훈련을 거절한 까닭은 디렉터가 남긴다.
         (void)director.submitCommanderMove( input.getVector2D( _moveAction )._x );
         if ( input.wasActionTriggered( _followAction ) )
             (void)director.submitOrder( ConquestOrder::Follow );
@@ -196,14 +185,13 @@ namespace sw
         ConquestHUDViewModel&     hud       = ensureHUDViewModel<ConquestHUDViewModel>();
         const ConquestSimulation& world     = director.getSimulation();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
-        hud.setTerritory( director.getTerritory() );
-        hud.setSiteCount( static_cast<int32>( world.getSites().size() ) );
-        hud.setSquad( director.getSquadSize() );
-        hud.setPopulation( world.computePopulation() );
-        hud.setPopulationCap( world.computePopulationCap() );
-        hud.setResource( _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
-        hud.setHealthRatio( world.getCommander()._health / maxHealth );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._territory, director.getTerritory() );
+        hud.set( hud._siteCount, static_cast<int32>( world.getSites().size() ) );
+        hud.set( hud._squad, director.getSquadSize() );
+        hud.set( hud._population, world.computePopulation() );
+        hud.set( hud._populationCap, world.computePopulationCap() );
+        hud.set( hud._resource, _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
+        hud.setRatio( hud._healthRatio, world.getCommander()._health / maxHealth );
     }
 } // namespace sw
 

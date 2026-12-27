@@ -1,4 +1,4 @@
-// GameModeViewTest — 디렉터 뷰의 공통 몫(`GameModeViewComponent`): 열린 판에서만 갱신하고, 디렉터가 없으면 플레이가 시작될 때 오류다. HUD 뷰모델은 플레이가 끝나면 지워진다. 커서 점 답은 기록 · 재생된다(nogpu, 에셋 없음).
+// GameModeViewTest — 디렉터 뷰의 공통 몫(`GameModeViewComponent`): 열린 판에서만 갱신하고, 디렉터가 없으면 플레이가 시작될 때 오류다. HUD 뷰모델은 플레이가 끝나면 지워지고, 판의 결과 글은 베이스가 넣는다. 커서 점 답은 기록 · 재생된다(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -62,6 +63,28 @@ namespace sw
         {
             (void)manager;
             ++_destroyCount;
+        }
+    };
+
+    /** @brief 결과 칸을 든 뷰모델만 만드는 판 디렉터의 뷰입니다. 결과를 넣는 줄은 적지 않는다 — 베이스가 넣는다. */
+    REFLECT( HideInMenu )
+    struct MatchResultViewTestComponent : public GameModeViewComponent
+    {
+        REFLECT_BODY();
+
+        const MatchHUDViewModel* _pShownHUD; ///< 이번 플레이의 뷰모델(베이스가 소유한다)
+
+        explicit MatchResultViewTestComponent( GameObject& owner )
+            : GameModeViewComponent( owner, GameModeViewBinding::of<&MatchResultViewTestComponent::updateView>() )
+            , _pShownHUD{ nullptr }
+        {
+        }
+
+        void updateView( GameObjectManager& manager, MatchGameModeTestComponent& gameMode )
+        {
+            (void)manager;
+            (void)gameMode;
+            _pShownHUD = &ensureHUDViewModel<MatchHUDViewModel>();
         }
     };
 } // namespace sw
@@ -189,6 +212,41 @@ SW_TEST_CASE( GameModeViewTest, EndPlayDestroysTheHUDViewModel )
     SW_EXPECT_EQUAL( 3u, pView->_updateCount );
     SW_EXPECT_TRUE( pView->isHoldingHUDViewModel() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pView->_hudSerialBeforeWrite ); // 앞 플레이의 값을 든 뷰모델이 아니다
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeViewTest] 비김으로 끝난 판은 비김 글만 보인다 — 결과 칸을 든 뷰모델에는 베이스가 디렉터의 결과를 넣는다
+ * @details 키트마다 이긴 글 · 진 글 칸만 두고 넣던 때는 비긴 판에 아무 글도 뜨지 않는 HUD 가 있었다. 변이: `updateOpenGame` 의 `setMatchResult` 줄을 지우면 비김 단언이 진다.
+ *          칸 이름으로 남은 알림 번호도 본다 — `UIViewModel::set` 이 칸의 주소로 이름을 찾지 못하면 바인딩이 그 칸을 갱신하지 않는다.
+ */
+SW_TEST_CASE( GameModeViewTest, DrawnMatchShowsOnlyTheDrawText )
+{
+    constexpr GameSeconds               kFrame{ 1.0f / 60.0f };
+    GameObjectManager                   manager;
+    GameObject*                         pObject = manager.createGameObject( hashed_string( "Director" ) );
+    MatchGameModeTestComponent*         pGame   = pObject->addComponent<MatchGameModeTestComponent>();
+    const MatchResultViewTestComponent* pView   = pObject->addComponent<MatchResultViewTestComponent>();
+    SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+    manager.beginPlay();
+    manager.update( kFrame );
+    SW_REQUIRE_NOT_NULL( pView->_pShownHUD );
+    const MatchHUDViewModel& hud = *pView->_pShownHUD;
+    SW_EXPECT_TRUE( hud._winVisibility == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( hud._loseVisibility == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( hud._drawVisibility == WidgetVisibility::Collapsed );
+    SW_EXPECT_EQUAL( uint64{ 0 }, hud.getChangeSerial() ); // 도는 판은 알릴 것이 없다
+
+    pGame->finishMatchForTest( MatchResult::Draw );
+    manager.update( kFrame );
+    SW_EXPECT_TRUE( hud._drawVisibility == toHUDVisibility( true ) );
+    SW_EXPECT_TRUE( hud._winVisibility == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( hud._loseVisibility == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( hud.findFieldChangeSerial( hashed_string( "_drawVisibility" ) ) != 0 );
+    SW_EXPECT_EQUAL( uint64{ 0 }, hud.findFieldChangeSerial( hashed_string( "_winVisibility" ) ) ); // 그대로인 칸은 알리지 않는다
+    const uint64 serial = hud.getChangeSerial();
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( serial, hud.getChangeSerial() ); // 같은 값은 다시 알리지 않는다
     manager.endPlay();
 }
 

@@ -77,9 +77,6 @@ namespace sw
         FUNCTION( Watch = "SeaVoyage.DeckBodyDrift", Tooltip = "Distance (m) between the player's deck body and its place on the ship's deck now (0 = the body rides this frame's ship); absent while no deck body is shown" )
         optional<float32> findDeckBodyDrift() const;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void        updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director );
         void        submitInput( const GameModeInput& input, SeaVoyageGameModeComponent& director );
@@ -148,22 +145,14 @@ namespace sw
 
     SeaVoyageViewComponent::SeaVoyageViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SeaVoyageViewComponent::updateView, &SeaVoyageViewComponent::submitInput>() )
-        , _boxViews{}
-        , _playerViews{}
-        , _crewViews{}
-        , _enemyViews{}
+        , _boxViews{ *this }
+        , _playerViews{ *this }
+        , _crewViews{ *this }
+        , _enemyViews{ *this }
     {
     }
 
     SeaVoyageViewComponent::~SeaVoyageViewComponent() = default;
-
-    void SeaVoyageViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        for ( PrefabViewPool* pViews : { &_boxViews, &_playerViews, &_crewViews, &_enemyViews } )
-        {
-            pViews->destroyAll( manager );
-        }
-    }
 
     optional<int32> SeaVoyageViewComponent::findGroundedFeet() const
     {
@@ -196,7 +185,7 @@ namespace sw
         if ( director.hasVoyage() == false )
             return;
         dispatchInput( manager, director );
-        drawFrame( std::tie( _boxViews, _playerViews, _crewViews, _enemyViews ), manager, &SeaVoyageViewComponent::showVoyage, manager, director );
+        drawFrame( manager, &SeaVoyageViewComponent::showVoyage, manager, director );
         updateCamera( manager, director );
         updateHUD( director );
     }

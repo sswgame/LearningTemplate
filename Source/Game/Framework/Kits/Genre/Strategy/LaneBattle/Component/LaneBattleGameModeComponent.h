@@ -34,7 +34,6 @@ namespace sw
         virtual int32 getLocalPlayer() const { return 0; }
         /** @brief 플레이어의 명령입니다. 판이 거절하면 false 입니다. */
         [[nodiscard]] virtual bool submitPlayerCommand( LaneCommand command );
-        bool                       isAcceptingInput() const override { return isStarted() && _match.getPhase() != LanePhase::Ended; }
         /** @brief 열린 판입니다. */
         const LaneBattleMatch& getMatch() const { return _match; }
 

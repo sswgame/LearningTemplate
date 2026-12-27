@@ -100,14 +100,14 @@
 					<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-84" _offsetMax="1048,-48" />
 				</TextWidget>
 			</CanvasPanel>
-			<CanvasPanel _visibility="{bind:_victoryVisibility}">
+			<CanvasPanel _visibility="{bind:_winVisibility}">
 				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
 				<TextWidget _text="The harbor loves this place" _styleClass="hud" _visibility="HitTestInvisible">
 					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />
 					<_style _alignment="Center" />
 				</TextWidget>
 			</CanvasPanel>
-			<CanvasPanel _visibility="{bind:_defeatVisibility}">
+			<CanvasPanel _visibility="{bind:_loseVisibility}">
 				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
 				<TextWidget _text="The books do not balance" _styleClass="hud" _visibility="HitTestInvisible">
 					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />

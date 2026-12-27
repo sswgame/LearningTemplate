@@ -98,8 +98,7 @@ namespace sw
         bool isReplica() const;
 
         // ---- 읽기 ----
-        bool                   isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
-        bool                   isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool                   isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const HiddenRoleRound& getRound() const { return _round; }
         const HiddenRoleRules& getRules() const { return _rules; }
         /** @brief 사람 @p index 를 그릴 자리입니다. 서버를 따르는 판은 받은 표본 사이를 이은 자리이고(나는 예측한 자리), 스스로 돌리는 판과 안 보이는 사람은 판의 자리입니다. */

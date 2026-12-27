@@ -45,10 +45,6 @@ namespace sw
         explicit PartyArenaViewComponent( GameObject& owner );
         ~PartyArenaViewComponent() override;
 
-    protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, PartyGameModeComponent& director );
@@ -93,25 +89,18 @@ namespace sw
 
     PartyArenaViewComponent::PartyArenaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
-        , _floorViews{}
-        , _playerViews{}
-        , _itemViews{}
+        , _floorViews{ *this }
+        , _playerViews{ *this }
+        , _itemViews{ *this }
     {
     }
 
     PartyArenaViewComponent::~PartyArenaViewComponent() = default;
 
-    void PartyArenaViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _floorViews.destroyAll( manager );
-        _playerViews.destroyAll( manager );
-        _itemViews.destroyAll( manager );
-    }
-
     void PartyArenaViewComponent::updateView( GameObjectManager& manager, PartyGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _floorViews, _playerViews, _itemViews ), manager, &PartyArenaViewComponent::showArena, manager, director );
+        drawFrame( manager, &PartyArenaViewComponent::showArena, manager, director );
         updateHUD( director );
     }
 
@@ -162,13 +151,12 @@ namespace sw
         PartyHUDViewModel&            hud     = ensureHUDViewModel<PartyHUDViewModel>();
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
-        hud.setRound( director.getRound() + 1 );
-        hud.setTimeLeft( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( match.getRemaining() ) ) );
-        hud.setRoundScore( director.getPlayerRoundScore() );
-        hud.setTotal( director.getPlayerTotal() );
-        hud.setWinScore( director.getSeries().getWinScore() );
-        hud.setCombo( pPlayer != nullptr ? pPlayer->_combo : 0 );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._round, director.getRound() + 1 );
+        hud.setCeil( hud._timeLeft, match.getRemaining() );
+        hud.set( hud._roundScore, director.getPlayerRoundScore() );
+        hud.set( hud._total, director.getPlayerTotal() );
+        hud.set( hud._winScore, director.getSeries().getWinScore() );
+        hud.set( hud._combo, pPlayer != nullptr ? pPlayer->_combo : 0 );
     }
 } // namespace sw
 

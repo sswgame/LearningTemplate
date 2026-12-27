@@ -21,7 +21,7 @@ namespace sw
      * @class KlondikeHUDViewModel
      * @brief 클론다이크 판의 글 모습입니다. `KlondikeViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다. 게임 스레드만.
      * @details 카드는 기호 글이다(`CardPile::makeStandardCardText`). 위 줄은 스톡 장수 · 웨이스트 맨 위 · 파운데이션 넷의 맨 위이고, 열마다 한 줄에 뒤집힌 장수(`N#`)와 앞면 카드를 아래에서 위로 적는다.
-     *          고른 출발 자리 앞에 `>` 를 붙인다. 세터는 값이 같으면 알리지 않으므로 매 프레임 불러도 바인딩은 바뀐 칸만 쓴다.
+     *          고른 출발 자리 앞에 `>` 를 붙인다. `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 쓴다.
      */
     REFLECT( DisplayName = "Klondike HUD View Model" )
     class SW_KIT_CLIENT_API KlondikeHUDViewModel : public UIViewModel

@@ -287,11 +287,7 @@ namespace sw
         friend class XMLCatalog<LaneBattleCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataType        = "lanebattle";
-        static constexpr AssetSuffix kAssetSuffixes[] = {
-            { ".lanebattle.xml", AssetSuffixRole::Plain },
-        };
+        SW_PACK_CATALOG_TYPE( lanebattle );
         /** @name 규칙이 이름으로 만드는 유닛(`<Unit id>`). 읽을 때 모두 있는지 본다 */
         ///@{
         static constexpr utf8 kMinionUnit[] = "minion";
@@ -299,8 +295,6 @@ namespace sw
         static constexpr utf8 kNexusUnit[]  = "nexus";
         static constexpr utf8 kWardUnit[]   = "ward";
         ///@}
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         LaneBattleCatalog();
 

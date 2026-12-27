@@ -57,9 +57,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void updateView( GameObjectManager& manager, BossRaidGameModeComponent& director );
         void submitInput( const GameModeInput& input, BossRaidGameModeComponent& director );
@@ -125,8 +122,8 @@ namespace sw
 
     BossRaidViewComponent::BossRaidViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BossRaidViewComponent::updateView, &BossRaidViewComponent::submitInput>() )
-        , _partyViews{}
-        , _blockViews{}
+        , _partyViews{ *this }
+        , _blockViews{ *this }
         , _rowEdge{}
         , _valueEdge{}
     {
@@ -141,18 +138,12 @@ namespace sw
         _valueEdge.reset();
     }
 
-    void BossRaidViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _partyViews.destroyAll( manager );
-        _blockViews.destroyAll( manager );
-    }
-
     void BossRaidViewComponent::updateView( GameObjectManager& manager, BossRaidGameModeComponent& director )
     {
         if ( director.hasRun() == false )
             return;
         dispatchInput( manager, director );
-        drawFrame( std::tie( _partyViews, _blockViews ), manager, &BossRaidViewComponent::showRaid, manager, director );
+        drawFrame( manager, &BossRaidViewComponent::showRaid, manager, director );
         showTelegraph( director );
         updateHUD( director );
     }
@@ -269,11 +260,7 @@ namespace sw
                 }
             }
         }
-        // 수가 바뀌면 `moveInstances` 가 배치를 다시 짓는다 — 늘 같은 수를 내고 남는 칸은 크기 0 으로 숨긴다.
-        InstancedMeshTransform hidden;
-        hidden._scale = float3{ 0.0f, 0.0f, 0.0f };
-        tiles.resize( static_cast<size_t>( kTileCapacity ), hidden );
-        pMesh->moveInstances( std::move( tiles ) );
+        pMesh->moveInstancesPadded( std::move( tiles ), static_cast<size_t>( kTileCapacity ) ); // 늘 같은 수를 내 배치를 다시 짓지 않는다
     }
 
     void BossRaidViewComponent::updateHUD( const BossRaidGameModeComponent& director )

@@ -36,7 +36,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _operatorMaxEquipmentGrant, _superMaxEquipmentGrant, _rollbackRole (Operator or higher), _rollbackMaxDays, _contentTakeDownRole (Support or higher))" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (kit settings _roleLimit: every length and grant limit above zero, every _sanctionRole and _scopedRole entry Support or higher, _rollbackRole Operator or higher, _contentTakeDownRole Support or higher)" );
             return false;
         }
         _store.linkStore( &store );

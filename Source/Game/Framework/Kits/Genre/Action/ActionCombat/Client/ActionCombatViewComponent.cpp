@@ -40,10 +40,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HP 바 · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, ActionCombatGameModeComponent& director );
@@ -86,7 +82,7 @@ namespace sw
 
     ActionCombatViewComponent::ActionCombatViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionCombatViewComponent::updateAvatar, &ActionCombatViewComponent::submitInput>() )
-        , _sphereViews{}
+        , _sphereViews{ *this }
         , _bViewReset{ SW_FALSE }
         , _bPlayerViewMissing{ SW_FALSE }
         , _reserved{ 0 }
@@ -102,16 +98,11 @@ namespace sw
         _bPlayerViewMissing = SW_FALSE;
     }
 
-    void ActionCombatViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _sphereViews.destroyAll( manager );
-    }
-
     void ActionCombatViewComponent::updateAvatar( GameObjectManager& manager, ActionCombatGameModeComponent& director )
     {
         dispatchInput( manager, director );
         pushPlayerHealthView( manager, director ); // 시간이 멈춘 프레임 · 복원 직후에도 넣는다
-        drawFrame( std::tie( _sphereViews ), manager, &ActionCombatViewComponent::showRoom, director, manager );
+        drawFrame( manager, &ActionCombatViewComponent::showRoom, director, manager );
     }
 
     void ActionCombatViewComponent::submitInput( const GameModeInput& input, ActionCombatGameModeComponent& director )

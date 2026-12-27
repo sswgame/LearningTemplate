@@ -178,11 +178,12 @@ namespace sw
     void FightingViewComponent::updateHUD( const FightingGameModeComponent& director )
     {
         FightingHUDViewModel& hud = ensureHUDViewModel<FightingHUDViewModel>();
-        hud.setTraining( director.getTraining() != 0 );
-        hud.setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
-        hud.setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
-        hud.setSecondsRemaining( director.computeSecondsRemaining() );
-        hud.setMatchWinner( director.getMatchWinner() );
+        hud.setShown( hud._trainingVisibility, director.getTraining() != 0 );
+        hud.setRatio( hud._playerHealthRatio, director.computeHealthRatio( FightingGameModeComponent::kPlayer ) );
+        hud.setRatio( hud._opponentHealthRatio, director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
+        hud.set( hud._playerRounds, director.getPlayerRounds() );
+        hud.set( hud._opponentRounds, director.getOpponentRounds() );
+        hud.setCeil( hud._secondsRemaining, director.computeSecondsRemaining() );
         string                  text; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 밴 목록은 데이터의 id 그대로다
         const DraftState* const pDraft = director.getSetup().findDraft();
         const DraftTurn* const  pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
@@ -206,7 +207,7 @@ namespace sw
                        .addText( "bans", bans.view() )
                        .str();
         }
-        hud.setDraftText( text );
+        hud.set( hud._draftText, text );
     }
 } // namespace sw
 

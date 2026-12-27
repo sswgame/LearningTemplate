@@ -58,10 +58,6 @@ namespace sw
         explicit SurvivalHorrorViewComponent( GameObject& owner );
         ~SurvivalHorrorViewComponent() override;
 
-    protected:
-        /** @brief 세운 표식을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 판을 그리며 HUD 를 채웁니다. */
         void updateAvatar( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director );
@@ -102,21 +98,16 @@ namespace sw
 
     SurvivalHorrorViewComponent::SurvivalHorrorViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivalHorrorViewComponent::updateAvatar, &SurvivalHorrorViewComponent::submitInput>() )
-        , _markers{}
+        , _markers{ *this }
     {
     }
 
     SurvivalHorrorViewComponent::~SurvivalHorrorViewComponent() = default;
 
-    void SurvivalHorrorViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _markers.destroyAll( manager );
-    }
-
     void SurvivalHorrorViewComponent::updateAvatar( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _markers ), manager, &SurvivalHorrorViewComponent::drawGame, manager, director );
+        drawFrame( manager, &SurvivalHorrorViewComponent::drawGame, manager, director );
         fillHUD( ensureHUDViewModel<SurvivalHorrorHUDViewModel>(), director );
     }
 
@@ -152,15 +143,13 @@ namespace sw
 
     void SurvivalHorrorViewComponent::fillHUD( SurvivalHorrorHUDViewModel& outViewModel, const SurvivalHorrorGameModeComponent& director )
     {
-        outViewModel.setItems( director.getItemCount() );
-        outViewModel.setHealthRatio( director.getHealthRatio() );
-        outViewModel.setSanityRatio( director.getSanityRatio() );
-        outViewModel.setBatteryRatio( director.getBatteryRatio() );
-        outViewModel.setDarkShown( director.isAcceptingInput() && director.isInDarkness() && director.isFlashlightOn() == false );
-        outViewModel.setHallucinationShown( director.getSession().isHallucinating() );
-        outViewModel.setFightShown( director.isFighting() );
-        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
+        outViewModel.set( outViewModel._items, director.getItemCount() );
+        outViewModel.setRatio( outViewModel._healthRatio, director.getHealthRatio() );
+        outViewModel.setRatio( outViewModel._sanityRatio, director.getSanityRatio() );
+        outViewModel.setRatio( outViewModel._batteryRatio, director.getBatteryRatio() );
+        outViewModel.setShown( outViewModel._darkVisibility, director.isAcceptingInput() && director.isInDarkness() && director.isFlashlightOn() == false );
+        outViewModel.setShown( outViewModel._hallucinationVisibility, director.getSession().isHallucinating() );
+        outViewModel.setShown( outViewModel._fightVisibility, director.isFighting() );
     }
 } // namespace sw
 

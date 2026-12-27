@@ -90,14 +90,14 @@
 					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="648,196" />
 				</TextWidget>
 			</CanvasPanel>
-			<CanvasPanel _visibility="{bind:_victoryVisibility}">
+			<CanvasPanel _visibility="{bind:_winVisibility}">
 				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
 				<TextWidget _text="The marsh is quiet again" _styleClass="hud" _visibility="HitTestInvisible">
 					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />
 					<_style _alignment="Center" />
 				</TextWidget>
 			</CanvasPanel>
-			<CanvasPanel _visibility="{bind:_defeatVisibility}">
+			<CanvasPanel _visibility="{bind:_loseVisibility}">
 				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
 				<TextWidget _text="The hunter has fallen" _styleClass="hud" _visibility="HitTestInvisible">
 					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />

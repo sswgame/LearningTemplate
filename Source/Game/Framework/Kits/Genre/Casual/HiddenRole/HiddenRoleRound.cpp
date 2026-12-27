@@ -7,6 +7,8 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/SeatMaskUtil.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -173,7 +175,7 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
             (void)_players[static_cast<size_t>( index )]._killTimer.update( deltaTime );
-            const bool bHuman = ( _humanMask & ( 1u << index ) ) != 0;
+            const bool bHuman = SeatMaskUtil::has( _humanMask, index );
             const bool bBot   = bHuman == false && ( index != kLocalPlayer || bControlLocal );
             if ( bBot && _bBotsFrozen == false )
                 updateBot( rules, index, deltaTime );
@@ -767,7 +769,7 @@ namespace sw
             const HiddenRolePlayer& bot = _players[static_cast<size_t>( index )];
             if ( isVotingOpen() == false )
                 break; // 앞 표로 회의가 닫혔다
-            const bool bPerson = index == kLocalPlayer || ( _humanMask & ( 1u << index ) ) != 0;
+            const bool bPerson = index == kLocalPlayer || SeatMaskUtil::has( _humanMask, index );
             if ( bPerson || bot._bAlive == false )
                 continue;
             const bool bHasSuspect = isValidPlayer( bot._suspect ) && _players[static_cast<size_t>( bot._suspect )]._bAlive;

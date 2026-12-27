@@ -11,6 +11,8 @@
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -19,7 +21,7 @@ namespace sw
 
     /** @class ActionPlatformerHUDViewModel @brief 액션 플랫포머 갈림길 판의 HUD 뷰모델입니다. 게임 스레드만. */
     REFLECT( DisplayName = "Action Platformer HUD View Model" )
-    class SW_KIT_CLIENT_API ActionPlatformerHUDViewModel : public UIViewModel
+    class SW_KIT_CLIENT_API ActionPlatformerHUDViewModel : public MatchHUDViewModel
     {
     public:
         REFLECT_BODY( Override );
@@ -62,9 +64,5 @@ namespace sw
         WidgetVisibility _maskSpareRankVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Swap Ready Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _swapReadyRatio{ 1.0f }; ///< 가면을 다시 바꿔 쓸 수 있기까지 찬 비율
-        PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

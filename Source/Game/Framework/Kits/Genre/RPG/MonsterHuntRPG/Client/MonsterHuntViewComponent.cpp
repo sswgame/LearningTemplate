@@ -42,9 +42,6 @@ namespace sw
         static constexpr float3 kMonsterScale = float3( 2.4f, 2.0f, 2.4f );
         static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
 
-        /** @brief 보이는 정수(소수는 올림)입니다. */
-        static int32 toDisplayValue( float32 value ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( value ) ); }
-
     public:
         REFLECT_BODY();
 
@@ -52,10 +49,6 @@ namespace sw
 
         explicit MonsterHuntViewComponent( GameObject& owner );
         ~MonsterHuntViewComponent() override;
-
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
@@ -132,21 +125,14 @@ namespace sw
 
     MonsterHuntViewComponent::MonsterHuntViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterHuntViewComponent::updateAvatar, &MonsterHuntViewComponent::submitInput>() )
-        , _bodies{}
-        , _monsters{}
-        , _markers{}
+        , _bodies{ *this }
+        , _monsters{ *this }
+        , _markers{ *this }
         , _clues{}
     {
     }
 
     MonsterHuntViewComponent::~MonsterHuntViewComponent() = default;
-
-    void MonsterHuntViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _monsters.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
 
     void MonsterHuntViewComponent::updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director )
     {
@@ -155,7 +141,7 @@ namespace sw
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
             director.collectNearbyClues( _clues );
         updateHUD( director, _clues.empty() == false );
-        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterHuntViewComponent::draw, director, _clues, manager );
+        drawFrame( manager, &MonsterHuntViewComponent::draw, director, _clues, manager );
     }
 
     void MonsterHuntViewComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const
@@ -205,12 +191,17 @@ namespace sw
     {
         MonsterHuntHUDViewModel& hud = ensureHUDViewModel<MonsterHuntHUDViewModel>();
         hud.setPhase( director.getPhase(), director.getMatchResult() );
-        hud.setReward( director.getReward() );
-        hud.setHunter( director.getPlayerHP(), toDisplayValue( director.getCombat().getStamina().getValue() ) );
-        hud.setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
-        hud.setAlchemy( director.getOilHits(), toDisplayValue( director.getToxicity() ) );
-        hud.setSkills( director.getSkills().getPoints(), director.getSignIntensity() );
-        hud.setClues( director.getFoundClueCount(), bClueNearby );
+        hud.set( hud._reward, director.getReward() );
+        hud.set( hud._hunterHP, director.getPlayerHP() );
+        hud.setCeil( hud._stamina, director.getCombat().getStamina().getValue() );
+        hud.set( hud._monsterHP, director.getMonsterHP() );
+        hud.setShown( hud._weaknessVisibility, director.isWeaknessKnown() );
+        hud.set( hud._oilHits, director.getOilHits() );
+        hud.setCeil( hud._toxicity, director.getToxicity() );
+        hud.set( hud._skillPoints, director.getSkills().getPoints() );
+        hud.set( hud._signIntensity, director.getSignIntensity() );
+        hud.set( hud._foundClueCount, director.getFoundClueCount() );
+        hud.setShown( hud._senseVisibility, bClueNearby );
     }
 
     void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& clues, GameObjectManager& manager )

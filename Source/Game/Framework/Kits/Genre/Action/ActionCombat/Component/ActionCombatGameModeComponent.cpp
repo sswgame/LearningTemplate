@@ -89,11 +89,6 @@ namespace sw
                         _room.getAliveEnemyCount() );
     }
 
-    bool ActionCombatGameModeComponent::isAcceptingInput() const
-    {
-        return isStarted() && isMatchEnded() == false;
-    }
-
     bool ActionCombatGameModeComponent::submitPlayerInput( float2 move, bool bAttackPressed, bool bDashPressed )
     {
         if ( isAcceptingInput() == false )

@@ -105,16 +105,15 @@ namespace sw
 
     VelmoraHeroViewComponent::VelmoraHeroViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&VelmoraHeroViewComponent::updateView, &VelmoraHeroViewComponent::submitInput>() )
-        , _sphereViews{}
+        , _sphereViews{ *this }
         , _bFinisherShown{ SW_FALSE }
     {
     }
 
     VelmoraHeroViewComponent::~VelmoraHeroViewComponent() = default;
 
-    void VelmoraHeroViewComponent::destroyViews( GameObjectManager& manager )
+    void VelmoraHeroViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        _sphereViews.destroyAll( manager );
         _bFinisherShown = SW_FALSE;
     }
 
@@ -122,7 +121,7 @@ namespace sw
     {
         dispatchInput( manager, hero );
         updateCamera( hero, manager );
-        drawFrame( std::tie( _sphereViews ), manager, &VelmoraHeroViewComponent::showHero, hero, manager );
+        drawFrame( manager, &VelmoraHeroViewComponent::showHero, hero, manager );
     }
 
     void VelmoraHeroViewComponent::submitInput( const GameModeInput& input, VelmoraHeroGameModeComponent& hero )

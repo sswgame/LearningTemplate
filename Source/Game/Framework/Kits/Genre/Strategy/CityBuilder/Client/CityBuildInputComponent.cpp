@@ -48,7 +48,7 @@ namespace sw
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_previousToolAction, &_roadToolAction, &_autoPlanAction,
-                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction, &_tradeAction, &_disasterAction },
+                                                                                                         &_speedActions._pause, &_speedActions._faster, &_speedActions._slower, &_statusAction, &_tradeAction, &_disasterAction },
                                                                                                        "CityBuildInputComponent" );
         _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
     }
@@ -83,7 +83,6 @@ namespace sw
 
     void CityBuildInputComponent::updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director )
     {
-        playStepEvents( director );
         dispatchInput( manager, director );
     }
 
@@ -94,7 +93,7 @@ namespace sw
         // 카메라 이동과 확대는 리그가 읽는다. 키는 입력 맵이 정한다.
         updateTool( director, inputMap );
         // 받지 않는 디렉터가 있다(거절은 디렉터가 정한다).
-        inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
+        inputMap.submitSpeedActions( director, _speedActions );
         if ( inputMap.wasActionTriggered( _autoPlanAction ) )
         {
             ICityAutoPlanner* pAutoPlan = director.getOwner().findInterface<ICityAutoPlanner>();
@@ -119,17 +118,6 @@ namespace sw
             placeSelected( director );
         if ( inputMap.wasActionTriggered( _demolishAction ) && director.submitDemolish( _cursorTile ) )
             SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );
-    }
-
-    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director ) const
-    {
-        for ( const CityEvent& event : director.getStepEvents() )
-        {
-            if ( event._type != CityEvent::Type::HouseEvolved )
-                continue;
-            (void)GameSound::postEvent( _evolvedSound );
-            return; // 한 걸음에 여럿이 올라도 소리는 한 번
-        }
     }
 
     void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
@@ -161,11 +149,10 @@ namespace sw
         (void)GameSound::postEvent( _selectSound );
     }
 
-    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
+    void CityBuildInputComponent::updateCursor( GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
     {
-        _bCursorValid                                = SW_FALSE;
-        const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
-        const CameraDirectorComponent* const pRig    = pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
+        _bCursorValid                             = SW_FALSE;
+        const CameraDirectorComponent* const pRig = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         float3                               point{};
         if ( inputMap.tryGetCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;

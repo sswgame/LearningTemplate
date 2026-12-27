@@ -33,18 +33,8 @@ namespace sw
 
     bool BeastHuntCamp::cook( const BeastHuntMealDef& meal )
     {
-        if ( meal._cost.isEmpty() )
+        if ( meal._cost.isEmpty() || _pantry.tryRemoveAll( meal._cost ) == false )
             return false;
-        for ( const ItemStack& stack : meal._cost.getItems() )
-        {
-            if ( _pantry.hasItem( stack._itemID, stack._count ) == false )
-                return false;
-        }
-        for ( const ItemStack& stack : meal._cost.getItems() )
-        {
-            if ( _pantry.removeItem( stack._itemID, stack._count ) == false )
-                return false;
-        }
         _cookedMeal = meal._id;
         _cookedTime = meal._duration;
         return true;

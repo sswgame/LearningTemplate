@@ -302,12 +302,7 @@ namespace sw
         friend class XMLCatalog<RuinTrialCatalog>;
 
     public:
-        static constexpr const utf8* kDataType        = "ruintrial";
-        static constexpr AssetSuffix kAssetSuffixes[] = {
-            { ".ruintrial.xml", AssetSuffixRole::Plain },
-        };
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_TYPE( ruintrial );
 
         RuinTrialCatalog();
 

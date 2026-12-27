@@ -94,6 +94,11 @@ namespace sw
         void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> instances );
         /** @brief 인스턴스 자리만 바꿉니다(매 프레임 흐르는 체인). 개수가 같으면 배치를 두고 항목 행렬만 다시 쓰고, 다르면 다시 짓습니다(유니티 `RenderMeshInstanced` 자리). */
         void moveInstances( vector<InstancedMeshTransform> instances );
+        /**
+         * @brief 인스턴스 자리를 바꾸되 수를 늘 @p capacity 로 맞춥니다 — 모자란 칸은 크기 0 으로 숨기고, 넘는 것은 버린다.
+         * @details 프레임마다 수가 달라지는 것(적 · 보석 · 예고 장판)을 `moveInstances` 에 그대로 넘기면 수가 바뀔 때마다 배치를 다시 짓는다. 같은 수를 내면 항목 행렬만 다시 쓴다.
+         */
+        void moveInstancesPadded( vector<InstancedMeshTransform> instances, size_t capacity );
         /** @brief 인스턴스 모두의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 편집하면 배치를 다시 짓는다(`onPropertyChanged`). */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 인스턴스 목록입니다. */

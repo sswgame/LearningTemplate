@@ -42,25 +42,44 @@ namespace sw
      * @brief 등급마다의 상한입니다. 기한 있는 제재(채팅 금지 · 정지)의 최대 길이와, 명령 하나가 자산 하나에 새로 만들어 내는 양(지급 · GM 우편 첨부)의 최대치입니다.
      * @details 제재 길이에 상한이 없으면 Operator 가 `INT64_MAX` 까지의 정지로 영구 정지(Super 등급)를 대신한다(감사 O-16). Super 는 영구 정지를 걸 수 있어 제재 길이 상한이 없다.
      *          지급 상한은 Super 에도 둔다. 오타 한 번이나 털린 GM 계정 하나가 찍어 낼 수 있는 양을 묶는다.
-     *          값은 키트 설정(필수)에서 온다.
+     *          값은 키트 설정(필수)에서 온다 — 이 형식이 설정의 `_roleLimit` 객체 그대로다(`AdminKitConfig`). 설정 칸과 쓰는 칸을 따로 두고 옮겨 적지 않는다.
+     *          빠지거나 범위 밖인 칸은 설정 읽기가 거절하고, 등급 표의 빈 칸(`None`)은 `isSet` 이 거절해 서비스가 서지 않는다(낮은 등급으로 열리지 않는다).
      */
+    REFLECT()
     struct AdminRoleLimit
     {
-        Duration _supportMaxSanction{};  ///< Support 가 걸 수 있는 최대 길이(채팅 금지)
-        Duration _operatorMaxSanction{}; ///< Operator 가 걸 수 있는 최대 길이(채팅 금지 · 정지)
-        Duration _operatorMaxMatchBan{}; ///< Operator 가 걸 수 있는 매칭 제한의 최대 길이
-        int64    _operatorMaxGrant{ 0 }; ///< Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
-        int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
-        /** @brief 명령 하나가 받는 계정 하나에 발행하는 장비 개체 수의 최대치입니다. 장비 한 개는 값이 커 화폐와 같은 양 상한으로는 묶이지 않는다. */
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
+        Duration _supportMaxSanction{}; ///< Support 가 걸 수 있는 최대 길이(채팅 금지, 감사 O-16)
+        /** @brief Operator 가 걸 수 있는 채팅 금지 · 정지의 최대 길이입니다. 영구 정지와 그보다 긴 제재는 Super 의 일이다. */
+        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
+        Duration _operatorMaxSanction{};
+        /** @brief Operator 가 걸 수 있는 매칭 제한의 최대 길이입니다. 그보다 긴 제한은 Super 의 일이다. */
+        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
+        Duration _operatorMaxMatchBan{};
+        /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
+        PROPERTY( Required, Min = 1, Max = 1000000000 )
+        int64 _operatorMaxGrant{ 0 };
+        /** @brief Super 의 같은 상한입니다. Super 도 상한을 둬 오타 · 털린 계정 하나의 피해를 묶는다. */
+        PROPERTY( Required, Min = 1, Max = 1000000000 )
+        int64 _superMaxGrant{ 0 };
+        /** @brief 명령 하나가 받는 계정 하나에 발행하는 장비 개체 수의 최대치입니다. 장비 한 개는 값이 커 화폐와 같은 양 상한으로는 묶이지 않는다. 원장 한 이동의 다리 수(16)를 넘지 못한다. */
+        PROPERTY( Required, Min = 1, Max = 16 )
         int64 _operatorMaxEquipmentGrant{ 0 };
+        PROPERTY( Required, Min = 1, Max = 16 )
         int64 _superMaxEquipmentGrant{ 0 };
-        /** @brief 제재 종류별 최소 등급입니다. */
-        AdminSanctionRoleTable _sanctionRole{};
-        /** @brief 범위 제재 종류별 최소 등급입니다. */
-        AdminScopedRoleTable _scopedRole{};
-        AdminRole            _rollbackRole{ AdminRole::None };        ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
-        Duration             _rollbackMaxSpan{};                      ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
-        AdminRole            _contentTakeDownRole{ AdminRole::None }; ///< 사용자 제작 콘텐츠 내리기의 가장 낮은 등급(Support 이상)
+        /** @brief 제재 종류별로 걸거나 풀 수 있는 가장 낮은 등급입니다(Support 이상). 설정의 키는 제재 종류 이름이다. */
+        PROPERTY( Required )
+        EnumArray<ServiceSanctionType, AdminRole> _sanctionRole{};
+        /** @brief 채널 · 서버 범위 제재(입장 금지 · 채팅 금지)의 종류별 가장 낮은 등급입니다(Support 이상). */
+        PROPERTY( Required )
+        EnumArray<ServiceScopedSanctionType, AdminRole> _scopedRole{};
+        PROPERTY( Required )
+        AdminRole _rollbackRole{ AdminRole::None }; ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
+        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
+        Duration _rollbackMaxSpan{}; ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+        PROPERTY( Required )
+        AdminRole _contentTakeDownRole{ AdminRole::None }; ///< 사용자 제작 콘텐츠 내리기의 가장 낮은 등급(Support 이상)
 
         /** @brief 롤백에 필요한 등급입니다. 설정이 Operator 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
         [[nodiscard]] AdminRole getRollbackRole() const { return _rollbackRole >= AdminRole::Operator ? _rollbackRole : AdminRole::Count; }

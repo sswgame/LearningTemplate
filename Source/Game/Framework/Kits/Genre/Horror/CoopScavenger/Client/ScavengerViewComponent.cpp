@@ -19,8 +19,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Client/View/VoiceCapture.h"
-#include "Game/Framework/Client/View/VoicePlayback.h"
+#include "Game/Framework/Client/View/SeatVoiceChat.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Client/ScavengerHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
@@ -160,30 +159,25 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew", Tooltip = "Index of the crew member on screen" )
         int32 _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
         PROPERTY( Transient )
-        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
-        PROPERTY( Transient )
-        VoicePlayback _voicePlayback;
+        SeatVoiceChat _voice;
     };
 
     ScavengerViewComponent::ScavengerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ScavengerViewComponent::updateAvatar, &ScavengerViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _markers{}
+        , _markers{ *this }
         , _terminalIndex{ 0 }
         , _terminalEdge{}
         , _turnEdge{}
         , _selectedCrew{ 0 }
-        , _voiceCapture{}
-        , _voicePlayback{}
+        , _voice{}
     {
     }
 
     ScavengerViewComponent::~ScavengerViewComponent() = default;
 
-    void ScavengerViewComponent::destroyViews( GameObjectManager& manager )
+    void ScavengerViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        _markers.destroyAll( manager );
-        _voiceCapture.close();
-        _voicePlayback.release();
+        _voice.close();
     }
 
     void ScavengerViewComponent::updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director )
@@ -192,7 +186,7 @@ namespace sw
         updateVoice( director );
         _viewCrew = director.getExpedition().findViewCrew( director.getLocalCrew(), _selectedCrew );
         updateCamera( manager, director );
-        drawFrame( std::tie( _markers ), manager, &ScavengerViewComponent::drawGame, manager, director );
+        drawFrame( manager, &ScavengerViewComponent::drawGame, manager, director );
         fillHUD( ensureHUDViewModel<ScavengerHUDViewModel>(), director );
     }
 
@@ -201,17 +195,7 @@ namespace sw
         ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
         if ( pSession == nullptr )
             return;
-        for ( const SeatVoiceBlock& block : pSession->takeHeard() )
-        {
-            _voicePlayback.push( block );
-        }
-        _voicePlayback.update();
-        vector<vector<uint8>> packets;
-        _voiceCapture.update( getOwner().getManager(), director.isAcceptingInput(), packets );
-        for ( const vector<uint8>& packet : packets )
-        {
-            pSession->submitVoice( packet );
-        }
+        (void)_voice.update( getOwner().getManager(), pSession, director.isAcceptingInput() );
     }
 
     const ScavengerMoonDef* ScavengerViewComponent::findTerminalMoon( const ScavengerGameModeComponent& director, uint32 stockCount, uint32 terminalIndex )
@@ -411,31 +395,31 @@ namespace sw
     {
         const ScavengerCrewMember* const pPlayer = director.getExpedition().findCrewMember( _viewCrew ); // HUD 는 화면이 보이는 승무원이다
         const bool                       bHealth = pPlayer != nullptr && pPlayer->isDead() == false;
-        outViewModel.setQuotaLeft( MathUtil::max( 0, director.getQuota() - director.getFulfilled() ) );
-        outViewModel.setDaysLeft( director.getDaysLeft() );
-        outViewModel.setShipValue( director.getShipValue() );
-        outViewModel.setCredits( director.getCredits() );
-        outViewModel.setHealthRatio( bHealth ? pPlayer->_healthStateMachine.getHealthRatio() : 0.0f );
-        outViewModel.setDayRatio( director.computeDayRatio() );
-        outViewModel.setHour( director.getHour() );
-        outViewModel.setScrapPercent( director.computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
-        outViewModel.setThreatPercent( director.computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
-        const ShopDef* const pTerminal = director.findTerminal();
-        const uint32         stock     = pTerminal != nullptr ? static_cast<uint32>( pTerminal->_stocks.size() ) : 0;
-        const hashed_string  itemID    = _terminalIndex < stock ? pTerminal->_stocks[_terminalIndex]._itemID.key() : hashed_string{};
-        const ItemDef* const pItem     = director.findItem( itemID );
-        if ( const ScavengerMoonDef* const pMoon = findTerminalMoon( director, stock, _terminalIndex ) )
-            outViewModel.setTerminalItem( string_view( pMoon->_name ), director.computeRouteCost( *pMoon ) );
+        outViewModel.set( outViewModel._quotaLeft, MathUtil::max( 0, director.getQuota() - director.getFulfilled() ) );
+        outViewModel.set( outViewModel._daysLeft, director.getDaysLeft() );
+        outViewModel.set( outViewModel._shipValue, director.getShipValue() );
+        outViewModel.set( outViewModel._credits, director.getCredits() );
+        outViewModel.setRatio( outViewModel._healthRatio, bHealth ? pPlayer->_healthStateMachine.getHealthRatio() : 0.0f );
+        outViewModel.setRatio( outViewModel._dayRatio, director.computeDayRatio() );
+        outViewModel.set( outViewModel._hour, director.getHour() );
+        outViewModel.set( outViewModel._scrapPercent, director.computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
+        outViewModel.set( outViewModel._threatPercent, director.computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
+        const ShopDef* const          pTerminal = director.findTerminal();
+        const uint32                  stock     = pTerminal != nullptr ? static_cast<uint32>( pTerminal->_stocks.size() ) : 0;
+        const hashed_string           itemID    = _terminalIndex < stock ? pTerminal->_stocks[_terminalIndex]._itemID.key() : hashed_string{};
+        const ItemDef* const          pItem     = director.findItem( itemID );
+        const ScavengerMoonDef* const pMoon     = findTerminalMoon( director, stock, _terminalIndex );
+        if ( pMoon != nullptr )
+            outViewModel.set( outViewModel._terminalName, string_view( pMoon->_name ) );
         else
-            outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
-        outViewModel.setOrbitShown( director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
-        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
+            outViewModel.set( outViewModel._terminalName, pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
+        outViewModel.set( outViewModel._terminalPrice, pMoon != nullptr ? director.computeRouteCost( *pMoon ) : director.computeTerminalPrice( itemID ) );
+        outViewModel.setShown( outViewModel._orbitVisibility, director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
         const ScavengerCrewMember* const pOwn    = director.getExpedition().findCrewMember( static_cast<int32>( kTerminalUser ) );
         const bool                       bOther  = pOwn != nullptr && _viewCrew != static_cast<int32>( kTerminalUser );
         const bool                       bLanded = director.getExpedition().getPhase() == ScavengerPhase::Landed; // 궤도에서도 보기 액션은 승무원을 고른다
         outViewModel.setOtherView( bOther && bLanded && pOwn->isDead(), bOther && bLanded && pOwn->isDead() == false, _viewCrew + 1 );
-        outViewModel.setLightShown( bLanded && bHealth && pPlayer->_bLightOn == SW_TRUE );
+        outViewModel.setShown( outViewModel._lightVisibility, bLanded && bHealth && pPlayer->_bLightOn == SW_TRUE );
         outViewModel.setWarning( director.getExpedition().computeWarningSteps( _viewCrew ) );
     }
 } // namespace sw

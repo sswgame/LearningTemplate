@@ -273,12 +273,7 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataType        = "raid";
-        static constexpr AssetSuffix kAssetSuffixes[] = {
-            { ".raid.xml", AssetSuffixRole::Plain },
-        };
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_TYPE( raid );
 
         BossRaidCatalog();
 

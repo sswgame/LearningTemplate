@@ -11,10 +11,10 @@ namespace sw
 {
     void ConfirmDialogViewModel::apply( const ConfirmDialogDesc& desc )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _title, desc._title );
-        (void)SW_SET_VIEW_MODEL_FIELD( _message, desc._message );
-        (void)SW_SET_VIEW_MODEL_FIELD( _acceptText, desc._acceptText );
-        (void)SW_SET_VIEW_MODEL_FIELD( _cancelText, desc._cancelText );
+        (void)set( _title, desc._title );
+        (void)set( _message, desc._message );
+        (void)set( _acceptText, desc._acceptText );
+        (void)set( _cancelText, desc._cancelText );
     }
 
     ModalDialogScreen::ModalDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )

@@ -206,13 +206,7 @@ namespace sw
         const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return;
-        ChargeEntry* pEntry = findCharge( itemID );
-        if ( pEntry == nullptr )
-        {
-            _chargeList.push_back( ChargeEntry{ itemID, 0 } );
-            pEntry = &_chargeList.back();
-        }
-        pEntry->_charges = pDef->_charges;
+        VectorUtil::getOrCreateBy<&ChargeEntry::_itemID>( _chargeList, itemID )._charges = pDef->_charges;
     }
 
     void MonsterHuntAlchemy::spendCharge( const hashed_string& itemID )

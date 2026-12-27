@@ -130,12 +130,7 @@ namespace sw
         friend class XMLCatalog<RunUpgradeCatalog>;
 
     public:
-        static constexpr const utf8* kDataType        = "runupgrades";
-        static constexpr AssetSuffix kAssetSuffixes[] = {
-            { ".runupgrades.xml", AssetSuffixRole::Plain },
-        };
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_TYPE( runupgrades );
 
         RunUpgradeCatalog();
 

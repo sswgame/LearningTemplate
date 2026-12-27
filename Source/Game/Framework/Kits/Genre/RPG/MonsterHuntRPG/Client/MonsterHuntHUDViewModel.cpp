@@ -7,45 +7,8 @@ namespace sw
     void MonsterHuntHUDViewModel::setPhase( MonsterHuntPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
-        (void)SW_SET_VIEW_MODEL_SHOWN( _haggleVisibility, bOngoing && phase == MonsterHuntPhase::Haggle );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _investigateVisibility, bOngoing && phase == MonsterHuntPhase::Investigate );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _huntVisibility, bOngoing && phase == MonsterHuntPhase::Hunt );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
-    }
-
-    void MonsterHuntHUDViewModel::setReward( int32 reward )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _reward, reward );
-    }
-
-    void MonsterHuntHUDViewModel::setHunter( int32 hp, int32 stamina )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _hunterHP, hp );
-        (void)SW_SET_VIEW_MODEL_FIELD( _stamina, stamina );
-    }
-
-    void MonsterHuntHUDViewModel::setMonster( int32 hp, bool bWeaknessKnown )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _monsterHP, hp );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _weaknessVisibility, bWeaknessKnown );
-    }
-
-    void MonsterHuntHUDViewModel::setAlchemy( int32 oilHits, int32 toxicity )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _oilHits, oilHits );
-        (void)SW_SET_VIEW_MODEL_FIELD( _toxicity, toxicity );
-    }
-
-    void MonsterHuntHUDViewModel::setSkills( int32 skillPoints, int32 signIntensity )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _skillPoints, skillPoints );
-        (void)SW_SET_VIEW_MODEL_FIELD( _signIntensity, signIntensity );
-    }
-
-    void MonsterHuntHUDViewModel::setClues( int32 foundCount, bool bNearby )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _foundClueCount, foundCount );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _senseVisibility, bNearby );
+        (void)setShown( _haggleVisibility, bOngoing && phase == MonsterHuntPhase::Haggle );
+        (void)setShown( _investigateVisibility, bOngoing && phase == MonsterHuntPhase::Investigate );
+        (void)setShown( _huntVisibility, bOngoing && phase == MonsterHuntPhase::Hunt );
     }
 } // namespace sw

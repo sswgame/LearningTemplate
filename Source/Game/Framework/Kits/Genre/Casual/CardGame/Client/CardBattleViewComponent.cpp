@@ -53,10 +53,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, CardBattleGameModeComponent& director );
@@ -101,8 +97,8 @@ namespace sw
 
     CardBattleViewComponent::CardBattleViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
-        , _cardViews{}
-        , _enemyViews{}
+        , _cardViews{ *this }
+        , _enemyViews{ *this }
         , _pickEdge{}
     {
     }
@@ -116,17 +112,11 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void CardBattleViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _cardViews.destroyAll( manager );
-        _enemyViews.destroyAll( manager );
-    }
-
     void CardBattleViewComponent::updateView( GameObjectManager& manager, CardBattleGameModeComponent& director )
     {
         dispatchInput( manager, director );
         _selectedCard = MathUtil::clamp( _selectedCard, 0, MathUtil::max( 0, director.getHandCount() - 1 ) ); // 낸 카드만큼 손이 줄었다
-        drawFrame( std::tie( _cardViews, _enemyViews ), manager, &CardBattleViewComponent::showBattle, manager, director );
+        drawFrame( manager, &CardBattleViewComponent::showBattle, manager, director );
         updateHUD( director );
     }
 
@@ -186,15 +176,14 @@ namespace sw
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();
         const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.findCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
-        hud.setPlayerHP( battle.getPlayerHP() );
-        hud.setPlayerBlock( battle.getPlayerBlock() );
-        hud.setEnemyHP( battle.getEnemy()._hp );
-        hud.setEnemyIntent( pIntent != nullptr ? pIntent->_amount : 0 );
-        hud.setEnergy( battle.getEnergy() );
-        hud.setTurn( battle.getTurn() );
-        hud.setCost( pPicked != nullptr ? pPicked->_cost : 0 );
-        hud.setDrawCount( battle.getDrawPile().getCount() );
-        hud.setResult( battle.getPhase() );
+        hud.set( hud._playerHP, battle.getPlayerHP() );
+        hud.set( hud._playerBlock, battle.getPlayerBlock() );
+        hud.set( hud._enemyHP, battle.getEnemy()._hp );
+        hud.set( hud._enemyIntent, pIntent != nullptr ? pIntent->_amount : 0 );
+        hud.set( hud._energy, battle.getEnergy() );
+        hud.set( hud._turn, battle.getTurn() );
+        hud.set( hud._cost, pPicked != nullptr ? pPicked->_cost : 0 );
+        hud.set( hud._drawCount, battle.getDrawPile().getCount() );
     }
 } // namespace sw
 

@@ -28,7 +28,7 @@ namespace sw
                                   .addInteger( "funds", campaign.getFunds() )
                                   .addDecimal( "speed", director.getSpeed().getTimeScale() )
                                   .str();
-        (void)SW_SET_VIEW_MODEL_FIELD( _status, string_view{ status } );
+        (void)set( _status, string_view{ status } );
 
         const optional<int32> cursorUnit = field.findUnitAt( cursor );
         const SRPGUnit* const pCursor    = cursorUnit.has_value() ? field.findUnit( *cursorUnit ) : nullptr;
@@ -44,7 +44,7 @@ namespace sw
                            .addInteger( "tier", field.getSettings().countMoraleTier( pCursor->_morale ) )
                            .str();
         }
-        (void)SW_SET_VIEW_MODEL_FIELD( _unit, string_view{ unitLine } );
+        (void)set( _unit, string_view{ unitLine } );
 
         // 계통도: 고른 유닛, 없으면 커서 밑 유닛, 그도 없으면 첫 유닛(아군이 먼저 선다)의 기체와 개발 분기다.
         const SRPGUnit* pShown = field.findUnit( director.getSelectedUnit() );
@@ -67,9 +67,9 @@ namespace sw
                 lines[branchCount]      = branch.addKey( "name", pTarget->_name ).addInteger( "level", path._requiredLevel ).str();
             }
         }
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree1, string_view{ lines[0] } );
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree2, string_view{ lines[1] } );
-        (void)SW_SET_VIEW_MODEL_FIELD( _developTree3, string_view{ lines[2] } );
+        (void)set( _developTree1, string_view{ lines[0] } );
+        (void)set( _developTree2, string_view{ lines[1] } );
+        (void)set( _developTree3, string_view{ lines[2] } );
 
         const string draw = SW_LOCALIZED_MESSAGE( "SRPG", "Draw" )
                                 .addInteger( "cost", field.getSettings()._drawCost )
@@ -77,13 +77,11 @@ namespace sw
                                 .addInteger( "roster", static_cast<int64>( campaign.getRoster().size() ) )
                                 .addInteger( "draws", campaign.getDrawCount() )
                                 .str();
-        (void)SW_SET_VIEW_MODEL_FIELD( _drawText, string_view{ draw } );
+        (void)set( _drawText, string_view{ draw } );
 
-        (void)SW_SET_VIEW_MODEL_SHOWN( _autoVisibility, director.isAutoBattleOn() );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _developTreeVisibility, screen == SRPGBattleHUDScreen::DevelopTree );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _drawVisibility, screen == SRPGBattleHUDScreen::Draw );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );
+        (void)setShown( _autoVisibility, director.isAutoBattleOn() );
+        (void)setShown( _developTreeVisibility, screen == SRPGBattleHUDScreen::DevelopTree );
+        (void)setShown( _drawScreenVisibility, screen == SRPGBattleHUDScreen::Draw );
         return branchCount;
     }
 } // namespace sw

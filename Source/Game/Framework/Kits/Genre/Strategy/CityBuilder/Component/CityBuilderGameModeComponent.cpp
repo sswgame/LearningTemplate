@@ -153,12 +153,16 @@ namespace sw
     {
         _stepEvents.clear(); // pollEvents 는 뒤에 붙인다
         requireCity().makeEventPoller().takeAll( _cityEventToken, _stepEvents );
+        bool bEvolved = false;
         for ( const CityEvent& event : _stepEvents )
         {
             // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
             if ( event._type == CityEvent::Type::ZoneDeveloped || event._type == CityEvent::Type::Disaster )
                 markViewChanged();
+            bEvolved = bEvolved || event._type == CityEvent::Type::HouseEvolved;
         }
+        if ( bEvolved )
+            getSoundQueue().queueEvent( _evolvedSound ); // 한 걸음에 여럿이 올라도 소리는 한 번
     }
 
     void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents )

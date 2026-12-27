@@ -7,43 +7,8 @@ namespace sw
     void RestaurantHUDViewModel::setPhase( RestaurantPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
-        (void)SW_SET_VIEW_MODEL_SHOWN( _prepareVisibility, bOngoing && phase == RestaurantPhase::Prepare );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _openVisibility, bOngoing && phase == RestaurantPhase::Open );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _closedVisibility, bOngoing && phase == RestaurantPhase::Closed );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
-    }
-
-    void RestaurantHUDViewModel::setDay( int32 day, int32 dayCount )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _day, day );
-        (void)SW_SET_VIEW_MODEL_FIELD( _dayCount, dayCount );
-    }
-
-    void RestaurantHUDViewModel::setMoney( int32 gold, int32 totalProfit, int32 targetProfit )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _gold, gold );
-        (void)SW_SET_VIEW_MODEL_FIELD( _totalProfit, totalProfit );
-        (void)SW_SET_VIEW_MODEL_FIELD( _targetProfit, targetProfit );
-    }
-
-    void RestaurantHUDViewModel::setHouse( int32 reputation, int32 cookLevel )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _reputation, reputation );
-        (void)SW_SET_VIEW_MODEL_FIELD( _cookLevel, cookLevel );
-    }
-
-    void RestaurantHUDViewModel::setCustomers( int32 hour, int32 servedCount, int32 seatedCount )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _hour, hour );
-        (void)SW_SET_VIEW_MODEL_FIELD( _servedCount, servedCount );
-        (void)SW_SET_VIEW_MODEL_FIELD( _seatedCount, seatedCount );
-    }
-
-    void RestaurantHUDViewModel::setSelection( string_view dishName, int32 price, int32 ingredientCount )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _dishName, dishName );
-        (void)SW_SET_VIEW_MODEL_FIELD( _price, price );
-        (void)SW_SET_VIEW_MODEL_FIELD( _ingredientCount, ingredientCount );
+        (void)setShown( _prepareVisibility, bOngoing && phase == RestaurantPhase::Prepare );
+        (void)setShown( _openVisibility, bOngoing && phase == RestaurantPhase::Open );
+        (void)setShown( _closedVisibility, bOngoing && phase == RestaurantPhase::Closed );
     }
 } // namespace sw

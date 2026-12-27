@@ -43,34 +43,36 @@ namespace sw
 
     void SurvivalHUDComponent::update( const GameObjectManager& manager )
     {
-        const GameObject& owner = getOwner();
-        SurvivalHUDValues values;
-        if ( const HordeSpawnerComponent* pHorde = manager.getComponentRegistry().findUniqueActive<HordeSpawnerComponent>() )
-            values._wave = pHorde->getWave();
-        if ( const SurvivorMeleeComponent* pMelee = owner.getComponent<SurvivorMeleeComponent>() )
-            values._kills = pMelee->getKillCount();
-        if ( const InventoryComponent* pBag = InventoryComponent::findForUser( owner ) )
-            values._materialCount = pBag->countItem( _material );
-        if ( const NeedsComponent* pNeeds = owner.getComponent<NeedsComponent>() )
-        {
-            values._healthRatio    = pNeeds->getRatio( _healthNeed );
-            values._woundRatio     = pNeeds->getRatio( _woundNeed );
-            values._infectionRatio = pNeeds->getRatio( _infectionNeed );
-        }
+        const GameObject& owner          = getOwner();
+        int32             armedTrapCount = 0;
         for ( const TrapComponent* pTrap : manager.getComponentRegistry().getAll<TrapComponent>() )
         {
             if ( pTrap->isArmed() )
-                ++values._armedTrapCount;
+                ++armedTrapCount;
         }
+        int32 followerCount = 0;
         for ( const RescueComponent* pRescue : manager.getComponentRegistry().getAll<RescueComponent>() )
         {
             if ( pRescue->isFollowing() )
-                ++values._followerCount;
+                ++followerCount;
         }
+        const HordeSpawnerComponent* const  pHorde = manager.getComponentRegistry().findUniqueActive<HordeSpawnerComponent>();
+        const SurvivorMeleeComponent* const pMelee = owner.getComponent<SurvivorMeleeComponent>();
+        const InventoryComponent* const     pBag   = InventoryComponent::findForUser( owner );
+        const NeedsComponent* const         pNeeds = owner.getComponent<NeedsComponent>();
 
+        // 원천 컴포넌트가 없는 칸은 처음 값(수 0, 비율 1 = 멀쩡함)이다.
         if ( _viewModel == nullptr )
             _viewModel = make_unique<SurvivalHUDViewModel>();
-        _viewModel->setValues( values );
+        SurvivalHUDViewModel& hud = *_viewModel;
+        hud.set( hud._wave, pHorde != nullptr ? pHorde->getWave() : 0 );
+        hud.set( hud._kills, pMelee != nullptr ? pMelee->getKillCount() : 0 );
+        hud.set( hud._materialCount, pBag != nullptr ? pBag->countItem( _material ) : 0 );
+        hud.set( hud._armedTrapCount, armedTrapCount );
+        hud.set( hud._followerCount, followerCount );
+        hud.setRatio( hud._healthRatio, pNeeds != nullptr ? pNeeds->getRatio( _healthNeed ) : 1.0f );
+        hud.setRatio( hud._woundRatio, pNeeds != nullptr ? pNeeds->getRatio( _woundNeed ) : 1.0f );
+        hud.setRatio( hud._infectionRatio, pNeeds != nullptr ? pNeeds->getRatio( _infectionNeed ) : 1.0f );
         // HUD 가 없는 씬이면 값만 들고 보일 곳이 없다. 같은 뷰모델을 다시 거는 것은 아무 일도 하지 않는다.
         IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
     }

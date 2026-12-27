@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/SeatMaskUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 namespace sw
@@ -256,7 +257,7 @@ namespace sw
         if ( bRemoteSeat == false )
             return false;
         _remoteCommands[static_cast<size_t>( memberIndex )].merge( command );
-        _remoteMask |= 1u << memberIndex;
+        SeatMaskUtil::claim( _remoteMask, memberIndex );
         return true;
     }
 
@@ -266,7 +267,7 @@ namespace sw
         if ( bRemoteSeat == false )
             return;
         _remoteCommands[static_cast<size_t>( memberIndex )] = BossRaidCommand{};
-        _remoteMask &= ~( 1u << memberIndex );
+        SeatMaskUtil::release( _remoteMask, memberIndex );
     }
 
     int32 BossRaidEncounter::countRemoteMembers() const
@@ -289,7 +290,7 @@ namespace sw
         {
             BossRaidMember& member = _members[static_cast<size_t>( index )];
             // 쓰러져 있는 동안의 누름도 여기서 버린다(되살아난 걸음에 한꺼번에 나가지 않게)
-            const bool            bRemote       = ( _remoteMask & ( 1u << index ) ) != 0;
+            const bool            bRemote       = SeatMaskUtil::has( _remoteMask, index );
             const BossRaidCommand remoteCommand = bRemote ? takeRemoteCommand( index ) : BossRaidCommand{};
             member._health.update( frameTime );
             member._identity.update( frameTime );

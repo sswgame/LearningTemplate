@@ -64,10 +64,6 @@ namespace sw
         explicit GhostHuntViewComponent( GameObject& owner );
         ~GhostHuntViewComponent() override;
 
-    protected:
-        /** @brief 세운 표식을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 판을 그리며 HUD 를 채웁니다. */
         void updateAvatar( GameObjectManager& manager, GhostHuntGameModeComponent& director );
@@ -118,21 +114,16 @@ namespace sw
 
     GhostHuntViewComponent::GhostHuntViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&GhostHuntViewComponent::updateAvatar, &GhostHuntViewComponent::submitInput>() )
-        , _markers{}
+        , _markers{ *this }
     {
     }
 
     GhostHuntViewComponent::~GhostHuntViewComponent() = default;
 
-    void GhostHuntViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _markers.destroyAll( manager );
-    }
-
     void GhostHuntViewComponent::updateAvatar( GameObjectManager& manager, GhostHuntGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _markers ), manager, &GhostHuntViewComponent::drawGame, manager, director );
+        drawFrame( manager, &GhostHuntViewComponent::drawGame, manager, director );
         fillHUD( ensureHUDViewModel<GhostHuntHUDViewModel>(), director );
     }
 
@@ -191,13 +182,11 @@ namespace sw
 
     void GhostHuntViewComponent::fillHUD( GhostHuntHUDViewModel& outViewModel, const GhostHuntGameModeComponent& director )
     {
-        outViewModel.setDarkRooms( director.countRooms() - director.countLitRooms() );
-        outViewModel.setCoins( director.getCoins() );
-        outViewModel.setKeys( director.getKeyCount() );
-        outViewModel.setHealthRatio( director.getHealthRatio() );
-        outViewModel.setSurgeRatio( director.getMansion().getEncounter().getSurgeGauge() );
-        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
+        outViewModel.set( outViewModel._darkRooms, director.countRooms() - director.countLitRooms() );
+        outViewModel.set( outViewModel._coins, director.getCoins() );
+        outViewModel.set( outViewModel._keys, director.getKeyCount() );
+        outViewModel.setRatio( outViewModel._healthRatio, director.getHealthRatio() );
+        outViewModel.setRatio( outViewModel._surgeRatio, director.getMansion().getEncounter().getSurgeGauge() );
     }
 } // namespace sw
 

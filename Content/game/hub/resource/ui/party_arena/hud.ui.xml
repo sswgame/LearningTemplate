@@ -38,10 +38,10 @@
 			<TextWidget _name="Combo" _text="{bind:_combo}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,240" _offsetMax="468,276" />
 			</TextWidget>
-			<TextWidget _name="Won" _text="You win the party!" _styleClass="hud" _visibility="{bind:_wonVisibility}">
+			<TextWidget _name="Won" _text="You win the party!" _styleClass="hud" _visibility="{bind:_winVisibility}">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,120" _offsetMax="200,156" />
 			</TextWidget>
-			<TextWidget _name="Lost" _text="Another player wins" _styleClass="hud" _visibility="{bind:_lostVisibility}">
+			<TextWidget _name="Lost" _text="Another player wins" _styleClass="hud" _visibility="{bind:_loseVisibility}">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,160" _offsetMax="200,196" />
 			</TextWidget>
 		</CanvasPanel>

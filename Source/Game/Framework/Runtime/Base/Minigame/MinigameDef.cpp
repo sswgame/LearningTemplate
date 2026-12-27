@@ -34,7 +34,7 @@ namespace sw
             bValid = false;
         }
         // 같은 이름을 두 번 켜면 같은 서비스를 두 번 걸어 둘째가 진다 — 읽을 때 막는다.
-        for ( const vector<hashed_string>* pList : { &_features, &_inputContexts, &_catalogs } )
+        for ( const vector<hashed_string>* pList : { &_features, &_inputContexts } )
         {
             const hashed_string* pDuplicate = VectorUtil::findDuplicate( *pList );
             if ( pDuplicate == nullptr )

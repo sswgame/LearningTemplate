@@ -14,12 +14,12 @@ namespace sw
 {
     void QuantityDialogViewModel::setTitle( const string& title )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _title, title );
+        (void)set( _title, title );
     }
 
     void QuantityDialogViewModel::setCount( int32 count )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _count, count );
+        (void)set( _count, count );
     }
 
     QuantityDialogScreen::QuantityDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )

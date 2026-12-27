@@ -57,6 +57,8 @@ namespace sw
         bool addItem( const hashed_string& itemID, int32 count );
         /** @brief 뺍니다. 모자라면 빼지 않고 false 를 반환합니다. */
         [[nodiscard]] bool removeItem( const hashed_string& itemID, int32 count );
+        /** @brief @p cost 의 아이템을 모두 뺍니다(재료 묶음 치르기). 하나라도 모자라면 아무것도 빼지 않고 false 입니다. @p cost 는 이 목록이 아니어야 합니다. */
+        [[nodiscard]] bool tryRemoveAll( const ItemStackList& cost );
         /** @brief 이 목록의 @p count 개를 @p target 으로 옮깁니다. 모자라거나 받는 쪽 개수가 넘치면 둘 다 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool moveItemTo( ItemStackList& target, const hashed_string& itemID, int32 count );
         void               clear() { _stacks.clear(); }

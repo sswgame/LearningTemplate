@@ -57,10 +57,6 @@ namespace sw
         FUNCTION( Watch = "SRPG.Screen", Tooltip = "HUD screen open over the field (0 none, 1 develop tree, 2 draw)" )
         int32 getScreen() const { return static_cast<int32>( _screen ); }
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 읽어 커서 · 명령을 내고 전장을 그립니다. */
         void updateCursor( GameObjectManager& manager, SRPGGameModeComponent& director );
@@ -88,12 +84,8 @@ namespace sw
         hashed_string _autoAction{};
         PROPERTY( Category = "Input", DisplayName = "Skip Action", Tooltip = "InputMap action that runs the rest of the AI phase at once (empty = none)" )
         hashed_string _skipAction{};
-        PROPERTY( Category = "Input", DisplayName = "Pause Action", Tooltip = "InputMap action that pauses the AI step pacing; the three speed actions are read only when all are written" )
-        hashed_string _pauseAction{};
-        PROPERTY( Category = "Input", DisplayName = "Faster Action", Tooltip = "InputMap action that speeds the AI step pacing up one step" )
-        hashed_string _fasterAction{};
-        PROPERTY( Category = "Input", DisplayName = "Slower Action", Tooltip = "InputMap action that slows the AI step pacing down one step" )
-        hashed_string _slowerAction{};
+        PROPERTY( Category = "Input", DisplayName = "Speed Actions", Tooltip = "InputMap actions that pause the AI step pacing and move it one step faster or slower (an empty name is not read)" )
+        GameSpeedActions _speedActions{};
         PROPERTY( Category = "Input", DisplayName = "Screen Action", Tooltip = "InputMap action that steps the HUD screen: none, develop tree, draw (empty = the scene has no HUD screens)" )
         hashed_string _screenAction{};
         PROPERTY( Category = "Input", DisplayName = "Draw Action", Tooltip = "InputMap action that rolls one draw with campaign funds while the draw screen is open (empty = none)" )

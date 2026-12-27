@@ -197,8 +197,6 @@ namespace sw
         int32 countCrateItems() const;
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _phase != BattleRoyalePhase::Ended; }
         /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireMatch`). */
         const BattleRoyaleMatch&              getMatch() const { return requireMatch(); }
         const vector<BattleRoyaleGroundItem>& getGroundItems() const { return _groundItems; }

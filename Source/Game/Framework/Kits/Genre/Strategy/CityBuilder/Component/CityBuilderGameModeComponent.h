@@ -69,7 +69,7 @@ namespace sw
         /** @brief `findCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판으로 모습을 지었는지 기억하는 뷰가 쥔다. */
         shared_ptr<const CityCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
         // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
-        /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙 · 클라이언트의 소리가 같은 목록을 읽는다. */
+        /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙이 같은 목록을 읽는다. 알림의 소리는 디렉터가 낸다. */
         const vector<CityEvent>& getStepEvents() const { return _stepEvents; }
         /** @brief 도시가 쓰는 금고입니다. 없으면 nullptr 입니다. */
         virtual const Wallet* findCityWallet() const = 0;
@@ -138,6 +138,8 @@ namespace sw
 
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
+        PROPERTY( Category = "Sound", DisplayName = "Evolved Sound", Tooltip = "Sound event when a house evolves (once a step; empty is silent)" )
+        hashed_string _evolvedSound{};
 
         BoundAssetRef<CityCatalog> _pCatalog;
         PROPERTY( CustomState )

@@ -96,12 +96,11 @@ namespace sw
         /** @brief 고른 손님의 상태 · 생각을 HUD 세 줄에 적습니다. 고른 손님이 없으면 비웁니다. */
         void updateGuestHUD( const ParkGameModeComponent& director );
         /** @brief 직원 · 쓰레기 · 동물의 모습을 시뮬레이션 자리에 맞춥니다. */
-        void                     syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director );
-        void                     placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutPools, const vector<float3>& positions, const AssetRef<PrefabAsset>& prefab, const float3& scale,
-                                               const SRGBColor& color, const utf8* pName );
-        CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
-        void                     updateTiltShift( GameObjectManager& manager ) const;
-        static void              logThoughts( const ParkGameModeComponent& director );
+        void        syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director );
+        void        placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutPools, const vector<float3>& positions, const AssetRef<PrefabAsset>& prefab, const float3& scale,
+                                  const SRGBColor& color, const utf8* pName );
+        void        updateTiltShift( GameObjectManager& manager ) const;
+        static void logThoughts( const ParkGameModeComponent& director );
         /** @brief 공원이 바뀌었으면(`getViewRevision`) 모두 다시 세우고, 새로 지은 놀이기구를 세웁니다. */
         void syncViews( GameObjectManager& manager, const ParkGameModeComponent& director );
         /** @brief 손님 풀이 최대 손님 수에 닿을 때까지 프레임마다 몇 개씩 채웁니다. */

@@ -218,7 +218,7 @@ namespace sw
     void ParkViewComponent::pickGuest( const GameModeInput& input, const ParkGameModeComponent& director )
     {
         float3 point{};
-        if ( input.tryGetCursorPoint( findCameraRig( input.getManager() ), point ) == false )
+        if ( input.tryGetCursorPoint( CameraDirectorComponent::findOnObject( input.getManager(), _cameraRig ), point ) == false )
             return;
         const ParkGuest* pNearest = nullptr;
         float32          best     = ParkViewComponentInternal::kPickRadius * ParkViewComponentInternal::kPickRadius;
@@ -474,7 +474,7 @@ namespace sw
             _ridingPlacement = constant::invalid_index::kInt32; // 사고 · 고장 · 닫힘 — 내린다
             return;
         }
-        CameraDirectorComponent* const pRig = findCameraRig( manager );
+        CameraDirectorComponent* const pRig = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         if ( pRig == nullptr )
             return;
         float3                    eye{};
@@ -498,12 +498,6 @@ namespace sw
             rotation = float3{ 0.0f, OrientationUtil::computeYaw( offset ), 0.0f };
         }
         pRig->requestViewOverride( CameraViewOverride{ manager.getWorldOrigin().toLocal( eye ), rotation, _rideFieldOfView.radians(), _rideFarPlane } );
-    }
-
-    CameraDirectorComponent* ParkViewComponent::findCameraRig( GameObjectManager& manager ) const
-    {
-        GameObject* const pRigObject = manager.resolveGameObject( _cameraRig );
-        return pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
     }
 
     void ParkViewComponent::updateTiltShift( GameObjectManager& manager ) const

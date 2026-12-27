@@ -28,17 +28,17 @@ namespace
 SW_TEST_CASE( ShooterHUDViewModelTest, AimDistanceShowsOnlyWhileMeasured )
 {
     ShooterHUDViewModel viewModel;
-    viewModel.setWeaponName( "Rifle" );
+    viewModel.set( viewModel._weaponName, "Rifle" );
     SW_EXPECT_TRUE( readAimDistanceVisibility( viewModel ) == WidgetVisibility::Collapsed );
-    SW_EXPECT_EQUAL( 0, viewModel.getAimDistance() );
+    SW_EXPECT_EQUAL( 0, viewModel._aimDistance );
 
     viewModel.setAimDistance( 12.7f );
     SW_EXPECT_TRUE( readAimDistanceVisibility( viewModel ) == WidgetVisibility::HitTestInvisible );
-    SW_EXPECT_EQUAL( 12, viewModel.getAimDistance() );
+    SW_EXPECT_EQUAL( 12, viewModel._aimDistance );
 
     viewModel.setAimDistance( 0.0f ); // 조준을 풀거나 닿는 것이 없다
     SW_EXPECT_TRUE( readAimDistanceVisibility( viewModel ) == WidgetVisibility::Collapsed );
-    SW_EXPECT_EQUAL( 0, viewModel.getAimDistance() );
+    SW_EXPECT_EQUAL( 0, viewModel._aimDistance );
 }
 
 SW_TEST_FILE_END()

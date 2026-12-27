@@ -53,9 +53,6 @@ namespace sw
         explicit ExtractionRaidViewComponent( GameObject& owner );
         ~ExtractionRaidViewComponent() override;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void updateView( GameObjectManager& manager, ExtractionRaidGameModeComponent& director );
         void submitInput( const GameModeInput& input, ExtractionRaidGameModeComponent& director );
@@ -160,8 +157,8 @@ namespace sw
 
     ExtractionRaidViewComponent::ExtractionRaidViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ExtractionRaidViewComponent::updateView, &ExtractionRaidViewComponent::submitInput>() )
-        , _fighterViews{}
-        , _blockViews{}
+        , _fighterViews{ *this }
+        , _blockViews{ *this }
         , _hudKey{}
         , _statusLine{}
         , _choiceLine{}
@@ -172,16 +169,10 @@ namespace sw
 
     ExtractionRaidViewComponent::~ExtractionRaidViewComponent() = default;
 
-    void ExtractionRaidViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _fighterViews.destroyAll( manager );
-        _blockViews.destroyAll( manager );
-    }
-
     void ExtractionRaidViewComponent::updateView( GameObjectManager& manager, ExtractionRaidGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _fighterViews, _blockViews ), manager, &ExtractionRaidViewComponent::showRaid, manager, director );
+        drawFrame( manager, &ExtractionRaidViewComponent::showRaid, manager, director );
         updateHUD( director );
     }
 

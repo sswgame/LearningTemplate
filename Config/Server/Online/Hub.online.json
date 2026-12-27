@@ -52,22 +52,20 @@
         },
         "admin": {
             "_seedAdmins": [],
-            "_supportMaxSanctionDays": 7,
-            "_operatorMaxSanctionDays": 30,
-            "_operatorMaxMatchBanHours": 24,
-            "_chatMuteRole": "Support",
-            "_suspendRole": "Operator",
-            "_banRole": "Super",
-            "_matchBanRole": "Operator",
-            "_scopedEntryBanRole": "Support",
-            "_scopedChatMuteRole": "Support",
-            "_operatorMaxGrantAmount": 10000,
-            "_superMaxGrantAmount": 1000000,
-            "_operatorMaxEquipmentGrant": 2,
-            "_superMaxEquipmentGrant": 16,
-            "_rollbackRole": "Super",
-            "_contentTakeDownRole": "Operator",
-            "_rollbackMaxDays": 30
+            "_roleLimit": {
+                "_supportMaxSanction": 168,
+                "_operatorMaxSanction": 720,
+                "_operatorMaxMatchBan": 24,
+                "_operatorMaxGrant": 10000,
+                "_superMaxGrant": 1000000,
+                "_operatorMaxEquipmentGrant": 2,
+                "_superMaxEquipmentGrant": 16,
+                "_sanctionRole": { "ChatMute": "Support", "Suspend": "Operator", "Ban": "Super", "MatchBan": "Operator" },
+                "_scopedRole": { "EntryBan": "Support", "ChatMute": "Support" },
+                "_rollbackRole": "Super",
+                "_rollbackMaxSpan": 720,
+                "_contentTakeDownRole": "Operator"
+            }
         },
         "chat": {
             "_maxQueuedHistory": 4096,

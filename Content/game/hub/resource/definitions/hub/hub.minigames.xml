@@ -6,7 +6,7 @@
        유닛의 이펙트 · 어빌리티 · 세트는 팩의 카탈로그(*.abilities.xml)에 있고, 적의 체력 · 공격력 · 이동 속도는 몬스터 표(*.monsters.xml)에 있다. 판은 맵의 ArenaGameModeComponent 가 돌리고, 투사체 · 색은 같은 오브젝트의 ArenaViewComponent(Game_Client_AbilityArena)가 그린다.
        입력은 걷기 공통 레이어와 Arena 레이어(input/ability_arena/arena.input.xml)만 켠다 — 입력 레이어 스택에 든 레이어만 발화한다.
        시나리오 automation/abilityarena_ai · ability_arena_control · ability_arena_slice · editor/ability_arena_ability_debugger 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="abilityarena" map="guid:6193e7bb52974ba02d264bb08f2366e4" entry="SceneSwitch" portalSlot="6" features="AbilityArena" inputContexts="Movement,Arena" catalogs="monsters"/>
+  <Minigame name="abilityarena" map="guid:6193e7bb52974ba02d264bb08f2366e4" entry="SceneSwitch" portalSlot="6" features="AbilityArena" inputContexts="Movement,Arena"/>
   <!-- 구역 생존 미니게임(4 팀 2 명, 플레이어 말고는 봇) — AreaSurvival 키트. 파밍 · 제작 · 야생 · 금지 구역 · 팀 순위.
        시나리오 automation/area_survival/area_survival_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="areasurvival" map="guid:814c3f849378418180c37663e167765c" entry="SceneSwitch" portalSlot="45" saveAllowed="false" features="AreaSurvival" inputContexts="Movement,AreaSurvival"/>
@@ -14,7 +14,7 @@
        맵의 Match 오브젝트에 NetAsymmetricHorrorGameModeComponent(허브 · 넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → AsymmetricHorrorViewComponent(Game_Client_AsymmetricHorror) → HUDControllerComponent 가 그 순서로 붙는다.
        한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 생존자를 맡는다. 짧은 대전이라 안에서 저장하지 않는다.
        입력은 걷기 공통 레이어와 AsymmetricHorror 레이어(input/asymmetric_horror/asymmetric_horror.input.xml)만 켠다. 시나리오 automation/asymmetric_horror/asymmetric_horror_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="asymmetrichorror" map="guid:655c9ec32f75401d8fc36ebf413cb32a" entry="SceneSwitch" portalSlot="20" localPlayers="2" saveAllowed="false" features="AsymmetricHorror" inputContexts="Movement,AsymmetricHorror" catalogs="asymhorror"/>
+  <Minigame name="asymmetrichorror" map="guid:655c9ec32f75401d8fc36ebf413cb32a" entry="SceneSwitch" portalSlot="20" localPlayers="2" saveAllowed="false" features="AsymmetricHorror" inputContexts="Movement,AsymmetricHorror"/>
   <!-- 전장 — 거점 · 티켓 · 화물 위에 분대 부활 · 병과 · 지휘관 · 연속 처치 보상을 얹은 판이다.
        허브 입구는 자리 56 이다. 시나리오 automation/hub/battlefield.scenario.xml 이 판정한다. -->
   <Minigame name="battlefield" map="guid:e93a6c1d8f274b05a2d47c9e10b36f58" entry="SceneSwitch" portalSlot="56" inputContexts="Movement,Battlefield"/>
@@ -22,24 +22,24 @@
        맵의 BattleRoyaleGameMode 오브젝트에 NetBattleRoyaleGameModeComponent(허브 · 넷 세션이 열리면 서버의 자기장 상태를 클라이언트에 보낸다) → BattleRoyaleViewComponent(Game_Client_BattleRoyale) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 BattleRoyale 레이어(input/battle_royale/battle_royale.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/battleroyale_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="battleroyale" map="guid:dd141af2a6a34c3eaa6f49ad9b679a5c" entry="SceneSwitch" portalSlot="12" saveAllowed="false" features="BattleRoyale" inputContexts="Movement,BattleRoyale" catalogs="battleroyale"/>
+  <Minigame name="battleroyale" map="guid:dd141af2a6a34c3eaa6f49ad9b679a5c" entry="SceneSwitch" portalSlot="12" saveAllowed="false" features="BattleRoyale" inputContexts="Movement,BattleRoyale"/>
   <!-- 늪지 대형 괴물 수렵 미니게임 — BeastHunt 키트. 판은 맵의 BeastHuntGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 BeastHuntViewComponent(Game_Client_BeastHunt)다.
        시나리오 automation/beast_hunt 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="beasthunt" map="guid:989a27ef583e4d97bb8fea724d728962" entry="SceneSwitch" portalSlot="50" saveAllowed="false" features="BeastHunt" inputContexts="Movement,BeastHunt" catalogs="beasthunt"/>
+  <Minigame name="beasthunt" map="guid:989a27ef583e4d97bb8fea724d728962" entry="SceneSwitch" portalSlot="50" saveAllowed="false" features="BeastHunt" inputContexts="Movement,BeastHunt"/>
   <!-- 종루 등반 미니게임(짧은 로그라이트) — ActionPlatformer 키트의 갈림길 판. 두 구역의 방을 골라 오르며 축복 · 음식을 모으고 꼭대기의 종지기를 쓰러뜨리면 이긴다. 쓰러지면 지지만 금화 · 구한 이웃 · 산 강화는 판의 진행 파일에 남는다.
        규칙은 definitions/belfry_run/belfry_run.actionplatformer.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 짧은 판이라 안에서 저장하지 않는다.
        시나리오 automation/belfry_run/belfry_run_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="belfryrun" map="guid:04e5375c49044239a80a1b95131df674" entry="SceneSwitch" portalSlot="65" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,BelfryRun" catalogs="actionplatformer"/>
+  <Minigame name="belfryrun" map="guid:04e5375c49044239a80a1b95131df674" entry="SceneSwitch" portalSlot="65" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,BelfryRun"/>
   <!-- 폭파 미션 — 지점 하나(BombSiteComponent)와 상대 봇 하나. 1 라운드는 설치하는 쪽, 2 라운드부터 해체하는 쪽이고 2 선승이다.
        허브 입구는 자리 36 이다(automation/hub/hub_portals). 시나리오 automation/hub/bomb_mission.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
   <Minigame name="bombmission" map="guid:f32833c499a63edd71ce57d5594ddaed" entry="SceneSwitch" portalSlot="36" inputContexts="Movement,Interaction"/>
   <!-- 덱 전투 미니게임(혼자 하는 카드 판) — CardGame 키트. 카드 · 덱 · 상대(*.deckbattle.xml)는 게임 기능 CardGame 이 미니게임 범위에 건다. 둘이 하는 셰딩 카드 판은 허브의 카드 탁자(HubCardTableComponent)다.
        판은 맵의 CardBattleGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 CardBattleViewComponent(Game_Client_CardGame)다. 턴제라 안에서 저장하고 이어 한다.
        시나리오 automation/card_game 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="cardgame" map="guid:ec5f8bc49b28fa75a5b24f3185bf9090" entry="SceneSwitch" portalSlot="18" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame" catalogs="deckbattle"/>
+  <Minigame name="cardgame" map="guid:ec5f8bc49b28fa75a5b24f3185bf9090" entry="SceneSwitch" portalSlot="18" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame"/>
   <!-- 갈림길 덱 빌딩 미니게임 — CardGame 키트. 판은 맵의 CardRunGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 CardRunViewComponent(Game_Client_CardGame)다.
        시나리오 automation/card_game/card_run 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="cardrun" map="guid:4d8b1c73e6f24a09b5c2a7e9d10f86b4" entry="SceneSwitch" portalSlot="34" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame" catalogs="deckbattle"/>
+  <Minigame name="cardrun" map="guid:4d8b1c73e6f24a09b5c2a7e9d10f86b4" entry="SceneSwitch" portalSlot="34" saveAllowed="true" features="CardGame" inputContexts="Movement,CardGame"/>
   <!-- 마을의 카드 탁자 미니게임 — 하위 레벨 진입(마을이 보인 채로 maps/hub_cardtable 을 들어갈 때의 활성 씬에 더한다). 지금 맵은 탁자 · 카드 더미 메시뿐이다 — 규칙이 없고 켤 게임 기능 · 카탈로그도 없다(입구 · 하위 레벨 흐름의 자리).
        마을의 CardTableGate(MinigameTriggerComponent)가 들어가고 minigame.leave 가 하위 레벨을 빼고 나온다. 안에서 저장하면 하위 레벨째 실린다. 시나리오 automation/hub.scenario.xml. -->
   <Minigame name="cardtable" map="guid:cbc0674ef5fe44cbab0bb485c97e8107" entry="SubLevel"/>
@@ -47,7 +47,7 @@
        맵의 Director 오브젝트에 JRPGGameModeComponent → JRPGViewComponent(Game_Client_ClassicJRPG) → HUD 컨트롤러가 그 순서로 붙는다. 이기면 번 돈을 결과 값 money 로 내고 나온다.
        입력은 걷기 공통 레이어와 JRPG 레이어(input/classic_jrpg/jrpg.input.xml)만 켠다. 길게 걷는 판이라 안에서 저장한다(전투 중에도 파티 · 전투가 실린다).
        시나리오 automation/classic_jrpg/classic_jrpg_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="classicjrpg" map="guid:d185c9cce307440db4b4bf465d325c38" entry="SceneSwitch" portalSlot="24" saveAllowed="true" features="ClassicJRPG" inputContexts="Movement,JRPG" catalogs="jrpg"/>
+  <Minigame name="classicjrpg" map="guid:d185c9cce307440db4b4bf465d325c38" entry="SceneSwitch" portalSlot="24" saveAllowed="true" features="ClassicJRPG" inputContexts="Movement,JRPG"/>
   <!-- 구름 계단(맵 maps/cloud_step/course) — 3D 캐릭터 플랫포머 코스. 키트 게임 기능 없이 공용 장치 컴포넌트로 선다. -->
   <Minigame name="cloudstep" map="guid:512f175bea084b64a59357609806962c" entry="SceneSwitch" portalSlot="42" localPlayers="2" saveAllowed="false" inputContexts="Movement,Traversal"/>
   <!-- 협동 수집 공포 미니게임(위성에 내려 고철을 싣고 회사에 팔아 할당량을 채운다) — CoopScavenger 키트. 할당량 · 위성 · 고철(*.scavenger.xml)은 게임 기능 CoopScavenger 가 미니게임 범위에 걸고,
@@ -55,17 +55,17 @@
        맵의 Expedition 오브젝트에 GameStateComponent(시계 · 날씨) → ScavengerGameModeComponent → ScavengerViewComponent(Game_Client_CoopScavenger) → HUDControllerComponent 가 그 순서로 붙는다.
        한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 승무원을 맡는다. 여러 날 이어지는 판이라 안에서 저장한다.
        입력은 걷기 공통 레이어와 CoopScavenger 레이어(input/coop_scavenger/coop_scavenger.input.xml)만 켠다. 시나리오 automation/coop_scavenger/coop_scavenger_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="coopscavenger" map="guid:0ce278724b504308ab8cf9bba2c14903" entry="SceneSwitch" portalSlot="21" localPlayers="2" saveAllowed="true" features="CoopScavenger" inputContexts="Movement,CoopScavenger" catalogs="scavenger"/>
+  <Minigame name="coopscavenger" map="guid:0ce278724b504308ab8cf9bba2c14903" entry="SceneSwitch" portalSlot="21" localPlayers="2" saveAllowed="true" features="CoopScavenger" inputContexts="Movement,CoopScavenger"/>
   <Minigame name="courtcase" map="guid:da41b35e8507624ae6139d904cf527e4" entry="SceneSwitch" portalSlot="47" inputContexts="Menu"/>
   <!-- 잿불 성채 레이드 미니게임 — BossRaid 키트. 판은 맵의 NetBossRaidGameModeComponent(키트 디렉터 + 허브 넷)가 돌리고 입력 · 모습은 같은 오브젝트의 BossRaidViewComponent(Game_Client_BossRaid)다.
        넷 세션이 열려 있으면 호스트의 판을 원격 사람이 함께 보고 공격대원 하나씩을 맡는다. 시나리오 automation/boss_raid 가 실행 전역 변수 gv_firstMinigame 로 들어가고,
        두 프로세스는 automation/testbed/net_pair/hub_match_ember_keep_* 가 본다. -->
-  <Minigame name="emberkeep" map="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024" entry="SceneSwitch" portalSlot="46" saveAllowed="false" features="BossRaid" inputContexts="Movement,BossRaid" catalogs="raid"/>
+  <Minigame name="emberkeep" map="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024" entry="SceneSwitch" portalSlot="46" saveAllowed="false" features="BossRaid" inputContexts="Movement,BossRaid"/>
   <!-- 격투 미니게임(1 대 1 — 상대는 컴퓨터, 두 라운드 먼저 이기기) — Fighting 키트. 캐릭터(*.fighters.xml)는 게임 기능 Fighting 이 미니게임 범위에 건다.
        맵의 FightingGameMode 오브젝트에 RollbackFightingGameModeComponent(허브 · 넷 세션이 열리면 두 사람이 롤백으로 맞춘다) → FightingViewComponent(Game_Client_Fighting) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 Fighting 레이어(input/fighting/fighting.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/fighting_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="fighting" map="guid:24f6c7c80c9e4535a5c65c5a86276e71" entry="SceneSwitch" portalSlot="11" saveAllowed="false" features="Fighting" inputContexts="Movement,Fighting" catalogs="fighters"/>
+  <Minigame name="fighting" map="guid:24f6c7c80c9e4535a5c65c5a86276e71" entry="SceneSwitch" portalSlot="11" saveAllowed="false" features="Fighting" inputContexts="Movement,Fighting"/>
   <!-- 도시 건설 미니게임(개척 마을) — CityBuilder · RealTimeStrategy 키트를 한 씬 · 한 공유 상태(땅 · 지갑 · 시계)에 섞는다. 옛 게임 FrontierTown 을 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(*.city.xml · *.rtsunits.xml)는 맵의 디렉터가 씬 참조로 받는다.
        맵의 TownState 오브젝트에 GameStateComponent → SharedCityGameModeComponent → CityViewComponent · CityFastForwardInputComponent(Game_Client_CityBuilder) → FrontierSkirmishGameModeComponent → RTSBattlefieldViewComponent(Game_Client_RealTimeStrategy) 가 그 순서로 붙어 시계 → 도시 → RTS 로 돈다.
@@ -75,7 +75,7 @@
        방 그래프 · 전리품(definitions/ghost_hunt/mansion.*)은 맵의 디렉터가 씬 참조로 받는다.
        맵의 Mansion 오브젝트에 GhostHuntGameModeComponent → GhostHuntViewComponent(Game_Client_GhostHunt) → HUDControllerComponent 가 그 순서로 붙는다.
        여러 방을 잇는 탐험이라 안에서 저장한다. 입력은 걷기 공통 레이어와 GhostHunt 레이어(input/ghost_hunt/ghost_hunt.input.xml)만 켠다. 시나리오 automation/ghost_hunt/ghost_hunt_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="ghosthunt" map="guid:7ac46e6a34064c9480b66e88ea711ee1" entry="SceneSwitch" portalSlot="22" saveAllowed="true" features="GhostHunt" inputContexts="Movement,GhostHunt" catalogs="ghosts"/>
+  <Minigame name="ghosthunt" map="guid:7ac46e6a34064c9480b66e88ea711ee1" entry="SceneSwitch" portalSlot="22" saveAllowed="true" features="GhostHunt" inputContexts="Movement,GhostHunt"/>
   <!-- 항구 심부름꾼 미니게임(잿돛 부두의 심부름 셋 — 배달 · 미행 · 도주) — 키트 없이 GameFramework 런타임(Quest · Vehicle · Law · Respawn)과 허브의 디렉터 HarborRunnerGameModeComponent 로 선다.
        심부름은 퀘스트 한 줄(definitions/harbor_runner/harbor.quests.xml)의 단계이고 단계마다 제한 시간이 있다. 끝까지 하면 이기고(결과 값 money), 제한 시간을 넘기거나 다시 하기 한도(들킴 · 놓침 · 붙잡힘)를 넘으면 진다.
        퀘스트 · 법(harbor.law.xml) 카탈로그는 맵의 디렉터가 씬 참조로 받는다(게임 기능으로 걸 것이 없다). 맵의 HarborErrands 오브젝트에 디렉터 → HUDControllerComponent 가 그 순서로 붙는다.
@@ -97,43 +97,43 @@
        지형 · 무기 · 기체 · 규칙은 definitions/iron_front/iron_front.srpg.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 뽑기는 캠페인에서 번 자금만 쓴다.
        맵의 Director 오브젝트에 SRPGGameModeComponent → HUDControllerComponent → SRPGCursorComponent(Game_Client_TacticsSRPG)가 그 순서로 붙는다. 턴제라 안에서 저장하고 이어 한다.
        입력은 커서 · 일시정지 · 배속 공통 레이어와 Ironfront 레이어(input/iron_front/iron_front.input.xml)만 켠다. 시나리오 automation/iron_front/iron_front_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="ironfront" map="guid:67a66bfdfaaa496087122fc61d76b852" entry="SceneSwitch" portalSlot="49" saveAllowed="true" features="TacticsSRPG" inputContexts="Movement,Menu,Time,Ironfront" catalogs="srpg"/>
+  <Minigame name="ironfront" map="guid:67a66bfdfaaa496087122fc61d76b852" entry="SceneSwitch" portalSlot="49" saveAllowed="true" features="TacticsSRPG" inputContexts="Movement,Menu,Time,Ironfront"/>
   <!-- 카트 풍선 배틀(맵 maps/kart_racing/arena) — 아이템으로 상대의 풍선을 터뜨린다. 혼자 남거나 시간이 다 되면 풍선이 많은 차가 이긴다. -->
-  <Minigame name="kartbattle" map="guid:6172c080b9b74e7b98feb729360dc430" entry="SceneSwitch" portalSlot="40" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
+  <Minigame name="kartbattle" map="guid:6172c080b9b74e7b98feb729360dc430" entry="SceneSwitch" portalSlot="40" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing"/>
   <!-- 녹아웃 투어 — 카트 경기(maps/kart_racing)와 같은 KartRacing 키트 · 입력에 긴 이어진 코스와 여덟 대, 체크포인트 탈락을 쓴다.
        시나리오 automation/kart_racing/kart_grand_tour 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="kartgrandtour" map="guid:c41f7e0a95d24b8fa6e13d5c7a0b92e8" entry="SceneSwitch" portalSlot="37" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
+  <Minigame name="kartgrandtour" map="guid:c41f7e0a95d24b8fa6e13d5c7a0b92e8" entry="SceneSwitch" portalSlot="37" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing"/>
   <!-- 카트 경기 미니게임(사람 하나 · AI 셋, 순위 상금) — KartRacing 키트. 트랙(*.karttracks.xml)은 게임 기능 KartRacing 이 미니게임 범위에, 탄 표(*.projectiles.xml)는 HubAbilities 가 게임 범위에 건다.
        판은 맵의 KartGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 KartRaceViewComponent(Game_Client_KartRacing)다. 짧은 대전이라 판이 끝날 때까지 저장을 막는다.
        시나리오 automation/kart_racing 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="kartracing" map="guid:4b0558723954958aeaa1ee3bc08eeb2c" entry="SceneSwitch" portalSlot="15" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
+  <Minigame name="kartracing" map="guid:4b0558723954958aeaa1ee3bc08eeb2c" entry="SceneSwitch" portalSlot="15" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing"/>
   <!-- 카트 경기의 둘째 코스(맵 maps/kart_racing/reef) — 반중력 구간(차가 뜨고 맞닿으면 함께 가속)과 수중 구간(낙하가 느리고 느려진다). -->
-  <Minigame name="kartreef" map="guid:69ee6aa334a94c29afc3d18e780f239e" entry="SceneSwitch" portalSlot="39" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
+  <Minigame name="kartreef" map="guid:69ee6aa334a94c29afc3d18e780f239e" entry="SceneSwitch" portalSlot="39" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing"/>
   <!-- 카트 화면 분할 대전(맵 maps/kart_racing/split) — 로컬 사용자 둘이 각자 입력 맵(키보드와 패드, 또는 패드 둘)으로 몰고 화면을 좌우로 나눈다. 봇 둘이 함께 달린다. -->
-  <Minigame name="kartsplit" map="guid:c1b467a2598544c49312e3831dcbd5eb" entry="SceneSwitch" portalSlot="41" localPlayers="2" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
+  <Minigame name="kartsplit" map="guid:c1b467a2598544c49312e3831dcbd5eb" entry="SceneSwitch" portalSlot="41" localPlayers="2" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing"/>
   <!-- 장르 키트 시연 미니게임 — ActionCombat 키트. 액션 룸이 적 수치를 찾는 몬스터 정의(*.monsters.xml)를 게임 기능 ActionCombat 가 미니게임 범위에 건다.
        시나리오 automation/kit_demo_action_combat/kit_demo_action_combat.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="kitdemo_actioncombat" map="guid:82019e554e14d0606d7f73c46418d3cb" entry="SceneSwitch" saveAllowed="false" features="ActionCombat" catalogs="monsters"/>
+  <Minigame name="kitdemo_actioncombat" map="guid:82019e554e14d0606d7f73c46418d3cb" entry="SceneSwitch" saveAllowed="false" features="ActionCombat"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트. 맵의 디렉터(GameModeComponent 파생)가 읽는 스테이지(*.actionplatformer.xml)를 게임 기능 ActionPlatformer 가 미니게임 범위에 건다.
        허브 입구는 자리 30 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_action_platformer/kit_demo_action_platformer.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
-  <Minigame name="kitdemo_actionplatformer" map="guid:b25acce7eff70951bf40ed3fd3e1813a" entry="SceneSwitch" portalSlot="30" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <Minigame name="kitdemo_actionplatformer" map="guid:b25acce7eff70951bf40ed3fd3e1813a" entry="SceneSwitch" portalSlot="30" features="ActionPlatformer"/>
   <!-- 목표가 있는 판 시연 — 승 · 패 조건을 씬 데이터로 적는 디렉터(MatchGoalGameModeComponent)를 밭 디렉터 뒤에 붙인다. 허브 입구 없이 시나리오 automation/kit_demos/kit_demo_goal.scenario.xml 이 gv_firstMinigame 로 들어간다. -->
   <Minigame name="kitdemo_goal" map="guid:0a20943777fe4444a0fb69111dad9d4e" entry="SceneSwitch"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트의 사슬 팔(적 · 탄 끌어오기 · 던지기 · 돌진 처치 · 조준 감속 · 당겨 붙기). 허브 입구 없이 시나리오 automation/kit_demo_hook/kit_demo_hook.scenario.xml 이 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="kitdemo_hook" map="guid:a441cbce18ccd01db16557aa524c1263" entry="SceneSwitch" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <Minigame name="kitdemo_hook" map="guid:a441cbce18ccd01db16557aa524c1263" entry="SceneSwitch" features="ActionPlatformer"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트의 이동 모드(글라이드 · 갈고리 · 드릴)와 싸움(적 패턴 · 콤보 · 총 · 패리). 맵의 디렉터가 읽는 스테이지 combat-1(*.actionplatformer.xml)을
        게임 기능 ActionPlatformer 가 미니게임 범위에 건다. 무기 · 탄 표는 허브 공용 표다(HubAbilities).
        허브 입구는 자리 32 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_platformer_combat/kit_demo_platformer_combat.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
-  <Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" portalSlot="32" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" portalSlot="32" features="ActionPlatformer"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트. 맵의 디렉터(GameModeComponent 파생)가 읽는 스테이지(*.actionplatformer.xml)를 게임 기능 ActionPlatformer 가 미니게임 범위에 건다.
        허브 입구는 자리 33 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_respawn/kit_demo_respawn.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
-  <Minigame name="kitdemo_respawn" map="guid:8f2c183a045f2e574f08f164663d7083" entry="SceneSwitch" portalSlot="33" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <Minigame name="kitdemo_respawn" map="guid:8f2c183a045f2e574f08f164663d7083" entry="SceneSwitch" portalSlot="33" features="ActionPlatformer"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트의 갈림길 판(대가 축복 · 콤보 · 주문 · 영구 강화 · 보스 방). 허브 입구 없이 시나리오 automation/kit_demo_rogue/kit_demo_rogue.scenario.xml 이 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="kitdemo_rogue" map="guid:835e553814300ab45ee3bf68000cc890" entry="SceneSwitch" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <Minigame name="kitdemo_rogue" map="guid:835e553814300ab45ee3bf68000cc890" entry="SceneSwitch" features="ActionPlatformer"/>
   <!-- 장르 키트 시연 미니게임 — TacticsSRPG 키트. 맵의 디렉터(GameModeComponent 파생)가 읽는 지형 · 무기 · 유닛 · 파일럿(*.srpg.xml)을 게임 기능 TacticsSRPG 가 미니게임 범위에 건다.
        허브 입구는 자리 31 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_tactics/kit_demo_tactics.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
-  <Minigame name="kitdemo_tactics" map="guid:48c8ff4a8e1b3f7aef57ff6b3c264b0e" entry="SceneSwitch" portalSlot="31" features="TacticsSRPG" catalogs="srpg"/>
-  <!-- 클론다이크 솔리테어 미니게임(혼자 하는 카드 판) — CardGame 키트의 KlondikeGameModeComponent · KlondikeViewComponent. 덱 전투(maps/card_game)와 같은 입력 묶음(CardGame)을 쓴다. 게임 기능 CardGame 은 켜지 않는다 — 그 기능은 덱 전투 카탈로그만 걸고, 카탈로그는 minigame 이 적어야 걸린다(규칙은 디렉터의 값이라 걸 것이 없다).
+  <Minigame name="kitdemo_tactics" map="guid:48c8ff4a8e1b3f7aef57ff6b3c264b0e" entry="SceneSwitch" portalSlot="31" features="TacticsSRPG"/>
+  <!-- 클론다이크 솔리테어 미니게임(혼자 하는 카드 판) — CardGame 키트의 KlondikeGameModeComponent · KlondikeViewComponent. 덱 전투(maps/card_game)와 같은 입력 묶음(CardGame)을 쓴다. 게임 기능 CardGame 은 켜지 않는다 — 그 기능은 덱 전투 카탈로그만 걸고 이 판은 그 카탈로그를 쓰지 않는다(규칙은 디렉터의 값이라 걸 것이 없다).
        판은 맵의 KlondikeGameModeComponent 가 돌리고 입력 · HUD 는 같은 오브젝트의 KlondikeViewComponent(Game_Client_CardGame)다. 턴이 없어 안에서 저장하고 이어 한다.
        시나리오 automation/klondike 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="klondike" map="guid:6cdd1642ed82474d816fe9676260fd33" entry="SceneSwitch" portalSlot="29" saveAllowed="true" inputContexts="Movement,CardGame"/>
@@ -144,7 +144,7 @@
   <!-- 지하 등불 미니게임(짧은 2D 탐험) — Metroidvania 키트. 방 다섯 · 능력 둘(뜀 · 돌진) · 걸어오는 적 · 두 단계 파수꾼. 등불이 세 번 꺼지면 진다.
        규칙은 definitions/lantern_deep/deep.metroidvania.xml 이고 방 그래프는 같은 폴더의 deep.areas.xml(맵 디렉터의 _areaDataPath)이다. 안에서 저장하고 이어 한다.
        시나리오 automation/lantern_deep/lantern_deep_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="lanterndeep" map="guid:37b80242a5ca46dd90bd16af64f874b8" entry="SceneSwitch" portalSlot="48" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>
+  <Minigame name="lanterndeep" map="guid:37b80242a5ca46dd90bd16af64f874b8" entry="SceneSwitch" portalSlot="48" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania"/>
   <!-- 마지막 야영지 미니게임(쫓기는 무법자의 사흘) — OpenWorldWestern 키트. 서부 평원(maps/wild_west/prairie)을 물려받은 맵(maps/last_camp/camp)에서 묵은 영장으로 수배된 채 열리고,
        나흘째가 오기 전에 현상금을 내 수배를 0 으로 만들고 50 달러를 쥐면 이긴다(맵 Ranch 오브젝트의 MatchGoalGameModeComponent). 사체를 들어 말에 싣기 · 길목의 매복 · 야영지 카드 탁자(klondike 로 들어간다)가 돈줄이다.
        키트는 게임 기능으로 걸 것이 없다 — 규칙(definitions/last_camp/last_camp.western.xml)과 매복 구성(raiders.spawns.xml)은 맵의 디렉터가 씬 참조로 받는다. 입력은 평원과 같은 묶음(input/wild_west)이라 따로 켜는 레이어가 없다.
@@ -154,7 +154,7 @@
        의상실을 지나면 가면 하나를 고르고 두 칸이 차 있으면 셋 가운데 하나를 버린다. 무대의 프롬프터를 쓰러뜨리면 이기고, 쓰러지면 지지만 금화와 산 강화는 판의 진행 파일에 남는다.
        규칙은 definitions/mask_relay/mask_relay.actionplatformer.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 짧은 판이라 안에서 저장하지 않는다.
        시나리오 automation/mask_relay/mask_relay_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="maskrelay" map="guid:7f37a8b230ad9caaa0f8e13410e24bcc" entry="SceneSwitch" portalSlot="66" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,MaskRelay" catalogs="actionplatformer"/>
+  <Minigame name="maskrelay" map="guid:7f37a8b230ad9caaa0f8e13410e24bcc" entry="SceneSwitch" portalSlot="66" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,MaskRelay"/>
   <!-- 초원 마을 미니게임(하우징 · 생물) — Housing · CreatureLife · Farming 키트를 한 씬 · 한 공유 상태(시계 · 지갑 · 땅)에 섞는다. 옛 게임 MeadowVillage 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(작물 · 생물 · 부탁 · 호감도 · 하우징 부품)는 맵의 디렉터가 씬 참조로 받는다. 한 프로세스 재생(NetSimulation,
        Source/Game/Samples/Hub/MeadowVillage/Dev/MeadowNetSimulationGame.cpp)의 월드는 미니게임에 들어가지 않고 같은 맵만 풀어 넣으므로 미니게임 범위의 카탈로그를 보지 못한다.
@@ -167,31 +167,31 @@
        맵의 MechArenaGameMode 오브젝트에 NetMechArenaGameModeComponent(허브 · 넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → MechArenaViewComponent(Game_Client_MechArena) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 MechArena 레이어(input/mech_arena/mech_arena.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/mecharena_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="mecharena" map="guid:af80aec1d890484aadbdd6a1855e3957" entry="SceneSwitch" portalSlot="13" saveAllowed="false" features="MechArena" inputContexts="Movement,MechArena" catalogs="mechs"/>
+  <Minigame name="mecharena" map="guid:af80aec1d890484aadbdd6a1855e3957" entry="SceneSwitch" portalSlot="13" saveAllowed="false" features="MechArena" inputContexts="Movement,MechArena"/>
   <!-- 메트로배니아 미니게임(동굴 세 방 — 2단 점프를 주워 알현실의 파수꾼을 쓰러뜨린다) — Metroidvania 키트. 규칙(*.metroidvania.xml)은 게임 기능 Metroidvania 가 미니게임 범위에 건다.
        맵의 MetroidvaniaGameMode 오브젝트에 MetroidvaniaGameModeComponent → MetroidvaniaViewComponent(Game_Client_Metroidvania) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 Metroidvania 레이어(input/metroidvania/metroidvania.input.xml)만 켠다. 탐험이라 안에서 저장한다.
        시나리오 automation/metroidvania_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="metroidvania" map="guid:0efedf80b1bc41639e55f62b4dd7ab27" entry="SceneSwitch" portalSlot="14" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>
+  <Minigame name="metroidvania" map="guid:0efedf80b1bc41639e55f62b4dd7ab27" entry="SceneSwitch" portalSlot="14" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania"/>
   <!-- 몬스터 수집 미니게임(풀밭 — 걸어서 야생 몬스터를 만나 싸우거나 볼로 잡아 정한 수를 모은다) — MonsterCollector 키트. 기술 · 종 · 조우 표(*.monstercollector.xml)를 게임 기능 MonsterCollector 가 미니게임 범위에 건다.
        맵의 Director 오브젝트에 MonsterCollectorGameModeComponent → MonsterCollectorViewComponent(Game_Client_MonsterCollector) → HUD 컨트롤러가 그 순서로 붙는다. 다 모으면 잡은 수만큼의 보상을 결과 값 money 로 내고 나온다.
        입력은 걷기 공통 레이어와 MonsterCollector 레이어(input/monster_collector/collector.input.xml)만 켠다. 안에서 저장한다(전투 중에도 파티 · 전투가 실린다).
        시나리오 automation/monster_collector/monster_collector_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="monstercollector" map="guid:48cf4d1a09ee442fbf00c98996f28c63" entry="SceneSwitch" portalSlot="25" saveAllowed="true" features="MonsterCollector" inputContexts="Movement,MonsterCollector" catalogs="monstercollector"/>
+  <Minigame name="monstercollector" map="guid:48cf4d1a09ee442fbf00c98996f28c63" entry="SceneSwitch" portalSlot="25" saveAllowed="true" features="MonsterCollector" inputContexts="Movement,MonsterCollector"/>
   <!-- 몬스터 사냥 미니게임(늪지 — 의뢰인과 보상을 흥정하고 단서를 찾아 소굴의 괴물을 사냥한다) — MonsterHuntRPG 키트. 괴물 · 연금술 · 의뢰(*.monsterhunt.xml)를 게임 기능 MonsterHuntRPG 가 미니게임 범위에 건다.
        맵의 Director 오브젝트에 MonsterHuntGameModeComponent → MonsterHuntViewComponent(Game_Client_MonsterHuntRPG) → HUD 컨트롤러가 그 순서로 붙는다. 괴물을 쓰러뜨리면 흥정한 보상을 결과 값 money 로 내고 나온다.
        입력은 걷기 공통 레이어와 MonsterHunt 레이어(input/monster_hunt_rpg/hunt.input.xml)만 켠다. 흥정을 되돌려 다시 하면 안 되는 짧은 판이라 안에서 저장하지 않는다.
        시나리오 automation/monster_hunt_rpg/monster_hunt_rpg_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="monsterhuntrpg" map="guid:6ed71988ebf5421cb0e417395c9699fd" entry="SceneSwitch" portalSlot="26" saveAllowed="false" features="MonsterHuntRPG" inputContexts="Movement,MonsterHunt" catalogs="monsterhunt,recipes"/>
+  <Minigame name="monsterhuntrpg" map="guid:6ed71988ebf5421cb0e417395c9699fd" entry="SceneSwitch" portalSlot="26" saveAllowed="false" features="MonsterHuntRPG" inputContexts="Movement,MonsterHunt"/>
   <!-- 달빛 결투 미니게임(평면 2D 대전 — 상대는 컴퓨터, 두 라운드 먼저 얻기) — Fighting 키트. 캐릭터 둘(definitions/moon_duel/moon_duel.fighters.xml, 평면 카탈로그)은 게임 기능 Fighting 이 미니게임 범위에 건다.
        공중 점프 · 공중 대시 · 실드 · 투사체는 캐릭터 데이터이고, 연쇄 제한은 맵의 규칙(_bChainMoveOnce)이다. 훈련(MoonDuel.Training)은 판 안에서 켜고 끈다.
        맵의 MoonDuelGameMode 오브젝트에 RollbackFightingGameModeComponent → FightingViewComponent(Game_Client_Fighting) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 MoonDuel 레이어(input/moon_duel/moon_duel.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        허브 입구는 자리 57 이다(automation/hub/hub_portals). 시나리오 automation/moon_duel/moon_duel_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="moonduel" map="guid:dd1868680ac44ecfa403ab193aff97ad" entry="SceneSwitch" portalSlot="57" saveAllowed="false" features="Fighting" inputContexts="Movement,MoonDuel" catalogs="fighters"/>
+  <Minigame name="moonduel" map="guid:dd1868680ac44ecfa403ab193aff97ad" entry="SceneSwitch" portalSlot="57" saveAllowed="false" features="Fighting" inputContexts="Movement,MoonDuel"/>
   <!-- 서바이버 로그라이트 미니게임 — Survivors 키트. 판은 맵의 SurvivorsGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 SurvivorsViewComponent(Game_Client_Survivors)다.
        시나리오 automation/survivors/night_swarm 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="nightswarm" map="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53" entry="SceneSwitch" portalSlot="35" saveAllowed="true" features="Survivors" inputContexts="Movement,Survivors" catalogs="runupgrades"/>
+  <Minigame name="nightswarm" map="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53" entry="SceneSwitch" portalSlot="35" saveAllowed="true" features="Survivors" inputContexts="Movement,Survivors"/>
   <!-- 나일 도시 미니게임(파라오 장르 — 나일 강 범람원에 농장을 두고 도로 · 우물 · 창고 · 시장 · 집을 지어 도시를 키운다) — CityBuilder 키트. 옛 게임 NileCity 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(*.city.xml)와 자동 계획(*.autoplan.xml)은 맵의 디렉터가 씬 참조로 받는다.
        맵의 NileGameMode 오브젝트에 NileGameModeComponent(땅 · 자동 계획 · 나일 달력 · 금고 — 개척 마을과 달리 자기 땅 · 금고 · 달력을 가진다) → CityBuildInputComponent · CityViewComponent(Game_Client_CityBuilder)가 그 순서로 붙는다.
@@ -204,7 +204,7 @@
   <!-- 파티 아레나 미니게임(트램펄린 밀어내기 라운드 시리즈 — 사람 하나 · 봇 둘) — PartyArena 키트. 라운드 · 순위 점수(*.partyrounds.xml)는 게임 기능 PartyArena 가 미니게임 범위에 건다.
        판은 맵의 PartyGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 PartyArenaViewComponent(Game_Client_PartyArena)다. 짧은 대전이라 판이 끝날 때까지 저장을 막는다.
        시나리오 automation/party_arena 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="partyarena" map="guid:a03a699e3f5df2fa2c4c75b90c65421c" entry="SceneSwitch" portalSlot="16" saveAllowed="false" features="PartyArena" inputContexts="Movement,PartyArena" catalogs="partyrounds"/>
+  <Minigame name="partyarena" map="guid:a03a699e3f5df2fa2c4c75b90c65421c" entry="SceneSwitch" portalSlot="16" saveAllowed="false" features="PartyArena" inputContexts="Movement,PartyArena"/>
   <!-- 픽셀 아트 전시장 — Sprite Fusion 타일셋 셋과 VFX 25 종을 늘어놓은 구경 방. 허브 입구는 자리 63 이다(automation/hub/hub_portals).
        플레이어는 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 LeaveMinigame)로 나온다. -->
   <Minigame name="pixelgallery" map="guid:c48ddae2d46e4a3291f4e037c0f00d40" entry="SceneSwitch" portalSlot="63" uiTheme="neodgm"/>
@@ -217,23 +217,23 @@
        마지막 날의 결산 뒤 목표에 닿았는지로 win · lose 를 정하고 번 이익을 결과 값 money 로 내고 나온다.
        입력은 걷기 공통 레이어(줄 고르기)와 Restaurant 레이어(input/restaurant_sim/restaurant.input.xml)만 켠다. 안에서 저장한다(영업 중의 손님 · 주문까지 실린다).
        시나리오 automation/restaurant_sim/restaurant_sim_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="restaurantsim" map="guid:47387cd0b8c5442883c6dbaa7b1bd108" entry="SceneSwitch" portalSlot="27" saveAllowed="true" features="Restaurant" inputContexts="Movement,Restaurant" catalogs="restaurant,recipes"/>
+  <Minigame name="restaurantsim" map="guid:47387cd0b8c5442883c6dbaa7b1bd108" entry="SceneSwitch" portalSlot="27" saveAllowed="true" features="Restaurant" inputContexts="Movement,Restaurant"/>
   <!-- 리듬 미니게임(네 레인 한 곡) — Rhythm 키트. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 채보 · 음악은 맵의 디렉터 · 뷰가 씬 참조로 받는다.
        판은 맵의 RhythmGameModeComponent 가 돌리고 음악 · 음악 시계 · 입력 · 모습 · HUD 는 같은 오브젝트의 RhythmViewComponent(Game_Client_Rhythm)다. 소리와 함께 흐르는 판이라 저장을 막는다(되살린 판은 음악 위치가 맞지 않는다).
        시나리오 automation/rhythm 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="rhythm" map="guid:7d738a1880e5b2df260d1294b782fd4e" entry="SceneSwitch" portalSlot="17" saveAllowed="false" inputContexts="Rhythm"/>
   <!-- 폐허 시련(3D 소울라이크) 미니게임 — RuinTrial 키트. 판은 맵의 RuinTrialGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 RuinTrialViewComponent(Game_Client_RuinTrial)다.
        시나리오 automation/ruin_trial 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="ruintrial" map="guid:4b8e2d6a1f3c45979ad0b5c8e71f2604" entry="SceneSwitch" portalSlot="61" saveAllowed="false" features="RuinTrial" inputContexts="Movement,RuinTrial" catalogs="ruintrial"/>
+  <Minigame name="ruintrial" map="guid:4b8e2d6a1f3c45979ad0b5c8e71f2604" entry="SceneSwitch" portalSlot="61" saveAllowed="false" features="RuinTrial" inputContexts="Movement,RuinTrial"/>
   <!-- 고철 원정 미니게임(탑다운 익스트랙션 — 기지에서 가방을 꾸려 고철장으로 나서고, 탈출구로 빠져나와야 주운 것이 보관함에 남는다) — ExtractionRaid 키트.
        규칙 · 탄의 관통 등급 · 방어구 등급 · 봇 · 기지와 탈출구(*.extractionraid.xml)는 게임 기능 ExtractionRaid 가 미니게임 범위에 걸고, 아이템(definitions/scrap_run/scrap_run.items.xml)은 맵의 디렉터가 씬 참조로 받는다.
        맵의 Raid 오브젝트에 ExtractionRaidGameModeComponent → ExtractionRaidViewComponent(Game_Client_ExtractionRaid) → HUDControllerComponent 가 그 순서로 붙는다. 기지는 같은 맵의 안전 구역이다.
        판 안에서는 저장하지 않는다. 보관함만 진행 파일로 남고, 기지를 나설 때와 정산이 끝날 때에만 쓴다 — 쓰러지거나 시간이 다하면 꺼내 든 가방을 잃는다.
        입력은 걷기 공통 레이어와 ScrapRun 레이어(input/scrap_run/scrap_run.input.xml)만 켠다. 시나리오 automation/scrap_run/scrap_run_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="scraprun" map="guid:c6538159cdeb79f71acf2cafa678e131" entry="SceneSwitch" portalSlot="54" saveAllowed="false" features="ExtractionRaid" inputContexts="Movement,ScrapRun" catalogs="extractionraid"/>
+  <Minigame name="scraprun" map="guid:c6538159cdeb79f71acf2cafa678e131" entry="SceneSwitch" portalSlot="54" saveAllowed="false" features="ExtractionRaid" inputContexts="Movement,ScrapRun"/>
   <!-- 항해 미니게임 — SeaVoyage 키트. 판은 맵의 SeaVoyageGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 SeaVoyageViewComponent(Game_Client_SeaVoyage)다.
        시나리오 automation/sea_voyage/voyage 가 실행 전역 변수 gv_firstMinigame 로 들어간다. 긴 항해라 안에서 저장한다(판 상태는 디렉터의 상태 칸 — automation/sea_voyage/dock 이 저장 · 불러오기를 본다). -->
-  <Minigame name="seavoyage" map="guid:81d4f3b07c2a4e9d8f56a1c3e7b29054" entry="SceneSwitch" portalSlot="43" saveAllowed="true" features="SeaVoyage" inputContexts="Movement,SeaVoyage" catalogs="seavoyage"/>
+  <Minigame name="seavoyage" map="guid:81d4f3b07c2a4e9d8f56a1c3e7b29054" entry="SceneSwitch" portalSlot="43" saveAllowed="true" features="SeaVoyage" inputContexts="Movement,SeaVoyage"/>
   <!-- 사격장 미니게임(1 · 3인칭 웨이브 사격) — 옛 게임 Shooter3D 를 미니게임으로 흡수했다(코드 Source/Game/Samples/Hub/Shooter3D). 혼자 하는 판이고 접속한 허브에서는 온라인 매치(shooter3d_match)로 들어간다.
        무기 표(*.weapons.xml)는 게임 범위 기능 Shooter3D, 탄 표(*.projectiles.xml)는 HubAbilities 가 건다 — 한 프로세스 재생(에디터 넷 시뮬)의 월드도 찾는다.
        입력은 걷기 · 시선 · 카메라 공통 레이어와 Shooter 레이어(input/shooter_3d/shooter.input.xml)만 켠다 — 입력 레이어 스택에 든 레이어만 발화한다.
@@ -268,12 +268,12 @@
   <!-- 정복 미니게임(거점 셋을 얻는 횡스크롤 전선) — SideScrollConquest 키트. 규칙 · 병종 · 거점(*.conquest.xml)은 게임 기능 SideScrollConquest 가 미니게임 범위에 건다.
        판은 맵의 ConquestGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 ConquestViewComponent(Game_Client_SideScrollConquest)다. 혼자 하는 긴 판이라 안에서 저장하고 이어 한다.
        시나리오 automation/side_scroll_conquest 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="sidescrollconquest" map="guid:f4ba8188db426dad1d7196a62ffb231d" entry="SceneSwitch" portalSlot="19" saveAllowed="true" features="SideScrollConquest" inputContexts="Movement,SideScrollConquest" catalogs="conquest"/>
+  <Minigame name="sidescrollconquest" map="guid:f4ba8188db426dad1d7196a62ffb231d" entry="SceneSwitch" portalSlot="19" saveAllowed="true" features="SideScrollConquest" inputContexts="Movement,SideScrollConquest"/>
   <!-- 별길 순례 미니게임(3D 맵의 턴제 JRPG) — ClassicJRPG 키트. 새벽 쉼터 마을의 문에서 세계 지도를 열어 빈 천문대로 가고, 걸은 거리로 만나는 적을 넘어 끝 방의 식의 문지기를 이기면 이긴다. 파티가 모두 쓰러지면 진다(마을의 기사에게 덤벼도 진다).
        장소 · 조우 · 보스는 맵 디렉터(JRPGGameModeComponent)의 _places 와 definitions/star_road/star_road.jrpg.xml 이고 이 미니게임 범위에서만 등불 길의 카탈로그를 대신한다(game.pack.xml 의 owner). 몸은 카메라 각도로 구간을 고르는 방향 스프라이트(prefabs/star_road/sprite_body)다.
        입력은 걷기 공통 레이어와 JRPG 레이어(input/classic_jrpg/jrpg.input.xml — 지도 열기 JRPG.WorldMap 포함)를 등불 길과 같이 쓴다. 안에서 저장한다(장소 · 조우 거리까지 실린다).
        시나리오 automation/star_road/star_road_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="starroad" map="guid:d64a2baac14846f3a882e8be6478d854" entry="SceneSwitch" portalSlot="52" saveAllowed="true" features="ClassicJRPG" inputContexts="Movement,JRPG" catalogs="jrpg"/>
+  <Minigame name="starroad" map="guid:d64a2baac14846f3a882e8be6478d854" entry="SceneSwitch" portalSlot="52" saveAllowed="true" features="ClassicJRPG" inputContexts="Movement,JRPG"/>
   <!-- RTS 매치 미니게임(1 대 1 — 혼자 하면 컴퓨터 상대, 넷 세션이 열리면 명령만 나누는 락스텝 2 인 대전) — RealTimeStrategy 키트. 옛 게임 StarSkirmish 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(*.rtsunits.xml)는 맵의 디렉터가 씬 참조로 받는다(개척 마을 미니게임은 다른 카탈로그를 쓴다).
        맵의 SkirmishGameMode 오브젝트에 LockstepSkirmishGameModeComponent → RTSCommandInputComponent · RTSBattlefieldViewComponent(Game_Client_RealTimeStrategy)가 그 순서로 붙는다.
@@ -285,7 +285,7 @@
        맵의 Shrine 오브젝트에 GameStateComponent → AdventureGameModeComponent → VelmoraEncounterGameModeComponent(지역 전투 — 두 키트를 섞는 허브 몫을 그대로 쓴다) → MatchGoalGameModeComponent(승 · 패)가
        그 순서로 붙고, 입력 · 그리기는 AdventureViewComponent · VelmoraEncounterViewComponent 다. 입력은 걷기 공통 레이어와 벨모라의 Velmora 레이어(input/velmora/velmora.input.xml)를 같이 쓴다.
        허브 입구는 자리 51 이다. 시나리오 automation/sunken_shrine/sunken_shrine_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="sunkenshrine" map="guid:eb1acf0cbdf34b17b61ceb1ee0d0ae0a" entry="SceneSwitch" portalSlot="51" features="ActionCombat,ActionAdventure" inputContexts="Movement,Velmora" catalogs="monsters,regions,quests,cooking,recipes"/>
+  <Minigame name="sunkenshrine" map="guid:eb1acf0cbdf34b17b61ceb1ee0d0ae0a" entry="SceneSwitch" portalSlot="51" features="ActionCombat,ActionAdventure" inputContexts="Movement,Velmora"/>
   <!-- 좀비 물결 생존 — 플레이어가 근접 무기 · 발차기로 물결 셋을 버티고, 나무를 주워 벽을 세우고, 약품함으로 물린 곳을 치료하고, 고립된 동료를 구한다.
        규칙은 GameFramework 의 Gameplay/Survival 컴포넌트이고 판 값은 맵(maps/survival_horde)이 든다. 시나리오 automation/survival_horde/survival_minigame 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="survivalhorde" map="guid:91f2e80187c440bf9f32d3b4d00414ec" entry="SceneSwitch" portalSlot="38" saveAllowed="true" inputContexts="Movement,Interaction,SurvivalHorde"/>
@@ -293,7 +293,7 @@
        방 그래프(definitions/survival_horror/house.areas.xml)는 맵의 디렉터가 씬 참조로 받는다.
        맵의 House 오브젝트에 SurvivalHorrorGameModeComponent → SurvivalHorrorViewComponent(Game_Client_SurvivalHorror) → HUDControllerComponent 가 그 순서로 붙는다.
        타자기 세이브가 있는 긴 판이라 안에서 저장한다. 입력은 걷기 공통 레이어와 SurvivalHorror 레이어(input/survival_horror/survival_horror.input.xml)만 켠다. 시나리오 automation/survival_horror/survival_horror_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="survivalhorror" map="guid:e7d142e6c46a4ef5b1f973ddfdc2b4ce" entry="SceneSwitch" portalSlot="23" saveAllowed="true" features="SurvivalHorror" inputContexts="Movement,SurvivalHorror" catalogs="horror"/>
+  <Minigame name="survivalhorror" map="guid:e7d142e6c46a4ef5b1f973ddfdc2b4ce" entry="SceneSwitch" portalSlot="23" saveAllowed="true" features="SurvivalHorror" inputContexts="Movement,SurvivalHorror"/>
   <!-- 테마파크 미니게임(놀이공원 경영) — ThemePark 키트, 하위 레벨 진입(들어갈 때의 활성 씬에 진입을 건 사물의 변환으로 공원을 얹는다 — 바탕 씬이 보이고 그대로 돈다). 옛 게임 ThemeParkTycoon 을 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 배치(*.parklayout.xml)와 코스터 카탈로그(*.coasters.xml)는 맵의 디렉터가 공유 캐시에서 받는다.
        맵의 ParkGameMode 오브젝트에 ParkGameModeComponent(시뮬레이션 · 건설) → ParkViewComponent(Game_Client_ThemePark — 모습 · 입력 · 탑승 시점)가 그 순서로 붙는다.
@@ -310,10 +310,10 @@
        그 순서로 붙고, 입력 · 그리기는 클라이언트 쪽 AdventureViewComponent(Game_Client_ActionAdventure) · VelmoraEncounterViewComponent 다.
        입력은 걷기 공통 레이어와 Velmora 레이어(input/velmora/velmora.input.xml)만 켠다. 확장 팩은 선택이다 — `-gv_modList=velmora_tidecaves`(Test/Mods/velmora_tidecaves)가 표 셋에 층으로 더하고 세이브를 깨지 않는다.
        시나리오 automation/velmora_vale 와 두 번 기동 쌍 automation/velmora/sequence/velmora_carry · velmora_release 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="velmora" map="guid:b4aad35143683c01659085eec0970d79" entry="SceneSwitch" portalSlot="7" features="ActionCombat,ActionAdventure" inputContexts="Movement,Velmora" catalogs="monsters,regions,quests,cooking,recipes"/>
+  <Minigame name="velmora" map="guid:b4aad35143683c01659085eec0970d79" entry="SceneSwitch" portalSlot="7" features="ActionCombat,ActionAdventure" inputContexts="Movement,Velmora"/>
   <!-- 복셀 광산 미니게임(걷고 부수고 쌓는 섬) — Voxel 키트. 옛 게임 VoxelCraft 를 미니게임으로 흡수했다. 블록 카탈로그(*.voxelblocks.xml)를 게임 기능 Voxel 이 미니게임 범위에 건다.
        판은 맵의 VoxelGameModeComponent 가 돌리고, 청크는 같은 오브젝트의 VoxelWorldViewComponent(Game_Client_Voxel)가 그린다.
        입력은 걷기 · 달리기 · 시선 공통 레이어와 Voxel 레이어(input/voxel_craft/voxel.input.xml)만 켠다.
        시나리오 automation/voxelcraft_ai · voxel_craft_control · voxel_craft_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="voxelcraft" map="guid:feafd225e659cb5347214199397b981d" entry="SceneSwitch" portalSlot="2" features="Voxel" inputContexts="Movement,Traversal,Look,Voxel" catalogs="voxelblocks"/>
+  <Minigame name="voxelcraft" map="guid:feafd225e659cb5347214199397b981d" entry="SceneSwitch" portalSlot="2" features="Voxel" inputContexts="Movement,Traversal,Look,Voxel"/>
 </Minigames>

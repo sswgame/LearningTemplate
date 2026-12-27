@@ -253,11 +253,7 @@ namespace sw
         const ItemDef* pDef          = _pCatalog->find( stack._itemID );
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
-        {
-            if ( hasRoomFor( stack._itemID, stack._count, stack._quality ) == false )
-                return false;
-            return addItem( stack._itemID, stack._count, stack._quality ) == stack._count;
-        }
+            return tryAddItem( stack._itemID, stack._count, stack._quality );
         // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯에만 넣는다(같은 id 의 다른 칸과 겹치지 않는다). 모두 들어갈 때만 넣는다.
         const int32 maxStack    = MathUtil::max( 1, pDef != nullptr ? pDef->_maxStack : 1 );
         const int32 neededSlots = stack._count / maxStack + ( stack._count % maxStack != 0 ? 1 : 0 );

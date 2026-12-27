@@ -53,9 +53,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void updateView( GameObjectManager& manager, CardRunGameModeComponent& director );
         void submitInput( const GameModeInput& input, CardRunGameModeComponent& director );
@@ -102,8 +99,8 @@ namespace sw
 
     CardRunViewComponent::CardRunViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CardRunViewComponent::updateView, &CardRunViewComponent::submitInput>() )
-        , _cardViews{}
-        , _enemyViews{}
+        , _cardViews{ *this }
+        , _enemyViews{ *this }
         , _pickEdge{}
     {
     }
@@ -117,17 +114,11 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void CardRunViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _cardViews.destroyAll( manager );
-        _enemyViews.destroyAll( manager );
-    }
-
     void CardRunViewComponent::updateView( GameObjectManager& manager, CardRunGameModeComponent& director )
     {
         dispatchInput( manager, director );
         _selectedSlot = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, director.getSlotCount() - 1 ) );
-        drawFrame( std::tie( _cardViews, _enemyViews ), manager, &CardRunViewComponent::showStep, manager, director );
+        drawFrame( manager, &CardRunViewComponent::showStep, manager, director );
         updateHUD( director );
     }
 

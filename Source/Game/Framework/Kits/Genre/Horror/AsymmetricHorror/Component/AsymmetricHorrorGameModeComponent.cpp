@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/SeatMaskUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 namespace sw
@@ -18,10 +19,9 @@ namespace sw
         struct AsymmetricHorrorGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "AHGM" };
-            static constexpr int32           kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
-            static constexpr int32           kCompanion    = 1;  ///< 감시 값이 동료로 읽는 생존자
-            static constexpr int32           kKiller       = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
-            static constexpr int32           kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
+            static constexpr int32           kPlayer    = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
+            static constexpr int32           kCompanion = 1;  ///< 감시 값이 동료로 읽는 생존자
+            static constexpr int32           kKiller    = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
         };
     } // namespace
 
@@ -60,10 +60,10 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _stage._survivorStarts.size() > static_cast<size_t>( AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors ) )
+        if ( _stage._survivorStarts.size() > static_cast<size_t>( SeatMaskUtil::kMaxSeats ) ) // 사람 비트(`_humanMask`)에 들어가는 수
         {
             SW_LOG_ERROR_ID( "AsymmetricHorror.TooManySurvivors", "Asymmetric horror game mode: %# survivors but a match holds at most %# - the match does not open", _stage._survivorStarts.size(),
-                             AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors );
+                             SeatMaskUtil::kMaxSeats );
             return false;
         }
         if ( initializeMatch() == false )
@@ -91,7 +91,7 @@ namespace sw
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( survivor != AsymmetricHorrorGameModeComponentInternal::kPlayer && command.isIdle() == false )
-            _humanMask |= 1u << static_cast<uint32>( survivor );
+            SeatMaskUtil::claim( _humanMask, survivor );
         AsymmetricHorrorCommand& pending = _commands[static_cast<size_t>( survivor )];
         pending._move                    = command._move;
         pending._bUseHeld                = command._bUseHeld;
@@ -104,7 +104,7 @@ namespace sw
     {
         if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _commands, survivor ) == false )
             return;
-        _humanMask &= ~( 1u << static_cast<uint32>( survivor ) );
+        SeatMaskUtil::release( _humanMask, survivor );
         _commands[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
     }
 
@@ -112,7 +112,7 @@ namespace sw
     {
         if ( isAutoPlayOn() )
             return false;
-        return survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || ( _humanMask & ( 1u << static_cast<uint32>( survivor ) ) ) != 0;
+        return survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || SeatMaskUtil::has( _humanMask, survivor );
     }
 
     void AsymmetricHorrorGameModeComponent::interact( int32 survivor )

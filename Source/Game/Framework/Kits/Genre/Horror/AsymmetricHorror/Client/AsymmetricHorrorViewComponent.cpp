@@ -54,10 +54,6 @@ namespace sw
         explicit AsymmetricHorrorViewComponent( GameObject& owner );
         ~AsymmetricHorrorViewComponent() override;
 
-    protected:
-        /** @brief 세운 표식을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 판을 그리며 HUD 를 채웁니다. */
         void updateAvatar( GameObjectManager& manager, AsymmetricHorrorGameModeComponent& director );
@@ -108,21 +104,16 @@ namespace sw
 
     AsymmetricHorrorViewComponent::AsymmetricHorrorViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&AsymmetricHorrorViewComponent::updateAvatar, &AsymmetricHorrorViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _markers{}
+        , _markers{ *this }
     {
     }
 
     AsymmetricHorrorViewComponent::~AsymmetricHorrorViewComponent() = default;
 
-    void AsymmetricHorrorViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _markers.destroyAll( manager );
-    }
-
     void AsymmetricHorrorViewComponent::updateAvatar( GameObjectManager& manager, AsymmetricHorrorGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _markers ), manager, &AsymmetricHorrorViewComponent::drawGame, manager, director );
+        drawFrame( manager, &AsymmetricHorrorViewComponent::drawGame, manager, director );
         fillHUD( ensureHUDViewModel<AsymmetricHorrorHUDViewModel>(), director );
     }
 
@@ -201,13 +192,10 @@ namespace sw
         const InteractionProgress* const pProgress = match.findActivityProgress( kPlayer );
         const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
         const MatchResult                result    = director.getMatchResult();
-        outViewModel.setRemainingGenerators( director.countRemainingGenerators() );
-        outViewModel.setActivityRatio( pProgress != nullptr ? pProgress->getProgress() : 0.0f );
-        outViewModel.setHeartbeat( match.computeHeartbeat( kPlayer ) );
-        outViewModel.setSkillCheckShown( bCheck );
-        outViewModel.setWinShown( result == MatchResult::Win );
-        outViewModel.setDrawShown( result == MatchResult::Draw );
-        outViewModel.setLoseShown( result == MatchResult::Lose );
+        outViewModel.set( outViewModel._remainingGenerators, director.countRemainingGenerators() );
+        outViewModel.setRatio( outViewModel._activityRatio, pProgress != nullptr ? pProgress->getProgress() : 0.0f );
+        outViewModel.setRatio( outViewModel._heartbeat, match.computeHeartbeat( kPlayer ) );
+        outViewModel.setShown( outViewModel._skillCheckVisibility, bCheck );
     }
 } // namespace sw
 

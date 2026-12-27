@@ -266,12 +266,10 @@ namespace sw
         const RecipeDef* pRecipe = _pRecipes->find( recipe );
         if ( pRecipe == nullptr )
             return false;
+        // 결과가 넘쳐 거절되면 재료도 그대로여야 해서 사본에 적용하고 갈아 끼운다.
         ItemStackList bag = inoutBag;
-        for ( const ItemStack& input : pRecipe->_inputs.getItems() )
-        {
-            if ( bag.removeItem( input._itemID, input._count ) == false )
-                return false;
-        }
+        if ( bag.tryRemoveAll( pRecipe->_inputs ) == false )
+            return false;
         for ( const ItemStack& output : pRecipe->_outputs.getItems() )
         {
             if ( bag.addItem( output._itemID, output._count ) == false )

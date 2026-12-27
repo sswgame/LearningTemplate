@@ -243,14 +243,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.fighters.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataType = "fighters";
-        /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<FighterCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
-            { ".fighters.xml", AssetSuffixRole::Plain },
-        };
-        /** @brief 이 에셋 종류입니다(등록은 `FighterCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.fighters.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_TYPE( fighters );
 
         FighterCatalog();
 

@@ -199,6 +199,10 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 이번 걸음에 유닛이 부서졌으면 그 자리에서 `_unitDiedSound` 를 한 번 냅니다. */
+        void playUnitDiedSound();
+
+    private:
         PROPERTY( Category = "Data", DisplayName = "Commander Tree", Tooltip = "Behavior tree (.bt.xml) of the computer opponent; its task names are the rts.* tasks of the RTS kit" )
         AssetRef<BehaviorTreeAsset> _commanderTreePath;
         PROPERTY( Category = "Map", DisplayName = "Map", Tooltip = "Ground, player starts and first units of the match; required" )
@@ -207,6 +211,8 @@ namespace sw
         SkirmishMatchRules _matchSettings{};
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
+        PROPERTY( Category = "Sound", DisplayName = "Unit Died Sound", Tooltip = "Sound event at the place where a unit is destroyed (once a step; empty is silent)" )
+        hashed_string _unitDiedSound{};
 
         BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
         PROPERTY( Interface = IBehaviorTreeDebugSource )

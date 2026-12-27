@@ -2,8 +2,16 @@
 
 #include "Game/Framework/Client/View/PrefabViewPoolSet.h"
 
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
+
 namespace sw
 {
+    PrefabViewPoolSet::PrefabViewPoolSet( GameModeViewComponent& view )
+        : _batchMap{}
+    {
+        view.registerViewBatch( GameModeViewBatch::of( *this ) );
+    }
+
     void PrefabViewPoolSet::begin()
     {
         for ( auto& entry : _batchMap )

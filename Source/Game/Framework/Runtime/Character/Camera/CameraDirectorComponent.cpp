@@ -150,6 +150,12 @@ namespace sw
         (void)CameraSystem::getOrCreate( manager );
     }
 
+    CameraDirectorComponent* CameraDirectorComponent::findOnObject( GameObjectManager& manager, const GameObjectHandle& rig )
+    {
+        GameObject* const pObject = rig.isValid() ? manager.resolveGameObject( rig ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
+    }
+
     CameraDirectorComponent* CameraDirectorComponent::findViewDirector( const GameObjectManager& manager, uint32 playerIndex )
     {
         // 분할 화면은 플레이어마다 카메라 매니저의 뷰 타깃이 그 플레이어의 디렉터다. 디렉터가 둘이어도 중복이 아니다.

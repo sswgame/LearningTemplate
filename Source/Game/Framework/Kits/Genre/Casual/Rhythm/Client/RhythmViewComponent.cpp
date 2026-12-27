@@ -129,8 +129,8 @@ namespace sw
 
     RhythmViewComponent::RhythmViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
-        , _laneViews{}
-        , _noteViews{}
+        , _laneViews{ *this }
+        , _noteViews{ *this }
         , _laneHeldList{}
         , _barBeats{}
         , _firstBarIndex{ 0 }
@@ -156,20 +156,18 @@ namespace sw
         _musicPhase     = MusicPhase::Idle;
     }
 
-    void RhythmViewComponent::destroyViews( GameObjectManager& manager )
+    void RhythmViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
         if ( _musicPhase == MusicPhase::Playing )
             GameSound::stopMusic();
         _musicPhase = MusicPhase::Idle;
-        _laneViews.destroyAll( manager );
-        _noteViews.destroyAll( manager );
     }
 
     void RhythmViewComponent::updateView( GameObjectManager& manager, RhythmGameModeComponent& director )
     {
         updateMusic( director );
         dispatchInput( manager, director );
-        drawFrame( std::tie( _laneViews, _noteViews ), manager, &RhythmViewComponent::showNotes, manager, director );
+        drawFrame( manager, &RhythmViewComponent::showNotes, manager, director );
         updateHUD( director );
     }
 
@@ -309,12 +307,10 @@ namespace sw
     {
         RhythmHUDViewModel&      hud     = ensureHUDViewModel<RhythmHUDViewModel>();
         const RhythmPlaySession& session = director.getSession();
-        hud.setScore( director.getScore() );
-        hud.setCombo( session.getCombo() );
-        hud.setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
-        hud.setLifeRatio( session.getLife() / director.getMaxLife() );
-        hud.setClearedShown( session.getState() == MatchResult::Win );
-        hud.setFailedShown( session.getState() == MatchResult::Lose );
+        hud.set( hud._score, director.getScore() );
+        hud.set( hud._combo, session.getCombo() );
+        hud.set( hud._accuracy, static_cast<int32>( session.computeAccuracy() ) );
+        hud.setRatio( hud._lifeRatio, session.getLife() / director.getMaxLife() );
     }
 } // namespace sw
 

@@ -72,14 +72,14 @@ namespace sw
     {
         using Internal             = KlondikeHUDViewModelInternal;
         const KlondikeState& state = game.getState();
-        (void)SW_SET_VIEW_MODEL_FIELD( _header, Internal::makeHeaderText( state, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column0, Internal::makeColumnText( state, 0, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column1, Internal::makeColumnText( state, 1, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column2, Internal::makeColumnText( state, 2, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column3, Internal::makeColumnText( state, 3, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column4, Internal::makeColumnText( state, 4, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column5, Internal::makeColumnText( state, 5, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _column6, Internal::makeColumnText( state, 6, selectedSource ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _status, Internal::makeStatusText( state._moveCount, result ) );
+        (void)set( _header, Internal::makeHeaderText( state, selectedSource ) );
+        (void)set( _column0, Internal::makeColumnText( state, 0, selectedSource ) );
+        (void)set( _column1, Internal::makeColumnText( state, 1, selectedSource ) );
+        (void)set( _column2, Internal::makeColumnText( state, 2, selectedSource ) );
+        (void)set( _column3, Internal::makeColumnText( state, 3, selectedSource ) );
+        (void)set( _column4, Internal::makeColumnText( state, 4, selectedSource ) );
+        (void)set( _column5, Internal::makeColumnText( state, 5, selectedSource ) );
+        (void)set( _column6, Internal::makeColumnText( state, 6, selectedSource ) );
+        (void)set( _status, Internal::makeStatusText( state._moveCount, result ) );
     }
 } // namespace sw

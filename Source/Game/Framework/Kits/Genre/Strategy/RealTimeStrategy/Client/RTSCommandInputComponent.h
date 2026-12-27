@@ -148,8 +148,8 @@ namespace sw
         void applyMatch( GameObjectManager& manager, const SkirmishGameModeComponent& director );
         /** @brief 씬 데이터가 준 이름(입력 액션 · 건설 단축키 표 · 관전 프리셋)이 입력 맵과 유닛 카탈로그에 모두 있는지 봅니다. 빠진 것은 모두 오류로 남기고 false 다 — 입력을 읽지 않는다. */
         [[nodiscard]] bool hasValidNames( const SkirmishGameModeComponent& director ) const;
-        /** @brief 디렉터의 이번 걸음 알림을 소리 · 로그로 냅니다. 유닛이 부서지는 소리는 구경에서도 나고, 나머지는 이 화면 사람의 것만 알린다. */
-        void playStepEvents( const GameObjectManager& manager, const SkirmishGameModeComponent& director ) const;
+        /** @brief 디렉터의 이번 걸음 알림 가운데 이 화면 사람의 것을 소리 · 로그로 알립니다(보는 사람에 따라 갈리는 알림이라 뷰가 낸다. 유닛이 부서지는 소리처럼 누구에게나 같은 것은 디렉터가 낸다). */
+        void playStepEvents( const SkirmishGameModeComponent& director ) const;
         void updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const GameModeInput& inputMap );
         void updateDrag( SkirmishGameModeComponent& director, const GameModeInput& inputMap, const float3& point, bool bPointValid );
         /** @brief 명령 액션(`_orderAction`, 오른쪽 클릭)입니다. 선택한 유닛에 커서 위치로 상황에 맞는 명령(이동, 공격, 채취, 집결)을 냅니다. */
@@ -159,8 +159,7 @@ namespace sw
         /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandType::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryGetCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
-        [[nodiscard]] bool       tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
-        CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
+        [[nodiscard]] bool tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )
@@ -206,12 +205,8 @@ namespace sw
         hashed_string _replayAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
         hashed_string _jumpToSelectionAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
-        hashed_string _fasterAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Slower" )
-        hashed_string _slowerAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Pause" )
-        hashed_string _pauseAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Speed Actions", Tooltip = "Pause, faster and slower" )
+        GameSpeedActions _speedActions{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the match status" )
         hashed_string _statusAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Player Pan", Tooltip = "Camera pan while a human plays (letter keys are commands)" )
@@ -239,8 +234,6 @@ namespace sw
         hashed_string _builtSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "Unit Died Sound" )
-        hashed_string _unitDiedSound{};
         PROPERTY( Transient )
         float3 _dragStart;
         PROPERTY( Transient )

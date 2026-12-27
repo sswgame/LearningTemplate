@@ -102,10 +102,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director );
@@ -215,8 +211,8 @@ namespace sw
 
     JRPGViewComponent::JRPGViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&JRPGViewComponent::updateAvatar, &JRPGViewComponent::submitInput>() )
-        , _bodies{}
-        , _markers{}
+        , _bodies{ *this }
+        , _markers{ *this }
         , _target{ 0 }
         , _boost{ 0 }
         , _targetEdge{}
@@ -238,17 +234,11 @@ namespace sw
         _partyYaw    = kPartyBattleYaw; // 걷기 전에는 길이 난 쪽(+X)을 본다
     }
 
-    void JRPGViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
-
     void JRPGViewComponent::updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director )
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( std::tie( _bodies, _markers ), manager, &JRPGViewComponent::draw, director, manager );
+        drawFrame( manager, &JRPGViewComponent::draw, director, manager );
     }
 
     void JRPGViewComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
@@ -453,25 +443,30 @@ namespace sw
         JRPGBattleHUDViewModel& hud   = ensureHUDViewModel<JRPGBattleHUDViewModel>();
         const JRPGParty&        party = director.getParty();
         hud.setPhase( director.getPhase(), director.getMatchResult() );
-        hud.setGold( director.getGold() );
+        hud.set( hud._gold, director.getGold() );
         hud.setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
-        hud.setLeaderAttack( director.getLeaderAttack() );
-        hud.setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
-        hud.setMessage( director.getMessage() );
+        hud.set( hud._leaderAttack, director.getLeaderAttack() );
+        hud.setShown( hud._restVisibility, director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        hud.set( hud._message, director.getMessage() );
         const JRPGPlaceDef* const   pPlace       = director.findPlace();
         const vector<JRPGPlaceDef>& places       = director.getPlaceList();
         const JRPGPlaceDef* const   pDestination = static_cast<size_t>( _destination ) < places.size() ? &places[static_cast<size_t>( _destination )] : nullptr;
-        hud.setPlace( pPlace != nullptr ? string_view{ pPlace->_name } : string_view{}, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{},
-                      director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
+        hud.set( hud._placeName, pPlace != nullptr ? string_view{ pPlace->_name } : string_view{} );
+        hud.set( hud._destinationName, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{} );
+        hud.setShown( hud._gateVisibility, director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
-        hud.setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
+        hud.set( hud._memberName, pClass != nullptr ? string_view{ pClass->_name } : string_view{} );
+        hud.set( hud._memberHP, member._hp );
+        hud.set( hud._memberMaxHP, member.getStat( JRPGStat::MaxHP ) );
+        hud.set( hud._memberMP, member._mp );
         const vector<JRPGEnemyState>& enemies = director.getBattle().getEnemies();
         if ( static_cast<size_t>( _target ) < enemies.size() )
         {
             const JRPGEnemyState& enemy  = enemies[static_cast<size_t>( _target )];
             const JRPGEnemyDef*   pEnemy = pCatalog->findEnemy( enemy._enemyID );
-            hud.setTarget( pEnemy != nullptr ? string_view{ pEnemy->_name } : string_view{}, enemy._hp );
+            hud.set( hud._targetName, pEnemy != nullptr ? string_view{ pEnemy->_name } : string_view{} );
+            hud.set( hud._targetHP, enemy._hp );
         }
     }
 

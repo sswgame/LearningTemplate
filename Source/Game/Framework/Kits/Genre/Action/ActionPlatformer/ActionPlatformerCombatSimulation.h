@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -63,9 +64,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kFrameTime  = 1.0f / 60.0f; ///< 한 프레임의 시간(탄과 총에 쓴다)
-        static constexpr int32   kPlayerTeam = 0;            ///< 플레이어 편 팀 번호(`TeamAttitude` 규칙의 팀)
-        static constexpr int32   kEnemyTeam  = 1;            ///< 적 편 팀 번호
+        static constexpr float32 kFrameTime = 1.0f / 60.0f; ///< 한 프레임의 시간(탄과 총에 쓴다)
 
         /** @brief 규칙(카탈로그)과 기술 테이블을 빌려 만듭니다. 기본 생성자가 없다: 카탈로그 없는 판을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 둘은 이 객체보다 오래 산다. */
         ActionPlatformerCombatSimulation( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves );

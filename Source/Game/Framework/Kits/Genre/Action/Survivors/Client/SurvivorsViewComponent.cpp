@@ -56,9 +56,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void updateView( GameObjectManager& manager, SurvivorsGameModeComponent& director );
         void submitInput( const GameModeInput& input, SurvivorsGameModeComponent& director );
@@ -110,8 +107,8 @@ namespace sw
 
     SurvivorsViewComponent::SurvivorsViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivorsViewComponent::updateView, &SurvivorsViewComponent::submitInput>() )
-        , _playerViews{}
-        , _choiceViews{}
+        , _playerViews{ *this }
+        , _choiceViews{ *this }
         , _pickEdge{}
     {
     }
@@ -125,12 +122,6 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void SurvivorsViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _playerViews.destroyAll( manager );
-        _choiceViews.destroyAll( manager );
-    }
-
     void SurvivorsViewComponent::updateView( GameObjectManager& manager, SurvivorsGameModeComponent& director )
     {
         if ( director.hasRun() == false )
@@ -138,7 +129,7 @@ namespace sw
         dispatchInput( manager, director );
         const int32 lastSlot = static_cast<int32>( director.getRun().getChoices().size() ) - 1;
         _selectedSlot        = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, lastSlot ) );
-        drawFrame( std::tie( _playerViews, _choiceViews ), manager, &SurvivorsViewComponent::showRun, manager, director );
+        drawFrame( manager, &SurvivorsViewComponent::showRun, manager, director );
         showSwarm( director );
         playGemAbsorb( manager, director );
         updateHUD( director );
@@ -247,11 +238,7 @@ namespace sw
         InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( pName ) );
         if ( pMesh == nullptr )
             return;
-        // 수가 바뀌면 `moveInstances` 가 배치를 다시 짓는다 — 늘 같은 수를 내고 남는 칸은 크기 0 으로 숨긴다.
-        InstancedMeshTransform hidden;
-        hidden._scale = float3{ 0.0f, 0.0f, 0.0f };
-        instances.resize( static_cast<size_t>( capacity ), hidden );
-        pMesh->moveInstances( std::move( instances ) );
+        pMesh->moveInstancesPadded( std::move( instances ), static_cast<size_t>( capacity ) ); // 늘 같은 수를 내 배치를 다시 짓지 않는다
     }
 } // namespace sw
 

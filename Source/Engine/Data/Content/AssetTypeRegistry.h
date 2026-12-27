@@ -346,3 +346,17 @@ namespace sw
         [[nodiscard]] static bool isSuffixFormatAllowed( const AssetSuffix& suffix );
     };
 } // namespace sw
+
+/**
+ * @brief 팩 매니페스트가 선언하고 접미사 `.<type>.xml` 로도 가르는 카탈로그의 종류 선언입니다(클래스의 공개 구역에 적는다) — `kDataType` · `kAssetSuffixes` · `kAssetType` 을 낸다.
+ * @details 종류 이름을 한 번만 적는다. 이름과 접미사를 따로 적으면 한쪽만 바뀌고, 어긋남은 매니페스트 줄(`<Data type>` = 파일 접미사)을 보는 린트가 뒤에서야 잡는다.
+ *          접미사가 있어 매니페스트가 선언하지 않은 파일(편집 창이 여는 사본 · 모드 층 · 씬이 경로로 가리키는 표)도 이 종류로 가른다. 매니페스트 줄로만 읽는 종류는 `makePackData` 다.
+ *          로더는 .cpp 의 등록 줄이 더한다(`SW_MODULE_SHARED_ASSET_CACHE` · `SW_ASSET_TYPE`).
+ * @param type 종류 이름(따옴표 없이 — `SW_PACK_CATALOG_TYPE( beasthunt );`)
+ */
+#define SW_PACK_CATALOG_TYPE( type )                             \
+    static constexpr const utf8*       kDataType        = #type; \
+    static constexpr ::sw::AssetSuffix kAssetSuffixes[] = {      \
+        { "." #type ".xml", ::sw::AssetSuffixRole::Plain } \
+    }; \
+    static constexpr ::sw::AssetTypeDesc kAssetType = ::sw::AssetTypeDesc{ kDataType, kAssetSuffixes, 1, {}, 0, {} }.withPackDeclaration()

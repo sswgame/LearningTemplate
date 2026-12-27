@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw
@@ -29,6 +30,12 @@ namespace sw
         , _shownCount{ 0 }
         , _bRefused{ SW_FALSE }
     {
+    }
+
+    PrefabViewPool::PrefabViewPool( GameModeViewComponent& view )
+        : PrefabViewPool()
+    {
+        view.registerViewBatch( GameModeViewBatch::of( *this ) );
     }
 
     bool PrefabViewPool::show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint )

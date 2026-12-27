@@ -311,14 +311,21 @@ namespace sw
     {
         MetroidvaniaHUDViewModel& hud    = ensureHUDViewModel<MetroidvaniaHUDViewModel>();
         const HealthStateMachine& health = director.getPlayer().getHealthStateMachine();
-        hud.setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getRespawnState().getFlaskCharges() );
-        hud.setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        hud.setHints( director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
-        hud.setDeathsLeft( director.findDeathsLeft() );
+        hud.setRatio( hud._healthRatio, health.getHealth() / health.getSettings()._maxHealth );
+        hud.setRatio( hud._staminaRatio, director.getPlayer().getStamina().getRatio() );
+        hud.set( hud._flaskCount, director.getRespawnState().getFlaskCharges() );
+        hud.set( hud._currency, director.getCurrency() );
+        hud.set( hud._completion, static_cast<int32>( director.getMapState().computeCompletionPercent() ) );
+        hud.setShown( hud._deadVisibility, director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
+        const optional<int32> deathsLeft = director.findDeathsLeft();
+        hud.set( hud._deathsLeft, deathsLeft.value_or( 0 ) );
+        hud.setShown( hud._deathsLeftVisibility, deathsLeft.has_value() );
         const MetroidvaniaCrestDef* pCrest = director.findCurrentCrest();
-        hud.setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
-        hud.setNotes( director.findCompassRoom().c_str(), director.getThought() );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._crest, pCrest != nullptr ? string_view( pCrest->_id.c_str() ) : string_view{} );
+        hud.set( hud._toolAmmo, director.getToolAmmo() );
+        hud.set( hud._charm, string_view( director.findCursorCharm().c_str() ) );
+        hud.set( hud._compassRoom, string_view( director.findCompassRoom().c_str() ) );
+        hud.set( hud._thought, director.getThought() );
     }
 } // namespace sw
 

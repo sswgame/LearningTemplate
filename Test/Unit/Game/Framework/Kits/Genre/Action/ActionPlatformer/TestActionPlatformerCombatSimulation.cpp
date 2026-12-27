@@ -56,7 +56,7 @@ namespace
         static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<int32>( simulation, "_comboIndex" ); }
         static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( simulation, "_gun" ); }
 
-        static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f,
+        static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::kEnemyTeam, float32 damage = 5.0f,
                                              sw::Duration lifetimeSeconds = sw::Duration::fromSeconds( 3 ) )
         {
             return sw::ActionPlatformerCombatSimulation::makeProjectile( position, velocity, team, damage, lifetimeSeconds );
@@ -314,7 +314,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
 
     const uint32 edgeID = rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 2.0f, 0.0f }, sw::float2{ -6.0f, 0.0f } ) );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 2.01f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::kPlayerTeam ) );
 
     rig.pressAttack();
     rig.pressGuard();
@@ -322,11 +322,11 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
 
     const sw::vector<sw::ProjectileState>& shots = rig.getProjectiles();
     SW_REQUIRE_EQUAL( size_t( 3 ), shots.size() );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::kPlayerTeam ) );
     SW_EXPECT_TRUE( shots[0]._bReflected == SW_TRUE );
     SW_EXPECT_NEAR( 12.0f, shots[0]._velocity._x, kRigTolerance );
     SW_EXPECT_NEAR( 15.0f, shots[0]._damage, kRigTolerance );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[1], sw::ActionPlatformerCombatSimulation::kEnemyTeam ) );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[1], sw::kEnemyTeam ) );
     SW_EXPECT_TRUE( shots[1]._bReflected == SW_FALSE );
     SW_EXPECT_TRUE( shots[2]._bReflected == SW_FALSE );
     SW_EXPECT_NEAR( 5.0f, shots[2]._damage, kRigTolerance );
@@ -375,7 +375,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
     SW_EXPECT_FALSE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( rig.getProjectiles()[0], sw::ActionPlatformerCombatSimulation::kEnemyTeam ) );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( rig.getProjectiles()[0], sw::kEnemyTeam ) );
 }
 
 /**
@@ -387,7 +387,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
     sw::MoveCatalog             moves;
     SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kEnemyTeam, 1.0f,
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::kEnemyTeam, 1.0f,
                                                                          sw::Duration::fromSeconds( 1.5f * sw::ActionPlatformerCombatSimulation::kFrameTime ) ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.getProjectiles().size() );
@@ -451,8 +451,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
     sw::vector<sw::ProjectileState>      hits;
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 5.0f, 0.0f }, sw::float2{ -600.0f, 0.0f } ) ); // 한 프레임에 5 → -5
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, hits ) );
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::kEnemyTeam, kRigPlayer, 0.5f, hits ) );
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
 
     sw::PlatformTileMap map;
@@ -461,8 +461,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 1.5f }, sw::float2{ 300.0f, 0.0f } ) ); // 한 프레임에 0.5 → 벽(4)
     rig.advanceFrame( map, kRigPlayer );
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, hits ) );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::kEnemyTeam, body, 0.5f, hits ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::kEnemyTeam, body, 0.5f, hits ) );
 }
 
 /**
@@ -500,21 +500,21 @@ SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 3.0f, 4.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 5
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 6.0f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 6
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kPlayerTeam ) ); // 다른 편
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::kPlayerTeam ) ); // 다른 편
 
     sw::vector<sw::ProjectileState> hits;
     hits.push_back( sw::ProjectileState{} );
-    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, -10.0f, hits ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::kEnemyTeam, kRigPlayer, -10.0f, hits ) );
     SW_EXPECT_TRUE( hits.empty() );
     SW_EXPECT_EQUAL( size_t( 3 ), rig.getProjectiles().size() );
 
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 5.0f, hits ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::kEnemyTeam, kRigPlayer, 5.0f, hits ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), hits.size() );
     SW_EXPECT_NEAR( 3.0f, hits[0]._position._x, kRigTolerance );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.getProjectiles().size() );
 
-    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kPlayerTeam, sw::float2{ 1.0f, 0.0f }, 0.0f, hits ) ); // 반경 0 은 정확히 그 자리
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( hits[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::kPlayerTeam, sw::float2{ 1.0f, 0.0f }, 0.0f, hits ) ); // 반경 0 은 정확히 그 자리
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( hits[0], sw::kPlayerTeam ) );
 }
 
 /**
@@ -543,7 +543,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot 
     SW_EXPECT_NEAR( 30.0f, shots[0]._velocity._y, kRigTolerance );
     SW_EXPECT_NEAR( 7.0f, shots[0]._damage, kRigTolerance );
     SW_EXPECT_NEAR( 60.0f, shots[0]._range, kRigTolerance );
-    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( shots[0], sw::kPlayerTeam ) );
     SW_EXPECT_NOT_EQUAL( shots[0]._id, shots[1]._id );
 
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{}, sw::float2{ 1.0f, 0.0f }, true ) == sw::WeaponFireResult::Cooling );
@@ -724,7 +724,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
         if ( stepIndex % 7 == 3 )
         {
             sw::vector<sw::ProjectileState> hits;
-            (void)rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, hits );
+            (void)rig.takeProjectileHits( sw::kEnemyTeam, kRigPlayer, 0.5f, hits );
         }
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     };

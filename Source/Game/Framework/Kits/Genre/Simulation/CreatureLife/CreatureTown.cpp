@@ -310,13 +310,11 @@ namespace sw
             return CreatureAbilityResult::NoRule;
         if ( _land.isUsable( x, y ) == false )
             return CreatureAbilityResult::LandTaken;
-        // 넣기 전에 자리를 본다. 넣은 뒤에 보면 넘친 산출물은 사라지고 횟수 · 셀만 쓴다.
+        // 다 들어갈 때만 넣는다. 넘친 산출물이 사라지고 횟수 · 셀만 쓰이지 않게 횟수보다 먼저 넣는다.
         const bool bYields = pRule->_yieldItem.empty() == false;
-        if ( bYields && yieldInventory.hasRoomFor( pRule->_yieldItem.key(), pRule->_yieldCount ) == false )
+        if ( bYields && yieldInventory.tryAddItem( pRule->_yieldItem.key(), pRule->_yieldCount ) == false )
             return CreatureAbilityResult::BagFull;
         ++usedCount;
-        if ( bYields )
-            (void)yieldInventory.addItem( pRule->_yieldItem.key(), pRule->_yieldCount ); // 위에서 자리를 보았다
         _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem.key(), *tileIndex, CreatureTownEvent::Type::AbilityUsed } );
         (void)setObject( x, y, pRule->_to );
         return CreatureAbilityResult::Ok;

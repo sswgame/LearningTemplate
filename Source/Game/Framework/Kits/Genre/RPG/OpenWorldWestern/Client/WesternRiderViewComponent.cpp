@@ -142,8 +142,7 @@ namespace sw
     void WesternRiderViewComponent::updateCameraFocus( GameObjectManager& manager, const PawnComponent& playerPawn )
     {
         // 카메라 디렉터는 뒤 그룹(PostPhysics)의 틱 뒤에 이 초점을 읽는다. 탔으면 기수 루트가 말 좌석에 붙어 있으므로 같은 자리를 따라간다.
-        GameObject* const              pRigObject  = _cameraRig.isValid() ? manager.resolveGameObject( _cameraRig ) : nullptr;
-        CameraDirectorComponent* const pRig        = pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
+        CameraDirectorComponent* const pRig        = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         const SceneComponent* const    pPlayerRoot = playerPawn.findOwnerScene();
         if ( pRig == nullptr || pPlayerRoot == nullptr )
             return;
@@ -220,13 +219,14 @@ namespace sw
     void WesternRiderViewComponent::updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn )
     {
         WesternHUDViewModel* const pViewModel = &ensureHUDViewModel<WesternHUDViewModel>();
-        pViewModel->setOutlawStatus( refreshOutlawStatus( director ) );
+        pViewModel->set( pViewModel->_outlawStatus, refreshOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
         const GameObject*           pHorseObject = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
         if ( pHorseObject == nullptr )
         {
-            pViewModel->setRideStatus( SW_LOCKEYREF( "Western", "OnFoot" ) );
-            pViewModel->setStamina( 0.0f, 0.0f );
+            pViewModel->set( pViewModel->_rideStatus, string_view( SW_LOCKEYREF( "Western", "OnFoot" ) ) );
+            pViewModel->setCeil( pViewModel->_stamina, 0.0f );
+            pViewModel->setRatio( pViewModel->_staminaRatio, 0.0f );
             return;
         }
         const MountMovementComponent* pMovement       = pHorseObject->getComponent<MountMovementComponent>();
@@ -244,8 +244,9 @@ namespace sw
             _rideKey     = rideKey;
             _bRideCached = SW_TRUE;
         }
-        pViewModel->setRideStatus( _rideText );
-        pViewModel->setStamina( pHorse != nullptr ? pHorse->getStamina().getValue() : 0.0f, pHorse != nullptr ? pHorse->getStamina().getRatio() : 0.0f );
+        pViewModel->set( pViewModel->_rideStatus, _rideText );
+        pViewModel->setCeil( pViewModel->_stamina, pHorse != nullptr ? pHorse->getStamina().getValue() : 0.0f );
+        pViewModel->setRatio( pViewModel->_staminaRatio, pHorse != nullptr ? pHorse->getStamina().getRatio() : 0.0f );
     }
 } // namespace sw
 

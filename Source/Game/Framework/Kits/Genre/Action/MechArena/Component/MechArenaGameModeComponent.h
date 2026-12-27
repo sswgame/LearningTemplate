@@ -94,8 +94,6 @@ namespace sw
         [[nodiscard]] bool paintNextLivery();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && requireSimulation().isMatchEnded() == false; }
         /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireSimulation`). */
         const MechArenaSimulation& getSimulation() const { return requireSimulation(); }
         /** @brief 조종사의 절대 자리(발밑)입니다. 없는 번호이거나 판이 열리기 전이면 원점입니다(카메라가 열리기 전에도 묻는다). */

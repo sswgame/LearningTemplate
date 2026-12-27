@@ -152,8 +152,8 @@ namespace sw
 
     RuinTrialViewComponent::RuinTrialViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RuinTrialViewComponent::updateView, &RuinTrialViewComponent::submitInput>() )
-        , _fighterViews{}
-        , _blockViews{}
+        , _fighterViews{ *this }
+        , _blockViews{ *this }
         , _bMonochromeShown{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -163,8 +163,6 @@ namespace sw
 
     void RuinTrialViewComponent::destroyViews( GameObjectManager& manager )
     {
-        _fighterViews.destroyAll( manager );
-        _blockViews.destroyAll( manager );
         if ( _bMonochromeShown == SW_TRUE )
             applyMonochrome( manager, false );
     }
@@ -174,7 +172,7 @@ namespace sw
         if ( director.hasRun() == false )
             return;
         dispatchInput( manager, director );
-        drawFrame( std::tie( _fighterViews, _blockViews ), manager, &RuinTrialViewComponent::showTrial, manager, director );
+        drawFrame( manager, &RuinTrialViewComponent::showTrial, manager, director );
         if ( director.isMonochrome() != ( _bMonochromeShown == SW_TRUE ) )
             applyMonochrome( manager, director.isMonochrome() );
         updateHUD( director );
