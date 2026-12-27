@@ -14,6 +14,18 @@ msgctxt "...I only went back for my coat."
 msgid "...I only went back for my coat."
 msgstr "...외투만 가지러 갔던 겁니다."
 
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "1 관문: 뿔 화로지기"
+msgid "1 관문: 뿔 화로지기"
+msgstr "1 관문: 뿔 화로지기"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "2 관문: 쌍눈 용광로"
+msgid "2 관문: 쌍눈 용광로"
+msgstr "2 관문: 쌍눈 용광로"
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "A brass lantern found beside the well."
@@ -74,11 +86,23 @@ msgctxt "A wound spool sits in a box beside the lathe."
 msgid "A wound spool sits in a box beside the lathe."
 msgstr "선반 옆 상자에 감긴 필름 릴이 있다."
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Academy"
+msgid "Academy"
+msgstr "사관학교"
+
 #. Context: TextWidget._text
 #: game/ui/rhythm/hud.ui.xml
 msgctxt "Accuracy (%)"
 msgid "Accuracy (%)"
 msgstr "정확도(%)"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Alcohol and tobacco"
+msgid "Alcohol and tobacco"
+msgstr "술과 담배"
 
 #. Context: TextWidget._text
 #: game/ui/side_scroll_conquest/hud.ui.xml
@@ -116,6 +140,12 @@ msgctxt "Amberwing"
 msgid "Amberwing"
 msgstr "호박날개"
 
+#. Context: Item description
+#: common/definitions/catalogs/common.items.xml
+msgctxt "An alcoholic drink."
+msgid "An alcoholic drink."
+msgstr "술이다."
+
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Another player wins"
@@ -128,11 +158,35 @@ msgctxt "Anvil"
 msgid "Anvil"
 msgstr "모루"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Apothecary"
+msgid "Apothecary"
+msgstr "약방"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
 msgctxt "Apple"
 msgid "Apple"
 msgstr "사과"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Arc Cutter"
+msgid "Arc Cutter"
+msgstr "아크 절단기"
+
+#. Context: Monster name
+#: game/definitions/ability_arena/ability_arena.monsters.xml
+msgctxt "Arena Caster"
+msgid "Arena Caster"
+msgstr "투기장 술사"
+
+#. Context: Monster name
+#: game/definitions/ability_arena/ability_arena.monsters.xml
+msgctxt "Arena Grunt"
+msgid "Arena Grunt"
+msgstr "투기장 졸개"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -152,6 +206,12 @@ msgctxt "ArrivalCutB"
 msgid "ArrivalCutB"
 msgstr "도착 컷 B"
 
+#. Context: Monster name
+#: game/definitions/velmora/velmora.monsters.xml
+msgctxt "Ashen Warden"
+msgid "Ashen Warden"
+msgstr "잿빛 파수꾼"
+
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "Ask anyone in the square."
@@ -169,6 +229,12 @@ msgstr "무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소."
 msgctxt "Assault Rifle"
 msgid "Assault Rifle"
 msgstr "돌격 소총"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Atomic Age"
+msgid "Atomic Age"
+msgstr "원자 시대"
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -195,6 +261,12 @@ msgctxt "Auto command"
 msgid "Auto command"
 msgstr "자동 지휘"
 
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Azure"
+msgid "Azure"
+msgstr "하늘빛"
+
 #. Context: Dialogue line
 #: game/dialogue/pixel_town/elder.dialogue.xml
 msgctxt "Back again, friend - the pond missed you."
@@ -206,6 +278,12 @@ msgstr "또 왔구나, 친구. 연못이 널 그리워했어."
 msgctxt "Baked Apple"
 msgid "Baked Apple"
 msgstr "구운 사과"
+
+#. Context: Kart track name
+#: game/definitions/kart_racing/circuit.karttracks.xml
+msgctxt "Balloon Bowl"
+msgid "Balloon Bowl"
+msgstr "풍선 경기장"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -231,17 +309,51 @@ msgctxt "Bandana"
 msgid "Bandana"
 msgstr "반다나"
 
+#. Context: RTS unit name
+#: game/definitions/frontier_town/frontier_town.rtsunits.xml
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Barracks"
+msgid "Barracks"
+msgstr "병영"
+
+#. Context: RTS unit name
+#: game/definitions/frontier_town/frontier_town.rtsunits.xml
+msgctxt "Base"
+msgid "Base"
+msgstr "기지"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Bazaar"
+msgid "Bazaar"
+msgstr "시장"
+
+#. Context: Card battle name
+#: game/definitions/card_game/card_run.deckbattle.xml
+msgctxt "Beast"
+msgid "Beast"
+msgstr "야수"
+
 #. Context: Item name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Bed"
 msgid "Bed"
 msgstr "침대"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Bedrock"
 msgid "Bedrock"
 msgstr "기반암"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Beer"
+msgid "Beer"
+msgstr "맥주"
 
 #. Context: InvestigationSpot._name
 #: game/maps/court/case.scene.xml
@@ -255,17 +367,60 @@ msgctxt "Bell tower"
 msgid "Bell tower"
 msgstr "종탑"
 
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Bellow"
+msgid "Bellow"
+msgstr "고함"
+
+#. Context: Friendship tier name
+#: game/definitions/restaurant_sim/restaurant_sim.friendship.xml
+msgctxt "Beloved"
+msgid "Beloved"
+msgstr "소중한 사이"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Berry"
 msgid "Berry"
 msgstr "산딸기"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Best Wave"
+msgid "Best Wave"
+msgstr "최고 웨이브"
 
 #. Context: Dialogue line
 #: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
 msgctxt "Better than the helmet did."
 msgid "Better than the helmet did."
 msgstr "투구 쓸 때보다는 낫네."
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Black Bread"
+msgid "Black Bread"
+msgstr "검은 빵"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Blade"
+msgid "Blade"
+msgstr "칼날"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Blast"
+msgid "Blast"
+msgstr "폭발"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Blood"
+msgid "Blood"
+msgstr "유혈"
 
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
@@ -278,6 +433,12 @@ msgstr "맡았던 사건을 자랑한다."
 msgctxt "Bone Axe"
 msgid "Bone Axe"
 msgstr "뼈 도끼"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Bone Collector"
+msgid "Bone Collector"
+msgstr "뼈 수집가"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -297,17 +458,48 @@ msgctxt "Booster"
 msgid "Booster"
 msgstr "부스터"
 
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Borrowed Flame"
+msgid "Borrowed Flame"
+msgstr "빌린 불꽃"
+
 #. Context: TextWidget._text
 #: game/ui/moon_duel/hud.ui.xml
 msgctxt "Both fall under the moon - the duel is a draw"
 msgid "Both fall under the moon - the duel is a draw"
 msgstr "달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다"
 
+#. Context: Western name
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Bounty Hunters"
+msgid "Bounty Hunters"
+msgstr "현상금 사냥꾼"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Bouquet"
 msgid "Bouquet"
 msgstr "꽃다발"
+
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Boxer"
+msgid "Boxer"
+msgstr "복서"
+
+#. Context: Fighter name
+#: game/definitions/moon_duel/moon_duel.fighters.xml
+msgctxt "Bram"
+msgid "Bram"
+msgstr "브람"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Bramble"
+msgid "Bramble"
+msgstr "브램블"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -315,17 +507,49 @@ msgctxt "Bramble Sprite"
 msgid "Bramble Sprite"
 msgstr "가시덤불 정령"
 
+#. Context: Skill name
+#: game/definitions/survival_horde/survival.skilltrees.xml
+msgctxt "Brawler"
+msgid "Brawler"
+msgstr "싸움꾼"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Breach Pike"
+msgid "Breach Pike"
+msgstr "돌파창"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Brewery"
+msgid "Brewery"
+msgstr "양조장"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Brewing Stand"
 msgid "Brewing Stand"
 msgstr "양조대"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Bricks"
 msgid "Bricks"
 msgstr "벽돌"
+
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Brig"
+msgid "Brig"
+msgstr "브리그"
+
+#. Context: Area name
+#: game/definitions/lantern_deep/deep.areas.xml
+msgctxt "Broken Gallery"
+msgid "Broken Gallery"
+msgstr "무너진 회랑"
 
 #. Context: Dish name
 #: common/definitions/catalogs/common.items.xml
@@ -340,11 +564,29 @@ msgctxt "Broth Noodles"
 msgid "Broth Noodles"
 msgstr "국수 사리"
 
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Brute"
+msgid "Brute"
+msgstr "난폭꾼"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Bubble"
 msgid "Bubble"
 msgstr "버블"
+
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Bulwark"
+msgid "Bulwark"
+msgstr "불워크"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Bunker"
+msgid "Bunker"
+msgstr "벙커"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -358,17 +600,53 @@ msgctxt "Buy more while open (J)"
 msgid "Buy more while open (J)"
 msgstr "영업 중에도 살 수 있습니다 (J)"
 
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Cadet"
+msgid "Cadet"
+msgstr "생도"
+
+#. Context: Coaster name
+#: game/definitions/theme_park/theme_park.coasters.xml
+msgctxt "Camel Hills"
+msgid "Camel Hills"
+msgstr "낙타 언덕"
+
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Camp"
+msgid "Camp"
+msgstr "야영지"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Can of Beer"
 msgid "Can of Beer"
 msgstr "캔 맥주"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Canal Head"
+msgid "Canal Head"
+msgstr "운하 수문"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Canal water"
+msgid "Canal water"
+msgstr "운하 물"
+
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
 msgctxt "Card cost"
 msgid "Card cost"
 msgstr "카드 비용"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Carrot"
+msgid "Carrot"
+msgstr "당근"
 
 #. Context: TextWidget._text
 #: game/ui/star_road/hud.ui.xml
@@ -378,6 +656,7 @@ msgstr "별 등불을 빈 천문대까지 나르세요"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Catfish"
 msgid "Catfish"
 msgstr "메기"
@@ -388,12 +667,30 @@ msgctxt "Caught"
 msgid "Caught"
 msgstr "포획"
 
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Chair"
+msgid "Chair"
+msgstr "의자"
+
 #. Context: Dish name
 #: common/definitions/catalogs/common.items.xml
 #: game/definitions/restaurant_sim/restaurant_sim.restaurant.xml
 msgctxt "Charred Fish"
 msgid "Charred Fish"
 msgstr "구운 생선"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Chat"
+msgid "Chat"
+msgstr "채팅"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Chest"
+msgid "Chest"
+msgstr "상자"
 
 #. Context: TextWidget._text
 #: game/ui/star_road/hud.ui.xml
@@ -413,11 +710,41 @@ msgctxt "Cinder Wave"
 msgid "Cinder Wave"
 msgstr "재의 물결"
 
+#. Context: Region name
+#: game/definitions/velmora/velmora.regions.xml
+msgctxt "Cinderhold"
+msgid "Cinderhold"
+msgstr "신더홀드"
+
+#. Context: Area name
+#: game/definitions/velmora/velmora.areas.xml
+msgctxt "Cinderhold Gate"
+msgid "Cinderhold Gate"
+msgstr "신더홀드 관문"
+
+#. Context: Area name
+#: game/definitions/velmora/velmora.areas.xml
+msgctxt "Cinderhold Keep"
+msgid "Cinderhold Keep"
+msgstr "신더홀드 성채"
+
+#. Context: Area name
+#: game/definitions/velmora/velmora.areas.xml
+msgctxt "Cinderhold Vault"
+msgid "Cinderhold Vault"
+msgstr "신더홀드 금고"
+
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "Claw marks on the window ledge. Someone leaned out from here."
 msgid "Claw marks on the window ledge. Someone leaned out from here."
 msgstr "창턱에 긁힌 자국이 있다. 누군가 여기서 몸을 내밀었다."
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Clear Voice"
+msgid "Clear Voice"
+msgstr "맑은 목소리"
 
 #. Context: Dialogue speaker name
 #: game/dialogue/court/bell.dialogue.xml
@@ -446,12 +773,14 @@ msgstr "석탄"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Coal Ore"
 msgid "Coal Ore"
 msgstr "석탄 광석"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Cobblestone"
 msgid "Cobblestone"
 msgstr "조약돌"
@@ -461,6 +790,24 @@ msgstr "조약돌"
 msgctxt "Coins"
 msgid "Coins"
 msgstr "동전"
+
+#. Context: Friendship tier name
+#: game/definitions/court/court.friendship.xml
+msgctxt "Cold"
+msgid "Cold"
+msgstr "냉랭함"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Colossus"
+msgid "Colossus"
+msgstr "거상"
+
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Combat Run"
+msgid "Combat Run"
+msgstr "전투 달리기"
 
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
@@ -475,11 +822,30 @@ msgctxt "Come back later"
 msgid "Come back later"
 msgstr "나중에 다시 온다"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Command Center"
+msgid "Command Center"
+msgstr "사령부"
+
 #. Context: TextWidget._text
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
 msgctxt "Commander"
 msgid "Commander"
 msgstr "지휘관"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Commercial"
+msgid "Commercial"
+msgstr "상업"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Common Shanty"
+msgid "Common Shanty"
+msgstr "평범한 판잣집"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -492,6 +858,18 @@ msgstr "평범한 영혼석"
 msgctxt "Companions"
 msgid "Companions"
 msgstr "동료"
+
+#. Context: Moon name
+#: game/definitions/coop_scavenger/coop_scavenger.scavenger.xml
+msgctxt "Company"
+msgid "Company"
+msgstr "회사"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Confetti Burst"
+msgid "Confetti Burst"
+msgstr "색종이 폭죽"
 
 #. Context: InvestigationSpot._name
 #: game/maps/court/case.scene.xml
@@ -507,6 +885,7 @@ msgstr "요리사 레벨"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Copper Bar"
 msgid "Copper Bar"
 msgstr "구리 주괴"
@@ -519,12 +898,38 @@ msgstr "구리 코일"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Copper Ore"
 msgid "Copper Ore"
 msgstr "구리 광석"
 
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Corn"
+msgid "Corn"
+msgstr "옥수수"
+
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Cottage"
+msgid "Cottage"
+msgstr "작은 집"
+
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Cracked Glaze"
+msgid "Cracked Glaze"
+msgstr "갈라진 유약"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Cracked Rim"
+msgid "Cracked Rim"
+msgstr "금 간 테두리"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Crafting Table"
 msgid "Crafting Table"
 msgstr "제작대"
@@ -540,6 +945,36 @@ msgstr "생물 진화"
 msgctxt "Credits"
 msgid "Credits"
 msgstr "크레딧"
+
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Crimson"
+msgid "Crimson"
+msgstr "진홍"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Crude Hut"
+msgid "Crude Hut"
+msgstr "허름한 오두막"
+
+#. Context: Readable text
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Crush the marigold boil it in ale and stir"
+msgid "Crush the marigold boil it in ale and stir"
+msgstr "금잔화를 빻아 에일에 끓이고 젓는다"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Crystal Cluster"
+msgid "Crystal Cluster"
+msgstr "수정 군락"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Cucumber"
+msgid "Cucumber"
+msgstr "오이"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -584,11 +1019,65 @@ msgctxt "Death penalty"
 msgid "Death penalty"
 msgstr "사망 페널티"
 
+#. Context: Upgrade name
+#: game/definitions/kit_demos/kit_demos.runupgrades.xml
+msgctxt "Debt of Gold"
+msgid "Debt of Gold"
+msgstr "금화 빚"
+
+#. Context: Achievement description
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Defeat 25 enemies"
+msgid "Defeat 25 enemies"
+msgstr "적 25 마리를 쓰러뜨린다"
+
+#. Context: Achievement description
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Defeat one enemy"
+msgid "Defeat one enemy"
+msgstr "적 하나를 쓰러뜨린다"
+
+#. Context: Quest objective
+#: game/definitions/velmora/velmora.quests.xml
+msgctxt "Defeat the Ashen Warden in Cinderhold"
+msgid "Defeat the Ashen Warden in Cinderhold"
+msgstr "신더홀드에서 잿빛 파수꾼을 쓰러뜨린다"
+
 #. Context: Quest objective
 #: game/definitions/harbor_runner/harbor.quests.xml
 msgctxt "Deliver the crate to the brine market"
 msgid "Deliver the crate to the brine market"
 msgstr "상자를 소금시장에 배달합니다"
+
+#. Context: Monster name
+#: game/definitions/kit_demos/kit_demos.monsters.xml
+msgctxt "Demo Boss"
+msgid "Demo Boss"
+msgstr "시연 보스"
+
+#. Context: Monster name
+#: game/definitions/kit_demos/kit_demos.monsters.xml
+msgctxt "Demo Grunt"
+msgid "Demo Grunt"
+msgstr "시연 졸개"
+
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Demo Run"
+msgid "Demo Run"
+msgstr "시연 달리기"
+
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Descent"
+msgid "Descent"
+msgstr "하강"
+
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Desert"
+msgid "Desert"
+msgstr "사막"
 
 #. Context: TextWidget._text
 #: game/ui/iron_front/hud.ui.xml
@@ -596,11 +1085,24 @@ msgctxt "Development tree"
 msgid "Development tree"
 msgstr "계통도"
 
+#. Context: Crop name
+#: game/definitions/valley_restore/valley_restore.crops.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Dewroot"
+msgid "Dewroot"
+msgstr "이슬뿌리"
+
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "Dex"
 msgid "Dex"
 msgstr "도감"
+
+#. Context: Document title
+#: game/definitions/survival_horror/house.horror.xml
+msgctxt "Diary"
+msgid "Diary"
+msgstr "일기"
 
 #. Context: ContentRuleDef._name
 #: game/maps/lantern_deep/deep.scene.xml
@@ -611,9 +1113,16 @@ msgstr "난이도"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Dirt"
 msgid "Dirt"
 msgstr "흙"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Dismemberment"
+msgid "Dismemberment"
+msgstr "신체 훼손"
 
 #. Context: PhoneContact._name
 #: game/maps/survival_horde/survival_horde.scene.xml
@@ -633,6 +1142,18 @@ msgctxt "Do the horns suit me?"
 msgid "Do the horns suit me?"
 msgstr "뿔이 나한테 어울려?"
 
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Dojo"
+msgid "Dojo"
+msgstr "도장"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Door"
+msgid "Door"
+msgstr "문"
+
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
 msgctxt "Double K.O. - the bout is a draw"
@@ -644,6 +1165,12 @@ msgstr "더블 K.O. 시합이 무승부입니다"
 msgctxt "Downed"
 msgid "Downed"
 msgstr "쓰러진 아군"
+
+#. Context: Extraction raid name
+#: game/definitions/scrap_run/yard.extractionraid.xml
+msgctxt "Drain Hatch"
+msgid "Drain Hatch"
+msgstr "배수구"
 
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
@@ -669,17 +1196,35 @@ msgctxt "Drive the trike to pier 3 and load the crate"
 msgid "Drive the trike to pier 3 and load the crate"
 msgstr "삼륜차를 몰아 3번 잔교에서 상자를 싣습니다"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Dropship"
+msgid "Dropship"
+msgstr "수송선"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Dubious Food"
 msgid "Dubious Food"
 msgstr "수상한 음식"
 
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Duelist"
+msgid "Duelist"
+msgstr "듀얼리스트"
+
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
 msgctxt "Dusk Moth"
 msgid "Dusk Moth"
 msgstr "땅거미 나방"
+
+#. Context: Region name
+#: game/definitions/velmora/velmora.regions.xml
+msgctxt "Duskhollow"
+msgid "Duskhollow"
+msgstr "더스크할로"
 
 #. Context: JRPG name
 #: game/definitions/star_road/star_road.jrpg.xml
@@ -711,17 +1256,42 @@ msgctxt "Eagle Tattoo"
 msgid "Eagle Tattoo"
 msgstr "독수리 문신"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Earth Command"
+msgid "Earth Command"
+msgstr "지구 사령부"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Earthquake"
+msgid "Earthquake"
+msgstr "지진"
+
 #. Context: JRPG name
 #: game/definitions/star_road/star_road.jrpg.xml
 msgctxt "Eclipse Warden"
 msgid "Eclipse Warden"
 msgstr "식의 문지기"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Education"
+msgid "Education"
+msgstr "교육"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Egg"
 msgid "Egg"
 msgstr "달걀"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Eggplant"
+msgid "Eggplant"
+msgstr "가지"
 
 #. Context: Dialogue speaker name
 #: game/dialogue/pixel_town/elder.dialogue.xml
@@ -735,6 +1305,12 @@ msgctxt "Elite Warden Helm"
 msgid "Elite Warden Helm"
 msgstr "정예 감시자 투구"
 
+#. Context: Moon name
+#: game/definitions/coop_scavenger/coop_scavenger.scavenger.xml
+msgctxt "Ember"
+msgid "Ember"
+msgstr "불씨"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Ember Amulet"
@@ -747,11 +1323,23 @@ msgctxt "Ember Burst"
 msgid "Ember Burst"
 msgstr "잉걸 폭발"
 
+#. Context: Monster name
+#: game/definitions/velmora/velmora.monsters.xml
+msgctxt "Ember Imp"
+msgid "Ember Imp"
+msgstr "불씨 임프"
+
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
 msgctxt "Ember Lash"
 msgid "Ember Lash"
 msgstr "잉걸 채찍"
+
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Ember Lore"
+msgid "Ember Lore"
+msgstr "불씨 전승"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -765,6 +1353,13 @@ msgctxt "Ember Tome"
 msgid "Ember Tome"
 msgstr "잉걸의 책"
 
+#. Context: Crop name
+#: game/definitions/valley_restore/valley_restore.crops.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Emberleaf"
+msgid "Emberleaf"
+msgstr "불씨잎"
+
 #. Context: TextWidget._text
 #: game/ui/lantern_deep/hud.ui.xml
 msgctxt "Embers"
@@ -773,9 +1368,16 @@ msgstr "불씨"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Enchanting Table"
 msgid "Enchanting Table"
 msgstr "마법 부여대"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Enemies Killed"
+msgid "Enemies Killed"
+msgstr "처치한 적"
 
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
@@ -819,6 +1421,12 @@ msgctxt "Energy Drink"
 msgid "Energy Drink"
 msgstr "에너지 음료"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Engineer"
+msgid "Engineer"
+msgstr "공병"
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "Engraved on the back: the clockmaker's own mark. It opens the belfry."
@@ -830,6 +1438,12 @@ msgstr "뒷면에 시계공의 표식이 새겨져 있다. 종루를 여는 열�
 msgctxt "Enough guessing. The court cannot hear you any further."
 msgid "Enough guessing. The court cannot hear you any further."
 msgstr "어림짐작은 그만하시오. 더는 들을 수 없소."
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Entertainment"
+msgid "Entertainment"
+msgstr "오락"
 
 #. Context: TextWidget._text
 #: game/ui/harbor_runner/hud.ui.xml
@@ -855,6 +1469,12 @@ msgctxt "Every room is lit"
 msgid "Every room is lit"
 msgstr "모든 방에 불을 켰습니다"
 
+#. Context: Cutscene line
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Every step you climbed is on the Steward's bill."
+msgid "Every step you climbed is on the Steward's bill."
+msgstr "네가 오른 계단 하나하나가 관리인의 장부에 적혀 있다."
+
 #. Context: TextWidget._text
 #: game/ui/lantern_deep/hud.ui.xml
 #: game/ui/metroidvania/hud.ui.xml
@@ -867,6 +1487,30 @@ msgstr "탐색 %"
 msgctxt "Extended Magazine"
 msgid "Extended Magazine"
 msgstr "확장 탄창"
+
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Extra Hands"
+msgid "Extra Hands"
+msgstr "추가 선원"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Factory"
+msgid "Factory"
+msgstr "군수공장"
+
+#. Context: Friendship tier name
+#: game/definitions/court/court.friendship.xml
+msgctxt "Fair"
+msgid "Fair"
+msgstr "무난함"
+
+#. Context: Item name
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Fair Ribbon"
+msgid "Fair Ribbon"
+msgstr "장터 리본"
 
 #. Context: Dialogue evidence name
 #: game/dialogue/court/bell.dialogue.xml
@@ -928,6 +1572,12 @@ msgctxt "Fen Tail"
 msgid "Fen Tail"
 msgstr "늪 꼬리"
 
+#. Context: Extraction raid name
+#: game/definitions/scrap_run/yard.extractionraid.xml
+msgctxt "Fence Patroller"
+msgid "Fence Patroller"
+msgstr "울타리 순찰꾼"
+
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
 msgctxt "Fernling"
@@ -940,11 +1590,36 @@ msgctxt "Fernwarden"
 msgid "Fernwarden"
 msgstr "고사리지기"
 
+#. Context: Area name
+#: game/definitions/velmora/velmora.areas.xml
+#: game/definitions/velmora/velmora.regions.xml
+msgctxt "Fernwood"
+msgid "Fernwood"
+msgstr "펀우드"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Field Anvil"
 msgid "Field Anvil"
 msgstr "야전 모루"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Field Tender"
+msgid "Field Tender"
+msgstr "야전 정비기"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Fig Farm"
+msgid "Fig Farm"
+msgstr "무화과 농장"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Figs"
+msgid "Figs"
+msgstr "무화과"
 
 #. Context: ForensicTest._name
 #: game/maps/court/case.scene.xml
@@ -958,14 +1633,33 @@ msgctxt "Finish!"
 msgid "Finish!"
 msgstr "결승!"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Fire"
+msgid "Fire"
+msgstr "화재"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Fire Bottle"
 msgid "Fire Bottle"
 msgstr "화염병"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Firebat"
+msgid "Firebat"
+msgstr "화염방사병"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "First Blood"
+msgid "First Blood"
+msgstr "첫 처치"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Fish Stew"
 msgid "Fish Stew"
 msgstr "생선 스튜"
@@ -1006,11 +1700,29 @@ msgctxt "Flasks"
 msgid "Flasks"
 msgstr "물약"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Floodplain"
+msgid "Floodplain"
+msgstr "범람원"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Floor"
+msgid "Floor"
+msgstr "바닥"
+
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
 msgctxt "Follow the lantern trail to its end"
 msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Forest"
+msgid "Forest"
+msgstr "숲"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1029,6 +1741,21 @@ msgstr "단조 탄"
 msgctxt "Frag Grenade"
 msgid "Frag Grenade"
 msgstr "파편 수류탄"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Frayed Rope"
+msgid "Frayed Rope"
+msgstr "해진 밧줄"
+
+#. Context: Friendship tier name
+#: game/definitions/harvest_valley/villagers.friendship.xml
+#: game/definitions/meadow_village/meadow_village.friendship.xml
+#: game/definitions/pixel_town/pixel_town.friendship.xml
+#: game/definitions/valley_restore/neighbors.friendship.xml
+msgctxt "Friend"
+msgid "Friend"
+msgstr "친구"
 
 #. Context: ContentRuleDef._name
 #: game/maps/kit_demos/kit_demo_tactics.scene.xml
@@ -1050,6 +1777,7 @@ msgstr "배부름"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Furnace"
 msgid "Furnace"
 msgstr "화로"
@@ -1066,11 +1794,35 @@ msgctxt "Gale Charm"
 msgid "Gale Charm"
 msgstr "돌풍 부적"
 
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Gale Chase"
+msgid "Gale Chase"
+msgstr "질풍 추격"
+
+#. Context: Area name
+#: game/definitions/metroidvania/caverns.areas.xml
+msgctxt "Gallery"
+msgid "Gallery"
+msgstr "회랑"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Game Meat"
 msgid "Game Meat"
 msgstr "사냥 고기"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Garden"
+msgid "Garden"
+msgstr "정원"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Gate"
+msgid "Gate"
+msgstr "관문"
 
 #. Context: Item name
 #: game/definitions/scrap_run/scrap_run.items.xml
@@ -1080,6 +1832,7 @@ msgstr "톱니 뭉치"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Gem"
 msgid "Gem"
 msgstr "보석"
@@ -1108,11 +1861,23 @@ msgctxt "Gilded Knight Helmet"
 msgid "Gilded Knight Helmet"
 msgstr "금박 기사 투구"
 
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Gilt Edge"
+msgid "Gilt Edge"
+msgstr "금박 테두리"
+
 #. Context: JRPG name
 #: game/definitions/star_road/star_road.jrpg.xml
 msgctxt "Glass Beetle"
 msgid "Glass Beetle"
 msgstr "유리 딱정벌레"
+
+#. Context: Upgrade name
+#: game/definitions/kit_demos/kit_demos.runupgrades.xml
+msgctxt "Glass Edge"
+msgid "Glass Edge"
+msgstr "유리 날"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
@@ -1137,11 +1902,49 @@ msgctxt "Gold"
 msgid "Gold"
 msgstr "금"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Goliath"
+msgid "Goliath"
+msgstr "골리앗"
+
 #. Context: Dialogue shout
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "Gotcha!"
 msgid "Gotcha!"
 msgstr "잡았다!"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Grain"
+msgid "Grain"
+msgstr "곡물"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Grain Farm"
+msgid "Grain Farm"
+msgstr "곡물 농장"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Granary"
+msgid "Granary"
+msgstr "곡물 창고"
+
+#. Context: Kart track name
+#: game/definitions/kart_racing/circuit.karttracks.xml
+msgctxt "Grand Tour"
+msgid "Grand Tour"
+msgstr "그랜드 투어"
+
+#. Context: City name
+#: game/definitions/frontier_town/frontier_town.city.xml
+#: game/definitions/nile_city/nile_city.city.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Grass"
+msgid "Grass"
+msgstr "풀밭"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
@@ -1168,6 +1971,9 @@ msgid "Grinding Wheel"
 msgstr "숫돌 바퀴"
 
 #. Context: TextWidget._text
+#: game/definitions/card_game/card_game.deckbattle.xml
+#: game/definitions/card_game/card_run.deckbattle.xml
+#: game/definitions/kit_demos/kit_demos.srpg.xml
 #: game/ui/battlefield/hud.ui.xml
 msgctxt "Guard"
 msgid "Guard"
@@ -1179,6 +1985,12 @@ msgctxt "Guard: The stag is down. The moths will not wait."
 msgid "Guard: The stag is down. The moths will not wait."
 msgstr "경비: 수사슴이 쓰러졌다. 나방은 기다려 주지 않아."
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Gunboat"
+msgid "Gunboat"
+msgstr "포함"
+
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
 #: game/ui/monster_collector/hud.ui.xml
@@ -1188,11 +2000,42 @@ msgctxt "HP"
 msgid "HP"
 msgstr "체력"
 
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+#: game/definitions/metroidvania/caverns.areas.xml
+msgctxt "Hall"
+msgid "Hall"
+msgstr "홀"
+
+#. Context: Area name
+#: game/definitions/lantern_deep/deep.areas.xml
+msgctxt "Hall of the Deep Lamp"
+msgid "Hall of the Deep Lamp"
+msgstr "깊은 등불의 전당"
+
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Hamlet"
+msgid "Hamlet"
+msgstr "작은 마을"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Hand Chime"
+msgid "Hand Chime"
+msgstr "손종"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Handgun Bullets"
 msgid "Handgun Bullets"
 msgstr "권총 탄약"
+
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Harbor"
+msgid "Harbor"
+msgstr "항구"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1208,6 +2051,7 @@ msgstr "항구 스튜"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Hay"
 msgid "Hay"
 msgstr "건초"
@@ -1219,6 +2063,7 @@ msgid "Healing Potion"
 msgstr "치유 물약"
 
 #. Context: TextWidget._text
+#: game/definitions/nile_city/nile_city.city.xml
 #: game/ui/belfry_run/hud.ui.xml
 #: game/ui/mask_relay/hud.ui.xml
 #: game/ui/survival_horde/hud.ui.xml
@@ -1231,6 +2076,19 @@ msgstr "체력"
 msgctxt "Health Potion"
 msgid "Health Potion"
 msgstr "체력 물약"
+
+#. Context: Area name
+#: game/definitions/velmora/velmora.areas.xml
+#: game/definitions/velmora/velmora.regions.xml
+msgctxt "Hearthstead"
+msgid "Hearthstead"
+msgstr "하스스테드"
+
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Heavy Guns"
+msgid "Heavy Guns"
+msgstr "중포"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1246,6 +2104,7 @@ msgstr "문장 겉옷"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Herbal Tonic"
 msgid "Herbal Tonic"
 msgstr "약초 토닉"
@@ -1261,6 +2120,18 @@ msgstr "약초꾼의 입문서"
 msgctxt "Hero"
 msgid "Hero"
 msgstr "영웅"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Heron Mask"
+msgid "Heron Mask"
+msgstr "왜가리 가면"
+
+#. Context: Upgrade name
+#: game/definitions/kit_demos/kit_demos.runupgrades.xml
+msgctxt "Hex Focus"
+msgid "Hex Focus"
+msgstr "저주 집중"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1286,6 +2157,12 @@ msgctxt "Hold it!"
 msgid "Hold it!"
 msgstr "잠깐!"
 
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Holding the Line"
+msgid "Holding the Line"
+msgstr "전선 사수"
+
 #. Context: JRPGPlaceDef._name
 #: game/maps/star_road/pilgrimage.scene.xml
 msgctxt "Hollow Observatory"
@@ -1298,12 +2175,30 @@ msgctxt "Hollow Stag"
 msgid "Hollow Stag"
 msgstr "텅 빈 수사슴"
 
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Honey Cake"
+msgid "Honey Cake"
+msgstr "꿀 케이크"
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "Hour"
 msgid "Hour"
 msgstr "시각"
+
+#. Context: City name
+#: game/definitions/frontier_town/frontier_town.city.xml
+msgctxt "House"
+msgid "House"
+msgstr "집"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Housing Plot"
+msgid "Housing Plot"
+msgstr "집터"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1568,6 +2463,18 @@ msgctxt "Husk Charm"
 msgid "Husk Charm"
 msgstr "껍질 부적"
 
+#. Context: Monster name
+#: game/definitions/velmora/velmora.monsters.xml
+msgctxt "Husk Soldier"
+msgid "Husk Soldier"
+msgstr "껍데기 병사"
+
+#. Context: City name
+#: game/definitions/frontier_town/frontier_town.city.xml
+msgctxt "Hut"
+msgid "Hut"
+msgstr "오두막"
+
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "I had no way into the belfry after the doors closed."
@@ -1622,11 +2529,35 @@ msgctxt "I spent the whole evening at the fair, watching the lanterns with my ne
 msgid "I spent the whole evening at the fair, watching the lanterns with my neighbours."
 msgstr "나는 저녁 내내 장터에서 이웃들과 등불을 구경했소."
 
+#. Context: Card battle name
+#: game/definitions/card_game/card_run.deckbattle.xml
+msgctxt "Imp"
+msgid "Imp"
+msgstr "임프"
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
 msgid "In orbit - Move and Use buy from the terminal, the lever lands"
 msgstr "궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Industrial"
+msgid "Industrial"
+msgstr "공업"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Infantry Armor"
+msgid "Infantry Armor"
+msgstr "보병 장갑"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Infantry Weapons"
+msgid "Infantry Weapons"
+msgstr "보병 무기"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
@@ -1660,7 +2591,9 @@ msgstr "철 주괴"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Iron Ore"
 msgid "Iron Ore"
 msgstr "철광석"
@@ -1682,6 +2615,12 @@ msgstr "쇳조각"
 msgctxt "Iron Sword"
 msgid "Iron Sword"
 msgstr "철검"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Iron Tongue"
+msgid "Iron Tongue"
+msgstr "무쇠 추"
 
 #. Context: Dialogue line
 #: game/dialogue/court/trial.dialogue.xml
@@ -1707,6 +2646,12 @@ msgctxt "Items"
 msgid "Items"
 msgstr "물건"
 
+#. Context: Cutscene line
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Its Keeper swings from the rope instead."
+msgid "Its Keeper swings from the rope instead."
+msgstr "추 대신 종지기가 밧줄에 매달려 흔들린다."
+
 #. Context: TextWidget._text
 #: game/ui/moon_duel/hud.ui.xml
 msgctxt "J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
@@ -1715,6 +2660,7 @@ msgstr "J: 약 - K: 하단 - L: 강 - U: 실드 - 뒤 + L: 투사체 - 공중에
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Jam"
 msgid "Jam"
 msgstr "잼"
@@ -1730,6 +2676,18 @@ msgstr "육포"
 msgctxt "Judge"
 msgid "Judge"
 msgstr "재판장"
+
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Judoka"
+msgid "Judoka"
+msgstr "유도가"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Juggler School"
+msgid "Juggler School"
+msgstr "곡예 학교"
 
 #. Context: Dialogue speaker name
 #: game/dialogue/court/trial.dialogue.xml
@@ -1785,6 +2743,12 @@ msgctxt "Keys"
 msgid "Keys"
 msgstr "열쇠"
 
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Kickboxer"
+msgid "Kickboxer"
+msgstr "킥복서"
+
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
 msgctxt "Killed - watching your killer"
@@ -1796,6 +2760,24 @@ msgstr "사망. 나를 쓰러뜨린 상대를 보는 중"
 msgctxt "Kills"
 msgid "Kills"
 msgstr "처치"
+
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Kindled Start"
+msgid "Kindled Start"
+msgstr "불붙은 시작"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Knight"
+msgid "Knight"
+msgstr "기사"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Knight EX"
+msgid "Knight EX"
+msgstr "기사 EX"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1833,6 +2815,36 @@ msgctxt "Knight: The road is yours, lamp bearer."
 msgid "Knight: The road is yours, lamp bearer."
 msgstr "기사: 길은 그대의 것이오, 등불을 든 이여."
 
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Lamp"
+msgid "Lamp"
+msgstr "등잔"
+
+#. Context: Metroidvania ability name
+#: game/definitions/lantern_deep/deep.metroidvania.xml
+msgctxt "Lamp Dash"
+msgid "Lamp Dash"
+msgstr "등불 돌진"
+
+#. Context: Metroidvania ability name
+#: game/definitions/lantern_deep/deep.metroidvania.xml
+msgctxt "Lamp Leap"
+msgid "Lamp Leap"
+msgstr "등불 도약"
+
+#. Context: Area name
+#: game/definitions/lantern_deep/deep.areas.xml
+msgctxt "Lamp Refuge"
+msgid "Lamp Refuge"
+msgstr "등불 쉼터"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Lamp oil"
+msgid "Lamp oil"
+msgstr "등잔 기름"
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "Lamp oil, sold to the witness at eleven at night."
@@ -1845,6 +2857,12 @@ msgctxt "Lamps left"
 msgid "Lamps left"
 msgstr "남은 등불"
 
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Lancer"
+msgid "Lancer"
+msgstr "창기병"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Lantern Blade"
@@ -1853,9 +2871,21 @@ msgstr "등불의 검"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Lantern Cinder"
+msgid "Lantern Cinder"
+msgstr "등불 잿불"
+
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
 msgctxt "Lantern Guard"
 msgid "Lantern Guard"
 msgstr "등불지기"
+
+#. Context: Card battle name
+#: game/definitions/card_game/card_run.deckbattle.xml
+msgctxt "Lantern Moth"
+msgid "Lantern Moth"
+msgstr "등불 나방"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -1877,15 +2907,29 @@ msgstr "모두 몇 바퀴"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Large Egg"
 msgid "Large Egg"
 msgstr "큰 달걀"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Large Milk"
 msgid "Large Milk"
 msgstr "큰 우유"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Laser Turret"
+msgid "Laser Turret"
+msgstr "레이저 포탑"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Last Word"
+msgid "Last Word"
+msgstr "마지막 한마디"
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
@@ -1899,11 +2943,23 @@ msgctxt "Lathe"
 msgid "Lathe"
 msgstr "선반"
 
+#. Context: Block name
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Lava"
+msgid "Lava"
+msgstr "용암"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
 msgctxt "Lava Bucket"
 msgid "Lava Bucket"
 msgstr "용암 양동이"
+
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Lead Paint"
+msgid "Lead Paint"
+msgstr "납 물감"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
@@ -1925,21 +2981,42 @@ msgstr "배우기 (3)   변이원 (4)"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Leather"
 msgid "Leather"
 msgstr "가죽"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Leaves"
 msgid "Leaves"
 msgstr "나뭇잎"
 
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Ledge"
+msgid "Ledge"
+msgstr "절벽 턱"
+
+#. Context: Document title
+#: game/definitions/survival_horror/house.horror.xml
+msgctxt "Letter"
+msgid "Letter"
+msgstr "편지"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Lever"
 msgid "Lever"
 msgstr "레버"
+
+#. Context: Block name
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Lever (On)"
+msgid "Lever (On)"
+msgstr "레버(켜짐)"
 
 #. Context: Quest objective
 #: game/definitions/harbor_runner/harbor.quests.xml
@@ -1959,17 +3036,47 @@ msgctxt "Light Ammo"
 msgid "Light Ammo"
 msgstr "경량 탄약"
 
+#. Context: Quest objective
+#: game/definitions/velmora/velmora.quests.xml
+msgctxt "Light the Fernwood beacon"
+msgid "Light the Fernwood beacon"
+msgstr "펀우드의 봉화에 불을 붙인다"
+
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
 msgctxt "Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 msgid "Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 msgstr "손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기"
 
+#. Context: Coaster name
+#: game/definitions/theme_park/theme_park.coasters.xml
+msgctxt "Little Dipper"
+msgid "Little Dipper"
+msgstr "작은 국자"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Lockpick"
 msgid "Lockpick"
 msgstr "자물쇠 따개"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Long Beak"
+msgid "Long Beak"
+msgstr "긴 부리"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Long Rifle"
+msgid "Long Rifle"
+msgstr "장총"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Long Wick"
+msgid "Long Wick"
+msgstr "긴 심지"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1988,6 +3095,12 @@ msgstr "변호인, 랜턴 유리를 다시 보세요."
 msgctxt "Low Boots"
 msgid "Low Boots"
 msgstr "낮은 장화"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Lucky Knot"
+msgid "Lucky Knot"
+msgstr "행운의 매듭"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -2027,6 +3140,32 @@ msgctxt "Marigold Tonic"
 msgid "Marigold Tonic"
 msgstr "금잔화 토닉"
 
+#. Context: RTS unit name
+#: game/definitions/frontier_town/frontier_town.rtsunits.xml
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Marine"
+msgid "Marine"
+msgstr "해병"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Market"
+msgid "Market"
+msgstr "시장"
+
+#. Context: Crop name
+#: game/definitions/valley_restore/valley_restore.crops.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Marsh Bean"
+msgid "Marsh Bean"
+msgstr "늪콩"
+
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+msgctxt "Marshals"
+msgid "Marshals"
+msgstr "연방 보안관"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Masterwork Blade"
@@ -2035,9 +3174,28 @@ msgstr "명장의 검"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Mayonnaise"
 msgid "Mayonnaise"
 msgstr "마요네즈"
+
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Meadow"
+msgid "Meadow"
+msgstr "초원"
+
+#. Context: Park name
+#: game/definitions/theme_park/theme_park.parklayout.xml
+msgctxt "Meadow Habitat"
+msgid "Meadow Habitat"
+msgstr "초원 서식지"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Meager Shanty"
+msgid "Meager Shanty"
+msgstr "초라한 판잣집"
 
 #. Context: TextWidget._text
 #: game/ui/mech_arena/hud.ui.xml
@@ -2045,8 +3203,21 @@ msgctxt "Mech destroyed - special picks the next mech"
 msgid "Mech destroyed - special picks the next mech"
 msgstr "기체 격추 - 특수기로 다음 기체를 고릅니다"
 
+#. Context: Park name
+#: game/definitions/theme_park/theme_park.parklayout.xml
+msgctxt "Merry-Go-Round"
+msgid "Merry-Go-Round"
+msgstr "회전목마"
+
+#. Context: Upgrade name
+#: game/definitions/kit_demos/kit_demos.runupgrades.xml
+msgctxt "Might"
+msgid "Might"
+msgstr "완력"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Milk"
 msgid "Milk"
 msgstr "우유"
@@ -2056,6 +3227,12 @@ msgstr "우유"
 msgctxt "Mind the pond - nobody swims in it."
 msgid "Mind the pond - nobody swims in it."
 msgstr "연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네."
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Mineral Field"
+msgid "Mineral Field"
+msgstr "광물 지대"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2069,11 +3246,29 @@ msgctxt "Mire Fat"
 msgid "Mire Fat"
 msgstr "늪 기름"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Missile Silo"
+msgid "Missile Silo"
+msgstr "미사일 격납고"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Missile Turret"
+msgid "Missile Turret"
+msgstr "미사일 포탑"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Mixed Herbs"
 msgid "Mixed Herbs"
 msgstr "조합 허브"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Modest Homestead"
+msgid "Modest Homestead"
+msgstr "수수한 농가"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -2081,11 +3276,29 @@ msgctxt "Monster"
 msgid "Monster"
 msgstr "괴물"
 
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Monthly payment limit"
+msgid "Monthly payment limit"
+msgstr "월 결제 한도"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Moonbell"
 msgid "Moonbell"
 msgstr "달방울꽃"
+
+#. Context: Metroidvania ability name
+#: game/definitions/metroidvania/caverns.metroidvania.xml
+msgctxt "Moth Wings"
+msgid "Moth Wings"
+msgstr "나방 날개"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Motley Mask"
+msgid "Motley Mask"
+msgstr "어릿광대 가면"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -2095,9 +3308,17 @@ msgstr "기술"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Mushroom"
 msgid "Mushroom"
 msgstr "버섯"
+
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Neutral"
+msgid "Neutral"
+msgstr "중립"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -2116,6 +3337,18 @@ msgstr "비겼습니다"
 msgctxt "Nobody reads the gate ledger. What do you want?"
 msgid "Nobody reads the gate ledger. What do you want?"
 msgstr "문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
+
+#. Context: Enemy thought
+#: game/definitions/metroidvania/caverns.metroidvania.xml
+msgctxt "None may pass while the warden sleeps."
+msgid "None may pass while the warden sleeps."
+msgstr "파수꾼이 잠든 동안에는 아무도 지나가지 못한다."
+
+#. Context: Extraction raid name
+#: game/definitions/scrap_run/yard.extractionraid.xml
+msgctxt "North Gate"
+msgid "North Gate"
+msgstr "북문"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2137,9 +3370,16 @@ msgstr "툭 치기"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Oak Log"
 msgid "Oak Log"
 msgstr "참나무 원목"
+
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Oak Planking"
+msgid "Oak Planking"
+msgstr "참나무 널판"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2171,11 +3411,23 @@ msgctxt "Objection! This receipt says otherwise."
 msgid "Objection! This receipt says otherwise."
 msgstr "이의 있음! 이 영수증은 다른 말을 합니다."
 
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Ogre Mask"
+msgid "Ogre Mask"
+msgstr "떡대 가면"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Oil"
 msgid "Oil"
 msgstr "오일"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Oil Press"
+msgid "Oil Press"
+msgstr "기름틀"
 
 #. Context: TextWidget._text
 #: game/ui/lantern_deep/hud.ui.xml
@@ -2195,11 +3447,29 @@ msgctxt "Oiled hands"
 msgid "Oiled hands"
 msgstr "기름 묻은 손"
 
+#. Context: Sea voyage name
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Old Wreck"
+msgid "Old Wreck"
+msgstr "오래된 난파선"
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "One frame shows a long coat on the tower stairs at eleven."
 msgid "One frame shows a long coat on the tower stairs at eleven."
 msgstr "한 장면에 열한 시의 종탑 계단을 오르는 긴 외투가 찍혔다."
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Onion"
+msgid "Onion"
+msgstr "양파"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Onion Soup"
+msgid "Onion Soup"
+msgstr "양파 수프"
 
 #. Context: Dialogue line
 #: game/dialogue/court/trial.dialogue.xml
@@ -2213,11 +3483,48 @@ msgctxt "Open the world map (Z)"
 msgid "Open the world map (Z)"
 msgstr "세계 지도 열기 (Z)"
 
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Orchard"
+msgid "Orchard"
+msgstr "과수원"
+
+#. Context: Item name
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Orchard Preserve"
+msgid "Orchard Preserve"
+msgstr "과수원 절임"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Ordinary Cottage"
+msgid "Ordinary Cottage"
+msgstr "보통 작은 집"
+
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Outlaw"
+msgid "Outlaw"
+msgstr "무법자"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Padded Vest"
 msgid "Padded Vest"
 msgstr "누비 조끼"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Paid purchases"
+msgid "Paid purchases"
+msgstr "유료 구매"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Paper Dart"
+msgid "Paper Dart"
+msgstr "종이 다트"
 
 #. Context: Item name
 #: game/definitions/scrap_run/scrap_run.items.xml
@@ -2225,8 +3532,15 @@ msgctxt "Patch Vest"
 msgid "Patch Vest"
 msgstr "누더기 조끼"
 
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Peal"
+msgid "Peal"
+msgstr "종소리"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Pelt"
 msgid "Pelt"
 msgstr "모피"
@@ -2236,6 +3550,12 @@ msgstr "모피"
 msgctxt "People left"
 msgid "People left"
 msgstr "남은 인원"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Pilot"
+msgid "Pilot"
+msgstr "파일럿"
 
 #. Context: Weapon name
 #: common/definitions/catalogs/common.items.xml
@@ -2249,11 +3569,43 @@ msgctxt "Place"
 msgid "Place"
 msgstr "순위"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Plague"
+msgid "Plague"
+msgstr "역병"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Plain"
+msgid "Plain"
+msgstr "평지"
+
+#. Context: Item name
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Plank"
+msgid "Plank"
+msgstr "판자"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Planks"
 msgid "Planks"
 msgstr "판자"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Play time per day (minutes)"
+msgid "Play time per day (minutes)"
+msgstr "하루 플레이 시간(분)"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Plaza"
+msgid "Plaza"
+msgstr "광장"
 
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
@@ -2285,17 +3637,48 @@ msgctxt "Porter"
 msgid "Porter"
 msgstr "문지기"
 
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Posse"
+msgid "Posse"
+msgstr "추격대"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Potato"
+msgid "Potato"
+msgstr "감자"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Potion of Vigor"
 msgid "Potion of Vigor"
 msgstr "활력의 물약"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Potter"
+msgid "Potter"
+msgstr "도공"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Pottery"
+msgid "Pottery"
+msgstr "도기"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Power Core"
 msgid "Power Core"
 msgstr "동력 코어"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Power Plant"
+msgid "Power Plant"
+msgstr "발전소"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2329,6 +3712,7 @@ msgstr "[action=Farm.Use] 을(를) 눌러 도구로 흙을 일구세요"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Pressure Sensor"
 msgid "Pressure Sensor"
 msgstr "압력 감지기"
@@ -2363,6 +3747,12 @@ msgctxt "Pump Shotgun"
 msgid "Pump Shotgun"
 msgstr "펌프 산탄총"
 
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Pumpkin"
+msgid "Pumpkin"
+msgstr "호박"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Quilted Aketon"
@@ -2387,8 +3777,22 @@ msgctxt "Quota missed"
 msgid "Quota missed"
 msgstr "할당량을 채우지 못했습니다"
 
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+#: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
+msgctxt "Raider"
+msgid "Raider"
+msgstr "약탈선"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Raider Clans"
+msgid "Raider Clans"
+msgstr "약탈 부족"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Rail"
 msgid "Rail"
 msgstr "선로"
@@ -2399,11 +3803,29 @@ msgctxt "Rail Cart"
 msgid "Rail Cart"
 msgstr "광차"
 
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Random item boxes"
+msgid "Random item boxes"
+msgstr "확률형 아이템 상자"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Raw Meat"
 msgid "Raw Meat"
 msgstr "생고기"
+
+#. Context: Achievement description
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Reach wave 3"
+msgid "Reach wave 3"
+msgstr "웨이브 3 에 이른다"
+
+#. Context: Achievement description
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Reach wave 3 with 25 enemies defeated"
+msgid "Reach wave 3 with 25 enemies defeated"
+msgstr "적 25 마리를 쓰러뜨리고 웨이브 3 에 이른다"
 
 #. Context: Dialogue choice
 #: game/dialogue/court/trial.dialogue.xml
@@ -2423,11 +3845,53 @@ msgctxt "Red Shell"
 msgid "Red Shell"
 msgstr "빨간 껍데기"
 
+#. Context: City trade neighbor
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Reed Delta"
+msgid "Reed Delta"
+msgstr "갈대 삼각주"
+
+#. Context: Kart track name
+#: game/definitions/kart_racing/circuit.karttracks.xml
+msgctxt "Reef Loop"
+msgid "Reef Loop"
+msgstr "산호 순환로"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Refinery"
+msgid "Refinery"
+msgstr "정제소"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Refuse Yard"
+msgid "Refuse Yard"
+msgstr "쓰레기장"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Refuse collection"
+msgid "Refuse collection"
+msgstr "쓰레기 수거"
+
+#. Context: Friendship tier name
+#: game/definitions/restaurant_sim/restaurant_sim.friendship.xml
+msgctxt "Regular"
+msgid "Regular"
+msgstr "단골"
+
 #. Context: Item name
 #: game/definitions/scrap_run/scrap_run.items.xml
 msgctxt "Relay Core"
 msgid "Relay Core"
 msgstr "중계 심"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Religion"
+msgid "Religion"
+msgstr "종교"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -2440,6 +3904,18 @@ msgstr "평판"
 msgctxt "Requisition draw"
 msgid "Requisition draw"
 msgstr "보급 뽑기"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Residential"
+msgid "Residential"
+msgstr "주거"
+
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Respawn Run"
+msgid "Respawn Run"
+msgstr "부활 달리기"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -2459,17 +3935,35 @@ msgctxt "Rest at the inn (E)   Change class (F)"
 msgid "Rest at the inn (E)   Change class (F)"
 msgstr "여관에서 쉬기 (E)   전직 (F)"
 
+#. Context: Item description
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Restores a little health."
+msgid "Restores a little health."
+msgstr "체력을 조금 회복한다."
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Revealing Heels"
 msgid "Revealing Heels"
 msgstr "노출 구두"
 
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Revealing outfits"
+msgid "Revealing outfits"
+msgstr "노출 의상"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Reward"
 msgid "Reward"
 msgstr "보상"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Rich Mineral Field"
+msgid "Rich Mineral Field"
+msgstr "풍부한 광물 지대"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2483,11 +3977,29 @@ msgctxt "Rifle Scope"
 msgid "Rifle Scope"
 msgstr "소총 조준경"
 
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Ring"
+msgid "Ring"
+msgstr "링"
+
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Ring Burst"
+msgid "Ring Burst"
+msgstr "고리 폭발"
+
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
 msgctxt "Ripplet"
 msgid "Ripplet"
 msgstr "물결이"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Rivet Gun"
+msgid "Rivet Gun"
+msgstr "리벳 총"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2501,11 +4013,35 @@ msgctxt "Road Warden"
 msgid "Road Warden"
 msgstr "길지기"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Rock"
+msgid "Rock"
+msgstr "바위"
+
+#. Context: Park name
+#: game/definitions/theme_park/theme_park.parklayout.xml
+msgctxt "Rock Pen"
+msgid "Rock Pen"
+msgstr "바위 우리"
+
+#. Context: Content rule name
+#: game/definitions/hub/hub.contentrules.xml
+msgctxt "Room difficulty"
+msgid "Room difficulty"
+msgstr "방 난이도"
+
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
 msgctxt "Root Grip"
 msgid "Root Grip"
 msgstr "뿌리 잡기"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Rough Cottage"
+msgid "Rough Cottage"
+msgstr "거친 작은 집"
 
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
@@ -2531,11 +4067,41 @@ msgctxt "Round score"
 msgid "Round score"
 msgstr "라운드 점수"
 
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Royale Kills"
+msgid "Royale Kills"
+msgstr "로열 처치 수"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Royale Matches"
+msgid "Royale Matches"
+msgstr "로열 경기 수"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Royale Wins"
+msgid "Royale Wins"
+msgstr "로열 승리 수"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Rubble"
+msgid "Rubble"
+msgstr "잔해"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Runed Blade"
 msgid "Runed Blade"
 msgstr "룬 검"
+
+#. Context: Moon name
+#: game/definitions/coop_scavenger/coop_scavenger.scavenger.xml
+msgctxt "Rust"
+msgid "Rust"
+msgstr "녹"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2561,6 +4127,12 @@ msgctxt "Sail Cloth"
 msgid "Sail Cloth"
 msgstr "돛천"
 
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Salted Ham"
+msgid "Salted Ham"
+msgstr "소금 햄"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Salvage Blade"
@@ -2580,13 +4152,16 @@ msgid "Salvage Spear"
 msgstr "고철 창"
 
 #. Context: Item name
+#: game/definitions/nile_city/nile_city.city.xml
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Sand"
 msgid "Sand"
 msgstr "모래"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Sardine"
 msgid "Sardine"
 msgstr "정어리"
@@ -2597,11 +4172,30 @@ msgctxt "Score"
 msgid "Score"
 msgstr "점수"
 
+#. Context: Card battle name
+#: game/definitions/card_game/card_game.deckbattle.xml
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Scout"
+msgid "Scout"
+msgstr "정찰병"
+
 #. Context: tutorial.hint._text
 #: game/maps/wild_west/prairie.scene.xml
 msgctxt "Scout the place and hire help first."
 msgid "Scout the place and hire help first."
 msgstr "먼저 그곳을 정찰하고 도울 사람을 구하십시오."
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Scrap Claw"
+msgid "Scrap Claw"
+msgstr "고철 집게발"
+
+#. Context: Extraction raid name
+#: game/definitions/scrap_run/yard.extractionraid.xml
+msgctxt "Scrap Keeper"
+msgid "Scrap Keeper"
+msgstr "고물지기"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2627,17 +4221,47 @@ msgctxt "Scrap value in this weather (%)"
 msgid "Scrap value in this weather (%)"
 msgstr "이 날씨의 고철 값(%)"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Scribal School"
+msgid "Scribal School"
+msgstr "서기 학교"
+
 #. Context: Item name
 #: game/definitions/scrap_run/scrap_run.items.xml
 msgctxt "Seal Wrap"
 msgid "Seal Wrap"
 msgstr "밀봉 붕대"
 
+#. Context: Western name
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Search"
+msgid "Search"
+msgstr "수색"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Search the marsh for clues"
 msgid "Search the marsh for clues"
 msgstr "늪지에서 단서를 찾으세요"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Season Tier"
+msgid "Season Tier"
+msgstr "시즌 등급"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Season Tier 10"
+msgid "Season Tier 10"
+msgstr "시즌 등급 10"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Season XP"
+msgid "Season XP"
+msgstr "시즌 경험치"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -2656,6 +4280,36 @@ msgstr "다시 하기"
 msgctxt "Seconds to start"
 msgid "Seconds to start"
 msgstr "출발까지(초)"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Seed by the Well"
+msgid "Seed by the Well"
+msgstr "우물가의 씨앗"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Seed on the Hill"
+msgid "Seed on the Hill"
+msgstr "언덕 위의 씨앗"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Seed under the Fence"
+msgid "Seed under the Fence"
+msgstr "울타리 밑의 씨앗"
+
+#. Context: Fighter name
+#: game/definitions/moon_duel/moon_duel.fighters.xml
+msgctxt "Selka"
+msgid "Selka"
+msgstr "셀카"
+
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Sentry"
+msgid "Sentry"
+msgstr "센트리"
 
 #. Context: JRPGFieldNPCDef._line
 #: game/maps/classic_jrpg/trail.scene.xml
@@ -2688,6 +4342,12 @@ msgctxt "Ship monitor - crew member"
 msgid "Ship monitor - crew member"
 msgstr "우주선 화면 - 승무원"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Shipyard"
+msgid "Shipyard"
+msgstr "조선소"
+
 #. Context: Dialogue evidence name
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "Shop lantern"
@@ -2711,6 +4371,30 @@ msgctxt "Shovel"
 msgid "Shovel"
 msgstr "삽"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Shrine to Osiris"
+msgid "Shrine to Osiris"
+msgstr "오시리스 사당"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Shuttered Playhouse"
+msgid "Shuttered Playhouse"
+msgstr "문 닫은 극장"
+
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Siege Maul"
+msgid "Siege Maul"
+msgstr "공성 망치"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Siege Tank"
+msgid "Siege Tank"
+msgstr "공성 전차"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Sign power"
@@ -2719,9 +4403,22 @@ msgstr "표식 위력"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Signal Wire"
 msgid "Signal Wire"
 msgstr "신호선"
+
+#. Context: Block name
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Signal Wire (On)"
+msgid "Signal Wire (On)"
+msgstr "신호선(켜짐)"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Silent Belfry"
+msgid "Silent Belfry"
+msgstr "침묵의 종루"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2747,17 +4444,35 @@ msgctxt "Skill points"
 msgid "Skill points"
 msgstr "스킬 점수"
 
+#. Context: Park name
+#: game/definitions/theme_park/theme_park.parklayout.xml
+msgctxt "Sky Drop"
+msgid "Sky Drop"
+msgstr "스카이 드롭"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Slick Back"
 msgid "Slick Back"
 msgstr "올백 머리"
 
+#. Context: Card battle name
+#: game/definitions/card_game/card_game.deckbattle.xml
+msgctxt "Slime"
+msgid "Slime"
+msgstr "슬라임"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Small Ale"
 msgid "Small Ale"
 msgstr "약한 맥주"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Small Statue"
+msgid "Small Statue"
+msgstr "작은 석상"
 
 #. Context: Dialogue evidence name
 #: game/dialogue/court/bell.dialogue.xml
@@ -2779,6 +4494,7 @@ msgstr "연막탄"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Snow"
 msgid "Snow"
 msgstr "눈"
@@ -2807,6 +4523,12 @@ msgctxt "Something is not real"
 msgid "Something is not real"
 msgstr "무언가가 진짜가 아닙니다"
 
+#. Context: Cutscene line
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Something stirs below."
+msgid "Something stirs below."
+msgstr "아래에서 무언가 꿈틀거린다."
+
 #. Context: TextWidget._text
 #: game/ui/rhythm/hud.ui.xml
 msgctxt "Song clear!"
@@ -2819,11 +4541,23 @@ msgctxt "Song failed"
 msgid "Song failed"
 msgstr "곡을 깨지 못했다"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Spacious Homestead"
+msgid "Spacious Homestead"
+msgstr "널찍한 농가"
+
 #. Context: TextWidget._text
 #: game/ui/mask_relay/hud.ui.xml
 msgctxt "Spare"
 msgid "Spare"
 msgstr "남는 가면"
+
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Spare Strap"
+msgid "Spare Strap"
+msgstr "여벌 끈"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -2831,11 +4565,29 @@ msgctxt "Spark"
 msgid "Spark"
 msgstr "불씨"
 
+#. Context: Action platformer name
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Spark Bolt"
+msgid "Spark Bolt"
+msgstr "불꽃 화살"
+
 #. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Speed (km/h)"
 msgid "Speed (km/h)"
 msgstr "속도(km/h)"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Spinach"
+msgid "Spinach"
+msgstr "시금치"
+
+#. Context: Park name
+#: game/definitions/theme_park/theme_park.parklayout.xml
+msgctxt "Spinning Cups"
+msgid "Spinning Cups"
+msgstr "회전 컵"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
@@ -2855,12 +4607,36 @@ msgctxt "Spring"
 msgid "Spring"
 msgstr "스프링"
 
+#. Context: Creature life name
+#: game/definitions/meadow_village/meadow_village.creatures.xml
+msgctxt "Sprout"
+msgid "Sprout"
+msgstr "새싹"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Spy"
+msgid "Spy"
+msgstr "첩자"
+
 #. Context: TextWidget._text
 #: game/ui/battlefield/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
 msgctxt "Squad"
 msgid "Squad"
 msgstr "부대"
+
+#. Context: Card battle name
+#: game/definitions/card_game/card_run.deckbattle.xml
+msgctxt "Squirrel"
+msgid "Squirrel"
+msgstr "다람쥐"
+
+#. Context: Song title
+#: game/definitions/rhythm/stage1.chart.xml
+msgctxt "Stage 1"
+msgid "Stage 1"
+msgstr "스테이지 1"
 
 #. Context: Dialogue evidence name
 #: game/dialogue/court/bell.dialogue.xml
@@ -2886,6 +4662,18 @@ msgctxt "Starfall"
 msgid "Starfall"
 msgstr "별내림"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Starport"
+msgid "Starport"
+msgstr "우주공항"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Steady Rope"
+msgid "Steady Rope"
+msgstr "든든한 밧줄"
+
 #. Context: ForensicTest._name
 #: game/maps/court/case.scene.xml
 msgctxt "Step through the film"
@@ -2906,9 +4694,22 @@ msgstr "막대기"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Sticky Piston"
 msgid "Sticky Piston"
 msgstr "끈끈이 피스톤"
+
+#. Context: Block name
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Sticky Piston (Extended)"
+msgid "Sticky Piston (Extended)"
+msgstr "끈끈이 피스톤(펼침)"
+
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Stitched Lining"
+msgid "Stitched Lining"
+msgstr "누빈 안감"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -2916,12 +4717,26 @@ msgctxt "Stock"
 msgid "Stock"
 msgstr "재고"
 
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Stomp"
+msgid "Stomp"
+msgstr "발 구르기"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Stone"
 msgid "Stone"
 msgstr "돌"
+
+#. Context: City trade neighbor
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Stone Ford"
+msgid "Stone Ford"
+msgstr "돌 여울"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2936,6 +4751,59 @@ msgid "Stone Pickaxe"
 msgstr "돌 곡괭이"
 
 #. Context: Item name
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Stonefruit"
+msgid "Stonefruit"
+msgstr "돌열매"
+
+#. Context: Item name
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Stonefruit Sapling"
+msgid "Stonefruit Sapling"
+msgstr "돌열매 묘목"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Storage Yard"
+msgid "Storage Yard"
+msgstr "야적장"
+
+#. Context: Friendship tier name
+#: game/definitions/ability_arena/companions.friendship.xml
+#: game/definitions/harvest_valley/villagers.friendship.xml
+#: game/definitions/meadow_village/meadow_village.friendship.xml
+#: game/definitions/pixel_town/pixel_town.friendship.xml
+#: game/definitions/valley_restore/neighbors.friendship.xml
+msgctxt "Stranger"
+msgid "Stranger"
+msgstr "낯선 사이"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Strawberry"
+msgid "Strawberry"
+msgstr "딸기"
+
+#. Context: Card battle name
+#: game/definitions/card_game/card_game.deckbattle.xml
+#: game/definitions/card_game/card_run.deckbattle.xml
+msgctxt "Strike"
+msgid "Strike"
+msgstr "타격"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Strong Arm"
+msgid "Strong Arm"
+msgstr "억센 팔"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Strong language"
+msgid "Strong language"
+msgstr "거친 언어"
+
+#. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Stubborn Blade"
 msgid "Stubborn Blade"
@@ -2946,6 +4814,12 @@ msgstr "고집 센 칼날"
 msgctxt "Sturdy Herb"
 msgid "Sturdy Herb"
 msgstr "튼튼한 약초"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Sturdy Hut"
+msgid "Sturdy Hut"
+msgstr "튼튼한 오두막"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2989,6 +4863,31 @@ msgctxt "Subtitle.ScoutLine"
 msgid "Movement on the ridge. Stay low."
 msgstr "능선에 움직임이 있다. 몸을 낮춰."
 
+#. Context: Area name
+#: game/definitions/lantern_deep/deep.areas.xml
+msgctxt "Sunken Cistern"
+msgid "Sunken Cistern"
+msgstr "가라앉은 저수조"
+
+#. Context: Crop name
+#: game/definitions/valley_restore/valley_restore.crops.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
+msgctxt "Sunmelon"
+msgid "Sunmelon"
+msgstr "햇살멜론"
+
+#. Context: Kart track name
+#: game/definitions/kart_racing/circuit.karttracks.xml
+msgctxt "Sunny Oval"
+msgid "Sunny Oval"
+msgstr "햇살 타원"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Supply Depot"
+msgid "Supply Depot"
+msgstr "보급고"
+
 #. Context: TextWidget._text
 #: game/ui/battlefield/hud.ui.xml
 msgctxt "Support wait"
@@ -3001,11 +4900,11 @@ msgctxt "Suppressor"
 msgid "Suppressor"
 msgstr "소음기"
 
-#. Context: Quest objective
-#: game/definitions/harbor_runner/harbor.quests.xml
-msgctxt "Tail the ledger man - not too close, not too far"
-msgid "Tail the ledger man - not too close, not too far"
-msgstr "장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게"
+#. Context: Card battle name
+#: game/definitions/card_game/card_game.deckbattle.xml
+msgctxt "Surge"
+msgid "Surge"
+msgstr "쇄도"
 
 #. Context: TextWidget._text
 #: game/ui/mask_relay/hud.ui.xml
@@ -3013,11 +4912,53 @@ msgctxt "Swap"
 msgid "Swap"
 msgstr "교대"
 
+#. Context: Skill name
+#: game/definitions/survival_horde/survival.skilltrees.xml
+msgctxt "Sweeper"
+msgid "Sweeper"
+msgstr "휩쓸이"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Sweet Potato"
+msgid "Sweet Potato"
+msgstr "고구마"
+
+#. Context: Friendship tier name
+#: game/definitions/ability_arena/companions.friendship.xml
+msgctxt "Sworn"
+msgid "Sworn"
+msgstr "맹세한 사이"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Table"
+msgid "Table"
+msgstr "탁자"
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Tail the ledger man - not too close, not too far"
+msgid "Tail the ledger man - not too close, not too far"
+msgstr "장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Take the offer (J)   Ask for more (K)"
 msgid "Take the offer (J)   Ask for more (K)"
 msgstr "제안 받기 (J)   더 부르기 (K)"
+
+#. Context: SRPG name
+#: game/definitions/kit_demos/kit_demos.srpg.xml
+msgctxt "Tall Grass"
+msgid "Tall Grass"
+msgstr "키 큰 풀"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Tallow Store"
+msgid "Tallow Store"
+msgstr "수지 곳간"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -3045,11 +4986,35 @@ msgctxt "Tattered Cape"
 msgid "Tattered Cape"
 msgstr "해진 망토"
 
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Tax"
+msgid "Tax"
+msgstr "세금"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Tax Collector"
+msgid "Tax Collector"
+msgstr "세금 징수소"
+
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
 msgctxt "Tell a joke."
 msgid "Tell a joke."
 msgstr "농담을 건넨다."
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Tempered Edge"
+msgid "Tempered Edge"
+msgstr "담금질한 날"
+
+#. Context: City name
+#: game/definitions/frontier_town/frontier_town.city.xml
+msgctxt "Temple"
+msgid "Temple"
+msgstr "신전"
 
 #. Context: ForensicTest._name
 #: game/maps/court/case.scene.xml
@@ -3063,6 +5028,24 @@ msgctxt "That means nothing to me."
 msgid "That means nothing to me."
 msgstr "그건 내겐 아무 뜻도 없소."
 
+#. Context: Quest name
+#: game/definitions/velmora/velmora.quests.xml
+msgctxt "The Ember Oath"
+msgid "The Ember Oath"
+msgstr "불씨의 맹세"
+
+#. Context: Cutscene line
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "The Prompter still feeds lines to an empty house."
+msgid "The Prompter still feeds lines to an empty house."
+msgstr "프롬프터는 아직도 빈 객석에 대사를 불러 준다."
+
+#. Context: Cutscene line
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "The Warden opens its eyes."
+msgid "The Warden opens its eyes."
+msgstr "파수꾼이 눈을 뜬다."
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "The beast fears the right oil"
@@ -3074,6 +5057,12 @@ msgstr "괴물은 맞는 오일을 두려워합니다"
 msgctxt "The bell of the tower rings again"
 msgid "The bell of the tower rings again"
 msgstr "탑의 종이 다시 울립니다"
+
+#. Context: Enemy thought
+#: game/definitions/metroidvania/caverns.metroidvania.xml
+msgctxt "The bell... I was to ring the bell."
+msgid "The bell... I was to ring the bell."
+msgstr "종을... 내가 종을 울려야 했는데."
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -3104,6 +5093,12 @@ msgstr "더 들을 것은 없습니다. 유죄."
 msgctxt "The court is now in session."
 msgid "The court is now in session."
 msgstr "지금부터 재판을 시작합니다."
+
+#. Context: Cutscene line
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "The curtain never fell on the last play."
+msgid "The curtain never fell on the last play."
+msgstr "마지막 연극의 막은 끝내 내려오지 않았다."
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -3152,6 +5147,12 @@ msgstr "전선을 지켰습니다 - 거상이 쓰러졌습니다"
 msgctxt "The ghosts won"
 msgid "The ghosts won"
 msgstr "유령에게 졌습니다"
+
+#. Context: Cutscene line
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "The great bell has no clapper."
+msgid "The great bell has no clapper."
+msgstr "큰 종에는 추가 없다."
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -3321,6 +5322,12 @@ msgctxt "Thorn Burst"
 msgid "Thorn Burst"
 msgstr "가시 폭발"
 
+#. Context: Area name
+#: game/definitions/lantern_deep/deep.areas.xml
+msgctxt "Thorn Run"
+msgid "Thorn Run"
+msgstr "가시 통로"
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "Threat in this weather (%)"
@@ -3345,12 +5352,36 @@ msgctxt "Three days: pay off the warrant and keep 50 dollars for the road."
 msgid "Three days: pay off the warrant and keep 50 dollars for the road."
 msgstr "사흘 안에 영장의 현상금을 치르고, 길 떠날 돈 50 달러를 남기세요."
 
+#. Context: Area name
+#: game/definitions/metroidvania/caverns.areas.xml
+msgctxt "Throne"
+msgid "Throne"
+msgstr "옥좌"
+
+#. Context: Coaster name
+#: game/definitions/theme_park/theme_park.coasters.xml
+msgctxt "Thunder Loop"
+msgid "Thunder Loop"
+msgstr "천둥 루프"
+
 #. Context: TextWidget._text
 #: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Time left"
 msgid "Time left"
 msgstr "남은 시간"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Toll Box"
+msgid "Toll Box"
+msgstr "통행료 함"
+
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+msgctxt "Tomato"
+msgid "Tomato"
+msgstr "토마토"
 
 #. Context: TextWidget._text
 #: game/ui/harbor_runner/hud.ui.xml
@@ -3366,6 +5397,7 @@ msgstr "너무 멉니다 - 놓치고 있습니다"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
 msgctxt "Torch"
 msgid "Torch"
 msgstr "횃불"
@@ -3382,11 +5414,23 @@ msgctxt "Trade with the collector (Y)"
 msgid "Trade with the collector (Y)"
 msgstr "수집가와 교환 (Y)"
 
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Trading"
+msgid "Trading"
+msgstr "거래"
+
 #. Context: TextWidget._text
 #: game/ui/moon_duel/hud.ui.xml
 msgctxt "Training - no clock, no knockout"
 msgid "Training - no clock, no knockout"
 msgstr "훈련 - 시간 제한과 K.O. 없음"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Transport Ship"
+msgid "Transport Ship"
+msgstr "수송함"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
@@ -3406,9 +5450,16 @@ msgctxt "Travel Cape"
 msgid "Travel Cape"
 msgstr "여행 망토"
 
+#. Context: Mech name
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Trooper"
+msgid "Trooper"
+msgstr "트루퍼"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Trout"
 msgid "Trout"
 msgstr "송어"
@@ -3419,11 +5470,24 @@ msgctxt "Turn"
 msgid "Turn"
 msgstr "턴"
 
+#. Context: Crop name
+#: game/definitions/harvest_valley/harvest_valley.crops.xml
+#: game/definitions/meadow_village/meadow_village.crops.xml
+msgctxt "Turnip"
+msgid "Turnip"
+msgstr "순무"
+
 #. Context: Dialogue speaker name
 #: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
 msgctxt "Twin"
 msgid "Twin"
 msgstr "쌍둥이"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "U-238 Shells"
+msgid "U-238 Shells"
+msgstr "U-238 탄환"
 
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml
@@ -3436,6 +5500,19 @@ msgstr "종소리 밑에서 한 남자가 소리 내어 센다. 열, 열하나."
 msgctxt "Under the stairs"
 msgid "Under the stairs"
 msgstr "계단 밑"
+
+#. Context: Friendship tier name
+#: game/definitions/restaurant_sim/restaurant_sim.friendship.xml
+msgctxt "Unknown"
+msgid "Unknown"
+msgstr "모름"
+
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+#: game/definitions/wild_west/wild_west.western.xml
+msgctxt "Upstanding"
+msgid "Upstanding"
+msgstr "올곧음"
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
@@ -3467,11 +5544,66 @@ msgctxt "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgid "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgstr "쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기"
 
+#. Context: SRPG name
+#: game/definitions/iron_front/iron_front.srpg.xml
+#: game/definitions/mech_arena/mech_arena.mechs.xml
+msgctxt "Vanguard"
+msgid "Vanguard"
+msgstr "뱅가드"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Veil"
+msgid "Veil"
+msgstr "베일"
+
 #. Context: Dialogue line
 #: game/dialogue/court/porter.dialogue.xml
 msgctxt "Very well. The witness left by the side gate at eleven."
 msgid "Very well. The witness left by the side gate at eleven."
 msgstr "좋소. 증인은 열한 시에 옆문으로 나갔소."
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Vespene Geyser"
+msgid "Vespene Geyser"
+msgstr "베스핀 간헐천"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Veteran"
+msgid "Veteran"
+msgstr "베테랑"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Village Explorer"
+msgid "Village Explorer"
+msgstr "마을 탐험가"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Village Seeds"
+msgid "Village Seeds"
+msgstr "마을의 씨앗"
+
+#. Context: Upgrade name
+#: game/definitions/kit_demos/kit_demos.runupgrades.xml
+msgctxt "Vitality"
+msgid "Vitality"
+msgstr "활력"
+
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Vulture"
+msgid "Vulture"
+msgstr "벌처"
+
+#. Context: Quest objective
+#: game/definitions/velmora/velmora.quests.xml
+msgctxt "Walk east into Fernwood"
+msgid "Walk east into Fernwood"
+msgstr "동쪽으로 걸어 펀우드에 들어간다"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -3479,11 +5611,24 @@ msgctxt "Walk the glade to meet wild monsters"
 msgid "Walk the glade to meet wild monsters"
 msgstr "풀밭을 걸어 야생 몬스터를 만나세요"
 
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Walker Level"
+msgid "Walker Level"
+msgstr "보행자 레벨"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Walkie-Talkie"
 msgid "Walkie-Talkie"
 msgstr "무전기"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Wall"
+msgid "Wall"
+msgstr "벽"
 
 #. Context: TextWidget._text
 #: game/ui/harbor_runner/hud.ui.xml
@@ -3497,6 +5642,13 @@ msgctxt "Ward Gem"
 msgid "Ward Gem"
 msgstr "수호 보석"
 
+#. Context: Card battle name
+#: game/definitions/card_game/card_run.deckbattle.xml
+#: game/definitions/iron_front/iron_front.srpg.xml
+msgctxt "Warden"
+msgid "Warden"
+msgstr "파수꾼"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Warden Boots"
@@ -3509,11 +5661,48 @@ msgctxt "Warden Helm"
 msgid "Warden Helm"
 msgstr "파수꾼 투구"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Warlord"
+msgid "Warlord"
+msgstr "군벌"
+
+#. Context: Friendship tier name
+#: game/definitions/court/court.friendship.xml
+msgctxt "Warm"
+msgid "Warm"
+msgstr "따뜻함"
+
+#. Context: Upgrade name
+#: game/definitions/belfry_run/belfry_run.runupgrades.xml
+msgctxt "Warm Belly"
+msgid "Warm Belly"
+msgstr "따뜻한 배"
+
+#. Context: Western name
+#: game/definitions/last_camp/last_camp.western.xml
+msgctxt "Warrant Riders"
+msgid "Warrant Riders"
+msgstr "영장 기마대"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+#: game/definitions/voxel_craft/voxel_craft.voxelblocks.xml
+msgctxt "Water"
+msgid "Water"
+msgstr "물"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
 msgctxt "Water Bucket"
 msgid "Water Bucket"
 msgstr "물 양동이"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Water Supply"
+msgid "Water Supply"
+msgstr "급수장"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
@@ -3526,6 +5715,12 @@ msgstr "물결"
 msgctxt "Wax cylinder"
 msgid "Wax cylinder"
 msgstr "밀랍 원통"
+
+#. Context: Upgrade name
+#: game/definitions/mask_relay/mask_relay.runupgrades.xml
+msgctxt "Waxed Cord"
+msgid "Waxed Cord"
+msgstr "밀랍 먹인 끈"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -3553,6 +5748,7 @@ msgstr "장비 끼기 (Q)"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Wedding Ring"
 msgid "Wedding Ring"
 msgstr "결혼반지"
@@ -3569,11 +5765,29 @@ msgctxt "Welcome to Pixel Town, traveller."
 msgid "Welcome to Pixel Town, traveller."
 msgstr "픽셀 마을에 온 것을 환영하네, 여행자여."
 
+#. Context: Extraction raid name
+#: game/definitions/scrap_run/yard.extractionraid.xml
+msgctxt "Welder Boss"
+msgid "Welder Boss"
+msgstr "용접공 두목"
+
+#. Context: City name
+#: game/definitions/nile_city/nile_city.city.xml
+msgctxt "Well"
+msgid "Well"
+msgstr "우물"
+
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "Why would I have such a thing?"
 msgid "Why would I have such a thing?"
 msgstr "내가 왜 그런 걸 갖고 있겠소?"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Wick Dart"
+msgid "Wick Dart"
+msgstr "심지 화살"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -3599,6 +5813,12 @@ msgctxt "Wick: Keep the lantern lit, and I will keep the fire."
 msgid "Wick: Keep the lantern lit, and I will keep the fire."
 msgstr "심지: 등불을 꺼뜨리지 마. 불은 내가 지킬게."
 
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Widow Mask"
+msgid "Widow Mask"
+msgstr "미망인 가면"
+
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "Wild"
@@ -3608,15 +5828,34 @@ msgstr "야생"
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 #: game/definitions/harvest_valley/harvest_valley.items.xml
+#: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Wild Herb"
 msgid "Wild Herb"
 msgstr "들풀"
+
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Willow"
+msgid "Willow"
+msgstr "윌로"
 
 #. Context: InvestigationSpot._name
 #: game/maps/court/case.scene.xml
 msgctxt "Window ledge"
 msgid "Window ledge"
 msgstr "창턱"
+
+#. Context: Action platformer name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Wing Gust"
+msgid "Wing Gust"
+msgstr "날갯바람"
+
+#. Context: Stat or achievement name
+#: game/definitions/hub/hub.stats.xml
+msgctxt "Winner Winner"
+msgid "Winner Winner"
+msgstr "최후의 승자"
 
 #. Context: Dialogue speaker name
 #: game/dialogue/court/trial.dialogue.xml
@@ -3648,6 +5887,19 @@ msgctxt "Wooden Pickaxe"
 msgid "Wooden Pickaxe"
 msgstr "나무 곡괭이"
 
+#. Context: Housing name
+#: game/definitions/meadow_village/meadow_village.housingparts.xml
+msgctxt "Workbench"
+msgid "Workbench"
+msgstr "작업대"
+
+#. Context: RTS unit name
+#: game/definitions/frontier_town/frontier_town.rtsunits.xml
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Worker"
+msgid "Worker"
+msgstr "일꾼"
+
 #. Context: TextWidget._text
 #: game/ui/star_road/hud.ui.xml
 msgctxt "World map"
@@ -3666,11 +5918,29 @@ msgctxt "Wound"
 msgid "Wound"
 msgstr "상처"
 
+#. Context: RTS unit name
+#: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
+msgctxt "Wraith"
+msgid "Wraith"
+msgstr "레이스"
+
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Wrestler"
+msgid "Wrestler"
+msgstr "레슬러"
+
 #. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Wrong way!"
 msgid "Wrong way!"
 msgstr "역주행!"
+
+#. Context: Fighter name
+#: game/definitions/fighting/ring.fighters.xml
+msgctxt "Yard"
+msgid "Yard"
+msgstr "마당"
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
@@ -3813,11 +6083,155 @@ msgctxt "the enemy Command Center is gone"
 msgid "the enemy Command Center is gone"
 msgstr "적 사령부가 사라졌다"
 
+#. Context: Quest name
+#: game/definitions/sunken_shrine/shrine.quests.xml
+msgctxt "가라앉은 의식"
+msgid "가라앉은 의식"
+msgstr "가라앉은 의식"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "가르기"
+msgid "가르기"
+msgstr "가르기"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "가벼움"
+msgid "가벼움"
+msgstr "가벼움"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "갈대 쇠뇌"
+msgid "갈대 쇠뇌"
+msgstr "갈대 쇠뇌"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "갑주 파괴"
+msgid "갑주 파괴"
+msgstr "갑주 파괴"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "강선"
+msgid "강선"
+msgstr "강선"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "강한 반동"
+msgid "강한 반동"
+msgstr "강한 반동"
+
+#. Context: Monster name
+#: game/definitions/sunken_shrine/shrine.monsters.xml
+msgctxt "개흙게"
+msgid "개흙게"
+msgstr "개흙게"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "거대한 소용돌이"
+msgid "거대한 소용돌이"
+msgstr "거대한 소용돌이"
+
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "거인"
+msgid "거인"
+msgstr "거인"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "검병"
+msgid "검병"
+msgstr "검병"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "결투가"
+msgid "결투가"
+msgstr "결투가"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "고폭탄"
+msgid "고폭탄"
+msgstr "고폭탄"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "과적"
+msgid "과적"
+msgstr "과적"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "구운 고기"
+msgid "구운 고기"
+msgstr "구운 고기"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "그건 좀 심했어."
 msgid "그건 좀 심했어."
 msgstr "그건 좀 심했어."
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "그림자 걸음"
+msgid "그림자 걸음"
+msgstr "그림자 걸음"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "급소"
+msgid "급소"
+msgstr "급소"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "기사"
+msgid "기사"
+msgstr "기사"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "긴 도약"
+msgid "긴 도약"
+msgstr "긴 도약"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "긴 창날"
+msgid "긴 창날"
+msgstr "긴 창날"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "김 서린 맹약(합동)"
+msgid "김 서린 맹약(합동)"
+msgstr "김 서린 맹약(합동)"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "깊은 균열"
+msgid "깊은 균열"
+msgstr "깊은 균열"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "깊은 주머니"
+msgid "깊은 주머니"
+msgstr "깊은 주머니"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "깊이 박기"
+msgid "깊이 박기"
+msgstr "깊이 박기"
 
 #. Context: BarkLineDef._speaker
 #: game/maps/velmora/vale.scene.xml
@@ -3825,11 +6239,41 @@ msgctxt "껍질 병사"
 msgid "껍질 병사"
 msgstr "껍질 병사"
 
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "꼬리 몽둥이"
+msgid "꼬리 몽둥이"
+msgstr "꼬리 몽둥이"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "날 선 음"
+msgid "날 선 음"
+msgstr "날 선 음"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "낭인"
+msgid "낭인"
+msgstr "낭인"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "내가 붙잡을게!"
 msgid "내가 붙잡을게!"
 msgstr "내가 붙잡을게!"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "넓은 지진"
+msgid "넓은 지진"
+msgstr "넓은 지진"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "높은 음"
+msgid "높은 음"
+msgstr "높은 음"
 
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
@@ -3837,11 +6281,131 @@ msgctxt "누가 당했어."
 msgid "누가 당했어."
 msgstr "누가 당했어."
 
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "눈부심"
+msgid "눈부심"
+msgstr "눈부심"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪 스튜"
+msgid "늪 스튜"
+msgstr "늪 스튜"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪가죽 갑옷"
+msgid "늪가죽 갑옷"
+msgstr "늪가죽 갑옷"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪가죽 장화"
+msgid "늪가죽 장화"
+msgstr "늪가죽 장화"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪가죽 투구"
+msgid "늪가죽 투구"
+msgstr "늪가죽 투구"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪가죽 한 벌"
+msgid "늪가죽 한 벌"
+msgstr "늪가죽 한 벌"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "늪의 폭군"
+msgid "늪의 폭군"
+msgstr "늪의 폭군"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "달"
+msgid "달"
+msgstr "달"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "대구경"
+msgid "대구경"
+msgstr "대구경"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "돌진 찌르기"
+msgid "돌진 찌르기"
+msgstr "돌진 찌르기"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "돌파"
+msgid "돌파"
+msgstr "돌파"
+
 #. Context: BarkLineDef._speaker
 #: game/maps/velmora/vale.scene.xml
 msgctxt "동행"
 msgid "동행"
 msgstr "동행"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "뒤척이는 밤"
+msgid "뒤척이는 밤"
+msgstr "뒤척이는 밤"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "들이개"
+msgid "들이개"
+msgstr "들이개"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등불 단검"
+msgid "등불 단검"
+msgstr "등불 단검"
+
+#. Context: Run dialogue line
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."
+msgid "등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."
+msgstr "등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."
+
+#. Context: Run dialogue line
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."
+msgid "등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."
+msgstr "등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."
+
+#. Context: Run dialogue line
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."
+msgid "등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."
+msgstr "등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."
+
+#. Context: Run dialogue line
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."
+msgid "등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."
+msgstr "등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "등지기의 방울"
+msgid "등지기의 방울"
+msgstr "등지기의 방울"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "딱딱한 빵"
+msgid "딱딱한 빵"
+msgstr "딱딱한 빵"
 
 #. Context: CodexBoardComponent._regionName
 #: game/maps/hub/hub.scene.xml
@@ -3849,11 +6413,138 @@ msgctxt "마을 씨앗"
 msgid "마을 씨앗"
 msgstr "마을 씨앗"
 
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "매복"
+msgid "매복"
+msgstr "매복"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "먼 울림"
+msgid "먼 울림"
+msgstr "먼 울림"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "메아리"
+msgid "메아리"
+msgstr "메아리"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "못 박기"
+msgid "못 박기"
+msgstr "못 박기"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "무거움"
+msgid "무거움"
+msgstr "무거움"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "무쇠 등갓"
+msgid "무쇠 등갓"
+msgstr "무쇠 등갓"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "묵직한 타격"
+msgid "묵직한 타격"
+msgstr "묵직한 타격"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "물"
+msgid "물"
+msgstr "물"
+
+#. Context: Area name
+#: game/definitions/sunken_shrine/shrine.areas.xml
+#: game/definitions/sunken_shrine/shrine.regions.xml
+msgctxt "물에 잠긴 앞뜰"
+msgid "물에 잠긴 앞뜰"
+msgstr "물에 잠긴 앞뜰"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "밀물의 축복"
+msgid "밀물의 축복"
+msgstr "밀물의 축복"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "바람"
+msgid "바람"
+msgstr "바람"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "바위"
+msgid "바위"
+msgstr "바위"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "바위 망치"
+msgid "바위 망치"
+msgstr "바위 망치"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "반짝이는 걸 찾았네."
 msgid "반짝이는 걸 찾았네."
 msgstr "반짝이는 걸 찾았네."
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "방벽지기"
+msgid "방벽지기"
+msgstr "방벽지기"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "방패 치기"
+msgid "방패 치기"
+msgstr "방패 치기"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "방패병"
+msgid "방패병"
+msgstr "방패병"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "뱃삯 동전"
+msgid "뱃삯 동전"
+msgstr "뱃삯 동전"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "번개"
+msgid "번개"
+msgstr "번개"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "벼린 날"
+msgid "벼린 날"
+msgstr "벼린 날"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "별 없는 선물"
+msgid "별 없는 선물"
+msgstr "별 없는 선물"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "별자리 단검"
+msgid "별자리 단검"
+msgstr "별자리 단검"
 
 #. Context: VoiceLogComponent._speaker
 #: game/maps/shooter_3d/ward.scene.xml
@@ -3861,11 +6552,156 @@ msgctxt "병동 기록"
 msgid "병동 기록"
 msgstr "병동 기록"
 
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "보물"
+msgid "보물"
+msgstr "보물"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "보통"
+msgid "보통"
+msgstr "보통"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "분쇄음"
+msgid "분쇄음"
+msgstr "분쇄음"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "비늘 갑옷"
+msgid "비늘 갑옷"
+msgstr "비늘 갑옷"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "비늘 장화"
+msgid "비늘 장화"
+msgstr "비늘 장화"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "비늘 투구"
+msgid "비늘 투구"
+msgstr "비늘 투구"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "비늘 한 벌"
+msgid "비늘 한 벌"
+msgstr "비늘 한 벌"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "빠른 방패"
+msgid "빠른 방패"
+msgstr "빠른 방패"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "산탄"
+msgid "산탄"
+msgstr "산탄"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "살살 해."
 msgid "살살 해."
 msgstr "살살 해."
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "살피개"
+msgid "살피개"
+msgstr "살피개"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "서리"
+msgid "서리"
+msgstr "서리"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "섬광탄"
+msgid "섬광탄"
+msgstr "섬광탄"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "속사"
+msgid "속사"
+msgstr "속사"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "속전"
+msgid "속전"
+msgstr "속전"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "솟구치기"
+msgid "솟구치기"
+msgstr "솟구치기"
+
+#. Context: Monster name
+#: game/definitions/sunken_shrine/shrine.monsters.xml
+msgctxt "수렁 우상"
+msgid "수렁 우상"
+msgstr "수렁 우상"
+
+#. Context: Area name
+#: game/definitions/sunken_shrine/shrine.areas.xml
+#: game/definitions/sunken_shrine/shrine.regions.xml
+msgctxt "수문실"
+msgid "수문실"
+msgstr "수문실"
+
+#. Context: Quest objective
+#: game/definitions/sunken_shrine/shrine.quests.xml
+msgctxt "수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"
+msgid "수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"
+msgstr "수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "숫돌"
+msgid "숫돌"
+msgstr "숫돌"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "쏘개"
+msgid "쏘개"
+msgstr "쏘개"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "압쇄"
+msgid "압쇄"
+msgstr "압쇄"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "앙심"
+msgid "앙심"
+msgstr "앙심"
+
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "앞에"
+msgid "앞에"
+msgstr "앞에"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "약초 전골"
+msgid "약초 전골"
+msgstr "약초 전골"
 
 #. Context: CollectibleComponent._displayName
 #: game/maps/hub/hub.scene.xml
@@ -3873,11 +6709,41 @@ msgctxt "언덕 씨앗"
 msgid "언덕 씨앗"
 msgstr "언덕 씨앗"
 
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "연사"
+msgid "연사"
+msgstr "연사"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "연속 베기"
+msgid "연속 베기"
+msgstr "연속 베기"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "열렸어!"
 msgid "열렸어!"
 msgstr "열렸어!"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "예리한 소용돌이"
+msgid "예리한 소용돌이"
+msgstr "예리한 소용돌이"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "예비 탄창"
+msgid "예비 탄창"
+msgstr "예비 탄창"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "우두머리"
+msgid "우두머리"
+msgstr "우두머리"
 
 #. Context: CollectibleComponent._displayName
 #: game/maps/hub/hub.scene.xml
@@ -3885,11 +6751,42 @@ msgctxt "우물가 씨앗"
 msgid "우물가 씨앗"
 msgstr "우물가 씨앗"
 
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "울림술사"
+msgid "울림술사"
+msgstr "울림술사"
+
 #. Context: CollectibleComponent._displayName
 #: game/maps/hub/hub.scene.xml
 msgctxt "울타리 밑 씨앗"
 msgid "울타리 밑 씨앗"
 msgstr "울타리 밑 씨앗"
+
+#. Context: Area name
+#: game/definitions/sunken_shrine/shrine.areas.xml
+#: game/definitions/sunken_shrine/shrine.regions.xml
+msgctxt "유물고"
+msgid "유물고"
+msgstr "유물고"
+
+#. Context: Quest objective
+#: game/definitions/sunken_shrine/shrine.quests.xml
+msgctxt "유물고의 개흙게를 몰아내고 상자를 연다"
+msgid "유물고의 개흙게를 몰아내고 상자를 연다"
+msgstr "유물고의 개흙게를 몰아내고 상자를 연다"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "응집"
+msgid "응집"
+msgstr "응집"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "이상 기후"
+msgid "이상 기후"
+msgstr "이상 기후"
 
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
@@ -3897,14 +6794,213 @@ msgctxt "이쪽이다!"
 msgid "이쪽이다!"
 msgstr "이쪽이다!"
 
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "잉걸의 축복"
+msgid "잉걸의 축복"
+msgstr "잉걸의 축복"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "자철석"
+msgid "자철석"
+msgstr "자철석"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "잘 받았어."
 msgid "잘 받았어."
 msgstr "잘 받았어."
 
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "잦은 종"
+msgid "잦은 종"
+msgstr "잦은 종"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "재빠른 발"
+msgid "재빠른 발"
+msgstr "재빠른 발"
+
 #. Context: BarkLineDef._lineID
 #: game/maps/velmora/vale.scene.xml
 msgctxt "저기 있다!"
 msgid "저기 있다!"
 msgstr "저기 있다!"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "절단"
+msgid "절단"
+msgstr "절단"
+
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "조심하라"
+msgid "조심하라"
+msgstr "조심하라"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "종울림"
+msgid "종울림"
+msgstr "종울림"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "중갑"
+msgid "중갑"
+msgstr "중갑"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "지면 강타"
+msgid "지면 강타"
+msgstr "지면 강타"
+
+#. Context: Area name
+#: game/definitions/sunken_shrine/shrine.areas.xml
+#: game/definitions/sunken_shrine/shrine.regions.xml
+msgctxt "지성소"
+msgid "지성소"
+msgstr "지성소"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "질긴 가죽"
+msgid "질긴 가죽"
+msgstr "질긴 가죽"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "찢는 소리"
+msgid "찢는 소리"
+msgstr "찢는 소리"
+
+#. Context: Ruin trial message word
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "찬미하라"
+msgid "찬미하라"
+msgstr "찬미하라"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "창병"
+msgid "창병"
+msgstr "창병"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "철갑탄"
+msgid "철갑탄"
+msgstr "철갑탄"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "철벽"
+msgid "철벽"
+msgstr "철벽"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "초크"
+msgid "초크"
+msgstr "초크"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "충격 산탄"
+msgid "충격 산탄"
+msgstr "충격 산탄"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "침입자"
+msgid "침입자"
+msgstr "침입자"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "칼바람"
+msgid "칼바람"
+msgstr "칼바람"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "쾌검"
+msgid "쾌검"
+msgstr "쾌검"
+
+#. Context: Skill name
+#: game/definitions/boss_raid/ember_keep.skilltrees.xml
+msgctxt "큰 종"
+msgid "큰 종"
+msgstr "큰 종"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "톱날 대검"
+msgid "톱날 대검"
+msgstr "톱날 대검"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "파동"
+msgid "파동"
+msgstr "파동"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "평복"
+msgid "평복"
+msgstr "평복"
+
+#. Context: Ruin trial name
+#: game/definitions/ruin_trial/keep.ruintrial.xml
+msgctxt "폐허의 거인"
+msgid "폐허의 거인"
+msgstr "폐허의 거인"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "풍요기"
+msgid "풍요기"
+msgstr "풍요기"
+
+#. Context: Upgrade name
+#: game/definitions/survivors/night_swarm.runupgrades.xml
+msgctxt "향로 연기"
+msgid "향로 연기"
+msgstr "향로 연기"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "화염"
+msgid "화염"
+msgstr "화염"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "화포사"
+msgid "화포사"
+msgstr "화포사"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "황폐기"
+msgid "황폐기"
+msgstr "황폐기"
+
+#. Context: Raid name
+#: game/definitions/boss_raid/ember_keep.raid.xml
+msgctxt "회전 참격"
+msgid "회전 참격"
+msgstr "회전 참격"
+
+#. Context: Beast hunt name
+#: game/definitions/beast_hunt/fen.beasthunt.xml
+msgctxt "훈제 늪고기"
+msgid "훈제 늪고기"
+msgstr "훈제 늪고기"

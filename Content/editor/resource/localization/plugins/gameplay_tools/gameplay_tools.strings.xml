@@ -105,7 +105,7 @@
 		<entry key="EdAbilityCatalog.ValidationFailed"
 		       source="The runtime loader could not read the saved file. See the log for the reason.">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdAbilityDebug.ColumnActive" source="Active">
