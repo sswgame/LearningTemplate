@@ -13,7 +13,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - **새 이름 검토:** 갈래마다 병합 전에 `integrator` "병합 담당" 2 의 판정을 끝냈는지 본다(기준은 거기 한 곳). 빠진 갈래는 `py -3 -m Scripts new-api-names --base <묶음 시작 커밋>` 으로 검증 전에 마저 한다.
    - **생성물 · 골든을 다시 뜨는 큰 통합:** 메인 폴더에서 Release · Server 빌드 → 생성물 다시 만들기(.gen.inl 전체, `--gather-text` 번역 sourceHash, 셰이더 쿠킹 전체, 임포트 스탬프, magic-literals 기준선) → 전체 쿠킹 → 대표 장면 전후 사진 확인 → 골든 일괄 새로 뜨기(사용자가 승인한 묶음만. 옛 골든을 지우고 `-scenario-record-missing-golden`, 뜬 그림은 보고 커밋) → 2 단계 preflight → new-api-names 이름 검토 · folder-layout 데이터 넓히기.
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
-   - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고와 합친 갈래의 새 · 바뀐 시나리오까지 맞춘다).
+   - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고까지 맞추고 테스트는 하지 않는다).
 2. **`bash Scripts/verify/preflight.sh --no-linux > <로그> 2>&1` 을 도구의 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리 · 단계 기록과 하위 일 건너뛰기 · 바뀐 것만 도는 범위 · 이어 돌기 · tidy · 주기 검증 · 단계 시한의 정본은 `bash Scripts/verify/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
    - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 추적 파일을 고치지 않는다(NEXT · 규칙 문서는 Integration "병합 · 검증 · push" 의 문서 갈래에서 고쳐 미루지 않는다).
    - 늘 `--no-linux` 로 Windows 까지만 돌린다. Linux 는 사용자가 요청할 때만 스킬 `linux-verify` 로 돈다. Server 배포 구성은 묶음마다 돈다.
