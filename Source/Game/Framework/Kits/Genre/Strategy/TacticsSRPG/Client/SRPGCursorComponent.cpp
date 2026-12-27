@@ -30,6 +30,7 @@ namespace sw
         , _unitViews{}
         , _cursor{}
         , _listThreat{}
+        , _hudViewModel{}
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
@@ -45,6 +46,7 @@ namespace sw
         GameModeViewComponent::onBeginPlay();
         _bCursorPlaced = SW_FALSE;
         _bThreatFresh  = SW_FALSE; // 새 판의 전장은 개정 번호가 처음부터 다시 센다
+        _screen        = SRPGBattleHUDScreen::None;
         _cursorEdgeX.reset();
         _cursorEdgeY.reset();
     }
@@ -53,6 +55,7 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _unitViews.destroyAll( manager );
+        _hudViewModel.reset();
     }
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
@@ -82,10 +85,28 @@ namespace sw
         }
         dispatchInput( manager, director );
         drawFrame( std::tie( _cubeViews, _unitViews ), manager, &SRPGCursorComponent::showField, director, manager );
+        _developBranchCount = ensureHUDViewModel( _hudViewModel ).show( director, _cursor, _screen );
     }
 
     void SRPGCursorComponent::submitInput( const GameModeInput& input, SRPGGameModeComponent& director )
     {
+        // 자동 전투 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받는다. 액션을 적지 않은 씬은 그 입력이 없다.
+        if ( _autoAction.empty() == false && input.wasActionTriggered( _autoAction ) )
+            (void)director.toggleAutoBattle();
+        if ( _skipAction.empty() == false && input.wasActionTriggered( _skipAction ) )
+            (void)director.skipAIPhase();
+        const bool bSpeedActions = _pauseAction.empty() == false && _fasterAction.empty() == false && _slowerAction.empty() == false;
+        if ( bSpeedActions )
+            input.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
+        // 화면(계통도 · 뽑기)은 보기만 하므로 언제든 넘긴다.
+        if ( _screenAction.empty() == false && input.wasActionTriggered( _screenAction ) )
+            _screen = static_cast<SRPGBattleHUDScreen>( ( static_cast<uint8>( _screen ) + 1 ) % static_cast<uint8>( SRPGBattleHUDScreen::Count ) );
+        // 커서와 유닛 명령은 사람이 모는 아군 페이즈에만 받는다.
+        if ( director.isAwaitingCommand() == false )
+            return;
+        const bool bDrawOpen = _screen == SRPGBattleHUDScreen::Draw && _drawAction.empty() == false;
+        if ( bDrawOpen && input.wasActionTriggered( _drawAction ) )
+            (void)director.drawUnit();
         moveCursor( input, director );
         // 할 수 없는 칸 · 페이즈 밖 명령은 디렉터가 거절하고 까닭을 남긴다 — 커서는 결과로 바뀌지 않는다.
         if ( input.wasActionTriggered( _confirmAction ) )

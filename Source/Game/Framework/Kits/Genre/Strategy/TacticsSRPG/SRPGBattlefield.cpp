@@ -23,7 +23,7 @@ namespace sw
     {
         struct SRPGBattlefieldInternal
         {
-            static constexpr int32 kUnitStateBytes = 88; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
+            static constexpr int32 kUnitStateBytes = 90; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
 
             /** @brief 동쪽(+x)을 보는 패턴 셀을 @p direction 쪽으로 돌립니다. */
             static int2 rotateOffset( const int2& offset, const int2& direction )
@@ -193,8 +193,14 @@ namespace sw
             return;
         if ( canAct( unitIndex ) )
         {
-            _listUnit[static_cast<size_t>( unitIndex )]._bActed = SW_TRUE;
+            SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
             ++_revision;
+            if ( unit._bExtraActionReady == SW_TRUE )
+            {
+                unit._bExtraActionReady = SW_FALSE; // 격파로 얻은 추가 행동이다. 그 공격을 맺는 이 호출은 차례를 넘기지 않는다
+                return;
+            }
+            unit._bActed = SW_TRUE;
         }
         // 반격에 격파된 유닛도 차례는 넘긴다. 죽은 유닛은 canAct 가 false 라 위에서 걸러진다.
         if ( _settings._turnMode == SRPGTurnMode::Individual )
@@ -234,6 +240,37 @@ namespace sw
                 resetUnitTurn( unit );
         }
         pushEvent( SRPGEvent{ nullopt, nullopt, _turn, SRPGEvent::Kind::PhaseStarted, team } );
+        // 지원 유닛은 제 팀의 페이즈가 시작될 때 이웃을 고친다(유닛 번호 순서라 결과가 같다).
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            const SRPGUnit& unit = _listUnit[static_cast<size_t>( index )];
+            if ( unit._team == team && unit._bAlive == SW_TRUE )
+                applyUnitSupport( index );
+        }
+    }
+
+    void SRPGBattlefield::applyUnitSupport( int32 unitIndex )
+    {
+        const SRPGUnit&    source = _listUnit[static_cast<size_t>( unitIndex )];
+        const SRPGUnitDef& def    = *source._pDef;
+        if ( def._supportRepair <= 0 && def._supportSupply <= 0 )
+            return;
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            SRPGUnit&  ally     = _listUnit[static_cast<size_t>( index )];
+            const bool bInReach = index != unitIndex && ally._bAlive == SW_TRUE && ally._team == source._team && GridTopology::getManhattanDistance( ally._cell, source._cell ) == 1;
+            if ( bInReach == false )
+                continue;
+            // 정의의 상한까지만 채운다. 이미 가득 찬 아군은 건드리지 않고 알리지도 않는다.
+            const int32 repairAmount = MathUtil::max( 0, MathUtil::min( def._supportRepair, ally._pDef->_hp - ally._hp ) );
+            const int32 supplyAmount = MathUtil::max( 0, MathUtil::min( def._supportSupply, ally._pDef->_en - ally._en ) );
+            if ( repairAmount == 0 && supplyAmount == 0 )
+                continue;
+            ally._hp += repairAmount;
+            ally._en += supplyAmount;
+            ++_revision;
+            pushEvent( SRPGEvent{ unitIndex, index, repairAmount, SRPGEvent::Kind::Supported, source._team } );
+        }
     }
 
     void SRPGBattlefield::advancePhase()
@@ -299,18 +336,21 @@ namespace sw
             _activeUnit = unitIndex;
             _phaseTeam  = pUnit->_team;
             pushEvent( SRPGEvent{ unitIndex, nullopt, _turn, SRPGEvent::Kind::UnitTurnStarted, pUnit->_team } );
+            applyUnitSupport( unitIndex );
             return;
         }
     }
 
     void SRPGBattlefield::resetUnitTurn( SRPGUnit& unit )
     {
-        unit._bMoved       = SW_FALSE;
-        unit._bAttacked    = SW_FALSE;
-        unit._bActed       = SW_FALSE;
-        unit._bSupportUsed = SW_FALSE;
-        unit._bShoveUsed   = SW_FALSE;
-        unit._dodge        = 0;
+        unit._bMoved            = SW_FALSE;
+        unit._bAttacked         = SW_FALSE;
+        unit._bActed            = SW_FALSE;
+        unit._bSupportUsed      = SW_FALSE;
+        unit._bShoveUsed        = SW_FALSE;
+        unit._dodge             = 0;
+        unit._extraActions      = 0;
+        unit._bExtraActionReady = SW_FALSE;
     }
 
     void SRPGBattlefield::refillUnit( SRPGUnit& unit )
@@ -650,14 +690,38 @@ namespace sw
         if ( _settings._turnMode == SRPGTurnMode::Individual )
             _turnOrder.removeCombatant( unitIndex );
         pushEvent( SRPGEvent{ unitIndex, attackerIndex, 0, SRPGEvent::Kind::Destroyed, pUnit->_team } );
+        if ( attackerIndex.has_value() )
+            grantExtraAction( *attackerIndex );
         return true;
+    }
+
+    void SRPGBattlefield::grantExtraAction( int32 unitIndex )
+    {
+        // 제 차례에 공격을 건 유닛만 받는다. 반격 · 지원 · 동기 타격과 밀어 떨어뜨린 격파는 공격 표시(`_bAttacked`)가 없거나 제 차례가 아니다.
+        // 받으면 공격 표시가 풀려, MAP 병기 한 번에 여럿을 격파해도 한 번만 받는다.
+        const SRPGUnit* pUnit   = findUnit( unitIndex );
+        const bool      bEarned = pUnit != nullptr && canAct( unitIndex ) && pUnit->_bAttacked == SW_TRUE && pUnit->_extraActions < _settings._extraActionLimit;
+        if ( bEarned == false )
+            return;
+        SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+        ++unit._extraActions;
+        unit._bMoved            = SW_FALSE;
+        unit._bAttacked         = SW_FALSE;
+        unit._bExtraActionReady = SW_TRUE;
+        ++_revision;
+        pushEvent( SRPGEvent{ unitIndex, nullopt, unit._extraActions, SRPGEvent::Kind::ExtraAction, unit._team } );
     }
 
     void SRPGBattlefield::addMorale( int32 unitIndex, int32 delta )
     {
         SRPGUnit* pUnit = getMutableUnit( unitIndex );
-        if ( pUnit != nullptr )
-            pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        if ( pUnit == nullptr )
+            return;
+        const int32 tierBefore = _settings.countMoraleTier( pUnit->_morale );
+        pUnit->_morale         = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        const int32 tier       = _settings.countMoraleTier( pUnit->_morale );
+        if ( tier != tierBefore )
+            pushEvent( SRPGEvent{ unitIndex, nullopt, tier, SRPGEvent::Kind::MoraleTier, pUnit->_team } );
     }
 
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
@@ -685,7 +749,7 @@ namespace sw
             io.reference( pTerrain, [this]( const hashed_string& terrainID )
             { return _pCatalog->findTerrain( terrainID ); } );
         }
-        // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 비트 여섯(7)
+        // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 깃발 일곱(8) + 추가 행동 수와 깃발(2)
         io.list( _listUnit, SRPGBattlefieldInternal::kUnitStateBytes, [&]( SRPGUnit& unit )
         {
             hashed_string unitID    = unit._pDef != nullptr ? unit._pDef->_id : hashed_string{};
@@ -725,6 +789,8 @@ namespace sw
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
             io.flag( unit._bShoveUsed );
+            io.valueAs<uint8>( unit._extraActions );
+            io.flag( unit._bExtraActionReady );
             io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
         io.validate( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
@@ -1025,9 +1091,13 @@ namespace sw
             ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
         const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
-        int32       hit  = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
-                           ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
-                           defender._pDef->_mobility - defender._dodge;
+        int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
+                    ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
+                    defender._pDef->_mobility - defender._dodge;
+        // 사기 단계: 공격자의 기력이 닿은 가장 높은 단계의 보정을 받는다(단계가 없으면 0).
+        const int32                 tier  = settings.countMoraleTier( attacker._morale );
+        const SRPGMoraleTier* const pTier = tier > 0 ? &settings._listMoraleTier[static_cast<size_t>( tier - 1 )] : nullptr;
+        hit += pTier != nullptr ? pTier->_hitBonus : 0;
         const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
         if ( rise > 0 )
             hit += settings._heightHitBonus;
@@ -1035,7 +1105,8 @@ namespace sw
             hit -= settings._heightHitBonus;
         hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
-            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
+            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2 +
+            ( pTier != nullptr ? pTier->_critBonus : 0 );
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;

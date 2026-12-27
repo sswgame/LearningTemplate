@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  철갑 전선 미니게임(maps/iron_front) — 택틱스 SRPG 캠페인 하나의 지형 · 무기 · 기체 · 파일럿. 이름과 수치는 이 게임의 것이다.
+  규칙: 격파하면 한 번 더 행동한다(extraActionLimit 1). 기력이 110 · 130 에 닿으면 사기 단계의 명중 · 크리티컬 보정을 받는다(moraleTiers). 뽑기 한 번은 자금 300 이다(drawCost).
+  시나리오(automation/iron_front/iron_front_slice)가 기대는 값 — 무기는 모두 반드시 맞고 크리티컬이 없다(hit 999 · crit -999, 장거리 소총만 뺀다).
+    아크 절단기: 3000 x 1.1(격투 10) x 기력% - 장갑. 기력 100 에서 장갑 300 에 3000, 장갑 400 에 2900. 맞히면 기력 +5, 격파하면 +10 더.
+    선봉(HP 3000 · 장갑 400)은 기체 레벨 2 에서 창기병(HP 3600 · 장갑 500)으로 개발한다. 기체 레벨은 경험치 40 마다 오른다(맞힘 10 · 격파 30 더).
+    야전 정비차(지원 유닛)는 제 페이즈가 시작될 때 이웃한 아군의 HP 500 · EN 20 을 채운다.
+    거상(HP 6500 · 장갑 400 · 이동 0)의 공성 망치: 2000 x 1.1 x 기력% - 장갑. 반격에는 쓰지 못한다.
+    뽑기에는 척후만 나온다(drawWeight). 척후의 장거리 소총은 명중 굴림이 있어 사기 단계가 듣는다.
+-->
+<SRPGCatalog>
+	<Rules baseHit="80" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="5" moraleOnKill="10" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="0" turnMode="Phases" zoneOfControl="false" supportAttack="false" supportDefense="false" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="0" extraActionLimit="1" drawCost="300" moraleTiers="110:5:10 130:10:25"/>
+	<PilotCurve base="100" exponent="0" maxLevel="30"/>
+	<UnitCurve base="40" exponent="0" maxLevel="10"/>
+	<Terrain id="if_plain" name="Plain"/>
+	<Terrain id="if_rubble" name="Rubble" cost="2 1 1 2" defense="15" evasion="5"/>
+	<Weapon id="if_cutter" name="Arc Cutter" kind="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
+	<Weapon id="if_pike" name="Breach Pike" kind="Melee" maxRange="2" power="3600" hit="999" crit="-999" en="15" counter="false"/>
+	<Weapon id="if_rivet" name="Rivet Gun" kind="Shooting" maxRange="2" power="1200" hit="999" crit="-999"/>
+	<Weapon id="if_claw" name="Scrap Claw" kind="Melee" maxRange="1" power="1200" hit="999" crit="-999"/>
+	<Weapon id="if_maul" name="Siege Maul" kind="Melee" maxRange="1" power="2000" hit="999" crit="-999" counter="false"/>
+	<Weapon id="if_longrifle" name="Long Rifle" kind="Shooting" minRange="2" maxRange="4" power="2200" crit="10" postMove="false"/>
+	<Unit id="if_vanguard" name="Vanguard" hp="3000" en="60" move="4" armor="400" weapons="if_cutter" developsTo="if_lancer:2"/>
+	<Unit id="if_lancer" name="Lancer" hp="3600" en="60" move="4" armor="500" weapons="if_cutter,if_pike"/>
+	<Unit id="if_tender" name="Field Tender" hp="2000" en="40" move="4" armor="200" weapons="if_rivet" supportRepair="500" supportSupply="20"/>
+	<Unit id="if_raider" name="Raider" hp="1500" en="0" move="3" armor="300" weapons="if_claw"/>
+	<Unit id="if_warden" name="Warden" hp="2500" en="0" move="3" armor="400" weapons="if_claw"/>
+	<Unit id="if_colossus" name="Colossus" hp="6500" en="0" move="0" armor="400" size="L" weapons="if_maul"/>
+	<Unit id="if_scout" name="Scout" hp="1800" en="40" move="5" armor="200" mobility="10" weapons="if_longrifle" drawWeight="1"/>
+	<Pilot id="if_pilot" name="Cadet" shooting="10" melee="10" reaction="10" awaken="0" defense="0">
+		<Growth shooting="0" melee="0" reaction="0" awaken="0" defense="0"/>
+	</Pilot>
+</SRPGCatalog>

@@ -87,6 +87,11 @@
   <!-- 빈 병동 — 탐험 · 공포 플랫포머의 묶은 무대. 숨는 곳, 추격과 단계 연출 즉사, 빛에 굳는 그림자, 낭떠러지, 정신 조종하는 몸 둘, 덩어리를 차례로 지난다.
        규칙은 GameFramework 컴포넌트이고 판 값은 맵(maps/hollow_ward)이 든다. 시나리오 automation/hollow_ward/hollow_ward 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="hollowward" map="guid:59b6e9299db935556439ccc6ac1dd3e5" entry="SceneSwitch" portalSlot="55" inputContexts="Movement,Interaction"/>
+  <!-- 철갑 전선 미니게임(기갑 전술 캠페인 — 작전 셋, 적 지휘관을 격파하면 이기고 아군 지휘관을 잃으면 진다) — TacticsSRPG 키트. 격파 뒤 추가 행동 · 사기 단계 · 지원 유닛 · 도전 조건 · 노획 · 자금 뽑기 · 자동 전투와 배속.
+       지형 · 무기 · 기체 · 규칙은 definitions/iron_front/iron_front.srpg.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 뽑기는 캠페인에서 번 자금만 쓴다.
+       맵의 Director 오브젝트에 SRPGGameModeComponent → HUDControllerComponent → SRPGCursorComponent(Game_Client_TacticsSRPG)가 그 순서로 붙는다. 턴제라 안에서 저장하고 이어 한다.
+       입력은 커서 · 일시정지 · 배속 공통 레이어와 Ironfront 레이어(input/iron_front/iron_front.input.xml)만 켠다. 시나리오 automation/iron_front/iron_front_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="ironfront" map="guid:67a66bfdfaaa496087122fc61d76b852" entry="SceneSwitch" portalSlot="49" saveAllowed="true" features="TacticsSRPG" inputContexts="Movement,Menu,Time,Ironfront" catalogs="srpg"/>
   <!-- 카트 풍선 배틀(맵 maps/kart_racing/arena) — 아이템으로 상대의 풍선을 터뜨린다. 혼자 남거나 시간이 다 되면 풍선이 많은 차가 이긴다. -->
   <Minigame name="kartbattle" map="guid:6172c080b9b74e7b98feb729360dc430" entry="SceneSwitch" portalSlot="40" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>
   <!-- 녹아웃 투어 — 카트 경기(maps/kart_racing)와 같은 KartRacing 키트 · 입력에 긴 이어진 코스와 여덟 대, 체크포인트 탈락을 쓴다.

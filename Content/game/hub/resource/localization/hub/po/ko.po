@@ -188,6 +188,12 @@ msgctxt "Auto battle"
 msgid "Auto battle"
 msgstr "자동 전투"
 
+#. Context: TextWidget._text
+#: game/ui/iron_front/hud.ui.xml
+msgctxt "Auto command"
+msgid "Auto command"
+msgstr "자동 지휘"
+
 #. Context: Dialogue line
 #: game/dialogue/pixel_town/elder.dialogue.xml
 msgctxt "Back again, friend - the pond missed you."
@@ -546,6 +552,12 @@ msgstr "남은 날"
 msgctxt "Death penalty"
 msgid "Death penalty"
 msgstr "사망 페널티"
+
+#. Context: TextWidget._text
+#: game/ui/iron_front/hud.ui.xml
+msgctxt "Development tree"
+msgid "Development tree"
+msgstr "계통도"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -2291,6 +2303,12 @@ msgid "Reputation"
 msgstr "평판"
 
 #. Context: TextWidget._text
+#: game/ui/iron_front/hud.ui.xml
+msgctxt "Requisition draw"
+msgid "Requisition draw"
+msgstr "보급 뽑기"
+
+#. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "Rest at the camp (E)"
 msgid "Rest at the camp (E)"
@@ -2924,6 +2942,12 @@ msgid "The drawer holds a small brass key."
 msgstr "서랍에 작은 놋쇠 열쇠가 들어 있다."
 
 #. Context: TextWidget._text
+#: game/ui/iron_front/hud.ui.xml
+msgctxt "The front holds - the colossus is down"
+msgid "The front holds - the colossus is down"
+msgstr "전선을 지켰습니다 - 거상이 쓰러졌습니다"
+
+#. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
 msgctxt "The ghosts won"
 msgid "The ghosts won"
@@ -3042,6 +3066,12 @@ msgstr "은 손종이 사라졌소. 정오에는 종루에 있었는데."
 msgctxt "The trail is safe again"
 msgid "The trail is safe again"
 msgstr "길이 다시 안전해졌습니다"
+
+#. Context: TextWidget._text
+#: game/ui/iron_front/hud.ui.xml
+msgctxt "The vanguard has fallen - the line breaks"
+msgid "The vanguard has fallen - the line breaks"
+msgstr "선봉이 쓰러졌습니다 - 전선이 무너집니다"
 
 #. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml

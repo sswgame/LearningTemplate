@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  철갑 전선 미니게임(maps/iron_front · 데이터 definitions/iron_front/iron_front.srpg.xml) — 작전 셋을 이기는 판과, 다시 들어가 3 작전에서 지휘관을 잃고 지는 판.
+  이기는 판: 1 작전은 격파 뒤 추가 행동으로 한 턴에 지휘관까지 격파하고 남은 약탈병을 노획한다. 2 작전은 자동 전투 · 배속 · 건너뛰기로 AI 가 끝낸다.
+    3 작전은 계통도 · 뽑기 화면을 넘겨 뽑기 한 번을 하고, 선봉을 개발하고, 정비차(지원 유닛)가 고친 창기병으로 거상을 격파한다.
+  지는 판: 같은 길로 3 작전까지 가서 선봉을 거상 옆에 둔 채 차례를 두 번 넘긴다.
+  유닛 번호: 아군(명단 순서) 0 선봉 · 1 정비차 · 2 노획한 약탈병, 그 뒤가 적이다. 수치는 카탈로그 머리말의 셈이다(무기는 반드시 맞고 크리티컬이 없다).
+  입력: 새 입력(자동 · 건너뛰기 · 배속 · 화면 · 뽑기 · 개발)과 첫 고르기는 입력 맵 액션, 나머지 칸 확정은 커서 확정과 같은 디렉터 명령(srpg.confirm · srpg.endPhase)이다.
+  감시 값: SRPG.Mission · .Turn · .PhaseTeam · .Selected · .EnemiesAlive · .PlayersAlive · .EnemyHP · .UnitHP(번호) · .Funds · .RosterSize · .Challenges · .Captures · .AutoBattle · .TimeScale
+           · .SelectedMoraleTier · .Screen · .DevelopBranches · Match.Result.
+  실행: App -scenario=dev/game/automation/iron_front/iron_front_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.iron_front)
+-->
+<Scenario name="game.iron_front.iron_front_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="ironfront"/>
+	<WaitUntil watch="SRPG.EnemiesAlive" equals="3" timeoutFrames="120"/>
+	<Expect watch="SRPG.Mission" equals="1"/>
+	<Expect watch="SRPG.Turn" equals="1"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<Expect watch="SRPG.PlayersAlive" equals="2"/>
+	<Expect watch="SRPG.Funds" equals="0"/>
+	<Expect watch="SRPG.RosterSize" equals="2"/>
+	<Expect watch="SRPG.AutoBattle" equals="0"/>
+	<Expect watch="SRPG.TimeScale" near="1" tolerance="0.01"/>
+	<Expect watch="SRPG.Screen" equals="0"/>
+	<Expect watch="SRPG.CursorX" equals="0"/>
+	<Expect watch="SRPG.CursorY" equals="1"/>
+	<ExpectLog id="SRPG.TerrainPainted" count="2"/> <!-- 1 작전의 잔해 두 칸 -->
+
+	<!-- 1 작전: 커서 밑 선봉을 고른다(입력). 계통도는 선봉 → 창기병 한 갈래다 -->
+	<Action name="Ironfront.Confirm"/>
+	<WaitUntil watch="SRPG.Selected" equals="0" timeoutFrames="10"/>
+	<Expect watch="SRPG.SelectedMoraleTier" equals="0"/>
+	<Expect watch="SRPG.DevelopBranches" equals="1"/>
+	<!-- 한 칸 가서 약탈병(HP 1500)을 격파한다(3000) → 추가 행동을 얻어 고른 채 남고, 기력 115 로 사기 단계 1 이 된다 -->
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<WaitUntil watch="SRPG.EnemiesAlive" equals="2" timeoutFrames="10"/>
+	<ExpectLog id="SRPG.ExtraAction" count="1"/>
+	<Expect watch="SRPG.Selected" equals="0"/>
+	<Expect watch="SRPG.SelectedMoraleTier" equals="1"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<!-- 추가 행동: 두 칸 더 가서 지휘관(감시관, HP 2500)을 격파한다(3395). 1 턴 승리 → 턴 안 200 + 무손실 100, 남은 약탈병은 노획 -->
+	<DevCommand line="srpg.confirm 3 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<WaitUntil watch="SRPG.Mission" equals="2" timeoutFrames="30"/>
+	<ExpectLog id="SRPG.MissionWon" contains="mission 1 won on turn 1" count="1"/>
+	<ExpectLog id="SRPG.MissionRewards" count="1"/>
+	<ExpectLog id="SRPG.MoraleTier" count="2"/> <!-- 기력 115 · 130 -->
+	<Expect watch="SRPG.Funds" equals="300"/>
+	<Expect watch="SRPG.Challenges" equals="2"/>
+	<Expect watch="SRPG.Captures" equals="1"/>
+	<Expect watch="SRPG.RosterSize" equals="3"/>
+	<Expect watch="SRPG.PlayersAlive" equals="3"/> <!-- 노획한 약탈병이 2 작전에 나왔다 -->
+	<Expect watch="SRPG.EnemiesAlive" equals="2"/>
+	<Expect watch="SRPG.Turn" equals="1"/>
+
+	<!-- 2 작전: 자동 전투를 켜고 배속을 한 단계 올린 뒤 건너뛴다. AI 가 선봉으로 약탈병을 격파하고 추가 행동으로 지휘관을 격파한다 -->
+	<Action name="Ironfront.Auto"/>
+	<WaitUntil watch="SRPG.AutoBattle" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="SRPG.AutoBattle" count="1"/>
+	<Action name="Faster"/>
+	<WaitUntil watch="SRPG.TimeScale" near="2" tolerance="0.01" timeoutFrames="10"/>
+	<Action name="Ironfront.Skip"/>
+	<WaitUntil watch="SRPG.Mission" equals="3" timeoutFrames="30"/>
+	<!-- 3 작전은 손으로 둔다: 자동을 끄고 배속을 되돌린다(건너뛴 뒤의 AI 걸음은 한 간격 뒤라 그 전에 끈다) -->
+	<Action name="Ironfront.Auto"/>
+	<WaitUntil watch="SRPG.AutoBattle" equals="0" timeoutFrames="10"/>
+	<Action name="Slower"/>
+	<WaitUntil watch="SRPG.TimeScale" near="1" tolerance="0.01" timeoutFrames="10"/>
+	<ExpectLog id="SRPG.MissionWon" contains="mission 2 won on turn 1" count="1"/>
+	<ExpectLog id="SRPG.ExtraAction" count="2"/>
+	<Expect watch="SRPG.Funds" equals="400"/> <!-- 2 작전의 턴 안 100 -->
+	<Expect watch="SRPG.Challenges" equals="3"/>
+	<Expect watch="SRPG.Captures" equals="1"/> <!-- 2 작전은 노획이 없다 -->
+	<Expect watch="SRPG.RosterSize" equals="3"/>
+	<Expect watch="SRPG.Turn" equals="1"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<Expect watch="SRPG.EnemiesAlive" equals="1"/>
+	<Expect watch="SRPG.EnemyHP" equals="6500"/>
+
+	<!-- 3 작전: 화면을 넘긴다(없음 → 계통도 → 뽑기 → 없음). 뽑기는 뽑기 화면에서만 굴린다 -->
+	<Action name="Ironfront.Screen"/>
+	<WaitUntil watch="SRPG.Screen" equals="1" timeoutFrames="10"/>
+	<Expect watch="SRPG.DevelopBranches" equals="1"/>
+	<Action name="Ironfront.Draw"/>
+	<AdvanceSimulation frames="2"/> <!-- 계통도 화면의 뽑기 입력이 지나간다(프레임 경계) -->
+	<Expect watch="SRPG.Funds" equals="400"/>
+	<Action name="Ironfront.Screen"/>
+	<WaitUntil watch="SRPG.Screen" equals="2" timeoutFrames="10"/>
+	<Action name="Ironfront.Draw"/>
+	<WaitUntil watch="SRPG.Funds" equals="100" timeoutFrames="10"/> <!-- 자금 300 을 내고 척후가 명단에 든다(다음 작전부터 나간다) -->
+	<Expect watch="SRPG.RosterSize" equals="4"/>
+	<ExpectLog id="SRPG.Drawn" contains="if_scout" count="1"/>
+	<Expect watch="SRPG.PlayersAlive" equals="3"/>
+	<Action name="Ironfront.Draw"/>
+	<AdvanceSimulation frames="2"/> <!-- 자금 100 으로는 뽑지 못한다(프레임 경계) -->
+	<ExpectLog id="SRPG.CannotDraw" count="1"/>
+	<Expect watch="SRPG.Funds" equals="100"/>
+	<Action name="Ironfront.Screen"/>
+	<WaitUntil watch="SRPG.Screen" equals="0" timeoutFrames="10"/>
+
+	<!-- 선봉을 고르고 창기병(HP 3600 · 장갑 500)으로 개발한다. 창기병에는 개발 분기가 더 없다 -->
+	<DevCommand line="srpg.confirm 0 1"/>
+	<Expect watch="SRPG.Selected" equals="0"/>
+	<Action name="Ironfront.Develop"/>
+	<WaitUntil watch="SRPG.UnitHP" key="0" equals="3600" timeoutFrames="10"/>
+	<ExpectLog id="SRPG.Developed" count="1"/>
+	<WaitUntil watch="SRPG.DevelopBranches" equals="0" timeoutFrames="10"/>
+	<!-- 거상(HP 6500) 옆으로 가서 친다(2900). 격파하지 못해 행동이 끝난다 -->
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<Expect watch="SRPG.EnemyHP" equals="3600"/>
+	<Expect watch="SRPG.Selected" equals="-1"/>
+	<!-- 정비차를 창기병 옆(거상의 사거리 밖)에 세우고 대기한 뒤 차례를 넘긴다 -->
+	<DevCommand line="srpg.confirm 0 0"/>
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.endPhase"/>
+	<!-- 적 페이즈(AI 걸음 간격 1 초): 거상이 창기병을 치고(2222 - 500 = 1722) 절단기 반격을 받는다(3465 - 400 = 3065) -->
+	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<Expect watch="SRPG.EnemyHP" equals="535"/>
+	<!-- 아군 페이즈가 시작되며 정비차가 이웃한 창기병을 고쳤다: 3600 - 1722 + 500 -->
+	<Expect watch="SRPG.UnitHP" key="0" equals="2378"/>
+	<ExpectLog id="SRPG.Supported" count="1"/>
+	<ExpectLog id="SRPG.MoraleTier" count="5"/> <!-- 2 작전의 둘과, 반격을 맞힌 창기병의 기력 111 -->
+	<DevCommand line="srpg.confirm 2 1"/>
+	<Expect watch="SRPG.SelectedMoraleTier" equals="1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="SRPG.Victory" count="1"/>
+	<ExpectLog id="SRPG.ExtraAction" count="3"/>
+	<Expect watch="SRPG.Funds" equals="300"/> <!-- 3 작전의 무손실 200 -->
+	<Expect watch="SRPG.Challenges" equals="4"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 지는 판: 다시 들어가면 새 캠페인이다. 1 · 2 작전을 손으로 이기고(같은 수), 3 작전에서 개발도 정비도 없이 선봉을 거상 옆에 둔다 -->
+	<DevCommand line="minigame.enter ironfront"/>
+	<WaitUntil watch="Minigame.Active" is="ironfront" timeoutWall="60"/>
+	<WaitUntil watch="SRPG.EnemiesAlive" equals="3" timeoutFrames="600"/>
+	<Expect watch="SRPG.Mission" equals="1"/>
+	<Expect watch="SRPG.Funds" equals="0"/>
+	<Expect watch="SRPG.RosterSize" equals="2"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="srpg.confirm 0 1"/>
+	<DevCommand line="srpg.confirm 1 1"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<DevCommand line="srpg.confirm 4 1"/>
+	<WaitUntil watch="SRPG.Mission" equals="2" timeoutFrames="30"/>
+	<DevCommand line="srpg.confirm 0 1"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<DevCommand line="srpg.confirm 5 1"/>
+	<DevCommand line="srpg.confirm 6 1"/>
+	<WaitUntil watch="SRPG.Mission" equals="3" timeoutFrames="30"/>
+	<Expect watch="SRPG.Funds" equals="400"/>
+	<DevCommand line="srpg.confirm 0 1"/>
+	<DevCommand line="srpg.confirm 2 1"/>
+	<DevCommand line="srpg.confirm 3 1"/>
+	<Expect watch="SRPG.EnemyHP" equals="3600"/>
+	<DevCommand line="srpg.endPhase"/>
+	<!-- 거상이 선봉(장갑 400)을 치고(1822) 반격을 받는다. 정비차가 곁에 없어 고쳐지지 않는다 -->
+	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<Expect watch="SRPG.UnitHP" key="0" equals="1178"/>
+	<Expect watch="SRPG.EnemyHP" equals="535"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<!-- 차례를 또 넘기면 거상의 다음 타격(2354 - 400 = 1954)에 지휘관인 선봉이 쓰러져 진다 -->
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="600"/>
+	<ExpectLog id="SRPG.Defeat" count="1"/>
+	<Expect watch="SRPG.PlayersAlive" equals="2"/> <!-- 정비차와 노획한 약탈병은 남았지만 지휘관을 잃었다 -->
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>
