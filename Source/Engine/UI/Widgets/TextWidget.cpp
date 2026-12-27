@@ -272,6 +272,7 @@ namespace sw
         outRequest._style     = style;
         outRequest._maxWidth  = width + computeSnapSlack( width, context._uiScale );
         outRequest._pListSpan = getSpans();
+        outRequest._chain     = context._pTextLayout->openFaces( style, outRequest._pListSpan ); // 면 열기는 글꼴 서비스를 고친다 — 나눠 도는 `run` 앞, 모으는 쪽에서 끝낸다
         outRequest._pOutput   = &_layoutCache;
         _layoutWidth          = width;
         _layoutFontSize       = style._fontSize;

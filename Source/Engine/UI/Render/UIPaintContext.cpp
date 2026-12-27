@@ -2,11 +2,13 @@
 
 #include "Engine/UI/Render/UIPaintContext.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -52,18 +54,70 @@ namespace sw
         UIPaintWorker() { _painter.setGlyphLookupOnly( true ); }
     };
 
+    /** @struct UITextLayoutSlot @brief 스레드 칸 하나의 배치기와 그 칸이 이번 묶음에서 본문을 돈 시간입니다. 칸마다 따로 잡아 이웃 칸과 캐시 줄을 나누지 않습니다. */
+    struct UITextLayoutSlot
+    {
+        TextLayoutEngine _engine;
+        uint64           _bodyNanos; ///< 프레임 계측이 켜진 묶음에서만 잰다. `UIPaintContext::prepareText` 가 합류 뒤 읽고 0 으로 되돌린다
+
+        explicit UITextLayoutSlot( FontSubsystem& fontSubsystem )
+            : _engine{ fontSubsystem }
+            , _bodyNanos{ 0 }
+        {
+        }
+    };
+
     /** @struct UIPaintPass @brief 순회 한 번이 모은 목록과, 다시 쓰는 배치기 · 칠하기 도구입니다(`UIPaintScratch` 가 쥔다). */
     struct UIPaintPass
     {
         vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
         vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
         vector<UITextLayoutRequest>          _listRequest{};
-        vector<unique_ptr<TextLayoutEngine>> _listEngine{};              ///< 번호 = `engine::getParallelScratchSlot()`
+        vector<unique_ptr<UITextLayoutSlot>> _listLayoutSlot{};          ///< 번호 = `engine::getParallelScratchSlot()`
         vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `engine::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
 
-        /** @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글과 열어 둔 글꼴이고, 쓰는 것은 제 배치기의 스크래치와 그 위젯의 배치 캐시뿐입니다. */
-        void runRequest( uint32 /*index*/, UITextLayoutRequest& request ) { request.run( *_listEngine[engine::getParallelScratchSlot()] ); }
+        /**
+         * @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글 · 요청에 든 면 연쇄 · 열어 둔 글꼴이고, 쓰는 것은 제 칸(배치기의 스크래치 · 본문 시간)과 그 위젯의 배치 캐시뿐입니다.
+         * @param bMeasure 본문 시간을 제 칸에 더할지입니다(프레임 계측이 켜진 묶음).
+         */
+        void runRequest( const UITextLayoutRequest& request, bool bMeasure )
+        {
+            UITextLayoutSlot& slot = *_listLayoutSlot[engine::getParallelScratchSlot()];
+            if ( bMeasure == false )
+            {
+                request.run( slot._engine );
+                return;
+            }
+            const Stopwatch stopwatch;
+            request.run( slot._engine );
+            slot._bodyNanos += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
+        }
+
+        /**
+         * @brief 이번 묶음의 본문 시간을 카운터로 내고 칸을 0 으로 되돌립니다. 합류 뒤 `parallelFor` 를 부른 스레드가 부릅니다.
+         * @details 벽시계(`Job.UI.Paint.TextLayout.Shape`)와 견줘 나눈 배치가 건수에 비례하는 까닭을 가른다(ui_widgets 글 30 · 120 건에 건당 20.1 · 17.9 us).
+         *          본문 합이 벽시계와 같고 부른 스레드 몫이 본문 합과 같으면 워커가 붙지 않은 것이고(건당 비용 = 본문 합 / 요청 수), 본문 합이 벽시계의 여러 배면
+         *          함께 돈 본문이 서로 막은 것이며, 본문 합이 벽시계보다 한참 작으면 나누고 깨우고 기다리는 비용이다.
+         */
+        void recordLayoutBodyTime()
+        {
+            const uint32 callerSlot  = engine::getParallelScratchSlot();
+            uint64       bodyNanos   = 0;
+            uint64       callerNanos = 0;
+            for ( size_t slotIndex = 0; slotIndex < _listLayoutSlot.size(); ++slotIndex )
+            {
+                UITextLayoutSlot& slot = *_listLayoutSlot[slotIndex];
+                bodyNanos += slot._bodyNanos;
+                if ( slotIndex == callerSlot )
+                    callerNanos = slot._bodyNanos;
+                slot._bodyNanos = 0;
+            }
+            const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
+            SW_PROFILE_COUNT( "UI.TextLayout.Requests", _listRequest.size() );
+            SW_PROFILE_COUNT( "UI.TextLayout.bodyMicros", bodyNanos / nanosPerMicro );
+            SW_PROFILE_COUNT( "UI.TextLayout.callerBodyMicros", callerNanos / nanosPerMicro );
+        }
     };
 
     UIPaintScratch::UIPaintScratch()
@@ -222,14 +276,13 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout" );
             pass._listRequest.clear();
-            // 모으기는 직렬이다 — 글 해석과 면 열기는 공유 상태를 고친다.
+            // 모으기는 직렬이다 — 글 해석과 면 열기(`prepareTextLayout`)는 공유 상태를 고친다. 연 연쇄는 요청에 실려 본문이 글꼴 서비스에서 다시 찾지 않는다.
             for ( const UIPaintRepaintItem& item : pass._listRepaint )
             {
                 const TextWidget*   pText = castTo<TextWidget>( item._pWidget );
                 UITextLayoutRequest request{};
                 if ( pText == nullptr || pText->prepareTextLayout( context, request ) == false )
                     continue;
-                context._pTextLayout->openFaces( request._style, request._pListSpan );
                 pass._listRequest.push_back( std::move( request ) );
             }
             if ( pass._listRequest.empty() == false )
@@ -237,20 +290,25 @@ namespace sw
                 FontSubsystem& fontSubsystem = context._pTextLayout->getFontSubsystem();
                 if ( pass._pFontSubsystem != &fontSubsystem )
                 {
-                    pass._listEngine.clear();
+                    pass._listLayoutSlot.clear();
                     pass._pFontSubsystem = &fontSubsystem;
                 }
                 const uint32 slotCount = engine::getParallelScratchSlotCount();
-                while ( pass._listEngine.size() < slotCount )
+                while ( pass._listLayoutSlot.size() < slotCount )
                 {
-                    pass._listEngine.push_back( make_unique<TextLayoutEngine>( fontSubsystem ) );
+                    pass._listLayoutSlot.push_back( make_unique<UITextLayoutSlot>( fontSubsystem ) );
                 }
-                // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다 — 120 건이 건수에 비례해 2.1 ms 인 까닭(직렬 몫 · 나눈 몫)을 가른다.
-                SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
-                // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-                engine::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
-                                     [&pass]( uint32 index, UITextLayoutRequest& request )
-                { pass.runRequest( index, request ); } );
+                const bool bMeasure = FrameProfilerSubsystem::isEngineEnabled();
+                {
+                    // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
+                    SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
+                    // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
+                    engine::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                                         [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
+                    { pass.runRequest( request, bMeasure ); } );
+                }
+                if ( bMeasure )
+                    pass.recordLayoutBodyTime();
                 pass._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
             }
         }
