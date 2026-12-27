@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -29,6 +30,7 @@ namespace sw
     class ShaderBindingLayout;
     class ShaderBindingLayoutCache;
     struct ShaderBindingSlot;
+    class Subscription;
 
     /**
      * @class RenderPSOCache
@@ -179,6 +181,17 @@ namespace sw
         [[nodiscard]] RHIPipelineStateHandle restoreOutputPSO( hashed_string passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout );
         [[nodiscard]] RHIPipelineStateHandle restoreGlobalPSO( uint64 descHash, const ShaderBindingLayout* pNewLayout );
         [[nodiscard]] RHIPipelineStateHandle restorePipelineComputePSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout );
+
+        /** @brief 셰이더 리로드 뒤 PSO 를 다시 만들지 못해 앞의 PSO 로 되돌렸다는 알림입니다. @p desc 는 만들지 못한 PSO 의 서술(받는 쪽은 스테이지마다의 셰이더 경로를 읽는다), @p label 은 패스 · 쓰임 이름이다. */
+        using KeptPreviousDelegate = Delegate<void( const RHIPipelineStateDesc& desc, string_view label )>;
+        /**
+         * @brief 되돌림 알림을 겁니다. 어느 스레드에서나 걸고 놓으며, 알림은 되돌린 스레드(렌더 스레드)에서 온다.
+         * @details 되돌린 사실은 오류 로그로도 남지만, 개발 도구의 셰이더 리로드 알림(`ShaderRecompiler::copyLastFailures`)은 로그를 읽지 않는다 — 컴파일 묶음이 끝난 뒤
+         *          렌더 스레드에서 지는 PSO 생성을 그 알림에 싣는 자리다. 런타임은 개발 도구를 모르고 이 확장점만 낸다.
+         */
+        [[nodiscard]] Subscription subscribeKeptPrevious( KeptPreviousDelegate observer );
+        /** @brief 되돌린 쪽(`FramePSOManager` 의 패스 · 코드 PSO, 변형 합치기)이 오류 로그와 함께 부릅니다. 구독이 없으면 아무 일도 하지 않습니다. */
+        void notifyKeptPrevious( const RHIPipelineStateDesc& desc, string_view label );
 
         // ------------------------------------------------------------------------------
         // 3) 머티리얼 퍼뮤테이션 변형: 키는 `MaterialPSOKey`(패스 PSO, 퍼뮤테이션 해시, 뷰 모드, 정점 형식, 컬 반전)

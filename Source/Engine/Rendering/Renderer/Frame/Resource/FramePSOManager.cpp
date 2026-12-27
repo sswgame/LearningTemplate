@@ -200,13 +200,15 @@ namespace sw
 
         /**
          * @brief 새 PSO 를 만들지 못한 칸에 셰이더 핫 리로드 앞의 PSO 를 되돌렸으면(@p previous 가 0 이 아니다) 그 패스가 옛 PSO 로 계속 돈다고 알리고 true 다.
-         * @details 되돌린 값은 `RenderPSOCache::restore*PSO` 의 답이다. 리로드가 아닌 첫 생성은 맡아 둔 것이 없어 늘 false 다.
+         * @details 되돌린 값은 `RenderPSOCache::restore*PSO` 의 답이다. 리로드가 아닌 첫 생성은 맡아 둔 것이 없어 늘 false 다. 로그와 함께 저장소의 되돌림 알림(개발 도구의 리로드 알림)에도 싣는다.
          */
-        [[nodiscard]] static bool reportPassPSOKept( RHIPipelineStateHandle previous, hashed_string passType, const utf8* pShaderPath )
+        [[nodiscard]] bool reportPassPSOKept( RHIPipelineStateHandle previous, hashed_string passType, const RHIPipelineStateDesc& desc ) const
         {
             if ( previous == nullptr )
                 return false;
-            SW_LOG_ERROR_ID( "FramePSOManager.PassPSOKeptPrevious", "패스 %# 의 PSO 를 셰이더 리로드 뒤에 다시 만들지 못했다(셰이더 '%#') - 앞서 만든 PSO 로 계속 그린다", passType, pShaderPath );
+            SW_LOG_ERROR_ID( "FramePSOManager.PassPSOKeptPrevious", "패스 %# 의 PSO 를 셰이더 리로드 뒤에 다시 만들지 못했다(셰이더 '%#') - 앞서 만든 PSO 로 계속 그린다", passType,
+                             desc._computeShaderPath.empty() ? desc._vertexShaderPath : desc._computeShaderPath );
+            _pCache->notifyKeptPrevious( desc, passType.view() );
             return true;
         }
 
@@ -215,7 +217,7 @@ namespace sw
         {
             const RHIPipelineStateHandle previous =
                 job._pipelinePassName.empty() == false ? _pCache->restorePipelineComputePSO( job._pipelinePassName, job._pLayout ) : _pCache->restoreEnginePSO( job._passType, job._pLayout );
-            return reportPassPSOKept( previous, job._passType, job._shaderPath.c_str() );
+            return reportPassPSOKept( previous, job._passType, job._layoutDesc );
         }
 
         void collectOutputPSOJobs( vector<PassPSOJob>& inoutListJob )
@@ -616,7 +618,7 @@ namespace sw
                 // 셰이더 핫 리로드가 맡아 둔 같은 패스 · 포맷의 옛 PSO 가 있으면 멈추지 않고 그것으로 계속 낸다(고치던 셰이더 하나가 실행을 끝내지 않는다).
                 if ( pso.isValid() == false )
                 {
-                    if ( Impl::reportPassPSOKept( _impl->_pCache->restoreOutputPSO( job._passType, job._outputFormat, job._prepared._pLayout ), job._passType, job._desc._vertexShaderPath.c_str() ) )
+                    if ( _impl->reportPassPSOKept( _impl->_pCache->restoreOutputPSO( job._passType, job._outputFormat, job._prepared._pLayout ), job._passType, job._desc ) )
                         continue;
                     reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", job._passType, static_cast<uint32>( job._outputFormat ) );
                 }
@@ -629,7 +631,7 @@ namespace sw
             {
                 const RHIPipelineStateHandle previous =
                     job._pipelinePassName.empty() == false ? _impl->_pCache->restorePipelinePassPSO( job._pipelinePassName, job._prepared._pLayout ) : _impl->_pCache->restoreEnginePSO( job._passType, job._prepared._pLayout );
-                if ( Impl::reportPassPSOKept( previous, job._passType, job._desc._vertexShaderPath.c_str() ) == false )
+                if ( _impl->reportPassPSOKept( previous, job._passType, job._desc ) == false )
                     Impl::logPassPSOFailed( job._passType, job._desc._vertexShaderPath.c_str() );
                 continue;
             }
@@ -749,6 +751,7 @@ namespace sw
             if ( previous != nullptr )
             {
                 SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOKeptPrevious", "%# PSO 를 셰이더 리로드 뒤에 '%#' 로 다시 만들지 못했다(위 셰이더 오류 참고) - 앞서 만든 PSO 로 계속 그린다", pPurpose, desc._pixelShaderPath );
+                _impl->_pCache->notifyKeptPrevious( desc, pPurpose );
                 return previous;
             }
             SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOCouldNot", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, desc._pixelShaderPath );

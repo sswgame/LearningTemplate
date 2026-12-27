@@ -126,11 +126,12 @@ namespace sw::editor
         const ShaderRecompiler* const pRecompiler = Internal::findShaderRecompiler();
         if ( pRecompiler == nullptr || getSubsystem<CommandLine>().isAutomatedRun() )
             return;
-        EditorStatusCache& cache     = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
-        const uint32       passCount = pRecompiler->getCompletedPassCount();
-        if ( passCount == cache._seenShaderPassCount )
+        // 목록은 묶음 끝과, 묶음 뒤 렌더 스레드에서 PSO 를 다시 만들지 못해 앞의 PSO 로 되돌렸을 때 바뀐다 — 묶음 수만 보면 뒤의 것을 놓친다.
+        EditorStatusCache& cache         = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
+        const uint32       failureSerial = pRecompiler->getFailureSerial();
+        if ( failureSerial == cache._seenShaderFailureSerial )
             return;
-        cache._seenShaderPassCount = passCount;
+        cache._seenShaderFailureSerial = failureSerial;
 
         // 묶음은 이 실행에서 컴파일한 셰이더를 모두 돈다. 이번 실패 목록에 없는 파일은 고쳐졌으니 그 알림을 닫는다.
         const vector<ShaderReloadFailure> listFailure   = pRecompiler->copyLastFailures();

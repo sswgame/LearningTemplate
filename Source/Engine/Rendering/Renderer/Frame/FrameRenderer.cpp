@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
@@ -1247,6 +1248,11 @@ namespace sw
     RHIPipelineStateHandle FrameRenderer::getEnginePSO( hashed_string passType ) const
     {
         return _psoManager.getEnginePSO( passType );
+    }
+
+    Subscription FrameRenderer::subscribePSOKeptPrevious( RenderPSOCache::KeptPreviousDelegate observer )
+    {
+        return _psoManager.getCache().subscribeKeptPrevious( std::move( observer ) );
     }
 
     void FrameRenderer::onShaderRecompiled( const vector<string>& listShaderPath )

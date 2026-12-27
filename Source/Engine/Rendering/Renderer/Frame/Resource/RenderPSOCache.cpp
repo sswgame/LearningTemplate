@@ -7,6 +7,8 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Delegate/LockedMulticastDelegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 
@@ -58,7 +60,9 @@ namespace sw
         vector<MaterialPSOBuilder::Result> _listResultScratch;
         /// @brief 머티리얼 변형 표나 레이아웃 표가 바뀔 때마다 오른다. 배치 PSO 표가 이 값이 같으면 조회를 되풀이하지 않는다(`getGeneration`).
         atomic<uint64> _generation{ 0 };
-        void           markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
+        /// @brief 되돌림 알림의 구독입니다(`subscribeKeptPrevious`). 개발 도구가 걸고 렌더 스레드가 방송한다 — 걸기 · 놓기 · 방송이 스레드를 가리지 않는다.
+        LockedMulticastDelegate<void( const RHIPipelineStateDesc&, string_view )> _onKeptPrevious{};
+        void                                                                      markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
 
         /** @brief (패스 종류 이름의 intern 번호 << 32 | 대상 포맷) 키입니다. 프로세스 안의 키라 저장하지 않는다. */
         static uint64 makeOutputPSOKey( hashed_string passType, RHIFormat targetFormat )
@@ -459,6 +463,16 @@ namespace sw
         return _impl->restorePrevious( _impl->_mapPipelineComputePSO, _impl->_mapPreviousPipelineComputePSO, passName, pNewLayout );
     }
 
+    Subscription RenderPSOCache::subscribeKeptPrevious( KeptPreviousDelegate observer )
+    {
+        return _impl->_onKeptPrevious.add( std::move( observer ) );
+    }
+
+    void RenderPSOCache::notifyKeptPrevious( const RHIPipelineStateDesc& desc, string_view label )
+    {
+        _impl->_onKeptPrevious.broadcast( desc, label );
+    }
+
     bool RenderPSOCache::findPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const
     {
         const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapPipelineComputePSO, passName );
@@ -580,9 +594,14 @@ namespace sw
                 // 컴파일 실패다. 패스 PSO(다른 셰이더 · 다른 보기 모드)로 그리면 틀린 그림이 통과하므로 이 조합은 그리지 않고 오류를 남긴다.
                 // 핫 리로드가 맡아 둔 옛 변형이 있고 머티리얼 구조가 그대로면 그것으로 계속 그린다(마지막으로 만들어진 판이다).
                 if ( setMaterialPSO( pDevice, result._key, MaterialPSOEntry::makeFailed( result._pLayout ) ) == MaterialPSOState::Ready )
+                {
                     SW_LOG_ERROR_ID( "RenderPSOCache.MaterialPSOVariantKept", "머티리얼 PSO 변형 '%#' 을 셰이더 리로드 뒤에 다시 만들지 못했다 - 이 배치들은 앞서 만든 PSO 로 계속 그린다", result._desc._vertexShaderPath );
+                    notifyKeptPrevious( result._desc, "material variant" );
+                }
                 else
+                {
                     SW_LOG_ERROR_ID( "RenderPSOCache.MaterialPSOVariantFailed", "Material PSO variant '%#' failed to build - these batches are not drawn", result._desc._vertexShaderPath );
+                }
                 continue;
             }
             // 레이아웃은 만든 쪽(빌더 스레드 · `buildOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.

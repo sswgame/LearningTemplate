@@ -7,6 +7,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Duration.h"
@@ -42,6 +43,23 @@ namespace
         desc._vertexShaderPath = pShaderPath;
         desc._pixelShaderPath  = pShaderPath;
         return desc;
+    }
+
+    /** @brief 받은 되돌림 알림(`RenderPSOCache::subscribeKeptPrevious`)입니다 — 알림마다 이름과 그 PSO 의 픽셀 셰이더 경로를 한 칸씩 적는다. */
+    struct KeptNotifications
+    {
+        vector<string> _listLabel;
+        vector<string> _listPixelShader;
+    };
+
+    /** @brief @p cache 의 되돌림 알림을 @p outNotifications 에 모읍니다. 돌려준 구독이 사는 동안이다. */
+    [[nodiscard]] Subscription collectKeptPrevious( RenderPSOCache& cache, KeptNotifications& outNotifications )
+    {
+        return cache.subscribeKeptPrevious( SW_DELEGATE_LAMBDA( RenderPSOCache::KeptPreviousDelegate, [&outNotifications]( const RHIPipelineStateDesc& desc, string_view label )
+        {
+            outNotifications._listLabel.emplace_back( label );
+            outNotifications._listPixelShader.push_back( desc._pixelShaderPath );
+        } ) );
     }
 
     /** @brief 핸들 @p handle 을 소유한 PSO 입니다(만들지 않고 값만 넣는다). */
@@ -558,8 +576,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsVariantsOfUnaffectedPasses )
 }
 
 /**
- * @brief [RenderPSOCacheShaderReleaseTest] 빌더가 리로드 뒤의 변형을 만들지 못하면 합칠 때 맡아 둔 옛 변형을 되돌리고 그 사실을 알린다
+ * @brief [RenderPSOCacheShaderReleaseTest] 빌더가 리로드 뒤의 변형을 만들지 못하면 합칠 때 맡아 둔 옛 변형을 되돌리고 그 사실을 로그와 구독(`subscribeKeptPrevious`)에 알린다
  * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다. 변이: 합치는 쪽이 실패를 그대로 적으면(예전) 상태가 `Failed` 이고 알림 id 가 달라 진다.
+ *          되돌린 쪽이 로그만 남기면(예전) 구독이 받은 알림이 없어 마지막 묶음이 진다 — 개발 도구의 리로드 알림은 로그를 읽지 않는다.
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviousVariant )
 {
@@ -572,6 +591,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, makeVariantKey( 7 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
+    KeptNotifications        notifications;
+    const Subscription notificationSubscription = collectKeptPrevious( cache, notifications );
 
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
     cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/surface/toon.hlsl" ), Priority::High, TaskExecutionThread::CallingThread );
@@ -580,6 +601,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
     SW_EXPECT_TRUE( kept._state == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_EQUAL( kVariantPSO, kept._pso );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_REQUIRE_TRUE( notifications._listLabel.size() == 1 );
+    SW_EXPECT_TRUE( notifications._listLabel[0] == "material variant" );
+    SW_EXPECT_TRUE( notifications._listPixelShader[0] == "shaders/surface/toon.hlsl" );
 }
 
 /**
@@ -667,7 +691,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
 /**
  * @brief [FramePSOManagerShaderReloadTest] 셰이더 리로드 뒤에 PSO 생성이 져도 출력 패스가 멈추지 않고 리로드 앞의 PSO 로 계속 낸다. 다음 리로드가 만들면 옛 PSO 를 놓는다
  * @details 가짜 장치의 생성 실패(`_bFailPipelineState`)는 셰이더는 컴파일됐는데 PSO 를 만들지 못한 경우다(정점 입력 · 스테이지 연결 · GL 링크).
- *          변이: 뺀 PSO 를 바로 놓거나(예전) 만들지 못한 칸을 되돌리지 않으면 출력 PSO 가 없어 `reportFatalError` 로 멈춘다.
+ *          변이: 뺀 PSO 를 바로 놓거나(예전) 만들지 못한 칸을 되돌리지 않으면 출력 PSO 가 없어 `reportFatalError` 로 멈춘다. 되돌린 패스를 로그로만 남기면(예전) 구독 단언이 진다.
  */
 SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutputPSO )
 {
@@ -683,7 +707,10 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     RenderFrameSettings                 settings{};
     FramePSOManager                     psoManager{ pDevice, pipeline, gpuScene, settings };
     const test::ScopedFakeShaderBytecode shaders;
+    KeptNotifications                          notifications;
+    const Subscription                   notificationSubscription = collectKeptPrevious( psoManager.getCache(), notifications );
     psoManager.createPassPSOs();
+    SW_EXPECT_TRUE( notifications._listLabel.empty() ); // 첫 생성은 되돌릴 것이 없다
 
     const RHIFormat              targetFormat = device.getUITargetFormat();
     const RHIPipelineStateHandle presentPSO   = psoManager.findOutputPSO( "Present", targetFormat );
@@ -698,11 +725,16 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     psoManager.createPassPSOs();
     SW_EXPECT_EQUAL( presentPSO, psoManager.findOutputPSO( "Present", targetFormat ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    // 되돌린 패스를 구독에 알린다(리로드 알림이 싣는다) — 그 셰이더를 쓰는 패스마다 하나다.
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( notifications._listLabel, []( const string& label )
+    { return label == "Present"; } ) );
+    const size_t notificationCount = notifications._listLabel.size();
 
-    // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다.
+    // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다. 되돌린 것이 없어 알림도 없다.
     device._bFailPipelineState = SW_FALSE;
     psoManager.onShaderRecompiled( shaderPath );
     psoManager.createPassPSOs();
+    SW_EXPECT_EQUAL( notificationCount, notifications._listLabel.size() );
     const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( "Present", targetFormat );
     SW_EXPECT_TRUE( rebuiltPSO != presentPSO );
     SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, presentPSO ) );

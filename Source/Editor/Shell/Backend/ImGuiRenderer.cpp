@@ -12,8 +12,10 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 
 #include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Backend/DrawSnapshotHandoff.h"
 #include "Editor/Shell/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
@@ -213,13 +215,17 @@ namespace sw::editor
             vector<uint8> _listByte;
         };
 
-        IRHIDevice*                                _pDevice{ nullptr };
-        const DrawSnapshotHandoff*                 _pDrawHandoff{ nullptr };         ///< 보조 창 스왑체인을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다
-        RHIPipelineState                           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
-        RHIFormat                                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
-        RHIStructuredBuffer                        _wordBuffer{};                    ///< 이번 프레임의 정점 · 인덱스(uint 칸)
-        unordered_map<const ImDrawList*, ListBase> _mapListBase;                     ///< 이번 프레임에 올린 목록의 시작 칸
-        vector<FrameTexture>                       _listFrameTexture;                ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
+        IRHIDevice*                _pDevice{ nullptr };
+        const DrawSnapshotHandoff* _pDrawHandoff{ nullptr };         ///< 보조 창 스왑체인을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다
+        RHIPipelineState           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
+        RHIFormat                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
+        /// @brief 셰이더 재컴파일 알림과 되돌림 보고의 창구입니다(개발 도구 — `gv_shaderHotReload` 이 꺼진 실행 · 자리만 둔 구성에서는 nullptr). 이 렌더러보다 오래 산다.
+        ShaderHotReloadSubsystem*                  _pShaderHotReload{ nullptr };
+        Subscription                               _shaderReloadSubscription{}; ///< `ShaderHotReloadSubsystem::subscribeRendererReload` — `shutdown` 이 놓는다
+        bool                                       _bShaderStale{ false };      ///< UI 셰이더가 다시 컴파일됐다 — 다음 `ensurePSO` 가 PSO 를 다시 만든다(렌더 스레드만 쓴다)
+        RHIStructuredBuffer                        _wordBuffer{};               ///< 이번 프레임의 정점 · 인덱스(uint 칸)
+        unordered_map<const ImDrawList*, ListBase> _mapListBase;                ///< 이번 프레임에 올린 목록의 시작 칸
+        vector<FrameTexture>                       _listFrameTexture;           ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
         ///        해제하지 않는다(늦은 해제가 다시 발급된 번호를 놓지 않게). 핸들은 세대가 있어 다시 쓰이지 않으므로 사라진 텍스처의 항목은 읽히지 않는다.
         unordered_map<RHITextureHandle, RHITextureSRVIndex> _mapForeignSRV;
@@ -240,8 +246,14 @@ namespace sw::editor
         }
 
         // 공개 함수의 몸통은 바깥 클래스(`ImGuiRenderer`)에 있고, 여기에는 여럿이 쓰는 도움 함수만 둔다.
-        /** @brief 지금 UI 대상 포맷(`IRHIDevice::getUITargetFormat`)으로 PSO 를 만듭니다. 그 포맷의 PSO 가 이미 있으면 할 일이 없다. 만들지 못하면 이유를 남기고 false 입니다. */
+        /**
+         * @brief 지금 UI 대상 포맷(`IRHIDevice::getUITargetFormat`)으로 PSO 를 만듭니다. 그 포맷의 PSO 가 이미 있고 셰이더가 그대로면 할 일이 없다. 만들지 못하면 이유를 남기고 false 입니다.
+         * @details 셰이더 리로드 뒤의 다시 만들기는 새 PSO 를 만들었을 때만 바꿔 끼운다 — 만들지 못하면 리로드 앞의 PSO 로 계속 그리고 그 사실을 리로드 알림에 싣는다
+         *          (주 렌더러의 `RenderPSOCache::restore*PSO` 와 같은 규칙, DiligentCore `ReloadablePipelineState::Reload`).
+         */
         [[nodiscard]] bool ensurePSO( IRHIDevice& device );
+        /** @brief 셰이더 재컴파일 알림입니다(렌더 스레드, 주 렌더러가 PSO · 레이아웃을 고친 뒤). UI 셰이더가 바뀌었으면 다음 `ensurePSO` 가 다시 만들게 표시합니다. */
+        void onShadersReloaded( const vector<string>& listShaderPath );
 
         /** @brief 빈 칸을 잡습니다(`_textureMutex` 안). */
         uint32 acquireSlot( RHITextureHandle texture, bool bOwned ) SW_REQUIRES_LOCK( _textureMutex );
@@ -273,6 +285,14 @@ namespace sw::editor
             return false;
         }
 
+        // 셰이더 재컴파일을 받는다 — UI PSO 는 주 렌더러의 저장소 밖에 있어 걸지 않으면 고친 `imgui.hlsl` 이 다시 띄울 때까지 보이지 않는다.
+        impl._pShaderHotReload = editor::findSubsystem<ShaderHotReloadSubsystem>();
+        if ( impl._pShaderHotReload != nullptr )
+        {
+            impl._shaderReloadSubscription =
+                impl._pShaderHotReload->subscribeRendererReload( SW_DELEGATE_METHOD( ShaderHotReloadSubsystem::RendererReloadDelegate, &ImGuiRenderer::Impl::onShadersReloaded, &impl ) );
+        }
+
         ImGuiIO& io                = ImGui::GetIO();
         io.BackendRendererUserData = this; // 감시 값은 공개 접근자로, 창 훅은 `findImpl` 로 읽는다
         io.BackendRendererName     = "sw_rhi";
@@ -292,21 +312,45 @@ namespace sw::editor
     {
         using Internal = ImGuiRendererInternal;
         // HDR 이면 UI RT, SDR 이면 백버퍼 — 둘 다 이 포맷이다. 스왑체인을 다시 만들면(표면 상실 복원 · Android 표면 복귀) 표면이 다른 포맷을 줄 수 있다.
-        const RHIFormat format = device.getUITargetFormat();
-        if ( format == _psoFormat )
-            return _pso.isValid(); // 이 포맷으로 만들다 실패했으면 포맷이 바뀔 때까지 다시 짓지 않는다(프레임마다 같은 오류를 내지 않게)
+        const RHIFormat format      = device.getUITargetFormat();
+        const bool      bSameFormat = format == _psoFormat;
+        if ( bSameFormat && _bShaderStale == false )
+            return _pso.isValid(); // 이 포맷으로 만들다 실패했으면 포맷이나 셰이더가 바뀔 때까지 다시 짓지 않는다(프레임마다 같은 오류를 내지 않게)
+        _bShaderStale = false;
 
         // 곧은 알파(ImGui 의 규약 — 글꼴 아틀라스 · 색 모두 곱하지 않은 알파다), 깊이 · 컬링 없음. 캡처 텍스처와 보조 창도 이 포맷이라 PSO 는 하나다.
         RHIPipelineStateDesc desc = RHIPipelineStateDesc::makeFullScreen( Internal::kShaderPath, format, 1 );
         desc._renderState.setAllBlendTargets( BlendTargetState::makeStraightAlpha() );
-        _pso.release( &device ); // 옛 포맷 PSO 는 그것을 쓴 프레임의 GPU 완료 뒤에 놓인다(`IRHIDevice::releaseHandle`)
-        _psoFormat = format;
-        if ( _pso.createGraphics( device, desc ) == false )
+        RHIPipelineState rebuilt;
+        if ( rebuilt.createGraphics( device, desc ) == false )
         {
+            // 같은 포맷의 PSO 가 있으면(셰이더 리로드) 그것으로 계속 그린다 — 고치던 UI 셰이더 하나가 에디터 화면을 지우지 않는다. 포맷이 바뀐 PSO 는 쓸 수 없다.
+            if ( bSameFormat && _pso.isValid() )
+            {
+                SW_LOG_ERROR_ID( "ImGuiRenderer.PSOKeptPrevious", "에디터 UI 파이프라인(%#)을 셰이더 리로드 뒤에 다시 만들지 못했다(위 셰이더 오류 참고) - 앞서 만든 PSO 로 계속 그린다", Internal::kShaderPath );
+                if ( _pShaderHotReload != nullptr )
+                    _pShaderHotReload->reportPipelineKept( desc, "editor UI" );
+                return true;
+            }
+            _pso.release( &device );
+            _psoFormat = format;
             SW_LOG_ERROR_ID( "ImGuiRenderer.PSOFailed", "The editor UI pipeline (%#) could not be created - see the shader error above", Internal::kShaderPath );
             return false;
         }
+        _pso.release( &device ); // 옛 PSO 는 그것을 쓴 프레임의 GPU 완료 뒤에 놓인다(`IRHIDevice::releaseHandle`)
+        _pso       = std::move( rebuilt );
+        _psoFormat = format;
         return true;
+    }
+
+    void ImGuiRenderer::Impl::onShadersReloaded( const vector<string>& listShaderPath )
+    {
+        for ( const string& shaderPath : listShaderPath )
+        {
+            // 알림의 경로는 컴파일 요청의 소스 경로다 — PSO 서술에 적은 경로와 같은 글이거나 그것으로 끝난다(주 렌더러의 `ShaderBindingLayoutCache::matchesShaderPath` 와 같은 부분 문자열 판정)
+            if ( StringUtil::contains( shaderPath, ImGuiRendererInternal::kShaderPath, TextCase::IgnoreCase ) )
+                _bShaderStale = true;
+        }
     }
 
     void ImGuiRenderer::shutdown()
@@ -314,6 +358,7 @@ namespace sw::editor
         Impl& impl = *_impl;
         if ( impl._pDevice == nullptr )
             return;
+        impl._shaderReloadSubscription.reset(); // 부르는 중인 재컴파일 알림이 돌아온 뒤에 끝난다 — 그 뒤로는 렌더 스레드가 이 렌더러를 부르지 않는다
         // 보조 창의 스왑체인을 먼저 부순다(창보다 표면이 먼저 사라져야 한다) — ImGui 가 창마다 Renderer_DestroyWindow 를 부른다.
         if ( ImGui::GetCurrentContext() != nullptr )
             ImGui::DestroyPlatformWindows();
@@ -352,7 +397,9 @@ namespace sw::editor
         impl._mapForeignSRV.clear();
         impl._wordBuffer.release( impl._pDevice );
         impl._pso.release( impl._pDevice );
-        impl._psoFormat = RHIFormat::Unknown;
+        impl._psoFormat        = RHIFormat::Unknown;
+        impl._bShaderStale     = false;
+        impl._pShaderHotReload = nullptr; // 렌더 스레드를 비운 뒤다(위 `waitIdle`) — `ensurePSO` 가 읽는 중이 아니다
 
         if ( ImGui::GetCurrentContext() != nullptr )
         {
