@@ -53,7 +53,6 @@ namespace sw
         if ( battle.has_value() == false )
             return false;
         _battle.emplace( std::move( *battle ) );
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -151,7 +150,7 @@ namespace sw
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() && _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
+        if ( consumeAutoPlayStep( frameTime ) )
         {
             stepAutoPlay();
             settle();

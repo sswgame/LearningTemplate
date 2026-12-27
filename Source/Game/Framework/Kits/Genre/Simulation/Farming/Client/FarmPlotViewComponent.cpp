@@ -43,7 +43,7 @@ namespace sw
 
     /**
      * @class FarmPlotViewComponent
-     * @brief 밭 칸마다 판 하나를 세우고 칸 상태(풀 · 갈림 · 물 줌 · 다 익음)의 색을 입힙니다. 밭이 바뀐 때(`getFieldRevision`)에 선 판의 색만 제자리에서 바꾼다.
+     * @brief 밭 칸마다 판 하나를 세우고 칸 상태(풀 · 갈림 · 물 줌 · 다 익음)의 색을 입힙니다. 밭이 바뀐 때(`getViewRevision`)에 선 판의 색만 제자리에서 바꾼다.
      */
     REFLECT( Category = "Farming", DisplayName = "Farm Plot View",
              Tooltip = "Client side of a farm plot: spawns the field tiles of the Farm Plot Game Mode on the same object and sends the fast forward input to it" )
@@ -104,15 +104,12 @@ namespace sw
         MaterialTintCache _tintCache;
         PROPERTY( Transient )
         SimulationViewSync<bool> _tileViews; ///< 칸 번호(y × 너비 + x) → 판이 서 있는가(색은 `syncTiles` 가 제자리에서 맞춘다)
-        PROPERTY( Transient )
-        uint32 _shownRevision; ///< 맞춘 밭의 판(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
     };
 
     FarmPlotViewComponent::FarmPlotViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )
         , _tintCache{}
         , _tileViews{}
-        , _shownRevision{ 0 }
     {
     }
 
@@ -121,16 +118,13 @@ namespace sw
     void FarmPlotViewComponent::destroyViews( GameObjectManager& manager )
     {
         _tileViews.destroyAll( manager );
-        _shownRevision = 0;
     }
 
     void FarmPlotViewComponent::updateView( GameObjectManager& manager, FarmPlotGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        if ( _shownRevision == director.getFieldRevision() )
-            return;
-        syncTiles( manager, director );
-        _shownRevision = director.getFieldRevision();
+        if ( consumeViewRevision( director ) )
+            syncTiles( manager, director );
     }
 
     void FarmPlotViewComponent::submitInput( const GameModeInput& input, FarmPlotGameModeComponent& director )

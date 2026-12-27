@@ -246,7 +246,6 @@ namespace sw
         static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
         /** @brief 월드(x · z) 자리를 배 로컬 갑판 좌표로 옮깁니다. */
         static float2 toDeck( const SeaPose& pose, const float2& world );
-        static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
         /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
         static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 

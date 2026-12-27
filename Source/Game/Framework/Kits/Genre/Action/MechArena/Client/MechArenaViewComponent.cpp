@@ -279,7 +279,7 @@ namespace sw
         if ( pPilot == nullptr )
             return;
         hud.setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
-        hud.setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
+        hud.setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( kEnemyTeam ) );
         hud.setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
         hud.setResult( director.getMatchResult() );
     }

@@ -17,7 +17,6 @@ namespace sw
         , _city{}
         , _cityEventToken{}
         , _listStepEvent{}
-        , _layoutRevision{ 0 }
         , _buildCount{}
         , _demolishCount{}
     {
@@ -33,7 +32,7 @@ namespace sw
         if ( result != CityPlaceResult::Ok )
             return result;
         _buildCount.add();
-        markLayoutChanged();
+        markViewChanged();
         return result;
     }
 
@@ -45,7 +44,7 @@ namespace sw
         if ( result != CityPlaceResult::Ok )
             return result;
         _buildCount.add();
-        markLayoutChanged();
+        markViewChanged();
         return result;
     }
 
@@ -54,7 +53,7 @@ namespace sw
         if ( isStarted() == false || requireCity().demolish( tile._x, tile._y ) == false )
             return false;
         _demolishCount.add();
-        markLayoutChanged();
+        markViewChanged();
         return true;
     }
 
@@ -69,7 +68,7 @@ namespace sw
             return CityPlaceResult::OutOfBounds;
         const CityPlaceResult result = requireCity().placeZone( zoneID, tile._x, tile._y );
         if ( result == CityPlaceResult::Ok )
-            markLayoutChanged(); // 칠한 빈 칸에 구역 표시가 선다
+            markViewChanged(); // 칠한 빈 칸에 구역 표시가 선다
         return result;
     }
 
@@ -93,7 +92,7 @@ namespace sw
     {
         if ( requireCity().strikeDisaster( index ) == false )
             return false;
-        markLayoutChanged();
+        markViewChanged();
         return true;
     }
 
@@ -146,7 +145,7 @@ namespace sw
         _listStepEvent.clear();
         _buildCount.reset();
         _demolishCount.reset();
-        markLayoutChanged();
+        markViewChanged();
         return true;
     }
 
@@ -158,7 +157,7 @@ namespace sw
         {
             // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
             if ( event._kind == CityEvent::Kind::ZoneDeveloped || event._kind == CityEvent::Kind::Disaster )
-                markLayoutChanged();
+                markViewChanged();
         }
     }
 

@@ -19,8 +19,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Client/Map/AreaMapScreen.h"
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapScreen.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/MetroidvaniaHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

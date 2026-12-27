@@ -42,7 +42,7 @@ namespace sw
 
     /**
      * @class ParkViewComponent
-     * @brief 공원의 모습과 조작입니다. 공원이 열리거나 복원되면(`getParkRevision`) 손님 풀과 지은 것을 모두 다시 세우고, 새로 지은 놀이기구는 그때 하나씩 세웁니다.
+     * @brief 공원의 모습과 조작입니다. 공원이 열리거나 복원되면(`getViewRevision`) 손님 풀과 지은 것을 모두 다시 세우고, 새로 지은 놀이기구는 그때 하나씩 세웁니다.
      * @details 손님은 최대 손님 수만큼 미리 세워 숨긴다(오브젝트를 매 프레임 만들고 지우지 않는다). 고른 배치는 이 컴포넌트가 들고(RuntimeState), 탑승 중인 코스터는 싣지 않는다.
      */
     REFLECT( Category = "ThemePark", DisplayName = "Park View",
@@ -102,7 +102,7 @@ namespace sw
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
         void                     updateTiltShift( GameObjectManager& manager ) const;
         static void              logThoughts( const ParkGameModeComponent& director );
-        /** @brief 공원이 바뀌었으면(`getParkRevision`) 모두 다시 세우고, 새로 지은 놀이기구를 세웁니다. */
+        /** @brief 공원이 바뀌었으면(`getViewRevision`) 모두 다시 세우고, 새로 지은 놀이기구를 세웁니다. */
         void syncViews( GameObjectManager& manager, const ParkGameModeComponent& director );
         /** @brief 손님 풀이 최대 손님 수에 닿을 때까지 프레임마다 몇 개씩 채웁니다. */
         void growGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director );
@@ -231,8 +231,6 @@ namespace sw
         MaterialTintCache _tintCache; ///< 손님 · 평지 놀이기구 색(같은 색은 나눠 쓴다. 배치 키가 인스턴스다)
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _arrGuestLook[3];
-        PROPERTY( Transient )
-        uint32 _shownRevision; ///< 모습을 세운 공원의 번호(0 이면 아직 — 열린 디렉터는 1 부터다)
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
         int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )

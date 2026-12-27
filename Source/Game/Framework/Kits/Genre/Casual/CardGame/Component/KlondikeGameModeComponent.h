@@ -41,7 +41,7 @@ namespace sw
         ~KlondikeGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----
-        /** @brief 스톡에서 뒤집습니다(비었으면 웨이스트를 되돌립니다). 명령을 받지 않는 때(`isAwaitingCommand`)이거나 뒤집을 것이 없으면 false 입니다. */
+        /** @brief 스톡에서 뒤집습니다(비었으면 웨이스트를 되돌립니다). 명령을 받지 않는 때(`isAwaitingPlayerCommand` 가 false — 끝난 판 · 자동 플레이)이거나 뒤집을 것이 없으면 false 입니다. */
         [[nodiscard]] bool drawStock();
         /** @brief 출발 자리 @p source 의 맨 위에서 옮길 수 있는 데로 옮깁니다(파운데이션 먼저, 그다음 열 위에 가장 긴 앞면 줄). 명령을 받지 않는 때이거나 갈 데가 없으면 false 입니다. */
         [[nodiscard]] bool moveFrom( int32 source );
@@ -49,9 +49,7 @@ namespace sw
         [[nodiscard]] bool undo();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 끝나지 않았으며 사람이 하면 true 입니다(자동 플레이면 false). */
-        bool isAwaitingCommand() const;
-        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 아래 읽기는 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireGame`). 열기 전에도 읽는 곳은 감시 값 `find…` 다. */
         const KlondikeGame& getGame() const { return requireGame(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
@@ -109,8 +107,6 @@ namespace sw
         KlondikeRules _rules{};
         PROPERTY( Category = "Klondike", DisplayName = "Seed" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Move Sound" )
         hashed_string _moveSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Draw Sound" )
@@ -120,8 +116,6 @@ namespace sw
 
         PROPERTY( CustomState )
         optional<KlondikeGame> _game; ///< 판이 열렸을 때만 있다. 상태는 같은 설정으로 새로 만든 판에 읽는다
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수
         PROPERTY( RuntimeState )
         int32 _idleDrawCount{ 0 }; ///< 자동 플레이가 올리기 · 놓기 없이 연달아 뽑은 수
     };

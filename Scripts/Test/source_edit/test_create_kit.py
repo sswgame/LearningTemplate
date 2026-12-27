@@ -23,7 +23,7 @@ from common.include_graph import QUOTED_INCLUDE  # noqa: E402
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, RANGE_HEADER, REFERENCE_TABLE, add_kit_name, add_method_range,
-                                    add_reference_rows, describe_invalid_request, make_files, make_online_files, make_plan)  # noqa: E402
+                                    add_reference_rows, describe_invalid_request, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -202,6 +202,20 @@ class NewKitTest(unittest.TestCase):
         self.assertFalse(any("/Tests/" in path for path in [*plan.map_file, *online.map_file]))
         self.assertEqual(len(online.list_table), 2)
         self.assertTrue(all(text != new_text for _, text, new_text in online.list_table))
+
+    def test_genre_kit_depends_on_its_genre_base_kit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / KIT_ROOT / "Genre/Action/ActionBase").mkdir(parents=True)
+            (root / KIT_ROOT / "Genre/Casual").mkdir(parents=True)
+            (root / KIT_ROOT / "Feature/World/WorldBase").mkdir(parents=True)
+            self.assertEqual(find_genre_base_module(root, "ZzDuel", "Genre/Action"), "Game_ActionBase")
+            self.assertIsNone(find_genre_base_module(root, "ActionBase", "Genre/Action"))   # 바탕 키트는 자신에게 기대지 않는다
+            self.assertIsNone(find_genre_base_module(root, "ZzParty", "Genre/Casual"))      # 바탕 키트가 없는 장르
+            self.assertIsNone(find_genre_base_module(root, "ZzFishing", "Feature/World"))   # 기능 키트는 장르 바탕을 보지 않는다
+        list_name = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_listDependency"]]
+        self.assertEqual(list_name, ["GameFramework", "Game_ActionBase"])
+        self.assertEqual([row["_name"] for row in json.loads(self._files["Game_ZzFishing.module.json"])["_listDependency"]], ["GameFramework"])
 
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

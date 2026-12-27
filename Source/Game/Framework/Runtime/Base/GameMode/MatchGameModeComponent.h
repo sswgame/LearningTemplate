@@ -43,6 +43,13 @@ namespace sw
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
         /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
+        /** @brief 도는 판만 입력을 받습니다(끝난 판은 걸음이 돌지 않아 명령을 쓸 곳이 없다). 남의 차례 · 연출 중을 더 가르는 디렉터만 덮는다. */
+        bool isAcceptingInput() const override { return isMatchInProgress(); }
+        /**
+         * @brief 사람의 명령을 기다리는 중이면 true 입니다 — 도는 판이고 자동 플레이가 아니다.
+         * @details 자동 플레이가 사람의 입력을 대신 내는 디렉터는 명령 입구와 `isAcceptingInput` 재정의에서 이것을 쓴다(키트마다 같은 세 조건을 다시 적지 않는다).
+         */
+        bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
         /**
          * @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값).
          * @details 감시 값은 키트마다 두지 않고 여기 하나다 — 씬에서 오브젝트 번호가 가장 작은 판 디렉터를 고른다(`ReflectedDevEntrySubsystem`, 미니게임 씬에 판을 끝내는 디렉터는 하나다).

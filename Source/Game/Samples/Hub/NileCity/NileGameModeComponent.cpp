@@ -138,7 +138,7 @@ namespace sw
         if ( deltaTime > 0.0f )
         {
             if ( isAutoPlanOn() && _planner.advance( getMutableCity(), _wallet, findCatalog()->getRoadCost() ) > 0 )
-                markLayoutChanged();
+                markViewChanged();
             if ( getSpeed().isPaused() == false )
             {
                 // 시계는 도시가 진행한 시간으로 민다 — 따로 곱하면 프레임 상한에 잘린 도시와 어긋난다(감사 K-6). 배속은 디렉터가 쥔다(시계 배율은 1).
@@ -247,7 +247,7 @@ namespace sw
         // 금고 · 배속 · 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 범위 밖 배속은 `GameSpeedControl` 의 읽기 검사가 거절한다.
         io.end();
         if ( io.isReading() && io.isOk() )
-            markLayoutChanged();
+            markViewChanged();
     }
 
     // ------------------------------------------------------------------------------

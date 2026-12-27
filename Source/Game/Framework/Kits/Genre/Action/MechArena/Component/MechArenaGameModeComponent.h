@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -72,9 +73,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kPlayer     = 0;
-        static constexpr int32 kPlayerTeam = 0;
-        static constexpr int32 kEnemyTeam  = 1;
+        static constexpr int32 kPlayer = 0; ///< 사람 조종사 번호. 팀 번호는 공용 `kPlayerTeam` · `kEnemyTeam`(`TeamAttitude.h`)
 
         explicit MechArenaGameModeComponent( GameObject& owner );
         ~MechArenaGameModeComponent() override;
@@ -146,8 +145,6 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "mecharena.hurt", Tooltip = "Damages a pilot: pilot number, health (0 = player, then allies, then enemies)" ) bool devHurt( int32 pilot, float32 damage );
         /** @brief 조종사 @p pilot 을 땅의 그 자리로 옮깁니다. 판이 열리지 않았거나 없는 번호면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "mecharena.place", Tooltip = "Moves a pilot to a spot on the ground: pilot number, x, z" ) bool devPlace( int32 pilot, float32 x, float32 z );
-        FUNCTION( DevCommand = "mecharena.pacify", Tooltip = "1 = computer pilots stand still, 0 = they fight again" )
-        void devIdleBots( int32 enabled ) { _bBotIdle = enabled != 0 ? SW_TRUE : SW_FALSE; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -230,8 +227,6 @@ namespace sw
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         vector<MechArenaAIState> _listAIState{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
-        PROPERTY( Transient )
-        uint8 _bBotIdle : 1; ///< 개발 명령 `mecharena.pacify` 가 컴퓨터 조종사를 세워 두었다
         PROPERTY( Transient )
         vector<MechArenaEvent> _listEvent;
         PROPERTY( RuntimeState )

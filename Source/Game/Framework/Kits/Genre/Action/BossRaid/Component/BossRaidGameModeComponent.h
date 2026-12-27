@@ -5,7 +5,6 @@
  *          시나리오: `dev/game/automation/boss_raid/`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -107,8 +106,7 @@ namespace sw
         void clearMemberPresses() { _command.clearPresses(); }
 
         // ---- 읽기 ----
-        bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
-        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 판이 열렸거나 준비 중이면 true 입니다. */
         bool                     hasRun() const { return _bReady == SW_TRUE; }
         bool                     isPreparing() const { return _bPreparing == SW_TRUE; }
@@ -217,8 +215,6 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Run", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog whose trees hold the tripod nodes" )
         AssetRef<SkillTreeCatalog> _tripodTreePath{};
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time before auto play leaves the preparation screen", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Counter Sound" )
@@ -234,8 +230,6 @@ namespace sw
         BossRaidEncounter _encounter;
         PROPERTY( CustomState )
         BossRaidBuild _build;
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
         PROPERTY( Transient )
         BossRaidProgress _progress{}; ///< 판 상태가 아니라 저장 파일에 남는 누적 진행
         PROPERTY( RuntimeState )

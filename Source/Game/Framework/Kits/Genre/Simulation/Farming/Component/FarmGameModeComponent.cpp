@@ -105,7 +105,6 @@ namespace sw
         , _lastLoggedHour{ -1 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
-        , _fieldRevision{ 0 }
         , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
@@ -177,7 +176,7 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        ++_fieldRevision;   // 밭 전체가 바뀌었다
+        // 밭 전체가 바뀌었다 — 뷰에는 베이스가 판 번호를 올려 알린다(`onStateApplied` · `applyReloadedAssets`).
         applyCropCatalog(); // 작물 카탈로그가 다시 읽혀 왕복했으면 가방 · 씨앗 목록도 새 판이다
         const hashed_string& stamina = FarmGameModeComponentInternal::getStaminaName();
         _needs.setValue( _staminaCatalog, stamina, _needs.getValue( stamina ) ); // 칸 사이 맞춤 — 최대는 설정이다
@@ -287,7 +286,6 @@ namespace sw
             _field.reset();
             return false;
         }
-        ++_fieldRevision; // 새 밭이다
         _shipment = FarmShippingBin{};
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
         if ( pWallet->isFreshGame() )
@@ -443,7 +441,7 @@ namespace sw
                 if ( field.water( x, y ) == FarmActionResult::Done )
                 {
                     --count;
-                    ++_fieldRevision;
+                    markViewChanged();
                 }
             }
         }
@@ -546,7 +544,7 @@ namespace sw
             (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
             _lastUsedTool = _tool;
             ++_toolUseCount;
-            ++_fieldRevision;
+            markViewChanged();
         }
         else if ( isAutoPlayOn() == false )
         {
@@ -645,7 +643,7 @@ namespace sw
         const bool bRaining = FarmGameModeComponentInternal::isRaining( *pState );
         _bRaining           = bRaining ? SW_TRUE : SW_FALSE;
         requireField().advanceDay( clock.getSeasonName(), bRaining );
-        ++_fieldRevision;
+        markViewChanged();
         _needs.setValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( bPassedOut ? _maxStamina / 2 : _maxStamina ) );
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };

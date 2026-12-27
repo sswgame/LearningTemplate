@@ -13,7 +13,7 @@
 	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<Expect watch="BeastHunt.Ammo" equals="3"/>
 	<!-- 화염탄: 약점 1.5 배라 두 발이면 불이 붙는다 -->
@@ -54,7 +54,7 @@
 	<WaitUntil watch="BeastHunt.Topples" equals="1" timeoutFrames="30"/>
 	<Expect watch="BeastHunt.Mood" is="Fight"/>
 	<!-- 약해진 괴물은 일어나 둥지로 달아나 잔다 -->
-	<DevCommand line="beasthunt.pacify Director 0"/>
+	<DevCommand line="gamemode.holdbots Director 0"/>
 	<DevCommand line="beasthunt.weaken Director 20"/>
 	<Expect watch="BeastHunt.QuarryHealth" near="0.2" tolerance="0.01"/>
 	<WaitUntil watch="BeastHunt.Flees" equals="1" timeoutFrames="300"/>
@@ -66,7 +66,7 @@
 	<WaitUntil watch="BeastHunt.Reloads" equals="2" timeoutFrames="150"/>
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Mood" is="Fight" timeoutFrames="40"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<AdvanceSimulation frames="20"/> <!-- 뒷동작(시간이 내용) -->
 	<Action name="BeastHunt.Trap"/>

@@ -224,8 +224,7 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const MetroidvaniaPlayerCommand& command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 이기기 전이라 입력 명령을 받으면 true 입니다(죽어 있는 동안도 받는다). */
-        bool                     isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
+        // 입력은 판이 열렸고 이기기 전이면 받는다(베이스 `isAcceptingInput` — 죽어 있는 동안도 받는다).
         const PlatformerMotor2D& getMotor() const { return _motor; }
         /** @brief 아래 세 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
         const MetroidvaniaCombatant&               getPlayer() const { return requireRun()._player; }

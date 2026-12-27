@@ -87,8 +87,7 @@ namespace sw
         const CreatureLifeCatalog* getCatalog() const { return _pCatalog.get(); }
         /** @brief `getCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판과 견주었는지 기억하는 뷰가 쥔다. */
         shared_ptr<const CreatureLifeCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
-        /** @brief 마을 모습(오브젝트 · 사는 생물)의 판입니다 — 바꾸거나 복원할 때마다 오르고, 열린 판은 1 이상입니다. 뷰는 이 값이 바뀐 때만 맞춘다. */
-        uint32 getTownRevision() const { return _townRevision; }
+        // 마을 모습(오브젝트 · 사는 생물)의 판은 베이스의 판 번호다(`getViewRevision` — 바꾸거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
         /** @brief 지은 집 수입니다. 판이 열리기 전이면 값이 없습니다. */
         FUNCTION( Watch = "CreatureTown.HouseCount", Tooltip = "Houses built in the creature town" )
         optional<int32> findHouseCount() const
@@ -153,7 +152,5 @@ namespace sw
         optional<CreatureTown> _town; ///< 열린 판이면 값이 있다. 읽을 때는 같은 카탈로그 · 크기로 `makeTown` 한 새 마을에 읽어 성공하면 바꾼다
         PROPERTY( Transient )
         vector<CreatureTownEvent> _listTownEvent; ///< `reportTownEvents` 의 임시 목록(용량만 넘긴다)
-        PROPERTY( Transient )
-        uint32 _townRevision; ///< `getTownRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다
     };
 } // namespace sw

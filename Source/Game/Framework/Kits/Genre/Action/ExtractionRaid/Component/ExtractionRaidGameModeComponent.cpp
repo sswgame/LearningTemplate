@@ -65,6 +65,7 @@ namespace sw
         const float32             healthBefore  = run.getPlayer()._health.getHealth();
         const int32               shotsBefore   = run.getShotCount();
         const int32               carriedBefore = run.getStash().countCarriedItems();
+        run.setPacified( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 봇을 세워 둔다
         run.update( frameTime, isAutoPlayOn() ? run.makeBotCommand( frameTime ) : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move = _command._move;
@@ -151,12 +152,6 @@ namespace sw
     {
         if ( isMatchInProgress() )
             requireRun().facePlayer( float2{ x, z } );
-    }
-
-    void ExtractionRaidGameModeComponent::setPacified( int32 bPacified )
-    {
-        if ( isMatchInProgress() )
-            requireRun().setPacified( bPacified != 0 );
     }
 
     void ExtractionRaidGameModeComponent::hurtPlayer( int32 damage )

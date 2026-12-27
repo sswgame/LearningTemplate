@@ -72,7 +72,7 @@ namespace sw
         bool                      hasRun() const { return _bReady == SW_TRUE; }
         bool                      isPreparing() const { return _bPreparing == SW_TRUE; }
         bool                      isHunting() const { return hasRun() && _bPreparing == SW_FALSE; }
-        bool                      isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool                      isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const BeastHuntEncounter& getEncounter() const { return _encounter; }
         const BeastHuntCatalog*   findCatalog() const { return _pCatalog.get(); }
         const BeastHuntBuild&     getBuild() const { return _build; }
@@ -181,8 +181,6 @@ namespace sw
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
         FUNCTION( DevCommand = "beasthunt.stance", Tooltip = "Put the hunter next to the beast: 0 in front, 1 behind" )
         void placeHunterByMonster( int32 bBehind );
-        FUNCTION( DevCommand = "beasthunt.pacify", Tooltip = "1 keeps the beast still and harmless" )
-        void setMonsterPacified( int32 bPacified );
         FUNCTION( DevCommand = "beasthunt.weaken", Tooltip = "Cut beast health down to this percent" )
         void weakenMonster( int32 percent );
         FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
@@ -221,8 +219,6 @@ namespace sw
         hashed_string _monster{};
         PROPERTY( Required, Category = "Hunt", DisplayName = "Loot Tables", Tooltip = "Loot catalog holding the carve and capture tables" )
         AssetRef<LootCatalog> _lootPath{};
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time before auto play leaves the preparation", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
@@ -242,8 +238,6 @@ namespace sw
         BeastHuntBoard _board;
         PROPERTY( Transient )
         BeastHuntCamp _camp; ///< 플랫폼 저장 파일이 정본이라 판 상태 바이트에 싣지 않는다
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
         PROPERTY( Transient )
         BeastHuntCommand _command;
         PROPERTY( Transient )

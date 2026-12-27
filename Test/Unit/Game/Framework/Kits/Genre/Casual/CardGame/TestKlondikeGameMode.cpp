@@ -77,7 +77,7 @@ SW_TEST_CASE( KlondikeGameModeTest, CommandsBeforeTheDealOpensAreRefused )
     GameObjectManager           manager;
     KlondikeGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<KlondikeGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_EXPECT_FALSE( pGameMode->isAwaitingCommand() );
+    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
     SW_EXPECT_FALSE( pGameMode->drawStock() );
     SW_EXPECT_FALSE( pGameMode->moveFrom( KlondikeGameModeComponent::kWasteSource ) );
     SW_EXPECT_FALSE( pGameMode->undo() );

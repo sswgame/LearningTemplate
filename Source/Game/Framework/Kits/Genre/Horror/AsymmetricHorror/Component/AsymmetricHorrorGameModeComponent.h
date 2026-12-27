@@ -62,8 +62,6 @@ namespace sw
         /** @brief 이 판입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const AsymmetricHorrorMatch&     getMatch() const { return requireMatch(); }
         const AsymmetricHorrorMapLayout& getStage() const { return _stage; }
-        /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
         /** @brief 사람이 잡은 생존자이면 true 입니다. */
         bool isHuman( int32 survivor ) const;
         /** @brief 무대의 자리(절대)를 형식으로 감쌉니다. */

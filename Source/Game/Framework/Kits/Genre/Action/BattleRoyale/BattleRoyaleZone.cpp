@@ -20,18 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct BattleRoyaleZoneInternal
-        {
-            static constexpr float32 kMaxStageRemainingSeconds = 1000000000.0f; ///< 받은 남은 시간의 위 경계(다른 원 상태 칸의 `Max` 와 같다)
-
-            /** @brief @p center 둘레의 반지름 @p radius 원판에서 고르게 뽑은 점을 반환합니다. */
-            static float2 pickInDisk( DeterministicRandom32& random, const float2& center, float32 radius )
-            {
-                const float32 distance = radius * MathUtil::sqrt( random.nextFloat() );
-                const float32 angle    = random.nextFloat() * MathUtil::kPi * 2.0f;
-                return float2{ center._x + MathUtil::cos( angle ) * distance, center._y + MathUtil::sin( angle ) * distance };
-            }
-        };
+        constexpr float32 kMaxStageRemainingSeconds = 1000000000.0f; ///< 받은 남은 시간의 위 경계(다른 원 상태 칸의 `Max` 와 같다)
     } // namespace
 
     SW_SERIALIZE_POST_READ( sw::BattleRoyaleZone, BattleRoyaleZone, &BattleRoyaleZone::discardEventsAfterRead );
@@ -143,7 +132,7 @@ namespace sw
     {
         for ( int32 attempt = 0; attempt < _settings._centerAttempts; ++attempt )
         {
-            const float2 candidate = BattleRoyaleZoneInternal::pickInDisk( random, _state._center, diskRadius );
+            const float2 candidate = _state._center + random.nextInDisk( diskRadius );
             if ( isCenterAllowed( candidate, zoneRadius ) )
             {
                 outPosition = candidate;
@@ -203,7 +192,7 @@ namespace sw
         const int32 phaseCount = static_cast<int32>( _settings._listPhase.size() );
         // 음수 남은 시간은 `update` 의 시간을 늘린다. NaN 은 두 비교에 모두 거짓이라 걸리고, 무한대는 위 경계에 걸린다.
         const float32 remaining       = _state._stageRemaining._remaining;
-        const bool    bRemainingValid = 0.0f <= remaining && remaining <= BattleRoyaleZoneInternal::kMaxStageRemainingSeconds;
+        const bool    bRemainingValid = 0.0f <= remaining && remaining <= kMaxStageRemainingSeconds;
         return bRemainingValid && _state._phaseIndex <= phaseCount && ( _state._stage == BattleRoyaleZonePhase::Final || _state._phaseIndex < phaseCount );
     }
 

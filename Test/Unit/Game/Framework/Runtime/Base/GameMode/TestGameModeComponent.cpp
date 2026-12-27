@@ -20,6 +20,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestGameModeComponent )
@@ -219,6 +220,122 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount ); // 거절한 판은 다시 시도하지 않는다
     SW_EXPECT_NEAR( 5.0f, pKept->_width, 1.0e-5f );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeTest] 뷰 판 번호는 열기 전 0 이고, 판을 열 때 · 상태를 복원할 때 · 디렉터가 알릴 때 오른다. 상태 바이트에는 실리지 않는다
+ * @details 변이: `resetAndStartGame` 의 `markViewChanged` 를 지우면 다시 연 판의 단언이, `onStateApplied` 의 것을 지우면 복원 단언이 진다.
+ */
+SW_TEST_CASE( GameModeTest, ViewRevisionRisesWhenTheViewMustBeRebuilt )
+{
+    GameObjectManager      manager;
+    GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_EQUAL( 0u, pGameMode->getViewRevision() ); // 뷰가 맞출 판이 없다
+    manager.beginPlay();
+    const uint32 opened = pGameMode->getViewRevision();
+    SW_EXPECT_TRUE( opened >= 1u );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( opened, pGameMode->getViewRevision() ); // 걸음만으로는 오르지 않는다
+
+    pGameMode->markViewChangedForTest();
+    const uint32 marked = pGameMode->getViewRevision();
+    SW_EXPECT_TRUE( marked != opened );
+
+    Archive saved;
+    pGameMode->writeState( saved );
+    vector<uint8> bytes;
+    saved.writeData( bytes );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
+    const uint32 restored = pGameMode->getViewRevision();
+    SW_EXPECT_TRUE( restored != marked ); // 읽은 상태는 뷰가 맞춘 모습과 다를 수 있다
+
+    manager.endPlay();
+    manager.beginPlay();
+    SW_EXPECT_TRUE( pGameMode->getViewRevision() != restored ); // 새 판
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeTest] 판 디렉터는 도는 판에서만 입력을 받고, 자동 플레이면 사람의 명령을 기다리지 않는다
+ * @details 변이: `MatchGameModeComponent::isAcceptingInput` 을 `isStarted()` 로 되돌리면 끝난 판의 단언이 진다.
+ */
+SW_TEST_CASE( GameModeTest, MatchAcceptsInputOnlyWhileInProgress )
+{
+    GameObjectManager           manager;
+    MatchGameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MatchGameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->isAcceptingInput() ); // 열기 전
+    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pGameMode->isStarted() );
+    SW_EXPECT_TRUE( pGameMode->isAcceptingInput() );
+    SW_EXPECT_TRUE( pGameMode->isAwaitingPlayerCommand() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_bAutoPlay", "true" ) );
+    SW_EXPECT_TRUE( pGameMode->isAcceptingInput() ); // 입력은 받는다(자동 플레이가 사람을 대신하는 디렉터만 덮는다)
+    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_bAutoPlay", "false" ) );
+
+    pGameMode->finishMatchForTest( MatchResult::Draw );
+    SW_EXPECT_FALSE( pGameMode->isAcceptingInput() ); // 끝난 판은 걸음이 돌지 않아 명령을 쓸 곳이 없다
+    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeTest] 자동 플레이의 수는 켜져 있을 때만, 씬 칸 간격마다 한 번 온다. 첫 수도 한 간격 뒤이고 판을 다시 열면 간격을 다시 건다
+ * @details 변이: `resetAndStartGame` 의 `_autoPlayTimer.start` 를 지우면 첫 걸음에 수가 와 "첫 수도 한 간격 뒤" 단언이 진다.
+ */
+SW_TEST_CASE( GameModeTest, AutoPlayStepComesOncePerInterval )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 60.0f };
+
+    GameObjectManager           manager;
+    MatchGameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MatchGameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_autoPlayInterval", "0.1" ) ); // 여섯 프레임
+    manager.beginPlay();
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        manager.update( kFrame );
+    }
+    SW_EXPECT_EQUAL( 0u, pGameMode->_autoPlayStepCount ); // 자동 플레이가 꺼져 있으면 시간도 흘리지 않는다
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_bAutoPlay", "true" ) );
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 0u, pGameMode->_autoPlayStepCount ); // 첫 수도 한 간격 뒤다
+    for ( int32 frame = 0; frame < 29; ++frame )
+    {
+        manager.update( kFrame );
+    }
+    // 0.5 초에 0.1 초 간격이면 다섯 번이다(프레임 합의 반올림으로 하나 모자랄 수 있다).
+    SW_EXPECT_TRUE( 4u <= pGameMode->_autoPlayStepCount && pGameMode->_autoPlayStepCount <= 5u );
+    manager.endPlay();
+
+    pGameMode->_autoPlayStepCount = 0;
+    manager.beginPlay();
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 0u, pGameMode->_autoPlayStepCount ); // 다시 연 판도 한 간격 뒤부터다
+    manager.endPlay();
+}
+
+/** @brief [GameModeTest] 봇 세워 두기(`gamemode.holdbots`)는 디렉터 베이스의 깃발 하나이고 판을 다시 열어도 남는다 */
+SW_TEST_CASE( GameModeTest, HeldBotsStayHeldAcrossAReopen )
+{
+    GameObjectManager      manager;
+    GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->isBotHeld() );
+    manager.beginPlay();
+    pGameMode->setBotsHeld( 1 );
+    SW_EXPECT_TRUE( pGameMode->isBotHeld() );
+    manager.endPlay();
+    manager.beginPlay();
+    SW_EXPECT_TRUE( pGameMode->isBotHeld() ); // 판 상태가 아니다 — 시나리오가 판마다 다시 걸지 않는다
+    pGameMode->setBotsHeld( 0 );
+    SW_EXPECT_FALSE( pGameMode->isBotHeld() );
     manager.endPlay();
 }
 

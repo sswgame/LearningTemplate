@@ -68,8 +68,7 @@ namespace sw
         const CityCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief `findCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판으로 모습을 지었는지 기억하는 뷰가 쥔다. */
         shared_ptr<const CityCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
-        /** @brief 도시 배치(건물 · 도로)의 판입니다 — 놓거나 허물거나 복원할 때마다 오르고, 열린 판은 1 이상입니다. 뷰는 이 값이 바뀐 때만 맞춘다. */
-        uint32 getLayoutRevision() const { return _layoutRevision; }
+        // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
         /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙 · 클라이언트의 소리가 같은 목록을 읽는다. */
         const vector<CityEvent>& getStepEvents() const { return _listStepEvent; }
         /** @brief 도시가 쓰는 금고입니다. 없으면 nullptr 입니다. */
@@ -116,8 +115,6 @@ namespace sw
         [[nodiscard]] bool beginCity( CitySimulation&& city );
         /** @brief 이번 걸음의 도시 알림을 꺼냅니다. 걸음마다(시간이 멈춘 프레임도) 한 번 부른다 — 부르지 않으면 지난 알림이 남는다. */
         void collectStepEvents();
-        /** @brief 배치가 바뀌었음을 알립니다(자동 계획 · 복원 — 명령은 스스로 올린다). */
-        void markLayoutChanged() { ++_layoutRevision; }
         /** @brief 도시가 열렸는지입니다(복원 · 저장은 열린 판만 한다). */
         bool                    hasCity() const { return _city.has_value(); }
         CitySimulation&         getMutableCity() { return requireCity(); }
@@ -149,10 +146,8 @@ namespace sw
         PROPERTY( Transient )
         vector<CityEvent> _listStepEvent; ///< `getStepEvents`
         PROPERTY( RuntimeState )
-        GameSpeedControl _speed{}; ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
-        PROPERTY( Transient )
-        uint32     _layoutRevision; ///< `getLayoutRevision`
-        DevCounter _buildCount;     ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수
-        DevCounter _demolishCount;  ///< 감시 값 `City.DemolishCount` — 저장하지 않는 이번 판 수
+        GameSpeedControl _speed{};       ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
+        DevCounter       _buildCount;    ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수
+        DevCounter       _demolishCount; ///< 감시 값 `City.DemolishCount` — 저장하지 않는 이번 판 수
     };
 } // namespace sw

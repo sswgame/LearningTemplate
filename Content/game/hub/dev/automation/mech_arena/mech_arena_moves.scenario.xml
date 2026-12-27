@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   기체 대전의 조작 — 록온 넘기기 · 특수기 → 부유와 과열 → 대시 → 근접 두 단과 다운 · 기상 무적 → 수동 스킬과 위기 스킬 → 격추 중 기체 교체 → 변형 → 지는 판.
-  컴퓨터 조종사는 개발 명령으로 세우고(mecharena.pacify) 자리는 mecharena.place 로 놓는다. 조종사 번호: 0 플레이어, 1 동료, 2 결투기, 3 초계기.
+  컴퓨터 조종사는 개발 명령으로 세우고(gamemode.holdbots) 자리는 mecharena.place 로 놓는다. 조종사 번호: 0 플레이어, 1 동료, 2 결투기, 3 초계기.
   프레임 수는 definitions/mech_arena 의 수치에서 나온다: 부유 초당 30(가득 100), 대시 초속 22 로 0.3 초, 베기 발생 8 · 캔슬 10~25, 결투기 다운 1.2 초 · 기상 무적 1.5 초.
   실행: App -scenario=dev/game/automation/mech_arena/mech_arena_moves.scenario.xml -unattended
 -->
@@ -10,7 +10,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
 	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
-	<DevCommand line="mecharena.pacify MechArenaGameMode 1"/>
+	<DevCommand line="gamemode.holdbots MechArenaGameMode 1"/>
 	<Expect watch="MechArena.PlayerMech" is="trooper"/>
 
 	<!-- ① 록온: 앞의 가장 좋은 적 → 누를 때마다 다음 적, 오른쪽 끝에서는 왼쪽 끝으로 돈다 -->
