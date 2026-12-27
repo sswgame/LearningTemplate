@@ -14,7 +14,7 @@
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면 렌더러가 다시 고른다.
-- 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다.
+- 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다. `_listPermutation` 에는 셰이더가 읽는 define 만 적는다(읽지 않는 이름은 그림은 같고 그 패스의 머티리얼 변형만 한 벌 더 굽는다, 테스트 `RenderPassKindInfoTest.PipelinePassDefinesAreReadBySomeShader`).
 - 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 장면 색 사본 · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
 - 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다. 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`(패스가 `FrameRecorder::declarePassHistoryWeight` 로 비율을 적고 정착 조건 `RenderHistoryConvergence` 가 기다린다), 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 첨부는 모두 `_role`(필수, `EngineTextureRole` 이름)을 적는다. 가공 중간 색은 `SourceColor`, 그림자는 `ShadowMap` · `LocalShadowMap` 이고, 엔진은 역할을 이름 · 포맷으로 짐작하지 않는다. 프레임이 이름으로 찾는 장면 깊이 · G버퍼 알베도만 이름이 역할 이름과 같아야 한다(로드 검사).
@@ -97,7 +97,7 @@
 - 렌더 상태 칸은 `Engine/Rendering/Graphics/Core/RenderState.h` 하나와 각 백엔드 읽기에 더한다. 조합 규칙은 `findInvalidReason`, 머티리얼에 내주지 않을 칸은 `applyTo`. RHI ABI 는 손으로 올리지 않는다(빌드가 스탬프를 다시 만든다).
 - 그 밖의 패스 칸은 PSO(`makePassPSODesc`) · 쿠커(`ShaderCookRequestCollector`) · 검증(`validate`)을 함께 고친다(실행이 읽지 않는 칸은 XML 이 거짓말을 한다). 그림이 바뀌는지는 `<ExpectImagesDiffer>` 시나리오로 확인한다.
 - 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDesc::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
-- 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
+- 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 메시 패스 × 머티리얼 곱은 패스가 그리는 것만이다: 배치 목록(`RenderPassKindInfo::shouldDrawBatchListOf` — 반투명 패스는 `alphaMode="Blend"` 머티리얼만, 나머지는 그 밖만)과 패스 거르기(`MaterialPassFilter`)를 런타임 PSO 변형과 쿠커가 함께 본다. 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
 - 실행에서 기록하는 PSO 번들은 두지 않는다. 머티리얼을 읽을 때 변형 PSO 를 짓고(`warmPinnedMaterialPSOs`) 드라이버 블롭(`RHIPipelineCacheFile`)이 다음 실행을 덮는다.
 
 ## 머티리얼 그래프

@@ -335,7 +335,6 @@ namespace sw
         // 비동기로 읽혀 나타나는 메시는 등장 디더 변형으로 먼저 그려지므로 그 변형도 만든다. 거울 배치(컬 반전)는 드물어 그 프레임에 만든다.
         for ( const MaterialPSOWarmEntry& entry : listEntry )
         {
-            const bool bTransparentMaterial = entry._blendMode == BlendMode::Transparent;
             for ( const bool bAppearanceDither : { false, true } )
             {
                 if ( bAppearanceDither && supportsFadeDither( entry._blendMode ) == false )
@@ -343,12 +342,12 @@ namespace sw
                 const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                 forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
                 {
-                    const bool bTransparentPass = RenderPassKindInfo::find( passType ).usesTransparentBatch();
-                    if ( bTransparentPass != bTransparentMaterial || filter.shouldDraw( &permutation._listDefine ) == false )
+                    const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
+                    if ( passInfo.shouldDrawBatchListOf( &permutation._listDefine ) == false || filter.shouldDraw( &permutation._listDefine ) == false )
                         return;
                     // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
                     const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
-                    forEachViewMode( getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask ), [&]( RenderViewMode viewMode )
+                    forEachViewMode( getPassViewModeMask( passInfo, viewModeMask ), [&]( RenderViewMode viewMode )
                     { ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, viewMode, MeshVertexFormat::Packed, bBase ? Priority::High : Priority::Low, bBase ); } );
                 } );
             }

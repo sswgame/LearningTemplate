@@ -561,6 +561,18 @@ namespace sw
         constexpr uint64 getReadableRoleMask( const RenderGraphPassDesc& pass ) const { return getReadableRoleMask( pass._resolvedHistoryRole ); }
 
         /**
+         * @brief 이 패스가 그리는 배치 목록(반투명 · 불투명)이 이 머티리얼의 배치가 가는 목록인지 반환합니다. 머티리얼이 없는 배치(nullptr)는 불투명 목록이다.
+         * @details 반투명 목록에는 `alphaMode="Blend"` 머티리얼만 가고, 그 머티리얼만 `MATERIAL_BLEND_TRANSLUCENT` 를 낸다(읽기 검사 `Material.DrawListMismatch`).
+         *          다른 목록의 패스는 그 배치를 만나지 않으므로 변형 PSO 도 셰이더 바이너리도 필요 없다 — 유리 머티리얼의 G버퍼 · 그림자 변형, 불투명 머티리얼의 반투명 패스 변형.
+         *          PSO 미리 만들기(`MaterialPSOVariantManager::warmPinnedMaterialPSOs`), 파이프라인의 머티리얼 패스 판정(`RenderPipelineAsset::findMissingMaterialPass`), 셰이더 쿠커가 같은 함수를 부른다.
+         *          언리얼 `FMeshPassProcessor` 가 블렌드 모드로 메시 배치를 패스마다 거르는 자리다(베이스 패스는 반투명을, 반투명 패스는 불투명을 받지 않아 그 셰이더도 만들지 않는다).
+         */
+        bool shouldDrawBatchListOf( const vector<string>* pListMaterialDefine ) const
+        {
+            return usesTransparentBatch() == hasMaterialDefine( pListMaterialDefine, kMaterialTranslucentDefine );
+        }
+
+        /**
          * @brief 깊이만 쓰는 패스(그림자 · 깊이 프리패스)가 이 머티리얼의 배치를 패스 셰이더 대신 머티리얼의 셰이더로 그리는지 반환합니다.
          * @details 깊이 패스는 지오메트리만 그리므로 보통 자기 셰이더(shadow_depth.hlsl)가 기준이다. 덮는 모양이나 정점 자리를 머티리얼 코드가 정하면
          *          그 셰이더는 같은 모양을 못 만든다 — 알파 컷오프(머리카락 카드가 사각형 그림자를 드리운다)와 정점 변형(흔드는 식생의 그림자가 서 있다).
