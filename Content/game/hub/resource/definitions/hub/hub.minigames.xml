@@ -253,6 +253,12 @@
        입력은 확대 · 이동 · 현황 · 속도 공통 레이어와 Skirmish 레이어(definitions/star_skirmish/skirmish.input.xml — 패드 가상 커서를 켠다)만 켠다. 걷기(왼쪽 스틱) · 시연(패드 A · B) 레이어는 꺼진다.
        시나리오 automation/starskirmish_* · automation/load/starskirmish_aiskirmish 와 lockstep-session 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="starskirmish" map="guid:6187b6628a0c77f66ec7c2e24502e5dd" entry="SceneSwitch" portalSlot="8" inputContexts="Camera,CameraPan,Menu,Time,Skirmish"/>
+  <!-- 가라앉은 사원 미니게임(유적에서 도구 하나를 얻어 장치를 풀고 우두머리를 쓰러뜨린다) — ActionAdventure · ActionCombat 키트. 유물고의 상자에서 물결 소리굽쇠를 얻고, 수문 바퀴를 돌려 물이 빠진 20 초 안에 물막이를 지나, 지성소의 수렁 우상을 쓰러뜨리면 이긴다. 두 번 쓰러지면 진다.
+       지역 표(*.regions.xml) · 퀘스트 · 요리는 게임 기능 ActionAdventure 가, 몬스터와 패턴(*.monsters.xml)은 ActionCombat 가 미니게임 범위에 걸고, 던전(상자 · 장치 회로) · 방 그래프는 맵의 디렉터가 씬 참조로 받는다.
+       맵의 Shrine 오브젝트에 GameStateComponent → AdventureGameModeComponent → VelmoraEncounterGameModeComponent(지역 전투 — 두 키트를 섞는 허브 몫을 그대로 쓴다) → MatchGoalGameModeComponent(승 · 패)가
+       그 순서로 붙고, 입력 · 그리기는 AdventureViewComponent · VelmoraEncounterViewComponent 다. 입력은 걷기 공통 레이어와 벨모라의 Velmora 레이어(input/velmora/velmora.input.xml)를 같이 쓴다.
+       허브 입구는 자리 51 이다. 시나리오 automation/sunken_shrine/sunken_shrine_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="sunkenshrine" map="guid:eb1acf0cbdf34b17b61ceb1ee0d0ae0a" entry="SceneSwitch" portalSlot="51" features="ActionCombat,ActionAdventure" inputContexts="Movement,Velmora" catalogs="monsters,regions,quests,cooking,recipes"/>
   <!-- 좀비 물결 생존 — 플레이어가 근접 무기 · 발차기로 물결 셋을 버티고, 나무를 주워 벽을 세우고, 약품함으로 물린 곳을 치료하고, 고립된 동료를 구한다.
        규칙은 GameFramework 의 Gameplay/Survival 컴포넌트이고 판 값은 맵(maps/survival_horde)이 든다. 시나리오 automation/survival_horde/survival_minigame 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="survivalhorde" map="guid:91f2e80187c440bf9f32d3b4d00414ec" entry="SceneSwitch" portalSlot="38" saveAllowed="true" inputContexts="Movement,Interaction,SurvivalHorde"/>

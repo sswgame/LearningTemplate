@@ -148,6 +148,10 @@
 		<Reference owner="RoomPiece/Enemy" attribute="pattern" target="Pattern"/>
 		<Reference owner="Room" attribute="foods" target="Food"/>
 	</Catalog>
+	<!-- 패턴으로 도는 몬스터의 패턴은 같은 표의 <Pattern> 이다(액션 룸이 돌린다). -->
+	<Catalog root="MonsterCatalog">
+		<Reference owner="Monster" attribute="pattern" target="Pattern"/>
+	</Catalog>
 	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
 	<Catalog root="FighterCatalog">
 		<Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/>

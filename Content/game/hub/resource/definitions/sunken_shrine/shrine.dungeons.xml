@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가라앉은 사원의 던전(AdventureDungeons) — 디렉터의 _dungeonPath 가 가리킨다. 던전 id 는 지역 표(shrine.regions.xml)의 지역 id 와 같고, 그 지역에서 쓰기를 누르면 곁의 장치를 쓰거나 닫힌 상자를 연다.
+  - reliquary: 개흙게를 깬 뒤 여는 상자. 상자를 열면 켜지는 플래그가 곧 도구(물결 소리굽쇠)다 — 수문 바퀴의 needs 가 이 플래그를 본다. 금 20 도 함께 든다.
+  - sluice: 수문 바퀴(<Device> — id 가 회로의 Interaction 노드다). 소리굽쇠로 돌리면 Pulse 가 20 초 동안 켜져 물이 빠지고(Flag 노드), 시간이 다 되면 다시 찬다. 다시 돌리면 처음부터 센다.
+-->
+<AdventureDungeons>
+	<Dungeon id="reliquary" region="shrine_inner">
+		<Treasure id="fork_chest" area="reliquary_hall" item="gold" count="20" flag="sunkenshrine.tool.tide_fork"/>
+	</Dungeon>
+	<Dungeon id="sluice" region="shrine_inner">
+		<Device id="sluice_wheel" at="28,4" needs="sunkenshrine.tool.tide_fork"/>
+		<Gimmick stepTime="0.25">
+			<Node id="drain" kind="Pulse" seconds="20"/>
+			<Node id="drained" kind="Flag" flag="sunkenshrine.device.drained"/>
+			<Wire from="sluice_wheel.OnUsed" to="drain.In"/>
+			<Wire from="drain.Out" to="drained.In"/>
+		</Gimmick>
+	</Dungeon>
+</AdventureDungeons>
