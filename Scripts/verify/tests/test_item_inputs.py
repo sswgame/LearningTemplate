@@ -76,6 +76,9 @@ class ItemInputsTest(unittest.TestCase):
         self.unstable: set[str] = set()         # 단계마다 다른 사진을 찍는 시나리오
         self.determinism_peak = 0               # 함께 뜬 결정성 실행의 최고 수
         self.determinism_running = 0
+        self.list_live_output: list[set[Path]] = []     # 떠 있는 결정성 실행마다 사진을 쓰는 시나리오 산출물 폴더(`Automation/<이름>`)
+        self.list_shared_output: list[Path] = []        # 함께 뜬 두 실행이 같이 쓴 산출물 폴더
+        self.list_report_folder: list[Path] = []        # 결정성 실행마다 받은 보고 폴더
         self.folder_count = 0
         self.lock = threading.Lock()
 
@@ -102,14 +105,18 @@ class ItemInputsTest(unittest.TestCase):
         label = f"결정성 {list_stage[0]}"
         if self.interrupt_before == label:
             raise InterruptedRunError
+        report = Path(read_value(command, "scenario-report") or "")
+        set_output = {working / DIR_AUTOMATION / Path(scenario).name.split(".")[0] for scenario in list_stage}
         with self.lock:
             self.launched.append(label)
             self.determinism_running += 1
             self.determinism_peak = max(self.determinism_peak, self.determinism_running)
+            self.list_shared_output += [folder for set_other in self.list_live_output for folder in sorted(set_output & set_other)]
+            self.list_live_output.append(set_output)
+            self.list_report_folder.append(report.parent)
         if self.determinism_barrier is not None:
             self.determinism_barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
         time.sleep(self.determinism_seconds)
-        report = Path(read_value(command, "scenario-report") or "")
         for index, scenario in enumerate(list_stage):
             name = Path(scenario).name.split(".")[0]
             with self.lock:
@@ -119,6 +126,7 @@ class ItemInputsTest(unittest.TestCase):
             write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_stage)), self.make_stage_report(name, False))
         with self.lock:
             self.determinism_running -= 1
+            self.list_live_output.remove(set_output)
         return ProcessResult(return_code=0)
 
     def fake_process(self, command: Sequence[str], cwd: Path | None = None, **_: object) -> ProcessResult:
@@ -326,6 +334,39 @@ class ItemInputsTest(unittest.TestCase):
         self.slot_count, self.item_command, self.determinism_seconds = 4, ["App", "-scenario-backends=all"], 0.2
         self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[1], SCENARIOS[2])]), self.output)
         self.assertEqual((self.exit_code, self.determinism_peak), (ExitCode.PASSED, 1), self.output)
+
+    def read_result_lines(self) -> list[str]:
+        """끝의 표(진 줄)와 수 한 줄 — 실행이 끝난 차례와 무관하게 고른 차례로 찍힌다."""
+        return [line for line in self.output.splitlines() if line.startswith(("| ", "[Changed] 진 것"))]
+
+    def test_overlapped_determinism_gives_the_serial_result(self) -> None:
+        """같은 입력이면 겹쳐 돈 판정(종료 코드 · 진 줄 · 통과 수 · 못 끝낸 몫)이 하나씩 돈 판정과 같다. 이웃한 새 시나리오 넷 가운데 하나만 사진이 흔들린다."""
+        self.add_screenshots(*SCENARIOS)
+        self.unstable = {SCENARIOS[1]}
+        self.item_command, self.determinism_seconds = ["App", "-scenario-backends=all"], 0.2
+        list_result: list[tuple[int | None, list[str], list[str]]] = []
+        list_peak: list[int] = []
+        for slot_count in (1, 4):
+            self.slot_count, self.determinism_peak = slot_count, 0
+            self.run_stage(full=True)   # 두 번 모두 기록을 보지 않고 전부 돈다
+            list_result.append((self.exit_code, self.read_result_lines(), self.read_record()))
+            list_peak.append(self.determinism_peak)
+        self.assertEqual(list_result[1], list_result[0], self.output)
+        self.assertEqual(list_result[0][0], ExitCode.FAILURE)
+        self.assertEqual([line.split(" | ")[0] for line in list_result[0][1] if "Determinism" in line], [f"| {SCENARIOS[1]} (결정성)"], "흔들리는 하나만 진다")
+        self.assertEqual(list_peak[0], 1)
+        self.assertGreater(list_peak[1], 1, "겹쳐 돌지 않았으면 같은 판정이라는 말이 비어 있다")
+
+    def test_overlapped_determinism_runs_write_separate_folders(self) -> None:
+        """함께 뜬 결정성 실행은 보고 폴더도, 사진이 쌓이는 시나리오 산출물 폴더(`Automation/<이름>`)도 나눠 쓰지 않는다. 나눠 쓰면 서로의 보고를 읽고 폴더 수가 어긋난다."""
+        self.add_screenshots(*SCENARIOS)
+        self.slot_count, self.item_command, self.determinism_seconds = 4, ["App", "-scenario-backends=all"], 0.2
+        self.run_stage()
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+        self.assertGreater(self.determinism_peak, 1, "겹쳐 돌지 않았으면 볼 것이 없다")
+        self.assertEqual(self.list_shared_output, [])
+        output = self.root / "build" / PRESET / changed_tests.CHANGED_OUTPUT / "determinism"
+        self.assertEqual(sorted(self.list_report_folder), sorted(output / scenario.replace("/", ".") for scenario in SCENARIOS), "실행마다 제 보고 폴더 하나")
 
     def test_interrupted_determinism_continues(self) -> None:
         """끊긴 뒤에는 못 끝낸 결정성만 돌고, 입력이 바뀐 시나리오는 묶음과 결정성을 다시 돈다."""
