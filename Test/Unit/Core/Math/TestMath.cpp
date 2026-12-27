@@ -547,6 +547,28 @@ SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )
 }
 
 /**
+ * @brief [MathTest] 벡터의 `data()` 는 성분 차례의 연속 배열이다(float2 · float3 · float4 · double3) — 성분 포인터를 받는 API 에 `&v._x` 대신 넘긴다
+ */
+SW_TEST_CASE( MathTest, VectorDataIsTheComponentArray )
+{
+    sw::float2 two{ 1.0f, 2.0f };
+    SW_EXPECT_TRUE( two.data() == &two._x );
+    two.data()[1] = 5.0f;
+    SW_EXPECT_EQUAL( 5.0f, two._y );
+
+    const sw::float3 three{ 1.0f, 2.0f, 3.0f };
+    SW_EXPECT_EQUAL( 3.0f, three.data()[2] );
+
+    sw::float4 four{ 1.0f, 2.0f, 3.0f, 4.0f };
+    SW_EXPECT_TRUE( four.data() == &four._x );
+    four.data()[3] = 9.0f;
+    SW_EXPECT_EQUAL( 9.0f, four._w );
+
+    const sw::double3 wide{ 1.0, 2.0, 3.0 };
+    SW_EXPECT_EQUAL( 3.0, wide.data()[2] );
+}
+
+/**
  * @brief [MathTest] MathUtil::align 에 0 정렬을 주면 0 으로 나누지 않고 원본을 돌려준다
  */
 SW_TEST_CASE( MathTest, MathUtilAlignZero )

@@ -496,14 +496,14 @@ namespace sw::editor
         MeshModifierGizmo& gizmo  = modifier.getGizmo();
         float3             center = gizmo._center;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Center" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), &center._x, 0.01f ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), center.data(), 0.01f ) )
         {
             session.applyEdit( [&]
             { gizmo._center = center; } );
         }
         float3 rotation = gizmo._rotationDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Rotation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), &rotation._x, 0.5f ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), rotation.data(), 0.5f ) )
         {
             session.applyEdit( [&]
             { gizmo._rotationDegree = rotation; } );
@@ -638,7 +638,7 @@ namespace sw::editor
                 float3                                       value  = modifier.getVector3( paramIndex );
                 const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._range._min, def._range._max, format.c_str() ) )
+                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), value.data(), 0.01f, def._range._min, def._range._max, format.c_str() ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -1055,7 +1055,7 @@ namespace sw::editor
         }
         float3 position = lattice.getControlPoint( selected );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PointPosition" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##PointPosition" ), &position._x, 0.005f ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##PointPosition" ), position.data(), 0.005f ) )
         {
             session.setSelectedControlPoint( selected );
             session.applyEdit( [&]

@@ -244,7 +244,7 @@ namespace sw
                 arrRTV[rtCount++] = pRTV;
 
                 const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
-                const float32*            pClear = &beginInfo._arrClearColor[attachmentIndex]._x;
+                const float32*            pClear = beginInfo._arrClearColor[attachmentIndex].data();
                 if ( loadOp == RHIRenderPassLoadOp::Clear )
                     _pContext->ClearRenderTargetView( pRTV, pClear );
             }

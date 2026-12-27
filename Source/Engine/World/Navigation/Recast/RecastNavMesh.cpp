@@ -1024,7 +1024,7 @@ namespace sw
         float32        arrNormal[3]{};
         dtPolyRef      arrVisited[RecastNavMeshInternal::kMaxPathPolyCount]{};
         int32          visitedCount = 0;
-        const dtStatus status       = pQuery->raycast( startRef, arrStart, &end._x, &detourFilter, &hitFraction, arrNormal, arrVisited, &visitedCount,
+        const dtStatus status       = pQuery->raycast( startRef, arrStart, end.data(), &detourFilter, &hitFraction, arrNormal, arrVisited, &visitedCount,
                                                        RecastNavMeshInternal::kMaxPathPolyCount );
         if ( dtStatusFailed( status ) )
             return false;
