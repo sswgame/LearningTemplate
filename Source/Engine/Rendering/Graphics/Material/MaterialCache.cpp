@@ -254,6 +254,7 @@ namespace sw
 
     void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
     {
+        const ScopedMemoryTag        memoryScope{ kMemoryTag }; // 상한을 넣는 쪽(렌더러)의 태그로 머티리얼 안쪽이 자라지 않게
         vector<shared_ptr<Material>> listMaterial;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -325,6 +326,7 @@ namespace sw
         if ( relativePath.empty() )
             return;
 
+        const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 초기화 대기 줄은 캐시의 것이다
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_entryTable.find( key );
@@ -486,8 +488,9 @@ namespace sw
         if ( AssetTypeRegistry::isPathOfType( relativePath, Material::kAssetType ) == false )
             return {};
         // 확보는 항목만 만든다(실패는 빈 경로뿐인데 접미사가 맞았으니 비지 않았다).
-        const string    key       = AssetIndex::toCacheKey( relativePath );
-        const Material* pMaterial = acquireByKey( key, InitRequest::Queue );
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // PSO 예열 키 표와 고정 토큰도 캐시의 것이다
+        const string          key       = AssetIndex::toCacheKey( relativePath );
+        const Material*       pMaterial = acquireByKey( key, InitRequest::Queue );
         SW_ASSERT( pMaterial != nullptr );
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };

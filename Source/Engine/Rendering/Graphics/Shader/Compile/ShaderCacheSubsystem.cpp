@@ -225,6 +225,7 @@ namespace sw
 
     ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement )
     {
+        const ScopedMemoryTag           memoryScope{ kSubsystemMemoryTag }; // 로드 작업과 진행 중 표는 요청한 쪽이 아니라 캐시의 것이다
         string                          cacheKey = makeCacheKey( desc );
         shared_ptr<ShaderLoadOperation> pOperation;
         {
@@ -477,7 +478,8 @@ namespace sw
 
     void ShaderCacheSubsystem::allowCompile( const ShaderCompileKey& /*key*/, const ShaderSourceID& source )
     {
-        ScopedLock<mutex> lock{ _mutexCache };
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        ScopedLock<mutex>     lock{ _mutexCache };
         _setEditedSource.insert( source.str() );
     }
 
@@ -565,6 +567,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ReplaceWithFailedResult", "Shader '%#' (%#): only a successful compile result can replace a cache entry", desc._source.c_str(), desc._entryPoint.c_str() );
             return false;
         }
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 바꿔 넣는 바이트코드 사본도 처음 읽을 때와 같은 줄에서 센다
         recordRequest( desc, result._record._key );
         ShaderCacheEntry  entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
         string            cacheKey = makeCacheKey( desc );
