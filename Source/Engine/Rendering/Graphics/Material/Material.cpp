@@ -976,7 +976,8 @@ namespace sw
         }
 
         MaterialPermutation::appendSurfaceModelDefines( desc._surfaceModel, outListDefine );
-        MaterialPermutation::appendQualityDefines( permutationDesc._quality, qualityLevel, outListDefine );
+        if ( permutationDesc.hasAlwaysDefine( kMaterialQualitySwitchDefine ) ) // 품질을 읽지 않는 셰이더의 머티리얼은 단계마다 변형을 가르지 않는다
+            MaterialPermutation::appendQualityDefines( permutationDesc._quality, qualityLevel, outListDefine );
         MaterialPermutation::appendShaderLODDefine( permutationDesc._shaderLOD, maxShaderLOD, outListDefine );
         MaterialPermutation::appendUsageDefines( permutationDesc._usage, outListDefine );
 

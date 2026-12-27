@@ -247,13 +247,16 @@ namespace
 {
     struct MaterialInstanceSwitchTestUtil
     {
-        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언한 부모입니다. */
+        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
         static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_QUALITY_SWITCH</item>
+		</_alwaysDefines>
 		<_staticSwitches>
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
 			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
@@ -330,7 +333,8 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 
 /**
  * @brief [MaterialInstanceTest] 품질 define 은 에셋 품질과 품질 상한 중 낮은 쪽이고, 상한을 바꾸면 해시가 바뀌며 인스턴스 · 런타임 스위치 조합 · 기본 변형도 따른다
- * @details 언리얼 r.MaterialQualityLevel 처럼 플랫폼(Android = Medium)과 품질 단계가 상한을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 품질을 올리면 넷째 묶음이 진다.
+ * @details 언리얼 r.MaterialQualityLevel 처럼 플랫폼(Android = Medium)과 품질 단계가 상한을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 품질을 올리면 넷째 묶음이,
+ *          품질 define 을 모든 머티리얼에 얹으면 다섯째 묶음이 진다.
  */
 SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatform )
 {
@@ -371,6 +375,15 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
     material->setQualityCap( MaterialQualityLevel::Epic, MaterialPermutation::kNoShaderLODCap );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=0" ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY_LOW" ) );
+
+    // 5) 품질을 읽는다고 적지 않은 머티리얼(`MATERIAL_QUALITY_SWITCH` 없음)은 품질 define 이 없고 상한을 바꿔도 해시가 같다 — 단계마다 변형을 가르지 않는다.
+    shared_ptr<Material> plain = Material::create();
+    SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
+    const uint64 plainHash = plain->getPermutationHash();
+    plain->setQualityCap( MaterialQualityLevel::Low, MaterialPermutation::kNoShaderLODCap );
+    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( plain->getCachedShaderDefines(), "MATERIAL_QUALITY" ) );
+    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( plain->getCachedShaderDefines(), "MATERIAL_QUALITY_LOW" ) );
+    SW_EXPECT_TRUE( plain->getPermutationHash() == plainHash );
 }
 
 /**

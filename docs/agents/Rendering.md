@@ -29,6 +29,7 @@
 - 셰이더 머티리얼 구조체의 칸은 `.material` 에 모두 적는다(채움 칸 `SW_MATERIAL_PADDING( n )` 만 뺀다). 텍스처 칸은 스칼라 uint 이고, 어느 칸이 텍스처인지는 `type="Texture2D"` 같은 선언이 정한다(이름 · 형식으로 짐작하지 않는다, `Material::matchPropertiesToSchema`). 프로퍼티를 적지 않은 머티리얼을 리플렉션으로 채우지 않는다. 머티리얼 버퍼가 없는 배치는 그리지 않는다.
 - `surfaceModel` 은 필수(`_base` 로 물려받는다). `MATERIAL_ALPHA_CUTOFF` · `MATERIAL_FORWARD_ONLY` · `MATERIAL_TWO_SIDED` 는 직접 적지 않는다(`alphaMode` · `surfaceModel` · `twoSidedLighting` 칸이 낸다).
 - 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 순서 무관 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
+- 셰이더가 머티리얼 품질(`MATERIAL_QUALITY`)로 갈래를 고르면 뿌리 머티리얼의 `_alwaysDefines` 에 `MATERIAL_QUALITY_SWITCH` 를 적고, 셰이더는 그 define 이 없는 머티리얼 컴파일을 `#error` 로 멈춘다(본보기 `pbr_lit.hlsl` · `water.hlsl`). 적지 않은 머티리얼은 품질 define 을 받지 않고 품질 단계마다 변형을 굽지 않는다(`Material::computeShaderDefines`, 언리얼의 Quality Switch 노드 자리).
 - 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawOrder` 가 정한다).
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
@@ -97,7 +98,7 @@
 - 렌더 상태 칸은 `Engine/Rendering/Graphics/Core/RenderState.h` 하나와 각 백엔드 읽기에 더한다. 조합 규칙은 `findInvalidReason`, 머티리얼에 내주지 않을 칸은 `applyTo`. RHI ABI 는 손으로 올리지 않는다(빌드가 스탬프를 다시 만든다).
 - 그 밖의 패스 칸은 PSO(`makePassPSODesc`) · 쿠커(`ShaderCookRequestCollector`) · 검증(`validate`)을 함께 고친다(실행이 읽지 않는 칸은 XML 이 거짓말을 한다). 그림이 바뀌는지는 `<ExpectImagesDiffer>` 시나리오로 확인한다.
 - 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDesc::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
-- 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 메시 패스 × 머티리얼 곱은 패스가 그리는 것만이다: 배치 목록(`RenderPassKindInfo::shouldDrawBatchListOf` — 반투명 패스는 `alphaMode="Blend"` 머티리얼만, 나머지는 그 밖만)과 패스 거르기(`MaterialPassFilter`)를 런타임 PSO 변형과 쿠커가 함께 본다. 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
+- 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 메시 패스 × 머티리얼 곱은 패스가 그리는 것만이다: 배치 목록(`RenderPassKindInfo::shouldDrawBatchListOf` — 반투명 패스는 `alphaMode="Blend"` 머티리얼만, 나머지는 그 밖만)과 패스 거르기(`MaterialPassFilter`)를 런타임 PSO 변형과 쿠커가 함께 본다. 보기 모드 변형은 개발 요청(`ShaderRequestUse::Development`)에만 있다: 배포 요청은 곱하지 않고, 쿠킹본 실행(배포 · `-cooked-content`)은 셰이더를 바꾸는 보기 모드를 받지 않는다(`FrameRenderer::supportsViewMode`). 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
 - 실행에서 기록하는 PSO 번들은 두지 않는다. 머티리얼을 읽을 때 변형 PSO 를 짓고(`warmPinnedMaterialPSOs`) 드라이버 블롭(`RHIPipelineCacheFile`)이 다음 실행을 덮는다.
 
 ## 머티리얼 그래프

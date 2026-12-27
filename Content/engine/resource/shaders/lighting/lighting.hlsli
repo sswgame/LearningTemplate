@@ -787,7 +787,7 @@ static float4 LightProbe::load( uint probeIndex, uint element )
 static float3 LightProbe::evaluateSphericalHarmonics( uint probeIndex, float3 normal )
 {
     float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT];
-    SW_UNROLL for ( uint element = 0u; element < SW_LIGHT_PROBE_FLOAT4_COUNT; ++element )
+    SW_UNROLL_EXCEPT_FXC for ( uint element = 0u; element < SW_LIGHT_PROBE_FLOAT4_COUNT; ++element )
     {
         arrElement[element] = LightProbe::load( probeIndex, element );
     }
@@ -826,7 +826,7 @@ static float2 LightProbe::sampleVisibilityMoments( uint firstElement, float3 dir
     const float2 blend      = texel - float2( low );
     float2       sum        = float2( 0.0f, 0.0f );
     float        weightSum  = 0.0f;
-    SW_UNROLL for ( uint corner = 0u; corner < 4u; ++corner )
+    SW_UNROLL_EXCEPT_FXC for ( uint corner = 0u; corner < 4u; ++corner )
     {
         const uint2  pick    = uint2( corner & 1u, corner >> 1u );
         const uint2  cell    = low + ( high - low ) * pick;
@@ -1059,7 +1059,7 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
     const float2 blend        = cell - float2( low );
     float4       matrixSum    = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     float4       amplitudeSum = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    SW_UNROLL for ( uint corner = 0u; corner < 4u; ++corner )
+    SW_UNROLL_EXCEPT_FXC for ( uint corner = 0u; corner < 4u; ++corner )
     {
         const uint2  pick    = uint2( corner & 1u, corner >> 1u );
         const uint2  texel   = low + pick;

@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 네 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
+ * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 다섯 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
  * @details 1) 파이프라인 XML 이 낸 요청은 그 파이프라인의 에셋 id(콘텐츠 루트 기준)를 출처로, 패스 종류 표의 요청은 빈 출처(늘 필요)를 든다.
  *             팩 쿠커는 출처가 닿은 요청만 "버리면 안 되는" 바이너리로 본다(`PackCooker::isRequestedByReachedOrigin`) — 개발용 GI 파이프라인의 GTAO 는 출처가 닿지 않으면 버려도 된다.
  *          2) `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다. 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만
@@ -52,6 +52,8 @@ namespace
  *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼거나 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 3) 이 진다.
  *          4) 메시 패스의 머티리얼 변형은 그 패스의 배치 목록에 가는 머티리얼의 것만 있다(`RenderPassKindInfo::shouldDrawBatchListOf`). 반투명 머티리얼의 G버퍼 · 그림자 변형처럼
  *             런타임이 만들지 않는 곱을 구우면 요청 · 컴파일 · 팩만 늘어난다. 변이: 쿠커의 곱에서 그 판정을 빼면 진다.
+ *          5) 품질 define(`MATERIAL_QUALITY`)은 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)의 요청에만 있고, 그 머티리얼은 Low 부터 에셋 품질까지 굽는다.
+ *             변이: `Material::computeShaderDefines` 가 품질 define 을 늘 얹으면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -139,11 +141,21 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     const string translucentDefine{ kMaterialTranslucentDefine };
     uint32       opaqueListVariantCount  = 0;
     uint32       translucentRequestCount = 0;
+    uint32       arrQualityRequestCount[3]{}; // Low · Medium · High
     for ( const ShaderCookRequest& request : listRequest )
     {
         if ( ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
             continue;
         translucentRequestCount += VectorUtil::contains( request._listPermutation, translucentDefine ) ? 1u : 0u;
+        // 5) 품질 define 은 품질을 읽는다고 적은 머티리얼의 요청에만 있다.
+        const bool bQualitySwitch = MaterialPermutation::hasDefineName( request._listPermutation, kMaterialQualitySwitchDefine );
+        SW_EXPECT_TRUE_MSG( bQualitySwitch || MaterialPermutation::hasDefineName( request._listPermutation, "MATERIAL_QUALITY" ) == false, request._shaderPath.c_str() );
+        for ( uint32 quality = 0; quality < 3u; ++quality )
+        {
+            fixed_string<constant::buffer::kMax64> define;
+            formatTruncated( define, "MATERIAL_QUALITY=%#", quality );
+            arrQualityRequestCount[quality] += VectorUtil::contains( request._listPermutation, string( define.view() ) ) ? 1u : 0u;
+        }
         for ( const MeshPassDefine& meshPass : listMeshPassDefine )
         {
             if ( VectorUtil::contains( request._listPermutation, meshPass._define ) == false )
@@ -156,6 +168,9 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     }
     SW_EXPECT_TRUE( opaqueListVariantCount > 0u );
     SW_EXPECT_TRUE( translucentRequestCount > 0u ); // 엔진 라이브러리의 유리 · 반투명 갈래 — 없으면 위 단언이 불투명만 본 채 지나간다
+    // 품질을 읽는 엔진 머티리얼(물 · 텍스처 PBR, 에셋 품질 High)은 Low 부터 에셋 품질까지 단계마다 굽는다.
+    SW_EXPECT_TRUE( arrQualityRequestCount[2] > 0u );
+    SW_EXPECT_TRUE( arrQualityRequestCount[0] >= arrQualityRequestCount[1] && arrQualityRequestCount[1] >= arrQualityRequestCount[2] );
 
     uint32 shaderFieldCount = 0;
     for ( const PropertyInfo& property : EngineDefaultAssets::StaticType()->getProperties() )
@@ -267,9 +282,10 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 }
 
 /**
- * @brief [ShaderCookCoverageTest] 개발 실행의 요청은 배포와 같은 열거에서 축만 다르다 — 메시지 변형과 코드만 아는 셰이더가 더 있고, 보기 모드는 엔진 기본 머티리얼이 아니면 곱하지 않는다.
+ * @brief [ShaderCookCoverageTest] 개발 실행의 요청은 배포와 같은 열거에서 축만 다르다 — 메시지 변형 · 코드만 아는 셰이더 · 보기 모드가 더 있고, 보기 모드는 엔진 기본 머티리얼이 아니면 곱하지 않는다.
  * @details 실행은 캐시 미스를 컴파일하지 않으므로 이 목록에 없는 변형은 시나리오가 진다(`ShaderCacheSubsystem.ShaderNotBaked`). 캐시를 비운 첫 실행이 메시지 변형 · 편집기 UI · RHI 계약 검사에서 졌다.
- *          변이: 메시지 패스를 더하지 않으면 머티리얼 메시지 단언이, 코드 전용 단계를 빼면 imgui 단언이, 패스의 보기 모드를 끄지 않으면 마지막 단언이 진다.
+ *          배포 요청에는 보기 모드가 없다(쿠킹본 실행은 셰이더를 바꾸는 보기 모드를 받지 않는다 — `FrameRenderer::supportsViewMode`).
+ *          변이: 메시지 패스를 더하지 않으면 머티리얼 메시지 단언이, 코드 전용 단계를 빼면 imgui 단언이, 패스의 보기 모드를 끄지 않으면 보기 모드 단언(배포 둘 · 개발의 머티리얼)이 진다.
  */
 SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentRuns )
 {
@@ -303,14 +319,15 @@ SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentR
 
     const UseCount shipping = countUses( ShaderRequestUse::Shipping );
     SW_EXPECT_EQUAL( 0u, shipping._messageMaterial );
-    SW_EXPECT_TRUE( shipping._viewModeMaterial > 0u );
+    SW_EXPECT_EQUAL( 0u, shipping._viewModeMaterial );
+    SW_EXPECT_EQUAL( 0u, shipping._viewModeEngine );
     SW_EXPECT_EQUAL( 0u, shipping._editorUI );
     SW_EXPECT_EQUAL( 0u, shipping._contractCheck );
 
     const UseCount development = countUses( ShaderRequestUse::Development );
     SW_EXPECT_TRUE( development._messageMaterial > 0u );
     SW_EXPECT_EQUAL( 0u, development._viewModeMaterial );
-    SW_EXPECT_EQUAL( shipping._viewModeEngine, development._viewModeEngine );
+    SW_EXPECT_TRUE( development._viewModeEngine > 0u ); // 머티리얼 없는 배치와 엔진 기본 머티리얼의 보기 모드
     SW_EXPECT_EQUAL( 2u, development._editorUI ); // VS · PS
     SW_EXPECT_EQUAL( 2u, development._contractCheck );
 }

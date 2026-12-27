@@ -984,7 +984,8 @@ namespace sw
         const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
         const optional<ShaderSourceResolver> resolver    = ShaderSourceResolver::make( assetPaths );
         vector<ShaderCookRequest>            listRequest;
-        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest ) == false )
+        // 개발 요청은 배포 요청을 품고 보기 모드 · 메시지 변형을 더 든다 — 문법 검사(`shader-syntax-check`)가 그 define 도 한 번씩 컴파일한다.
+        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest, ShaderRequestUse::Development ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanUnavailable", "The shader compile plan cannot be made: the include roots or the cook requests could not be resolved (see the error above)" );
             return false;
