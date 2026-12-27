@@ -71,8 +71,6 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 알림을 소리로 내고, 시간이 흐르는 동안 입력을 명령으로 바꿉니다. */
         void updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director );
         void submitInput( const GameModeInput& inputMap, CityBuilderGameModeComponent& director );
-        /** @brief 디렉터의 이번 걸음 알림을 소리로 냅니다. */
-        void playStepEvents( const CityBuilderGameModeComponent& director ) const;
         void updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
         /** @brief 포인터 아래 칸을 고릅니다. 카메라 리그가 없거나 땅 밖이면 커서가 없다. */
         void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
@@ -117,8 +115,6 @@ namespace sw
         hashed_string _builtSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
-        hashed_string _evolvedSound{};
 
         PROPERTY( Transient )
         int2 _cursorTile;

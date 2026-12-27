@@ -135,7 +135,7 @@ namespace sw
 
     void ConquestViewComponent::submitInput( const GameModeInput& input, ConquestGameModeComponent& director ) const
     {
-        // 받는지는 부른 쪽이 보았다(`isAwaitingCommand`). 훈련을 거절한 까닭은 디렉터가 남긴다.
+        // 받는지는 부른 쪽이 보았다(`isAwaitingPlayerCommand`). 훈련을 거절한 까닭은 디렉터가 남긴다.
         (void)director.submitCommanderMove( input.getVector2D( _moveAction )._x );
         if ( input.wasActionTriggered( _followAction ) )
             (void)director.submitOrder( ConquestOrder::Follow );

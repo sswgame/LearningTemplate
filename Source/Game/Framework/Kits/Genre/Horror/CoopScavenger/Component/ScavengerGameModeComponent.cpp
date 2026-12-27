@@ -14,6 +14,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/SeatMaskUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
@@ -143,7 +144,7 @@ namespace sw
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( player != ScavengerGameModeComponentInternal::kPlayer && command.isIdle() == false )
-            _humanMask |= 1u << static_cast<uint32>( player );
+            SeatMaskUtil::claim( _humanMask, player );
         ScavengerCommand& pending = _listCommand[static_cast<size_t>( player )];
         pending._moveTo           = command._moveTo;
         if ( command._buyItemID.empty() == false )
@@ -182,24 +183,20 @@ namespace sw
     {
         if ( player == ScavengerGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, player ) == false )
             return;
-        const uint32 seatBit = 1u << static_cast<uint32>( player );
-        if ( ( _remoteMask & seatBit ) != 0 )
-            return;
-        _humanMask &= ~seatBit;
-        _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
+        if ( SeatMaskUtil::releaseLocal( _humanMask, _remoteMask, player ) )
+            _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
     }
 
     void ScavengerGameModeComponent::setRemoteSeats( uint32 mask )
     {
-        _humanMask &= ~( _remoteMask & ~mask ); // 나간 사람의 승무원은 봇이 이어받는다
-        _remoteMask = mask;
+        SeatMaskUtil::setRemote( _humanMask, _remoteMask, mask ); // 나간 사람의 승무원은 봇이 이어받는다
     }
 
     bool ScavengerGameModeComponent::isHuman( int32 player ) const
     {
         if ( isAutoPlayOn() )
             return false;
-        return player == ScavengerGameModeComponentInternal::kPlayer || ( ( _humanMask | _remoteMask ) & ( 1u << static_cast<uint32>( player ) ) ) != 0;
+        return player == ScavengerGameModeComponentInternal::kPlayer || SeatMaskUtil::has( _humanMask | _remoteMask, player );
     }
 
     bool ScavengerGameModeComponent::isReplica() const

@@ -67,8 +67,6 @@ namespace sw
         [[nodiscard]] bool submitWeaponSwap();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 승패가 나지 않아 입력 명령을 받으면 true 입니다. */
-        bool                    isAcceptingInput() const override;
         const ActionCombatRoom& getRoom() const { return _room; }
         ActionCombatPhase       getCombatPhase() const { return _phase; }
         FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )

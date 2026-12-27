@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/SeatMaskUtil.h"
 
 namespace sw
 {
@@ -84,7 +85,7 @@ namespace sw
     {
         if ( isReplica() == false )
             return executeCommand( HiddenRoleRound::kLocalPlayer, command, argument );
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         _listPendingCommand.push_back( HiddenRoleCommandEntry{ argument, command } );
         return true;
@@ -92,7 +93,7 @@ namespace sw
 
     bool HiddenRoleGameModeComponent::executeCommand( int32 seat, HiddenRoleCommand command, int32 argument )
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         const HiddenRolePhase before = _round.getPhase();
         bool                  bDone  = false;
@@ -484,7 +485,7 @@ namespace sw
             _round.move( _rules, HiddenRoleRound::kLocalPlayer, _move, frameTime );
         for ( int32 seat = 0; seat < static_cast<int32>( _listRemoteMove.size() ); ++seat )
         {
-            if ( ( _remoteMask & ( 1u << seat ) ) != 0 )
+            if ( SeatMaskUtil::has( _remoteMask, seat ) )
                 _round.move( _rules, seat, _listRemoteMove[static_cast<size_t>( seat )], frameTime );
         }
         _round.setBotsFrozen( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 봇을 세워 둔다

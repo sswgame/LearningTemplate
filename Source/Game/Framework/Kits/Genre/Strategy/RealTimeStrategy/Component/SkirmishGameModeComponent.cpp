@@ -399,6 +399,7 @@ namespace sw
         }
         stepMatch( frameTime );
         _match.pollEvents( _listStepEvent );
+        playUnitDiedSound();
         const RTSSimulation& world = _match.getWorld();
         if ( world.isMatchEnded() == false )
             return;
@@ -411,6 +412,21 @@ namespace sw
         // 결과는 이 화면의 플레이어 쪽에서 본다. 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝낸다.
         const RTSPlayer* const pLocal = world.findPlayer( getLocalPlayer() );
         finishMatch( pLocal != nullptr && pLocal->_team == *winningTeam ? MatchResult::Win : MatchResult::Lose );
+    }
+
+    void SkirmishGameModeComponent::playUnitDiedSound()
+    {
+        // 유닛이 부서지면 누구 것이든 그 자리에서 소리를 낸다(구경하는 AI 대 AI 판에서도 들린다). 한 걸음에 여럿이어도 한 번이고, 동시 재생 상한은 이벤트 데이터가 정한다.
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return;
+        for ( const RTSEvent& event : _listStepEvent )
+        {
+            if ( event._kind != RTSEvent::Kind::UnitDied )
+                continue;
+            getSoundQueue().queueEvent( _unitDiedSound, pManager->getWorldOrigin().toLocal( event._position ) );
+            return;
+        }
     }
 
     optional<uint8> SkirmishGameModeComponent::openPlayers( bool bAutoPlay )

@@ -102,6 +102,7 @@
 					                                   _unitDataPath="guid:7fc7857ebaa1d14af919f348c2c71d2d"
 					                                   _startMinerals="50"
 					                                   _commanderTreePath="guid:7c6b8f3107dccf9c6258c1679a245dfb"
+					                                   _unitDiedSound="RTSUnitDied"
 					                                   _bAutoPlay="false">
 						<_matchSettings _huntInterval="4" _arrivedRadius="10" _startMineralRadius="16" _statusInterval="30">
 							<_units _workerID="worker" _depotID="command_center" _supplyID="supply_depot" _productionID="barracks" _armyUnitID="marine" />
@@ -203,8 +204,7 @@
 					                          _spectatorPanAction="Camera.Pan"
 					                          _selectSound="RTSSelect"
 					                          _builtSound="RTSBuilt"
-					                          _blockedSound="RTSBlocked"
-					                          _unitDiedSound="RTSUnitDied">
+					                          _blockedSound="RTSBlocked">
 						<_listTrainAction>
 							<item>Skirmish.Command1</item>
 							<item>Skirmish.Command2</item>

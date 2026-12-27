@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
-        /** @brief 지휘관의 이동 축(-1..1)입니다. 다음 명령까지 유지된다. 명령을 받지 않는 때(`isAwaitingCommand`)면 false 입니다. */
+        /** @brief 지휘관의 이동 축(-1..1)입니다. 다음 명령까지 유지된다. 명령을 받지 않는 때(`isAwaitingPlayerCommand`)면 false 입니다. */
         [[nodiscard]] bool submitCommanderMove( float32 axis );
         /** @brief 부대에 명령합니다(따르기 · 대기 · 돌격). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool submitOrder( ConquestOrder order );
@@ -67,9 +67,7 @@ namespace sw
         [[nodiscard]] bool spawnWave();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
-        bool isAwaitingCommand() const;
-        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireSimulation`, 클라이언트 뷰는 열린 판에서만 돈다). */
         const ConquestSimulation& getSimulation() const { return requireSimulation(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */

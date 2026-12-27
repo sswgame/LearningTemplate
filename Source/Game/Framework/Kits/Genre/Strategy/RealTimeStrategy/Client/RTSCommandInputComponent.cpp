@@ -146,7 +146,7 @@ namespace sw
         const uint64 matchID = director.getMatchID();
         if ( _appliedMatchID != matchID || _selectionMatchID != matchID )
             applyMatch( manager, director );
-        playStepEvents( manager, director );
+        playStepEvents( director );
         _selection.prune( director.getWorld() );
         dispatchInput( manager, director );
     }
@@ -568,17 +568,8 @@ namespace sw
         return pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
     }
 
-    void RTSCommandInputComponent::playStepEvents( const GameObjectManager& manager, const SkirmishGameModeComponent& director ) const
+    void RTSCommandInputComponent::playStepEvents( const SkirmishGameModeComponent& director ) const
     {
-        // 유닛이 부서지면 누구 것이든 그 위치에서 쇳소리를 낸다. 한 프레임에 여럿이어도 한 번만 낸다(구경하는 AI 대 AI 판에서도 들린다). 동시 재생 상한은 이벤트 데이터가 정한다.
-        for ( const RTSEvent& event : director.getStepEvents() )
-        {
-            if ( event._kind == RTSEvent::Kind::UnitDied )
-            {
-                (void)GameSound::postEvent( _unitDiedSound, manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
-                break;
-            }
-        }
         if ( director.isLocalPlayerHuman() == false )
             return;
         // 이 화면의 사람에게 알릴 것만 다룬다. 나머지는 판이 로그로 남긴다.

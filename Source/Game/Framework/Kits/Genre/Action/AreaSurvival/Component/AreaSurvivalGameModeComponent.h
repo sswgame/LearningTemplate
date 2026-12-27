@@ -35,7 +35,6 @@ namespace sw
         virtual int32 getLocalPlayer() const { return kPlayer; }
         /** @brief 플레이어의 명령입니다. 판이 거절하면 false 입니다. */
         [[nodiscard]] virtual bool submitPlayerCommand( SurvivalCommand command );
-        bool                       isAcceptingInput() const override { return isStarted() && _match.isEnded() == false; }
         /** @brief 열린 판입니다. */
         const AreaSurvivalMatch& getMatch() const { return _match; }
 

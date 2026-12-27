@@ -86,14 +86,9 @@ namespace sw
         SW_LOG_INFO_ID( "Conquest.Started", "[Conquest] %# of %# sites held - the commander waits for commands (move, order, train)", getTerritory(), requireSimulation().getSites().size() );
     }
 
-    bool ConquestGameModeComponent::isAwaitingCommand() const
-    {
-        return isMatchInProgress() && isAutoPlayOn() == false;
-    }
-
     bool ConquestGameModeComponent::submitCommanderMove( float32 axis )
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         requireSimulation().setCommanderMove( axis );
         return true;
@@ -101,7 +96,7 @@ namespace sw
 
     bool ConquestGameModeComponent::submitOrder( ConquestOrder order )
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         requireSimulation().issueOrder( order );
         getSoundQueue().queueEvent( _orderSound );
@@ -117,7 +112,7 @@ namespace sw
 
     ConquestActionResult ConquestGameModeComponent::submitBuild()
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return ConquestActionResult::InvalidBuilding;
         ConquestSimulation&        world  = requireSimulation();
         const ConquestSite* const  pSite  = world.findNearestOwnedSite( getCommanderX() );
@@ -134,7 +129,7 @@ namespace sw
 
     ConquestActionResult ConquestGameModeComponent::submitTrain()
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return ConquestActionResult::InvalidBuilding;
         const ConquestActionResult result = trainAtBestBuilding();
         if ( result != ConquestActionResult::Ok )
@@ -154,7 +149,7 @@ namespace sw
     ConquestActionResult ConquestGameModeComponent::submitAssignWorkers( int32 delta )
     {
         const optional<int32> workers = findStartWorkers();
-        if ( isAwaitingCommand() == false || workers.has_value() == false )
+        if ( isAwaitingPlayerCommand() == false || workers.has_value() == false )
             return ConquestActionResult::InvalidBuilding;
         const ConquestActionResult result = requireSimulation().assignWorkers( ConquestGameModeComponentInternal::kStartBuilding, *workers + delta );
         if ( result == ConquestActionResult::Ok )

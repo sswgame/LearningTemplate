@@ -88,6 +88,7 @@
 					                       _autoPlanPath="guid:32449a3941f2568d5a842067fcba3de2"
 					                       _startingMoney="1500"
 					                       _tileMapPath="guid:1fe61e0ed0e5eb32fd3d7b3ab943268f"
+					                       _evolvedSound="CityEvolved"
 					                       _bAutoPlay="false">
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_listTerrain>
@@ -129,8 +130,7 @@
 					                         _disasterAction="Nile.Disaster"
 					                         _selectSound="CitySelect"
 					                         _builtSound="CityBuilt"
-					                         _blockedSound="CityBlocked"
-					                         _evolvedSound="CityEvolved" />
+					                         _blockedSound="CityBlocked" />
 					<CityViewComponent _localID="8729144825244003241" _componentName="CityViewComponent"
 					                   _bActive="true"
 					                   _buildingViewPath="guid:19e9eb9b00c34ed88428b1e975dff82b"

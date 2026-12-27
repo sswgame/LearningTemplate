@@ -83,7 +83,6 @@ namespace sw
 
     void CityBuildInputComponent::updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director )
     {
-        playStepEvents( director );
         dispatchInput( manager, director );
     }
 
@@ -119,17 +118,6 @@ namespace sw
             placeSelected( director );
         if ( inputMap.wasActionTriggered( _demolishAction ) && director.submitDemolish( _cursorTile ) )
             SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );
-    }
-
-    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director ) const
-    {
-        for ( const CityEvent& event : director.getStepEvents() )
-        {
-            if ( event._kind != CityEvent::Kind::HouseEvolved )
-                continue;
-            (void)GameSound::postEvent( _evolvedSound );
-            return; // 한 걸음에 여럿이 올라도 소리는 한 번
-        }
     }
 
     void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
