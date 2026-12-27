@@ -879,7 +879,8 @@ def _run_new_scenario_determinism(item: CtestItem, scenario: str, list_changed: 
 
 def _make_scenario_input(kind: str, item: CtestItem, scenario: str) -> ItemInput:
     """체인 항목 @p item 의 시나리오 하나. @p kind 는 무엇으로 돌았는지다(`scenario` 는 모든 백엔드, `determinism` 은 결정성 실행)."""
-    return ItemInput(f"{kind}:{scenario}", (item.working_directory, *item.command), (scenario,))
+    # 체인의 시나리오 목록은 뺀다 — 목록에 하나를 더하면 그 체인 모두가 바뀐 것이 된다
+    return ItemInput(f"{kind}:{scenario}", (item.working_directory, *without(item.command, "scenario")), (scenario,))
 
 
 def _make_run_input(run: ChangedRun, map_item: Mapping[str, CtestItem], map_session: Mapping[str, Sequence[str]]) -> ItemInput:
@@ -961,12 +962,23 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
-    passed_items = PassedItems(project_root, build_dir / "Bin", full=full)
+    def is_in_chain(passed_sha: str) -> bool:
+        """통과한 커밋이 이번 범위 기준의 자손이고 HEAD 의 조상인가."""
+        return all(run_git(["merge-base", "--is-ancestor", older, newer], cwd=project_root).return_code == 0 for older, newer in ((base, passed_sha), (passed_sha, sha)))
+
+    passed_items = PassedItems(project_root, build_dir / "Bin", full=full, sha=sha, is_in_chain=is_in_chain)
+    set_since = set(list_since or ())
+    set_recent = {scenario for scenario, list_file in map_scenario.items() if any(changed.path in set_since for changed in list_file)}
+
+    def is_passed(item_input: ItemInput) -> bool:
+        """앞에서 통과해 다시 돌지 않나. 진 실행을 이을 때는 앞 실행 뒤 바뀐 것이 닿지 않는 시나리오를 빌드가 바뀌어도 잇는다(`item_inputs` 의 carry)."""
+        carry = resume is not None and item_input.scenarios is not None and set_recent.isdisjoint(item_input.scenarios)
+        return passed_items.is_passed(item_input, carry=carry)
     map_item = {item.name: item for item in list_item}
     map_session = list_session_scenarios(list_item, map_net)
     list_same_scenario = [scenario for scenario in map_scenario
                           if (item := _find_chain_item(list_item, scenario)) is not None and not item.evaluated_by_output and item.name not in map_quarantine
-                          and passed_items.is_passed(_make_scenario_input("scenario", item, scenario))]
+                          and is_passed(_make_scenario_input("scenario", item, scenario))]
     map_left_scenario = {scenario: list_file for scenario, list_file in map_scenario.items() if scenario not in set(list_same_scenario)}
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_left_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                                  _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)), full)
@@ -976,11 +988,11 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
     set_selected_test = {run.whole_test for run in [*list_unit_run, *list_scenario_run] if run.whole_test}
-    list_same_run = [run for run in [*list_unit_run, *list_scenario_run] if passed_items.is_passed(_make_run_input(run, map_item, map_session))]
+    list_same_run = [run for run in [*list_unit_run, *list_scenario_run] if is_passed(_make_run_input(run, map_item, map_session))]
     list_unit_run = [run for run in list_unit_run if run not in list_same_run]
     list_scenario_run = [run for run in list_scenario_run if run not in list_same_run]
     list_new_scenario = _select_new_scenario_runs(list_item, map_scenario, project_root, map_quarantine)
-    list_left_new = [(scenario, item) for scenario, item in list_new_scenario if not passed_items.is_passed(_make_scenario_input("determinism", item, scenario))]
+    list_left_new = [(scenario, item) for scenario, item in list_new_scenario if not is_passed(_make_scenario_input("determinism", item, scenario))]
     if list_same_scenario or list_same_run or len(list_left_new) < len(list_new_scenario):
         print(f"[Changed] 입력이 같은 앞 실행에서 통과해 건너뛴다: 시나리오 {len(list_same_scenario)} · 단위와 ctest 항목 {len(list_same_run)} · "
               f"결정성 {len(list_new_scenario) - len(list_left_new)} (모두 돌려면 --full)")
@@ -1006,7 +1018,21 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             _write_passed(build_dir, document)
             return list_pending, document
 
+    passed_items.remove_records([*(_make_run_input(run, map_item, map_session) for run in [*list_unit_run, *list_scenario_run]),
+                         *(_make_scenario_input("scenario", batch.item, scenario) for batch in list_batch for scenario, _ in batch.list_stage),
+                         *(_make_scenario_input("determinism", item, scenario) for scenario, item in list_left_new)])
     save_progress()   # 도중에 끊겨도 앞 실행 몫이 이 커밋의 기록으로 남는다
+    failure_stop = int(read_verify_number("_changedFailureStop", project_root))
+    list_failed_run: list[str] = []
+    list_unstarted_name: list[str] = []
+
+    def is_stopped(name: str) -> bool:
+        """진 실행이 문턱에 닿았으면 @p name 을 띄우지 않는다 — 안 띄운 몫은 못 끝낸 몫으로 남아 다음 실행이 이어 돈다."""
+        with progress_lock:
+            if len(list_failed_run) < failure_stop:
+                return False
+            list_unstarted_name.append(name)
+            return True
     total, counter, started_at = len(list_unit_run) + len(list_batch) + len(list_scenario_run), itertools.count(1), time.monotonic()
 
     def print_run_line(name: str, command: Sequence[str]) -> None:
@@ -1024,10 +1050,14 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             passed_items.record(before, {_make_run_input(key, map_item, map_session): not any(row.kind for row in list_run_row)})
         with progress_lock:
             map_run_row[id(key)] = list_run_row
+            if any(row.kind for row in list_run_row):
+                list_failed_run.append(str(log))
         save_progress()
         append_failures(project_root, make_row_failures(list_run_row, str(log), subprocess.list2cmdline([str(part) for part in command])))
 
     def execute(run: ChangedRun) -> None:
+        if is_stopped(run.item):
+            return
         print_run_line(run.item, run.command)
         before = passed_items.snapshot
         working = Path(run.working_directory) if run.working_directory else build_dir
@@ -1046,6 +1076,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             run_batch(retry)
 
     def execute_batch(batch: ScenarioBatch) -> None:
+        if is_stopped(batch.folder.name):
+            return
         print_run_line(f"{batch.folder.name} ({len(batch.list_stage)} 시나리오)", batch.command)
         before = passed_items.snapshot
         run_batch(batch)
@@ -1057,6 +1089,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     for run in list_scenario_run:
         execute(run)
     for scenario, item in list_left_new:
+        if is_stopped(f"{scenario} (결정성)"):
+            continue
         before = passed_items.snapshot
         row = _run_new_scenario_determinism(item, scenario, map_scenario[scenario], build_dir, find_branch)
         passed_items.record(before, {_make_scenario_input("determinism", item, scenario): not row.kind})
@@ -1066,7 +1100,9 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             set_undetermined.remove(scenario)
         save_progress()
     for key in [*list_unit_run, *list_batch, *list_scenario_run]:
-        list_row += map_run_row[id(key)]
+        list_row += map_run_row.get(id(key), [])
+    if list_unstarted_name:
+        print(f"[Changed] 진 실행이 {len(list_failed_run)} 개라 남은 {len(list_unstarted_name)} 개는 띄우지 않았다 — 고친 뒤 다시 돌면 이어 돈다")
     for line in format_changed_summary(list_row):
         print(line)
     list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Test"], cwd=project_root))

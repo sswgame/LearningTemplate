@@ -8,6 +8,9 @@ changed 단계의 항목(시나리오 · ctest 항목 · 단위 실행 · 결정
   항목마다    명령줄, 그 시나리오와 거기서 참조로 닿는 시나리오의 글 · 메타 · 골든. 다른 시나리오의 것은 빠지므로 시나리오 하나를 고치면 그것만 다시 돈다.
               어느 시나리오를 읽는지 모르는 항목(단위 테스트)은 모든 시나리오 · 골든이 입력이다.
 
+진 실행을 잇는 실행은 해시가 어긋나도 항목의 것(명령줄 · 시나리오 · 골든)이 그대로이고, 통과한 커밋이 이번 범위 안이면 시나리오 항목을 다시 돌지 않는다(`carry`). 고친 것이 빌드라
+바이너리 해시가 모두 어긋나도 통과한 것을 처음부터 다시 돌지 않는다(gpu-release 의 이어 돌기와 같은 판정, 사용자 결정 2026-11-30). 앞 실행 뒤 바뀐 파일이 닿는 시나리오는 부르는 쪽이 빼고 묻는다.
+
 GPU 드라이버는 보지 않는다. 바꿨으면 `--full` 로 돈다.
 """
 
@@ -19,7 +22,7 @@ import platform
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Iterable, Mapping
 
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from common.content_layout import SCENARIO_SUFFIX, GoldenMetaError, find_golden_scenario, is_golden_path
@@ -56,11 +59,15 @@ class InputSnapshot:
         return _make_digest([self.map_shared, sorted(self.map_owned)])
 
     def compute_digest(self, item: ItemInput) -> str:
+        return _make_digest([self._shared_digest, self.compute_own_digest(item)])
+
+    def compute_own_digest(self, item: ItemInput) -> str:
+        """항목의 것만 — 명령줄과 그 시나리오의 파일. 바이너리 · 공유 파일은 들지 않는다."""
         if item.scenarios is None:
             set_scenario = set(self.map_owned)
         else:
             set_scenario = {asset for scenario in item.scenarios for asset in find_referrer_closure(scenario, self.map_reference)}
-        return _make_digest([self._shared_digest, item.command, {name: self.map_owned[name] for name in set_scenario if name in self.map_owned}])
+        return _make_digest([item.command, {name: self.map_owned[name] for name in set_scenario if name in self.map_owned}])
 
 
 class InputReader:
@@ -135,21 +142,39 @@ class InputReader:
 
 
 class PassedItems:
-    """항목 → 통과한 입력의 해시(`verify_record.PASSED_ITEMS_FILE`). @p full 이면 기록을 보지 않고 쓰기만 한다."""
+    """
+    항목 → 통과한 입력(`verify_record.PASSED_ITEMS_FILE`: 전체 해시 · 항목의 해시 · 커밋). @p full 이면 기록을 보지 않고 쓰기만 한다.
+    @p is_in_chain 은 통과한 커밋이 이번 범위(기준의 자손이고 @p sha 의 조상)인가다 — `carry` 가 옛 실행의 기록을 잇지 않게 한다.
+    """
 
-    def __init__(self, project_root: Path, bin_dir: Path, *, full: bool) -> None:
+    def __init__(self, project_root: Path, bin_dir: Path, *, full: bool, sha: str, is_in_chain: Callable[[str], bool]) -> None:
         self._project_root = project_root
         self._reader = InputReader(project_root, bin_dir)
         self._map_passed = {} if full else read_passed_items(project_root)
+        self._sha = sha
+        self._is_in_chain = is_in_chain
         self.snapshot = self._reader.take()   # 지금 띄우는 실행의 입력
 
-    def is_passed(self, item: ItemInput) -> bool:
-        return self._map_passed.get(item.key) == self.snapshot.compute_digest(item)
+    def is_passed(self, item: ItemInput, *, carry: bool = False) -> bool:
+        """지금 입력으로 통과했나. @p carry 면 항목의 것만 같아도 통과로 친다(시나리오를 모르는 항목 — 단위 — 은 늘 전체를 본다)."""
+        entry = self._map_passed.get(item.key)
+        if not isinstance(entry, dict):
+            return False
+        if entry["digest"] == self.snapshot.compute_digest(item):
+            return True
+        return carry and item.scenarios is not None and entry["own"] == self.snapshot.compute_own_digest(item) and self._is_in_chain(entry["sha"])
+
+    def remove_records(self, list_item: Iterable[ItemInput]) -> None:
+        """다시 띄울 항목의 기록을 띄우기 전에 지운다 — 끊기면 옛 기록이 남아 다음 실행이 안 돈 것을 잇지 않게."""
+        update_passed_items(self._project_root, {item.key: None for item in list_item})
 
     def record(self, before: InputSnapshot, map_result: Mapping[ItemInput, bool]) -> None:
         """실행 하나의 결과(항목 → 통과했나)를 곧바로 적는다. 진 항목과 도는 사이(@p before 뒤) 입력이 바뀐 항목은 기록에서 지운다."""
         after = self._reader.take()
         self.snapshot = after
-        map_digest = {item: before.compute_digest(item) for item in map_result}
-        update_passed_items(self._project_root, {item.key: map_digest[item] if passed and after.compute_digest(item) == map_digest[item] else None
-                                                 for item, passed in map_result.items()})
+        map_entry: dict[str, dict[str, str] | None] = {}
+        for item, passed in map_result.items():
+            digest = before.compute_digest(item)
+            is_kept = passed and after.compute_digest(item) == digest
+            map_entry[item.key] = {"digest": digest, "own": before.compute_own_digest(item), "sha": self._sha} if is_kept else None
+        update_passed_items(self._project_root, map_entry)

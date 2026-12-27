@@ -312,12 +312,12 @@ def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequ
     return ExitCode.PASSED
 
 
-def read_passed_items(project_root: Path) -> dict[str, str]:
+def read_passed_items(project_root: Path) -> dict[str, dict[str, str]]:
     return _read_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE)
 
 
-def update_passed_items(project_root: Path, map_digest: Mapping[str, str | None]) -> None:
-    """항목마다 통과한 입력의 해시를 적는다. None 이면 그 항목을 지운다."""
+def update_passed_items(project_root: Path, map_digest: Mapping[str, Mapping[str, str] | None]) -> None:
+    """항목마다 통과한 입력(`item_inputs.PassedItems`)을 적는다. None 이면 그 항목을 지운다."""
     def change(map_passed: dict) -> None:
         for key, digest in map_digest.items():
             if digest is None:
