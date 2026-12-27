@@ -14,7 +14,7 @@ Scripts/assets/require_content_modules.py
     `<주인>\t<목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
     이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
   - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`read_pack_list`, C++ `ContentPackList`)의 공용 아닌 팩. 없으면 멈춘다.
-  - 게임이 가진 모듈: 자기 폴더, `_listDependency` 를 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
+  - 게임이 가진 모듈: 자기 폴더, 의존(`_listDependency` 와 적지 않아도 의존인 키트 공유 모듈 — `add_game_kit_dependencies`)을 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
   - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 
   python -m Scripts require-content-modules --inputs <ContentModuleInputs.list> --stamp <ContentModules.stamp>
@@ -29,8 +29,8 @@ from pathlib import Path
 from common.config_file import ConfigError, require_config, require_value  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
-from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
-from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
+from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, read_module_manifests, collect_dependency_closure  # noqa: E402
+from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
 from common.key_tables import ScriptMember  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from common.content_layout import get_content_layout  # noqa: E402
@@ -41,10 +41,6 @@ TAG = "ContentModules"
 CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 
-
-def _collect_manifests(source_root: Path) -> dict[str, ModuleManifest]:
-    """게임 아닌 모듈 이름 → 매니페스트(게임 의존을 따라가는 데 쓴다)."""
-    return {manifest.name: manifest for manifest in read_module_manifests(source_root) if manifest.kind != "Game"}
 
 
 def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
@@ -125,13 +121,15 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     도메인마다 쓸 수 있는 모듈: 게임 팩과 개발 전용 팩(`dev`)은 그 게임이 가진 것, `common/` 은 모든 게임이 가진 것(어느 게임이 쓸지 정적으로 알 수 없다 — 장치 프리팹은
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
-    source_root = project_root / "Source"
-    map_manifest_by_name = _collect_manifests(source_root)
+    # 게임 매니페스트도 전체 읽기에서 받는다 — 적지 않은 키트 의존이 거기서 더해진다(`add_game_kit_dependencies`).
+    list_manifest = read_module_manifests(project_root / "Source")
+    map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.kind != "Game"}
+    map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.kind == "Game"}
     map_owner = _read_type_owners(inputs_path)
 
     list_problem: list[str] = []
     set_every_game: set[str] | None = None
-    list_game_folder = sorted(path.parent for path in (project_root / DIR_SOURCE_GAMES).glob("*/SWGame.module.json"))
+    list_game_folder = sorted(map_game_manifest)
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
@@ -139,7 +137,7 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
         pack_folder = project_root / layout.make_content_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
-        set_module = _collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
+        set_module = _collect_game_modules(game_folder, map_game_manifest[game_folder], map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
@@ -148,7 +146,8 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
         for game_pack_root in list_pack_root:
             list_problem += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), set_module, map_owner,
-                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
+                                        f"그 모듈을 게임 의존으로 두거나(키트 공유 모듈은 `{GAME_DEPENDENCY_KEY}: false` 를 지우고, 그 밖은 "
+                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 더한다) 콘텐츠에서 빼세요")
     list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
     list_problem += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")

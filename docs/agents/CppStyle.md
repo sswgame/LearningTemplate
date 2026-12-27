@@ -133,7 +133,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
-- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
+- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만. 게임은 키트 공유 모듈(`Game_<키트>`)을 적지 않아도 모두 본다([FolderLayout](FolderLayout.md) 4 절의 매니페스트 줄).
 - **전용 서버**는 `Engine/Rendering/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Rendering/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
 - 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_WASM32` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.

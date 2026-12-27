@@ -38,7 +38,11 @@ namespace sw
     {
         using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
-        /** @brief 글로 읽은 루트가 쿠킹 표(`<Cooked root>`)에 줄을 가져야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게). */
+        /**
+         * @brief 글로 읽은 루트가 쿠킹 루트(`DataCatalogReferenceRules::isCookedRoot`)여야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게).
+         * @details 프레임 루트는 `kXMLRootName` 선언을 configure 가 표로 굽는다(`XMLCatalogRoots.gen.h`). 걸리면 선언을 줄 규칙이 읽지 못한 꼴로 적었거나, 있던 파일에 선언을 더하거나
+         *          이름을 바꾼 뒤 configure 가 돌지 않은 것이다(새 파일은 configure 를 다시 돌린다).
+         */
         ENUM()
         enum class CookedRowCheck : uint8
         {
@@ -89,6 +93,8 @@ namespace sw
      * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogElement.h`).
      *          항목을 읽는 루트 읽기는 `XMLElementReadResult` 를 돌려준다. 항목을 세지 않는 설정 루트만 성공 여부(`bool`)를 돌려준다.
      *          둘 다 비공개로 두고 베이스를 friend 로 연다.
+     *          루트 이름은 아래 예처럼 `static constexpr const utf8* kXMLRootName = "…";` 한 줄로 적는다 — configure 가 이 줄을 읽어 팩 쿠커의 이진 쿠킹 루트 표로 굽는다
+     *          (`XMLCatalogRoots.gen.h`, `Scripts/generators/source_scan.py`). 표에 줄을 따로 적지 않는다.
      *          다른 카탈로그를 함께 받는 루트 읽기(기술, 코스터 설계)는 `GameDataXML::loadFromAsset` 의 문맥 버전을 그대로 쓴다.
      *          사본을 만들지 않는다. 파일에서 읽는 길은 공유 캐시 하나다 — 그 카탈로그의 .cpp 가 캐시를 인스턴스화하고(`SW_MODULE_SHARED_ASSET_CACHE`, 헤더에 `extern template`) 쓰는 쪽은
      *          `SharedAssetCache<카탈로그>::acquire` · `request` 로 같은 경로의 한 벌을 쥔다. 그래서 `loadFromAsset` 은 비공개이고 종류의 로더(`AssetTypeLoader`)만 friend 다 —

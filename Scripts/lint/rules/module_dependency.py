@@ -19,7 +19,7 @@ from typing import Mapping, Sequence
 
 from common.include_graph import QUOTED_INCLUDE
 from common.cpp_text import get_line_of
-from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest
+from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_game_kit_dependencies
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.project_paths import SOURCE_ROOT
 from common.layer_rules import MODULE_KINDS, collect_header_owners, extract_manifest, make_manifest
@@ -73,7 +73,7 @@ class ModuleDependencyRule(LintRule):
             return []
         list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         facts = open_facts(self.root, "module-dependency", [__file__], list_path, extract_manifest, contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
-        return find_dependency_problems(found, [make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)])
+        return find_dependency_problems(found, add_game_kit_dependencies([make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)]))
 
     def self_check(self) -> None:
         list_module = [make_manifest("Source/Game/Framework/Kits/A/B/Alpha/Runtime/Game_Alpha.module.json", "Game_Alpha", "Kit", ["Game_Beta"]),

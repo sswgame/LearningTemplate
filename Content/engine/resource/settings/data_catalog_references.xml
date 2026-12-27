@@ -520,83 +520,10 @@
 	<Field owner="FarmLetterDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmFairDef" catalog="FarmLifeCatalog" path="Fair"/>
 	<Field owner="FarmFairDef" field="_reward" tag="ItemDef"/>
-	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
-	<Cooked root="AbilityCatalog"/>
-	<Cooked root="ActionPlatformer"/>
-	<Cooked root="AdventureCooking"/>
-	<Cooked root="AdventureDungeons"/>
-	<Cooked root="AdventureRegionCatalog"/>
-	<Cooked root="AdventureWorld"/>
-	<Cooked root="AreaGraph"/>
-	<Cooked root="AreaSurvivalCatalog"/>
-	<Cooked root="ContentRuleCatalog"/>
-	<Cooked root="EstateCatalog"/>
-	<Cooked root="LaneBattleCatalog"/>
-	<Cooked root="AsymmetricHorrorRules"/>
-	<Cooked root="BattleRoyaleCatalog"/>
-	<Cooked root="BeastHuntCatalog"/>
-	<Cooked root="BehaviorTree"/>
-	<Cooked root="BossRaidCatalog"/>
-	<Cooked root="CameraPresetCatalog"/>
-	<Cooked root="CardBattleCatalog"/>
-	<Cooked root="RunUpgradeCatalog"/>
-	<Cooked root="RuinTrialCatalog"/>
+	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 루트 가운데 카탈로그 프레임(XMLCatalog) 밖의 것입니다(GameDataXML 로 읽는 문서). 프레임의 루트는 적지 않습니다 — 선언(kXMLRootName)을
+	     configure 가 엔진에 굽습니다(sw/config/XMLCatalogRoots.gen.h). 프레임 루트를 여기 다시 적으면 겹친 줄이라 표가 읽히지 않습니다. -->
 	<Cooked root="Chart"/>
-	<Cooked root="CityCatalog"/>
-	<Cooked root="CoasterLayoutCatalog"/>
-	<Cooked root="ConquestCatalog"/>
-	<Cooked root="CreatureLifeCatalog"/>
-	<Cooked root="CropCatalog"/>
-	<Cooked root="CurrencyCatalog"/>
-	<Cooked root="DispatchCatalog"/>
-	<Cooked root="DomainCatalog"/>
-	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
-	<Cooked root="FarmLifeCatalog"/>
 	<Cooked root="FighterCatalog"/>
-	<Cooked root="GhostHunt"/>
-	<Cooked root="HousingPartCatalog"/>
-	<Cooked root="NeedCatalog"/>
-	<Cooked root="Interactions"/>
-	<Cooked root="ItemCatalog"/>
-	<Cooked root="JRPGCatalog"/>
-	<Cooked root="KartItemCatalog"/>
-	<Cooked root="KartTrackCatalog"/>
-	<Cooked root="LawCatalog"/>
-	<Cooked root="LeaderboardCatalog"/>
-	<Cooked root="LootCatalog"/>
-	<Cooked root="MatchModeCatalog"/>
-	<Cooked root="MechCatalog"/>
-	<Cooked root="Metroidvania"/>
-	<Cooked root="Minigames"/>
-	<Cooked root="MonsterCatalog"/>
-	<Cooked root="MonsterCollectorCatalog"/>
-	<Cooked root="MonsterHuntCatalog"/>
-	<Cooked root="MoveCatalog"/>
-	<Cooked root="OfferCatalog"/>
 	<Cooked root="ParkLayout"/>
-	<Cooked root="PartyItems"/>
-	<Cooked root="PartySeries"/>
-	<Cooked root="PopulationCatalog"/>
-	<Cooked root="ProjectileCatalog"/>
-	<Cooked root="QuestCatalog"/>
-	<Cooked root="RTSCatalog"/>
-	<Cooked root="RecipeCatalog"/>
-	<Cooked root="ReputationCatalog"/>
-	<Cooked root="RestaurantCatalog"/>
-	<Cooked root="RuleViewCatalog"/>
-	<Cooked root="SRPGCatalog"/>
-	<Cooked root="ScavengerCatalog"/>
-	<Cooked root="Schedules"/>
-	<Cooked root="ShopCatalog"/>
-	<Cooked root="SkillTreeCatalog"/>
-	<Cooked root="SpawnTable"/>
-	<Cooked root="StatCatalog"/>
-	<Cooked root="SurvivalHorrorCatalog"/>
-	<Cooked root="SeaVoyageCatalog"/>
-	<Cooked root="Taming"/>
-	<Cooked root="VoxelBlockCatalog"/>
-	<Cooked root="WeaponCatalog"/>
-	<Cooked root="WeatherCatalog"/>
-	<Cooked root="WesternCatalog"/>
 </DataCatalogReferenceTable>
