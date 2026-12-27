@@ -256,6 +256,7 @@ namespace sw
                                "[Text] 문화권 '%#' 의 글꼴 대체 사슬이 %# 칸을 넘어 뒤쪽 가족 %# 개를 버렸다 - 문화권 표의 _listFont 나 카탈로그의 _listGlobalFallbackFamily 를 줄인다", culture.c_str(),
                                FontFallbackChain::kMaxFaceCount, droppedCount );
         }
+        chain._language = culture; // 표의 키와 같은 문화권 — 적중한 조회도 이 값을 그대로 받는다
         _mapChain.emplace( chainKey, chain );
         return chain;
     }

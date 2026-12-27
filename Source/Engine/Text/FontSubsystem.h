@@ -62,6 +62,12 @@ namespace sw
         uint8      _arrFauxBold[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
         uint8      _arrFauxItalic[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
         uint8      _faceCount{ 0 };                 ///< 쓰는 슬롯 수입니다.
+        /**
+         * @brief 이 사슬을 만든 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다.
+         * @details 스타일이 언어를 적지 않은 글의 셰이핑 언어다. 사슬에 실어야 여러 배치기가 함께 도는 본문(`TextLayoutEngine::layout` 의 연쇄 오버로드)이
+         *          문화권 잠금(`LocalizationSubsystem::getCurrentLanguage`)을 건마다 잡지 않고, 면과 언어가 같은 문화권의 것으로 묶인다.
+         */
+        string _language{};
 
         /** @brief @p face 의 가짜 굵게 깃발입니다. 사슬에 없는 면이면 SW_FALSE 입니다. */
         uint8 getFauxBold( FontFaceID face ) const { return findFlag( _arrFauxBold, face ); }
@@ -130,7 +136,7 @@ namespace sw
 
         /** @brief 그 폰트로 코드 포인트를 그릴 면 연쇄입니다. 지금 문화권의 대체 목록을 씁니다. 시작 전이면 빈 연쇄입니다. */
         FontFallbackChain getFallbackChain( const FontDesc& desc );
-        /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 대체 연쇄와 셰이핑 언어(`TextLayoutEngine`)가 같은 값을 씁니다. */
+        /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
         string getCurrentLanguage() const;
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.

@@ -349,6 +349,14 @@ SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
     style._language = "ko"; // 화면 언어와 다른 언어의 글
     layout.layout( "A", style, 0.0f, result );
     SW_EXPECT_EQUAL( sw::string( "ko" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
+
+    // 연 사슬로 도는 배치는 사슬에 실린 언어를 쓴다 — 나눠 도는 본문이 건마다 문화권 잠금을 잡지 않는 근거다. 글꼴 서비스에 물었다면 바뀐 문화권 "ko" 가 나온다.
+    style._language.clear();
+    const sw::FontFallbackChain japaneseChain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), japaneseChain._language );
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );
+    layout.layout( "A", style, japaneseChain, 0.0f, result );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
 }
 
 /** @brief [FontSubsystemTest] 문화권 대체 가족이 사슬에 들어가고, 문화권을 바꾸고 사슬을 비우면 새 문화권의 가족으로 다시 만든다 */
