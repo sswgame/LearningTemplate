@@ -55,7 +55,7 @@ namespace sw
     ENUM()
     enum class BehaviorNodeKind : uint8
     {
-        SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_ENUMERATOR ),
+        SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_ENUMERATOR )
     };
 #undef SW_BEHAVIOR_NODE_KIND_ENUMERATOR
 
