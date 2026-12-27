@@ -23,7 +23,7 @@
 #include "Engine/World/Scene/SceneDocument.h"
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
+#include "Engine/Data/Curve/SplinePath.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

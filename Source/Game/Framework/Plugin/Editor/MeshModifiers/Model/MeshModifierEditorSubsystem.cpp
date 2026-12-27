@@ -23,6 +23,7 @@
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -36,7 +37,6 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 namespace sw::editor
 {

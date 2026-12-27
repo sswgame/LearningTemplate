@@ -8,6 +8,7 @@
 
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -23,7 +24,6 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

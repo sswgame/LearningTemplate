@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
+#include "Engine/Data/Curve/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

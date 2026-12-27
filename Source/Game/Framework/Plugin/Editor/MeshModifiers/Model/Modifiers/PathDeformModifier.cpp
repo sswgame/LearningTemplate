@@ -13,9 +13,10 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
+
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 #include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
 

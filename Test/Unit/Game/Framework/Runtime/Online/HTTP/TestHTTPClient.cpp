@@ -9,14 +9,14 @@
 #include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
-#include "Unit/Game/Framework/Runtime/Online/HTTP/HTTPClientTestAccess.h"
+#include "Unit/Engine/Network/HTTP/HTTPClientTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestHTTPClient )
 

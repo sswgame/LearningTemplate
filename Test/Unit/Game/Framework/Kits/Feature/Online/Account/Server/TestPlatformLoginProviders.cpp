@@ -15,7 +15,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"

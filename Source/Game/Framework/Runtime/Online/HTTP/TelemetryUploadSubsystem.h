@@ -1,6 +1,6 @@
 /**
  * @file TelemetryUploadSubsystem.h
- * @brief 엔진의 텔레메트리 · 크래시 보고 업로더에 GameFramework 의 HTTP 클라이언트를 끼우는 게임 인스턴스 서브시스템입니다.
+ * @brief 엔진의 텔레메트리 · 크래시 보고 업로더에 TLS 를 붙인 HTTP 클라이언트(`BlockingHTTPClient`)를 끼우는 게임 인스턴스 서브시스템입니다.
  * @details - 엔진은 업로더 계약(`ITelemetryUploader` · `ICrashReportUploader`)과 HTTP 창구 계약(`IHTTPClient`)만 갖고 실제 전송을 모른다(층). 이 서브시스템이
  *            팩 gamesettings 의 끝점(`GameSettings::_telemetryUploadEndpoint` · `_crashUploadEndpoint`)을 읽어 `BlockingHTTPClient` 를 업로더에 넘긴다.
  *          - 끝점을 적지 않으면 아무것도 하지 않는다 — 동의해도 기계 밖으로 나가지 않는다(엔진 기본). 끝점은 운영자의 값이라 저장소의 팩은 적지 않고,

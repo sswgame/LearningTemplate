@@ -24,6 +24,7 @@ namespace sw
     class MaterialPSOBuilder;
     class ShaderCacheSubsystem;
     class TelemetrySpool;
+    class HostNameResolver;
 
     /** @struct EngineThreadAccess @brief 아래 엔진 주인에게만 스레드 열쇠를 냅니다. */
     struct EngineThreadAccess : private PassKeyAccess<ThreadCreationKey>
@@ -39,6 +40,7 @@ namespace sw
         friend class MaterialPSOBuilder;   // PSO 생성. 드라이버가 직렬이라 하나가 워커를 수 ms 막는다(DedicatedWorker)
         friend class ShaderCacheSubsystem; // 디스크를 읽지 않는 스레드(렌더 스레드)가 기다리는 셰이더 로드 · 컴파일(DedicatedWorker)
         friend class TelemetrySpool;       // 텔레메트리 스풀 쓰기 · 올리기(DedicatedWorker)
+        friend class HostNameResolver;     // 이름 해석(getaddrinfo)(DedicatedWorker). HTTP 클라이언트 · 키트 HTTP/2 클라이언트가 멤버로 둔다
 
         static ThreadCreationKey getKey() { return makeKey(); }
     };

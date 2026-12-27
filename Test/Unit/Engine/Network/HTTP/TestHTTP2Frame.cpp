@@ -2,7 +2,7 @@
 
 #include "Core/Container/SecretBuffer.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
+#include "Engine/Network/HTTP/HTTP2FrameHeader.h"
 
 #include "Framework/TestCaseRegistration.h"
 

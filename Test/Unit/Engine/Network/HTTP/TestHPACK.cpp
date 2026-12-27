@@ -2,7 +2,7 @@
 
 #include "Core/Container/SecretBuffer.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
+#include "Engine/Network/HTTP/HPACKDecoder.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

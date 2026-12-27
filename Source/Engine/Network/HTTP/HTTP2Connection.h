@@ -20,10 +20,9 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Network/HTTP/HPACKDecoder.h"
+#include "Engine/Network/HTTP/HTTP2FrameHeader.h"
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
-
-#include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
 
 namespace sw
 {
@@ -74,7 +73,7 @@ namespace sw
      * @class HTTP2Connection
      * @brief 클라이언트 쪽 HTTP/2 연결입니다.
      */
-    class SW_GAME_API HTTP2Connection
+    class SW_API HTTP2Connection
     {
     public:
         static constexpr uint32 kDefaultWindowSize = 65535; ///< 연결 · 스트림 창의 처음 크기(RFC 9113 6.9.2)

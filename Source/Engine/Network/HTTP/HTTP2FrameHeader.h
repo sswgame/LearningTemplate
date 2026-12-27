@@ -34,7 +34,7 @@ namespace sw
     struct HTTP2GoAway;
 
     /** @brief 프레임 머리입니다. */
-    struct SW_GAME_API HTTP2FrameHeader
+    struct SW_API HTTP2FrameHeader
     {
         uint32 _length{ 0 };   ///< 본문 길이(24 비트)
         uint32 _streamID{ 0 }; ///< 31 비트. 0 은 연결 전체
