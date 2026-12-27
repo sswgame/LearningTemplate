@@ -81,6 +81,11 @@ if(run_last_count GREATER 0)
 		list(APPEND list_run_last_scenario "${run_last_path}")
 	endforeach()
 endif()
+# 백엔드 하나에서만 도는 몫(SPLIT all 체인 전체 · SPLIT independent 체인의 돌아가며 도는 시나리오)이 함께 띄우는 자식 수. 이 플랫폼의 백엔드 수 이상이면 몫을 떼지 않는다.
+sw_require_json_value(one_backend_slots "${scenario_chains_file}" _oneBackendSlots)
+if(NOT one_backend_slots MATCHES "^[1-9][0-9]*$")
+	sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: _oneBackendSlots '${one_backend_slots}' is not a whole number from 1")
+endif()
 
 # 체인 항목 하나 — 시나리오 모두를 백엔드마다 한 프로세스로. 모듈 리로드(선언 표 `_runLast`)는 코드 이미지를 갈아 끼우므로 맨 뒤에 둔다 — 그 단계가 무엇을 남겨도 다른 단계에 닿지 않는다.
 # 첫 단계의 `<Launch>` 는 부모 App 이 자식마다 그 자식의 첫 시나리오에서 읽어 명령줄로 준다(`AutomationPerBackend::makeLaunchArguments` — 게임이 기동하며 그 값을 읽는다). 다음 단계의 값은 세션이 단계를 시작할 때 건다. ARGS 는 App 에 더 줄 인자(`-EnableEditor` …)다.
@@ -119,11 +124,30 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	# SPLIT: 시나리오를 백엔드에 나눠 주는 방식(`-scenario-backend-split`). 그림 · 골든 · 기록 · 렌더러 값 대조의 정본은 Release(모든 게임 · 네 백엔드)다 — Debug 는 Release 가 못 잡는
 	# 단언(`SW_ASSERT` 는 Debug 에만 있다) · 검사를 시나리오마다 한 번 지나면 되므로 모든 시나리오를 백엔드에 하나씩 나눈다(`all`, 날마다 배정이 돌아 나흘이면 모든 조합).
 	# 같은 체인을 두 구성에서 네 백엔드로 다 돌던 것이 묶음 검증 Debug ctest 29 분의 대부분이었다(2026-11-13).
-	set(list_split_argument "")
+	set(split_value "")
 	if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-		set(list_split_argument -scenario-backend-split=all)
+		set(split_value all)
 	elseif(ARG_SPLIT)
-		set(list_split_argument -scenario-backend-split=${ARG_SPLIT})
+		set(split_value ${ARG_SPLIT})
+	endif()
+	# 백엔드 하나에서만 도는 시나리오는 자식 넷을 겹칠 까닭이 없다 — 슬롯을 넷 쥔 체인 둘은 `ctest -j`(Scripts/verify/Verify.json `_ctestJobs` 6)에서 겹치지 못해 차례로 돌고, 그동안 슬롯 둘이 논다.
+	# 그 몫을 `_oneBackendSlots` 개만 쥐는 항목으로 돌리면 다른 체인이 슬롯 넷을 쥔 동안 남는 슬롯에서 돈다. `all` 체인은 통째로 그 몫이고,
+	# `independent` 체인은 같은 목록을 두 항목이 한 몫씩 돈다: 이 항목이 모든 백엔드 몫(`every-backend`), `<이름>.onebackend` 가 돌아가며 하나에서 도는 몫(`one-backend`)이다.
+	# 어느 시나리오가 어느 몫인지는 부모 App 이 정한다(`AutomationPerBackend::assignScenarios` — 두 몫을 합치면 `independent` 의 배정이라 빠지는 시나리오가 없다).
+	# SLOTS 를 적은 체인(GPU 가 무거워 차례로 도는 묶음)과 백엔드가 그 수 이하인 플랫폼(Linux 둘)은 그대로 한 항목이다.
+	set(one_backend_test "")
+	if(NOT ARG_SLOTS AND one_backend_slots LESS scenario_backend_count)
+		if(split_value STREQUAL "all")
+			set(slot_count ${one_backend_slots})
+			set(list_slot_argument -scenario-backend-slots=${one_backend_slots})
+		elseif(split_value STREQUAL "independent")
+			set(split_value every-backend)
+			set(one_backend_test ${test_name}.onebackend)
+		endif()
+	endif()
+	set(list_split_argument "")
+	if(split_value)
+		set(list_split_argument -scenario-backend-split=${split_value})
 	endif()
 	math(EXPR wave_count "(${scenario_backend_count} + ${slot_count} - 1) / ${slot_count}")
 	math(EXPR chain_timeout "${stage_seconds} * ${stage_count} * ${wave_count}")
@@ -137,10 +161,20 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	# 목록은 응답 파일(`@파일`)로 준다. 명령줄에 두면 `Scenario.hub` 가 Windows 한도(32,767 글자)를 넘어 ctest 가 띄우지 못한다. 내용이 같으면 다시 쓰지 않는다.
 	set(scenario_list_file "${CMAKE_BINARY_DIR}/Testing/ScenarioLists/${test_name}.args")
 	file(CONFIGURE OUTPUT "${scenario_list_file}" CONTENT "-scenario=${scenario_list}\n" @ONLY)
+	set(list_chain_argument ${ARG_ARGS} @${scenario_list_file} -scenario-keep-going -scenario-backends=all)
+	set(list_check_argument -gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection)
 	sw_add_app_test(${test_name} LABEL ${list_label} TIMEOUT ${chain_timeout}
-		ARGS ${ARG_ARGS} @${scenario_list_file} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
-			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection
+		ARGS ${list_chain_argument} ${list_split_argument} ${list_slot_argument} ${list_check_argument}
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${slot_count})
+	if(one_backend_test)
+		# 이 항목 뒤에 등록한다 — 시나리오로 체인 항목을 찾는 스크립트(`changed_tests._find_chain_item`)가 먼저 나온 항목을 고르고, 단계 묶음은 두 몫을 한 프로세스로 돈다(`app_run.make_stage_run_command`).
+		# 시한은 체인 전체 길이로 넉넉히 잡는다(자식마다의 시한은 부모 App 이 제 목록으로 잰다).
+		math(EXPR one_backend_wave_count "(${scenario_backend_count} + ${one_backend_slots} - 1) / ${one_backend_slots}")
+		math(EXPR one_backend_timeout "${stage_seconds} * ${stage_count} * ${one_backend_wave_count}")
+		sw_add_app_test(${one_backend_test} LABEL ${list_label} TIMEOUT ${one_backend_timeout}
+			ARGS ${list_chain_argument} -scenario-backend-split=one-backend -scenario-backend-slots=${one_backend_slots} ${list_check_argument}
+			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${one_backend_slots})
+	endif()
 	sw_log(Test STATUS "Scenario: ${test_name}: ${stage_count} scenario(s)")
 endfunction()
 
@@ -195,23 +229,32 @@ endfunction()
 
 # 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 나머지 인자(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
 # SCALE <규모>: 부하 시나리오의 규모. `<Launch>` 값의 `{scale}` 을 그 수로 바꾼다(ScenarioLaunch.cmake).
+# OVERLAP: 체인에 넣지 못할 뿐 프로세스 밖 상태(전경 · 커서 · 빌드 트리)를 쓰지 않고 시간도 재지 않는 시나리오 — RUN_SERIAL 을 걸지 않아 다른 항목과 겹쳐 돈다(슬롯 하나).
 function(sw_add_serial_scenario_internal test_name label timeout scenario_path)
-	cmake_parse_arguments(PARSE_ARGV 4 ARG "" "SCALE" "")
+	cmake_parse_arguments(PARSE_ARGV 4 ARG "OVERLAP" "SCALE" "")
 	sw_get_scenario_file_internal("${scenario_path}" scenario_file)
 	sw_read_scenario_launch(list_launch "${scenario_file}" ${ARG_SCALE})
 	sw_register_scenarios("${scenario_path}")
+	set(list_serial_property RUN_SERIAL TRUE)
+	if(ARG_OVERLAP)
+		set(list_serial_property "")
+	endif()
 	sw_add_app_test(${test_name} LABEL ${label} TIMEOUT ${timeout}
 		ARGS ${ARG_UNPARSED_ARGUMENTS} -scenario=${scenario_path} ${list_launch}
-		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+		PROPERTIES ${list_serial_property} SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 endfunction()
 
-# 혼자 도는 시나리오 묶음 — SCENARIOS(에셋 id)마다 `hostgpu` 항목 `<test_prefix>.<파일 줄기>` 하나. ARGS 는 App 에 더 줄 인자다.
+# 혼자 도는 시나리오 묶음 — SCENARIOS(에셋 id)마다 `hostgpu` 항목 `<test_prefix>.<파일 줄기>` 하나. ARGS 는 App 에 더 줄 인자다. OVERLAP 은 항목마다 그대로 넘긴다.
 function(sw_add_serial_scenarios_internal test_prefix timeout)
-	cmake_parse_arguments(PARSE_ARGV 2 ARG "" "" "SCENARIOS;ARGS")
+	cmake_parse_arguments(PARSE_ARGV 2 ARG "OVERLAP" "" "SCENARIOS;ARGS")
+	set(list_overlap "")
+	if(ARG_OVERLAP)
+		set(list_overlap OVERLAP)
+	endif()
 	foreach(scenario_path IN LISTS ARG_SCENARIOS)
 		get_filename_component(scenario_name "${scenario_path}" NAME)
 		string(REGEX REPLACE "\\.scenario\\.xml$" "" scenario_name "${scenario_name}")
-		sw_add_serial_scenario_internal(${test_prefix}.${scenario_name} hostgpu ${timeout} "${scenario_path}" ${ARG_ARGS})
+		sw_add_serial_scenario_internal(${test_prefix}.${scenario_name} hostgpu ${timeout} "${scenario_path}" ${list_overlap} ${ARG_ARGS})
 	endforeach()
 endfunction()
 
@@ -369,10 +412,11 @@ if(TARGET EditorModule)
 		STATE_ARG "-gv_editorStateDir={state}" FIRST_PATHS ${list_state_dir_first})
 endif()
 
-# 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 혼자 돈다.
+# 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 제 항목으로 돈다.
+# 장치와 스왑 체인만 갈아 끼우고 프로세스 밖 상태를 쓰지 않으므로 다른 항목과 겹쳐 돈다(OVERLAP) — 혼자 돌던 때는 88 초(2026-12-27, 창을 보인 실행) 동안 슬롯 여섯이 모두 섰다.
 if(WIN32)
 	sw_glob_scenarios_internal(list_swap_scenario "automation/engine/rhi_swap/*.scenario.xml")
-	sw_add_serial_scenarios_internal(Scenario.engine.rhiswap 600 SCENARIOS ${list_swap_scenario})
+	sw_add_serial_scenarios_internal(Scenario.engine.rhiswap 600 OVERLAP SCENARIOS ${list_swap_scenario})
 	# 음성 시나리오: 일부러 지는 판정을 본다. 종료 코드는 보지 않고 실패 이유 글(실행기가 로그 · 표준 출력에 남긴다)이 나와야 통과다(언리얼 AddExpectedError 자리).
 	# 이유 글이 없으면(다른 까닭으로 졌다 · 통과했다) 진다. 창 최소화가 OS 에 달려 Windows 만 돈다.
 	sw_register_scenarios("dev/engine/automation/engine/negative/capture_window_minimized.scenario.xml")

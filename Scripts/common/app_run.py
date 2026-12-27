@@ -208,12 +208,15 @@ def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | Non
 #: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 준다.
 STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 'scenario-keep-going', 'scenario-backends',
                      'log-file', 'scenario', 'scenario-report')
+#: `independent` 를 ctest 항목 둘이 한 몫씩 도는 나누기 값(C++ `AutomationBackendSplit::EveryBackendPart` · `OneBackendPart`, Test/Integration/Scenario/CMakeLists.txt).
+#: 단계 묶음은 한 프로세스라 두 몫을 다 돈다 — 한 몫의 값을 그대로 두면 다른 몫의 시나리오가 돌지 않는다.
+SPLIT_PART_VALUES = ('every-backend', 'one-backend')
 
 
 def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None,
                            keep_split: bool = False) -> list[str]:
     """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로. 백엔드 나누기를 빼고 @p backend 하나에서 돈다(None 이면 체인 명령의 백엔드 목록 그대로).
-    @p keep_split 이면 체인이 선언한 나누기도 그대로 둔다(@p backend 가 None 일 때만).
+    @p keep_split 이면 체인이 선언한 나누기도 그대로 둔다(@p backend 가 None 일 때만). 항목이 한 몫만 도는 값(`SPLIT_PART_VALUES`)은 `independent` 로 바꾼다.
     앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`). 빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다.
     체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · linux_verify · changed_tests · golden_review 가 함께 쓴다."""
     if keep_split and backend is not None:
@@ -221,6 +224,8 @@ def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[st
     kept = () if backend is not None else ('scenario-backends', 'scenario-backend-split', 'scenario-backend-split-offset') if keep_split else ('scenario-backends',)
     dropped = tuple(name for name in STAGE_RUN_DROPPED if name not in kept)
     command = [*without(base_command, *dropped), option('scenario', ','.join(stage_paths)), flag('scenario-keep-going')]
+    if read_value(command, 'scenario-backend-split') in SPLIT_PART_VALUES:
+        command = [option('scenario-backend-split', 'independent') if _read_name(token) == 'scenario-backend-split' else token for token in command]
     if backend is not None:
         command.append(option('scenario-backends', backend))
     if report is not None:

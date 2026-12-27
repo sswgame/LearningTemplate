@@ -141,7 +141,7 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendListAllFollowsPlatformAvailabilit
 }
 
 /**
- * @brief [AutomationPerBackendTest] 나누기 값은 independent · all 둘뿐이다 — 빈 값 · 옛 맨 플래그 꼴 · 모르는 값은 오류다(체인이 말없이 나누지 않고 돌지 않게)
+ * @brief [AutomationPerBackendTest] 나누기 값은 independent · all 과 independent 의 두 몫(every-backend · one-backend)뿐이다 — 빈 값 · 옛 맨 플래그 꼴 · 모르는 값은 오류다(체인이 말없이 나누지 않고 돌지 않게)
  */
 SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
 {
@@ -151,6 +151,12 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
     const sw::expected<sw::AutomationBackendSplit> all = sw::AutomationPerBackend::parseBackendSplit( "all" );
     SW_REQUIRE_TRUE( all.has_value() );
     SW_EXPECT_TRUE( *all == sw::AutomationBackendSplit::All );
+    const sw::expected<sw::AutomationBackendSplit> everyBackend = sw::AutomationPerBackend::parseBackendSplit( "every-backend" );
+    SW_REQUIRE_TRUE( everyBackend.has_value() );
+    SW_EXPECT_TRUE( *everyBackend == sw::AutomationBackendSplit::EveryBackendPart );
+    const sw::expected<sw::AutomationBackendSplit> oneBackend = sw::AutomationPerBackend::parseBackendSplit( "one-backend" );
+    SW_REQUIRE_TRUE( oneBackend.has_value() );
+    SW_EXPECT_TRUE( *oneBackend == sw::AutomationBackendSplit::OneBackendPart );
     SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendSplit( "" ).has_value() );
     SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendSplit( "true" ).has_value() );
 }
@@ -196,6 +202,47 @@ SW_TEST_CASE( AutomationPerBackendTest, StableWaitDoesNotPutAScenarioOnEveryBack
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
     SW_EXPECT_EQUAL( sw::string( "expect.scenario.xml" ), listAssigned[1] );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 그려야 바뀌어도 CPU 가 세는 값(`Log.Count`, 등록 `DrawnFrame`)만 보는 시나리오는 하나에게 가고,
+ *        independent 의 두 몫(every-backend · one-backend)은 합치면 independent 의 배정 그대로다
+ * @details 변이: `Log.Count` 를 `Render` 로 등록하면 첫 시나리오도 두 백엔드에 다 간다. 몫이 돌림 차례를 따로 세면 one-backend 의 둘째 시나리오가 다른 백엔드로 간다.
+ */
+SW_TEST_CASE( AutomationPerBackendTest, SplitPartsTogetherMakeTheIndependentAssignment )
+{
+    const auto parseScenario = []( sw::string_view text )
+    {
+        sw::shared_ptr<sw::AutomationScenario> pScenario = sw::make_shared<sw::AutomationScenario>();
+        SW_EXPECT_TRUE( pScenario->parse( text, "test.scenario.xml" ).has_value() ); // 람다라 REQUIRE 의 빈 return 을 쓸 수 없다
+        return sw::shared_ptr<const sw::AutomationScenario>{ std::move( pScenario ) };
+    };
+    sw::AutomationScenarioTable table;
+    table.emplace( sw::string( "log.scenario.xml" ), parseScenario( "<Scenario name=\"test.log\"><Expect watch=\"Log.Count\" key=\"Test.Line\" equals=\"0\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "render.scenario.xml" ), parseScenario( "<Scenario name=\"test.render\"><Expect watch=\"Assets.Pending\" equals=\"0\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "rule.scenario.xml" ), parseScenario( "<Scenario name=\"test.rule\"><WaitUntil watch=\"Assets.Pending\" equals=\"0\" timeoutWall=\"60\"/><Pass/></Scenario>" ) );
+
+    sw::AutomationPerBackendParams params;
+    params._listBackend                          = { "dx11", "dx12" };
+    params._scenarioPath                         = "log.scenario.xml,render.scenario.xml,rule.scenario.xml";
+    params._splitOffset                          = 0;
+    params._split                                = sw::AutomationBackendSplit::Independent;
+    const sw::vector<sw::string> listIndependent = sw::AutomationPerBackend::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIndependent.size() );
+    SW_EXPECT_EQUAL( sw::string( "log.scenario.xml,render.scenario.xml" ), listIndependent[0] );
+    SW_EXPECT_EQUAL( sw::string( "render.scenario.xml,rule.scenario.xml" ), listIndependent[1] );
+
+    params._split                                 = sw::AutomationBackendSplit::EveryBackendPart;
+    const sw::vector<sw::string> listEveryBackend = sw::AutomationPerBackend::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listEveryBackend.size() );
+    SW_EXPECT_EQUAL( sw::string( "render.scenario.xml" ), listEveryBackend[0] );
+    SW_EXPECT_EQUAL( sw::string( "render.scenario.xml" ), listEveryBackend[1] );
+
+    params._split                               = sw::AutomationBackendSplit::OneBackendPart;
+    const sw::vector<sw::string> listOneBackend = sw::AutomationPerBackend::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOneBackend.size() );
+    SW_EXPECT_EQUAL( sw::string( "log.scenario.xml" ), listOneBackend[0] );
+    SW_EXPECT_EQUAL( sw::string( "rule.scenario.xml" ), listOneBackend[1] );
 }
 
 /**

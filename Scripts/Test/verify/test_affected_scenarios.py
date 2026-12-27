@@ -244,6 +244,14 @@ class GpuScopeTest(unittest.TestCase):
         list_run, _, _ = _scope("Scripts/verify/stage_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
+    def test_chain_split_into_two_items_runs_both_parts(self) -> None:
+        """체인을 두 몫(모든 백엔드 · 하나씩)의 항목으로 가르면 두 항목이 같은 목록을 든다. 닿은 시나리오가 어느 몫인지는 App 이 정하므로 둘 다 돌고 뺄 단계도 같다."""
+        one_part = CtestItem("Scenario.hub.onebackend", (*CHAIN.command, "-scenario-backend-split=one-backend", "-scenario-backend-slots=2"), "", labels=("hostgpu",))
+        list_run, list_skip, _ = decide_scope([f"{GPU_CONTENT}/materials/tree.material"], FIND_SCENARIO, GPU_REFERENCES, [*ITEMS, one_part], NET_TESTS, ())
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.onebackend"])
+        self.assertEqual(sorted(set(list_skip)), [B])
+        self.assertEqual(apply_changed_passed(list_run, [], "r", list_skip).list_skip_scenario, (B,), "두 항목이 낸 같은 단계는 한 번만 적는다")
+
     def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
         """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
         list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material", passed=(A,))

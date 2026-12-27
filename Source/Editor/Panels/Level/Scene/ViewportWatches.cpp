@@ -332,24 +332,24 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorGridStep, "Editor.GridStep", "Fine line spacing of the viewport grid in meters (1, 10 or 100)",
                          &tryGetRecentGrid<&EditorGridStats::_step>, Simulation );
     SW_AUTOMATION_WATCH( editorGridMajorLines, "Editor.GridMajorLines", "Major lines the viewport grid drew in the last frame",
-                         &tryGetRecentGrid<&EditorGridStats::_majorLineCount>, Render );
+                         &tryGetRecentGrid<&EditorGridStats::_majorLineCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorGridMisplacedMajorLines, "Editor.GridMisplacedMajorLines",
                          "Major grid lines drawn off a world multiple of 5 x spacing (0 unless major lines slide with the camera)",
-                         &tryGetRecentGrid<&EditorGridStats::_misplacedMajorCount>, Render );
+                         &tryGetRecentGrid<&EditorGridStats::_misplacedMajorCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorPhysicsShapeSegments, "Editor.PhysicsShapeSegments", "Line segments the physics_shapes visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_physicsSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_physicsSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorNavMeshSegments, "Editor.NavMeshSegments", "Line segments the navmesh visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_navMeshSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_navMeshSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorBoneSegments, "Editor.BoneSegments", "Bone segments the skeleton visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_boneSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_boneSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSocketSegments, "Editor.SocketSegments", "Socket axis segments the skeleton visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_socketSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_socketSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAISenseSegments, "Editor.AISenseSegments", "Sight, noise and memory segments the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiSenseSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiSenseSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAIPathSegments, "Editor.AIPathSegments", "Path segments the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiPathSegmentCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiPathSegmentCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAIStateTexts, "Editor.AIStateTexts", "Decision state labels the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiStateTextCount>, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiStateTextCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X",
                          (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y",
@@ -365,14 +365,14 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorGameViewRequested, "Editor.GameViewRequested", "1 when the editor asked the host to render the game view this frame (0 while its panel is hidden)",
                          &tryGetViewRequested<EditorViewKind::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewDrawn, "Editor.SceneViewDrawn", "1 when the Scene panel drew the scene view this UI frame (its tab is in front)",
-                         &tryGetSceneViewDrawn, Render );
+                         &tryGetSceneViewDrawn, DrawnFrame );
     SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
                          &tryGetVisualizerOn, Simulation );
     SW_AUTOMATION_WATCH( editorVisualizerSegments, "Editor.VisualizerSegments", "Line segments the visualizer named by gv_editorWatchVisualizer gathered in the last frame (0 when off)",
-                         &tryGetVisualizerSegments, Render );
+                         &tryGetVisualizerSegments, DrawnFrame );
     SW_AUTOMATION_WATCH( editorBillboardIcon, "Editor.BillboardIcon",
                          "Icon code point the scene view billboard of the object named by gv_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
-                         &tryGetBillboardIcon, Render );
+                         &tryGetBillboardIcon, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSceneViewOrthographic, "Editor.SceneViewOrthographic", "1 when the scene view uses an orthographic axis view",
                          &tryGetSceneView<&EditorViewportClient::isOrthographicView>, Simulation );
     SW_AUTOMATION_WATCH( editorScaleSnapStep, "Editor.ScaleSnapStep", "Scene view gizmo scale snap step (0 while scale snap is off)", &tryGetScaleSnapStep, Simulation );
@@ -382,9 +382,9 @@ namespace sw::editor
                          &tryGetSceneViewHUDSections, Simulation );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
                          "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
-                         &tryGetHoveredObject, Render );
+                         &tryGetHoveredObject, DrawnFrame ); // 호버는 씬 뷰 UI 프레임의 CPU 레이 피킹이다(`EditorViewportPicker::processHover`)
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
-                         &tryGetSelectionOutlineBoxes, Render );
+                         &tryGetSelectionOutlineBoxes, DrawnFrame );
     SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar gv_editorWatchOverlay",
                          &tryGetOverlayDock, Simulation );
     SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left",

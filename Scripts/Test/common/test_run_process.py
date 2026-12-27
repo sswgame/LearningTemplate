@@ -214,6 +214,12 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_value(every_backend, 'scenario-backends') == 'all' and every_backend.count('-scenario-backends=all') == 1, '백엔드를 주지 않으면 체인의 백엔드 목록 그대로'
         assert read_value(every_backend, 'scenario-backend-split-offset') is None, every_backend
         assert read_value(every_backend, 'log-file') is None and read_value(every_backend, 'scenario') == 'a,c', every_backend
+        # 한 몫만 도는 항목(체인을 ctest 항목 둘로 가른 것)의 묶음은 두 몫을 다 돈다 — 값을 그대로 두면 다른 몫의 시나리오가 돌지 않고 통과로 적힌다
+        for part in ('every-backend', 'one-backend'):
+            part_chain = ['App', '-scenario=a,b', '-scenario-backends=all', f'-scenario-backend-split={part}', '-scenario-backend-slots=2']
+            whole = make_stage_run_command(part_chain, ['a', 'b'], None, keep_split=True)
+            assert whole == ['App', '-scenario-backends=all', '-scenario-backend-split=independent', '-scenario-backend-slots=2', '-scenario=a,b', '-scenario-keep-going'], whole
+            assert read_value(make_stage_run_command(part_chain, ['a'], 'vk'), 'scenario-backend-split') is None
 
 
 # stage_report 의 회귀 검사: 단계 보고 자리의 파일이 UTF-8 이 아니거나(크래시한 자식이 남긴 조각) 깨진 JSON 이면 보고 없음(None)으로 읽고 트레이스백으로 죽지 않는다.
