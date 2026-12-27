@@ -19,7 +19,7 @@ namespace sw
 
     /**
      * @class XMLElementReadResult
-     * @brief 표 읽기의 결과입니다. 엔진 읽기는 `isClean`, 항목이 있어야 하는 카탈로그 루트 읽기는 `isLoaded` 로 판정합니다.
+     * @brief 표 읽기의 결과입니다. 엔진 읽기는 `isClean`, 항목이 있어야 하는 카탈로그 루트 읽기는 `isLoaded` 로 판정하고, 문맥의 오류로 판정하는 읽기는 `relayTo` 로 넘깁니다.
      * @details 표로 적을 수 없는 손 읽기(원소 이름이 노드 종류인 재귀 트리)만 `makeCounted` 로 두 수를 함께 싣는다.
      */
     class [[nodiscard]] SW_API XMLElementReadResult
@@ -59,6 +59,12 @@ namespace sw
         [[nodiscard]] constexpr uint32 getLoadedCount() const { return _loadedCount; }
         /** @brief 틀린 원소 수입니다. 로그 · 테스트에만 쓴다. */
         [[nodiscard]] constexpr uint32 getFailedCount() const { return _failedCount; }
+        /**
+         * @brief 판정을 @p context 의 오류로 하는 읽기(한 문맥에 여러 원소 · 여러 파일의 오류를 모아 끝에서 한 번 판정한다)가 결과를 넘기고 끝냅니다. 결과를 `(void)` 로 버리지 않는다.
+         * @details 틀린 원소의 까닭은 표와 줄 읽기가 이미 @p context 에 적었으므로 다시 적지 않는다. 틀린 원소가 있는데 @p context 에 오류가 하나도 없을 때만
+         *          (줄 읽기가 까닭을 적지 않고 false 를 돌려줬다) `Xml.ElementReadFailed` 를 적어, 문맥만 보는 판정이 그 실패를 놓치지 않게 한다.
+         */
+        void relayTo( ValidationContext& context ) const;
 
     private:
         constexpr XMLElementReadResult( uint32 loadedCount, uint32 failedCount )

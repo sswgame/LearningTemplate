@@ -111,7 +111,7 @@ namespace sw
                     const string culture  = CultureTable::normalizeCode( rootRead._value._culture );
                     if ( rootRead._bValid && culture.empty() )
                         (void)reader._source.addErrorFormat( context, kLogID, root, "<%#> needs a \"culture\" attribute", pRootName );
-                    (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ).relayTo( context );
                     expected<void> read = context.toExpected();
                     if ( read.has_value() )
                     {

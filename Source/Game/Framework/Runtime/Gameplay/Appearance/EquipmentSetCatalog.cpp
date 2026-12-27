@@ -135,7 +135,7 @@ namespace sw
                         Element::of<&VariantReader::readPiece>( "Piece" ),
                     };
                     VariantReader reader{ variant, _set._id, _source };
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ).relayTo( context );
                     _set._listVariant.push_back( variant );
                     return true;
                 }
@@ -175,7 +175,7 @@ namespace sw
                         Element::of<&TagSetReader::readBonus>( "Bonus" ),
                     };
                     TagSetReader tagSetReader{ tagSet, source };
-                    (void)XMLElementReadResult::readChildren( tagSetReader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( tagSetReader, node, context, kArrElement, source ).relayTo( context );
                     if ( tagSet._listBonus.empty() )
                         context.addError( "Appearance.TagSetNoBonus", "%#: <TagSet tag=\"%#\"> 에 <Bonus> 가 없다", source._path, tagSet._tag.c_str() );
                     (void)GameDataXML::addUnique<&EquipmentTagSetDef::_tag>( tagSet, node, source, context, _listTagSet, "EquipmentSetCatalog" ); // 같은 태그 둘은 더하지 않고 오류로 남는다
@@ -208,7 +208,7 @@ namespace sw
                     Element::of<&SetReader::readBonus>( "Bonus" ),
                 };
                 SetReader setReader{ def, source };
-                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source ).relayTo( context );
                 if ( def._listPiece.empty() )
                     context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", source._path, def._id.c_str() );
                 for ( const EquipmentSetVariantDef& variant : def._listVariant )
@@ -249,7 +249,7 @@ namespace sw
             _listExclusive,
             _listTagSet
         };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
+        XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ).relayTo( context );
         return context.getIssues().size() == errorCountBefore;
     }
 

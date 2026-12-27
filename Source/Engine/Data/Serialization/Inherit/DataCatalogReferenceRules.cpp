@@ -424,7 +424,7 @@ namespace sw
         };
         ValidationContext issues( sourceName );
         TableReader       reader{ *this, XMLSourceText::make( doc ) };
-        (void)XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow, reader._source ); // 오류는 모두 issues 에 있다
+        XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow, reader._source ).relayTo( issues );
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
         for ( const DataCatalogKeyField& field : _listKeyField )
         {
