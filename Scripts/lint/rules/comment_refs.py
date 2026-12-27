@@ -36,7 +36,7 @@ CLAIM_ROOTS = ("Source/", "Test/", "Scripts/", "cmake/", "CMakeLists.txt")   # �
 CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".in")
 HASH_SUFFIXES = (".cmake", ".sh", ".toml", "CMakeLists.txt")
 DATA_SUFFIXES = (".json",)
-VOCABULARY_SKIP = ("Test/Golden/", "Scripts/lint/rules/comment_refs.py", "Test/Scripts/lint/test_comment_refs.py")
+VOCABULARY_SKIP = ("Test/Golden/", "Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
 KEEP_MARKER = "keep-old-name"
 

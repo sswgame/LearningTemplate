@@ -449,7 +449,7 @@ def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | No
 
 
 #: 글 고치기에서 빼는 파일. 이 도구와 그 테스트는 예시 경로(`Engine/<경로>` · `Games/<옛 폴더>/<파일>`)를 적고, 고치면 예시와 픽스처가 깨진다.
-SKIP_REWRITE = frozenset({"Scripts/source_edit/move_source.py", "Test/Scripts/source_edit/test_source_rewrites.py"})
+SKIP_REWRITE = frozenset({"Scripts/source_edit/move_source.py", "Scripts/Test/source_edit/test_source_rewrites.py"})
 
 
 def _list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]:

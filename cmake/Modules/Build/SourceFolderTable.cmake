@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/SourceFolderTable.cmake
 # @brief 자리 표(JSON 칸: `Source/` 폴더 → 까닭)를 폴더 경로 정규식으로 읽기 — 구성의 짓지 않는 소스 표와 배포 링크 검사가 함께 쓴다
-# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Test/Scripts/environment_setup/test_cmake_build_rules.py). 표를 configure 의존에 올리는 일은
+# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/Test/environment_setup/test_cmake_build_rules.py). 표를 configure 의존에 올리는 일은
 #          부르는 쪽이 한다(스크립트 모드에는 디렉터리 속성이 없다).
 # ==============================================================================
 include_guard(GLOBAL)

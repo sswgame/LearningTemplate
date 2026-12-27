@@ -31,7 +31,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Test/Scripts/assets/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
+ * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/Test/assets/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
  * @details 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
  */
 SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )

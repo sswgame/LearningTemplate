@@ -16,7 +16,7 @@ from common.content_layout import AUTOMATION, AUTOSAVE, load_domain_roles
 from common.cpp_text import BODY_OPEN, CPP_COMMENT, CPP_TOKEN, find_function_spans, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import CONTENT_FOLDERS_FILE, CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
-from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
 from common.repo_index import LintScope
 from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 
@@ -1413,7 +1413,7 @@ def _find_python_problems_in_text(path: str, text: str) -> list[str]:
         if path != PYTHON_GIT_ENTRANCE and PYTHON_DIRECT_GIT.search(code):
             list_problem.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
                                " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
-        elif path.startswith(("Scripts/", SCRIPT_TEST_ROOT)) and PYTHON_DIRECT_PROCESS.search(code):
+        elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
             list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
                                " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
     return list_problem
@@ -1423,7 +1423,7 @@ def _is_build_file(path: str) -> bool:
     """CMake · 스크립트 파일(뿌리 CMakeLists.txt, cmake/*.cmake, Source 의 CMakeLists.txt, Scripts 와 그 테스트의 .py · .sh, .claude/hooks 의 .py)."""
     return (path == "CMakeLists.txt" or (path.startswith("cmake/") and path.endswith(".cmake"))
             or (path.startswith(CODE_ROOTS) and path.endswith("/CMakeLists.txt"))
-            or (path.startswith(("Scripts/", SCRIPT_TEST_ROOT, ".claude/hooks/")) and path.endswith(".py") and "/__pycache__/" not in path)
+            or (path.startswith(("Scripts/", ".claude/hooks/")) and path.endswith(".py") and "/__pycache__/" not in path)
             or (path.startswith("Scripts/") and path.endswith(".sh")))
 
 
@@ -1528,7 +1528,7 @@ class PlatformChainsPart(RulePart):
 #
 # - 보는 모양: 따옴표 바로 뒤가 도메인 이름 그대로이거나 `이름/` 으로 시작하는 리터럴. 주석은 보지 않는다.
 # - `automation` · `autosave` 는 메타 키 · 환경설정 이름 같은 다른 뜻으로 흔히 쓰여 `이름/` 꼴(경로)만 본다. 나머지 역할은 이름 그대로도 본다.
-# - 보는 곳: Source 의 C++ 와 Scripts 의 .py. 테스트(`is_test_path` — 스크립트 테스트는 `Test/Scripts/`)는 기대 값을 글자로 적어 두므로 보지 않는다.
+# - 보는 곳: Source 의 C++ 와 Scripts 의 .py. 테스트(`is_test_path` — 스크립트 테스트는 `Scripts/Test/`)는 기대 값을 글자로 적어 두므로 보지 않는다.
 # - 같은 낱말의 다른 뜻(애니메이션 코덱 이름 `raw` 등)은 `Scripts/lint/tables/CodePatterns.json` 의 `_domainName`(`경로|리터럴` → 까닭)에 적는다.
 #
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -1596,9 +1596,9 @@ class DomainNamesPart(RulePart):
     key = "domainNames"
 
     def selects(self, path: str) -> bool:
-        in_cpp = path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES) and not is_test_path(path)
+        in_cpp = path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES)
         in_python = path.startswith("Scripts/") and path.endswith(".py")
-        return in_cpp or in_python
+        return (in_cpp or in_python) and not is_test_path(path)
 
     @functools.cached_property
     def name_patterns(self) -> tuple[frozenset[str], tuple[str, ...]]:

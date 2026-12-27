@@ -4,7 +4,7 @@
 # @details 배포는 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)과 에디터를 짓지 않는다. 그래도 누가 배포에서 그 타깃을 다시 세우고 런타임이 링크하면
 #          개발 코드가 조용히 배포본에 든다. 소스 자리 검사(`sw_require_built_sources`)는 파일을, 이 검사는 링크 폐쇄를 본다(언리얼 UBT 가 Shipping 에서
 #          Developer · Editor 모듈 의존을 거절하는 자리). 종류 판정은 `Config/Build/DevFolders.json` 하나를 읽는다.
-#          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Test/Scripts/environment_setup/test_cmake_build_rules.py).
+#          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/Test/environment_setup/test_cmake_build_rules.py).
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
