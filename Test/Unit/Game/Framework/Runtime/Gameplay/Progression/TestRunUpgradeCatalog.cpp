@@ -158,6 +158,93 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagCountBonusesStack )
     SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoArmor ) );
 }
 
+/** @brief [RunUpgradeCatalogTest] 덧수(`tagBonus`)는 고른 선택지가 그 태그의 개수에 더 보태는 수다. `tags` 에 없는 태그에도 보태고, 덧수까지 모아야 닿는 단계도 읽힌다 */
+SW_TEST_CASE( RunUpgradeCatalogTest, TagBonusAddsToTheTagCount )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus><Bonus count="4"><Stats armor="5"/></Bonus></TagSet>
+        <Upgrade id="plate" tags="iron" tagBonus="iron"/>
+        <Upgrade id="emblem" tagBonus="iron:2"/>
+    </RunUpgradeCatalog>)",
+                                                   "RunUpgradeCatalogTest" ) );
+    const hashed_string iron( "iron" );
+    RunBuild            build;
+    SW_EXPECT_EQUAL( 0, build.countTag( catalog, iron ) );
+    SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "emblem" ) ) );
+    SW_EXPECT_EQUAL( 2, build.countTag( catalog, iron ) );
+    SW_EXPECT_EQUAL( 1, build.countTagBonuses( catalog ) );
+    SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "plate" ) ) );
+    SW_EXPECT_EQUAL( 4, build.countTag( catalog, iron ) );
+    StatBlock stats;
+    build.computeStats( catalog, stats );
+    SW_EXPECT_EQUAL( 6.0f, stats.getValue( hashed_string( "armor" ) ) );
+}
+
+/** @brief [RunUpgradeCatalogTest] 영구 강화의 id 를 선행에 적은 선택지는 영구 강화의 벌을 넘겨야, 그 랭크를 채워야 나오고 고를 수 있다 */
+SW_TEST_CASE( RunUpgradeCatalogTest, PermanentUpgradeGatesAChoice )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <Upgrade id="forge" kind="Permanent" price="1" maxRank="2"/>
+        <Upgrade id="temper" kind="Boon" requires="forge:2"/>
+        <Upgrade id="plain" kind="Boon"/>
+    </RunUpgradeCatalog>)",
+                                                   "RunUpgradeCatalogTest" ) );
+    const hashed_string   boon( "temper" );
+    const uint32          boonMask = RunBuild::makeMask( RunUpgradeKind::Boon );
+    RunBuild              permanent;
+    RunBuild              build;
+    DeterministicRandom32 random( 3 );
+    vector<hashed_string> listPick;
+    int32                 gold = 2;
+
+    SW_REQUIRE_TRUE( permanent.buy( catalog, hashed_string( "forge" ), gold ) );
+    SW_EXPECT_FALSE( build.take( catalog, boon, &permanent ) ); // 랭크 1 로는 모자라다
+    build.roll( catalog, boonMask, 8, random, listPick, &permanent );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listPick.size() );
+
+    SW_REQUIRE_TRUE( permanent.buy( catalog, hashed_string( "forge" ), gold ) );
+    build.roll( catalog, boonMask, 8, random, listPick );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listPick.size() ); // 영구 강화의 벌을 넘기지 않으면 나오지 않는다
+    SW_EXPECT_FALSE( build.take( catalog, boon ) );
+    build.roll( catalog, boonMask, 8, random, listPick, &permanent );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listPick.size() );
+    SW_EXPECT_TRUE( build.take( catalog, boon, &permanent ) );
+}
+
+/** @brief [RunUpgradeCatalogTest] 가진 태그의 선택지는 가중치에 `heldWeight` 를 곱한다 — 0 이면 그 태그를 하나 가진 뒤로 같은 태그가 나오지 않고, 가지기 전에는 그대로 나온다 */
+SW_TEST_CASE( RunUpgradeCatalogTest, HeldTagScalesTheRollWeight )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <TagSet tag="iron" heldWeight="0"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet>
+        <TagSet tag="light" heldWeight="4"><Bonus count="1"><Stats speed="1"/></Bonus></TagSet>
+        <Upgrade id="plate" tags="iron"/>
+        <Upgrade id="helm" tags="iron"/>
+        <Upgrade id="visor" tags="iron,light"/>
+        <Upgrade id="feather" tags="light"/>
+    </RunUpgradeCatalog>)",
+                                                   "RunUpgradeCatalogTest" ) );
+    const uint32          boonMask = RunBuild::makeMask( RunUpgradeKind::Boon );
+    RunBuild              build;
+    DeterministicRandom32 random( 5 );
+    vector<hashed_string> listPick;
+    build.roll( catalog, boonMask, 8, random, listPick );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listPick.size() );
+
+    SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "plate" ) ) );
+    build.roll( catalog, boonMask, 8, random, listPick );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPick.size() ); // helm · visor 는 가중치 0 이다
+    SW_EXPECT_EQUAL( hashed_string( "feather" ), listPick[0] );
+
+    // 곱한 배율은 뽑는 무게일 뿐이라 0 이 아니면 후보에서 빠지지 않는다
+    RunBuild lightBuild;
+    SW_REQUIRE_TRUE( lightBuild.take( catalog, hashed_string( "feather" ) ) );
+    lightBuild.roll( catalog, boonMask, 8, random, listPick );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listPick.size() );
+}
+
 /** @brief [RunUpgradeCatalogTest] 영영 걸리지 않거나 뜻이 겹치는 태그 데이터는 읽기 오류다 */
 SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
 {
@@ -166,7 +253,11 @@ SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagSetShape" );  // 같은 태그의 <TagSet> 둘
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusEmpty" );
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagAcrossRuns" );
+    SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusRepeated" );
     for ( const utf8* pText : { R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron"/></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron,iron:2"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" kind="Permanent" tagBonus="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet><TagSet tag="iron"><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",

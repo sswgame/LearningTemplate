@@ -32,6 +32,31 @@ SW_TEST_CASE( FlagTableTest, TableDeclaresItsFlags )
     SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableBad" ) );
 }
 
+/** @brief [FlagTableTest] `lifetime` 을 적지 않은 플래그는 영구이고, 적은 수명은 선언 표에 남는다. 같은 플래그를 다른 수명으로 다시 선언하면 오류다 */
+SW_TEST_CASE( FlagTableTest, TableDeclaresTheLifetime )
+{
+    FlagCatalog table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"xml(<Flags><Flag name="flagLifeTest.keep"/><Flag name="flagLifeTest.run" lifetime="Run"/><Flag name="flagLifeTest.room" lifetime="Room"/></Flags>)xml", "FlagTableTest" ) );
+    SW_REQUIRE_TRUE( table.declareAll( "FlagTableTest" ) );
+    struct DeclaredLifetime
+    {
+        const utf8*  _pName;
+        FlagLifetime _lifetime;
+    };
+    for ( const DeclaredLifetime& row : { DeclaredLifetime{ "flagLifeTest.keep", FlagLifetime::Permanent }, DeclaredLifetime{ "flagLifeTest.run", FlagLifetime::Run }, DeclaredLifetime{ "flagLifeTest.room", FlagLifetime::Room } } )
+    {
+        const optional<FlagName> flag = FlagRegistry::find( row._pName );
+        SW_REQUIRE_TRUE( flag.has_value() );
+        const optional<FlagLifetime> lifetime = FlagRegistry::findLifetime( *flag );
+        SW_REQUIRE_TRUE( lifetime.has_value() );
+        SW_EXPECT_TRUE( *lifetime == row._lifetime );
+    }
+    SW_EXPECT_TRUE( table.declareAll( "FlagTableTest" ) ); // 같은 수명의 다시 선언은 된다
+    SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "flagLifeTest.run" ), FlagLifetime::Room ).has_value() );
+    SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "flagLifeTest.run" ) ).has_value() );
+    SW_EXPECT_FALSE( FlagRegistry::findLifetime( FlagName{} ).has_value() );
+}
+
 /** @brief [FlagTableTest] 같은 플래그를 두 팩이 같은 철자로 적으면 하나이고(둘째 선언은 더하지 않았다고 답한다), 철자가 다르면 선언 오류다 */
 SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
 {

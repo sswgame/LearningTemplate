@@ -207,8 +207,8 @@
 			<Row tiles="c..kkkkkk..c"/>
 		</Panel>
 	</Cutscene>
-	<!-- 가면을 쓰고 시작하므로 콤보 · 주문을 뽑지 않는다. 쓰러지면 판을 지고(endsOnDeath) 금화와 산 강화만 남는다 -->
-	<Rogue id="playhouse" startMask="motley" maskRooms="Wardrobe" health="8" mana="6" manaPerKill="1" gold="12" endsOnDeath="true">
+	<!-- 가면을 쓰고 시작하므로 콤보 · 주문을 뽑지 않는다. 쓰러지면 판을 지고(endsOnDeath) 금화와 산 강화만 남는다. 들고 돌아가는 금화는 120 까지다(returnGoldMax — 예비 끈 세 랭크의 값) -->
+	<Rogue id="playhouse" startMask="motley" maskRooms="Wardrobe" health="8" mana="6" manaPerKill="1" gold="12" returnGoldMax="120" endsOnDeath="true">
 		<Chapter floors="6" columns="2" paths="2">
 			<Node kind="Gallery" weight="2"/>
 			<Node kind="Trapdoor" weight="1"/>
@@ -218,15 +218,21 @@
 			<Floor index="-1" kind="Stage"/>
 		</Chapter>
 		<!-- 어릿광대: 빠른 세 번. 떡대: 느린 두 번과 체력. 왜가리: 긴 찌르기와 주문. 미망인: 센 두 번, 대신 더 아프게 맞는다 -->
-		<Mask id="motley" name="Motley Mask" combo="motley" spell="paper_dart" swapSpell="confetti_burst"/>
-		<Mask id="ogre" name="Ogre Mask" combo="ogre" spell="stomp" swapSpell="bellow">
+		<!-- 가면을 버리면 남은 든 가면의 랭크가 maxRank 까지 하나 오르고, 쓴 동안 <PerRank> 가 랭크마다 더 걸린다 -->
+		<Mask id="motley" name="Motley Mask" combo="motley" spell="paper_dart" swapSpell="confetti_burst" maxRank="3">
+			<PerRank melee="1"/>
+		</Mask>
+		<Mask id="ogre" name="Ogre Mask" combo="ogre" spell="stomp" swapSpell="bellow" maxRank="3">
 			<Stats health="4" melee="1"/>
+			<PerRank health="2"/>
 		</Mask>
-		<Mask id="heron" name="Heron Mask" combo="heron" spell="long_beak" swapSpell="wing_gust">
+		<Mask id="heron" name="Heron Mask" combo="heron" spell="long_beak" swapSpell="wing_gust" maxRank="3">
 			<Stats mana="3" spell="1"/>
+			<PerRank spell="1"/>
 		</Mask>
-		<Mask id="widow" name="Widow Mask" combo="widow" spell="veil" swapSpell="last_word">
+		<Mask id="widow" name="Widow Mask" combo="widow" spell="veil" swapSpell="last_word" maxRank="3">
 			<Stats melee="2" taken="1"/>
+			<PerRank melee="1"/>
 		</Mask>
 	</Rogue>
 </ActionPlatformer>

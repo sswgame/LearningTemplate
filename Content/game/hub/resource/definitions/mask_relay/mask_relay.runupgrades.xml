@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   가면 릴레이 판(maps/mask_relay)의 축복 · 영구 강화. 축복은 방을 지날 때 셋 가운데 하나를 고르고(가면 방에서는 가면을 고른 뒤), 영구 강화는 방마다 받은 금화로 준비 단계에서 산다.
+  가진 태그의 축복은 더 자주 나온다(<TagSet heldWeight>). 금 간 유약은 물감 둘로 세고(tagBonus), 영구 강화 예비 끈을 산 뒤의 판부터 나온다(requires).
   능력치 이름: melee(근접 피해) · spell(주문 · 교대 기술 피해) · health(최대 체력) · mana(최대 마나) · taken(받는 피해) · gold(방마다 금화). 가면의 능력치(<Mask> 의 <Stats>)도 같은 이름이다.
 -->
 <RunUpgradeCatalog>
@@ -20,16 +21,16 @@
 		<Stats spell="1"/>
 		<PerRank spell="1"/>
 	</Upgrade>
-	<Upgrade id="cracked_glaze" name="Cracked Glaze" kind="Boon" tags="paint" curseRooms="1">
+	<Upgrade id="cracked_glaze" name="Cracked Glaze" kind="Boon" tags="paint" tagBonus="paint" requires="spare_strap" curseRooms="1">
 		<Stats melee="2"/>
 		<Curse taken="1"/>
 	</Upgrade>
-	<TagSet tag="cloth">
+	<TagSet tag="cloth" heldWeight="1.5">
 		<Bonus count="2">
 			<Stats health="2"/>
 		</Bonus>
 	</TagSet>
-	<TagSet tag="paint">
+	<TagSet tag="paint" heldWeight="1.5">
 		<Bonus count="2">
 			<Stats spell="1"/>
 		</Bonus>

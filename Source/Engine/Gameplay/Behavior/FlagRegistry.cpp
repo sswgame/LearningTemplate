@@ -13,11 +13,19 @@ namespace sw
         using FlagNameTable = DeclaredNameRegistry<FlagName, hashed_string::computeHash( "Flag" )>;
     } // namespace
 
-    expected<DeclaredNameResult<FlagName>> FlagRegistry::declare( const hashed_string& name )
+    expected<DeclaredNameResult<FlagName>> FlagRegistry::declare( const hashed_string& name, FlagLifetime lifetime )
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a flag name is empty" } );
-        return FlagNameTable::declare( name.view(), 0 ); // 플래그는 계층이 없어 늘 뿌리다
+        return FlagNameTable::declare( name.view(), 0, static_cast<uint32>( lifetime ) ); // 플래그는 계층이 없어 늘 뿌리다
+    }
+
+    optional<FlagLifetime> FlagRegistry::findLifetime( FlagName flag )
+    {
+        const optional<uint32> payload = FlagNameTable::findPayload( flag );
+        if ( payload.has_value() == false )
+            return nullopt;
+        return static_cast<FlagLifetime>( *payload );
     }
 
     optional<FlagName> FlagRegistry::find( string_view name )

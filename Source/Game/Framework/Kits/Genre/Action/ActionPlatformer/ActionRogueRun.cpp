@@ -93,7 +93,7 @@ namespace sw
             }
             case ActionRoguePhase::Boon:
             {
-                if ( _build.take( upgrades, id ) == false )
+                if ( _build.take( upgrades, id, &_permanent ) == false )
                     return false;
                 _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
                 _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
@@ -107,23 +107,37 @@ namespace sw
                 if ( static_cast<int32>( _listMask.size() ) >= kMaskSlotCount )
                 {
                     // 칸 순서가 쓴 가면 · 남는 가면 · 새 가면이다.
-                    _listChoice = _listMask;
+                    _listChoice.clear();
+                    for ( const SkillRank& held : _listMask )
+                    {
+                        _listChoice.push_back( held._id );
+                    }
                     _listChoice.push_back( id );
                     _phase = ActionRoguePhase::Discard;
                     return true;
                 }
-                _listMask.push_back( id );
+                _listMask.push_back( SkillRank{ id, 1 } );
                 wearMask( def, upgrades ); // 첫 가면이면 바로 쓴다
                 openBoonPhase( def, upgrades );
                 return true;
             }
             case ActionRoguePhase::Discard:
             {
-                // 든 가면을 버리면 그 칸에 새 가면이 들어가고, 새 가면(마지막 칸)을 버리면 그대로다.
+                // 든 가면을 버리면 그 칸에 새 가면(랭크 1)이 들어가고, 새 가면(마지막 칸)을 버리면 그대로다. 버린 가면은 남은 든 가면의 랭크를 하나씩 올린다.
                 if ( def.findMask( _listChoice.back() ) == nullptr )
                     return false;
-                if ( slot < static_cast<int32>( _listMask.size() ) )
-                    _listMask[static_cast<size_t>( slot )] = _listChoice.back();
+                for ( int32 heldSlot = 0; heldSlot < static_cast<int32>( _listMask.size() ); ++heldSlot )
+                {
+                    SkillRank& held = _listMask[static_cast<size_t>( heldSlot )];
+                    if ( heldSlot == slot )
+                    {
+                        held = SkillRank{ _listChoice.back(), 1 };
+                        continue;
+                    }
+                    const ActionMaskDef* const pKept = def.findMask( held._id );
+                    if ( pKept != nullptr )
+                        held._rank = MathUtil::min( held._rank + 1, pKept->_maxRank );
+                }
                 wearMask( def, upgrades );
                 openBoonPhase( def, upgrades );
                 return true;
@@ -150,7 +164,7 @@ namespace sw
         _satiety = 0;
         if ( pStartMask != nullptr )
         {
-            _listMask.push_back( pStartMask->_id );
+            _listMask.push_back( SkillRank{ pStartMask->_id, 1 } );
             wearMask( def, upgrades );
         }
         else
@@ -230,6 +244,7 @@ namespace sw
         if ( bLastChapter && _map.isFinished() )
         {
             _listChoice.clear();
+            _gold  = def.capReturnGold( _gold );
             _phase = ActionRoguePhase::Won;
             return;
         }
@@ -240,7 +255,7 @@ namespace sw
 
     void ActionRogueRun::openBoonPhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice );
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice, &_permanent );
         if ( _listChoice.empty() )
             openPath( def, upgrades );
         else
@@ -252,7 +267,7 @@ namespace sw
         vector<hashed_string> listOffer;
         for ( const ActionMaskDef& mask : def._listMask )
         {
-            if ( VectorUtil::contains( _listMask, mask._id ) == false )
+            if ( VectorUtil::containsBy<&SkillRank::_id>( _listMask, mask._id ) == false )
                 listOffer.push_back( mask._id );
         }
         if ( listOffer.empty() )
@@ -278,7 +293,7 @@ namespace sw
     const ActionMaskDef* ActionRogueRun::swapMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, ActionPlatformerCombatSimulation& combat )
     {
         const bool                 bBothHeld = _phase == ActionRoguePhase::Room && static_cast<int32>( _listMask.size() ) == kMaskSlotCount;
-        const ActionMaskDef* const pSpare    = bBothHeld ? def.findMask( _listMask.back() ) : nullptr;
+        const ActionMaskDef* const pSpare    = bBothHeld ? def.findMask( _listMask.back()._id ) : nullptr;
         if ( pSpare == nullptr || combat.switchCombo( pSpare->_comboID ) == false )
             return nullptr;
         std::swap( _listMask.front(), _listMask.back() );
@@ -288,16 +303,18 @@ namespace sw
 
     const ActionMaskDef* ActionRogueRun::findWornMask( const ActionRogueDef& def ) const
     {
-        return _listMask.empty() ? nullptr : def.findMask( _listMask.front() );
+        return _listMask.empty() ? nullptr : def.findMask( _listMask.front()._id );
     }
 
     bool ActionRogueRun::isMaskStateValid( const ActionRogueDef& def ) const
     {
-        if ( static_cast<int32>( _listMask.size() ) > kMaskSlotCount || VectorUtil::findDuplicate( _listMask ) != nullptr )
+        if ( static_cast<int32>( _listMask.size() ) > kMaskSlotCount || VectorUtil::findDuplicateBy<&SkillRank::_id>( _listMask ) != nullptr )
             return false;
-        for ( const hashed_string& maskID : _listMask )
+        for ( const SkillRank& held : _listMask )
         {
-            if ( def.findMask( maskID ) == nullptr )
+            const ActionMaskDef* const pMask   = def.findMask( held._id );
+            const bool                 bRanked = pMask != nullptr && 1 <= held._rank && held._rank <= pMask->_maxRank;
+            if ( bRanked == false )
                 return false;
         }
         return true;
@@ -309,6 +326,7 @@ namespace sw
         _listFood.clear();
         _listMask.clear();
         _satiety = 0;
+        _gold    = def.capReturnGold( _gold );
         openPreparePhase( def, upgrades );
     }
 
@@ -348,7 +366,7 @@ namespace sw
             _listFood.erase( _listFood.begin() + static_cast<ptrdiff_t>( index ) );
             _satiety += pFood->_satiety;
             if ( pFood->_upgrade.empty() == false )
-                (void)_build.take( upgrades, pFood->_upgrade.key() ); // 최대 랭크면 회복만 한다
+                (void)_build.take( upgrades, pFood->_upgrade.key(), &_permanent ); // 최대 랭크면 회복만 한다
             _health = MathUtil::min( _health + pFood->_heal, getMaxHealth( def, upgrades ) );
             _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
             return pFood;
@@ -363,7 +381,7 @@ namespace sw
         _build.computeStats( upgrades, stats );
         const ActionMaskDef* const pMask = findWornMask( def );
         if ( pMask != nullptr )
-            stats.merge( pMask->_stats );
+            pMask->_stats.addStats( _listMask.front()._rank, stats );
         return static_cast<int32>( stats.getValue( stat ) );
     }
 

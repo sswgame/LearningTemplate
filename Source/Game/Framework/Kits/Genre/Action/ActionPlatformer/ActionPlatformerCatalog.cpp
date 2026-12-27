@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -48,6 +49,11 @@ namespace sw
     const ActionMaskDef* ActionRogueDef::findMask( const hashed_string& id ) const
     {
         return VectorUtil::findBy<&ActionMaskDef::_id>( _listMask, id );
+    }
+
+    int32 ActionRogueDef::capReturnGold( int32 gold ) const
+    {
+        return _returnGoldMax > 0 ? MathUtil::min( gold, _returnGoldMax ) : gold;
     }
 
     bool ActionRogueDef::validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const
@@ -381,10 +387,8 @@ namespace sw
     {
         bool                       bValid    = GameDataXML::readChildrenInto( node, "Mask", inoutRogue._listMask, [&context]( const XMLNode& maskNode )
         {
-            PropertyReadResult<ActionMaskDef> read     = XMLFields::readProperties<ActionMaskDef>( maskNode, context );
-            const XMLNode                     statNode = maskNode.findChild( "Stats" );
-            if ( statNode )
-                read._bValid = read._value._stats.readAttributes( statNode, context ) && read._bValid;
+            PropertyReadResult<ActionMaskDef> read = XMLFields::readProperties<ActionMaskDef>( maskNode, context );
+            read._bValid                           = read._value._stats.readChildren( maskNode, context ) && read._bValid;
             // 판이 읽지 않는 이름은 말없이 0 이다 — 쓰는 판이 하나라 읽을 때 본다.
             read._bValid = read._value._stats.validateNames( ActionRogueStat::kArrName, read._value._id.c_str(), context ) && read._bValid;
             return read;

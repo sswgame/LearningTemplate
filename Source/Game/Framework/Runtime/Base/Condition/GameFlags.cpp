@@ -92,6 +92,24 @@ namespace sw
         return bHad;
     }
 
+    int32 GameFlags::clearLifetime( FlagLifetime lifetime )
+    {
+        vector<FlagName> listEnded;
+        for ( const auto& [flag, value] : _mapFlag )
+        {
+            const optional<FlagLifetime> declared = FlagRegistry::findLifetime( flag );
+            if ( declared.has_value() && *declared >= lifetime )
+                listEnded.push_back( flag );
+        }
+        for ( const FlagName& flag : listEnded )
+        {
+            _mapFlag.erase( flag );
+        }
+        if ( listEnded.empty() == false )
+            ++_revision;
+        return static_cast<int32>( listEnded.size() );
+    }
+
     void GameFlags::clear()
     {
         if ( _mapFlag.empty() )

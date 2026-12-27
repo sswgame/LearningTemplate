@@ -10,9 +10,23 @@
 #include "Core/String/Name/DeclaredName.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FlagRegistry;
+
+    /**
+     * @brief 플래그 값이 사는 동안입니다(`<Flag name lifetime>`). 뒤의 것일수록 짧다 — `GameFlags::clearLifetime` 이 이 차례로 지운다.
+     * @details 판을 도는 게임(로그라이트)이 판 · 방마다 지울 플래그를 실행기마다 목록으로 들지 않게 선언에 둔다.
+     */
+    ENUM()
+    enum class FlagLifetime : uint8
+    {
+        Permanent = 0, ///< 지우지 않는다(세이브에 남는 진행)
+        Run,           ///< 판이 끝나면 지운다
+        Room,          ///< 방을 나가면 지운다
+    };
 
     /**
      * @class FlagName

@@ -399,10 +399,10 @@ namespace sw
 
     string_view ActionPlatformerGameModeComponent::findMaskName( int32 slot ) const
     {
-        const ActionRogueDef* const pRogue  = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
-        const hashed_string* const  pMaskID = VectorUtil::findAt( _rogue.getMasks(), slot );
-        const bool                  bHeld   = pRogue != nullptr && pMaskID != nullptr;
-        const ActionMaskDef* const  pMask   = bHeld ? pRogue->findMask( *pMaskID ) : nullptr;
+        const ActionRogueDef* const pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const SkillRank* const      pHeld  = VectorUtil::findAt( _rogue.getMasks(), slot );
+        const bool                  bHeld  = pRogue != nullptr && pHeld != nullptr;
+        const ActionMaskDef* const  pMask  = bHeld ? pRogue->findMask( pHeld->_id ) : nullptr;
         return pMask != nullptr ? string_view{ pMask->_name } : string_view{};
     }
 

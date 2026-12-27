@@ -81,7 +81,7 @@ namespace sw
         [[nodiscard]] bool choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot );
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 금화를 받고 저주와 배부름을 한 방 줄이고, 그 종류의 방에 갇힌 NPC 하나를 구하고, 마지막 챕터의 마지막 방이면 `Won`, 가면 방이면 가면을, 아니면 축복을 고릅니다(뽑을 축복이 없으면 바로 갈림길). */
         void clearRoom( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
-        /** @brief 쓰러졌습니다. 이번 판의 축복 · 음식을 버리고 준비 단계로 돌아갑니다. */
+        /** @brief 쓰러졌습니다. 이번 판의 축복 · 음식을 버리고, 금화를 귀환 상한(`ActionRogueDef::capReturnGold`)으로 자르고 준비 단계로 돌아갑니다. */
         void fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
 
         /** @brief 맞았습니다(받는 피해에 `taken` 을 더한다). */
@@ -106,10 +106,10 @@ namespace sw
         const ActionMaskDef* swapMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, ActionPlatformerCombatSimulation& combat );
         /** @brief 쓴 가면입니다. 가면이 없으면 nullptr 입니다. */
         const ActionMaskDef* findWornMask( const ActionRogueDef& def ) const;
-        /** @brief 든 가면이 `kMaskSlotCount` 안이고 겹치지 않으며 모두 @p def 의 가면인지입니다. 상태를 읽은 쪽이 봅니다(이 형식은 판 정의를 들지 않는다). */
+        /** @brief 든 가면이 `kMaskSlotCount` 안이고 겹치지 않으며 모두 @p def 의 가면이고 랭크가 그 `maxRank` 안인지입니다. 상태를 읽은 쪽이 봅니다(이 형식은 판 정의를 들지 않는다). */
         bool isMaskStateValid( const ActionRogueDef& def ) const;
 
-        /** @brief 고른 축복 · 영구 강화와 쓴 가면의 능력치 @p stat 합(정수부)입니다. */
+        /** @brief 고른 축복 · 영구 강화와 쓴 가면(그 랭크)의 능력치 @p stat 합(정수부)입니다. */
         int32 getBonus( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const;
         int32 getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
         int32 getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
@@ -138,13 +138,13 @@ namespace sw
         const vector<hashed_string>& getRescued() const { return _listRescued; }
         /** @brief 가방의 음식입니다(받은 순서). 이번 판에서만 듭니다. */
         const vector<hashed_string>& getFoods() const { return _listFood; }
-        /** @brief 든 가면입니다(맨 앞이 쓴 것, `kMaskSlotCount` 까지). 이번 판에서만 듭니다. */
-        const vector<hashed_string>& getMasks() const { return _listMask; }
-        int32                        getSatiety() const { return _satiety; }
-        int32                        getGold() const { return _gold; }
-        int32                        getHealth() const { return _health; }
-        int32                        getMana() const { return _mana; }
-        int32                        getRunCount() const { return _runCount; }
+        /** @brief 든 가면과 그 랭크입니다(맨 앞이 쓴 것, `kMaskSlotCount` 까지). 이번 판에서만 듭니다. */
+        const vector<SkillRank>& getMasks() const { return _listMask; }
+        int32                    getSatiety() const { return _satiety; }
+        int32                    getGold() const { return _gold; }
+        int32                    getHealth() const { return _health; }
+        int32                    getMana() const { return _mana; }
+        int32                    getRunCount() const { return _runCount; }
         /** @brief 지금 도는 챕터의 번호(0 부터)입니다. 상태를 읽은 뒤 챕터 수 안인지는 부르는 쪽이 봅니다(이 형식은 판 정의를 들지 않는다). */
         int32 getChapterIndex() const { return _chapterIndex; }
 
@@ -179,7 +179,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listFood{}; ///< 이번 판의 가방
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listMask{}; ///< 이번 판에 든 가면(맨 앞이 쓴 것)
+        vector<SkillRank> _listMask{}; ///< 이번 판에 든 가면과 랭크(맨 앞이 쓴 것). 가면을 버리면 남은 든 가면의 랭크가 오른다
         PROPERTY( RuntimeState )
         hashed_string _comboID{};
         PROPERTY( RuntimeState )

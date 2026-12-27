@@ -93,4 +93,21 @@ namespace sw
         PROPERTY( RuntimeState, ExtraAttributes )
         vector<StatValue> _listValue{};
     };
+
+    /**
+     * @brief 랭크마다 자라는 능력치입니다. 자식 `<Stats>` 가 랭크 1 의 값이고 `<PerRank>` 가 랭크 2 부터 랭크마다 더하는 값이다.
+     * @details 한 판의 선택지(`RunUpgradeDef`)와 가면(`ActionMaskDef`)이 같은 꼴로 적는다.
+     */
+    struct SW_GAME_API RankStatBlock
+    {
+        StatBlock _base{};    ///< `<Stats>`
+        StatBlock _perRank{}; ///< `<PerRank>`
+
+        /** @brief @p rank 에서의 값을 @p outStats 에 더합니다. 랭크 0 이하면 아무것도 더하지 않습니다. */
+        void addStats( int32 rank, StatBlock& outStats ) const;
+        /** @brief @p node 의 자식 `<Stats>` · `<PerRank>` 를 읽습니다(없는 자식은 빈 값). 틀린 수가 있으면 false 입니다(`StatBlock::readAttributes`). */
+        [[nodiscard]] bool readChildren( const XMLNode& node, ValidationContext& context );
+        /** @brief 두 벌의 이름을 모두 봅니다(`StatBlock::validateNames`). */
+        [[nodiscard]] bool validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const;
+    };
 } // namespace sw

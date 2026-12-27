@@ -243,4 +243,36 @@ SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
     SW_EXPECT_EQUAL( 5, restored.getFlag( kept ) );
 }
 
+/** @brief [GameFlagsTest] 수명을 지우면 그 수명과 더 짧은 수명의 플래그만 지워진다(판이 끝나면 방 플래그도). 영구 플래그와 선언이 빠진 플래그는 남고, 지운 것이 없으면 리비전이 그대로다 */
+SW_TEST_CASE( GameFlagsTest, ClearLifetimeDropsThatLifetimeAndShorter )
+{
+    const FlagName                               kept = test::declareTestFlag( "gameFlagsTest.life.kept" );
+    const FlagName                               gone = test::declareTestFlag( "gameFlagsTest.life.gone" );
+    const expected<DeclaredNameResult<FlagName>> run  = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.run" ), FlagLifetime::Run );
+    const expected<DeclaredNameResult<FlagName>> room = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.room" ), FlagLifetime::Room );
+    SW_REQUIRE_TRUE( run.has_value() && room.has_value() );
+
+    GameFlags flags;
+    for ( const FlagName& flag : { kept, gone, run->_name, room->_name } )
+    {
+        flags.setFlag( flag, 2 );
+    }
+    SW_REQUIRE_TRUE( FlagRegistry::remove( gone ).has_value() ); // 내린 모드의 플래그는 수명을 모른다
+
+    uint32 revision = flags.getRevision();
+    SW_EXPECT_EQUAL( 1, flags.clearLifetime( FlagLifetime::Room ) );
+    SW_EXPECT_FALSE( flags.hasFlag( room->_name ) );
+    SW_EXPECT_TRUE( flags.hasFlag( run->_name ) );
+    SW_EXPECT_TRUE( revision != flags.getRevision() );
+    revision = flags.getRevision();
+    SW_EXPECT_EQUAL( 0, flags.clearLifetime( FlagLifetime::Room ) );
+    SW_EXPECT_EQUAL( revision, flags.getRevision() );
+
+    flags.setFlag( room->_name );
+    SW_EXPECT_EQUAL( 2, flags.clearLifetime( FlagLifetime::Run ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), flags.getCount() );
+    SW_EXPECT_EQUAL( 2, flags.getFlag( kept ) );
+    SW_EXPECT_TRUE( flags.hasFlag( gone ) );
+}
+
 SW_TEST_FILE_END()

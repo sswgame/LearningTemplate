@@ -18,19 +18,19 @@
 namespace sw
 {
     FlagCatalog::FlagCatalog()
-        : _listName{}
+        : _listEntry{}
     {
     }
 
     bool FlagCatalog::loadFromAsset( const AssetID& assetID )
     {
-        _listName.clear();
+        _listEntry.clear();
         return XMLReadUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
     }
 
     bool FlagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        _listName.clear();
+        _listEntry.clear();
         return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
     }
 
@@ -46,25 +46,26 @@ namespace sw
             auto [params, bParamsRead] = XMLFields::readProperties<FlagCatalogEntryParams>( child, context );
             if ( bParamsRead == false )
                 continue;
-            if ( params._name.empty() || VectorUtil::addUnique( _listName, params._name ) == false )
+            const hashed_string name = params._name;
+            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _listEntry, std::move( params ) ) == false )
             {
-                context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", params._name.c_str() );
+                context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", name.c_str() );
                 continue;
             }
         }
         if ( context.hasError() )
-            _listName.clear();
+            _listEntry.clear();
         return context.hasError() == false;
     }
 
     bool FlagCatalog::declareAll( string_view sourceName, vector<FlagName>* pOutListAdded ) const
     {
-        for ( const hashed_string& name : _listName )
+        for ( const FlagCatalogEntryParams& entry : _listEntry )
         {
-            const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( name );
+            const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( entry._name, entry._lifetime );
             if ( declared.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "FlagCatalog.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, name.c_str(), declared.error() );
+                SW_LOG_ERROR_ID( "FlagCatalog.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, entry._name.c_str(), declared.error() );
                 return false;
             }
             if ( pOutListAdded != nullptr && declared->_bAdded )

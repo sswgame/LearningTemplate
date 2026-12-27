@@ -311,6 +311,7 @@ namespace sw
         {
             const utf8* _pName{ nullptr }; ///< 처음 선언한 철자(이 풀의 글자)
             uint64      _parentID{ 0 };    ///< 부모 줄의 id. 0 이면 뿌리다(계층 없는 표는 늘 0)
+            uint32      _payload{ 0 };     ///< 표 종류가 뜻을 정하는 줄의 값(플래그 표는 수명). 쓰지 않는 표는 0 이다
         };
         /** @brief 선언 표 하나입니다. 이름 해시(대소문자 무시) → 줄. 읽고 쓰는 쪽이 `_mutex` 를 잡는다. */
         struct DeclaredNameTable

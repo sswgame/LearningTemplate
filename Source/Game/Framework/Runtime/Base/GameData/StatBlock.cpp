@@ -126,4 +126,28 @@ namespace sw
             context.addError( "StatBlock.RepeatedName", "stat block holds the name '%#' twice", pRepeated->_name.c_str() );
     }
 
+    void RankStatBlock::addStats( int32 rank, StatBlock& outStats ) const
+    {
+        if ( rank <= 0 )
+            return;
+        outStats.merge( _base );
+        outStats.merge( _perRank, static_cast<float32>( rank - 1 ) );
+    }
+
+    bool RankStatBlock::readChildren( const XMLNode& node, ValidationContext& context )
+    {
+        const XMLNode baseNode  = node.findChild( "Stats" );
+        const XMLNode rankNode  = node.findChild( "PerRank" );
+        const bool    bBaseRead = baseNode.isValid() == false || _base.readAttributes( baseNode, context );
+        const bool    bRankRead = rankNode.isValid() == false || _perRank.readAttributes( rankNode, context );
+        return bBaseRead && bRankRead;
+    }
+
+    bool RankStatBlock::validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const
+    {
+        const bool bBaseKnown = _base.validateNames( listName, pOwnerName, context );
+        const bool bRankKnown = _perRank.validateNames( listName, pOwnerName, context );
+        return bBaseKnown && bRankKnown;
+    }
+
 } // namespace sw

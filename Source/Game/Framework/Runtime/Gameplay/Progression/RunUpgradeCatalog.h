@@ -62,11 +62,13 @@ namespace sw
         PROPERTY()
         hashed_string _replaces{}; ///< 진화가 대신하는 선택지
         PROPERTY( Name = "requires" )
-        vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1)
+        vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
         PROPERTY( Name = "excludes" )
         vector<hashed_string> _listExclude{}; ///< 하나라도 가졌으면 나오지 않는다
         PROPERTY( Name = "tags" )
         vector<hashed_string> _listTag{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
+        PROPERTY( Name = "tagBonus" )
+        vector<SkillRank> _listTagBonus{}; ///< `tagBonus="iron:2"` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Name = "maxRank", Min = 1 )
@@ -79,11 +81,10 @@ namespace sw
         int32     _curseRooms{ 0 }; ///< 0 보다 크면 그 방 수만큼 `<Curse>` 값만 걸리고, 지나면 `<Stats>` 값이 된다(Hades 의 Chaos 축복)
         StatBlock _curseStats{};    ///< `<Curse>`
 
-        StatBlock _baseStats{}; ///< `<Stats>` — 랭크 1 의 값
-        StatBlock _rankStats{}; ///< `<PerRank>` — 랭크 2 부터 랭크마다 더하는 값
+        RankStatBlock _stats{}; ///< `<Stats>` · `<PerRank>`
 
-        /** @brief @p rank 에서의 값을 @p outStats 에 더합니다. 랭크 0 이하면 아무것도 더하지 않습니다. */
-        void addStats( int32 rank, StatBlock& outStats ) const;
+        /** @brief 태그 @p tag 의 개수에 이 선택지가 보태는 수입니다(`tags` 에 있으면 1, 거기에 `tagBonus` 의 덧수). */
+        int32 countTag( const hashed_string& tag ) const;
     };
 
     /** @brief 태그 개수 효과 한 단계(`<Bonus count="2"><Stats melee="1"/></Bonus>`)입니다. 그 태그의 선택지를 `count` 개 고르면 걸린다. */
@@ -102,7 +103,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string          _tag{};
+        hashed_string _tag{};
+        PROPERTY( Name = "heldWeight", Min = 0.0 )
+        float32                _heldWeight{ 1.0f }; ///< 이 태그를 하나라도 가졌으면 그 태그의 선택지 가중치에 곱한다(1 보다 크면 모으던 태그가 더 자주 나온다)
         vector<RunTagBonusDef> _listBonus{};
     };
 
@@ -120,7 +123,7 @@ namespace sw
      * @class RunUpgradeCatalog
      * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/>
      *        <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>` 를 읽습니다.
-     * @details 선택지의 태그에 `<TagSet>` 이 없거나, 단계의 개수가 `CountTierUtil::forEachProblem` 에 걸리면(태그를 단 선택지보다 많다 · 같은 개수 둘) 읽기 오류다.
+     * @details 선택지의 태그 · 덧수 태그에 `<TagSet>` 이 없거나, 단계의 개수가 `CountTierUtil::forEachProblem` 에 걸리면(다 모은 수보다 많다 · 같은 개수 둘) 읽기 오류다.
      */
     class SW_GAME_API RunUpgradeCatalog : public GameCatalog<RunUpgradeDef, XMLCatalog<RunUpgradeCatalog>>
     {
@@ -181,14 +184,18 @@ namespace sw
         int32 getCurseRooms( const hashed_string& id ) const;
         /** @brief 방 하나를 지났습니다. 남은 방이 0 이 된 저주는 축복이 됩니다. */
         void clearRoom();
-        /** @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다. */
-        bool isAvailable( const RunUpgradeDef& def ) const;
+        /**
+         * @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다.
+         * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
+         */
+        bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /**
          * @brief 가능한 선택지 중 @p kindMask(`1 << RunUpgradeKind`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outListID 에 담습니다(다시 뽑기는 다시 부른다).
+         * @details 이미 가진 태그의 선택지는 가중치에 그 `<TagSet heldWeight>` 를 곱한다(태그가 여럿이면 모두 곱한다). @p pPermanent 는 `isAvailable` 의 것이다.
          */
-        void roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID ) const;
-        /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면 false 이고 바뀌지 않습니다. */
-        [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id );
+        void roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent = nullptr ) const;
+        /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면(@p pPermanent 는 `isAvailable` 의 것) false 이고 바뀌지 않습니다. */
+        [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id, const RunBuild* pPermanent = nullptr );
         /** @brief 랭크를 하나 올리고, 이미 최대면 뺍니다(켜고 끄는 난이도 조건). 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool cycle( const RunUpgradeCatalog& catalog, const hashed_string& id );
         /** @brief 값(`price`)을 내고 랭크를 하나 올립니다(영구 강화). 돈이 모자라거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
@@ -199,7 +206,7 @@ namespace sw
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값과 채운 태그 개수 효과를 더합니다. */
         void computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const;
-        /** @brief 태그 @p tag 를 단 고른 선택지 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
+        /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
         int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
         /** @brief 채운 태그 개수 단계 수입니다(모든 태그의 합). */
         int32 countTagBonuses( const RunUpgradeCatalog& catalog ) const;

@@ -241,7 +241,7 @@ namespace sw
         FUNCTION( Watch = "ActionPlatformer.Masks", Tooltip = "Masks held in the rogue run (the first one is worn)" )
         int32 getMaskCount() const { return static_cast<int32>( _rogue.getMasks().size() ); }
         FUNCTION( Watch = "ActionPlatformer.MaskWorn", Tooltip = "Id of the mask worn now (empty = no mask)" )
-        hashed_string getWornMaskID() const { return _rogue.getMasks().empty() ? hashed_string{} : _rogue.getMasks().front(); }
+        hashed_string getWornMaskID() const { return _rogue.getMasks().empty() ? hashed_string{} : _rogue.getMasks().front()._id; }
         /** @brief 가면을 다시 바꿔 쓸 수 있기까지 남은 프레임 수입니다(콤보 전환의 쿨다운). 싸움이 없는 판이면 빈 값입니다. */
         FUNCTION( Watch = "ActionPlatformer.SwapWait", Tooltip = "Frames until the masks (or the two combos) can be swapped again" )
         optional<int32> findSwapWaitFrames() const { return _combat.transform( &ActionPlatformerCombatSimulation::getSwitchCooldownFrames ); }

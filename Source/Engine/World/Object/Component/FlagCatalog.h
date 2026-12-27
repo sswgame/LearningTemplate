@@ -1,7 +1,7 @@
 /**
  * @file FlagCatalog.h
  * @brief 팩 하나의 게임 플래그 선언 파일(`*.flags.xml`)입니다. 읽어서 플래그 선언 표(`FlagRegistry`)에 올립니다.
- * @details `<Flags><Flag name="hasKey"/></Flags>` 꼴이다. 태그 표(`TagCatalog`)와 같은 꼴이고, 기동 단계 `DeclarationCatalogSubsystem` 이 마운트된 팩의 표를 모아 읽는다.
+ * @details `<Flags><Flag name="hasKey"/><Flag name="roomAlarm" lifetime="Room"/></Flags>` 꼴이다. 태그 표(`TagCatalog`)와 같은 꼴이고, 기동 단계 `DeclarationCatalogSubsystem` 이 마운트된 팩의 표를 모아 읽는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,7 +19,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief `<Flag name>` 입니다. */
+    /** @brief `<Flag name lifetime>` 입니다. */
     REFLECT()
     struct SW_API FlagCatalogEntryParams
     {
@@ -27,6 +27,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _name{};
+        PROPERTY()
+        FlagLifetime _lifetime{ FlagLifetime::Permanent }; ///< 적지 않으면 지우지 않는 플래그다
     };
 
     /**
@@ -48,13 +50,13 @@ namespace sw
          */
         [[nodiscard]] bool declareAll( string_view sourceName, vector<FlagName>* pOutListAdded = nullptr ) const;
 
-        size_t getCount() const { return _listName.size(); }
+        size_t getCount() const { return _listEntry.size(); }
 
     private:
         /** @brief 찾은 루트의 줄을 빈 표에 읽습니다(`XMLReadUtil::loadAssetDocument` 의 읽기). 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagCatalog::readRoot` 와 같다). */
         [[nodiscard]] bool readRoot( const XMLNode& root, ValidationContext& context );
 
     private:
-        vector<hashed_string> _listName;
+        vector<FlagCatalogEntryParams> _listEntry;
     };
 } // namespace sw
