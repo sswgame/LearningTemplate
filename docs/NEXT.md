@@ -10,7 +10,7 @@
 - 차례(사용자 질문 2026-12-26): ① push 뒤 시나리오 · 골든을 돌려 기준선을 만든다 → ② 시험 틀 개편 → ③ 지우기 · 합치기(기능 갈래를 띄우지 않는다) → ④ 미니게임 공통 부품 → ⑤ 성능 측정 · 최적화 → ⑥ 미니게임을 하나씩.
 - 폴더를 가로지르는 조사: 확장 지점(enum · 등록 표 · 메시지 · 패스 · 설정)마다 하나를 더할 때 고치는 곳을 세어 1 로 줄인다(case 줄 4,961 · enum 523 · if 비교 2,952 줄은 후보이고 분류 전이다). `CommonStructures.md` 가 실제와 맞는지도 본다.
   - 하나를 더할 때 둘 이상을 고치는 표: 에디터 아이콘(글리프 XML + `EditorIconName.h`) · 테마 색(`EditorThemeColorKey.h`) · 셰이더 엔진 상수(hlsli + `shaderslot::kEngineConstants`) · 렌더 패스 칸과 종류(`RenderPassKindTable.inl` · `FrameRecorder` · `FrameViewResources.cpp`) · 게임 설정의 필수 원소(`GameSettings` + `PackDependencySet.cpp`) · 산출물 폴더 이름(`Constants.h`) · Engine 분류 폴더(JSON + FolderLayout 표) · CMake 라이브러리 명단(`ModuleOutputs.cmake`) · enum 옆의 손 표(`static_assert( SW_COUNT_OF …`, 20 곳 남짓).
-- 렌더 패스를 XML 정의로 끝낸다(사용자 지시 2026-11-26 · 12-26. 종류 열거는 지웠고 종류의 정체는 종류 표의 줄 이름이라 종류를 더할 때 고치는 곳이 표의 줄 하나다). 남은 몫: 표의 XML 이전(0 / 87 줄 — 줄의 칸 넷이 C++ 주소라 이름 → 주소 등록부가 먼저다), 새 원형을 새 파일 하나 · 중앙 수정 0 으로 떼기, 종류 이름 비교 41 줄(`_type == "X"` 꼴)을 표의 칸이나 실행 원형으로 옮기기, 4 백엔드 골든 동일.
+- 렌더 패스를 XML 정의로 끝낸다(사용자 지시 2026-11-26 · 12-26): C++ 에는 실행 원형(지오메트리 · 풀스크린 · 컴퓨트 · 복사)만 둔다. 종류 열거는 지웠고(종류 표의 줄 이름이 열쇠) 표 87 줄은 `default.passkinds.xml` 로 갔으며 종류 이름 비교 41 줄 가운데 39 줄은 표의 칸으로 옮겼다. 남은 몫: 새 원형 = 새 파일 하나 · 중앙 수정 0, 이름 비교 2 줄(쿠커의 디퍼드 타일 변형 `ShaderCookRequestCollector.cpp` · 컴퓨트 구현의 엔진 상수 고르기 `FrameRecorder.cpp`), 4 백엔드 골든 동일.
 - 빌드 스크립트(CMake)를 `Scripts` 처럼 단순화한다(고칠 곳 1, Debug · Release · Shipping 통과). 조사한 중복 · 과분할은 main 에서 대부분 합쳤다. 남은 몫: `cmake/Modules/Build` 의 평평한 29 파일을 하는 일별로 나눌지 정하기, `Generating done` 4 초를 옵션을 하나씩 바꿔 가며 재기, 키트 DLL 배포(POST_BUILD)가 줄 서는 비용.
 - `Scripts/<폴더>/tests` 를 `Test/Scripts/<폴더>` 로 옮긴다.
 - 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건. 큰 것 가운데 `screen_adapt` · `wild_west_arrival_cut` 은 체인 첫 단계라 앱 시작 시간이 붙은 값이고(보고 `timeline.startMilliseconds`), `hub_portals`(23 → 91 초)는 시나리오가 451 → 748 줄로 늘었으며 91 초 중 60 초가 시계를 세운 시간(그중 `Assets.Pending` 이 2,358 프레임 중 1,474)이다. 남은 결함 후보는 OpenGL 앱 시작이다(중앙 2.4 초 · p90 7.2 초 · 최대 83 초, DX11 은 1.6 · 2.9 · 8 초. `screen_adapt` OpenGL 로그에 9.6 초 · 4.6 초 빈 구간). 로그 집계: 시작 구간의 2 초 넘는 멈춤이 GL 92 번 · 376 초, DX12 · Vulkan 2 번씩, DX11 0 번. 멈춤 직전 줄은 `OpenGL.GLDebugPerformance` 이고, 프로그램 새 빌드(185 개 · 246 초)는 멈춤 수를 가르지 못했다. push 뒤 검증 층(GL 디버그 콘텍스트)을 끄고 켜며 잰다. `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
@@ -35,10 +35,11 @@
 - 이름 일괄 개명 · 폴더 이동 · 컨벤션 위반 · code-simplifier 는 위 갈래를 합친 뒤에 한다(거의 모든 파일이 겹친다). 미니게임은 위 차례 줄의 ⑥ 이다.
 
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
-- 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
+  - 2026-12-27 폴더 · README 수준까지 봤다(파일 안 코드는 안 열었다). 대조할 것: 과제의 목표와 보상을 다른 종류로 두고 조합(스타듀), 저장 판올림을 따로 관리, 조건 · 행동의 데이터화. 남은 것: 시스템별 파일 수준 대조.
+- 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26, 스컬은 영어 위키만 읽었고 각인 · 영구 성장은 못 봤다. 던그리드는 출처를 아직 못 읽었다): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
 - 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현. 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
 - 남은 미니게임(공통 선행 · 지하 등불 · 종루는 main). 차례: 철갑 전선 → 골짜기 → 가라앉은 사원 → 가면 릴레이 → 별길 순례 → 마지막 야영지 → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 지하 등불의 새 모델 · 그림 · 음악은 임포트 몫이다.
-  - 모든 게임 공통: `hub.minigames.xml` 한 줄 · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오(이기는 판 · 지는 판) · `hub_portals` 자리 확인. 새 규칙은 기본 꺼짐, 새 저장 상태는 저장 판을 올린다. 뽑기는 게임 안 재화만 쓴다.
+  - 모든 게임 공통: `hub.minigames.xml` 한 줄 · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오(이기는 판 · 지는 판) · `hub_portals` 자리 확인. 새 규칙은 기본 꺼짐, 배포 전 저장 판은 0 그대로다(CppStyle "Constants"). 뽑기는 게임 안 재화만 쓴다.
   - 종루 `belfryrun` 의 남은 몫: 음식 · 축복 이름과 컷신 글의 현지화(규칙에 `.actionplatformer.xml` · `.runupgrades.xml` 이 없다. 키트의 다른 판도 같다), 전용 음악 · 모델.
   - 철갑 전선 `ironfront`(G 제네레이션, TacticsSRPG, 자리 49): 작전 셋. 적 지휘관 격파로 이기고 아군 지휘관을 잃으면 진다. 새로: 격파 뒤 추가 행동(`SRPGBattlefield::applyDamage`)과 사기 단계, 지원 유닛, 노획 · 도전 조건, 자동 · 배속 · 건너뛰기, 계통도와 뽑기 화면. 첫 조각은 자동 · 배속 · 추가 행동. `SRPGRules` 칸은 모두 필수라 기존 `*.srpg.xml` 을 함께 고친다.
   - 골짜기 `valleyrestore`(스타듀밸리, Farming, 자리 67): `harvest_valley/farm.scene.xml` 을 물려받는다. 첫 계절 안에 복구 셋(다리 · 물뿌리개 · 곡괭이)이면 이긴다. 새로: 품질 등급과 가공 · 선물의 품질 조건, 과수, 편지함(`DelayedResultComponent`), 축제 장면. 첫 조각은 맵과 조건 데이터.
@@ -98,6 +99,13 @@
 - 시나리오 전수 점검(사용자 지시 2026-12-25): 코드의 기능(키트 · 런타임 · 엔진 · 에디터 · 온라인)과 사용자가 요청한 기능 목록을 대조해, 누락됐다가 넣은 기능까지 결과를 `Expect` 로 단언하는 시나리오가 있게 한다. 파일만 있고 단언이 없으면 없는 것으로 친다. 구현이 없는 요청 기능은 구현한다. `Source/Core` · `Source/Foundation`(리플렉션) · `Source/Dev` · `Source/Host/App` · `Source/Programs` 도 대조한다(사용자 지적 2026-12-25). 화면이 없는 층은 시나리오 대신 결과를 단언하는 단위 테스트 · 벤치로 본다.
 - 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다. 틀과 시나리오는 main 에 있다. 남은 몫: `load-budget fill`, 누수 한도 실측, `characters` · `locomotion_2d` · `townsfolk` · `appearance_churn` 의 애니메이션 LOD 를 끄고 다시 재기.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
+
+- 병합 빌드 뒤 돌려 보며 값을 정해 채울 시나리오 단언(`w-scengaps` 가 못 채운 것): 미니게임의 정해진 승 · 패(mecharena · klondike · kitdemo_hook · kitdemo_respawn · kitdemo_platformercombat · bombmission · cardrun · hiddenrole · monstercollector · kitdemo_tactics · kartreef · kartsplit · shooter3d_raid · world_boss · floormatch), survivalhorde 이기는 판, courtcase 전용 시나리오.
+- 장비에 낀 아이템의 태그 수로 거는 단계 효과(`IEquipmentSetLookup` 을 넓힌다).
+
+- 평원 씬의 주인공 id `arthur` · `john` 은 참고한 게임의 인물 이름이다. 새 이름으로 바꾼다(이름 일괄 개명과 함께).
+
+- 개명 · 폴더 이동 준비(2026-12-27 조사, 기준 w-integ `73cf93adf9a`): `SceneObject` → `GameObject` 와 `ModuleManager` → `GameHost` 는 끝났다(잔여 `resetSceneObjects` · 테스트 케이스 1). 남은 이름은 `naming-words` 기준선 57 개 · 46 파일. 폴더 이동은 Source 파일 548 개 + `Editor/Panels` · `Editor/Common` 폴더 단위 표가 세션 보고 `reports/rename-plan.md` 에 있다(파일 배정은 이름만 본 제안). 먼저 풀 것: `Engine/Data/Compression` 이동은 CMake 의 압축 라이브러리 연결을 먼저 옮긴다, `Editor/Common` 분리는 `layer_rules.py` · `EditorLayers.toml` 변경이다, `RestaurantSim` → `RestaurantSimulation` 은 기존 이름과 겹친다, `eraseAt` · `erasePrefix` 는 전체 치환 불가.
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
