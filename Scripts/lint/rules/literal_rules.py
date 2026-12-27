@@ -66,9 +66,11 @@ STATEMENT_BREAK = re.compile(r"[;{}]")
 # 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
 ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
-# 칸의 기본값: 선언(`float32 _speed{ 3.5f };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다(PROPERTY · 설정 · 카탈로그 칸 —
-# CppStyle.md Constants "조절 값은 데이터다") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
-FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
+# 칸의 기본값: 선언(`float32 _speed{ 3.5f };` · 배열 칸 `int32 _arrStat[kCount]{ 50, 50 };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다
+# (PROPERTY · 설정 · 카탈로그 칸 — CppStyle.md Constants "조절 값은 데이터다") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
+FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\[[^\]]*\]\s*)*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
+# 에디터 자체 테스트의 파일 이름 꼴(docs/agents/NamingCpp.md `<대상>SelfTests.cpp`)이다. `Source` 아래에 있어도 입력값 · 기대값을 적는 테스트다.
+SELF_TEST_SUFFIX = "SelfTests.cpp"
 # 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값 · 컴파일 단언 · 등록 문장은 이미 이름이나 표가 뜻을 말한다.
 COUNTED_PLACE = "code"
 # 스크립트가 짓는 C++ 데이터 표(이름 꼬리 `.generated.` 로 가르지 않는다 — 그 이름의 손 파일이 래칫을 비켜 간다). 생성기를 더하면 여기에 적는다.
@@ -87,7 +89,9 @@ MINUS_ONE_RULES: tuple[tuple[bool, re.Pattern[str]], ...] = (
     (False, re.compile(r"\w*(?:Last|First|Prev|Previous|Next|Nanoseconds|Seconds|Milliseconds|Time|Hour|Day|Frame|Tick|Round|Code|Number)\w*\s*(?:=|==|!=|\{)\s*-\s*1\b")),   # not-yet-known
     (True, re.compile(r"\?\s*1\s*:\s*-\s*1\b|\?\s*-\s*1\s*:\s*[01]\b|-\s*1\s*:\s*[01]\b|\bclamp\s*\([^;]*-\s*1\s*,\s*1\b|nextInt\s*\(\s*-\s*1\b")),   # direction
     (False, re.compile(r"\breturn\s+-\s*1\s*;|\?[^;]*:\s*-\s*1\b")),   # not-found-return
-    (True, re.compile(r"\b(?:Vec\d|Vector\d|Point\d?|[Dd]irection|[Aa]xis|[Ss]ign|[Ss]cale|[Ss]tep|[Dd]elta|[Oo]ffset|dir)\w*(?:\s+\w+)?\s*[({=][^;]*-\s*1\b|\*\s*-\s*1\b")),   # direction
+    # 끝 갈래는 변화량 구조체의 칸(`decision._selfDelta._incomingCount = -1;`) — 이름의 `Delta` 가 증감임을 말한다
+    (True, re.compile(r"\b(?:Vec\d|Vector\d|Point\d?|[Dd]irection|[Aa]xis|[Ss]ign|[Ss]cale|[Ss]tep|[Dd]elta|[Oo]ffset|dir)\w*(?:\s+\w+)?\s*[({=][^;]*-\s*1\b|\*\s*-\s*1\b"
+                      r"|\w*Delta\w*(?:(?:\.|->)\w+)+\s*=\s*-\s*1\b")),   # direction
 )
 
 
@@ -133,7 +137,7 @@ def _classify_place(relative: str, line: str, in_call: bool = False, statement_p
     """
     if ".gen." in relative or "/Generated/" in relative or relative in GENERATED_DATA_FILES:
         return "generated"
-    if is_test_path(relative):
+    if is_test_path(relative) or relative.endswith(SELF_TEST_SUFFIX):
         return "test"
     statement_place = statement_place or _find_statement_place(line)
     if statement_place is not None:
@@ -258,6 +262,8 @@ class MagicLiteralsRule(LintRule):
         list_row = _find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
         assert [row.kind for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
         assert _classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
+        assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolSelfTests.cpp", "x = 42;") == "test", "an editor self test is a test wherever it lives"
+        assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolPanel.cpp", "x = 42;") == "code", "only the self-test file name is a test"
         assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
         assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_POPUP( A, 300 );") == "code", "a macro statement is a registration only at namespace scope"
 
@@ -287,6 +293,11 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"
         assert counted_values("        , _walkSpeed{ 3.5f }") == [], "a constructor initializer is the PROPERTY default's home"
         assert counted_values("        int32 _target{ -1 };") == ["-1"], "a -1 field default is still a sentinel"
+        assert counted_values("        int32 _arrBaseStat[kStatCount]{ 50, 50, 50 };") == [], "an array field default is a field default"
+        assert counted_values("        Duration _arrTime[kTierCount]{ Duration::fromSeconds( 0.6 ), Duration::fromSeconds( 1.3 ) };") == [], "an array field default may call a unit constructor"
+        assert counted_values("        arrStat[kStatCount] = 50;") == ["50"], "assigning an array element is code"
+        assert counted_values("decision._selfDelta._incomingCount = -1;") == [], "a field of a delta struct is arithmetic"
+        assert counted_values("decision._incomingCount = -1;") == ["-1"], "a plain field set to -1 is a sentinel"
         assert counted_values("        pilot._heat = 3.5f;") == ["3.5f"], "assigning a member in a body is code"
         assert counted_values("        return _speed = 3.5f;") == ["3.5f"], "return is not a type"
         assert counted_values("return a < b ? -1 : 1;") == [], "a sign ternary is arithmetic"
