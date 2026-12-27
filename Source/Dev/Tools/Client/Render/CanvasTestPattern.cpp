@@ -29,6 +29,34 @@ namespace sw
         /** @brief 캔버스 테스트 그림입니다. 파일의 주 형식이라 Internal 을 따로 두지 않는다. */
         struct CanvasTestPattern
         {
+            static constexpr float2  kPanelPosition{ 24.0f, 24.0f }; ///< 그림의 자리 · 크기 · 색(물리 픽셀)입니다. 골든 사진이 이 값으로 찍힌다
+            static constexpr float2  kPanelSize{ 520.0f, 300.0f };
+            static constexpr float4  kPanelCornerRadius{ 16.0f, 16.0f, 16.0f, 16.0f };
+            static constexpr float4  kPanelColor{ 0.08f, 0.09f, 0.12f, 0.85f };
+            static constexpr float4  kPanelBorderColor{ 0.95f, 0.75f, 0.2f, 1.0f };
+            static constexpr float32 kPanelBorderWidth = 3.0f;
+            static constexpr float4  kShadowColor{ 0.0f, 0.0f, 0.0f, 0.6f };
+            static constexpr float32 kShadowBlur = 10.0f;
+            static constexpr float2  kShadowOffset{ 6.0f, 8.0f };
+            static constexpr float2  kRedPosition{ 48.0f, 48.0f };
+            static constexpr float2  kRedSize{ 160.0f, 100.0f };
+            static constexpr float4  kRedCornerRadius{ 12.0f, 12.0f, 12.0f, 12.0f };
+            static constexpr float2  kBluePosition{ 160.0f, 80.0f }; ///< 빨강과 겹친다
+            static constexpr float2  kBlueSize{ 120.0f, 100.0f };
+            static constexpr float4  kBlueColor{ 0.0f, 0.3f, 1.0f, 0.5f };
+            static constexpr float2  kGreenPosition{ 300.0f, 48.0f };
+            static constexpr float2  kGreenSize{ 160.0f, 100.0f };
+            static constexpr float2  kScissorSize{ 80.0f, 100.0f }; ///< 초록의 왼쪽 절반만 남긴다
+            static constexpr float4  kGreenColor{ 0.1f, 0.9f, 0.2f, 1.0f };
+            static constexpr float2  kWhitePosition{ 400.0f, 48.0f };
+            static constexpr float2  kWhiteSize{ 100.0f, 100.0f };
+            static constexpr float32 kWhiteClipRadius = 50.0f; ///< 정사각형의 절반 — 원으로 자른다
+            static constexpr float32 kTitleFontSize   = 40.0f;
+            static constexpr float2  kTitlePosition{ 48.0f, 230.0f };
+            static constexpr float32 kOutlinedFontSize = 32.0f;
+            static constexpr float4  kOutlinedColor{ 1.0f, 0.85f, 0.3f, 1.0f };
+            static constexpr float2  kOutlinedPosition{ 48.0f, 290.0f };
+
             /** @brief 캔버스 겹치기: 켜져 있으면 테스트 그림을 칠한다. 내용 번호가 없어 늘 올린다. */
             static void paintOverlay( const CanvasOverlayContext& context, CanvasOverlayTarget& target )
             {
@@ -49,49 +77,48 @@ namespace sw
                 CanvasPainter painter( outCanvas, 1.0f );
 
                 // 그림자 위의 패널(둥근 모서리, 테두리).
-                painter.drawShadow( float2{ 24.0f, 24.0f }, float2{ 520.0f, 300.0f }, float4{ 16.0f, 16.0f, 16.0f, 16.0f }, float4{ 0.0f, 0.0f, 0.0f, 0.6f }, 10.0f,
-                                    float2{ 6.0f, 8.0f } );
+                painter.drawShadow( kPanelPosition, kPanelSize, kPanelCornerRadius, kShadowColor, kShadowBlur, kShadowOffset );
                 CanvasBrush panel{};
-                panel._color        = float4{ 0.08f, 0.09f, 0.12f, 0.85f };
-                panel._borderColor  = float4{ 0.95f, 0.75f, 0.2f, 1.0f };
-                panel._cornerRadius = float4{ 16.0f, 16.0f, 16.0f, 16.0f };
-                panel._borderWidth  = 3.0f;
-                painter.fillRect( float2{ 24.0f, 24.0f }, float2{ 520.0f, 300.0f }, panel );
+                panel._color        = kPanelColor;
+                panel._borderColor  = kPanelBorderColor;
+                panel._cornerRadius = kPanelCornerRadius;
+                panel._borderWidth  = kPanelBorderWidth;
+                painter.fillRect( kPanelPosition, kPanelSize, panel );
 
                 // 빨간 둥근 사각형과 반투명 파랑 겹침(겹친 곳은 프리멀티플라이로 보라).
                 CanvasBrush red{};
                 red._color        = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
-                red._cornerRadius = float4{ 12.0f, 12.0f, 12.0f, 12.0f };
-                painter.fillRect( float2{ 48.0f, 48.0f }, float2{ 160.0f, 100.0f }, red );
+                red._cornerRadius = kRedCornerRadius;
+                painter.fillRect( kRedPosition, kRedSize, red );
                 CanvasBrush blue{};
-                blue._color = float4{ 0.0f, 0.3f, 1.0f, 0.5f };
-                painter.fillRect( float2{ 160.0f, 80.0f }, float2{ 120.0f, 100.0f }, blue );
+                blue._color = kBlueColor;
+                painter.fillRect( kBluePosition, kBlueSize, blue );
 
                 // 가위 자르기(오른쪽 절반이 잘린다)와 둥근 자르기(원 안만).
-                painter.pushClip( float2{ 300.0f, 48.0f }, float2{ 80.0f, 100.0f }, 0.0f );
+                painter.pushClip( kGreenPosition, kScissorSize, 0.0f );
                 CanvasBrush green{};
-                green._color = float4{ 0.1f, 0.9f, 0.2f, 1.0f };
-                painter.fillRect( float2{ 300.0f, 48.0f }, float2{ 160.0f, 100.0f }, green );
+                green._color = kGreenColor;
+                painter.fillRect( kGreenPosition, kGreenSize, green );
                 painter.popClip();
-                painter.pushClip( float2{ 400.0f, 48.0f }, float2{ 100.0f, 100.0f }, 50.0f );
+                painter.pushClip( kWhitePosition, kWhiteSize, kWhiteClipRadius );
                 CanvasBrush white{};
                 white._color = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-                painter.fillRect( float2{ 400.0f, 48.0f }, float2{ 100.0f, 100.0f }, white );
+                painter.fillRect( kWhitePosition, kWhiteSize, white );
                 painter.popClip();
 
                 if ( pFontSubsystem == nullptr || pFontSubsystem->isInitialized() == false )
                     return;
                 CanvasGlyphStyle title{};
-                title._fontSize = 40.0f;
+                title._fontSize = kTitleFontSize;
                 title._color    = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "Canvas AaBb 0123", float2{ 48.0f, 230.0f }, title, frameIndex );
+                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "Canvas AaBb 0123", kTitlePosition, title, frameIndex );
                 CanvasGlyphStyle outlined{};
-                outlined._fontSize     = 32.0f;
-                outlined._color        = float4{ 1.0f, 0.85f, 0.3f, 1.0f };
+                outlined._fontSize     = kOutlinedFontSize;
+                outlined._color        = kOutlinedColor;
                 outlined._outlineColor = float4{ 0.0f, 0.0f, 0.0f, 1.0f };
                 outlined._outlineWidth = 2.0f;
                 // 저장소 글꼴(라틴)에는 한글이 없으므로 문화권별 대체 글꼴 체인의 시스템 글꼴을 쓴다. 시스템 글꼴도 없으면 빈 네모(두부)로 나온다.
-                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "UI 가나다 SDF", float2{ 48.0f, 290.0f }, outlined, frameIndex );
+                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "UI 가나다 SDF", kOutlinedPosition, outlined, frameIndex );
             }
         };
     } // namespace

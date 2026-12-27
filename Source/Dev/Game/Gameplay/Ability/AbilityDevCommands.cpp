@@ -126,10 +126,8 @@ namespace sw
                     TagCountContainer& tags     = pComponent->getOwnedTagCounts();
                     const bool         bCheatOn = tags.getCount( tag ) > 0;
                     const bool         bWantOn  = bExplicit ? bArgumentOn : bCheatOn == false;
-                    if ( bWantOn && bCheatOn == false )
-                        tags.updateCount( tag, 1 );
-                    else if ( bWantOn == false && bCheatOn )
-                        tags.updateCount( tag, -1 );
+                    if ( bWantOn != bCheatOn )
+                        tags.updateCount( tag, bWantOn ? 1 : -1 );
                     godCount += pComponent->isInvulnerable() ? 1 : 0;
                 }
                 if ( playerCount == 0 )
