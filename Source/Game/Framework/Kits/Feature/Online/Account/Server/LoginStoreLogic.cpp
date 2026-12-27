@@ -173,6 +173,17 @@ namespace sw
                 return s_table;
             }
 
+            /** @brief 계정 키트의 백필 진행 표입니다(`ServiceBackfillRecord`). 키는 백필 이름이다. */
+            static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable()
+            {
+                static const ServiceRecordTable<ServiceBackfillRecord> s_table{ "account_backfill" };
+                return s_table;
+            }
+
+            static constexpr const utf8* kDeleteAction             = "account.delete"; ///< 탈퇴 정리가 계정을 지우며 남기는 감사 줄의 동작 코드다. 묘비 백필이 이 줄로 옛 탈퇴 계정을 찾는다
+            static constexpr const utf8* kTombstoneBackfillKey     = "tombstone";
+            static constexpr uint32      kTombstoneBackfillVersion = 0; ///< 탈퇴 줄을 읽는 규칙을 바꾸면 올려 다시 훑는다
+
             static const ServiceIndexTable& getDeletionTable()
             {
                 static const ServiceIndexTable s_table{ "account_deletion" };
@@ -531,6 +542,90 @@ namespace sw
         private:
             const IAccountDeletionHook* _pHook;
             UnixMilliseconds            _now;
+        };
+
+        /**
+         * @brief 묘비 백필의 쪽 하나입니다. 감사 줄을 훑어 탈퇴 줄(`kDeleteAction`)의 계정에 묘비도 프로필도 없으면 묘비 · 소각 대기 · 탈퇴 훅 대기열을 진행 줄과 한 트랜잭션에 붙인다.
+         * @details 묘비와 키트 훅보다 먼저 지운 계정은 감사 줄만 남아, 묘비를 훑는 훅 다시 돌기가 닿지 못했다. 탈퇴 줄은 탈퇴 정리가 계정 지우기와 한 트랜잭션에 쓴 것이라 지운 증거다.
+         *          프로필이 없어야 함은 커밋 조건이다. 그 id 로 살아 있는 계정에는 묘비를 세우지 않는다. 감사 보존 기간이 지나 탈퇴 줄이 지워진 계정은 찾지 못한다.
+         */
+        class LoginTombstoneBackfillStep final : public IServiceBackfillStep
+        {
+        public:
+            [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
+                                                      ServiceBackfillPage& outPage ) override
+            {
+                using Internal = LoginStoreLogicInternal;
+                vector<ServiceRecord>   listLine;
+                const ServiceRecordPage page =
+                    ServiceRecordReader::readPage( connection, ServiceAuditLog::getTable(), "", cursor, MathUtil::min( maxCount, kMaxLinesPerPage ), SortOrder::Ascending, listLine );
+                if ( page.isOk() == false )
+                    return page._result;
+                bool   bStoppedEarly = false;
+                uint64 lastStagedID  = 0; // 한 계정의 줄은 키가 이어져 있다. 탈퇴 줄이 둘이어도 같은 키를 두 번 쓰지 않는다
+                for ( const ServiceRecord& line : listLine )
+                {
+                    if ( _stagedCount == kMaxAccountsPerPage )
+                    {
+                        bStoppedEarly = true; // 남은 줄은 다음 쪽이 읽는다
+                        break;
+                    }
+                    ++outPage._scannedCount;
+                    outPage._nextCursor = line._key;
+
+                    uint64           accountID = 0;
+                    UnixMilliseconds deleted{};
+                    if ( tryReadDeletion( line, accountID, deleted ) == false || accountID == lastStagedID )
+                        continue;
+                    bool                     bTombstone    = false;
+                    const ServiceStoreResult tombstoneRead = LedgerStore::readIsAccountDeleted( connection, accountID, bTombstone );
+                    if ( tombstoneRead != ServiceStoreResult::Ok )
+                        return tombstoneRead;
+                    if ( bTombstone )
+                        continue; // 묘비가 생긴 뒤의 탈퇴다
+                    const LoginAccountKey    accountKey{ accountID };
+                    ServiceRecord            profile;
+                    const ServiceStoreResult profileRead = connection.readRecord( Internal::getAccountIDTable(), accountKey.view(), profile );
+                    if ( profileRead == ServiceStoreResult::Ok )
+                        continue; // 그 id 로 살아 있는 계정이 있다
+                    if ( profileRead != ServiceStoreResult::NotFound )
+                        return profileRead;
+                    inoutTransaction.requireVersion( Internal::getAccountIDTable(), accountKey.view(), ServiceRecord::kAbsentVersion );
+                    LedgerStore::stageAccountDeletion( accountID, deleted.count(), inoutTransaction );
+                    inoutTransaction.put( Internal::getDeletionHookTable(), accountKey.view() ); // 모든 키트의 훅이 대기열로 돈다(`runAccountDeletionHook`)
+                    lastStagedID = accountID;
+                    ++_stagedCount;
+                }
+                outPage._bHasMore = bStoppedEarly || page.hasMore();
+                return ServiceStoreResult::Ok;
+            }
+
+            int32 getStagedCount() const { return _stagedCount; }
+
+        private:
+            /**
+             * @brief 감사 줄이 탈퇴 정리가 쓴 탈퇴 줄이면 그 계정과 지운 시각을 읽습니다.
+             * @details 탈퇴 줄은 고유 값 앞 칸이 계정 id 이고 대상이 그 계정의 감사 이름이다(`LoginStoreLogic::deleteAccount`). 키가 그 모양인 줄만 풀어 동작 코드를 본다.
+             */
+            [[nodiscard]] static bool tryReadDeletion( const ServiceRecord& line, uint64& outAccountID, UnixMilliseconds& outDeleted )
+            {
+                string_view subject;
+                uint64      uniqueLow = 0;
+                if ( ServiceAuditLog::EntryKey::tryParse( line._key, subject, outDeleted, outAccountID, uniqueLow ) == false || outAccountID == 0 )
+                    return false;
+                const string accountSubject = ServiceAuditLog::makeAccountInstigator( outAccountID );
+                if ( subject != string_view( accountSubject ) )
+                    return false;
+                ServiceAuditEntry entry;
+                return ServiceAuditLog::getTable().decode( line, entry ) && string_view( entry._action ) == string_view( LoginStoreLogicInternal::kDeleteAction );
+            }
+
+            /// 쪽 하나가 읽는 감사 줄 상한. 줄마다 읽기 둘(묘비 · 프로필)까지 커밋 조건이 되고(`ServiceReadSetConnection`) 쪽 읽기와 진행 줄이 더 든다
+            static constexpr int32 kMaxLinesPerPage = ( ServiceTransaction::kMaxConditionCount - 2 ) / 2;
+            /// 쪽 하나가 대기열에 올리는 계정 상한. 계정마다 쓰기 셋(묘비 · 소각 대기 · 훅 대기열), 진행 줄 하나
+            static constexpr int32 kMaxAccountsPerPage = ( ServiceTransaction::kMaxWriteCount - 1 ) / 3;
+
+            int32 _stagedCount{ 0 };
         };
     } // namespace
 
@@ -1227,6 +1322,7 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
             return 0;
+        backfillTombstone( now, maxCount ); // 묘비보다 먼저 지운 계정을 아래 훅 대기열 · 소각에 올린다. 읽기 집합이 빈 맨 앞에서 돌아 다른 읽기가 이 커밋의 조건으로 붙지 않는다
         // 지우지 못한 항목(깨진 키 · 실패)은 대기열에 남고 세지 않는다. 앞 maxCount 개만 읽으면 그런 항목이 쌓인 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
         int32 deletedCount = 0;
         (void)ServiceRecordReader::visitAll( _connection, Internal::getDeletionTable(), "", maxCount, [&]( const ServiceRecord& due ) -> bool
@@ -1251,6 +1347,19 @@ namespace sw
         int32 burnedCount = 0;
         (void)LedgerStore::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
         return deletedCount;
+    }
+
+    void LoginStoreLogic::backfillTombstone( UnixMilliseconds now, int32 maxCount )
+    {
+        using Internal = LoginStoreLogicInternal;
+        LoginTombstoneBackfillStep step;
+        ServiceBackfillReport      report;
+        // 배포 창은 0 이다. 묘비 없는 탈퇴는 묘비보다 옛 빌드만 남겼고, 순차 배포 중인 옛 빌드도 묘비를 세운다.
+        // 서버 여럿이 같은 쪽을 돌면 진행 줄의 버전 조건으로 하나만 이긴다. 진 쪽 · 저장소 문제는 다음 회차가 같은 쪽부터 다시 돈다
+        const ServiceStoreResult ran = ServiceBackfillRecord::runPage( _connection, Internal::getBackfillTable(), Internal::kTombstoneBackfillKey, Internal::kTombstoneBackfillVersion,
+                                                                       Duration::zero(), now, maxCount, step, report );
+        if ( ran == ServiceStoreResult::Ok && step.getStagedCount() > 0 )
+            SW_LOG_INFO_ID( "LoginStoreLogic.TombstoneBackfilled", "묘비보다 먼저 탈퇴한 계정 %# 개에 묘비를 세우고 탈퇴 훅 대기열에 올렸다", step.getStagedCount() ); // 계정 id 는 남기지 않는다
     }
 
     ServiceStoreResult LoginStoreLogic::replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
@@ -1377,9 +1486,9 @@ namespace sw
         // 원장 묘비와 소각 대기를 계정 지우기와 한 트랜잭션에 넣는다 — 탈퇴가 그사이 취소돼 이 커밋이 지면 잔액도 그대로다(Nakama DeleteAccount 의 지갑 · user_tombstone)
         LedgerStore::stageAccountDeletion( accountID, now.count(), transaction );
         transaction.put( Internal::getDeletionHookTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAccountDeletionHook`)
-        ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", now );
+        ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, Internal::kDeleteAction, now );
         audit._instigator       = ServiceAuditLog::kSystemInstigator;
-        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) );
+        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) ); // 고유 값 앞 칸(계정 id)은 묘비 백필이 읽는다
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( _connection, transaction );
         if ( commitResult == ServiceStoreResult::Conflict )
             return LoginResult::NotLinked; // 그사이 취소했거나 로그인했으므로 다음 정리에서 다시 본다
