@@ -2765,6 +2765,480 @@
           "sha256": "53c6e1ebf500c748b71cb504e5735f64544c43df0c89f7485b79cdeefe9ce828"
         }
       ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/time-for-adventure-vol-1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Time-for-adventure-vol-1.zip",
+      "download_sha256": "e55b3b873dd876a3a5f39a0493c22928d024ee795d14aab5bba099c60ae3ac2c",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "fouler_l_horizon.ogg",
+          "member": "Komiku_-_01_-_Fouler_lhorizon.mp3",
+          "source_sha256": "986c1111be44233ddddd5a61ca3ffaaacb203311f18afd9d5ec89e239e3d572b",
+          "sha256": "57f91d2819585e475e06fa142e141cfc1c026ec475f74c50e5cca7a1ea14fa34"
+        },
+        {
+          "name": "le_grand_village.ogg",
+          "member": "Komiku_-_02_-_Le_Grand_Village.mp3",
+          "source_sha256": "f8a64cc1209f9efbbe1a1f437c18d1eed0758ea8a3cf0e0dbc650c87f43b6ab9",
+          "sha256": "158f3061991df1aa40c0ba52601913d2e6bc82b6e534e1005d6bf30984f7df58"
+        },
+        {
+          "name": "champ_de_tournesol.ogg",
+          "member": "Komiku_-_03_-_Champ_de_tournesol.mp3",
+          "source_sha256": "1cd0a1029eadfa6d1bb0b200019e8c4ad761582b78176a2c7750afa5ed5c694e",
+          "sha256": "1c1ec8f1827ae914b5326aaa1701bfaa3bccaf6f717ce168442e20503e35621f"
+        },
+        {
+          "name": "la_ville_aux_ponts_suspendus.ogg",
+          "member": "Komiku_-_06_-_La_ville_aux_ponts_suspendus.mp3",
+          "source_sha256": "96225590ca58ea67cbbd2c9f79b0aae636a877646cc2dd8966b78731ab35839a",
+          "sha256": "aaf17a9b69c7c92cc0dbe24e7e26551e78d5ed074df5e3ec7513d7c2f6461fc8"
+        },
+        {
+          "name": "la_montagne.ogg",
+          "member": "Komiku_-_07_-_La_montagne.mp3",
+          "source_sha256": "a03d4aab6fe6db18db46fa8803bec5fd7751c55d08b470ebbaa344d5c42e84fd",
+          "sha256": "953dc74c5915e4cafa8264a807ab9ca94be18e98a45e8487cd037b26147c85ad"
+        },
+        {
+          "name": "un_desert.ogg",
+          "member": "Komiku_-_08_-_Un_dsert.mp3",
+          "source_sha256": "8ecc35896193990e1a2376bf94b106967994c068c6a0c61f2ab2c335920b1e20",
+          "sha256": "4c54ecc6890d45b723c8bd23c55c051395a8c21dbd71ea162df63d9f92c14a49"
+        },
+        {
+          "name": "de_l_herbe_sous_les_pieds.ogg",
+          "member": "Komiku_-_09_-_De_lherbe_sous_les_pieds.mp3",
+          "source_sha256": "135a989bf82566212546ea20739b0c9c2e7ae4065dc733bdf75ddbadb8c88b94",
+          "sha256": "33d85fbc7727ed26e5e5357a845daa9a8ad723f49215da58a5635066ff8ea491"
+        },
+        {
+          "name": "trop_la_win.ogg",
+          "member": "Komiku_-_11_-_Trop_la_win.mp3",
+          "source_sha256": "191d7db2146e6126562d4cea6fa1334a719c5a7f5bd02a3105eae6575aed34ac",
+          "sha256": "2023e7b53832ebc4e12d2f2bd7f9b123fbf3c713cea313abfc9bbdf6e9d2fb49"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol2",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-2/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-2.zip",
+      "download_sha256": "905006874849b7a74b1f5add7a8827a61b25bca15f128d933bee15422c028c03",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "chill_out_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 02 Chill Out Theme.mp3",
+          "source_sha256": "415063cd6804211aefbb6697460ea91e2d53b595f9c12fe72bd01c5820208971",
+          "sha256": "57dac82cb607df5a99fd0a894ef3578953c0bffcd176bcab1e47e3b2e1984dab"
+        },
+        {
+          "name": "battle_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 03 Battle Theme.mp3",
+          "source_sha256": "f6b7ca969ba34c5557fe7512e8dab76b50564391f5829ff1f6fa0ca65b5e8c84",
+          "sha256": "5564f34a5fb1f52758e34b1757724e0f67fc94449b3d3248d55a0eb2adb86eac"
+        },
+        {
+          "name": "tension.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 12 Tension.mp3",
+          "source_sha256": "8b35ad4804bf5d1f2f52323e6dfd48633e6b7f38625fffd058a41e87bd6dbfa6",
+          "sha256": "d2b2dad9c929f9080e466d4a309ab5381d45b65c17343bd676a998fabb6f3d65"
+        },
+        {
+          "name": "fight_run_breath_deeply.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 13 Fight, run, breath deeply.mp3",
+          "source_sha256": "44039fa230e7200a9cfe93f1228f40bf238867840e654ff62e5792c668ae1f10",
+          "sha256": "8f2f7c470cbae807e2570929f65c54cbadd36cab8eb2edbb372ccd376a709f17"
+        },
+        {
+          "name": "victory.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 15 Victory.mp3",
+          "source_sha256": "87c44f7f8cdf8a18dd0809d58c655606535a5fb25efdeaf176fd58cfd5399214",
+          "sha256": "4f59047d4d69db26cf4afec78dc114ea2c321aba88634b58f8bf01e291ab4eec"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol3",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-3/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Time-for-adventure-vol-3.zip",
+      "download_sha256": "2c96bbf972311f98579003879ed987574574f3ce6aafaea557a332a3b4af1bc7",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "big_person_tiny_cities.ogg",
+          "member": "Komiku - It's time for adventure vol 3 - 03 Big person, tiny cities (world map's theme).mp3",
+          "source_sha256": "6e4aca01b8e8e9f484a321f7ec6d83e2d9ed79cd08a12d4f0ff824382d30cf32",
+          "sha256": "b96a78eb21f3b7dcf1b3eaffbeb00fe8a62d66590848090664f2cc66856e0e8a"
+        },
+        {
+          "name": "how_to_evade_a_place_with_no_wall.ogg",
+          "member": "Komiku - It's time for adventure vol 3 - 05 How to evade a place with no wall.mp3",
+          "source_sha256": "9e6e75e8bb8c942c1dbd73e33c0bc8626513851b7415579f9ff3e3af966c98ac",
+          "sha256": "217174826628283774e6431c1aeec42dcdd638e42f63ca9307c3ecc14f061d42"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol4",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-4/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-4.zip",
+      "download_sha256": "f3986b3f8c30a466f7f095604d7c9b027b0805c820defa41c8a168b636442702",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "store_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 4 - 04 I got 99 broadswords but this one isn't one (store's theme).mp3",
+          "source_sha256": "4848f93b1754c94e716e178e5084d2122ea94b35edd492b13470ca273fbc1800",
+          "sha256": "50c712edf34d06a8c6646876d2ff4f5fc1a2f5acc0b1be1e3795d7c031b0d0f3"
+        },
+        {
+          "name": "run_that_boss_was_a_bearing_wall.ogg",
+          "member": "Komiku - It's time for adventure vol 4 - 09 Run ! That boss was a bearing wall !.mp3",
+          "source_sha256": "27f55b74d1fbaebc6e47091272bf4e9ae87ecc068a98ec726585fd36601e6cea",
+          "sha256": "9f07951f4f0b4253dc1fbb99fe03629d46609cf96a0cc31188796ab1eca0def3"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol5",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-5/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-5.zip",
+      "download_sha256": "d6c86531b0da008f4ba90a645140fb8fafd2dae2d6431f8fb15a1c63b35cc6fc",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "ancient_heavy_tech_donjon.ogg",
+          "member": "Komiku - It's time for adventure vol 5 - 01 Ancient Heavy Tech Donjon.mp3",
+          "source_sha256": "29683b4f10969d825768d1908ab5f0a7caa06a867ee1806197a2fab66eef56a0",
+          "sha256": "891b4784949b77431ff94cfcb9f9bf5d2561a45b414abdaeda2c1fe83384779a"
+        },
+        {
+          "name": "you_have_200_seconds_to_escape.ogg",
+          "member": "Komiku - It's time for adventure vol 5 - 03 You have 200 seconds to escape.mp3",
+          "source_sha256": "a7fca9040bbe092fcb7051358eb720761ccd14f04afa284290093516d6707b19",
+          "sha256": "a90488c5c47e24bbe29c8cac736a9f4246146878ec0312be37cd8e774d50ab72"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/tale_on_the_late",
+      "page": "https://loyaltyfreakmusic.com/music/tale-on-the-late/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Tale-on-the-Late.zip",
+      "download_sha256": "091f010d8d2da8f00fcc4bea97cbc517d2e6036e8836be570aaae7e175a428cd",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "village_2018.ogg",
+          "member": "Komiku - Tale on the Late - 05 Village, 2018.mp3",
+          "source_sha256": "f0250f304d6ab11fcc3658a6606d38d1425c586d124524b814597abf8d1954c9",
+          "sha256": "795a99a574d2ce32007787527fedd3ad2f5945324b47b5029342e6435ef1a2dc"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/the_adventure_goes_on_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/the-adventure-goes-on-vol-1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-The-adventure-goes-on-vol.1.zip",
+      "download_sha256": "530bcc7d70d4e0b6507743cc0493d5fb06837ce7004cc8dbeeef4776cd60cf46",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "on_the_tracks_of_the_elders.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 02 On the tracks of the elders.mp3",
+          "source_sha256": "942c0b18be4112f8e94c4d6c892aa970058872991bbc594b5de3f3a5e87b2adb",
+          "sha256": "cb11d09bd0d2e355806a87a11bb430753c1f764595af915646683f354fbaa520"
+        },
+        {
+          "name": "tonight_we_feast.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 04 Tonight, we feast !.mp3",
+          "source_sha256": "280bf29363b3a015f2a4942a8710c2e6f4ba72b8ded4e5c84a53eabc90237e87",
+          "sha256": "b1f54893cc7e5e18dd699566420a83e72c884cf1c49614e06c62ec38bb3ad0d5"
+        },
+        {
+          "name": "fight_for_your_life.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 09 Fight for your life.mp3",
+          "source_sha256": "44a89b9cdfe961451e90b160e29f61a3f4f5f9d53145b8c57398a4c539cafc88",
+          "sha256": "8887138643bfb881e3e55abae9e78cfcc52acc53f2703c1088bef58ed64c8e21"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/incredible_kart_game",
+      "page": "https://loyaltyfreakmusic.com/music/incredible-kart-game/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2021/08/Komiku-Incredible-Kart-Game.zip",
+      "download_sha256": "0d87b99af90382125c492c6661d13b04103b54e6e0c445e710afe20de9207e17",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "visiting_the_city.ogg",
+          "member": "Komiku - Incredible Kart Game - 02 Visiting the city with your kart.mp3",
+          "source_sha256": "ce7f456a113012c3fda7fa244c2365c5f0860fb081f5ade6ac4ae57869cf28da",
+          "sha256": "32b6bd046b300bc267e172f12349ab6b888bba7c285660adef2aa981b167c40a"
+        },
+        {
+          "name": "metal_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 08 Metal Circuit.mp3",
+          "source_sha256": "b47798ee5cd2a983a7e6a62ffc156dad0f818d5d43423fbe73644a3be883d238",
+          "sha256": "cfb6aecf9851e32f0b342d24d34c72f9ff4c340ccdf85f2528ac4337b639dc4d"
+        },
+        {
+          "name": "country_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 09 Country Circuit.mp3",
+          "source_sha256": "991ba8232d7fbd9d07579c5b6ac55bc5de4d1e3621156e919656a73d64b1518b",
+          "sha256": "dbc8c85e1b5b45f704423c8f0e104ed3d64f7a9f293a661bc07b8614cf326e7d"
+        },
+        {
+          "name": "boss_fight_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 12 Boss Fight Circuit.mp3",
+          "source_sha256": "9870791b8d067f2d6d1aed525e8c7f8e9ec38e1abf2aaa8308702f49f2c9bb83",
+          "sha256": "a717e286d7cdb46470ca23a8e7fbbf5aeb09a9d65b4889c8f8d02acbe10ccb01"
+        },
+        {
+          "name": "you_win.ogg",
+          "member": "Komiku - Incredible Kart Game - 13 You Win !! Impressive !!.mp3",
+          "source_sha256": "6ea138ad1a089cac60f4f4970052f5ca0da4c1732807a38c4ad386a6c13db527",
+          "sha256": "ddaf2918979d6ca0e2f1a99e5bbf20426ab7c91edd805c035d64bf9436180a01"
+        },
+        {
+          "name": "you_lose.ogg",
+          "member": "Komiku - Incredible Kart Game - 14 You lose... Thanks for participating !!.mp3",
+          "source_sha256": "9c8b54d871c64564c89804bcce292519c7be0cc714b83c90eeb7bd6b8a228f75",
+          "sha256": "fb32641c80e1fdc73094f220ec67be964edf6be2ba6d1c37c06c761035cc8a0f"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/ultra_person_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/ultra-person-vol1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-ULTRA-PERSON-VOL1.zip",
+      "download_sha256": "259689fa80fe35f574e82c0d794c07db0f5c05cc2d89615288099c9db54f85a3",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "suburb.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 04 Suburb.mp3",
+          "source_sha256": "cd312249c057557c41bb15ece0f3671a2ab4cb60ace784de01797453a8426592",
+          "sha256": "9e6c6d82424d8c961055203b778f2739e893add67094cf4692d69dcb05676432"
+        },
+        {
+          "name": "coming_to_the_city.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 05 Level 2 - Coming to the city.mp3",
+          "source_sha256": "167c17ea24bca04447ee5aad46110855fcaeed77dde3d84992a75056990539e0",
+          "sha256": "8e5b8cd17e89f032fcf5c305d71d508a0546b84ae5f77040a030c18454eae383"
+        },
+        {
+          "name": "the_first_challenge.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 07 Boss 1 - The first challenge.mp3",
+          "source_sha256": "7dab5ed557de5a4a39a731282d1b77b31da5dc12a30302c6d9c61fb77e21c611",
+          "sha256": "5c35152472f0caf0bf6c9d484a0a2ee659448371c5e2f67b133d8bc53e647dcb"
+        }
+      ]
+    },
+    {
+      "folder": "sounds/beatscribe/fanfares",
+      "page": "https://github.com/Beatscribe/homebrew_vgm/tree/5a82f88b87bb442499685c494b7a96278121b4c7",
+      "page_license_marker": "Creative Commons Zero",
+      "download": "https://codeload.github.com/Beatscribe/homebrew_vgm/zip/5a82f88b87bb442499685c494b7a96278121b4c7",
+      "download_sha256": "17899ed5d3f18f4478cb01985e26206e7e2bd7f45bd5a79dd8bf8b671b237332",
+      "license": "CC0 1.0",
+      "license_source": "README.md",
+      "license_quote": "They are available under Creative Commons Zero for your use in any project you'd like.",
+      "files": [
+        {
+          "name": "boss_appears.ogg",
+          "member": "SNES/ogg/boss_appears.ogg",
+          "sha256": "ff19f3a9c55d7de2043dc27f7623c1e6efd133ae8497f21c8bc0df07389c488f"
+        },
+        {
+          "name": "charge.ogg",
+          "member": "SNES/ogg/charge.ogg",
+          "sha256": "b864f58e95bfa2ae12f6b99811f648f35a73bd7e74970dcb182a8e36c2bee926"
+        },
+        {
+          "name": "distant_flute.ogg",
+          "member": "SNES/ogg/distant_flute.ogg",
+          "sha256": "a7d624ac6062b3c011d10b2edfbe4955858087a3d8ecc29417780b6a296c4d54"
+        },
+        {
+          "name": "echoes.ogg",
+          "member": "SNES/ogg/echoes.ogg",
+          "sha256": "6be4d60a238bbcc08891200779a5ed74e1f62bc96805588e8c5cfd1fa4d996e8"
+        },
+        {
+          "name": "failure.ogg",
+          "member": "SNES/ogg/failure.ogg",
+          "sha256": "e1952654f088421e0dabef0699c9b71a900ee9cde01a3918134613c57263adf7"
+        },
+        {
+          "name": "game_over.ogg",
+          "member": "SNES/ogg/game_over.ogg",
+          "sha256": "3fcd812595ea8bc119b7504328ee57689c15a3c8041c9c04cc177be4bc53e827"
+        },
+        {
+          "name": "happy_ending.ogg",
+          "member": "SNES/ogg/happy_ending.ogg",
+          "sha256": "bca222fec0f5247cb89d950c08b0bba29e0b3906f30a546f7465a0ab1a2da1c9"
+        },
+        {
+          "name": "jump_scare.ogg",
+          "member": "SNES/ogg/jump_scare.ogg",
+          "sha256": "ad67f1cccbfed97102128342ecf2cd33d0cb5c43908ee2614eb3da7f4063225b"
+        },
+        {
+          "name": "level_start.ogg",
+          "member": "SNES/ogg/level_start.ogg",
+          "sha256": "c903c106a332bbc4029f2f913ffb4012c0d5d09b0254569c26e1d7e21481f375"
+        },
+        {
+          "name": "marching_fanfare.ogg",
+          "member": "SNES/ogg/marching_fanfare.ogg",
+          "sha256": "48d64fff2c30fb441803f9b090274014df84f7bdda721efd4238417005f4d7de"
+        },
+        {
+          "name": "military.ogg",
+          "member": "SNES/ogg/military.ogg",
+          "sha256": "97d02cf79214143857dad2caf9bd0ad91d8878dc6ba2176318d31b4437840821"
+        },
+        {
+          "name": "organ.ogg",
+          "member": "SNES/ogg/organ.ogg",
+          "sha256": "7bfaf1bdfb0b59d990b281872c0674ed0a9331fe386dff951d673bb07db391f8"
+        },
+        {
+          "name": "reveal.ogg",
+          "member": "SNES/ogg/reveal.ogg",
+          "sha256": "81926ce1ca17284bfb7c42398329c9ed23c6e9657c1af29bf73cb7ff5bbce735"
+        },
+        {
+          "name": "scary.ogg",
+          "member": "SNES/ogg/scary.ogg",
+          "sha256": "5286fb70afde471137c0f094fd1033e533ebb4fcd583a9cc858e18a032f62fcc"
+        },
+        {
+          "name": "startling_news.ogg",
+          "member": "SNES/ogg/startling_news.ogg",
+          "sha256": "82dfb0a7894321578bdb7079071e6db496b39a5677114e6adc9656b58e05fcfc"
+        },
+        {
+          "name": "time_running_out.ogg",
+          "member": "SNES/ogg/time_running_out.ogg",
+          "sha256": "d1db7e4e454028168d3b1a6b60a17006e2e6673898294eba35228c9ca9f84632"
+        },
+        {
+          "name": "treasure.ogg",
+          "member": "SNES/ogg/treasure.ogg",
+          "sha256": "f3d40ce6f2b03809719dbfee73c797368852108d6fdded83d2cb0ee9474801a0"
+        },
+        {
+          "name": "victory.ogg",
+          "member": "SNES/ogg/victory.ogg",
+          "sha256": "22b07c077d5077f0b7b1e08f52fb88f3c9dcac745e268403bc02b26cd98453d6"
+        }
+      ]
     }
   ]
 }
