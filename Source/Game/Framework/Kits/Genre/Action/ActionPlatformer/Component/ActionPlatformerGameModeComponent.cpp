@@ -394,7 +394,7 @@ namespace sw
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        _bKeepRogueProgress = progress.load( *_pUpgrades, def.makeProgressFileName() ) ? SW_TRUE : SW_FALSE;
+        _bKeepRogueProgress = progress.load( *_pUpgrades, *this ) ? SW_TRUE : SW_FALSE;
         if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
             return;
         SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
@@ -403,9 +403,8 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
-        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
-        if ( _bKeepRogueProgress == SW_TRUE && pRogue != nullptr )
-            _rogue.captureProgress().save( pRogue->makeProgressFileName() );
+        if ( _bKeepRogueProgress == SW_TRUE && _pCatalog->findRogue( _rogueID ) != nullptr )
+            _rogue.captureProgress().save( *this );
     }
 
     void ActionPlatformerGameModeComponent::resetRogueProgress()

@@ -241,6 +241,12 @@ namespace sw
             const bool bKnownItem  = npc._item.empty() || _pItemCatalog->find( npc._item.key() ) != nullptr;
             const bool bUsable     = npc.supports( JRPGFieldCommand::Challenge ) || npc.supports( JRPGFieldCommand::Ask );
             const bool bValid      = bKnownEnemy && bKnownItem;
+            // 이 돈의 받기 이름이 진행 파일 이름이다(`collectExtraResult`) — 비면 계정에 한 번만 주는 돈이 판의 돈과 합쳐진다
+            if ( npc._gold > 0 && getProgressFile().empty() )
+            {
+                SW_LOG_ERROR_ID( "JRPG.ProgressFileMissing", "JRPG 판: NPC '%#' 가 돈을 주는데 판의 `_progressFile` 이 비었다", npc._id.c_str() );
+                return false;
+            }
             if ( bValid && bUsable )
                 continue;
             SW_LOG_ERROR_ID( "JRPG.NPCInvalid", "JRPG 판: NPC '%#' 은 카탈로그의 상대나 보상이 있어야 한다", npc._id.c_str() );
@@ -264,8 +270,8 @@ namespace sw
     {
         _progress                          = JRPGStoryProgress{};
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( _progressFile, _progress ) == false )
-            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", _progressFile.c_str() );
+        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
+            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", string( getProgressFile() ).c_str() );
         prepareProgress();
     }
 
@@ -281,7 +287,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 이 판 동안만 남긴다
-        if ( pStats->writeProgress( _progressFile, _progress ) == false )
+        if ( pStats->writeProgress( *this, _progress ) == false )
             SW_LOG_WARNING_ID( "JRPG.ProgressNotSaved", "JRPG 판: 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 
@@ -1191,7 +1197,7 @@ namespace sw
         if ( getMatchResult() != MatchResult::Lose && _pCatalog.get() != nullptr )
             MinigameResultValue::addMoney( outListValue, _wallet.getBalance( _pCatalog->getCurrency() ) - _startGold - _runFieldGold );
         // 받기 이름은 진행 파일 이름이다 — 합이 그 파일에 있고, 키트를 같이 쓰는 게임끼리 받은 양이 섞이지 않는다
-        MinigameResultValue::addCumulative( outListValue, hashed_string( _progressFile ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
+        MinigameResultValue::addCumulative( outListValue, hashed_string( getProgressFile() ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
     }
 
     void JRPGGameModeComponent::serializeGameState( StateIO& io )

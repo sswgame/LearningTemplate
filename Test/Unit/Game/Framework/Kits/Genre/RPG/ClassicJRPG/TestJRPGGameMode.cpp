@@ -649,7 +649,7 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _progressFile="jrpg_test.story" _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
  _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
   <_arrEventSound>
     <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>

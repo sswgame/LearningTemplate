@@ -83,6 +83,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<JRPGGameModeComponent _localID="7507309250333822388"
+					                       _progressFile="classic_jrpg.story"
 					                       _area="lantern_trail"
 						                       _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                       _startPosition="0,0"

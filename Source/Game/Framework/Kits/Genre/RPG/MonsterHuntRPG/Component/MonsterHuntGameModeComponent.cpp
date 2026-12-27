@@ -29,7 +29,6 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "MHGM" };
 
             static constexpr float32     kPercent               = 100.0f;
-            static constexpr const utf8* kProgressFile          = "monster_hunt.progress";
             static constexpr const utf8* kFatigueAllowance      = "hunt_fatigue";
             static constexpr int64       kMillisecondsPerSecond = 1000;
         };
@@ -380,8 +379,8 @@ namespace sw
     void MonsterHuntGameModeComponent::openProgress()
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
-            SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", MonsterHuntGameModeComponentInternal::kProgressFile );
+        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
+            SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", string( getProgressFile() ).c_str() );
         advanceFatigueDay();
     }
 
@@ -390,7 +389,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 컴포넌트가 사는 동안만 남긴다
-        if ( pStats->writeProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
+        if ( pStats->writeProgress( *this, _progress ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.ProgressNotSaved", "[MonsterHunt] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 

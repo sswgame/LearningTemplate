@@ -415,9 +415,6 @@ namespace sw
         StoryRules _storyRules{};
         PROPERTY( Category = "Story", DisplayName = "Chapter Bosses", Tooltip = "Boss waiting at the goal for each story chapter" )
         vector<JRPGChapterDef> _listChapter{};
-        // 키트를 같이 쓰는 게임은 제 이름을 적는다 — 한 파일을 나눠 쓰면 다른 게임의 조종 주인공 · 끝낸 NPC · 던전 횟수가 이 판에 들어온다
-        PROPERTY( Category = "Story", DisplayName = "Progress File", Tooltip = "Account progress file of this game (chapters, dungeon entries, finished NPCs, passives); also the claim name of the field command gold" )
-        string _progressFile{ "classic_jrpg.story" };
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Enemies", Tooltip = "Enemy ids of the instance dungeon; empty = no dungeon gate" )
         vector<CatalogKey<JRPGEnemyDef>> _listDungeon{};
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Gate", Tooltip = "Absolute ground-plane position (X, Z) of the dungeon gate" )
