@@ -45,6 +45,12 @@ namespace sw
         return pSignificance != nullptr && pSignificance->isActiveSelf() ? pSignificance->getFramePeriod() : 1u;
     }
 
+    bool SignificanceComponent::isSimplifiedObject( const GameObject& object )
+    {
+        const SignificanceComponent* const pSignificance = object.getComponent<SignificanceComponent>();
+        return pSignificance != nullptr && pSignificance->isActiveSelf() && pSignificance->isSimplified();
+    }
+
     uint32 SignificanceComponent::updateScoreTier( float32 score, const SignificanceTierCatalog& table )
     {
         const bool bJumped = _bScored == SW_FALSE || MathUtil::abs( score - _lastScore ) > table._hysteresis;

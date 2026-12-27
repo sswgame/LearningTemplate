@@ -80,6 +80,8 @@ namespace sw
         Duration getScheduledDuration() const { return _turnDuration; }
         /** @brief @p object 의 갱신 주기입니다. 컴포넌트가 없으면 1 입니다. */
         static uint32 findFramePeriod( const GameObject& object );
+        /** @brief @p object 가 간이 단계(`isSimplified`)면 true 입니다. 컴포넌트가 없거나 꺼져 있으면 false 입니다 — 고르지 않은 오브젝트는 늘 온전히 돈다. */
+        static bool isSimplifiedObject( const GameObject& object );
 
         /**
          * @brief 점수(유효 거리) @p score 를 받아 표의 단계를 돌려줍니다. `SignificanceSubsystem` 이 부릅니다.
@@ -109,11 +111,12 @@ namespace sw
         Duration _waitDuration{};
         PROPERTY( Transient, Units = ms )
         Duration _turnDuration{};
-        PROPERTY( Transient )
+        // 주기 · 간이 단계는 시간이 흐른 프레임에만 다시 적힌다(`advance`). 멈춘 프레임에 되돌린 쪽도 읽으므로(애니메이션 주기 · 래그돌 히트 존) 싣는다.
+        PROPERTY( RuntimeState )
         uint32 _framePeriod{ 1 };
         PROPERTY( RuntimeState )
         uint8 _bScored : 1;
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         uint8 _bSimplified : 1;
     };
 } // namespace sw
