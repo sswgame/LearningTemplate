@@ -14,6 +14,7 @@
 SW_TEST_FILE_BEGIN( TestFightingMatch )
 
 // 3D 격투 키트의 규칙: 프레임 판정 · 가드 높이 · 상쇄 · 잡기와 풀기 · 라운드 · 레이지 · 히트 · 자세 · 횡이동 · 저글 · 벽꽝 · 선입력 · 롤백과 세이브 상태 · 캐릭터 카탈로그.
+// 기본은 꺼진 규칙: 평면 2D(횡이동 없음 · 위 방향 점프) · 공중 점프와 공중 대시 · 실드 · 연쇄 제한 · 투사체 · 훈련.
 // 결함: 같은 프레임에 닿으면 0 번만 맞혔다(맞으면 기술이 끊겨 뒤쪽 적용이 지금 기술을 찾지 못했다) · 잡기끼리 닿으면 0 번이 늘 잡았다 · 자세 시간 설정 0 이면 저장이 범위 밖으로 멈췄다 ·
 // 정의의 최대를 넘는 체력을 읽었다 · 카탈로그의 겹친 캐릭터 id 가 앞 정의를 말없이 덮어썼다. 키트 Game_Fighting(nogpu).
 
@@ -43,6 +44,10 @@ namespace
   <Move id="art" startup="3" active="2" recovery="6" damage="40" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="draw" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="stow" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+  <Move id="guard" startup="2" active="10" recovery="6" height="Mid"><Cancel moves="jab" from="2" to="17" onHit="true"/></Move>
+  <Move id="bolt" startup="4" active="2" recovery="10" damage="8" chip="1" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="0.4" h="0.4"/></Move>
+  <Move id="beat" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="beat,beat2" from="5" to="10"/></Move>
+  <Move id="beat2" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="beat,beat2" from="5" to="10"/></Move>
   <Combo id="fists" moves="low" switchMove="stow" switchCooldown="30"/>
   <Combo id="blade" moves="high" switchMove="draw" switchCooldown="30"/>
 </MoveCatalog>)";
@@ -86,6 +91,20 @@ namespace
     <Weapon combo="fists"/>
     <Weapon combo="blade"/>
   </Fighter>
+  <Fighter id="beater" name="Beater" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="beat" command="1"/>
+    <Move id="beat2" command="2"/>
+  </Fighter>
+</FighterCatalog>)";
+
+    // 평면 2D 카탈로그: 횡이동 · 점프 커맨드가 없다. 결투사는 공중 점프 하나 · 공중 대시 하나(6 프레임에 1.2), 투사체(프레임마다 0.2, 30 프레임), 실드를 쓴다.
+    constexpr const utf8* kFightingPlanarCatalogXML = R"(<FighterCatalog buttons="1,2,3,4" planar="true">
+  <Fighter id="duelist" name="Duelist" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="6" airDashDistance="1.2">
+    <Move id="jab" command="1"/>
+    <Move id="low" command="2"/>
+    <Move id="bolt" command="3" projectileSpeed="0.2" projectileFrames="30"/>
+    <Move id="ward" frames="guard" command="4" shield="true"/>
+  </Fighter>
 </FighterCatalog>)";
 
     constexpr uint16 kFightingButton1 = 1 << 0;
@@ -95,8 +114,10 @@ namespace
 
     constexpr uint8 kFightingUp        = 8;
     constexpr uint8 kFightingUpForward = 9;
+    constexpr uint8 kFightingUpBack    = 7;
     constexpr uint8 kFightingDown      = 2;
     constexpr uint8 kFightingLeft      = 4;
+    constexpr uint8 kFightingRight     = 6;
 
     constexpr int32   kFightingMaxHealth = 170; ///< `FighterDef::_health` 의 초기값
     constexpr float32 kFightingTolerance = 1.0e-3f;
@@ -106,6 +127,7 @@ namespace
     {
         MoveCatalog           _moves{};
         FighterCatalog        _fighters{};
+        FighterCatalog        _planarFighters{};
         FightingMatch         _match{};
         FightingRules         _settings{};
         InputFrame            _arrHold[FightingMatch::kPlayerCount]{};
@@ -115,9 +137,15 @@ namespace
         {
             SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
             SW_REQUIRE_TRUE( _fighters.loadFromDetachedText( kFightingCatalogXML, _moves, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _planarFighters.loadFromDetachedText( kFightingPlanarCatalogXML, _moves, "FightingTest" ) );
         }
 
-        const FighterDef& def( const utf8* pID ) const { return *_fighters.find( hashed_string( pID ) ); }
+        /** @brief 두 카탈로그(3D · 평면)에서 찾습니다. id 는 겹치지 않습니다. */
+        const FighterDef& def( const utf8* pID ) const
+        {
+            const FighterDef* const pDef = _fighters.find( hashed_string( pID ) );
+            return pDef != nullptr ? *pDef : *_planarFighters.find( hashed_string( pID ) );
+        }
 
         /** @brief 대전을 열고 중립을 한 프레임 넣습니다(첫 입력이 "새로 누름" 으로 읽히도록). */
         [[nodiscard]] bool open( const utf8* pID0, const utf8* pID1 )
@@ -193,6 +221,21 @@ namespace
             vector<uint8> listByte;
             _match.saveState( listByte );
             return listByte;
+        }
+
+        /** @brief 0 번이 공중 대시 커맨드("f,f")를 넣습니다 — 앞, 뗌, 앞의 세 프레임이고 마지막 프레임에 대시가 나갑니다. */
+        void tapAirDash()
+        {
+            tap( 0, kFightingRight );
+            run( 1 );
+            tap( 0, kFightingRight );
+        }
+
+        /** @brief 두 몸을 x 축 위 ±@p halfDistance 에 세웁니다(0 번이 왼쪽). */
+        void placeApart( float32 halfDistance )
+        {
+            _match.setFighterPosition( 0, -halfDistance, 0.0f );
+            _match.setFighterPosition( 1, halfDistance, 0.0f );
         }
     };
 } // namespace
@@ -1167,6 +1210,391 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponStateSurvivesARollback )
     SW_REQUIRE_TRUE( _match.loadState( listByte ) );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
     SW_EXPECT_EQUAL( cooldown, fighter( 0 )._switchCooldownFrames );
+}
+
+/**
+ * @brief [FightingRulesTest] 평면 대전은 위 방향이 점프이고(7 뒤 · 8 제자리 · 9 앞) 횡이동이 없어 두 몸이 x 축을 떠나지 않는다
+ */
+SW_TEST_CASE_F( FightingRulesTest, PlanarMatchJumpsOnUpAndNeverSidesteps )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    tap( 0, kFightingUp ); // 3D 라면 화면 안쪽 횡이동이다
+    SW_EXPECT_TRUE( isState( 0, FighterState::Jump ) );
+    SW_EXPECT_NEAR( 0.0f, fighter( 0 )._carryX, kFightingTolerance ); // 제자리 점프
+    run( 60 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
+
+    tap( 0, kFightingDown ); // 3D 라면 "d,n" 이 화면 바깥쪽 횡이동이다
+    run( 1 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Sidestep ) );
+
+    tap( 0, kFightingUpForward );
+    SW_EXPECT_TRUE( fighter( 0 )._carryX > 0.0f ); // 0 번의 앞은 +x
+    run( 60 );
+    tap( 0, kFightingUpBack );
+    SW_EXPECT_TRUE( fighter( 0 )._carryX < 0.0f );
+    run( 60 );
+    SW_EXPECT_NEAR( 0.0f, fighter( 0 )._z, kFightingTolerance );
+    SW_EXPECT_NEAR( 0.0f, fighter( 1 )._z, kFightingTolerance );
+
+    _match.setFighterPosition( 0, -1.0f, 2.0f ); // 평면이라 z 는 쓰지 않는다
+    SW_EXPECT_NEAR( 0.0f, fighter( 0 )._z, kFightingTolerance );
+}
+
+/**
+ * @brief [FightingRulesTest] 공중 점프는 위를 새로 넣어야 나가고 캐릭터가 정한 횟수(결투사 1)까지다. 위를 쥐고 있기만 하면 나가지 않는다
+ */
+SW_TEST_CASE_F( FightingRulesTest, AirJumpRelaunchesOnceOnANewUpPress )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    tap( 0, kFightingUp );
+    SW_EXPECT_NEAR( 0.1f, fighter( 0 )._velocityY, kFightingTolerance ); // 4 x 높이 1 / 40 프레임
+    run( 10 );
+    tap( 0, kFightingUp );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._airJumpsUsed );
+    SW_EXPECT_NEAR( 0.1f, fighter( 0 )._velocityY, kFightingTolerance ); // 다시 뛰었다
+    run( 5 );
+    tap( 0, kFightingUp ); // 두 번째 공중 점프는 없다
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._airJumpsUsed );
+    SW_EXPECT_NEAR( 0.07f, fighter( 0 )._velocityY, kFightingTolerance ); // 0.1 에서 여섯 프레임 떨어졌다(프레임마다 0.005)
+
+    run( 80 );
+    SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
+    _arrHold[0]._direction = kFightingUp; // 쥐고 있으면 땅에서는 뛰지만 공중 점프는 나가지 않는다
+    run( 5 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Jump ) );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._airJumpsUsed ); // 땅에서 뛸 때 다시 찼고, 쥔 위로는 쓰지 않았다
+}
+
+/**
+ * @brief [FightingRulesTest] 공중 대시는 정한 프레임 동안 높이를 지킨 채 정한 거리를 가고, 한 번 뛰어 정한 횟수(결투사 1)까지다
+ */
+SW_TEST_CASE_F( FightingRulesTest, AirDashHoldsHeightAndCoversItsDistance )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    placeApart( 4.0f );
+    tap( 0, kFightingUp );
+    run( 5 );
+    tapAirDash();
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._airDashesUsed );
+    SW_EXPECT_EQUAL( 6, fighter( 0 )._airDashFrames );
+    const float32 startX = fighter( 0 )._x;
+    const float32 startY = fighter( 0 )._y;
+    SW_EXPECT_TRUE( startY > 0.1f );
+    run( 6 );
+    SW_EXPECT_NEAR( startX + 1.2f, fighter( 0 )._x, kFightingTolerance );
+    SW_EXPECT_NEAR( startY, fighter( 0 )._y, kFightingTolerance );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._airDashFrames );
+
+    tapAirDash(); // 두 번째 공중 대시는 없다
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._airDashesUsed );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._airDashFrames );
+    run( 60 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 실드는 지속 프레임에 선 자세가 막는 높이(상단 · 중단)를 피해 · 경직 없이 받아내고 반격 캔슬을 연다. 하단은 받아내지 못한다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ShieldCatchesWithoutDamageAndOpensTheCounter )
+{
+    const optional<int32> counterIndex  = def( "duelist" ).findMoveIndex( hashed_string( "jab" ) );
+    const optional<int32> wardIndex = def( "duelist" ).findMoveIndex( hashed_string( "ward" ) );
+    SW_REQUIRE_TRUE( counterIndex.has_value() && wardIndex.has_value() );
+
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    press( 0, kFightingButton4 ); // 실드: 2 프레임째부터 10 프레임 지속
+    press( 1, kFightingButton1 ); // 중단, 3 프레임째에 닿는다
+    run( 2 );
+    SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 0 )._health ); // 가드와 달리 가드 피해가 없다
+    SW_EXPECT_TRUE( isState( 0, FighterState::Attacking ) );     // 가드 경직도 없다 — 실드 기술이 이어진다
+    SW_EXPECT_TRUE( fighter( 0 )._timeline.hasContact() );
+    SW_EXPECT_TRUE( fighter( 1 )._timeline.wasBlocked() );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Blocked ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Hit ) );
+    press( 0, kFightingButton1 ); // 받아냈으므로 실드의 onHit 캔슬 창이 열렸다
+    SW_EXPECT_EQUAL( *counterIndex, fighter( 0 )._moveIndex );
+
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    press( 0, kFightingButton4 );
+    run( 3 );
+    press( 0, kFightingButton1 ); // 받아낸 것이 없으면 캔슬 창이 닫혀 있다
+    SW_EXPECT_EQUAL( *wardIndex, fighter( 0 )._moveIndex );
+
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    press( 0, kFightingButton4 );
+    press( 1, kFightingButton2 ); // 하단은 선 실드가 받아내지 못한다
+    run( 2 );
+    SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 0 )._health );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Hitstun ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Blocked ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 연쇄 제한을 켜면 캔슬로 잇는 연쇄에서 같은 기술이 한 번만 나가고, 연쇄가 끝나면 다시 나간다. 끈 대전(기본)은 같은 기술로 캔슬한다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ChainLimitAllowsEachMoveOncePerChain )
+{
+    _settings._inputBufferFrames = 0; // 거절된 누름이 선입력으로 뒤에 나가지 않게 한다
+    SW_REQUIRE_TRUE( open( "beater", "basic" ) );
+    press( 0, kFightingButton1 );
+    run( 3 );
+    press( 0, kFightingButton1 ); // 5 프레임째 — 캔슬 창 안
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+
+    _settings._bChainMoveOnce = SW_TRUE;
+    SW_REQUIRE_TRUE( open( "beater", "basic" ) );
+    press( 0, kFightingButton1 );
+    run( 3 );
+    press( 0, kFightingButton1 ); // 이번 연쇄에 이미 낸 기술
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    press( 0, kFightingButton2 ); // 다른 기술로는 잇는다
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, fighter( 0 )._chainMask ); // 0 번 · 1 번 기술
+    run( 3 );
+    press( 0, kFightingButton1 ); // 연쇄의 앞에서 낸 기술로 돌아가지 못한다
+    press( 0, kFightingButton2 );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+
+    run( 12 );
+    SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
+    press( 0, kFightingButton1 ); // 새 연쇄
+    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, fighter( 0 )._chainMask );
+}
+
+/**
+ * @brief [FightingRulesTest] 연쇄 제한을 켠 대전은 기술이 마스크(32)를 넘는 캐릭터로 열리지 않는다. 끈 대전은 열린다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ChainLimitRefusesFightersWithTooManyMoves )
+{
+    SW_EXPECT_LOG( "FightingMatch.ChainMoveLimit" );
+    FighterDef        many  = def( "beater" );
+    const FighterMove first = many._listMove[0];
+    while ( many._listMove.size() <= FightingMatch::kChainMoveLimit )
+    {
+        many._listMove.push_back( first );
+    }
+    SW_EXPECT_TRUE( _match.initialize( many, def( "basic" ), _settings ) );
+    _settings._bChainMoveOnce = SW_TRUE;
+    SW_EXPECT_FALSE( _match.initialize( many, def( "basic" ), _settings ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 투사체는 첫 지속 프레임에 몸 앞에서 떠나 날아가 맞히고 사라진다. 서서 막으면 가드 피해만 든다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ProjectileFliesHitsAndVanishes )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    placeApart( 2.0f );
+    _arrHold[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다(걸어온다)
+    press( 0, kFightingButton3 );
+    run( 2 );
+    SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() ); // 발생 중
+    run( 1 );
+    SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() ); // 4 프레임째가 첫 지속 프레임
+    SW_EXPECT_NEAR( -1.4f, fighter( 0 )._projectile._x, kFightingTolerance ); // 몸(-2) 앞 0.6
+    SW_EXPECT_NEAR( 0.8f, fighter( 0 )._projectile._y, kFightingTolerance );
+    SW_EXPECT_EQUAL( 30, fighter( 0 )._projectile._framesLeft );
+    run( 1 );
+    SW_EXPECT_NEAR( -1.2f, fighter( 0 )._projectile._x, kFightingTolerance ); // 프레임마다 0.2
+
+    int32 frames = 0;
+    while ( fighter( 1 )._health == kFightingMaxHealth && frames < 60 )
+    {
+        run( 1 );
+        ++frames;
+    }
+    SW_EXPECT_EQUAL( kFightingMaxHealth - 8, fighter( 1 )._health );
+    SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
+    SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() ); // 닿으면 사라진다
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Hit ) );
+
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    placeApart( 2.0f ); // 1 번은 가만히 서서 막는다
+    press( 0, kFightingButton3 );
+    frames = 0;
+    while ( fighter( 1 )._health == kFightingMaxHealth && frames < 60 )
+    {
+        run( 1 );
+        ++frames;
+    }
+    SW_EXPECT_EQUAL( kFightingMaxHealth - 1, fighter( 1 )._health );
+    SW_EXPECT_TRUE( isState( 1, FighterState::Blockstun ) );
+    SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Blocked ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 투사체는 캐릭터마다 한 발이고, 닿지 못하면 수명이 다해 사라진 뒤에야 다시 쏜다
+ */
+SW_TEST_CASE_F( FightingRulesTest, ProjectileIsOneAtATimeAndExpires )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    placeApart( 4.0f ); // 수명(30 프레임 x 0.2) 안에 닿지 않는 거리
+    press( 0, kFightingButton3 );
+    run( 15 ); // 기술(15 프레임)이 끝났다
+    SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
+    SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() );
+    press( 0, kFightingButton3 ); // 날아가는 동안에는 나가지 않는다
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    run( 20 );
+    SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() );
+    SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
+    press( 0, kFightingButton3 );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 새 상태(공중 대시 · 쓴 횟수 · 날아가는 투사체)는 롤백 바이트에 실려, 되돌려 다시 돌리면 같은 바이트가 나온다
+ */
+SW_TEST_CASE_F( FightingRulesTest, AirAndProjectileStateSurviveARollback )
+{
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    placeApart( 4.0f );
+    press( 0, kFightingButton3 );
+    run( 15 );
+    tap( 0, kFightingUp );
+    run( 2 );
+    tapAirDash();
+    run( 2 );
+    SW_REQUIRE_EQUAL( 4, fighter( 0 )._airDashFrames );
+    SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() );
+    const int32         projectileFrames = fighter( 0 )._projectile._framesLeft;
+    const float32       projectileX      = fighter( 0 )._projectile._x;
+    const vector<uint8> listSaved        = saveBytes();
+    SW_REQUIRE_TRUE( listSaved.empty() == false );
+
+    run( 8 );
+    const vector<uint8> listFirst = saveBytes();
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._airDashFrames );
+
+    SW_REQUIRE_TRUE( _match.loadState( listSaved ) );
+    SW_EXPECT_EQUAL( 4, fighter( 0 )._airDashFrames );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._airDashesUsed );
+    SW_EXPECT_EQUAL( projectileFrames, fighter( 0 )._projectile._framesLeft );
+    SW_EXPECT_NEAR( projectileX, fighter( 0 )._projectile._x, kFightingTolerance );
+    run( 8 );
+    SW_EXPECT_TRUE( saveBytes() == listFirst );
+}
+
+/**
+ * @brief [FightingRulesTest] 훈련 대전은 라운드 시간이 흐르지 않고, 피해로 쓰러지지 않으며, 콤보가 끝나면 체력이 찬다
+ */
+SW_TEST_CASE_F( FightingRulesTest, TrainingNeverEndsARoundAndRefillsHealth )
+{
+    _settings._bTraining   = SW_TRUE;
+    _settings._roundFrames = 5;
+    SW_REQUIRE_TRUE( open( "basic", "basic" ) );
+    SW_EXPECT_EQUAL( 0, _match.getRoundFramesRemaining() ); // 시간 제한이 없다
+    SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 5 ) );
+    press( 0, kFightingButton3 ); // 피해 10
+    run( 2 );
+    SW_EXPECT_EQUAL( 1, fighter( 1 )._health );
+    SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
+    run( 13 ); // 경직이 끝나 콤보가 비워진다
+    SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
+    SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Knockout ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::TimeOut ) ); // 라운드 시간 5 프레임을 넘겼다
+    SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::RoundActive );
+    SW_EXPECT_EQUAL( -1, getLastRoundWinner( _match ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 평면 대전도 두 라운드를 먼저 얻는 쪽이 이긴다 — 1 대 1 에서는 끝나지 않는다
+ */
+SW_TEST_CASE_F( FightingRulesTest, PlanarMatchIsFirstToTwoRounds )
+{
+    _settings._roundOverFrames = 3;
+    SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
+    SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 0 ) );
+    run( 1 );
+    SW_EXPECT_EQUAL( 1, _match.getRoundWins( 0 ) );
+    SW_EXPECT_EQUAL( -1, _match.getMatchWinner() );
+    run( 3 );
+    SW_EXPECT_EQUAL( 2, _match.getRound() );
+    SW_REQUIRE_TRUE( _match.setFighterHealth( 0, 0 ) );
+    run( 1 );
+    SW_EXPECT_EQUAL( 1, _match.getRoundWins( 1 ) );
+    SW_EXPECT_EQUAL( -1, _match.getMatchWinner() );
+    run( 3 );
+    SW_EXPECT_EQUAL( 3, _match.getRound() );
+    SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 0 ) );
+    run( 1 );
+    SW_EXPECT_EQUAL( 2, _match.getRoundWins( 0 ) );
+    SW_EXPECT_EQUAL( 0, _match.getMatchWinner() );
+    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Kind::RoundEnd ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MatchEnd ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 평면 대전의 결정성: 점프 · 공중 대시 · 투사체 · 실드 · 연쇄 제한이 섞인 입력을 두 판에 돌리면 세이브 바이트가 같고, 중간 세이브를 읽어 이어 돌려도 같다
+ */
+SW_TEST_CASE_F( FightingRulesTest, PlanarMatchDeterminism )
+{
+    _settings._bChainMoveOnce = SW_TRUE;
+    const auto setup          = [this]( FightingMatch& match )
+    { return match.initialize( def( "duelist" ), def( "duelist" ), _settings ); };
+    const auto step = []( FightingMatch& match, int32 stepIndex )
+    {
+        InputFrame input0;
+        InputFrame input1;
+        // 0 번은 뛰고 앞을 끊어 넣어 공중 대시를 내며 투사체를 쏜다. 1 번은 다가오며 실드와 하단을 낸다.
+        input0._direction = static_cast<uint8>( stepIndex % 17 == 0 ? kFightingUp : ( stepIndex % 5 < 2 ? kFightingRight : 5 ) );
+        input1._direction = static_cast<uint8>( stepIndex % 23 == 0 ? kFightingUpForward : ( stepIndex % 11 == 0 ? kFightingDown : kFightingLeft ) );
+        input0._buttons   = static_cast<uint16>( stepIndex % 7 == 0 ? kFightingButton3 : ( stepIndex % 9 == 0 ? kFightingButton1 : 0 ) );
+        input1._buttons   = static_cast<uint16>( stepIndex % 6 == 0 ? kFightingButton4 : ( stepIndex % 13 == 0 ? kFightingButton2 : 0 ) );
+        match.advanceFrame( input0, input1 );
+    };
+    SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<FightingMatch>( setup, step, 240 ) );
+}
+
+/**
+ * @brief [FightingTest] 평면 카탈로그는 횡이동 · 점프 커맨드를 받지 않고, 공중 대시 횟수는 커맨드를, 투사체는 판정 상자를 요구한다. 평면 여부가 다른 두 캐릭터로는 대전이 열리지 않는다
+ */
+SW_TEST_CASE( FightingTest, CatalogRefusesBrokenPlanarAndProjectileData )
+{
+    SW_EXPECT_LOG( "FighterCatalog.PlanarFighterTakesNoPlaneCommand" );
+    SW_EXPECT_LOG( "FighterCatalog.IdNeedsReadableCommand" );
+    SW_EXPECT_LOG( "FighterCatalog.FighterIdErrorsNot" );
+    SW_EXPECT_LOG( "FighterCatalog.MoveBadProjectile" );
+    SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
+    SW_EXPECT_LOG( "FightingMatch.PlanarMismatch" );
+    MoveCatalog moves;
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
+
+    FighterCatalog withSidestep;
+    SW_EXPECT_FALSE( withSidestep.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" sidestep="u"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( withSidestep.isEmpty() );
+
+    FighterCatalog noDashCommand;
+    SW_EXPECT_FALSE( noDashCommand.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" airDashes="1"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( noDashCommand.isEmpty() );
+
+    // 판정 상자가 없는 프레임 데이터(guard)는 쏠 것이 없고, 수명만 적은 기술은 반만 적은 것이다.
+    FighterCatalog noHitbox;
+    SW_EXPECT_FALSE( noHitbox.loadFromDetachedText(
+        R"(<FighterCatalog planar="true"><Fighter id="a" name="A"><Move id="shot" frames="guard" command="1" projectileSpeed="0.2" projectileFrames="10"/></Fighter></FighterCatalog>)", moves,
+        "FightingTest" ) );
+    FighterCatalog halfWritten;
+    SW_EXPECT_FALSE( halfWritten.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A"><Move id="bolt" command="1" projectileFrames="10"/></Fighter></FighterCatalog>)",
+                                                       moves, "FightingTest" ) );
+
+    FighterCatalog planar;
+    SW_REQUIRE_TRUE( planar.loadFromDetachedText( kFightingPlanarCatalogXML, moves, "FightingTest" ) );
+    FighterCatalog spatial;
+    SW_REQUIRE_TRUE( spatial.loadFromDetachedText( kFightingCatalogXML, moves, "FightingTest" ) );
+    const FighterDef* const pDuelist = planar.find( hashed_string( "duelist" ) );
+    const FighterDef* const pBasic   = spatial.find( hashed_string( "basic" ) );
+    SW_REQUIRE_TRUE( pDuelist != nullptr && pBasic != nullptr );
+    SW_EXPECT_TRUE( pDuelist->_bPlanar );
+    SW_EXPECT_FALSE( pBasic->_bPlanar );
+    SW_EXPECT_TRUE( pDuelist->_listMove[2].isProjectile() );
+    SW_EXPECT_TRUE( pDuelist->_listMove[3]._bShield );
+    FightingMatch match;
+    SW_EXPECT_FALSE( match.initialize( *pBasic, *pDuelist, FightingRules{} ) );
 }
 
 /**

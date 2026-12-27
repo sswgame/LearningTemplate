@@ -72,6 +72,15 @@ namespace sw
                 }
                 if ( move._stance.empty() == false )
                     move._listFrom = { FighterPosture::Stance };
+                // 투사체는 첫 판정 상자가 첫 지속 프레임에 몸을 떠난다 — 상자가 없거나, 첫 프레임이 곧 지속이거나(쏠 프레임이 없다), 잡기면 쏠 수 없다.
+                const bool bFires         = move._frame._listHitbox.empty() == false && move._frame._startup > 1 && move._frame._height != AttackHeight::Throw;
+                const bool bHalfWritten   = move.isProjectile() != ( move._projectileFrames > 0 );
+                const bool bBadProjectile = bHalfWritten || ( move.isProjectile() && bFires == false );
+                if ( bBadProjectile )
+                {
+                    context.addError( "FighterCatalog.MoveBadProjectile", "기술 '%#' 은 투사체로 쓸 수 없다 - projectileSpeed 와 projectileFrames 를 함께 적고, 프레임 데이터는 판정 상자 하나 이상 · 발생 2 프레임 이상 · 잡기 아님이어야 한다", pMoveID );
+                    bValid = false;
+                }
                 const string& breakButtons = move._breakButtonsNotation;
                 if ( breakButtons.empty() == false )
                 {
@@ -252,6 +261,7 @@ namespace sw
             FighterCatalog&           _catalog;
             const MoveCatalog&        _moveCatalog;
             const InputCommandParser& _parser;
+            bool                      _bPlanar{ false }; ///< 루트의 `planar`
 
             bool loadFighter( const XMLNode& node, ValidationContext& context )
             {
@@ -259,9 +269,24 @@ namespace sw
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
                 auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
-                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepUpNotation, context, fighter._sidestepUp ) && bValid;
-                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepDownNotation, context, fighter._sidestepDown ) && bValid;
-                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._jumpNotation, context, fighter._jump ) && bValid;
+                fighter._bPlanar       = _bPlanar;
+                const bool bPlaneCommandWritten =
+                    fighter._sidestepUpNotation.empty() == false || fighter._sidestepDownNotation.empty() == false || fighter._jumpNotation.empty() == false;
+                if ( _bPlanar == false )
+                {
+                    bValid = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepUpNotation, context, fighter._sidestepUp ) && bValid;
+                    bValid = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepDownNotation, context, fighter._sidestepDown ) && bValid;
+                    bValid = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._jumpNotation, context, fighter._jump ) && bValid;
+                }
+                else if ( bPlaneCommandWritten )
+                {
+                    // 평면에는 횡이동이 없고 위 방향이 점프다. 적은 커맨드는 쓰이지 않으므로 받지 않는다.
+                    context.addError( "FighterCatalog.PlanarFighterTakesNoPlaneCommand", "평면 카탈로그의 <Fighter id=\"%#\"> 는 sidestep · sidestepDown · jump 를 적지 않는다", fighter._id.c_str() );
+                    bValid = false;
+                }
+                const bool bAirDashWritten = fighter._airDashes > 0 || fighter._airDashNotation.empty() == false;
+                if ( bAirDashWritten )
+                    bValid = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._airDashNotation, context, fighter._airDash ) && bValid;
                 if ( bValid == false )
                 {
                     context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );
@@ -316,7 +341,7 @@ namespace sw
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
             Element::of<&FighterElementReader::loadStage>( "Stage" ),
         };
-        FighterElementReader reader{ *this, moveCatalog, parser };
+        FighterElementReader reader{ *this, moveCatalog, parser, params._bPlanar };
         return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kArrElement );
     }
 

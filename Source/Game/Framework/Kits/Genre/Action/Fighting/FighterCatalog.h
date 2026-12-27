@@ -55,8 +55,12 @@ namespace sw
         PROPERTY()
         hashed_string _enterStance{}; ///< 기술이 끝나면 이 자세로 들어간다(비어 있으면 서기나 앉기)
         PROPERTY( Min = 0.0 )
-        float32 _pushback{ 0.1f };  ///< 맞거나 막은 쪽이 밀려나는 거리
-        uint16  _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
+        float32 _pushback{ 0.1f }; ///< 맞거나 막은 쪽이 밀려나는 거리
+        PROPERTY( Min = 0.0 )
+        float32 _projectileSpeed{ 0.0f }; ///< 0 보다 크면 투사체 기술이다. 첫 지속 프레임에 첫 판정 상자가 몸을 떠나 프레임마다 이만큼 날아가고, 몸의 상자로는 때리지 않는다
+        PROPERTY( Min = 0 )
+        int32  _projectileFrames{ 0 }; ///< 투사체의 수명(프레임). 투사체 기술이면 1 이상이다
+        uint16 _breakButtons{ 0 };     ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
         // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_frame` · `_breakButtons` 로 옮긴다.
         PROPERTY( Required, Name = "id" )
         hashed_string _moveID{};
@@ -88,9 +92,13 @@ namespace sw
         bool _bRageArt{ false }; ///< 레이지 아츠다. 레이지일 때 한 번 쓸 수 있고, 쓰면 레이지가 끝난다
         PROPERTY()
         bool _bHeatBurst{ false }; ///< 히트 발동 기술이다. 히트가 켜진 대전에서 라운드마다 한 번 쓴다
+        PROPERTY()
+        bool _bShield{ false }; ///< 실드다. 지속 프레임 동안 자세가 막는 높이의 공격을 피해 · 경직 없이 받아내고, 받아내면 닿은 것으로 쳐 `onHit` 캔슬 창(반격)이 열린다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
         bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _listFrom, posture ); }
+        /** @brief 투사체를 쏘는 기술인지 반환합니다. */
+        bool isProjectile() const { return _projectileSpeed > 0.0f; }
     };
 
     /** @brief 캐릭터 하나입니다. 길이 단위는 게임이 정합니다(테스트는 미터를 씁니다). */
@@ -105,28 +113,42 @@ namespace sw
         string                _name{};
         vector<FighterMove>   _listMove{};
         vector<hashed_string> _listStance{};   ///< 기술들이 쓰는 고유 자세 이름(상태 저장은 이 목록의 인덱스를 쓴다)
-        InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 반드시 적는다 — 보통 "u")
-        InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 반드시 적는다 — 보통 "d,n")
-        InputCommand          _jump{};         ///< 앞 점프(속성 `jump`, 반드시 적는다 — 보통 "u/f")
+        InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 평면이 아니면 반드시 적는다 — 보통 "u")
+        InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 평면이 아니면 반드시 적는다 — 보통 "d,n")
+        InputCommand          _jump{};         ///< 앞 점프(속성 `jump`, 평면이 아니면 반드시 적는다 — 보통 "u/f")
+        InputCommand          _airDash{};      ///< 공중 대시(속성 `airDash`, `airDashes` 가 1 이상이면 반드시 적는다 — 보통 "f,f")
+        /**
+         * @brief 평면 2D 캐릭터입니다(카탈로그 루트의 `planar`). 횡이동이 없어 두 몸이 x 축 위에만 서고, 위 방향(7 · 8 · 9)이 뒤 · 제자리 · 앞 점프입니다.
+         * @details 세 이동 커맨드(`sidestep` · `sidestepDown` · `jump`)를 받지 않는다. 평면 여부가 다른 두 캐릭터로는 대전을 열지 못한다(`FightingMatch::initialize`).
+         */
+        bool _bPlanar{ false };
         /**
          * @brief 바꿔 드는 장비(`<Weapon combo="…"/>`)입니다. 기술 카탈로그의 콤보를 복사해 오며, 첫 장비로 라운드를 시작합니다.
          * @details 콤보의 `moves` 는 그 장비를 들었을 때만 나가고(어느 장비에도 없는 기술은 늘 나간다), `switchMove` 는 그 장비로 바꾸는 진입 기술이라
          *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
          */
         vector<MoveComboDef> _listWeapon{};
-        // 세 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
+        // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
         PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
         PROPERTY( Name = "sidestepDown" )
         string _sidestepDownNotation{};
         PROPERTY( Name = "jump" )
         string _jumpNotation{};
+        PROPERTY( Name = "airDash" )
+        string _airDashNotation{};
         PROPERTY( Min = 1 )
         int32 _health{ 170 };
         PROPERTY( Min = 1 )
         int32 _sidestepFrames{ 16 };
         PROPERTY( Min = 2 )
         int32 _jumpFrames{ 40 };
+        PROPERTY( Min = 0 )
+        int32 _airJumps{ 0 }; ///< 공중에서 더 뛸 수 있는 횟수(2 단 점프는 1). 땅에서 뛸 때 다시 찬다
+        PROPERTY( Min = 0 )
+        int32 _airDashes{ 0 }; ///< 한 번 뛰어 쓸 수 있는 공중 대시 횟수
+        PROPERTY( Min = 1 )
+        int32 _airDashFrames{ 12 }; ///< 공중 대시 한 번의 길이. 그동안 높이가 그대로다
         PROPERTY( Min = 0.0 )
         float32 _walkSpeed{ 0.03f }; ///< 프레임당 이동 거리
         PROPERTY( Min = 0.01 )
@@ -143,6 +165,8 @@ namespace sw
         float32 _jumpHeight{ 1.0f };
         PROPERTY()
         float32 _jumpDistance{ 0.8f };
+        PROPERTY( Min = 0.0 )
+        float32 _airDashDistance{ 1.2f }; ///< 공중 대시 한 번에 상대 쪽으로 가는 거리
 
         /** @brief id 의 기술 인덱스를 반환합니다. 없으면 −1 입니다. */
         [[nodiscard]] optional<int32> findMoveIndex( const hashed_string& moveID ) const;
@@ -190,6 +214,8 @@ namespace sw
         string _buttons{}; ///< 커맨드 글의 버튼 이름(쉼표로 가른다). 적지 않으면 기본 이름
         PROPERTY()
         AssetRef<MoveCatalog> _moves; ///< 기반 기술 카탈로그 — 파일로 읽는 카탈로그는 필수다(`loadFileRoot`)
+        PROPERTY()
+        bool _bPlanar{ false }; ///< 이 카탈로그의 캐릭터는 평면 2D 다(`FighterDef::_bPlanar`). 기본은 횡이동이 있는 3D
     };
 
     /**
@@ -207,6 +233,9 @@ namespace sw
      *          없으면 카탈로그 읽기와 팩 쿠킹이 실패한다. 표가 볼 파일이 없는 글 읽기(넘긴 기술 카탈로그)도 아래처럼 실패한다.
      *          프레임 데이터가 없거나 커맨드 · 자세 · 풀기 버튼을 읽지 못한 기술, 틀린 칸 · 횡이동 · 점프 커맨드, 겹친 id 는 오류이고 카탈로그 전체가 실패한다.
      *          `stance` 가 있으면 시작 자세는 `Stance` 다. `breakButtons` 는 커맨드 표기("1" 또는 "1+2")로 쓴다.
+     *          루트에 `planar="true"` 를 적으면 평면 2D 카탈로그다 — 캐릭터는 `sidestep` · `sidestepDown` · `jump` 를 적지 않는다(적으면 오류).
+     *          기본은 꺼진 칸: 캐릭터의 `airJumps` · `airDashes`(+ `airDash` 커맨드 · `airDashFrames` · `airDashDistance`), 기술의 `shield` · `projectileSpeed` · `projectileFrames`.
+     *          투사체 기술은 판정 상자가 하나 이상이고 발생이 2 프레임 이상이며 잡기가 아니어야 한다.
      */
     class SW_KIT_API FighterCatalog : public GameCatalog<FighterDef>
     {
