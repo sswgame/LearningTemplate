@@ -32,13 +32,12 @@ namespace sw
         {
             FrameRecorder& recorder = input._recorder;
             // 하늘이다. 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual, 쓰기 없음)로 그려 아무것도 그리지 않은 곳만 칠한다(sky.hlsl).
-            // 씬에 하늘이 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 배경은 컬러 첨부의 클리어 색이다.
+            // 씬에 하늘이 없으면 그리지 않는다. 배경은 컬러 첨부의 클리어 색이다. 장면 효과를 빼는 보기 모드의 뷰는 고르기가 뺐다(줄의 `_viewCondition`).
             // 뎁스나 선언한 컬러 출력이 없으면 그리지 않는다(장면을 통째로 덮거나 백버퍼에 그린다 — 그런 파이프라인은 검증이 거부한다).
             // 앞의 불투명 패스가 색과 깊이를 이미 썼으므로 둘 다 불러온다(지우지 않는다).
             const RHIPipelineStateHandle skyPSO      = recorder._psoManager.getPassPSO( input._passDesc );
-            const bool                   bShowsSky   = recorder.usesSceneEffects();
             const bool                   bHasTargets = input._passDepth.empty() == false;
-            const bool                   bDrawsSky   = recorder._state._bHasFrameSky == SW_TRUE && bHasTargets && skyPSO != nullptr && bShowsSky;
+            const bool                   bDrawsSky   = recorder._state._bHasFrameSky == SW_TRUE && bHasTargets && skyPSO != nullptr;
             if ( bDrawsSky == false )
                 return;
             FramePassContext&    context     = input._context;

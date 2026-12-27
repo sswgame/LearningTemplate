@@ -29,11 +29,11 @@ namespace sw
         static void executeLensFlarePass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
-            // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰와 장면 효과를 빼는 보기 모드에서는 그리지 않는다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
+            // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰에서는 그리지 않는다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
+            // 장면 효과를 빼는 보기 모드의 뷰는 고르기가 뺐다(줄의 `_viewCondition`).
             const RHIPipelineStateHandle pso     = recorder._psoManager.getPassPSO( input._passDesc );
             const LensFlareSpriteBuffer& sprites = recorder._state._lensFlare;
-            const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && recorder.isRenderingExtraView() == false &&
-                                                   recorder.usesSceneEffects();
+            const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && recorder.isRenderingExtraView() == false;
             if ( bDraws == false )
                 return;
 

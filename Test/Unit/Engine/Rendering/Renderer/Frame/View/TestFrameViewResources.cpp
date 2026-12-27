@@ -246,6 +246,36 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 하늘 · 안개 · 렌즈 플레어 · 인스턴스 강조 넷도 장면을 그리는 뷰에서만 돈다 — 실행 원형은 보기 모드를 다시 판정하지 않는다
+ * @details 원형이 `usesSceneEffects` 를 직접 묻던 네 곳을 종류의 줄(`_viewCondition="SceneEffects"`)로 옮겼다. 고르기가 빼지 않으면 값 보기 위에 하늘 · 안개 · 강조가 그려진다.
+ *          변이: 표의 일곱 줄 가운데 하나에서 `_viewCondition` 을 빼면 그 종류의 와이어프레임 · 값 보기 기대가 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, SceneEffectPassesRunOnlyInSceneEffectViews )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    for ( const utf8* pKind : { "Sky", "Fog", "LensFlare", "HighlightOutline", "HighlightSense", "HighlightOccludedMask", "HighlightOccluded" } )
+    {
+        const RenderGraphPassDesc* const pPass = fixture._pipeline.findUniquePass( hashed_string( pKind ) );
+        SW_REQUIRE_NOT_NULL( pPass );
+        const size_t passIndex            = static_cast<size_t>( pPass - fixture._pipeline.getDesc()._listPass.data() );
+        fixture._view._settings._viewMode = RenderViewMode::Lit;
+        (void)fixture.select( sceneState );
+        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_FALSE );
+        fixture._view._settings._viewMode = RenderViewMode::Wireframe;
+        (void)fixture.select( sceneState );
+        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_TRUE );
+        fixture._view._settings._viewMode = RenderViewMode::Normals;
+        (void)fixture.select( sceneState );
+        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_TRUE );
+        fixture._view._settings._viewMode = RenderViewMode::ShadedWireframe;
+        (void)fixture.select( sceneState );
+        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_FALSE );
+    }
+}
+
+/**
  * @brief [FrameViewCaptureTest] 그린 그림을 다음 갱신에 되읽어 번호와 함께 올린다. 읽는 동안과 올린 번호는 다시 그리지 않고, 스테이징이 찼으면 그림을 둔 채 다시 내고, 되읽기가 실패하면 다시 그린다
  * @details 변이: 실패에서 `setDrawnSerial( 0 )` 을 빼면 게임이 그 번호를 끝없이 기다린다.
  */

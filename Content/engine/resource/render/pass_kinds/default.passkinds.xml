@@ -297,10 +297,15 @@
 		                    _colorTargetCount="0"
 		                    _flags="DepthTest | DepthWrite | DepthOnly | DrawsSceneMeshes | UsesMaterialShader | CullFront | RequiresPassDesc" />
 		<!-- 하늘(`SkyComponent`)입니다. 불투명 패스 뒤 · 반투명 앞에 풀스크린 삼각형을 깊이 1 에 그려, 아무것도 그리지 않은 곳(깊이 클리어 1)만 칠합니다(sky.hlsl).
-		     깊이는 테스트만 하고(LessEqual) 쓰지 않으므로 `_depthAttachment` 가 있어야 합니다(검증). 씬에 하늘이 없으면 그리지 않습니다(배경은 클리어 색).
+		     깊이는 테스트만 하고(LessEqual) 쓰지 않으므로 `_depthAttachment` 가 있어야 합니다(검증). 씬에 하늘이 없으면 그리지 않습니다(배경은 클리어 색). 와이어프레임 · 표면 값 보기에서는 패스가 빠진다(`_viewCondition`).
 		     하늘 값은 엔진 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
 		     볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다. -->
-		<RenderPassKindInfo _name="Sky" _scope="View" _executor="Sky" _defaultShader="_shaderSky" _flags="HasInputContract | DepthTest | DrawsDeclaredColor">
+		<RenderPassKindInfo _name="Sky"
+		                    _scope="View"
+		                    _executor="Sky"
+		                    _viewCondition="SceneEffects"
+		                    _defaultShader="_shaderSky"
+		                    _flags="HasInputContract | DepthTest | DrawsDeclaredColor">
 			<_listOptionalInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
@@ -346,10 +351,12 @@
 		<!-- 인스턴스 강조 외곽선입니다(highlight_outline.hlsl). 강조 방식이 Outline 인 인스턴스(`GPUInstance::_highlight`)만 뒤집은 껍질로 깊이 테스트해 그립니다.
 		     상호작용 대상의 외곽선(언리얼 CustomDepth + 외곽선 후처리, 유니티 Render Objects 의 자리)이며 불투명 패스 뒤에 둡니다.
 		     강조 외곽선 — 머티리얼과 무관한 엔진 셰이더로 Outline 인스턴스가 있는 불투명 배치만 그리고(`_listHighlightStyle`), 그 안에서도 Outline 인스턴스만 정점이 남는다.
-		     깊이는 테스트만 한다(쓰면 뒤의 반투명이 껍질에 가려진다). 앞면을 컬링한 껍질이라 몸 둘레만 보인다. 타깃은 선언한 컬러 출력이다. -->
+		     깊이는 테스트만 한다(쓰면 뒤의 반투명이 껍질에 가려진다). 앞면을 컬링한 껍질이라 몸 둘레만 보인다. 타깃은 선언한 컬러 출력이다.
+		     강조 패스 넷은 와이어프레임 · 표면 값 보기에서 빠진다(`_viewCondition` — 값 위를 덮지 않는다). -->
 		<RenderPassKindInfo _name="HighlightOutline"
 		                    _scope="View"
 		                    _executor="Highlight"
+		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _flags="DepthTest | DrawsSceneMeshes | CullFront | DrawsDeclaredColor | RequiresPassDesc">
 			<_listHighlightStyle>
@@ -361,6 +368,7 @@
 		<RenderPassKindInfo _name="HighlightSense"
 		                    _scope="View"
 		                    _executor="Highlight"
+		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_SENSE=1"
 		                    _flags="DrawsSceneMeshes | CullFront | DrawsDeclaredColor | RequiresPassDesc">
@@ -375,6 +383,7 @@
 		<RenderPassKindInfo _name="HighlightOccludedMask"
 		                    _scope="View"
 		                    _executor="Highlight"
+		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_OCCLUDED_MASK=1"
 		                    _flags="DepthTest | DrawsSceneMeshes | DrawsDeclaredColor | RequiresPassDesc">
@@ -388,6 +397,7 @@
 		<RenderPassKindInfo _name="HighlightOccluded"
 		                    _scope="View"
 		                    _executor="Highlight"
+		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_OCCLUDED=1"
 		                    _flags="DepthTest | DrawsSceneMeshes | DrawsDeclaredColor | RequiresPassDesc">
@@ -398,11 +408,17 @@
 		</RenderPassKindInfo>
 		<!-- 높이 · 거리 지수 안개입니다(fog.hlsl). 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력 위에 블렌드(프리멀티플라이: 안개색 × 불투명도 + 장면 × (1 - 불투명도))합니다 —
 		     그래서 입력은 장면 깊이뿐이고 출력은 앞 패스가 칠한 색 첨부입니다(복사 첨부를 따로 두지 않는다). 불투명 · 하늘 · 반투명 뒤, 후처리 앞에 둡니다.
-		     씬에 안개(`FogComponent` · 물속)가 없거나 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않습니다(전용 실행: `executeFogPass`(FogPassExecutor.cpp)).
+		     씬에 안개(`FogComponent` · 물속)가 없으면 그리지 않고(전용 실행: `executeFogPass`(FogPassExecutor.cpp)), 와이어프레임 · 표면 값 보기에서는 패스가 빠진다(`_viewCondition`).
 		     볼륨 안개를 켠 씬은 볼륨(froxel 누적, `VolumetricFogIntegrate` 출력)의 산란과 투과율을 같은 블렌드로 더합니다.
 		     색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다.
 		     볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다. -->
-		<RenderPassKindInfo _name="Fog" _scope="View" _executor="Fog" _defaultShader="_shaderFog" _blend="Premultiplied" _flags="HasInputContract | DrawsDeclaredColor">
+		<RenderPassKindInfo _name="Fog"
+		                    _scope="View"
+		                    _executor="Fog"
+		                    _viewCondition="SceneEffects"
+		                    _defaultShader="_shaderFog"
+		                    _blend="Premultiplied"
+		                    _flags="HasInputContract | DrawsDeclaredColor">
 			<_listRequiredInput>
 				<item>SceneDepth</item>
 			</_listRequiredInput>
@@ -542,11 +558,12 @@
 		</RenderPassKindInfo>
 		<!-- 빛마다의 렌즈 플레어 스프라이트입니다(lens_flare.hlsl). 플레어를 단 빛(`LightComponent::_lensFlarePath`)을 주 시점에 투영해 데이터(`LensFlareAsset`)의 원소를
 		     빛 → 화면 가운데 축 위에 그리고, 빛 자리 둘레의 장면 깊이로 가림을, 화면 가장자리로 감쇠를 곱한다(`LensFlareSpriteBuffer`). 선언한 HDR 컬러 출력에 가산 블렌드로 더한다
-		     (XML `_blendPreset="Additive"`) — 톤맵 · 블룸 앞에 둔다. 블룸에서 고스트를 뽑는 화면 효과와 별개다. 플레어를 단 빛이 없으면 그리지 않는다(출력 그대로). 주 시점만 그린다.
+		     (XML `_blendPreset="Additive"`) — 톤맵 · 블룸 앞에 둔다. 블룸에서 고스트를 뽑는 화면 효과와 별개다. 플레어를 단 빛이 없으면 그리지 않는다(출력 그대로). 주 시점만 그리고, 와이어프레임 · 표면 값 보기에서는 패스가 빠진다(`_viewCondition`).
 		     가림은 장면 깊이를 읽는다. -->
 		<RenderPassKindInfo _name="LensFlare"
 		                    _scope="View"
 		                    _executor="LensFlare"
+		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderLensFlare"
 		                    _blend="Straight"
 		                    _flags="HasInputContract | DrawsDeclaredColor | RequiresPassDesc">
