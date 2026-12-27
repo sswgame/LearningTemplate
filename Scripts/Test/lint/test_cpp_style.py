@@ -79,10 +79,14 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         self.assertEqual(_problem_lines(source, header), [4])
 
     def test_delegate_alias_after_macro_line_is_collected(self) -> None:
-        """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(git grep 출력은 줄을 잇는다)."""
+        """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(선언은 줄로 이어 읽는다). 파일 글에서 뽑은 선언(색인의 사실)을 이어도 같은 이름이다."""
         output = ("#define SW_DECLARE_DELEGATE( ReturnType, DelegateName, ... ) using DelegateName = sw::Delegate<ReturnType( __VA_ARGS__ )>\n"
                   "using OnHit = sw::Delegate<void()>;\nusing OnHitAlias = OnHit;\nSW_DECLARE_DELEGATE( void, OnDone );\nusing Other = vector<int32>;\n")
-        self.assertEqual(cpp_statements.collect_delegate_names(output), frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"}))
+        set_name = frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"})
+        self.assertEqual(cpp_statements.collect_delegate_names(output), set_name)
+        list_alias = cpp_statements.extract_delegate_aliases("Source/X/A.h", "void run()\n{\n    use( a );\n}\n" + output)
+        self.assertEqual(len(list_alias), 5)   # 매크로 정의 줄 · 별칭 셋 · 선언 매크로 하나
+        self.assertEqual(cpp_statements.collect_delegate_names("\n".join(list_alias)), set_name)
 
     def test_header_facts_survive_runs_on_other_files(self) -> None:
         """파일 하나만 보는 실행(커밋 훅 · lint-shape 탐침)이 다른 짝 헤더의 색인을 버리지 않는다. 다음 저장소 전체 실행이 헤더를 다시 뽑지 않는다."""
