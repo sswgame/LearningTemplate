@@ -881,7 +881,7 @@ namespace sw
                 bComplete = false;
                 break;
             }
-            (void)reader.readView( identityBytes );
+            (void)reader.readView( identityBytes ); // 위에서 읽은 만큼 건너뛴다
 
             GameObject*       pSavedObject = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
                                                               : pObjectManager->createGameObject();
@@ -898,7 +898,7 @@ namespace sw
             }
             listRestoredObject.push_back( pSavedObject );
             outMapObjectID[identity._objectID] = pSavedObject->getObjectID();
-            (void)reader.readView( readBytes );
+            (void)reader.readView( readBytes ); // 읽은 만큼 건너뛴다 — 넘치면 아래 `hasFailed` 가 본다
             vector<uint8> state = reader.readByteVector();
             if ( reader.hasFailed() )
             {

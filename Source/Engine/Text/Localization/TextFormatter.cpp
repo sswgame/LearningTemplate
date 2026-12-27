@@ -303,7 +303,7 @@ namespace sw
                         break;
                     const size_t selectorStart = _cursor.getPosition();
                     (void)_cursor.consume( '=' );
-                    (void)_cursor.readWhile( isNameCharacter ); // 이름 글자를 건너뛸 뿐이다. 고른 말은 아래 selector 로 다시 잘라 본다
+                    _cursor.skipWhile( isNameCharacter ); // 고른 말은 아래 selector 로 다시 잘라 본다
                     const string_view selector = _cursor.sliceFrom( selectorStart );
                     if ( selector.empty() || selector == "=" )
                         return fail( "plural/select keyword expected" );

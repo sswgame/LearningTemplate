@@ -58,7 +58,7 @@ namespace sw
             Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
         };
         CatalogReader reader{ *this, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _occupancyCatalog.getAll() )
         {

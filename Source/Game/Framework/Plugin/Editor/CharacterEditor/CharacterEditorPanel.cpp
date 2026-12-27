@@ -79,7 +79,7 @@ namespace sw::editor
             static float32 readFloat( const string& text )
             {
                 float32 value = 0.0f;
-                (void)StringUtil::parseFloat( text, value );
+                (void)StringUtil::parseFloat( text, value ); // 읽지 못하면 0 그대로다(위 설명)
                 return value;
             }
 

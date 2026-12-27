@@ -711,7 +711,7 @@ namespace sw
                 if ( tag == Internal::kWakeTag )
                 {
                     uint64 value = 0;
-                    (void)::read( loop._wakeFd, &value, sizeof( value ) );
+                    (void)::read( loop._wakeFd, &value, sizeof( value ) ); // 쌓인 깨우기를 비운다 — 값은 쓰지 않는다
                     continue;
                 }
                 ++handled;

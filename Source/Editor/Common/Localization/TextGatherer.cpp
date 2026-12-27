@@ -166,7 +166,7 @@ namespace sw
             /** @brief 줄 바꿈 앞까지 건너뜁니다(줄 주석 · 전처리 줄). */
             void skipToLineEnd()
             {
-                (void)_cursor.readWhile( []( utf8 ch )
+                _cursor.skipWhile( []( utf8 ch )
                 { return ch != '\n'; } );
             }
 
@@ -490,7 +490,7 @@ namespace sw
                     skipSpaceAndComments();
                     if ( _cursor.startsWith( kEnumeratorMacro ) )
                     {
-                        (void)_cursor.readIdentifier();
+                        (void)_cursor.readIdentifier(); // 위에서 본 매크로 이름을 넘긴다
                         readEnumeratorArguments( enumerator );
                     }
                     skipEnumeratorValue();
