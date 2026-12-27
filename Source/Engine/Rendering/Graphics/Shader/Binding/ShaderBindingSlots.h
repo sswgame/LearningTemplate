@@ -17,6 +17,7 @@
 
 #include "shared/binding/binding_slots.hlsli"
 #include "shared/binding/engine_constants.hlsli"
+#include "shared/binding/engine_structured_buffers.hlsli"
 #include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/batch_data.hlsli"
 #include "shared/common/root_constant_blocks.hlsli"
@@ -110,28 +111,22 @@ namespace sw
     };
 
     /**
-     * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<이름>` 선언)입니다. 선언 이름은 `shaderslot::kEngineStructuredBufferNames` 가 든다.
+     * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<열거자>` 선언)입니다. 열거자 · 선언 이름 · 칸 · 원소 크기 · PassCB 번호 칸은 셰이더와 함께 읽는 목록
+     *        engine_structured_buffers.hlsli 의 한 줄이 정한다. 버퍼를 더하는 곳은 그 목록 하나다(값 차례는 번호 칸이 있는 목록 → 없는 목록의 줄 차례).
      * @details 같은 이름을 렌더러의 등록 키와 굽기 검사의 예약 목록이 따로 적으면 한쪽만 바뀌어도 컴파일된다(등록한 버퍼를 셰이더가 못 찾는다).
      *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 프레임 레지스트리의 버퍼 칸도 이 열거자가 열쇠다(`FrameResourceRegistry::registerBuffer`).
      */
     ENUM()
     enum class EngineStructuredBuffer : uint8
     {
-        Instances,              ///< t4. GPUScene 인스턴스
-        Materials,              ///< t5. 배치의 머티리얼 데이터. 배치마다 등록한다
-        VisibleInstanceIDs,     ///< t6. 컬링이 만든 가시 인스턴스 ID 목록
-        MorphVertices,          ///< t7. GPU 가 변형한 정점 풀
-        Lights,                 ///< t8. 씬 라이트(lighting.hlsli). 패스당 한 번 건다
-        Batches,                ///< t9. 씬 배치 표. 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
-        VertexAnimation,        ///< t10. 정점 애니메이션(VAT) 표
-        ShadowTiles,            ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
-        LightGrid,              ///< t12. 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통
-        LightProbes,            ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
-        SkinResultOffsets,      ///< t14. 스킨 칸 → 결과 시작 표
-        PreviousInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
-        Decals,                 ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
-        LocalFogVolumes,        ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
+    // 서식기는 쉼표 없이 이어진 목록 호출을 한 식의 이어 쓴 줄로 들여 쓴다(끝 열거자까지).
+    // clang-format off
+#define SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR( name, slot, elementBytes ) name,
+        SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR )
+        SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR )
+#undef SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR
         Count,
+        // clang-format on
     };
 
     /**
@@ -264,7 +259,8 @@ namespace sw
          *          같은 샘플러를 바인딩한다(언리얼 후처리 입력의 Bilinear, Clamp 정적 샘플러). 랩이면 화면 가장자리의 탭이 반대편을 읽는다.
          */
         inline constexpr uint32 kEngineTextureSampler = SW_ENGINE_TEXTURE_SAMPLER;
-        inline constexpr uint32 kInstanceBuffer       = SW_SLOT_INSTANCE_SRV;
+        /// @brief SRV 띠의 첫 칸(t4, 인스턴스 버퍼)입니다. 엔진 구조 버퍼마다의 칸은 `kEngineStructuredBufferSlots` 가 든다(목록 engine_structured_buffers.hlsli).
+        inline constexpr uint32 kInstanceBuffer = SW_SLOT_INSTANCE_SRV;
         /**
          * @brief 네이티브 bindless 가 없는 백엔드(DX11, GL)의 머티리얼 텍스처 슬롯 t16..t31(16 칸)입니다. 머티리얼 하나가 받는 텍스처 수의 상한이기도 합니다(네 백엔드 공통).
          * @details 그 두 백엔드는 머티리얼이 준 전역 인덱스를 셰이더에서 해석할 수 없다. DX11 은 SM5.0 이라
@@ -294,31 +290,6 @@ namespace sw
         /// @brief GPUScene 머티리얼 데이터 구조 버퍼(g_SwMaterials)입니다. 인스턴스의 materialIndex 로 읽습니다.
         inline constexpr uint32 kMaterialBuffer = SW_SLOT_MATERIAL_BUFFER;
         /**
-         * @brief GPU 컬링이 만든 가시 인스턴스 ID 목록(g_SwVisibleInstanceIDs)입니다.
-         * @details 컬링 컴퓨트가 살아남은 인스턴스 번호를 배치 구간에 압축해 넣고, 정점 셰이더가 이 순서로
-         *          읽는다. 언리얼 FInstanceCullingContext 의 InstanceIDBuffer 에 해당한다.
-         */
-        inline constexpr uint32 kVisibleInstanceBuffer = SW_SLOT_VISIBLE_INSTANCE_SRV;
-        inline constexpr uint32 kMorphVertexBuffer     = SW_SLOT_MORPH_VERTEX_SRV;
-        /**
-         * @brief 씬의 라이트 목록(g_SwLights)입니다. 방향광과 점광이 한 버퍼에 섞여 있습니다.
-         * @details 포워드와 디퍼드가 같은 버퍼를 같은 루프로 읽는다. 상수 버퍼가 아닌 이유는
-         *          인스턴스와 머티리얼 때와 같다. 개수가 씬마다 다르고, 패스당 한 번 바인딩하면 드로우 사이에
-         *          바인딩이 바뀌지 않는다.
-         */
-        inline constexpr uint32 kLightBuffer = SW_SLOT_LIGHT_SRV;
-        /**
-         * @brief 씬 배치 테이블(g_SwBatches)입니다. 배치마다 인스턴스 시작, 모프 풀 시작, 정점 풀 시작을 담습니다.
-         * @details 정점 셰이더가 자기 배치 번호로 읽는다. 배치마다 바뀌는 값이 모두 여기 있어 루트 상수를 배치마다
-         *          다시 바인딩할 필요가 없고, 그래서 같은 PSO 의 배치들이 멀티 드로우 하나로 나간다. 컬링 컴퓨트의 t1 과 같은 버퍼다.
-         */
-        inline constexpr uint32 kBatchBuffer = SW_SLOT_BATCH_SRV;
-        /**
-         * @brief 정점 애니메이션(VAT) 테이블(g_SwVertexAnimation)입니다. 먼 군중의 메시마다 첫 원소와 프레임 × 정점 데이터를 담습니다.
-         * @details 정점 셰이더가 배치 테이블의 VAT 시작과 인스턴스의 시간 오프셋으로 읽는다(binding.hlsli `InstanceData::loadAnimatedVertex`).
-         */
-        inline constexpr uint32 kVertexAnimationBuffer = SW_SLOT_VERTEX_ANIMATION_SRV;
-        /**
          * @brief 패스 전용 구조 버퍼 슬롯입니다. 캔버스 패스는 사각형(g_SwCanvasQuads)을, 투명 패스의 입자 그리기는 입자(g_SwParticles)를 겁니다.
          * @details 정점 셰이더가 원소 하나를 인스턴스 하나로 읽고 `SV_VertexID` 로 모서리를 만든다(동적 정점 버퍼는 없다). 두 그리기는 같은 패스에서 겹치지 않으므로
          *          슬롯을 나눠 쓴다.
@@ -326,16 +297,7 @@ namespace sw
         inline constexpr uint32 kPassBuffer = SW_SLOT_PASS_SRV;
         /// @brief 입자 순서 목록(particle.hlsl 의 g_SwParticleOrder)입니다. 비어 있던 t0..t3 의 칸이라 띠(t4..)와 겹치지 않는다.
         inline constexpr uint32 kParticleOrderBuffer = SW_SLOT_PARTICLE_ORDER_SRV;
-        /**
-         * @brief 지금 뷰의 라이트 그리드(g_SwLightGrid, `uint` 단어 배열)입니다. 뷰마다의 그리드가 이어 붙어 있고 PassCB `g_SwLightGridBase` 가 첫 단어입니다.
-         * @details CPU 생산자(`LightGrid`)는 동적 버퍼로, GPU 생산자(light_grid.hlsl)는 기본 힙 UAV 버퍼로 같은 슬롯에 바인딩한다. 셰이더는 생산자를 모른다.
-         */
-        inline constexpr uint32 kLightGridBuffer = SW_SLOT_LIGHT_GRID_SRV;
-        /**
-         * @brief 라이트 프로브의 SH9(g_SwLightProbes, float4 배열)입니다. 프로브 하나가 `kLightProbeFloat4Count` 원소입니다.
-         * @details 볼륨은 라이트 목록의 `kLightTypeProbeVolume` 원소이고 그 원소가 이 버퍼의 첫 프로브 번호를 싣는다(binding_slots.hlsli 8절).
-         */
-        inline constexpr uint32 kLightProbeBuffer      = SW_SLOT_LIGHT_PROBE_SRV;
+        /// @brief 라이트 프로브 하나의 SH9 원소(float4) 수입니다(g_SwLightProbes — binding_slots.hlsli 8 절).
         inline constexpr uint32 kLightProbeFloat4Count = SW_LIGHT_PROBE_FLOAT4_COUNT;
         /// @brief 프로브 가시성(거리 모먼트) 옥타헤드럴 한 변 텍셀 수와 프로브 하나의 모먼트 원소 수(float4 하나에 텍셀 둘)입니다 — binding_slots.hlsli 8 절.
         inline constexpr uint32 kProbeVisibilityResolution  = SW_PROBE_VISIBILITY_RESOLUTION;
@@ -343,17 +305,7 @@ namespace sw
         /// @brief 실시간 프로브 갱신이 읽는 라이트의 상한(목록 앞에서부터)입니다 — probe_update.hlsl.
         inline constexpr uint32 kProbeMaxDirectLights = SW_PROBE_MAX_DIRECT_LIGHTS;
         static_assert( kProbeVisibilityResolution * kProbeVisibilityResolution == kProbeVisibilityFloat4Count * 2u, "모먼트 텍셀 둘이 float4 하나다" );
-        /**
-         * @brief 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, `uint` 배열)입니다. 칸마다 모프 풀 안 그 스킨 결과의 첫 원소(못 든 칸은 무효)입니다.
-         * @details 인스턴스의 `GPUInstance::_skinSlot` 으로 읽는다(binding.hlsli `MorphPool::loadSkinResultOffset`). RT 의 모프 풀이 스킨 집합이 바뀐 프레임에만 올린다.
-         */
-        inline constexpr uint32 kSkinResultOffsetBuffer = SW_SLOT_SKIN_RESULT_OFFSET_SRV;
-        /**
-         * @brief 인스턴스마다의 지난 월드 행렬(g_SwPrevInstanceWorlds, `float4x4` 배열 — 인스턴스 번호 순서)입니다. 정점 셰이더가 화면 속도의 지난 위치를 만든다.
-         * @details 렌더 쪽 움직임 기록(`GPUInstanceMotionHistory`)이 프레임마다 채우고 `GPUScene` 이 올린다. 기록이 없는 칸은 모두 0 이다(binding.hlsli `InstanceData::loadPreviousWorld`).
-         */
-        inline constexpr uint32 kPreviousInstanceWorldBuffer = SW_SLOT_PREV_INSTANCE_WORLD_SRV;
-        inline constexpr uint32 kSRVSlotCount                = SW_SRV_SLOT_COUNT;
+        inline constexpr uint32 kSRVSlotCount = SW_SRV_SLOT_COUNT;
 
         // ------------------------------------------------------------------------------
         // 2-1) 라이트 원소의 타입 값. binding_slots.hlsli 가 기준이다(셰이더와 같은 파일).
@@ -728,23 +680,26 @@ namespace sw
 #undef SW_ENGINE_PASS_CONSTANT_ROW
         // clang-format on
 
-        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
+        // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
+        // clang-format off
+        /**
+         * @brief 엔진 구조 버퍼의 셰이더 선언 이름 `g_Sw<열거자>` 입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 줄은 목록 engine_structured_buffers.hlsli 가 편다.
+         * @details 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다.
+         */
+#define SW_ENGINE_STRUCTURED_BUFFER_NAME( name, slot, elementBytes ) { EngineStructuredBuffer::name, "g_Sw" #name },
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
-            {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
-            {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
-            {    EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
-            {         EngineStructuredBuffer::MorphVertices,      "g_SwMorphVertices"},
-            {                EngineStructuredBuffer::Lights,             "g_SwLights"},
-            {               EngineStructuredBuffer::Batches,            "g_SwBatches"},
-            {       EngineStructuredBuffer::VertexAnimation,    "g_SwVertexAnimation"},
-            {           EngineStructuredBuffer::ShadowTiles,        "g_SwShadowTiles"},
-            {             EngineStructuredBuffer::LightGrid,          "g_SwLightGrid"},
-            {           EngineStructuredBuffer::LightProbes,        "g_SwLightProbes"},
-            {     EngineStructuredBuffer::SkinResultOffsets,  "g_SwSkinResultOffsets"},
-            {EngineStructuredBuffer::PreviousInstanceWorlds, "g_SwPrevInstanceWorlds"},
-            {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
-            {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
         } );
+#undef SW_ENGINE_STRUCTURED_BUFFER_NAME
+        /** @brief 엔진 구조 버퍼의 레지스터 t# 입니다(같은 목록의 칸). 굽기 검사가 셰이더 선언의 자리를 이 값과 견준다. 패스 전용 칸(`kPassBuffer`)은 여러 버퍼가 나눠 쓴다. */
+#define SW_ENGINE_STRUCTURED_BUFFER_SLOT( name, slot, elementBytes ) { EngineStructuredBuffer::name, slot },
+        inline constexpr EnumArray<EngineStructuredBuffer, uint32> kEngineStructuredBufferSlots = EnumArray<EngineStructuredBuffer, uint32>::makeKeyed( {
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
+        } );
+#undef SW_ENGINE_STRUCTURED_BUFFER_SLOT
+        // clang-format on
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
         namespace resname
@@ -809,26 +764,26 @@ namespace sw
 
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
         inline constexpr GPUStructSize kGPUStructSizes[] = {
+        // 엔진 구조 버퍼의 원소 — 목록 engine_structured_buffers.hlsli 의 줄마다 하나(인스턴스 · 배치 · 빛 · 데칼 · 지역 안개는 두 언어 공유 선언의 sizeof,
+        // 그림자 타일 · 지난 월드 행렬은 float4x4, 머티리얼은 패커가 리플렉션 오프셋으로 채운다. 기본형 원소의 줄은 굽기 검사가 읽지 않는다)
+        // clang-format off
+#define SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE( name, slot, elementBytes ) { "g_Sw" #name, elementBytes },
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE )
+#undef SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE
+            // clang-format on
             // 인스턴스 원소(instance_data.hlsli, 두 언어 공유 선언 — C++ GPUInstance)
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], sizeof( shadermath::InstanceData ) },
             { "g_Instances", sizeof( shadermath::InstanceData ) }, // gpu_cull · instance_sort
             { "g_InstancesRW", sizeof( shadermath::InstanceData ) }, // instance_animation
             { "g_MarkerInstances", sizeof( shadermath::InstanceData ) }, // canvas_marker
             { "g_VFXInstancesRW", sizeof( shadermath::InstanceData ) }, // vfx_mesh_instance
-            // 배치 · 빛 · 캔버스 사각형 · 데칼 · 지역 안개 원소(batch_data · light_data · canvas_quad · decal_data · local_fog_volume_data.hlsli, 두 언어 공유 선언)
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Batches], sizeof( shadermath::BatchData ) },
+            // 배치 · 빛 · 캔버스 사각형 원소(batch_data · light_data · canvas_quad.hlsli, 두 언어 공유 선언)
             { "g_BatchInfo", sizeof( shadermath::BatchData ) }, // gpu_cull · instance_sort
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Lights], sizeof( shadermath::LightData ) },
             { "g_LightGridLights", sizeof( shadermath::LightData ) }, // light_grid
             { "g_ProbeLights", sizeof( shadermath::LightData ) }, // probe_update
             { "g_VFXLightsRW", sizeof( shadermath::LightData ) }, // vfx_simulate
             { resname::kCanvasQuads, sizeof( shadermath::CanvasQuad ) },
             { "g_MarkerQuadsRW", sizeof( shadermath::CanvasQuad ) }, // canvas_marker
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Decals], sizeof( shadermath::DecalData ) },
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData ) },
-            // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], sizeof( float4x4 ) },
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds], sizeof( float4x4 ) },
             // 입자 원소 · 그리기 기록(vfx_simulate.hlsli, 두 언어 공유 선언)
             { resname::kParticles, sizeof( shadermath::GPUParticle ) },
             { "g_VFXParticles", sizeof( shadermath::GPUParticle ) }, // vfx_mesh_instance · vfx_particle_sort
@@ -839,8 +794,6 @@ namespace sw
             { "g_LensFlareSprites", sizeof( shadermath::LensFlareSprite ) },
             // ComputeData(Content/engine sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
             { "g_OutputBuffer", 32 },
-            // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },
             // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validateEngineConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
             { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
@@ -904,24 +857,36 @@ namespace sw
                            SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
-        /** @brief SRV 띠의 버퍼 칸을 이어진 차례로 나열한 표입니다. 차례가 곧 띠의 번호이고, 띠 끝이 `kSRVSlotCount` 다(셰이더 `binding_slots.hlsli` 의 선언 차례). */
-        inline constexpr uint32 kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
-                                                      kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
-                                                      kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
-        /** @brief SRV 띠의 버퍼 칸이 `kArrSRVBandSlot` 차례로 이어지는지 컴파일 때 봅니다. */
+        /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kEngineStructuredBufferSlots`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
         struct SRVBandCheck
         {
-            [[nodiscard]] static constexpr bool isContiguous()
+            /** @brief 엔진 구조 버퍼 가운데 칸 @p slot 을 쓰는 것이 있으면 true 입니다. */
+            [[nodiscard]] static constexpr bool isUsed( uint32 slot )
             {
-                for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
                 {
-                    if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
+                    if ( bufferSlot == slot )
+                        return true;
+                }
+                return false;
+            }
+            /** @brief 띠의 칸마다 쓰는 버퍼가 있고 띠 밖 칸을 쓰는 버퍼가 없으면 true 입니다. */
+            [[nodiscard]] static constexpr bool isFilled()
+            {
+                for ( uint32 slot = kInstanceBuffer; slot < kSRVSlotCount; ++slot )
+                {
+                    if ( isUsed( slot ) == false )
                         return false;
                 }
-                return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
+                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
+                {
+                    if ( bufferSlot < kInstanceBuffer || kSRVSlotCount <= bufferSlot )
+                        return false;
+                }
+                return true;
             }
         };
-        static_assert( SRVBandCheck::isContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
+        static_assert( SRVBandCheck::isFilled(), "엔진 구조 버퍼의 칸(engine_structured_buffers.hlsli)은 SRV 띠 t4.. 를 빈틈없이 채우고 띠 끝(SW_SRV_SLOT_COUNT)을 넘지 않는다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
@@ -986,7 +951,7 @@ namespace sw
         /**
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
          * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
-         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 컴파일러가 이 표로 넣는 매크로(`SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)으로만 펴 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
@@ -1009,11 +974,9 @@ namespace sw
             uint32 _ordinal{ 0 };
         };
 
-        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 구조 버퍼 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 셰이더가 목록으로 펴는 필드(binding.hlsli 1-3 절)와 같은 꼴이고 `BindlessIndexField::tryParse` 가 대조한다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
-        /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
-        inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
         /// @brief 머티리얼 원소(`SW_MATERIAL_BEGIN`)의 채움 칸 이름은 `<앞말><번호>` 다. 셰이더는 binding.hlsli 의 `SW_MATERIAL_PADDING( n )` 으로만 적고, 앞말은 매크로 `kMaterialPaddingMacro` 의 값으로
         ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`ShaderFieldNameUtil::isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
         inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";

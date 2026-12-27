@@ -91,6 +91,7 @@
 // DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 은 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
 #define SW_SLOT_ENGINE_TEX0 32
 
+// 아래 띠의 칸에 엔진이 거는 구조 버퍼(이름 · 칸 · 원소 크기 · PassCB 번호 칸)는 목록 engine_structured_buffers.hlsli 하나가 정한다. 여기는 칸 번호만 둔다.
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
 #define SW_SLOT_INSTANCE_SRV 4
 
@@ -152,7 +153,7 @@
 // 모프 풀(g_SwMorphVertices) 안 그 스킨 결과의 첫 원소. 풀에 못 든 칸은 kInvalidIndex 다. 읽는 함수는 binding.hlsli MorphPool::computeElement 하나다.
 #define SW_SLOT_SKIN_RESULT_OFFSET_SRV 14
 
-// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePrevWorld> g_SwPrevInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
+// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePrevWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
 // 기록이 없는 칸은 모두 0(_44 가 0)이고 정점 셰이더가 이번 행렬로 읽는다. 읽는 함수는 binding.hlsli InstanceData::loadPreviousWorld 하나다.
 #define SW_SLOT_PREV_INSTANCE_WORLD_SRV 15
 

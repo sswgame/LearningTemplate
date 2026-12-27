@@ -351,6 +351,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBuffersExpandTheirList )
     {
         SW_EXPECT_TRUE_MSG( bindingText.find( pExpansion ) != string::npos, pExpansion );
     }
+    // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.hlsli)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
+    SW_EXPECT_TRUE( bindingText.find( "#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;\n    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )\n" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds] ) );
+    SW_EXPECT_EQUAL( shaderslot::kPassBuffer, shaderslot::kEngineStructuredBufferSlots[EngineStructuredBuffer::Decals] );
     // 목록의 줄이 열거자 하나이고 필드 이름은 `g_<열거자>` 다(이름을 따로 적는 칸이 없다).
     SW_EXPECT_EQUAL( string( "g_PreviousViewProj" ), string( shaderslot::kEngineConstants[EngineConstant::PreviousViewProj]._pName ) );
     static_assert( EngineConstantInfo::getBuffer( EngineConstant::KeyLightColor ) == EngineConstantBuffer::Frame && EngineConstantInfo::getBuffer( EngineConstant::ViewProj ) == EngineConstantBuffer::View &&

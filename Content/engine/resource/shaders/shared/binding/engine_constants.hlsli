@@ -10,7 +10,7 @@
  *
  * 번호가 붙은 칸(SkyLightAmbient0..6 · MaterialGlobalFoliageInfluencer0..3 · ShadowCascade0..3 · GradeWhiteBalance0..2 · 그레이딩 범위)은 줄을 이어 적는다. C++ 가 첫 열거자와 서수로
  * 고른다(EngineConstantNames::get( first, offset )). 배열로 선언하지 않는 까닭: C++ 가 리플렉션 이름으로 채우는데 배열 멤버의 이름이 백엔드마다 다르다(GL 은 `[0]` 이 붙는다).
- * 엔진 텍스처 번호 칸(`g_<역할>Index`)은 engine_texture_roles.hlsli 가, 구조 버퍼 번호 칸은 SW_ENGINE_BUFFER_INDEX_* 가 펴고 여기 없다.
+ * 엔진 텍스처 번호 칸(`g_<역할>Index`)은 engine_texture_roles.hlsli 가, 구조 버퍼 번호 칸(`g_Sw<이름>Index`)은 engine_structured_buffers.hlsli 가 펴고 여기 없다.
  *
  * FXC 는 함수형 매크로의 이름을 다른 매크로의 몸통 안에서 넘기지 못한다(X1516). 이 목록은 쓰는 자리의 소스에서 바로 부른다.
  */
@@ -184,7 +184,7 @@
     X( uint, SwMaskVolumeFirst ) /* 라이트 버퍼 안 첫 원소(그림자 타일 뒤, C++ GPULightBuffer::getMaskVolumeFirst) */ \
     X( uint, SwMaskVolumeCount ) /* 원소 수. 0 이면 읽지 않는다 */ \
     X( uint, Flags )             /* 패스 플래그(binding_slots.hlsli 9 절 SW_PASS_FLAG_*) */ \
-    /* 엔진 구조 버퍼의 원소 수 — 셰이더가 그 밖을 읽지 않는다. 버퍼가 걸렸는지는 PassCB 의 번호 칸(SW_ENGINE_BUFFER_INDEX_*)이 말한다 */ \
+    /* 엔진 구조 버퍼의 원소 수 — 셰이더가 그 밖을 읽지 않는다. 버퍼가 걸렸는지는 PassCB 의 번호 칸(g_Sw<이름>Index — engine_structured_buffers.hlsli)이 말한다 */ \
     X( uint, SwInstanceCount )              /* 인스턴스 버퍼 원소 수(DX12 루트 SRV 는 경계 검사가 없다, InstanceData::load) */ \
     X( uint, SwVisibleSlotCount )           /* 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수, InstanceData::resolveID) */ \
     X( uint, SwVisiblePerSlot )             /* 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다(그림자 패스의 타일 고르기) */ \
@@ -193,7 +193,7 @@
     X( uint, SwSkinResultOffsetCount )      /* 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수 */ \
     X( uint, SwSkinResultShift )            /* 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUDeformPool::getSkinCurrentShift) */ \
     X( uint, SwSkinPreviousShift )          /* 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다 */ \
-    X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수(인스턴스 수) */ \
+    X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds)의 원소 수(인스턴스 수) */ \
     X( uint, SwLightCount )                 /* 씬 라이트 버퍼의 빛 원소 수. 0 이면 빛 없음 — 앰비언트만 받는다 */ \
     X( uint, SwLightElementCount )          /* 씬 라이트 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소, LightBuffer::loadElement) */ \
     X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0) */ \
