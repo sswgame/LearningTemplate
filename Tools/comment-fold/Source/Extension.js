@@ -37,7 +37,7 @@ function needsCodeRangesInternal(document) {
     if (document.languageId === 'hlsl')
         return true;
     const bHasCpptools = vscode.extensions.getExtension(kListCppFoldingExtensionId[0]) !== undefined
-        && vscode.workspace.getConfiguration('C_Cpp', document).get('codeFolding') !== 'disabled';
+        && vscode.workspace.getConfiguration('C_Cpp').get('codeFolding') !== 'disabled';   // 창 범위 설정이라 문서를 주지 않는다(주면 VS Code 가 로그에 경고를 남긴다)
     return !bHasCpptools && vscode.extensions.getExtension(kListCppFoldingExtensionId[1]) === undefined;
 }
 
