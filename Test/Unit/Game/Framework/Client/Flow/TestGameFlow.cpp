@@ -1,4 +1,4 @@
-// GameFlowTest — 게임 흐름의 화면 없이 도는 규칙: 팁 파일 읽기, UI 시스템이 없을 때의 로딩 화면, 타이틀 씬이 없는 게임(nogpu). 화면이 뜨는 길은 시나리오 `loading_screen` 이 맡는다.
+// GameFlowTest — 게임 흐름의 화면 없이 도는 규칙: 팁 파일 읽기, UI 시스템이 없을 때의 로딩 화면, 타이틀 씬이 없는 게임, 내용을 갈아 끼우는 씬 요청(nogpu). 화면이 뜨는 길은 시나리오 `loading_screen` 이 맡는다.
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
@@ -10,6 +10,10 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
@@ -19,14 +23,58 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw
+{
+    /** @brief 시작(onBeginPlay)한 수를 칸에 세는 컴포넌트입니다(게임 모드 시작의 대역) — 칸이 씬 문서와 스냅숏에 실려, 본 인스턴스가 몇 번째 시작인지 보인다. */
+    REFLECT( HideInMenu )
+    struct PlayStartCountTestComponent : public Component
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int32 _startCount = 0;
+
+        explicit PlayStartCountTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onBeginPlay() override
+        {
+            Component::onBeginPlay();
+            ++_startCount;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGameFlow )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief @p scene 의 "Mode" 오브젝트가 든 시작 수 컴포넌트입니다. 없으면 nullptr 입니다. */
+    const PlayStartCountTestComponent* findStartCounter( Scene& scene )
+    {
+        const GameObject* const pObject = scene.getObjectManager()->findGameObjectByName( hashed_string( "Mode" ) );
+        return pObject != nullptr ? pObject->getComponent<PlayStartCountTestComponent>() : nullptr;
+    }
+
+    /** @brief 돌아간 씬이 활성이 된 자리에서 본 것과 한 것입니다(`GameSceneSubsystem::SceneActivatedFunction`). */
+    struct ReturnProbe
+    {
+        GameStateSnapshot&   _snapshot;
+        const vector<uint8>& _bytes;                ///< 떠나기 전에 찍은 봉투
+        optional<int32>      _documentStartCount{}; ///< 갈아 끼우기 앞, 문서에서 선 컴포넌트의 시작 수(못 찾았으면 없음)
+        bool                 _bRestored{ false };
+    };
+} // namespace
 
 /** @brief [GameFlowTest] 팁 파일: 적은 순서대로 읽고 먼저 비운다. 팁이 없어도 파일은 맞다 */
 SW_TEST_CASE( GameFlowTest, TipsFileReads )
@@ -231,4 +279,89 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     dispatcher.resetGameInstanceState( GameInstanceBoundary::Ended );
 }
 
+/**
+ * @brief [GameFlowTest] 내용을 갈아 끼우는 씬 요청은 문서 내용을 시작시키지 않고, 되살린 내용만 한 번 시작한다(미니게임에서 허브로 돌아오기 · 세이브 불러오기)
+ * @details 결함이면 연 씬이 먼저 시작해(게임 모드 시작 · 다음 틱의 내비메시 굽기) 한 프레임 돈 뒤 복원이 지우고 되살린 내용이 또 시작했다 — 허브로 돌아올 때마다 1.4 초 멈췄다.
+ *          변이: 활성화 알림(`SceneSubsystem::onSceneActivated`)을 `beginPlay` 뒤로 옮기면 갈아 끼우는 자리에서 본 시작 수가 1 이 된다.
+ *          복원이 비운 매니저를 시작시키지 않고 씬 매니저도 시작시키지 않으면 끝 값이 1, 둘 다 시작시키는데 시작 표시가 걸러 내지 못하면 3 이다.
+ */
+SW_TEST_CASE( GameFlowTest, ReplacedSceneContentStartsOnce )
+{
+    const test::ScopedScratchDomain domain;
+    SceneSubsystem                  sceneManager;
+    Scene* const                    pAuthored = sceneManager.createEmptyActiveScene( "Hub" );
+    SW_REQUIRE_NOT_NULL( pAuthored );
+    SW_REQUIRE_NOT_NULL( pAuthored->getObjectManager()->createGameObject( hashed_string( "Mode" ) )->addComponent<PlayStartCountTestComponent>() );
+    pAuthored->getObjectManager()->mergePendingAdds();
+    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "hub.scene.xml" ) ) );
+    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Away" ) ); // 플레이를 켤 때 시작할 내용이 없다
+
+    GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
+    SubsystemCollection         scope;
+    const game::ScopedGameScope scopedGame{ scope };
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    GameSettings              settings; // 타이틀 씬이 없는 게임
+    ScreenTransitionSubsystem transition;
+    SaveBlockList             saveBlockList;
+    GameSceneSubsystem        flow( settings, transition, nullptr, saveBlockList );
+    SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    sceneManager.setScenePlaying( true );
+
+    const auto travel = [&]()
+    {
+        return test::waitUntil( [&]()
+        {
+            sceneManager.updateTransitions();
+            flow.update();
+            return flow.hasPendingSceneLoad() == false;
+        } );
+    };
+    // 처음 연 허브는 문서 내용이 시작한다.
+    const string hubPath = test::ScopedScratchDomain::makeID( "hub.scene.xml" ).str();
+    SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel ) );
+    SW_REQUIRE_TRUE( travel() );
+    SW_REQUIRE_NOT_NULL( sceneManager.getActiveScene() );
+    const PlayStartCountTestComponent* const pFirst = findStartCounter( *sceneManager.getActiveScene() );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_EQUAL( 1, pFirst->_startCount );
+
+    // 허브를 찍고 떠난다(미니게임 맵으로 씬 전환).
+    GameStateSnapshot snapshot;
+    vector<uint8>     bytes;
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, vector<uint8>{}, bytes ) );
+    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
+
+    // 돌아온다 — 찍은 허브를 그 씬이 활성이 된 자리에서 되살린다.
+    ReturnProbe                                      probe{ snapshot, bytes };
+    const GameSceneSubsystem::SceneActivatedFunction restore =SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&probe]( Scene& scene )
+    {
+        const PlayStartCountTestComponent* const pDocument = findStartCounter( scene );
+        if ( pDocument != nullptr )
+            probe._documentStartCount = pDocument->_startCount;
+        probe._bRestored = probe._snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, probe._bytes.data(), static_cast<uint32>( probe._bytes.size() ) ).has_value();
+    } );
+    SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, restore ) );
+    SW_REQUIRE_TRUE( travel() );
+    SW_EXPECT_TRUE( probe._bRestored );
+    SW_REQUIRE_TRUE( probe._documentStartCount.has_value() );
+    SW_EXPECT_EQUAL( 0, *probe._documentStartCount ); // 문서 내용은 시작한 적이 없다
+    Scene* const pReturned = sceneManager.getActiveScene();
+    SW_REQUIRE_NOT_NULL( pReturned );
+    SW_EXPECT_EQUAL( hubPath, pReturned->getSourcePath() );
+    SW_EXPECT_TRUE( pReturned->getObjectManager()->hasBegunPlay() );
+    const PlayStartCountTestComponent* const pRestored = findStartCounter( *pReturned );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    SW_EXPECT_EQUAL( 2, pRestored->_startCount ); // 찍힌 1 에 되살린 내용의 시작 한 번
+
+    sceneManager.setScenePlaying( false );
+    flow.shutdownSubsystem();
+    sceneManager.shutdownSubsystem();
+}
+
 SW_TEST_FILE_END()
+
+#include "TestGameFlow.cpp.gen.inl"

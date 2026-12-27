@@ -687,9 +687,15 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
             // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `restoreHeldContent` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
-            // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
             Scene* const pActiveScene = game::ActiveSceneUtil::findActiveScene();
             const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
+            // 씬이 활성이 된 자리(`SceneSubsystem::onSceneActivated`)에서 부른 복원은 그 씬이 시작하기 앞이다 — 비운 매니저를 여기서 시작시켜 되살린 컴포넌트가 아래 시작 줄에 서게 한다.
+            // 문서 내용은 시작한 적 없이 지워졌다. 씬 매니저가 뒤에 시작시키면 파생 몸이 읽은 상태(`GameObjectManager::dispatchPendingBeginPlay`)를 받지 못한다.
+            const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+            const bool                  bStartEmptied = bActiveScene && pSceneManager != nullptr && pSceneManager->isWorldPlaying() && pLiveManager->hasBegunPlay() == false;
+            if ( bStartEmptied )
+                pLiveManager->beginPlay();
+            // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
             if ( bActiveScene )
                 pActiveScene->restoreWorldOrigin( scenePart._worldOrigin );
             if ( GameStateSnapshotInternal::shouldBreakReplace() ||

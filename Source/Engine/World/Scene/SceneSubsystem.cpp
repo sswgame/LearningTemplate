@@ -98,6 +98,7 @@ namespace sw
         , _onGameObjectsInvalidated{}
         , _onSceneLoadRequested{}
         , _onWorldPlayChanged{}
+        , _onSceneActivated{}
         , _netLink{}
         , _pScenePreload{}
         , _preloadHeldFrames{ 0 }
@@ -915,16 +916,18 @@ namespace sw
             _pRenderBinding->flushRenderThread();
 
         // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
-        Scene* const pActivated = applyScene( std::move( pendingScene ), SceneRole::Active );
+        // 약속은 교체 앞에 쥔다(복사해도 같은 약속) — 교체 안의 알림(`onSceneActivated` 의 깨진 복원 뒤 다시 열기 · 컴포넌트 시작)이 새 로드를 맡기면 칸의 약속이 그 로드의 것으로 바뀐다.
+        TaskPromise<SceneHandle> loadedPromise = _asyncLoad->_promise;
+        TaskPromise<SceneHandle> queuedPromise = _queuedPromise;
+        Scene* const             pActivated    = applyScene( std::move( pendingScene ), SceneRole::Active );
 #if defined( SW_DO_CHECKS )
         _activeLoadDuration = MonotonicClock::now() - _loadStartTime;
 #endif
         SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
-        if ( _asyncLoad != nullptr )
-            _asyncLoad->_promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
+        loadedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
         // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
         if ( bQueuedSatisfiedByThisLoad )
-            _queuedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
+            queuedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
     }
 
     bool SceneSubsystem::processPendingSceneRegistration()
@@ -1315,9 +1318,12 @@ namespace sw
         GameObjectManager* const pNewManager = Scene::findObjectManager( pScene );
         if ( _netLink.isComplete() && pNewManager != nullptr )
             (void)pNewManager->getSubsystem<SceneNetContextSubsystem>().link( _netLink, SceneNetContextSubsystem::computeSceneID( pScene->getSourcePath() ) );
-        const bool bBeginIncomingPlay = _bWorldPlaying && pScene != nullptr && pScene->getObjectManager() != nullptr;
-        if ( bBeginIncomingPlay )
-            pScene->getObjectManager()->beginPlay();
+        if ( pNewManager == nullptr )
+            return;
+        // 내용을 갈아 끼우는 쪽(스냅숏 복원)은 문서 내용이 시작하기 앞인 여기서 한다(`SceneActivatedDelegate`). 그쪽이 비운 매니저를 이미 시작시켰으면 다시 부르지 않는다.
+        _onSceneActivated.broadcast( *pScene );
+        if ( _bWorldPlaying && pNewManager->hasBegunPlay() == false )
+            pNewManager->beginPlay();
     }
 
     void SceneSubsystem::setNetContext( const SceneNetContext& value )

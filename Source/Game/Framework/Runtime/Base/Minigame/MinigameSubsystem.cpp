@@ -345,16 +345,17 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel )
+    bool MinigameSubsystem::requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated )
     {
         // 받아들임 알림은 요청 안에서 동기로 온다 — 그동안만 이 흐름의 요청으로 표시해 장치 밖 이동으로 보지 않게 한다.
         _bRequestingScene   = SW_TRUE;
-        const bool bRequest = game::getSubsystem<GameSceneSubsystem>().requestSceneLoad( scenePath, onLoaded, sessionTravel );
+        const bool bRequest = game::getSubsystem<GameSceneSubsystem>().requestSceneLoad( scenePath, onLoaded, sessionTravel, onActivated );
         _bRequestingScene   = SW_FALSE;
         return bRequest;
     }
 
-    bool MinigameSubsystem::requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel )
+    bool MinigameSubsystem::requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
+                                                 const Delegate<void( Scene& scene )>& onActivated )
     {
         // 로드마다 번호가 다르다 — 장치 밖 이동에 밀려난 로드의 끝(nullptr)이 그 뒤에 맡긴 로드의 것으로 오인되지 않게 한다.
         // 멤버 함수 포인터와 델리게이트를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
@@ -376,7 +377,7 @@ namespace sw
             if ( pAwaited->_onLoaded.isBound() )
                 pAwaited->_onLoaded( pScene );
         } ),
-                                                                       sessionTravel );
+                                                                       sessionTravel, onActivated );
         if ( bRequested )
             _awaitedLoad = load;
         return bRequested;
@@ -642,7 +643,9 @@ namespace sw
             return true;
         }
         const string scenePath = findReturnScene( frame );
-        if ( scenePath.empty() || requestAwaitedScene( scenePath, &MinigameSubsystem::onReturnLoaded ) == false )
+        // 찍은 씬은 돌아간 씬이 활성이 된 자리에서 되살린다(`restoreReturnScene`) — 끝 알림에서 되살리면 문서 내용이 먼저 시작해 게임 모드 시작 · 내비메시 굽기가 두 번 돈다.
+        const GameSceneSubsystem::SceneActivatedFunction restoreScene = SW_DELEGATE_METHOD( GameSceneSubsystem::SceneActivatedFunction, &MinigameSubsystem::restoreReturnScene, this );
+        if ( scenePath.empty() || requestAwaitedScene( scenePath, &MinigameSubsystem::onReturnLoaded, {}, GameSceneSubsystem::kGameplayTravel, restoreScene ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReturnRequestRefused", "Leaving minigame '%#' is refused - the scene to return to '%#' could not be requested (an entry with no scene to return to needs GameSettings entranceScene or startMap)",
                              result._minigame.c_str(), scenePath.c_str() );
@@ -652,7 +655,7 @@ namespace sw
         }
         // 덮였던 미니게임은 씬 복원 전에 켠다 — 돌아간 씬의 컴포넌트가 씬 적용(`beginPlay`) 때 그 서비스를 찾는다. 결과는 복원 뒤에 넘긴다.
         activateTop();
-        _pReturning = make_unique<PendingReturn>( PendingReturn{ std::move( frame ), std::move( result ), scenePath } );
+        _pReturning = make_unique<PendingReturn>( PendingReturn{ std::move( frame ), std::move( result ), scenePath, false } );
         return true;
     }
 
@@ -690,7 +693,8 @@ namespace sw
         _stack.applyReturnPoints( std::move( listFrame ), _owner.getSaveBlockList() );
     }
 
-    bool MinigameSubsystem::travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel )
+    bool MinigameSubsystem::travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
+                                                   const Delegate<void( Scene& scene )>& onActivated )
     {
         SW_ASSERT( listFrame.empty() == false );
         if ( rejectIfLoadPending( "load" ) )
@@ -729,7 +733,7 @@ namespace sw
         _pPreviousStack = make_unique<MinigameStack>( std::move( _stack ) );
         _stack          = std::move( saved );
         _pActive        = std::move( pScope );
-        if ( requestAwaitedScene( scenePath, &MinigameSubsystem::onSavedMapLoaded, onLoaded, sessionTravel ) == false )
+        if ( requestAwaitedScene( scenePath, &MinigameSubsystem::onSavedMapLoaded, onLoaded, sessionTravel, onActivated ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.MapRequestRefused", "Minigame '%#': the saved scene '%#' could not be requested", _stack.findTop()->_definition._name.c_str(), scenePath.c_str() );
             deactivateScope();
@@ -1065,6 +1069,19 @@ namespace sw
         discardTop(); // 바탕 씬이 그대로 섰다 — 덮였던 미니게임을 다시 켠다
     }
 
+    void MinigameSubsystem::restoreReturnScene( Scene& scene )
+    {
+        const MinigameSuspendedScene* const pSuspended = _pReturning != nullptr ? std::get_if<MinigameSuspendedScene>( &_pReturning->_frame._returnPoint ) : nullptr;
+        if ( pSuspended == nullptr )
+            return; // 물린 나가기(장치 밖 이동이 같은 씬을 열었다)이거나 입구 씬이다 — 연 그대로 시작한다
+        // 세이브 불러오기와 같은 길이다 — 찍은 씬이 활성이 된 자리에서 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::restoreLoadedScene`).
+        // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
+        _pReturning->_bRestored = pSuspended->_snapshot.empty() ? _owner.restoreSnapshot( SerializePurpose::SaveGame, pSuspended->_saveSnapshot, nullptr )
+                                                                : _owner.restoreSnapshot( SerializePurpose::Snapshot, pSuspended->_snapshot, nullptr );
+        if ( _pReturning->_bRestored && pSuspended->_bServerWorld == SW_TRUE )
+            scene.getObjectManager()->getSubsystem<SceneNetContextSubsystem>().markServerWorld();
+    }
+
     void MinigameSubsystem::onReturnLoaded( Scene* pScene )
     {
         const unique_ptr<PendingReturn> pReturn = std::move( _pReturning ); // 끝나면 저장 막기가 풀린다
@@ -1075,20 +1092,15 @@ namespace sw
             _stack.pushResult( pReturn->_scenePath, std::move( pReturn->_result ) );
             return;
         }
-        // 세이브 불러오기와 같은 길이다 — 찍은 씬을 연 뒤 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::onSaveSceneLoaded`). 입구 씬은 새로 연 그대로다.
+        // 찍은 씬은 활성이 된 자리에서 이미 되살렸다(`restoreReturnScene`). 입구 씬은 새로 연 그대로다.
         if ( const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &pReturn->_frame._returnPoint ) )
         {
-            // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
-            const bool bRestored = pSuspended->_snapshot.empty() ? _owner.restoreSnapshot( SerializePurpose::SaveGame, pSuspended->_saveSnapshot, nullptr )
-                                                                 : _owner.restoreSnapshot( SerializePurpose::Snapshot, pSuspended->_snapshot, nullptr );
-            if ( bRestored == false )
+            if ( pReturn->_bRestored == false )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotRestored", "The captured scene could not be restored (see the messages above) - it stays as it opened" );
                 deliverResult( pReturn->_result );
                 return;
             }
-            if ( pSuspended->_bServerWorld == SW_TRUE )
-                pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>().markServerWorld();
             ++_restoreCount;
             SW_LOG_INFO_ID( "MinigameSubsystem.Restored", "Returned to '%#' - the captured scene is restored", pSuspended->_scenePath.c_str() );
             // 복원은 오브젝트를 되살리고 상태 적용 · 시작은 그 뒤 단계다 — 지금 알리면 보상이 복원 값에 덮인다(언리얼 레벨 전환 뒤 BeginPlay 이후의 결과 전달과 같은 자리).

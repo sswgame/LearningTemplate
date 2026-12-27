@@ -114,7 +114,12 @@ namespace sw
         void onSlotWritten( const LocalStoreCompletion& completion );
         /** @brief 세이브 읽기 완료입니다 - 형식을 확인하고 `applySlot` 에 넘깁니다. */
         void onSlotRead( const LocalStoreCompletion& completion, const AppliedFunction& onApplied, uint32 sessionTravel );
-        /** @brief 찍은 씬이 열린 뒤입니다(`GameSceneSubsystem::requestSceneLoad`) — 기다리던 세이브를 적용하고 `SaveGameLoadedEvent` 를 냅니다. @p pScene 이 nullptr 이면 실패로 알린다. */
+        /**
+         * @brief 찍은 씬이 활성이 됐습니다(그 내용이 시작하기 앞, `GameSceneSubsystem::SceneActivatedFunction`) — 기다리던 세이브를 그 씬에 풀고 결과를 `PendingSlotRestore::_bRestored` 에 적습니다.
+         * @details 끝 알림(`onSaveSceneLoaded`)에서 풀면 문서 내용이 시작해 한 프레임 돈 뒤 지워지고 세이브의 내용이 또 시작한다(미니게임에서 돌아올 때와 같은 모양). 물린 불러오기는 풀지 않는다.
+         */
+        void restoreLoadedScene( uint32 sessionTravel );
+        /** @brief 찍은 씬이 열린 뒤입니다(`GameSceneSubsystem::requestSceneLoad`) — 그 씬에 푼 결과(`restoreLoadedScene`)로 `SaveGameLoadedEvent` 를 냅니다. @p pScene 이 nullptr 이면 실패로 알린다. */
         void onSaveSceneLoaded( Scene* pScene, uint32 sessionTravel );
         /** @brief 성공한 읽기 수를 세고 `SaveGameLoadedEvent` 를 낸 뒤 @p onApplied 가 묶였으면 부릅니다. */
         void publishSlotLoaded( const string& slot, bool bLoaded, const AppliedFunction& onApplied, uint32 sessionTravel );
@@ -133,13 +138,14 @@ namespace sw
         const GameSettings&  _settings;
         SaveBlockList&       _saveBlockList;
         vector<Subscription> _listSlotRequest; ///< 맡긴 세이브 쓰기 · 읽기의 완료 구독(끝난 것은 꺼져 다음 요청이 걷는다)
-        /** @brief 찍은 씬이 열리기를 기다리는 세이브 하나입니다(`onSlotRead` → `onSaveSceneLoaded`). */
+        /** @brief 찍은 씬이 열리기를 기다리는 세이브 하나입니다(`onSlotRead` → `restoreLoadedScene` → `onSaveSceneLoaded`). */
         struct PendingSlotRestore
         {
-            string          _slot;          ///< 읽은 슬롯 이름
-            vector<uint8>   _bytes;         ///< 읽은 봉투 바이트
-            uint32          _sessionTravel; ///< 이 불러오기의 이동 번호(`GameSceneSubsystem::beginSessionTravel`)
-            AppliedFunction _onApplied;     ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
+            string          _slot;               ///< 읽은 슬롯 이름
+            vector<uint8>   _bytes;              ///< 읽은 봉투 바이트(`restoreLoadedScene` 이 풀며 꺼낸다)
+            uint32          _sessionTravel;      ///< 이 불러오기의 이동 번호(`GameSceneSubsystem::beginSessionTravel`)
+            AppliedFunction _onApplied;          ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
+            bool            _bRestored{ false }; ///< 찍은 씬이 활성이 된 자리에서 봉투를 풀었다(`restoreLoadedScene`)
         };
         optional<PendingSlotRestore> _pendingSlotRestore; ///< 씬을 옮기는 중인 세이브(없으면 없음) — 하나만 둔다, 겹친 불러오기는 거절한다
         /**
