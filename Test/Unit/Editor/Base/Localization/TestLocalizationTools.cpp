@@ -1,7 +1,7 @@
 // LocalizationToolsTest — 글 수집(`--gather-text`)이 표를 쓰지 못하면 수집 오류로 남고, 카탈로그의 규칙 없는 글은 경고로 남는다.
 #include "pch.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/String/StringUtil.h"
@@ -121,7 +121,7 @@ SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
     }
     for ( const utf8* const pExpected : { "Easy", "Normal", "Hard", "Room difficulty" } )
     {
-        SW_EXPECT_TRUE_MSG( ContainerUtil::contains( keys, string( pExpected ) ), pExpected );
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( keys, string( pExpected ) ), pExpected );
     }
     SW_EXPECT_EQUAL( size_t( 4 ), keys.size() );
 }

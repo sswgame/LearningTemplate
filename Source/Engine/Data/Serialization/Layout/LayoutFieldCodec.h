@@ -129,6 +129,8 @@ namespace sw
         [[nodiscard]] static bool writeQuantizedFloat32( BitWriter& writer, float32 value, float32 minValue, float32 maxValue, float32 step );
         /** @brief 칸 번호가 칸 수를 넘으면 자르지 않고 OutOfRange 입니다. 범위가 쓸 수 없는 모양이어도 OutOfRange 입니다. */
         static LayoutReadResult readQuantizedFloat32( BitReader& reader, float32 minValue, float32 maxValue, float32 step, float32& outValue );
+        /** @brief 양자화 칸 수(가장 큰 칸 번호)입니다. 쓰기 · 읽기와 `LayoutSerializer::findSteppedValue` 가 이 함수 하나로 구합니다. 쓸 수 없는 범위이면 false 입니다. */
+        [[nodiscard]] static bool tryComputeQuantizedIndexCount( float32 minValue, float32 maxValue, float32 step, uint32& outIndexCount );
         /** @brief 비트 패턴 비교입니다. `NaN == NaN` 은 참이고 `-0 == +0` 은 거짓입니다(같은 바이트를 만드는지와 같은 뜻입니다). */
         static bool isBitEqual( float32 a, float32 b ) noexcept;
         static bool isBitEqual( float64 a, float64 b ) noexcept;
@@ -156,8 +158,6 @@ namespace sw
         static bool                 isRangeEncodable( int64 minValue, int64 maxValue ) noexcept;
         static void                 writeRangedOffset( BitWriter& writer, uint64 offset, int64 minValue, int64 maxValue );
         [[nodiscard]] static uint64 readRangedOffset( BitReader& reader, int64 minValue, int64 maxValue );
-        /** @brief 양자화 칸 수(가장 큰 칸 번호)입니다. 쓰기와 읽기가 이 함수 하나로 구합니다. 쓸 수 없는 범위이면 false 입니다. */
-        [[nodiscard]] static bool tryComputeQuantizedIndexCount( float32 minValue, float32 maxValue, float32 step, uint32& outIndexCount );
 
         template <typename T>
         static bool isRepresentable( const int64 value ) noexcept

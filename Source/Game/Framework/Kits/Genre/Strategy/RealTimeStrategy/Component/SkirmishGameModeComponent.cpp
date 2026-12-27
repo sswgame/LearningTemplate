@@ -10,6 +10,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

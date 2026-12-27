@@ -191,7 +191,6 @@ namespace sw
         const AsymmetricHorrorMatch&     match     = director.getMatch();
         const InteractionProgress* const pProgress = match.findActivityProgress( kPlayer );
         const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
-        const MatchResult                result    = director.getMatchResult();
         outViewModel.set( outViewModel._remainingGenerators, director.countRemainingGenerators() );
         outViewModel.setRatio( outViewModel._activityRatio, pProgress != nullptr ? pProgress->getProgress() : 0.0f );
         outViewModel.setRatio( outViewModel._heartbeat, match.computeHeartbeat( kPlayer ) );

@@ -90,11 +90,21 @@ def _format_table(list_owner: list[dict]) -> str:
     return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "owners": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
 
+def _read_table_owners(current: str) -> list[dict]:
+    """있던 표의 주인 줄입니다. 표가 없거나 키가 지금 꼴이 아니면(키 이름을 바꾸기 전 빌드가 남긴 표) 빈 목록입니다 — 표는 생성물이라 구성마다 제 줄을 다시 쓴다.
+    옛 꼴에서 멈추면 빌드 폴더가 남아 있는 모든 체크아웃이 표를 손으로 지워야 다시 지어진다."""
+    if not current:
+        return []
+    list_owner = json.loads(current).get("owners")
+    if not isinstance(list_owner, list) or not all(isinstance(entry, dict) and "owner" in entry and KEY_FIELD in entry for entry in list_owner):
+        return []
+    return list_owner
+
+
 def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str], add_only: bool = False) -> bool:
-    """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없으면 새로 만듭니다. 바뀌었으면 True."""
+    """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없거나 옛 꼴이면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
-        list_existing = json.loads(current)["owners"] if current else []
-        return _format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
+        return _format_table(drop_removed_games(merge_owners(_read_table_owners(current), map_built, add_only), set_game))
     return update_shared_text_file(output_path, merge_text)
 
 

@@ -1732,11 +1732,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, TraitsAndHeldItemsTakeEffect )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleTakesOneCommandPerSlot )
 {
     using Battle       = sw::MonsterBattle;
-    const int32 player = Battle::kPlayerTeam;
+    const int32 player = sw::kPlayerTeam;
     const int32 second = Battle::computePosition( player, 1 );
     _battle.start( { make( "normie", 50, "strike" ), make( "normie", 50, "strike" ) }, { make( "normie", 5 ), make( "normie", 5 ) }, false, 2 );
     SW_EXPECT_EQUAL( 2, _battle.countStanding( player ) );
-    SW_EXPECT_EQUAL( 2, _battle.countStanding( Battle::kEnemyTeam ) );
+    SW_EXPECT_EQUAL( 2, _battle.countStanding( sw::kEnemyTeam ) );
 
     SW_EXPECT_TRUE( _battle.findCommandPosition( player ) == player );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0, 0 ) ) );
@@ -1754,8 +1754,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleTakesOneCommandPerSlot )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleFaintsWaitOnlyForRemainingReserves )
 {
     using Battle       = sw::MonsterBattle;
-    const int32 player = Battle::kPlayerTeam;
-    const int32 foe    = Battle::kEnemyTeam;
+    const int32 player = sw::kPlayerTeam;
+    const int32 foe    = sw::kEnemyTeam;
     const int32 second = Battle::computePosition( player, 1 );
     for ( int32 reserveCount = 0; reserveCount <= 2; ++reserveCount )
     {

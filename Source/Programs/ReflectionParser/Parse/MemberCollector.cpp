@@ -738,7 +738,9 @@ namespace sw
         prop._name       = prop._memberName;
         // 칸 이름이 매크로로 바뀌면(Windows CRT 의 `_stat` → `_stat64i32`) 리플렉션 이름 · 데이터 속성 이름이 소스와 조용히 어긋난다.
         // 선언의 소스 토큰에 그 이름이 없으면 매크로가 만든 이름이다 — 칸 이름을 바꾸게 멈춘다.
-        if ( CursorReader::isSpelledInSource( cursor, prop._memberName ) == false )
+        // 목록 매크로의 줄이 통째로 낸 칸(CommonStructures 의 `PROPERTY propertyArguments Type _##name{};`)은 이름이 목록에 적혀 있어 받는다.
+        // shortcut: 목록이 낸 이름이 바깥 매크로로 또 바뀌는 것은 못 잡는다, 전처리 기록(매크로 정의 토큰)을 읽게 되면 목록의 이름과 견준다.
+        if ( CursorReader::isSpelledInSource( cursor, prop._memberName ) == false && CursorReader::isDeclaredByMacro( cursor ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRenamedMacro", CursorReader::makeSourceSite( cursor ),
                                     "PROPERTY() '%#' in '%#' is renamed by a macro (the source spells another name) - rename the field", prop._memberName.c_str(),

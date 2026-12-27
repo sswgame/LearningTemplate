@@ -529,6 +529,14 @@ namespace sw
         return false;
     }
 
+    bool CursorReader::isDeclaredByMacro( const CXCursor cursor )
+    {
+        const CXTranslationUnit translationUnit = clang_Cursor_getTranslationUnit( cursor );
+        // 범위의 끝은 libclang 이 전개의 끝으로 옮겨 주므로 견주지 않는다. 이름 토큰의 자리를 쓴다.
+        return clang_equalLocations( CursorReaderInternal::getExpansionPoint( translationUnit, clang_getRangeStart( clang_getCursorExtent( cursor ) ) ),
+                                     CursorReaderInternal::getExpansionPoint( translationUnit, clang_getCursorLocation( cursor ) ) ) != 0;
+    }
+
     string CursorReader::readDefaultArgument( const CXCursor parameterCursor )
     {
         const vector<CursorReaderInternal::SourceToken> tokens = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );

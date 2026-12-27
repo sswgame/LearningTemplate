@@ -233,7 +233,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching chain needs a build number", sourceLabel );
             return false;
         }
-        unordered_map<string, uint64> pathToHash;
+        unordered_map<PathKey, uint64> pathToHash;
         if ( PackPatchManifestInternal::tryMakePathTable( record._entryList, sourceLabel, pathToHash ) == false )
             return false;
         *this = std::move( record );
