@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Console/DevConsoleController.h"
 
+#include "Core/Container/StructRows.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -15,19 +16,26 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다. 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다.
+         * @details 액션은 이 표의 줄을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 액션을 더할 때 고치는 곳은 멤버 한 줄이다(CommonStructures 의 줄 구조체).
+         *          멤버 기본값을 든 구조체의 `constexpr` 상수는 감싼 형식 안에 둘 수 없어 `DevConsoleControllerInternal` 밖에 둔다.
+         */
+        struct DevConsoleActions
+        {
+            const utf8* _pToggle{ DefaultInputActions::kDevConsoleToggle };
+            const utf8* _pClose{ DefaultInputActions::kDevConsoleClose };
+            const utf8* _pSubmit{ DefaultInputActions::kDevConsoleSubmit };
+            const utf8* _pComplete{ DefaultInputActions::kDevConsoleComplete };
+            const utf8* _pHistoryBack{ DefaultInputActions::kDevConsoleHistoryBack };
+            const utf8* _pHistoryForward{ DefaultInputActions::kDevConsoleHistoryForward };
+            const utf8* _pDeleteBackward{ DefaultInputActions::kDevConsoleDeleteBackward };
+        };
+        constexpr DevConsoleActions kDevConsoleActions{};
+        using DevConsoleActionRows = StructRows<DevConsoleActions, const utf8*>;
+
         struct DevConsoleControllerInternal
         {
-            /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다. */
-            static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
-                {        DevConsoleController::ActionIndex::Toggle,         DefaultInputActions::kDevConsoleToggle},
-                {         DevConsoleController::ActionIndex::Close,          DefaultInputActions::kDevConsoleClose},
-                {        DevConsoleController::ActionIndex::Submit,         DefaultInputActions::kDevConsoleSubmit},
-                {      DevConsoleController::ActionIndex::Complete,       DefaultInputActions::kDevConsoleComplete},
-                {   DevConsoleController::ActionIndex::HistoryBack,    DefaultInputActions::kDevConsoleHistoryBack},
-                {DevConsoleController::ActionIndex::HistoryForward, DefaultInputActions::kDevConsoleHistoryForward},
-                {DevConsoleController::ActionIndex::DeleteBackward, DefaultInputActions::kDevConsoleDeleteBackward},
-            } );
-
             /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). 줄에 비밀 인자가 들 수 있어 덜어 낸 바이트는 0 으로 덮는다. */
             static void removeLastCharacter( string& inoutText )
             {
@@ -52,7 +60,7 @@ namespace sw
         , _textInputSubscription{}
         , _keyboardFocus{}
         , _shownOutputRevision{ 0 }
-        , _arrActionName{}
+        , _listActionName{}
         , _layerName{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
@@ -105,10 +113,10 @@ namespace sw
 
         if ( hasConsoleActions( shellMap ) )
         {
-            const auto wasTriggered = [this, &shellMap]( ActionIndex action )
-            { return shellMap.wasActionTriggered( _arrActionName[action] ); };
-            const bool bToggle = wasTriggered( ActionIndex::Toggle );
-            const bool bClose  = isOpen() && wasTriggered( ActionIndex::Close );
+            const auto wasTriggered = [this, &shellMap]( const utf8* DevConsoleActions::* pAction )
+            { return shellMap.wasActionTriggered( _listActionName[DevConsoleActionRows::getIndex( kDevConsoleActions, pAction )] ); };
+            const bool bToggle = wasTriggered( &DevConsoleActions::_pToggle );
+            const bool bClose  = isOpen() && wasTriggered( &DevConsoleActions::_pClose );
             if ( bToggle || bClose )
             {
                 // 이 프레임의 글자는 콘솔을 여닫는 키가 낸 것이다(` 와 ~). 입력 줄에 넣지 않는다.
@@ -121,27 +129,27 @@ namespace sw
                     appendText( text );
                     _bLinesDirty = SW_TRUE;
                 }
-                if ( wasTriggered( ActionIndex::DeleteBackward ) )
+                if ( wasTriggered( &DevConsoleActions::_pDeleteBackward ) )
                 {
                     DevConsoleControllerInternal::removeLastCharacter( _inputLine );
                     _bLinesDirty = SW_TRUE;
                 }
-                if ( wasTriggered( ActionIndex::HistoryBack ) )
+                if ( wasTriggered( &DevConsoleActions::_pHistoryBack ) )
                 {
                     (void)_console.moveHistoryBack( _inputLine ); // 기록이 더 없으면 줄을 그대로 둔다
                     _bLinesDirty = SW_TRUE;
                 }
-                if ( wasTriggered( ActionIndex::HistoryForward ) )
+                if ( wasTriggered( &DevConsoleActions::_pHistoryForward ) )
                 {
                     (void)_console.moveHistoryForward( _inputLine ); // 기록 밖이면 줄을 그대로 둔다
                     _bLinesDirty = SW_TRUE;
                 }
-                if ( wasTriggered( ActionIndex::Complete ) )
+                if ( wasTriggered( &DevConsoleActions::_pComplete ) )
                 {
                     completeInputLine();
                     _bLinesDirty = SW_TRUE;
                 }
-                if ( wasTriggered( ActionIndex::Submit ) )
+                if ( wasTriggered( &DevConsoleActions::_pSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
                     StringUtil::wipeSecret( _inputLine );
@@ -220,11 +228,11 @@ namespace sw
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", DefaultInputActions::Layer::kDevConsole );
             _bShellMapComplete = SW_FALSE;
         }
-        for ( const ActionIndex actionIndex : EnumRange<ActionIndex>{} )
+        _listActionName.clear();
+        for ( const utf8* const pActionName : DevConsoleActionRows::view( kDevConsoleActions ) )
         {
-            const utf8* const pActionName = DevConsoleControllerInternal::kArrActionName[actionIndex];
-            _arrActionName[actionIndex]   = hashed_string( pActionName );
-            if ( shellMap.hasAction( _arrActionName[actionIndex] ) )
+            _listActionName.push_back( hashed_string( pActionName ) );
+            if ( shellMap.hasAction( _listActionName.back() ) )
                 continue;
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo2", "Shell input map has no '%#' action - the dev console cannot be opened with keys", pActionName );
             _bShellMapComplete = SW_FALSE;

@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -19,21 +19,23 @@
 
 #include "Engine/Data/Content/AssetID.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "sw/config/DefaultInputActions.gen.h"
 
 namespace sw
 {
     class InputSubsystem;
     class InputMap;
 
-    /** @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 이름은 그 맵에서 만든 `DefaultInputActions` 상수이고, 맵을 만들 때 한 번 intern 한다. */
-    ENUM()
-    enum class DebugKeyAction : uint8
+    /**
+     * @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 멤버마다 그 맵에서 만든 `DefaultInputActions` 이름을 들고, 맵을 만들 때 한 번 intern 한다.
+     * @details 묻는 쪽은 멤버를 가리킨다(`wasActionTriggered( &DebugKeyActionNames::_pReloadShaders )`). 액션은 이 줄을 고르는 데만 쓰여 서수 열거를 두지 않는다 —
+     *          액션을 더할 때 고치는 곳은 멤버 한 줄이다(CommonStructures 의 줄 구조체).
+     */
+    struct DebugKeyActionNames
     {
-        ReloadShaders = 0, ///< `DefaultInputActions::kReloadShaders`
-        ReloadGame,        ///< `DefaultInputActions::kReloadGame`
-        ReloadEditor,      ///< `DefaultInputActions::kReloadEditor`(에디터 모드만)
-        Count,
+        const utf8* _pReloadShaders{ DefaultInputActions::kReloadShaders };
+        const utf8* _pReloadGame{ DefaultInputActions::kReloadGame };
+        const utf8* _pReloadEditor{ DefaultInputActions::kReloadEditor }; ///< 에디터 모드만
     };
 
     /**
@@ -72,9 +74,9 @@ namespace sw
 
         /**
          * @brief 해당 액션이 이번 프레임에 발동했는지 반환합니다. 맵이 아직 없으면 false 입니다.
-         * @details 이름 글 대신 열거형을 받는다 — 프레임마다 묻는 쪽이 글을 넘기면 묻을 때마다 intern 한다. 다른 액션은 `getInputMap` 으로 묻는다.
+         * @details 이름 글 대신 액션 줄(`DebugKeyActionNames` 의 멤버)을 받는다 — 프레임마다 묻는 쪽이 글을 넘기면 묻을 때마다 intern 한다. 다른 액션은 `getInputMap` 으로 묻는다.
          */
-        bool wasActionTriggered( DebugKeyAction action ) const;
+        bool wasActionTriggered( const utf8* DebugKeyActionNames::* pAction ) const;
         /** @brief 셸 InputMap 입니다(처음 `update` 전에는 nullptr). */
         InputMap* getInputMap() const { return _mapDebugAction.get(); }
 
@@ -99,10 +101,12 @@ namespace sw
         [[nodiscard]] bool saveUserBindings() const;
 
     private:
+        using ActionRows = StructRows<DebugKeyActionNames, const utf8*>;
+
         unique_ptr<InputMap> _mapDebugAction;
-        AbsolutePath         _userBindingsPath;                          ///< 맵을 만들 때 정한 사용자 바인딩 파일 경로입니다(빈 값 = 저장하지 않는다).
-        hashed_string        _arrActionName[kEnumCount<DebugKeyAction>]; ///< `DebugKeyAction` 순서의 이름(맵을 만들 때 채운다)
-        hashed_string        _titleLayerName;                            ///< 프레임마다 끄는 타이틀 레이어 이름(맵을 만들 때 채운다)
+        AbsolutePath         _userBindingsPath;                  ///< 맵을 만들 때 정한 사용자 바인딩 파일 경로입니다(빈 값 = 저장하지 않는다).
+        hashed_string        _arrActionName[ActionRows::kCount]; ///< `DebugKeyActionNames` 줄 순서의 이름(맵을 만들 때 채운다)
+        hashed_string        _titleLayerName;                    ///< 프레임마다 끄는 타이틀 레이어 이름(맵을 만들 때 채운다)
 
         SW_SUBSYSTEM_SLOT( DebugKeyActionsSubsystem, Required, HostOnly );
     };

@@ -2,8 +2,6 @@
 
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 
-#include "Core/Container/EnumArray.h"
-
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -11,18 +9,11 @@
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
-#include "sw/config/DefaultInputActions.gen.h"
-
 namespace sw
 {
     namespace
     {
-        /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
-        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
-            {DebugKeyAction::ReloadShaders, DefaultInputActions::kReloadShaders},
-            {   DebugKeyAction::ReloadGame,    DefaultInputActions::kReloadGame},
-            { DebugKeyAction::ReloadEditor,  DefaultInputActions::kReloadEditor},
-        } );
+        constexpr DebugKeyActionNames kDebugKeyActionNames{};
     } // namespace
 
     DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
@@ -41,9 +32,10 @@ namespace sw
         {
             _mapDebugAction = createInputMap( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
             // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
-            for ( size_t actionIndex = 0; actionIndex < kEnumCount<DebugKeyAction>; ++actionIndex )
+            const span<const utf8* const> listActionText = ActionRows::view( kDebugKeyActionNames );
+            for ( size_t actionIndex = 0; actionIndex < listActionText.size(); ++actionIndex )
             {
-                _arrActionName[actionIndex] = hashed_string( kArrActionText[static_cast<DebugKeyAction>( actionIndex )] );
+                _arrActionName[actionIndex] = hashed_string( listActionText[actionIndex] );
             }
             _titleLayerName = hashed_string( DefaultInputActions::Layer::kTitle );
             // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
@@ -81,11 +73,11 @@ namespace sw
         return map;
     }
 
-    bool DebugKeyActionsSubsystem::wasActionTriggered( DebugKeyAction action ) const
+    bool DebugKeyActionsSubsystem::wasActionTriggered( const utf8* DebugKeyActionNames::* pAction ) const
     {
         if ( _mapDebugAction == nullptr )
             return false;
-        return _mapDebugAction->wasActionTriggered( _arrActionName[static_cast<size_t>( action )] );
+        return _mapDebugAction->wasActionTriggered( _arrActionName[ActionRows::getIndex( kDebugKeyActionNames, pAction )] );
     }
 
     AbsolutePath DebugKeyActionsSubsystem::makeUserBindingsPath( const AbsolutePath& userSettingsFilePath )

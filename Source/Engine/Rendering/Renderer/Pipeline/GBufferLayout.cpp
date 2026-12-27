@@ -2,34 +2,15 @@
 
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
 #include "shared/surface/shading_math.hlsli"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
-    namespace
-    {
-        /// 번호 → 이름입니다. 순서는 ShadingModelID 와 같습니다(디버그 표시의 값 줄 이름).
-        constexpr auto s_arrShadingModelName = EnumArray<ShadingModelID, const utf8*>::makeKeyed( {
-            {               ShadingModelID::None,                "Shading model: None"},
-            {              ShadingModelID::Unlit,               "Shading model: Unlit"},
-            {         ShadingModelID::DefaultLit,          "Shading model: DefaultLit"},
-            {         ShadingModelID::Subsurface,          "Shading model: Subsurface"},
-            {              ShadingModelID::Cloth,               "Shading model: Cloth"},
-            {          ShadingModelID::ClearCoat,           "Shading model: ClearCoat"},
-            {               ShadingModelID::Hair,                "Shading model: Hair"},
-            {                ShadingModelID::Eye,                 "Shading model: Eye"},
-            {    ShadingModelID::ThinTranslucent,     "Shading model: ThinTranslucent"},
-            {        ShadingModelID::Anisotropic,         "Shading model: Anisotropic"},
-            {     ShadingModelID::SubsurfaceCoat,      "Shading model: SubsurfaceCoat"},
-            {          ShadingModelID::ClothCoat,           "Shading model: ClothCoat"},
-            {ShadingModelID::ThinTranslucentCoat, "Shading model: ThinTranslucentCoat"},
-        } );
-    } // namespace
-
     optional<ShadingModelID> GBufferLayout::decodeShadingModel( float32 encoded )
     {
         const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
@@ -40,7 +21,7 @@ namespace sw
 
     const utf8* GBufferLayout::getShadingModelName( optional<ShadingModelID> id )
     {
-        return id.has_value() && *id < ShadingModelID::Count ? s_arrShadingModelName[*id] : "Shading model: (out of table)";
+        return id.has_value() && *id < ShadingModelID::Count ? getEnumText( *id ) : "Shading model: (out of table)";
     }
 
     const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )

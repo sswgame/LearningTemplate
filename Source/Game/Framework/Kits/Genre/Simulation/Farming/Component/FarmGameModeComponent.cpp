@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 
-#include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -66,26 +66,34 @@ namespace sw
                 static const hashed_string name( "stamina" );
                 return name;
             }
-
-            /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름입니다(맵 파일에서 만든 상수 — 맵에 없는 이름은 컴파일되지 않는다). */
-            static constexpr auto kArrButtonName = EnumArray<FarmButton, const utf8*>::makeKeyed( {
-                {       FarmButton::Tool1,        FarmInputActions::kFarmTool1},
-                {       FarmButton::Tool2,        FarmInputActions::kFarmTool2},
-                {       FarmButton::Tool3,        FarmInputActions::kFarmTool3},
-                {       FarmButton::Tool4,        FarmInputActions::kFarmTool4},
-                {FarmButton::SeedPrevious, FarmInputActions::kFarmSeedPrevious},
-                {    FarmButton::SeedNext,     FarmInputActions::kFarmSeedNext},
-                {         FarmButton::Use,          FarmInputActions::kFarmUse},
-                {        FarmButton::Ship,         FarmInputActions::kFarmShip},
-                {         FarmButton::Buy,          FarmInputActions::kFarmBuy},
-                {       FarmButton::Sleep,        FarmInputActions::kFarmSleep},
-                {        FarmButton::Talk,         FarmInputActions::kFarmTalk},
-                {      FarmButton::Status,         CommonInputActions::kStatus},
-                {    FarmButton::Interact,     FarmInputActions::kFarmInteract},
-                {        FarmButton::Gift,         FarmInputActions::kFarmGift},
-                {    FarmButton::ItemNext,     FarmInputActions::kFarmItemNext},
-            } );
         };
+
+        /**
+         * @brief 농부 폰의 버튼입니다. 멤버마다 폰 스키마(씬의 `PawnComponent`)의 버튼 이름을 든다 — 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름이다
+         *        (맵 파일에서 만든 상수라 맵에 없는 이름은 컴파일되지 않는다).
+         * @details 버튼은 이 줄을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 버튼을 더할 때 고치는 곳은 멤버 한 줄이다(CommonStructures 의 줄 구조체).
+         *          멤버 기본값을 든 구조체의 `constexpr` 상수는 감싼 형식 안에 둘 수 없어 `FarmGameModeComponentInternal` 밖에 둔다.
+         */
+        struct FarmButtons
+        {
+            const utf8* _pTool1{ FarmInputActions::kFarmTool1 }; ///< 괭이
+            const utf8* _pTool2{ FarmInputActions::kFarmTool2 }; ///< 물뿌리개
+            const utf8* _pTool3{ FarmInputActions::kFarmTool3 }; ///< 씨앗
+            const utf8* _pTool4{ FarmInputActions::kFarmTool4 }; ///< 손
+            const utf8* _pSeedPrevious{ FarmInputActions::kFarmSeedPrevious };
+            const utf8* _pSeedNext{ FarmInputActions::kFarmSeedNext };
+            const utf8* _pUse{ FarmInputActions::kFarmUse };           ///< 바라보는 타일에 도구를 쓴다.
+            const utf8* _pShip{ FarmInputActions::kFarmShip };         ///< 출하함에 수확물을 모두 넣는다.
+            const utf8* _pBuy{ FarmInputActions::kFarmBuy };           ///< 가게에서 고른 씨앗을 하나 산다.
+            const utf8* _pSleep{ FarmInputActions::kFarmSleep };       ///< 하루를 끝낸다.
+            const utf8* _pTalk{ FarmInputActions::kFarmTalk };         ///< 가까운 마을 사람에게 말을 건다(`FarmVillageGameModeComponent::talkToVillager`).
+            const utf8* _pStatus{ CommonInputActions::kStatus };       ///< 상태 로그
+            const utf8* _pInteract{ FarmInputActions::kFarmInteract }; ///< 가까운 지점(채집 · 낚시 · 광산 · 장치 · 가축 · 복구 · 가판대)을 쓴다(`FarmLifeGameModeComponent`)
+            const utf8* _pGift{ FarmInputActions::kFarmGift };         ///< 가까운 마을 사람에게 든 것을 준다.
+            const utf8* _pItemNext{ FarmInputActions::kFarmItemNext }; ///< 손에 든 것을 가방의 다음 것으로 바꾼다.
+        };
+        constexpr FarmButtons kFarmButtons{};
+        using FarmButtonRows = StructRows<FarmButtons, const utf8*>;
     } // namespace
 
     FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
@@ -96,7 +104,7 @@ namespace sw
         , _field{}
         , _shipment{}
         , _listSeed{}
-        , _arrButtonName{}
+        , _listButtonName{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
@@ -110,9 +118,9 @@ namespace sw
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
     {
-        for ( const FarmButton button : EnumRange<FarmButton>{} )
+        for ( const utf8* const pButtonName : FarmButtonRows::view( kFarmButtons ) )
         {
-            _arrButtonName[static_cast<size_t>( button )] = hashed_string( FarmGameModeComponentInternal::kArrButtonName[button] );
+            _listButtonName.push_back( hashed_string( pButtonName ) );
         }
     }
 
@@ -359,16 +367,16 @@ namespace sw
         movePlayer( float3{ move._x, 0.0f, move._z }, deltaTime );
 
         // 버튼은 도구를 먼저 바꾸고 쓴다(같은 틱에 둘 다 누를 수 있다).
-        EnumArray<FarmButton, optional<int32>> arrButtonIndex;
-        for ( const FarmButton button : EnumRange<FarmButton>{} )
+        optional<int32> arrButtonIndex[FarmButtonRows::kCount];
+        for ( size_t buttonIndex = 0; buttonIndex < FarmButtonRows::kCount; ++buttonIndex )
         {
-            arrButtonIndex[button] = pawn.findButton( _arrButtonName[static_cast<size_t>( button )] );
+            arrButtonIndex[buttonIndex] = pawn.findButton( _listButtonName[buttonIndex] );
         }
-        const auto wasTriggered = [&intent, &arrButtonIndex]( FarmButton button )
-        { return intent.wasTriggered( arrButtonIndex[button] ); };
+        const auto wasTriggered = [&intent, &arrButtonIndex]( const utf8* FarmButtons::* pButton )
+        { return intent.wasTriggered( arrButtonIndex[FarmButtonRows::getIndex( kFarmButtons, pButton )] ); };
 
-        constexpr FarmButton kArrToolButton[] = { FarmButton::Tool1, FarmButton::Tool2, FarmButton::Tool3, FarmButton::Tool4 };
-        constexpr FarmTool   kArrTool[]       = { FarmTool::Hoe, FarmTool::WateringCan, FarmTool::Seeds, FarmTool::Hand };
+        constexpr const utf8* FarmButtons::* kArrToolButton[] = { &FarmButtons::_pTool1, &FarmButtons::_pTool2, &FarmButtons::_pTool3, &FarmButtons::_pTool4 };
+        constexpr FarmTool                   kArrTool[]       = { FarmTool::Hoe, FarmTool::WateringCan, FarmTool::Seeds, FarmTool::Hand };
         for ( int32 toolIndex = 0; toolIndex < 4; ++toolIndex )
         {
             if ( wasTriggered( kArrToolButton[toolIndex] ) )
@@ -381,19 +389,19 @@ namespace sw
                 }
             }
         }
-        if ( wasTriggered( FarmButton::SeedPrevious ) )
+        if ( wasTriggered( &FarmButtons::_pSeedPrevious ) )
             selectSeed( -1 );
-        if ( wasTriggered( FarmButton::SeedNext ) )
+        if ( wasTriggered( &FarmButtons::_pSeedNext ) )
             selectSeed( 1 );
-        if ( wasTriggered( FarmButton::Use ) )
+        if ( wasTriggered( &FarmButtons::_pUse ) )
             useTool();
-        if ( wasTriggered( FarmButton::Ship ) )
+        if ( wasTriggered( &FarmButtons::_pShip ) )
             (void)shipAllProduce();
-        if ( wasTriggered( FarmButton::Buy ) )
+        if ( wasTriggered( &FarmButtons::_pBuy ) )
             (void)buySelectedSeed();
-        if ( wasTriggered( FarmButton::Sleep ) )
+        if ( wasTriggered( &FarmButtons::_pSleep ) )
             finishDay( false );
-        if ( wasTriggered( FarmButton::Talk ) )
+        if ( wasTriggered( &FarmButtons::_pTalk ) )
         {
             // 마을 디렉터는 같은 오브젝트다. 마을이 없는 농장이면 말을 걸 사람도 없다.
             FarmVillageGameModeComponent* const pVillage = getOwner().getComponent<FarmVillageGameModeComponent>();
@@ -404,14 +412,14 @@ namespace sw
         FarmLifeGameModeComponent* const pLife = getOwner().getComponent<FarmLifeGameModeComponent>();
         if ( pLife != nullptr )
         {
-            if ( wasTriggered( FarmButton::ItemNext ) )
+            if ( wasTriggered( &FarmButtons::_pItemNext ) )
                 pLife->cycleHeld();
-            if ( wasTriggered( FarmButton::Interact ) )
+            if ( wasTriggered( &FarmButtons::_pInteract ) )
                 (void)pLife->interact( _playerPosition );
-            if ( wasTriggered( FarmButton::Gift ) )
+            if ( wasTriggered( &FarmButtons::_pGift ) )
                 (void)pLife->gift( _playerPosition );
         }
-        if ( wasTriggered( FarmButton::Status ) )
+        if ( wasTriggered( &FarmButtons::_pStatus ) )
             logFarmStatus( true );
     }
 

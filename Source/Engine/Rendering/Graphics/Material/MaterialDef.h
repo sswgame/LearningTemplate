@@ -49,24 +49,25 @@ namespace sw
      * @brief G버퍼 알베도 알파에 실리는 셰이딩 모델 번호입니다. 값은 셰이더와 같은 표(shading_model_ids.hlsli)에서 온다.
      * @details 머티리얼이 고르는 값이라 머티리얼 쪽에 둔다(언리얼 `EMaterialShadingModel` 자리) — 렌더러를 짓지 않는 전용 서버 구성의 머티리얼 그래프 컴파일도 읽는다.
      *          머티리얼 그래프 Output 의 설정 ShadingModel 도 이 형식이다(MaterialGraphCompileResult::_shadingModel). 번호 표를 두 벌 두지 않는다.
+     *          열거자 옆 글(`Text`)은 G버퍼 디버그 표시의 값 줄 이름이다(`GBufferLayout::getShadingModelName`).
      */
     ENUM()
     enum class ShadingModelID : uint8
     {
-        None                = SW_SHADING_MODEL_ID_NONE,
-        Unlit               = SW_SHADING_MODEL_ID_UNLIT,
-        DefaultLit          = SW_SHADING_MODEL_ID_DEFAULT_LIT,
-        Subsurface          = SW_SHADING_MODEL_ID_SUBSURFACE,
-        Cloth               = SW_SHADING_MODEL_ID_CLOTH,
-        ClearCoat           = SW_SHADING_MODEL_ID_CLEAR_COAT,
-        Hair                = SW_SHADING_MODEL_ID_HAIR,
-        Eye                 = SW_SHADING_MODEL_ID_EYE,
-        ThinTranslucent     = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT,
-        Anisotropic         = SW_SHADING_MODEL_ID_ANISOTROPIC,
-        SubsurfaceCoat      = SW_SHADING_MODEL_ID_SUBSURFACE_COAT,
-        ClothCoat           = SW_SHADING_MODEL_ID_CLOTH_COAT,
-        ThinTranslucentCoat = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT,
-        Count               = SW_SHADING_MODEL_ID_COUNT,
+        None                ENUMERATOR( Text = "Shading model: None" )                = SW_SHADING_MODEL_ID_NONE,
+        Unlit               ENUMERATOR( Text = "Shading model: Unlit" )               = SW_SHADING_MODEL_ID_UNLIT,
+        DefaultLit          ENUMERATOR( Text = "Shading model: DefaultLit" )          = SW_SHADING_MODEL_ID_DEFAULT_LIT,
+        Subsurface          ENUMERATOR( Text = "Shading model: Subsurface" )          = SW_SHADING_MODEL_ID_SUBSURFACE,
+        Cloth               ENUMERATOR( Text = "Shading model: Cloth" )               = SW_SHADING_MODEL_ID_CLOTH,
+        ClearCoat           ENUMERATOR( Text = "Shading model: ClearCoat" )           = SW_SHADING_MODEL_ID_CLEAR_COAT,
+        Hair                ENUMERATOR( Text = "Shading model: Hair" )                = SW_SHADING_MODEL_ID_HAIR,
+        Eye                 ENUMERATOR( Text = "Shading model: Eye" )                 = SW_SHADING_MODEL_ID_EYE,
+        ThinTranslucent     ENUMERATOR( Text = "Shading model: ThinTranslucent" )     = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT,
+        Anisotropic         ENUMERATOR( Text = "Shading model: Anisotropic" )         = SW_SHADING_MODEL_ID_ANISOTROPIC,
+        SubsurfaceCoat      ENUMERATOR( Text = "Shading model: SubsurfaceCoat" )      = SW_SHADING_MODEL_ID_SUBSURFACE_COAT,
+        ClothCoat           ENUMERATOR( Text = "Shading model: ClothCoat" )           = SW_SHADING_MODEL_ID_CLOTH_COAT,
+        ThinTranslucentCoat ENUMERATOR( Text = "Shading model: ThinTranslucentCoat" ) = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT,
+        Count                                                                         = SW_SHADING_MODEL_ID_COUNT,
     };
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );

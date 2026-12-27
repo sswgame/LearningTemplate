@@ -239,7 +239,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다. 클래스 안(private · protected 포함) 열거에도 붙인다: 등록 이름과 형식 글이 `바깥::Kind` 라 잎 이름이 겹쳐도 되고, 생성 코드가 friend 없이 받으므로 `ENUM` 때문에 public 으로 옮기거나 `REFLECT` 를 달지 않는다(클래스 템플릿 안은 파서 오류, 사용자 결정).
   - 붙이지 않는 것: 파일 전체를 플랫폼 `#if` 로 가른 파일의 열거(파서가 `#if` 안 매크로를 거절한다), 이름 붙은 값 집합이 아닌 불투명 id(`NavPolyRef` · `DebrisOwnerID`), `Foundation/Reflection` 몸통 헤더의 열거.
   - Core 는 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. 생성기와 반사 몸통이 함께 지키는 스키마 값(열거 · 상수 · 이름 규칙)은 `Core/ReflectionSchema` 의 헤더 전용 값으로 두고, 생성기는 Foundation 헤더를 include 하지 않는다(가드 `reflectionparser`). Core 열거의 로그 · 진단 이름은 `default:` 없는 손 switch(`-Werror=switch`). magic_enum 은 들이지 않는다.
-- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
+- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `TextChoiceKind`, `RichTextParser::TagKind`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async
 
