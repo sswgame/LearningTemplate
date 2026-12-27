@@ -1466,11 +1466,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     SW_EXPECT_EQUAL( XMLSerializer::serialize( &source, typeInfo ), XMLSerializer::serialize( &rereadFull, typeInfo ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 문자열이던 칸은 enum 이다 — 오타는 읽기 오류이고 받는 철자는 enum 하나에서 나온다 */
+/** @brief [RenderPipelineAssetTest] 문자열이던 칸은 enum 이다 — 오타는 읽기 오류이고 받는 철자는 enum 하나에서 나온다. 패스 종류(`_type`)는 종류 표의 이름이라 검증 첫 규칙이 거절한다 */
 SW_TEST_CASE( RenderPipelineAssetTest, MistypedEnumsAreLoadErrors )
 {
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassKindUnknown" ); // `_type` 오타는 열거 읽기가 아니라 `validatePassKindsKnown` 이 거절한다
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     RenderPipelineAsset                      asset;
     StringBuilder<constant::buffer::kMax256> unknownTypePass;
     unknownTypePass.appendFormat( "_type=\"ForwardOpaqe\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );

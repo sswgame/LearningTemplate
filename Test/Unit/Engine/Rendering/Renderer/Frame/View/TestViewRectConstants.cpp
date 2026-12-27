@@ -52,19 +52,21 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
     SW_EXPECT_TRUE( empty._scale._x == 1.0f && empty._size._z == 0.0f );
 }
 
-/** @brief [ViewRectConstantsTest] 셰이더 계약: PassCB 가 C++ 이 채우는 이름(`EngineConstantNames::getBuiltin`)으로 두 상수를 float4 로 선언하고, PassTexture 가 UV 를 바꾼다. */
+/** @brief [ViewRectConstantsTest] 셰이더 계약: 엔진 상수 목록(engine_constants.hlsli)이 C++ 이 float4 로 채우는 두 상수를 float4 칸으로 적고, PassTexture 가 UV 를 바꾼다. */
 SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 {
-    const string bindingText = test::EngineShaderText::read( "binding/binding.hlsli" );
-    const string textureText = test::EngineShaderText::read( "binding/binding_texture.hlsli" );
-    SW_REQUIRE_FALSE( bindingText.empty() || textureText.empty() );
+    const string constantText = test::EngineShaderText::read( "shared/binding/engine_constants.hlsli" );
+    const string textureText  = test::EngineShaderText::read( "binding/binding_texture.hlsli" );
+    SW_REQUIRE_FALSE( constantText.empty() || textureText.empty() );
 
-    const EngineConstantNames&              names = EngineConstantNames::getBuiltin();
+    // 목록 줄 `X( float4, <열거자> )` 가 셰이더 필드 `float4 g_<열거자>;` 를 편다(binding.hlsli `SW_ENGINE_CONSTANT_FIELD`). C++ 이름 `g_<열거자>` 에서 머리 `g_` 를 뗀 것이 목록의 이름이다.
+    constexpr size_t                        kPrefixLength = 2;
+    const EngineConstantNames&              names         = EngineConstantNames::getBuiltin();
     fixed_string<constant::buffer::kMax128> declaration;
-    formatTruncated( declaration, "float4 %#;", names.get( EngineConstant::ViewRectScale ).c_str() );
-    SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
-    formatTruncated( declaration, "float4 %#;", names.get( EngineConstant::ViewRectSize ).c_str() );
-    SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
+    formatTruncated( declaration, "X( float4, %# )", names.get( EngineConstant::ViewRectScale ).c_str() + kPrefixLength );
+    SW_EXPECT_TRUE( constantText.find( declaration.c_str() ) != string::npos );
+    formatTruncated( declaration, "X( float4, %# )", names.get( EngineConstant::ViewRectSize ).c_str() + kPrefixLength );
+    SW_EXPECT_TRUE( constantText.find( declaration.c_str() ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float2 PassTexture::toViewRectUV( float2 uv )" ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float4 PassTexture::sampleAlbedoPrevious( float2 uv )" ) != string::npos );
 }

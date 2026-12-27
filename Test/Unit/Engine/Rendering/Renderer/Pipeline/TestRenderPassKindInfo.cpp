@@ -321,6 +321,7 @@ namespace
     {
         const utf8* _pKinds; ///< `<_listKind>` 의 안쪽
         const utf8* _pExpectedID;
+        const utf8* _pExpectedCauseID{ nullptr }; ///< 같은 읽기가 앞서 내는 까닭 로그(모르는 열거자 경고 뒤에 고아 값 오류가 온다). 없으면 nullptr
     };
 
     const BrokenPassKindTable kArrBrokenPassKindTable[] = {
@@ -349,7 +350,7 @@ namespace
           "RenderPassKindTable.RuleBroken" },
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _computeImplementationConstant="BloomParams"/>)", "RenderPassKindTable.RuleBroken" },
         // 깃발 · 칸 이름의 오타는 읽기가 거절한다
-        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.UnknownEnumerator" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.OrphanValue", "Serialization.UnknownEnumerator" },
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },
     };
 } // namespace
@@ -361,6 +362,8 @@ namespace
 SW_TEST_CASE_EACH( RenderPassKindInfoTest, BrokenTableIsRejectedAtLoad, kArrBrokenPassKindTable )
 {
     SW_EXPECT_LOG( param._pExpectedID );
+    if ( param._pExpectedCauseID != nullptr )
+        SW_EXPECT_LOG( param._pExpectedCauseID );
     RenderPassKindTable table;
     SW_EXPECT_FALSE_MSG( RenderPassKindInfoTestInternal::loadTable( param._pKinds, table ), param._pKinds );
     SW_EXPECT_TRUE( table._listKind.empty() );
