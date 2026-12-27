@@ -84,7 +84,7 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         PROPERTY()
-        ActionTrigger _trigger{ ActionTrigger::Count }; ///< Count 는 "적지 않음"(단일 키 · 조합은 Pressed, 축 합성은 Down)
+        optional<ActionTrigger> _trigger{}; ///< 비면 바인딩 종류가 정한다(단일 키 · 조합은 Pressed, 축 합성은 Down)
         PROPERTY()
         optional<InputActionValueType> _valueType{}; ///< 비면 바인딩이 정한다
     };
@@ -114,7 +114,7 @@ namespace sw
         PROPERTY()
         string _modifier{};
         PROPERTY()
-        ActionTrigger _trigger{ ActionTrigger::Count };
+        optional<ActionTrigger> _trigger{}; ///< 비면 액션의 `trigger` 를 따른다
         /** @brief `LeftStick` · `RightStick` 의 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따른다. */
         PROPERTY( Min = 0.0, Max = 1.0 )
         optional<float32> _deadzone{};
@@ -145,7 +145,7 @@ namespace sw
         PROPERTY( Required )
         string _positive{};
         PROPERTY()
-        ActionTrigger _trigger{ ActionTrigger::Count };
+        optional<ActionTrigger> _trigger{}; ///< 비면 액션의 `trigger` 를 따른다
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
     };
@@ -171,7 +171,7 @@ namespace sw
         PROPERTY( Required )
         Key _trigger{ Key::Unknown };
         PROPERTY()
-        ActionTrigger _triggerMode{ ActionTrigger::Count };
+        optional<ActionTrigger> _triggerMode{}; ///< 비면 액션의 `trigger` 를 따른다
     };
 
     /** @brief `<vector2d>` 입니다. 네 방향 키로 2D 값을 합성한다. */

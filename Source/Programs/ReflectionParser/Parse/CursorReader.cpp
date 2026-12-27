@@ -591,6 +591,20 @@ namespace sw
         return false;
     }
 
+    bool CursorReader::hasEnumeratorDefault( const CXCursor fieldCursor, const string& name, const string& enumerator )
+    {
+        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );
+        // 이름 바로 뒤 토큰(`=` · `{`)의 다음부터가 초기값이다. 이름을 못 찾으면 시작이 끝을 넘어 돌지 않는다.
+        for ( size_t tokenIndex = CursorReaderInternal::findTopLevelName( listToken, name ) + 2; tokenIndex < listToken.size(); ++tokenIndex )
+        {
+            const CursorReaderInternal::SourceToken& token       = listToken[tokenIndex];
+            const bool                               bEnumerator = token._kind == CXToken_Identifier && token._spelling == enumerator;
+            if ( bEnumerator && listToken[tokenIndex - 1]._spelling == "::" )
+                return true;
+        }
+        return false;
+    }
+
     vector<string> CursorReader::readEventParameterNames( const CXCursor fieldCursor )
     {
         vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );

@@ -19,7 +19,7 @@ namespace sw
     inline constexpr int32 kMaxGamepadPadIndex = static_cast<int32>( kMaxGamepadSlot ) - 1;
 
     /** @brief InputMap 이 쓰는 디지털 게임패드 버튼입니다. */
-    ENUM( Invalid = Count )
+    ENUM()
     enum class GamepadButton : uint8
     {
         A = 0,

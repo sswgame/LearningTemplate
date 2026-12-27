@@ -37,21 +37,21 @@ namespace sw
             /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
             struct ActionContext
             {
-                InputMap&          _map;
-                hashed_string      _action;
-                hashed_string      _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
-                ActionTrigger      _trigger; ///< 액션의 trigger — 적지 않았으면 Count
-                ValidationContext& _issues;  ///< 이 액션을 읽는 문서의 검사 문맥
-                bool&              _bValid;
+                InputMap&               _map;
+                hashed_string           _action;
+                hashed_string           _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
+                optional<ActionTrigger> _trigger; ///< 액션의 trigger — 적지 않았으면 비어 있다
+                ValidationContext&      _issues;  ///< 이 액션을 읽는 문서의 검사 문맥
+                bool&                   _bValid;
 
                 /** @brief 바인딩의 레이어입니다(바인딩 → 액션). 없는 레이어는 바인딩 등록(`InputMap::beginBinding`)이 만든다. */
                 hashed_string resolveLayer( const hashed_string& written ) const { return written.empty() ? _layer : written; }
                 /** @brief 바인딩의 trigger 입니다. 바인딩 → 액션 → @p fallback 순서다(단일 키 · 조합은 Pressed, 축 합성은 Down). */
-                ActionTrigger resolveTrigger( ActionTrigger written, ActionTrigger fallback ) const
+                ActionTrigger resolveTrigger( const optional<ActionTrigger>& written, ActionTrigger fallback ) const
                 {
-                    if ( written != ActionTrigger::Count )
-                        return written;
-                    return _trigger != ActionTrigger::Count ? _trigger : fallback;
+                    if ( written.has_value() )
+                        return *written;
+                    return _trigger.has_value() ? *_trigger : fallback;
                 }
                 /** @brief 바인딩 하나를 더한 뒤 공통 칸(발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
                 void applyCommon( uint32 countBefore, Duration time, bool bNegate, int32 taps ) const
@@ -323,11 +323,11 @@ namespace sw
                     {
                         auto [params, bParamsRead] = readLeaf<InputMapAnyKeyParams>( element, context );
                         // `bindAnyKey` 는 Pressed 로 고정한다. 액션에 적은 다른 trigger 는 조용히 버리지 않는다.
-                        const bool bIgnoredTrigger = context._trigger != ActionTrigger::Count && context._trigger != ActionTrigger::Pressed;
+                        const bool bIgnoredTrigger = context._trigger.has_value() && *context._trigger != ActionTrigger::Pressed;
                         if ( bIgnoredTrigger )
                         {
                             SW_LOG_WARNING_ID( "Input.AnyKeyTriggerIgnored", "Action '%#' sets trigger '%#', but its anyKey binding always fires on press - the trigger is ignored for it", context._action.c_str(),
-                                               getEnumName( context._trigger ) );
+                                               getEnumName( *context._trigger ) );
                         }
                         if ( bParamsRead )
                             context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
@@ -625,12 +625,12 @@ namespace sw
         {
             bContinuous = bContinuous || actionNode.findChild( BindingKinds::toName( kind ) ).isValid();
         }
-        const bool bOtherTrigger = params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down;
+        const bool bOtherTrigger = params._trigger.has_value() && *params._trigger != ActionTrigger::Down;
         if ( bOtherTrigger && bContinuous )
         {
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored",
                                "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta/mouseWheel/virtualJoystick/gyro bindings are continuous values read every frame - the trigger is ignored for them",
-                               params._name.c_str(), getEnumName( params._trigger ) );
+                               params._name.c_str(), getEnumName( *params._trigger ) );
         }
 
         const Internal::ActionContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };

@@ -145,7 +145,7 @@ namespace sw
         AddSecondary, ///< 기존 액션은 그대로 두고 새 액션에 바인딩을 하나 더한다(기본 목록에도 들어가 되돌리기가 지우지 않는다).
     };
 
-    ENUM( Invalid = Count )
+    ENUM()
     enum class ActionTrigger : uint8
     {
         Pressed = 0,

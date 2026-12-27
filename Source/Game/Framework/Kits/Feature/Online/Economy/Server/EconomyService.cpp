@@ -171,7 +171,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsExternalLinks", "EconomyService: a receipt validator binds buyers to linked logins but the account kit's link port is missing" );
             return false;
         }
-        if ( settings._refundRecovery >= EconomyRefundRecoveryMode::Count )
+        if ( settings._refundRecovery.has_value() == false )
         {
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsRefundRecovery", "EconomyService needs a refund recovery policy (_refundRecovery: Debt or Unspent)" );
             return false;
@@ -964,7 +964,7 @@ namespace sw
         {
             const CurrencyCatalog*          pCurrencies = _settings._pCurrencyCatalog;
             const UnixMilliseconds          now         = _now;
-            const EconomyRefundRecoveryMode recovery    = _settings._refundRecovery;
+            const EconomyRefundRecoveryMode recovery    = *_settings._refundRecovery; // `initialize` 가 빈 정책을 거절했다
             _store.submit( [pCurrencies, now, recovery, notification = std::move( notification )]( IServiceStoreConnection& connection )
             {
                 EconomyRefundResult done;

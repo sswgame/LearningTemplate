@@ -792,6 +792,21 @@ namespace sw
             return;
         }
         LayoutTypeAnalyzer::fillLayoutSchemaFacts( cursor, fieldType, prop, session );
+        // 끝 표식(`Count`)은 값이 아니라 칸 수라 글 · 바이너리 읽기가 받지 않는다(`EnumInfo::isEndMarker`). 초기값으로 두면 그 칸은 쓴 값을 되읽지 못한다.
+        const bool bEnumWithMarker = prop._layoutType->_kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
+        if ( bEnumWithMarker )
+        {
+            const string& marker     = prop._layoutType->_enum->_countEnumerator;
+            const bool    bAnnotated = TypeSpelling::getScopeLeaf( StringUtil::trim( prop._defaultValue ) ) == string_view( marker ); // `PROPERTY( Default = "Count" )`
+            if ( bAnnotated || CursorReader::hasEnumeratorDefault( cursor, prop._memberName, marker ) )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEndMarkerDefault", CursorReader::makeSourceSite( cursor ),
+                                        "PROPERTY() '%#' 의 초기값이 끝 표식 '%#' 이다 - 읽기가 거절하는 값이라 쓴 값을 되읽지 못한다. \"적지 않음\" 은 optional<%#> 로, 그 밖의 칸은 실제 열거자로 둔다", owner,
+                                        marker, prop._layoutType->_enum->_fullyQualifiedName );
+                _bHasError = SW_TRUE;
+                return;
+            }
+        }
         _pType->_listProperty.push_back( std::move( prop ) );
     }
 

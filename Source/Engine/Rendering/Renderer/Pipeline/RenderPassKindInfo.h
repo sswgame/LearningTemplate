@@ -558,9 +558,9 @@ namespace sw
         bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
         /**
          * @brief 컴퓨트 구현이 루트 상수로 옮겨 받는 효과 값의 엔진 상수입니다(`FrameRecorder::executeComputeImplementation` — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다). 블룸 다운은 `BloomParams`, 피사계 심도는 `CameraLens` 다.
-         * @details `hasComputeImplementation` 인 줄은 꼭 적고 나머지는 적지 않는다(표 검사). `Count` 면 없음이다.
+         * @details `hasComputeImplementation` 인 줄은 꼭 적고 나머지는 적지 않는다(표 검사). 적지 않은 줄은 비어 있다.
          */
-        EngineConstant getComputeImplementationConstant() const { return _computeImplementationConstant; }
+        optional<EngineConstant> getComputeImplementationConstant() const { return _computeImplementationConstant; }
         /**
          * @brief 디퍼드 조명을 타일 분류로 그리는 종류인지 반환합니다(엔진 자원 `DeferredTileList` 를 쓰는 줄). 쿠커는 이 종류의 패스에 타일 종류 변형을 굽고,
          *        런타임은 그 패스의 서술로 타일 PSO 를 만든다(`RenderPipelineAsset::findDeferredTilePass`) — 둘이 같은 칸을 본다.
@@ -754,7 +754,7 @@ namespace sw
         PROPERTY( SkipIfEmpty )
         string _computeShader; ///< 엔진 컴퓨트 셰이더 형식 이름입니다(`ComputeShaderRegistration`). 적은 줄은 실행 종류가 `EngineCompute` 여야 한다
         PROPERTY()
-        EngineConstant _computeImplementationConstant{ EngineConstant::Count }; ///< 컴퓨트 구현이 루트 상수로 받는 효과 값입니다(`getComputeImplementationConstant`). 실행 종류가 `GraphicsOrCompute` 인 줄만, 꼭 적는다
+        optional<EngineConstant> _computeImplementationConstant{}; ///< 컴퓨트 구현이 루트 상수로 받는 효과 값입니다(`getComputeImplementationConstant`). 실행 종류가 `GraphicsOrCompute` 인 줄만, 꼭 적는다
         PROPERTY( SkipIfEmpty )
         string _passDefine;
         PROPERTY( SkipIfEmpty )

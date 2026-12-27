@@ -30,7 +30,7 @@ namespace sw
     {
         Debt = 0, ///< 지급한 만큼 모두 회수한다. 이미 쓴 몫은 빚(음수 잔액)이 되고 빚이 있는 재화로는 살 수 없다
         Unspent,  ///< 남은 잔액 안에서만 회수한다. 빚을 만들지 않는다(이미 쓴 몫은 운영이 따로 처리한다)
-        Count,    ///< 정하지 않음 — 서비스가 기동을 거절한다
+        Count,
     };
 
     /** @brief 환불 · 지급 알림 · 보존 검사 · 영수증 요청 창의 운영 값입니다. 코드 기본값이 없다. */
@@ -164,9 +164,9 @@ namespace sw
         /** @brief 스토어의 샌드박스 영수증을 받습니다(스테이징 서버). */
         PROPERTY()
         bool _bAcceptSandboxReceipts{ false };
-        /** @brief 지급 뒤 온 스토어 환불의 회수 정책입니다(`Debt` · `Unspent`). */
+        /** @brief 지급 뒤 온 스토어 환불의 회수 정책입니다(`Debt` · `Unspent`). 코드 기본값이 없어 비어 있고, 빈 채로는 서비스가 기동을 거절한다. */
         PROPERTY( Required )
-        EconomyRefundRecoveryMode _refundRecovery{ EconomyRefundRecoveryMode::Count };
+        optional<EconomyRefundRecoveryMode> _refundRecovery{};
         /** @brief 실제 영수증 제공자 설정 JSON 입니다(항목 형식은 `ReceiptProviderConfig::readEntry`). 비우면 실제 제공자가 없습니다. 있으면 자격(키 · 서비스 계정)을 환경 변수에서 읽고, 읽지 못하면 기동 실패입니다. 개발 구성은 이 파일에 가짜 종류(`EconomyDevExtension`)를 적어 가짜 스토어를 고른다. */
         PROPERTY()
         string _receiptProvidersFile{};
