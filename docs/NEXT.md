@@ -20,18 +20,16 @@
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0. Net 두 프로세스 항목은 전용 서버가 있으면 프레임 장벽이 실제 속도로 묶는다(`paced=True`) — 시작 · 대기 비중을 재고, 서버 만료 · 저장소 · 해시를 장벽 시계에 태워 배속한다(사용자 질문 2026-12-27).
 - 천 부하(cloth x16)의 물리 비용(18.9 ms, 48 fps)을 줄인 뒤 기준 층의 최소 fps 를 30 에서 60 으로 올린다(2026-12-27 `w-loadbudget`).
 - 지난 작업자 보고에서 옮긴 작은 남은 몫(코드로 남은 것을 확인했다):
-  - `gv_timeScale` 을 4 로 직접 거는 시나리오의 남은 값 줄 7 곳(`rendering/auto_exposure` 2 · `lighting/realtime_reflection` 2 · `outdoor/surface_footprint` 1 · `avatar/character_surface` 2)을 실행기 배속으로 옮긴다. 앞 다섯은 Render 감시 값을 그리며 기다리는 구간이라 실행기에 그리는 대기의 배속이 먼저 있어야 하고, `character_surface` 는 놓이는 걸음이 골든(rain · snow) 포즈를 정해 골든을 다시 찍어야 한다.
+  - `gv_timeScale` 을 4 로 직접 거는 시나리오의 남은 4 곳(`rendering/auto_exposure` 2 · `avatar/character_surface` 2)을 실행기 배속으로 옮긴다. `auto_exposure` 는 GPU 가 되읽은 노출 적응을 그리며 기다려 실행기가 그린 프레임에 배속을 걸어야 하고, `character_surface` 는 놓이는 걸음이 골든(rain · snow) 포즈를 정해 골든을 다시 찍어야 한다.
 - 재서 정할 성능 후보(지난 작업자 보고): 인스펙터의 여러 개 고르기가 결정적 실행에서 프레임마다 모든 값을 견준다(어림 49 ms). 내비 8000 명의 직렬 훑기(Detour 안 5 곳과 `syncAgentsIntoCrowds`). 비동기 컴퓨트로 나눈 이득(`-gv_asyncCompute=0` 과 비교). GPUScene 의 배치 값을 매 프레임 다시 계산하는 비용. `collectActiveMeshes` · `updateLOD` · `updateCrowd` · 팔레트 수집의 직렬 구간.
 
 ## 00. 진행 중인 물결
 
 - 이 세션 한정(사용자 지시 2026-12-27): 작업자는 모두 fable, 상한 16. 세션이 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
 - 2026-12-27 18시 Fable 한도로 멈췄던 작업자는 한도가 풀려 같은 날 모두 다시 깨웠다. 멈춘 동안의 갈래는 안전 검토 없이 끝난 것이라 병합 전에 diff 를 읽는다.
-- `Net.loginConnect.room` 이 18:10 preflight 에서 한 번 졌다: 방 시작이 NoServer(MatchQueueResult 2). 추정: 프레임 장벽에 매치 서버가 멈춘 사이 디렉터리 하트비트가 `_stale` 15 초를 넘었다(확인 안 됨). 로그 사본 scratchpad `room-logs/`. 또 지면 하트비트와 장벽 시계를 먼저 본다.
 - push 와 별개로 밀린 일도 함께 진행한다(사용자 지시 2026-12-27). 작업자는 워크트리에 커밋만 하고, 병합은 push 뒤에 한다.
 - 도는 갈래(2026-12-27): `w-replaydiverge` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-cookpacks` · `w-leftovers` · `w-memtags` · `w-scriptsphase2` · `w-cmakesimplify` · `w-freeassets` · `w-dlcrest` · `w-crowdcap` · `w-gamelayout` · `w-gunhands` · `w-netlaunch`(Net 세션 참가자를 함께 띄운다) · `w-nettimeout`(net_pair 시나리오의 벽시계 시한 대기를 프레임 · 게임 초 시한으로).
 - 끝나 병합을 기다리는 갈래(push 뒤): `w-docrules` · `w-gamehost` · `w-platformfolders` · `w-shaderserver`(서버 실행 확인 안 됨, 병합 뒤 편집기에 shader-validator 를 설치해 본다) · `w-preflightskip`.
-- 총을 쏠 때 손이 총과 함께 움직이게 한다(사용자 지적 2026-12-27, `w-gunhands`).
 - 조사 보고(세션 scratchpad `reports/`): 시나리오 누락(`survey-scenarios.md`) · 시험 틀 개편 10 작업(`survey-testframe.md`) · 게임 요소(`research-games.md`, 던그리드 출처를 못 읽었다).
 - 이름 일괄 개명 · 폴더 이동 · 컨벤션 위반 · code-simplifier 는 위 갈래를 합친 뒤에 한다(거의 모든 파일이 겹친다). 미니게임은 위 차례 줄의 ⑥ 이다.
 
@@ -63,7 +61,6 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`, 아무도 읽지 않는 쿠킹 장부 `Intermediate/Cook/Cooked/CookedPacks.txt`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
 - 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), `TargetMacroCheck.h` 오류 글의 옛 cmake 경로. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다. 셰이더의 낱말(고유 549) · 약어(58) · 꼴 3 곳은 콘텐츠를 옮긴 뒤 고친다. `Scripts/` 의 죽은 코드 · 중복 · 큰 파일 분해와 `Tools/DCC` 파이썬 4 파일도 함께 한다.
   - 많은 것부터(2026-12-25, 개명 전 수라 다시 센다): 이미 해시된 이름을 값으로 받기 375 · `ENUM()` 빠진 열거 327 · 목록 접두사 190 · Internal 이름 170 · 소유자 도우미를 풀어 쓴 호출 105 · 생성자 괄호 초기화 95 · 복수형 이름 92 · 포인터 접두사 81 · bool 접두사 73 · `Locked` 함수의 잠금 표시 73 · 버린 읽기 결과 49 · 지역 epsilon 47.
-  - 고치기 전에 문서가 정할 것: `CppStyle.md` 의 상수뿐인 파일의 도우미 자리가 두 줄에서 다르다. 자유 `static` 금지는 "강제" 인데 린트가 보지 않는다. `outb` · `kb` · `t_` · 문자열 포인터 · 수학 상수의 접두사 예외가 없다.
 
 
 - 프레임 나눠 처리: 이번 프레임에 끝낼 필요가 없는 일을 주기 · 예산으로 나눈다. 에디터 hierarchy 패널 · visualizer, 그다음 메시 LOD 고르기 · 먼 로컬 라이트의 동적 그림자 갱신(그림이 바뀌므로 골든 확인)을 잰다. 결정적 실행은 지금처럼 매 프레임 모두 한다.
@@ -100,17 +97,14 @@
 - 병합 빌드 뒤 돌려 보며 값을 정해 채울 시나리오 단언(`w-scengaps` 가 못 채운 것): 미니게임의 정해진 승 · 패(mecharena · klondike · kitdemo_hook · kitdemo_respawn · kitdemo_platformercombat · bombmission · cardrun · hiddenrole · monstercollector · kitdemo_tactics · kartreef · kartsplit · shooter3d_raid · world_boss · floormatch), survivalhorde 이기는 판, courtcase 전용 시나리오.
 - 장비에 낀 아이템의 태그 수로 거는 단계 효과(`IEquipmentSetLookup` 을 넓힌다).
 
-- 평원 씬의 주인공 id `arthur` · `john` 은 참고한 게임의 인물 이름이다. 새 이름으로 바꾼다(이름 일괄 개명과 함께).
 
-- 개명 · 폴더 이동 준비(2026-12-27 조사, 기준 w-integ `73cf93adf9a`): `SceneObject` → `GameObject` 와 `ModuleManager` → `GameHost` 는 끝났다(잔여 `resetSceneObjects` · 테스트 케이스 1). 남은 이름은 `naming-words` 기준선 57 개 · 46 파일. 폴더 이동은 Source 파일 548 개 + `Editor/Panels` · `Editor/Common` 폴더 단위 표가 세션 보고 `reports/rename-plan.md` 에 있다(파일 배정은 이름만 본 제안). 먼저 풀 것: `Engine/Data/Compression` 이동은 CMake 의 압축 라이브러리 연결을 먼저 옮긴다, `Editor/Common` 분리는 `layer_rules.py` · `EditorLayers.toml` 변경이다, `RestaurantSim` → `RestaurantSimulation` 은 기존 이름과 겹친다, `eraseAt` · `erasePrefix` 는 전체 치환 불가.
+- 개명 · 폴더 이동 준비(2026-12-27 조사, 기준 w-integ `73cf93adf9a`): `SceneObject` → `GameObject` 와 `ModuleManager` → `GameHost` 는 끝났다. 남은 이름은 `naming-words` 기준선의 RestaurantSim 3 줄이고 키트 폴더 이동과 함께 간다. 폴더 이동은 Source 파일 548 개 + `Editor/Panels` · `Editor/Common` 폴더 단위 표가 세션 보고 `reports/rename-plan.md` 에 있다(파일 배정은 이름만 본 제안). 먼저 풀 것: `Engine/Data/Compression` 이동은 CMake 의 압축 라이브러리 연결을 먼저 옮긴다, `Editor/Common` 분리는 `layer_rules.py` · `EditorLayers.toml` 변경이다, `RestaurantSim` → `RestaurantSimulation` 은 기존 이름과 겹친다, `eraseAt` · `erasePrefix` 는 전체 치환 불가.
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- `w-linuxrsync`(`8130e523db4`): 리눅스 검증 클론을 rsync 로 맞춰 커밋 전 수정도 짓고, 깨끗한 트리의 결과만 커밋 통과로 기록한다(사용자 지시 2026-12-27, push 뒤 병합).
-- `w-gpuvertex`(`c395d081ed9`, 컴파일 전이다): 셰이더 메시지를 정점 · 헐 · 도메인 · 지오메트리 단계에서도 찍는다(main 을 합쳐 두었다, push 뒤 병합. `gpu_message_stages` 시나리오와 DX11 골든을 본다).
-- `w-chainmerge`(`0ded1fedcbd`): 시나리오 앱 항목 89 개를 57 개로 합친다(push 뒤 병합. 부하 항목 이름에서 `.x<규모>` 가 빠져 첫 검증은 `--full`, 이 문서의 `hierarchy.x20` 표기도 함께 고친다).
-- `w-fix-prefabpanel`(`792f2901555`): 패널 모두 초기화가 시작 때 열린 패널을 다시 연다(단위 테스트 있음, 컴파일 전이다. 합친 뒤 에디터 체인을 돈다).
-- `w-sharedlock`(`8c48eabec0e`): 공유 파일 잠금 파일을 256 개로 묶는다(임시 폴더에 31 만 개 쌓임, push 뒤 병합).
+- 통합 갈래와 부딪쳐 되돌린 갈래 다섯은 그 갈래의 워크트리에서 `w-integ` 를 먼저 합쳐 충돌을 푼 뒤 다시 넘긴다(Integration "병합 · 검증 · push"). `w-scriptsphase2`(`b9e604855a0`, 28 곳 — 합친 파일 13 개에 통합 갈래의 변경을 손으로 옮기고 `Scripts/verify` 는 폴더로 나뉘었다) · `w-maskrelay`(`1b8602eb190`, 10 곳 — `ActionRogueRun` · HUD 뷰 모델 · 현지화 표 넷) · `w-harbor`(`928a080d098`, 7 곳 — 현지화 표 넷 · `hub.locproject.xml`) · `w-passrest`(`526ca43b4da`, `FrameRecorder.cpp`) · `w-docs`(`2278037605b`, 이 문서).
+- 통합 갈래에 아직 합치지 않은 갈래: `w-rhiformat`(`ec6a35792ce`) · `w-cmaketidy`(`3a36731faea`) · `w-perfcounters`(`f679028ca40`) · `w-preflightresume`(`fd61789fab5`) · `w-tidybugs`(`da4e06e715e`) · `w-slotquality`(`e3c1d094d54`) · `w-linuxguard`(`438b9a294a1`).
+- 병합 빌드 뒤 `App --gather-text -loc-project=all` 로 현지화 표를 다시 쓴다(지금 5 개가 수집 꼴이 아니다). 그 전에 `rewrite-localization` 을 돌리면 허브 ko 번역에서 원문 줄이 아직 없는 번역 442 줄이 지워진다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
