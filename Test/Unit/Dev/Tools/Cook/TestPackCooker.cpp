@@ -130,6 +130,41 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 }
 
 /**
+ * @brief [PackCookerTest] 본편 셰이더의 변형을 DLC 만 요청하면 닿은 출처에 에셋을 둔 DLC 의 팩이 싣고, 본편도 요청하면 본편 팩이 싣는다 — 본편 팩은 DLC 가 있든 없든 같다
+ * @details 본편 팩이 싣는 변형을 DLC 가 함께 쓰는데 출시한 본편의 내용 목록에 없으면 그 DLC 의 빠진 변형이다(`-dlc-base`).
+ *          음성 대조: 본편만의 닿음을 보지 않으면 `rock` 단언이, 닿지 않은 묶음(가을 DLC)의 도메인까지 세면 `ice` 단언이 진다.
+ */
+SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
+{
+    const auto makeGroup = []( vector<string> listAsset )
+    { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
+    const ShaderCookRequest::OriginAssets pBaseGroup   = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
+    const ShaderCookRequest::OriginAssets pWinterGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/winter/materials/ice.material" } );
+    const ShaderCookRequest::OriginAssets pSummerGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/summer/materials/sand.material" } );
+    const ShaderCookRequest::OriginAssets pUnreachedGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/autumn/materials/leaf.material" } ); // 닿지 않는다
+    const PackShaderBinaryMap             mapRequested = {
+        {"engine/shaders/bin/dx12/lit_ps_ice.dxil",  { "engine/shaders/lit.hlsl", { pWinterGroup, pUnreachedGroup } }},
+        {"engine/shaders/bin/dx12/lit_ps_rock.dxil", { "engine/shaders/lit.hlsl", { pBaseGroup, pWinterGroup } }  },
+        {"engine/shaders/bin/dx12/lit_ps_both.dxil", { "engine/shaders/lit.hlsl", { pSummerGroup, pWinterGroup } }}
+    };
+    const unordered_set<string> uniqueBase = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
+    const unordered_set<string> uniqueAll  = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material", "dlc/winter/materials/ice.material", "dlc/summer/materials/sand.material" };
+
+    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) == vector<string>{ "dlc/winter" } ) );
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_rock.dxil" ).empty() ); // 본편도 요청한다 — 본편 팩의 몫
+    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_both.dxil" ) == vector<string>{ "dlc/summer", "dlc/winter" } ) );
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/unknown_ps.dxil" ).empty() ); // 요청 밖
+    // DLC 가 없는 쿠킹은 두 닿음이 같다 — 어느 변형도 옮기지 않는다.
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueBase, uniqueBase, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ).empty() );
+
+    const vector<PackContentEntry> listOlderRelease = { PackContentEntry{ "engine/shaders/bin/dx12/sprite_ps.dxil", 1 } };
+    SW_EXPECT_TRUE( ( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listOlderRelease ) == vector<string>{ "engine/shaders/bin/dx12/lit_ps_rock.dxil" } ) );
+    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/summer", listOlderRelease ).empty() ); // 여름 DLC 는 그 변형을 쓰지 않는다
+    const vector<PackContentEntry> listRelease = { PackContentEntry{ "Engine/Shaders/Bin/DX12/lit_ps_rock.dxil", 1 } };
+    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listRelease ).empty() );
+}
+
+/**
  * @brief [PackCookerTest] 임포트 산출물은 담기고, 콘텐츠 트리에 원본을 두는 팩 포함 폴더(`_bPackedSource`)는 원본 파일만 담기고 장부는 빠진다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
  * @details 나머지 원본은 도메인의 `raw` 폴더에 있어 팩이 훑지 않는다.
  */

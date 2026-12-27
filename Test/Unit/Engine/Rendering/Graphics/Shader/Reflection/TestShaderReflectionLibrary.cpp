@@ -92,6 +92,52 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
     SW_EXPECT_TRUE( mapEntry.empty() );
 }
 
+/**
+ * @brief [ShaderReflectionLibraryTest] 매니페스트에서 키를 빼거나 남겨 고른 바이트는 그 항목만으로 쓴 매니페스트와 같다 — DLC 가 싣는 변형을 뺀 본편 팩의 매니페스트가 DLC 없는 쿠킹과 같은 바이트다
+ * @details DLC 팩의 덧붙임 매니페스트 이름은 바탕 이름과 갈린다. 음성 대조: 고르기가 원본의 리플렉션 표를 그대로 두면(뺀 항목만 쓰던 리플렉션이 남으면) 첫 바이트 비교가 진다.
+ */
+SW_TEST_CASE( ShaderReflectionLibraryTest, FilteredManifestEqualsTheManifestOfTheChosenEntries )
+{
+    using Util = ShaderReflectionLibraryTestUtil;
+    const auto saveAndRead = []( const ShaderReflectionLibrary::EntryMap& mapEntry, const utf8* pFolderName, vector<uint8>& outBytes )
+    {
+        const AbsolutePath folder = test::makeScratchPath( pFolderName );
+        return ShaderReflectionLibrary::save( mapEntry, folder ) && FileUtil::readFile( folder.join( ShaderReflectionLibrary::getManifestFileName() ), outBytes ).has_value();
+    };
+    ShaderReflectionLibrary::EntryMap mapBase;
+    mapBase.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
+    mapBase.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
+    ShaderReflectionLibrary::EntryMap mapDLC;
+    mapDLC.emplace( "b_ps_0000000000000ice.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "IceCB" ) ) );
+    ShaderReflectionLibrary::EntryMap mapAll = mapBase;
+    mapAll.emplace( "b_ps_0000000000000ice.dxil", mapDLC.begin()->second );
+    vector<uint8> allBytes;
+    vector<uint8> baseBytes;
+    vector<uint8> dlcBytes;
+    SW_REQUIRE_TRUE( saveAndRead( mapAll, "reflection_filter_all", allBytes ) );
+    SW_REQUIRE_TRUE( saveAndRead( mapBase, "reflection_filter_base", baseBytes ) );
+    SW_REQUIRE_TRUE( saveAndRead( mapDLC, "reflection_filter_dlc", dlcBytes ) );
+
+    const vector<string> listDLCKey = { "b_ps_0000000000000ice.dxil" };
+    vector<uint8>        droppedBytes;
+    vector<uint8>        keptBytes;
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Drop, "all", droppedBytes ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Keep, "all", keptBytes ) );
+    SW_EXPECT_TRUE( droppedBytes == baseBytes );
+    SW_EXPECT_TRUE( keptBytes == dlcBytes );
+    SW_EXPECT_TRUE( allBytes != baseBytes );
+
+    SW_EXPECT_EQUAL( string( "reflection.dlc_winter.manifest" ), ShaderReflectionLibrary::makeExtensionFileName( "dlc_winter" ) );
+    SW_EXPECT_TRUE( ShaderReflectionLibrary::isExtensionFileName( "reflection.dlc_winter.manifest" ) );
+    SW_EXPECT_FALSE( ShaderReflectionLibrary::isExtensionFileName( ShaderReflectionLibrary::getManifestFileName() ) );
+    SW_EXPECT_FALSE( ShaderReflectionLibrary::isExtensionFileName( "b_ps.dxil" ) );
+    {
+        SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
+        allBytes.pop_back();
+        SW_EXPECT_FALSE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Drop, "truncated", droppedBytes ) );
+    }
+}
+
 /** @brief [ShaderReflectionLibraryTest] 루트 상수 바이트는 SwRootConstants 블록의 마지막 멤버 끝이다(16 바이트로 올린 블록 크기가 아니다). 변이: `_totalSize` 를 쓰면 16 이 나온다. */
 SW_TEST_CASE( ShaderReflectionLibraryTest, RootConstantBytesAreTheLastMemberEnd )
 {

@@ -309,6 +309,46 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
 }
 
 /**
+ * @brief [PackManagerTest] 전용 서버는 설치된 DLC 팩을 모두 붙이고 클라이언트는 산 것만 붙인다. DLC 팩이 다른 도메인의 전체 경로로 실은 항목(본편 셰이더의 DLC 몫 변형)은 그 DLC 가 붙었을 때만 그 경로로 읽힌다
+ * @details 음성 대조: 서버 판정이 소유 목록을 보면 서버의 마운트 단언이, 전체 경로 찾기가 그 도메인의 팩만 보면 변형 읽기 단언이 진다.
+ */
+SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
+{
+    const AbsolutePath root   = test::makeScratchPath( "Packs" );
+    const AbsolutePath engine = root.join( "engine.pack" );
+    const AbsolutePath dlc    = root.join( "paid.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( engine, PackTestUtil::makeDesc( "engine" ), {
+                                                                                               { "shaders/bin/dx12/lit_ps.dxil", vector<uint8>{ 'b', 'a', 's', 'e' } }
+    } ) );
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/paid" );
+    desc._dlcAppID      = 4242;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlc, desc, {
+                                                             { "maps/gold.txt", vector<uint8>{ 'g', 'o', 'l', 'd' } },
+                                                             { "engine/shaders/bin/dx12/lit_ps_ice.dxil", vector<uint8>{ 'i', 'c', 'e' } }
+    } ) );
+
+    struct Param
+    {
+        BuildTarget    _hostTarget;
+        vector<uint32> _listOwnedAppID;
+        bool           _bMounted;
+    };
+    const DiskContentFileSource diskSource;
+    for ( const Param& param : { Param{ BuildTarget::Client, {}, false }, Param{ BuildTarget::Client, { 4242 }, true }, Param{ BuildTarget::Server, {}, true } } )
+    {
+        PackManager packs{ diskSource };
+        packs.setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( param._hostTarget, param._listOwnedAppID ) );
+        SW_REQUIRE_TRUE( packs.mountPack( engine, 1 ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.mountPack( dlc, 2 ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "dlc/paid/maps/gold.txt" ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
+        SW_EXPECT_EQUAL( string( "base" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+        SW_EXPECT_EQUAL( string( param._bMounted ? "ice" : "<missing>" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
+    }
+}
+
+/**
  * @brief [PackManagerTest] AppID 가 빠진 DLC 팩은 모두 소유했다고 답하는 검사기가 있어도 붙지 않는다. 그 DLC 의 개발 전용 팩은 AppID 없이 붙는다
  * @details 소유 확인은 AppID 로 DLC 를 가린다. 빠진 팩을 붙이면 사지 않은 플레이어도 유료 콘텐츠를 읽는다.
  */

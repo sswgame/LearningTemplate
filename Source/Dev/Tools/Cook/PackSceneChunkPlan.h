@@ -52,6 +52,13 @@ namespace sw
          */
         [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene );
         /**
+         * @brief 이 계획 뒤에 다른 묶음의 씬(DLC 의 씬)을 더합니다. 기동 필수 @p uniqueStartup 과 이 계획이 이미 놓은 에셋은 자리를 바꾸지 않고, 남은 에셋만 @p listScene 의 청크에 놓는다.
+         * @details 본편 계획을 본편만의 닿음으로 먼저 세우고 DLC 를 이것으로 더하면 DLC 가 늘어도 이미 내보낸 본편 청크의 경계가 그대로다(언리얼이 DLC 를 본편 청크 배정 뒤의 제 pak 으로 굽는 자리, 기억에 의존).
+         *          더하는 씬이 이미 놓인 에셋을 쓰면 그 씬의 목록이 그 청크를 함께 적는다(`makeSceneChunks`).
+         * @return `plan` 과 같은 오류입니다. 그때 이 계획은 그대로다.
+         */
+        [[nodiscard]] expected<void> append( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene );
+        /**
          * @brief 실제로 놓인 청크(@p mapAssetChunk — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 때 마운트하는 기본 청크는 뺀다, 이름순).
          */
         static vector<PackSceneEntry> makeSceneChunks( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk );

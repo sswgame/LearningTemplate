@@ -30,6 +30,7 @@
 
 namespace sw
 {
+    struct PackContentEntry;
     struct PackCookRules;
     struct PackEntryCatalog;
     struct PackEntryIDField;
@@ -152,6 +153,12 @@ namespace sw
 
         /** @brief 굽는 도메인에 DLC(그 개발 전용 팩 포함)가 있으면 true 입니다. */
         bool hasDLC() const;
+        /**
+         * @brief 규칙의 패턴(항상 담기 `PackAlwaysCookRule` · 씬 청크 `PackSplitSettings::_listScenePattern`)에 맞춰 볼 id 입니다. 파는 DLC 팩(`dlc/<이름>`)의 파일은 같은 상대 경로의 게임 id(`game/<아래>`)이고 나머지는 그대로다.
+         * @details DLC 뿌리는 게임 뿌리와 같은 상대 경로를 쓴다(FolderLayout "게임 여러 개 구조"). 게임 규칙(`game/maps/**`)을 DLC 마다 다시 적지 않고 DLC 의 맵 · 정의 · 입력이 같은 규칙을 따른다
+         *          (언리얼 Asset Manager 의 스캔 규칙이 플러그인 콘텐츠에도 같은 폴더 규칙으로 닿는 자리, 기억에 의존). 규칙이 닿는 팩(`PackRuleScope`)은 원래 id 로 본다.
+         */
+        [[nodiscard]] static string makeRuleMatchID( string_view assetID );
 
         const PackCookRules&         getRules() const { return _rules; }
         const PackDependencyFiles&   getFiles() const { return _files; }
@@ -208,6 +215,15 @@ namespace sw
          * @param reach 뿌리 전부의 닿음(`collect`)
          */
         [[nodiscard]] static bool validateBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, PackDependencySet& outBaseReach );
+        /**
+         * @brief DLC @p dlcDomain(`dlc/<이름>`)이 쓰는 본편 에셋이 출시한 본편 빌드의 내용 목록 @p listReleasedEntry(`PackBuildRecord::_listEntry`)에 모두 있는지 봅니다. 없는 것은 모두 오류로 남긴다.
+         * @details `validateBaseGame` 은 지금 소스로 구운 본편과 견준다. 출시 뒤에 본편에 더한 에셋을 DLC 가 쓰면 그 본편을 받지 않은 플레이어에게는 없다
+         *          (언리얼 DLC 쿠킹의 `-BasedOnReleaseVersion` 자리, 기억에 의존). 있는지만 본다. 내용이 달라진 에셋은 본편 패치가 나른다.
+         *          DLC 가 쓰는 것은 그 DLC 도메인의 담긴 파일에서 다시 걸은 닿음이다. 다시 걷기는 카탈로그를 통째로 따라가 넓으므로 실제로 담는 것(@p reach)만 견준다.
+         * @param reach 뿌리 전부의 닿음(`collect`)
+         * @return 다시 걷지 못했거나 목록에 없는 에셋이 있으면 false 입니다.
+         */
+        [[nodiscard]] static bool validateReleasedBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry );
         /**
          * @brief 뿌리 @p listRoot(정규화한 id, 담을 수 있는 파일)에서만 닿는 파일을 모읍니다. 씬 하나의 닿음(씬 청크 나누기, `PackSceneChunkPlan`)에 쓴다.
          * @return `collect` 와 같은 실패 규칙입니다.

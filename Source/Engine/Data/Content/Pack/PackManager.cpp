@@ -611,6 +611,19 @@ namespace sw
         _dlcValidator = std::move( validator );
     }
 
+    DLCEntitlementDelegate PackManager::makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> listOwnedAppID )
+    {
+        if ( hostTarget == BuildTarget::Server )
+        {
+            return SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 /*appID*/ )
+            { return true; } );
+        }
+        // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const shared_ptr<const vector<uint32>> pListOwnedAppID = sw::make_shared<const vector<uint32>>( std::move( listOwnedAppID ) );
+        return SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, [pListOwnedAppID]( uint32 appID )
+        { return VectorUtil::contains( *pListOwnedAppID, appID ); } );
+    }
+
     void PackManager::setContentSource( ContentSource source )
     {
         _contentSource.store( source, std::memory_order_relaxed );

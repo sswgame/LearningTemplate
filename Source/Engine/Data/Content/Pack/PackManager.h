@@ -1,4 +1,5 @@
 #pragma once
+#include "Core/Base/BuildTarget.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -170,6 +171,12 @@ namespace sw
          * @brief DLC 소유권 검증 콜백을 등록합니다. DLC 팩(AppID > 0)은 이것이 없으면 붙지 않는다(`PackManager.NoDLCValidator`).
          */
         void setDLCEntitlementValidator( DLCEntitlementDelegate validator );
+        /**
+         * @brief 기동 마운트의 DLC 소유 판정을 만듭니다. 전용 서버(@p hostTarget 이 `BuildTarget::Server`)는 설치된 DLC 팩을 모두, 그 밖의 호스트는 @p listOwnedAppID 의 것만 붙인다.
+         * @details 전용 서버에는 스토어 계정이 없다. 운영자가 팩 폴더에 둔 DLC 가 그 서버가 내는 콘텐츠다(언리얼 전용 서버도 Paks 폴더의 pak 을 모두 붙이고 권한은 접속한 플레이어마다 본다, 기억에 의존).
+         *          shortcut: 접속한 플레이어마다의 소유는 보지 않는다(클라이언트는 제 팩에 없는 DLC 에셋을 읽지 못할 뿐이다), 스토어의 서버 쪽 소유 조회를 붙일 때 접속 승인에 건다 — 클라이언트가 보낸 소유 목록은 믿을 수 없어 대신 쓰지 않는다.
+         */
+        [[nodiscard]] static DLCEntitlementDelegate makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> listOwnedAppID );
 
         /** @brief 콘텐츠 정책을 정합니다. 기동 때 마운트 전에 한 번 정한다(`AssetManager::mountContent`). 만들 때의 값은 빌드 기본값(`kBuildContentSource`)이다. */
         void setContentSource( ContentSource source );
