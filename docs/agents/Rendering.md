@@ -162,6 +162,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 ## 렌더 · RHI 결정
 
+- **셰이더 라이브 컴파일은 사용자가 시도할 때만**(사용자 결정, 여러 차례 지시. 2026-12-27 기록): 에디터에서 셰이더 · 머티리얼을 고쳐 다시 읽기, 명시한 굽기 명령만 컴파일한다. 시나리오 · 테스트 · 검증 · 게임 실행은 미리 구운 것만 쓰고, 캐시에 없으면 컴파일하지 않고 오류로 멈춘다(언리얼 쿠킹 빌드). 컴파일 자체를 보는 검사(핫 리로드 · `shader-syntax-check`)만 그 검사가 선언해 컴파일한다.
 - **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/resource/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다. C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/common/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
 - **G버퍼:** 속성을 추가하면 남는 채널 · 정밀도를 검사한 뒤 `SW_GBUFFER_LAYOUT_VERSION` 을 올린다. 겹친 엽(박막 · 털 · 스타킹 · 비단)은 포워드 전용(`MATERIAL_FORWARD_ONLY`)이다. 칸을 늘리면 모든 디퍼드 픽셀이 대역폭을 치른다. 모바일 · 웹은 측정 전까지 포워드. 포워드 · 디퍼드 비교는 같은 장면 · 해상도 · 플랫폼에서 GPU 시간 · G버퍼 대역폭 · PSO 수 · 라이트 수로.
 - **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinAllocation`)마다 두고 메시 사본을 만들지 않으며, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
