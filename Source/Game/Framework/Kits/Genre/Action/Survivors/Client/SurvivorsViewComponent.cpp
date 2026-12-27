@@ -198,9 +198,7 @@ namespace sw
     {
         const SurvivorsRun& run    = director.getRun();
         const float2&       player = run.getPlayerPosition();
-        (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{
-                                                             float3{ player._x, 0.0f, player._y }
-        },
+        (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{ float3::fromHorizontal( player ) },
                                  float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _playerColor );
         if ( run.getPhase() == SurvivorsPhase::Playing )
             return;

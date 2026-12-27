@@ -52,7 +52,7 @@ namespace sw
                 if ( distance < MathUtil::kLooseEpsilon )
                     return true;
                 Ray ray;
-                ray._origin    = float3{ from._x, 0.0f, from._y };
+                ray._origin    = float3::fromHorizontal( from );
                 ray._direction = float3{ ( to._x - from._x ) / distance, 0.0f, ( to._y - from._y ) / distance };
                 for ( const HiddenRoleWall& wall : rules._listWall )
                 {

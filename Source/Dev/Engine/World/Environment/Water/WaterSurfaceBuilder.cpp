@@ -183,8 +183,8 @@ namespace sw
                     const float2& from = arrLoop[index];
                     const float2& to   = arrLoop[( index + 1 ) % loopCount];
                     outListVertex.push_back( center );
-                    outListVertex.push_back( makeVertex( float3{ from._x, 0.0f, from._y }, float2{}, 0.0f, kOpenWaterDepth ) );
-                    outListVertex.push_back( makeVertex( float3{ to._x, 0.0f, to._y }, float2{}, 0.0f, kOpenWaterDepth ) );
+                    outListVertex.push_back( makeVertex( float3::fromHorizontal( from ), float2{}, 0.0f, kOpenWaterDepth ) );
+                    outListVertex.push_back( makeVertex( float3::fromHorizontal( to ), float2{}, 0.0f, kOpenWaterDepth ) );
                 }
             }
 

@@ -45,7 +45,7 @@ namespace sw
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
             {
                 const float2 planar = float2::moveToward( float2{ current._x, current._z }, float2{ target._x, target._z }, maxDelta );
-                return float3{ planar._x, 0.0f, planar._y };
+                return float3::fromHorizontal( planar );
             }
 
             /** @brief 물리 씬의 광선을 이동 방식 계산의 세계로 보입니다. 제 오브젝트의 바디와 걷지 못하는 층은 보지 않는다. */

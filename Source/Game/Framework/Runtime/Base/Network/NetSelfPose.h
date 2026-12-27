@@ -236,7 +236,7 @@ namespace sw
             _startTick     = _tick;
             addCorrection( before, position );
         }
-        void addCorrection( const float2& before, const float2& after ) { _smoother.addCorrection( float3{ before._x, 0.0f, before._y }, float3{ after._x, 0.0f, after._y } ); }
+        void addCorrection( const float2& before, const float2& after ) { _smoother.addCorrection( float3::fromHorizontal( before ), float3::fromHorizontal( after ) ); }
 
     private:
         ClientPrediction<float2, float2> _prediction{}; ///< 키는 예측 틱, 입력 칸은 그 틱의 이동

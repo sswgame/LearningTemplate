@@ -41,7 +41,7 @@ namespace sw
             static size_t computePlayerSlot( int32 deckShip ) { return kPlayerSlot + static_cast<size_t>( deckShip ); }
             static size_t computeFighterSlot( size_t list, size_t index ) { return kFighterSlot + index * kFighterListCount + list; }
 
-            static float32 computeYaw( const float2& forward ) { return OrientationUtil::computeYaw( float3{ forward._x, 0.0f, forward._y } ); }
+            static float32 computeYaw( const float2& forward ) { return OrientationUtil::computeYaw( float3::fromHorizontal( forward ) ); }
 
             /** @brief `NetSelfPose` 가 부를 갑판 걷기입니다. @p simulation 은 돌려준 것보다 오래 살아야 합니다. */
             static auto makeWalk( const SeaVoyageSimulation& simulation )

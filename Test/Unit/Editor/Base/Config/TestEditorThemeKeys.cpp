@@ -100,8 +100,7 @@ namespace
         {
             const bool bCode = PathUtil::hasExtension( filePath.str(), ".cpp" ) || PathUtil::hasExtension( filePath.str(), ".h" ) || PathUtil::hasExtension( filePath.str(), ".inl" );
             string     text;
-            const bool bSkipped = bCode == false || StringUtil::contains( filePath.str(), "graphify-out" );
-            if ( bSkipped || FileUtil::readTextFile( filePath, text ).has_value() == false )
+            if ( bCode == false || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
             collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._uniqueColorKey );
             collectMacroKeys( text, "SW_THEME_COLOR", scan._uniqueColorKey );

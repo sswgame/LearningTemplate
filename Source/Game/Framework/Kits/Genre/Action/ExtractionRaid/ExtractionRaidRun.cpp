@@ -170,7 +170,7 @@ namespace sw
 
     bool ExtractionRaidRun::isInSight( const float2& eye, const float2& facing, const float2& target, float32 range, Radians halfAngle, float32 nearRadius )
     {
-        return VisionConeComponent::isVisible( float3{ eye._x, 0.0f, eye._y }, float3{ facing._x, 0.0f, facing._y }, float3{ target._x, 0.0f, target._y }, range, halfAngle, nearRadius );
+        return VisionConeComponent::isVisible( float3::fromHorizontal( eye ), float3::fromHorizontal( facing ), float3::fromHorizontal( target ), range, halfAngle, nearRadius );
     }
 
     bool ExtractionRaidRun::isBotVisible( size_t index ) const

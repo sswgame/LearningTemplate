@@ -204,7 +204,7 @@ namespace sw
                 // 안 보이는 사람은 넣지 않는다 — 다시 보이면 그 자리에서 새로 시작한다
                 const float2& position = listPlayer[index]._position;
                 if ( position._x < HiddenRoleRound::kUnseenCoordinate )
-                    _hostTrack.observe( index, float3{ position._x, 0.0f, position._y }, 0.0f, _rules._moveSpeed );
+                    _hostTrack.observe( index, float3::fromHorizontal( position ), 0.0f, _rules._moveSpeed );
             }
             const int32            seat     = getLocalSeat();
             const optional<uint32> fromTick = _sentInputTicks.findTick( inputSequence );
