@@ -2,7 +2,7 @@
 
 저장소에 넣지 않은 무료 에셋 묶음이다. 넣는 절차와 라이선스 조건은 `docs/agents/FolderLayout.md` "5 콘텐츠". 일부 파일이 이미 저장소에 든 묶음은 어느 파일인지 `credits.md` 가 적는다.
 
-## 확인한 묶음 (60개, 합계 2,413,530,591 바이트)
+## 확인한 묶음 (73개, 합계 3,462,911,620 바이트)
 
 | 출처 | 묶음 | 원본 URL | 라이선스 | 라이선스 URL | 파일 | 크기(바이트) | SHA-256 | 받은 날짜 | 종류 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,12 +66,29 @@
 | Google Fonts | jua | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/jua | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/jua/OFL.txt | `Jua-Regular.ttf` | 2,119,352 | `769677aef240bfc3b9965f2b50748075bff885e6c6992fc591a3fb268279f898` | 2026-12-27 | 글꼴 |
 | Google Fonts | song-myung | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/songmyung | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/songmyung/OFL.txt | `SongMyung-Regular.ttf` | 2,035,300 | `7f90ab20250911560212cc5819c7b205f9c6644bb96b65095d89fcae096bbf58` | 2026-12-27 | 글꼴 |
 | Komiku | poupis-incredible-adventures | https://loyaltyfreakmusic.com/music/poupis-incredible-adventures/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/poupis-incredible-adventures/ | `komiku-poupi-adventures.zip` | 241,149,077 | `2e0b38eeccc6ff788e37b9f9e3f639c163eb69133329c778344a86a5724dfc62` | 2026-12-27 | 음악 |
+| Komiku | its-time-for-adventure-vol-1 | https://loyaltyfreakmusic.com/music/time-for-adventure-vol-1/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/time-for-adventure-vol-1/ | `Time-for-adventure-vol-1.zip` | 103,777,460 | `e55b3b873dd876a3a5f39a0493c22928d024ee795d14aab5bba099c60ae3ac2c` | 2026-12-27 | 음악 |
+| Komiku | its-time-for-adventure-vol-2 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-2/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-2/ | `Komiku-Its-time-for-adventure-vol-2.zip` | 112,353,487 | `905006874849b7a74b1f5add7a8827a61b25bca15f128d933bee15422c028c03` | 2026-12-27 | 음악 |
+| Komiku | its-time-for-adventure-vol-3 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-3/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-3/ | `Komiku-Time-for-adventure-vol-3.zip` | 83,540,933 | `2c96bbf972311f98579003879ed987574574f3ce6aafaea557a332a3b4af1bc7` | 2026-12-27 | 음악 |
+| Komiku | its-time-for-adventure-vol-4 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-4/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-4/ | `Komiku-Its-time-for-adventure-vol-4.zip` | 97,301,644 | `f3986b3f8c30a466f7f095604d7c9b027b0805c820defa41c8a168b636442702` | 2026-12-27 | 음악 |
+| Komiku | its-time-for-adventure-vol-5 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-5/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-5/ | `Komiku-Its-time-for-adventure-vol-5.zip` | 109,539,949 | `d6c86531b0da008f4ba90a645140fb8fafd2dae2d6431f8fb15a1c63b35cc6fc` | 2026-12-27 | 음악 |
+| Komiku | tale-on-the-late | https://loyaltyfreakmusic.com/music/tale-on-the-late/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/tale-on-the-late/ | `Komiku-Tale-on-the-Late.zip` | 73,243,038 | `091f010d8d2da8f00fcc4bea97cbc517d2e6036e8836be570aaae7e175a428cd` | 2026-12-27 | 음악 |
+| Komiku | the-adventure-goes-on-vol-1 | https://loyaltyfreakmusic.com/music/the-adventure-goes-on-vol-1/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/the-adventure-goes-on-vol-1/ | `Komiku-The-adventure-goes-on-vol.1.zip` | 121,436,890 | `530bcc7d70d4e0b6507743cc0493d5fb06837ce7004cc8dbeeef4776cd60cf46` | 2026-12-27 | 음악 |
+| Komiku | incredible-kart-game | https://loyaltyfreakmusic.com/music/incredible-kart-game/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/incredible-kart-game/ | `Komiku-Incredible-Kart-Game.zip` | 76,388,903 | `0d87b99af90382125c492c6661d13b04103b54e6e0c445e710afe20de9207e17` | 2026-12-27 | 음악 |
+| Komiku | ultra-person-vol1 | https://loyaltyfreakmusic.com/music/ultra-person-vol1/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/ultra-person-vol1/ | `Komiku-ULTRA-PERSON-VOL1.zip` | 62,442,925 | `259689fa80fe35f574e82c0d794c07db0f5c05cc2d89615288099c9db54f85a3` | 2026-12-27 | 음악 |
+| Beatscribe | homebrew-vgm | https://github.com/Beatscribe/homebrew_vgm/tree/5a82f88b87bb442499685c494b7a96278121b4c7 | CC0-1.0 | https://github.com/Beatscribe/homebrew_vgm/blob/5a82f88b87bb442499685c494b7a96278121b4c7/README.md | `homebrew_vgm-5a82f88b87bb442499685c494b7a96278121b4c7.zip` | 115,189,432 | `17899ed5d3f18f4478cb01985e26206e7e2bd7f45bd5a79dd8bf8b671b237332` | 2026-12-27 | 음악 |
+| Vuena | free-game-assets-mega-starter-cc0 | https://github.com/Vuena/free-game-assets-mega-starter-cc0/tree/a03dbe1dcfce15e6f1d704661989de087d5aa8c8 | CC0-1.0 | https://github.com/Vuena/free-game-assets-mega-starter-cc0/blob/a03dbe1dcfce15e6f1d704661989de087d5aa8c8/LICENSE | `free-game-assets-mega-starter-cc0-a03dbe1dcfce15e6f1d704661989de087d5aa8c8.zip` | 24,486,142 | `0f005fd8e9e4be108b0103100aac922652ef8f5d99fb914656635e8cfbf7a2c1` | 2026-12-27 | 3D |
+| tommyettinger | pix-voxel-assets | https://github.com/tommyettinger/PixVoxelAssets/tree/99dd229ab1cb39101fc0dda554883fc0dfe1be8b | CC0-1.0 | https://github.com/tommyettinger/PixVoxelAssets/blob/99dd229ab1cb39101fc0dda554883fc0dfe1be8b/LICENSE | `PixVoxelAssets-99dd229ab1cb39101fc0dda554883fc0dfe1be8b.zip` | 63,784,034 | `318ccc441537518ccf2c959fe4cae7f7277ab4bb297d1a8a7466e7991dcb5683` | 2026-12-27 | 2D |
+| poly.pizza | 낱개 모델(CreativeTrio · iPoly3D · mastjie 등) | https://poly.pizza/ | CC0-1.0 | https://creativecommons.org/publicdomain/zero/1.0/ | `*.glb 19개 (SHA256SUMS.txt)` | 5,896,192 | `411c9e4f1d76760feebe10613a504f6292c706c202074a78ab2dafce9ab560f9 (SHA256SUMS.txt)` | 2026-12-27 | 3D |
 
 Xelu controller-key-prompts 에는 콘솔 플랫폼 로고 그림이 들어 있다. CC0 는 상표권을 넘기지 않으므로 그 그림은 저장소에 넣지 않는다.
 
 한글 제목 글꼴 넷(Black Han Sans · Do Hyeon · Jua · Song Myung)은 예약 이름 선언이 없는 OFL 이고 가변 글꼴이 아니다. 미니게임 UI 테마가 쓸 때 `fonts/` 에 들이고 저작권 줄을 `credits.md` 에 적는다.
 
-Komiku 앨범은 mp3 70 곡이고 동봉 `Licence CC0.txt` 가 CC0 를 밝힌다(Content ID 등록으로 사유화하지 말라는 당부가 붙어 있다). 아홉 곡이 저장소에 있다.
+Komiku 앨범은 만든 이의 사이트(loyaltyfreakmusic.com)가 앨범 페이지마다 CC-0 로 표시한 것만 받았다. Poupi 앨범은 mp3 70 곡 가운데 아홉 곡, 나머지 아홉 앨범은 123 곡 가운데 32 곡이 저장소에 있다. Incredible Kart Game 을 뺀 앨범은 동봉 `Licence CC0.txt` 가 CC0 를 밝힌다(Content ID 등록으로 사유화하지 말라는 당부가 붙어 있고, FAQ 는 스트리밍 배급사 제출도 막는다). 같은 사이트의 다른 앨범은 CC-BY · NC 가 섞여 있어 페이지의 Licence 칸을 하나씩 본다.
+
+Beatscribe homebrew_vgm 은 팡파르 17 ~ 18 종을 네 가지 음색(`GB` · `NES` · `SEGA_GEN` · `SNES`)으로 싣는다. `SNES/ogg` 18 개가 저장소에 있다. 나머지 폴더 이름은 콘솔 상표라 콘텐츠 경로에 쓰지 않는다.
+
+Vuena mega-starter · PixVoxelAssets · poly.pizza 낱개 모델은 모델 · 그림이라 빌드한 App 으로 임포트해야 들일 수 있다(`py -3 -m Scripts import-assets`). Vuena 는 README 가 "절차 생성 Blender 코드로 만들었고 메시 · 텍스처는 AI 생성이 아니다" 라고 밝힌다. PixVoxelAssets 는 `SupportCode/PaletteSwapper/assets/WargameAbove*.png`(위에서 본 군사 유닛 시트 63 장)와 복셀 원본 `.vox` 1,126 개를 쓰고, 동봉 실행 파일(`.exe` 4 개, 일부 GPL)은 쓰지 않는다.
 
 USC Optical Sound Effects Library(archive.org `SSE_Library_*` 63 묶음, 묶음마다 `licenseurl` 이 CC0)는 파일 하나씩 받는다(`https://archive.org/download/SSE_Library_<묶음>/<경로>`, 해시는 `https://archive.org/metadata/SSE_Library_<묶음>` 의 `sha1`). 이름에 영화사 · 방송 제목이 붙은 파일은 쓰지 않는다.
 
@@ -104,5 +121,11 @@ Noto Sans KR 은 넣지 않는다. Pretendard 가 화면의 한글을 모두 그
 | Sprite Fusion(Ben Leggett) | retro-gameboy | https://www.spritefusion.com/downloads/tilesets/retro-gameboy.zip | 뺌 — 원작자 페이지에 라이선스 칸이 없다('free to use or edit' 문구뿐, 재배포 언급 없음) |
 | Quaternius(poly.pizza) | SWAT · Character Soldier | https://poly.pizza/m/Btfn3G5Xv4 | 뺌 — CC0 이지만 두 손 소총 자세 클립이 없다(조준 · 사격에서 왼손이 내려가 있다) |
 | FreePD | 음악 | https://freepd.com/ | 뺌 — 사이트가 닫힘("permanently closed"), 받을 곳 없음 |
+| Ant Games(open-era) | OpenAssets | https://github.com/open-era/OpenAssets | 뺌 — 저장소 LICENSE 는 CC0 인데 11 만 개를 어떻게 만들었는지 README 가 밝히지 않아 확인하지 못했다(배포처 openvfx.ai) |
+| mint.gg | free-3d-models | https://github.com/mintdotgg/free-3d-models | 뺌 — README 가 AI 생성이라고 밝힌다 |
+| founden-bot | free-rigged-game-characters | https://github.com/founden-bot/free-rigged-game-characters | 뺌 — README 가 AI 3D 파이프라인으로 만들었다고 밝힌다 |
+| effacestudios | royalty-free-music-pack | https://github.com/effacestudios/Royalty-Free-Music-Pack | 뺌 — LICENSE 는 CC0 인데 mp3 41 곡을 누가 만들었는지 저장소가 밝히지 않는다 |
+| alexwohlbruck | landmarks | https://github.com/alexwohlbruck/landmarks | 뺌 — 실제 건물 · 테마파크를 본뜬 모델이고 모델마다 라이선스가 다르다 |
+| poly.pizza | Poly by Google 의 서부 건물(Saloon 등) | https://poly.pizza/search/saloon | 뺌 — CC-BY 3.0. `saloon` · `sheriff` · `bus` 검색에는 CC0 모델이 없다 |
 | OpenGameArt | 전체 | https://opengameart.org/ | 손으로 받아야 함 — `robots.txt` 가 AI 에이전트(Claude-Code · Claude-User · anthropic-ai 등)를 `Disallow: /` 로 막는다(2026-12-27 확인). 사람이 브라우저로 받고 페이지의 License 칸을 확인한다 |
 | Kenney | 전체 | https://kenney.nl/assets | 손으로 받아야 함 — 자동 요청을 403 으로 막고 페이지에 `noai` · `tdm-reservation` 을 적는다(2026-12-27 확인). 내려받기는 기부 창을 거치는 브라우저 흐름 |
